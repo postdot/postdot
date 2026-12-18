@@ -13,6 +13,7 @@ import {
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const queryKey = ['installation-trash-settings'] as const
@@ -65,7 +66,11 @@ function TrashSettingsForm({ initialDays }: { readonly initialDays: number }) {
         try {
             const saved = await api.saveTrashSettings(days)
             client.setQueryData(queryKey, saved)
-            toast.add({ title: m.trash_settings_saved(), type: 'success' })
+            toast.add({
+                id: 'installation-settings-saved',
+                title: m.trash_settings_saved(),
+                type: 'success',
+            })
         } catch (cause) {
             setError(formatApiError(cause))
         } finally {
@@ -106,7 +111,10 @@ function TrashSettingsForm({ initialDays }: { readonly initialDays: number }) {
             </SettingsCard>
             {!valid ? (
                 <p className="mt-2 text-sm text-state-failed" role="alert">
-                    {m.trash_settings_invalid({ min: minimumDays, max: maximumDays })}
+                    {m.trash_settings_invalid({
+                        min: formatMessageNumber(minimumDays),
+                        max: formatMessageNumber(maximumDays),
+                    })}
                 </p>
             ) : null}
             {dirty ? (

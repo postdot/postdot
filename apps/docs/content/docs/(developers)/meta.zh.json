@@ -1,0 +1,8 @@
+{
+    "title": "开发",
+    "description": "构建客户端、集成并参与贡献。",
+    "root": true,
+    "pages": ["development", "(clients)", "(architecture)"],
+    "pagesIndex": "development",
+    "icon": "code"
+}

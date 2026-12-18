@@ -6,7 +6,7 @@ import defaultMdxComponents from 'fumadocs-ui/mdx'
 import { DocsBody, DocsDescription, DocsTitle } from 'fumadocs-ui/page'
 import { type ComponentProps, use, useMemo } from 'react'
 
-import { getPageMarkdownAbsoluteUrl, getPageMarkdownUrl } from '@/lib/markdown'
+import { getPageMarkdownAbsoluteUrl, getPageMarkdownUrl, translatedLocaleOf } from '@/lib/markdown'
 import type { source } from '@/lib/source'
 
 import { OpenAPIPage } from './api-page'
@@ -37,8 +37,11 @@ export function DocsPageView({ page, preloaded }: { page: Page; preloaded?: Prel
         }),
         [preloaded]
     )
-    return (
-        <DocsPage toc={toc} full={page.data.full === true} slots={{ footer: PageEnd }}>
+    // A localized URL serving untranslated English text keeps the localized
+    // chrome, but the article itself must announce English to assistive technology.
+    const fallback = page.locale !== undefined && page.locale !== 'en' && !translatedLocaleOf(page)
+    const article = (
+        <>
             <DocsTitle>{page.data.title}</DocsTitle>
             <DocsDescription>{page.data.description}</DocsDescription>
             <DocsPageActions
@@ -48,6 +51,11 @@ export function DocsPageView({ page, preloaded }: { page: Page; preloaded?: Prel
             <DocsBody>
                 <Content components={components} />
             </DocsBody>
+        </>
+    )
+    return (
+        <DocsPage toc={toc} full={page.data.full === true} slots={{ footer: PageEnd }}>
+            {fallback ? <div lang="en">{article}</div> : article}
             <DocsFeedback />
         </DocsPage>
     )

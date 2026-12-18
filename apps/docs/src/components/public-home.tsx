@@ -8,17 +8,21 @@ import Bluesky from '~icons/logos/bluesky'
 import ClaudeIcon from '~icons/logos/claude-icon'
 import CodexIcon from '~icons/logos/codex'
 import CodexDarkIcon from '~icons/logos/codex-dark'
+import CursorIcon from '~icons/logos/cursor-icon'
 import Discord from '~icons/logos/discord-icon'
-import Facebook from '~icons/logos/facebook'
 import Instagram from '~icons/logos/instagram-icon'
 import LinkedIn from '~icons/logos/linkedin-icon'
 import Mastodon from '~icons/logos/mastodon-icon'
 import OpenAIIcon from '~icons/logos/openai-icon'
-import Telegram from '~icons/logos/telegram'
+import Reddit from '~icons/logos/reddit-icon'
+import Threads from '~icons/logos/threads-icon'
+import TikTok from '~icons/logos/tiktok-icon'
 import X from '~icons/logos/x'
 import YouTube from '~icons/logos/youtube-icon'
 
+import { type DocsLanguage, localizePath } from '@/lib/i18n'
 import { latestRelease } from '@/lib/latest-release'
+import { useSiteCopy } from '@/lib/site-copy'
 
 import { PublicFooter } from './public-footer'
 import { PublicHeader } from './public-header'
@@ -50,42 +54,24 @@ function Action({
     )
 }
 
-const platforms = [
+const stepIcons = [ServerIcon, LinkMinimalisticIcon, PenIcon, SparklesIcon]
+
+const channels = [
     { name: 'Bluesky', Icon: Bluesky },
     { name: 'Mastodon', Icon: Mastodon },
     { name: 'X', Icon: X },
     { name: 'LinkedIn', Icon: LinkedIn },
-    { name: 'Facebook', Icon: Facebook },
     { name: 'Instagram', Icon: Instagram },
     { name: 'YouTube', Icon: YouTube },
-    { name: 'Telegram', Icon: Telegram },
+    { name: 'TikTok', Icon: TikTok },
+    { name: 'Threads', Icon: Threads },
+    { name: 'Reddit', Icon: Reddit },
     { name: 'Discord', Icon: Discord },
 ]
 
-const steps = [
-    {
-        title: 'Install',
-        summary: 'Run one Docker image. Your posts and media stay in a volume you back up.',
-        Icon: ServerIcon,
-    },
-    {
-        title: 'Connect channels',
-        summary: 'Ten built-in networks, plus manual and custom HTTP channels.',
-        Icon: LinkMinimalisticIcon,
-    },
-    {
-        title: 'Write and schedule',
-        summary: 'Adapt text, media and time for each channel, then follow the calendar and queue.',
-        Icon: PenIcon,
-    },
-    {
-        title: 'Let agents draft',
-        summary: 'Give your agent a scoped key to prepare drafts for your review.',
-        Icon: SparklesIcon,
-    },
-]
-
-export function PublicHome() {
+export function PublicHome({ locale }: { locale: DocsLanguage }) {
+    const copy = useSiteCopy(locale)
+    const docs = (path: string) => localizePath(path, locale)
     return (
         <div className="public-home">
             <PublicHeader />
@@ -96,13 +82,12 @@ export function PublicHome() {
                         <div className="home-intro">
                             {latestRelease.version ? (
                                 <Link
-                                    href="/docs/releases"
+                                    href={docs('/docs/releases')}
                                     className="home-release-pill"
-                                    aria-label={`Postdot ${latestRelease.version} release notes${
+                                    aria-label={copy.hero.releasePillAria(
+                                        latestRelease.version,
                                         latestRelease.released
-                                            ? `, released ${latestRelease.released}`
-                                            : ''
-                                    }`}>
+                                    )}>
                                     <strong>v{latestRelease.version}</strong>
                                     {latestRelease.released ? (
                                         <span>{latestRelease.released}</span>
@@ -111,69 +96,73 @@ export function PublicHome() {
                                 </Link>
                             ) : null}
                             <h1>
-                                Social publishing.
+                                {copy.hero.titleFirst}
                                 <br />
-                                For you and your agents.
+                                {copy.hero.titleSecond}
                             </h1>
-                            <p>
-                                Self-hosted social publishing: write once, adapt for each channel,
-                                and schedule from one place.
-                            </p>
+                            <p>{copy.hero.intro}</p>
                             <div className="home-actions">
-                                <Action href="/docs/installation">Self-host Postdot</Action>
-                                <Action secondary href="/docs">
-                                    Explore the docs
+                                <Action href={docs('/docs/installation')}>
+                                    {copy.hero.primaryCta}
+                                </Action>
+                                <Action secondary href={docs('/docs')}>
+                                    {copy.hero.secondaryCta}
                                 </Action>
                             </div>
+                            <p className="home-release">{copy.hero.releaseSuffix}</p>
                             <ul
                                 className="home-platforms"
                                 role="list"
-                                aria-label="Supported channels">
-                                {platforms.map(provider => (
+                                aria-label={copy.hero.channelsAria}>
+                                {channels.map(channel => (
                                     <li
-                                        key={provider.name}
+                                        key={channel.name}
                                         className={
-                                            provider.name === 'X'
+                                            channel.name === 'X'
                                                 ? 'home-provider-x'
-                                                : provider.name === 'Instagram'
+                                                : channel.name === 'Instagram'
                                                   ? 'home-provider-instagram'
                                                   : undefined
                                         }>
-                                        <provider.Icon width={20} height={20} aria-hidden="true" />
-                                        <span>{provider.name}</span>
+                                        <channel.Icon width={20} height={20} aria-hidden="true" />
+                                        <span>{channel.name}</span>
                                     </li>
                                 ))}
                                 <li>
-                                    <span className="home-dev-mark" aria-hidden="true">
-                                        DEV
-                                    </span>
-                                    <span>DEV.to</span>
+                                    <Link
+                                        href={docs('/docs/channels')}
+                                        className="home-platforms-more">
+                                        {copy.hero.channelsMore}
+                                    </Link>
                                 </li>
                             </ul>
                         </div>
-                        <PublicProduct />
+                        <PublicProduct copy={copy.product} />
                     </section>
                     <section className="home-start" aria-labelledby="start-title">
-                        <h2 id="start-title">Start with Postdot.</h2>
+                        <h2 id="start-title">{copy.steps.heading}</h2>
                         <ol className="home-steps" role="list">
-                            {steps.map(step => (
-                                <li key={step.title}>
-                                    <article className="home-step">
-                                        <step.Icon size={24} aria-hidden="true" />
-                                        <h3>{step.title}</h3>
-                                        <p>{step.summary}</p>
-                                    </article>
-                                </li>
-                            ))}
+                            {copy.steps.items.map((step, index) => {
+                                const Icon = stepIcons[index]
+                                return (
+                                    <li key={step.title}>
+                                        <article className="home-step">
+                                            <Icon size={24} aria-hidden="true" />
+                                            <h3>{step.title}</h3>
+                                            <p>{step.summary}</p>
+                                        </article>
+                                    </li>
+                                )
+                            })}
                         </ol>
                     </section>
                     <section className="home-agent-band" aria-labelledby="agent-title">
                         <div className="home-agent-panel">
-                            <h2 id="agent-title">Bring your agent.</h2>
+                            <h2 id="agent-title">{copy.agent.heading}</h2>
                             <ul
                                 className="home-agent-logos"
                                 role="list"
-                                aria-label="Agents you can connect">
+                                aria-label={copy.agent.logosAria}>
                                 <li>
                                     <ClaudeIcon width={26} height={26} aria-hidden="true" />
                                     <span>Claude</span>
@@ -191,19 +180,23 @@ export function PublicHome() {
                                     </span>
                                     <span>Codex</span>
                                 </li>
+                                <li>
+                                    <CursorIcon width={24} height={24} aria-hidden="true" />
+                                    <span>Cursor</span>
+                                </li>
+                                <li className="home-agent-more">
+                                    <span>{copy.agent.more}</span>
+                                </li>
                             </ul>
-                            <p>
-                                Add your Postdot address to your agent, sign in, and review every
-                                draft before it publishes.
-                            </p>
-                            <Link href="/docs/mcp" className="home-agent-link">
-                                Connect your agent
+                            <p>{copy.agent.description}</p>
+                            <Link href={docs('/docs/mcp')} className="home-agent-link">
+                                {copy.agent.linkLabel}
                                 <ArrowRightIcon size={16} aria-hidden="true" />
                             </Link>
                         </div>
                     </section>
                 </div>
-                <PublicStory />
+                <PublicStory copy={copy} locale={locale} />
             </main>
             <PublicFooter />
             <PublicScrollControl />

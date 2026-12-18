@@ -2,6 +2,7 @@ import type { PostdotAuth } from '@postdot/auth'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
 import {
     createAgentOnboardingStore,
+    createBestTimeStore,
     createOAuthStore,
     createAssistantConversationStore,
     createAssistantDueStore,
@@ -17,6 +18,7 @@ import type {
 import type {
     AgentOnboardingStore,
     AnalyticsStore,
+    BestTimeStore,
     ApiKeyUsageStore,
     OAuthStore,
     AssistantSearchStore,
@@ -44,6 +46,7 @@ import type {
     BrowserTabStore,
     ProjectBrowserSessionsStore,
     SharedAssistantTurnStore,
+    ClientGroupsStore,
     TaxonomyStore,
     UpdateNoticeDismissalsStore,
     WebhookStore,
@@ -81,18 +84,25 @@ import { registerDiagnosticsRoutes } from '../diagnostics/routes'
 import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
 import { registerErrorReportingRoutes } from '../error-reporting/routes'
+import { createKlipyClient, type KlipyClient } from '../gif/klipy'
+import { registerGifRoutes } from '../gif/routes'
+import type { GifSettingsService } from '../gif/settings'
 import type { IdentityImageResolver } from '../identity-images/resolver'
 import { registerIdentityImageRoutes } from '../identity-images/routes'
 import { registerLabsRoutes } from '../labs'
 import { registerMediaRoutes } from '../media/routes'
 import type { MediaUrlImporter } from '../media/url-import'
 import { createAgentTokenAuthenticator } from '../oauth/authentication'
+import type { ClientMetadataResolver } from '../oauth/client-metadata-document'
+import { registerOAuthClientRoutes } from '../oauth/client-routes'
 import { registerOAuthConsentRoutes } from '../oauth/consent-routes'
 import { registerProviderApplicationRoutes } from '../publishers/application-config-routes'
+import { registerProviderSetupRoutes } from '../publishers/provider-setup-routes'
 import { registerRecoveryRoutes } from '../recovery/routes'
 import { registerOidcSettingsRoutes } from '../sign-in/oidc-routes'
 import type { OidcSettingsService } from '../sign-in/oidc-settings'
 import { registerUpdateNoticeRoutes } from '../updates/notice-routes'
+import type { UpdateStatusReader } from '../updates/release-check'
 import { registerUpdateSettingsRoutes } from '../updates/settings-routes'
 import type { UsagePulseService } from '../usage-telemetry/pulse'
 import { registerUsageTelemetryRoutes } from '../usage-telemetry/routes'
@@ -101,16 +111,24 @@ import { registerProjectAccessGrantRoutes } from './access-grant-routes'
 import { registerAnalyticsRoutes } from './analytics-routes'
 import { canApiKeyAccessRequest, requiredApiKeyCapability } from './api-key-permissions'
 import { registerAuditEventRoutes } from './audit-event-routes'
+import { registerBestTimeRoutes } from './best-time-routes'
 import type { ProjectBrowserAccessGate } from './browser-access'
 import type { BrowserSessionQueue } from './browser-queue'
 import { createChannelAccessPolicy } from './channel-access-policy'
 import { registerChannelProfilePresetRoutes } from './channel-profile-preset-routes'
 import { registerChannelProfileRoutes } from './channel-profile-routes'
 import { registerChannelRoutes } from './channel-routes'
+import { registerProjectChannelSetRoutes } from './channel-set-routes'
+import type { ProjectChannelSetService } from './channel-sets'
+import { registerClientRoutes } from './client-routes'
 import { registerProjectGuidelineRoutes } from './guideline-routes'
 import type { ProjectGuidelineService } from './guidelines'
+import { registerProjectInboxRoutes } from './inbox-routes'
 import { registerProjectMemberRoutes } from './member-routes'
-import { registerNotificationRoutes } from './notification-routes'
+import {
+    registerNotificationRoutes,
+    type PersonalNotificationRoutesOptions,
+} from './notification-routes'
 import { registerOnboardingChecklistRoutes } from './onboarding-checklist-routes'
 import { registerPostPendingQuoteRoutes } from './post-pending-quote-routes'
 import { registerPostRoutes } from './post-routes'
@@ -130,6 +148,7 @@ import { registerPublicationRemoteRemovalRoutes } from './publication-remote-rem
 import type { PublicationRemoteRemovalService } from './publication-remote-removal-service'
 import { registerPublicationRepliesRoutes } from './publication-replies-routes'
 import type { PublicationRepliesService } from './publication-replies-service'
+import { registerPublicationReviewLinkRoutes } from './publication-review-link-routes'
 import { registerPublicationRoutes } from './publication-routes'
 import { registerPublisherRoutes } from './publisher-routes'
 import { registerRealtimeRoutes } from './realtime-routes'
@@ -137,6 +156,8 @@ import type { ProjectRealtimeHub, UserRealtimeHub } from './realtime-runtime'
 import { registerResourceLifecycleRoutes } from './resource-lifecycle-routes'
 import { registerProjectRoutes } from './routes'
 import { registerSearchRoutes } from './search-routes'
+import { registerProjectSignatureRoutes } from './signature-routes'
+import type { ProjectSignatureService } from './signatures'
 import { registerTaxonomyRoutes } from './taxonomy-routes'
 import type { ManualStore, PublisherRuntime } from './types'
 import { registerWebhookRoutes } from './webhook-routes'
@@ -192,6 +213,8 @@ export interface SharedAssistantStores {
     readonly search: SharedAssistantSearchStore
     readonly mentions: SharedAssistantMentionStore
     readonly approvals: SharedAssistantApprovalStore
+    /** Asks the shared Assistant worker to poll now; set while the worker runs. */
+    readonly wake?: () => void
 }
 
 export interface ProjectModuleOptions extends ProjectProviderOptions {
@@ -205,6 +228,11 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly mediaUrlImporter?: MediaUrlImporter
     readonly logger?: Logger
     readonly onWorkScheduled?: () => void
+    /**
+     * The installation's public address, the one its emails link to. Review
+     * links are handed out as absolute addresses built from it.
+     */
+    readonly reviewLinkOrigin?: string
     readonly now?: () => number
     readonly access: AccessStore
     readonly securitySettings: InstallationSecuritySettingsStore
@@ -212,8 +240,14 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly errorReporting: InstallationErrorReportingStore
     readonly browserReadiness: () => Promise<BrowserReadiness>
     readonly labsSettings: InstallationLabsSettingsStore
+    /** The GIF picker setting; absent in minimal test apps, which then serve no GIF routes. */
+    readonly gifSettings?: GifSettingsService
+    /** Replaces the Klipy client in tests, so no request leaves the machine. */
+    readonly gifClient?: (apiKey: string) => KlipyClient
     readonly updateSettings: InstallationUpdateSettingsStore
     readonly updateNotice: UpdateNoticeDismissalsStore
+    /** The newest release this server checked for, cached for half a day. */
+    readonly updateStatus: UpdateStatusReader
     /** Telemetry pulse (SPEC-024); absent in minimal test apps, which then serve no routes. */
     readonly usageTelemetry?: {
         readonly settings: InstallationUsageTelemetryStore
@@ -230,6 +264,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly transcriptionSettings?: TranscriptionSettingsService
     readonly webSearch?: WebSearchAdministration
     readonly guidelines: ProjectGuidelineService
+    readonly channelSets: ProjectChannelSetService
+    readonly signatures: ProjectSignatureService
     readonly assistantMemory?: AssistantMemoryService
     readonly assistantSearch?: AssistantSearchStore
     readonly sharedAssistant?: SharedAssistantStores
@@ -237,8 +273,10 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
     }
+    readonly personalNotifications?: PersonalNotificationRoutesOptions
     readonly notifications: NotificationStore
     readonly analytics: AnalyticsStore
+    readonly bestTime?: BestTimeStore
     readonly publicationFirstComments: PublicationFirstCommentService
     readonly publicationReplies: PublicationRepliesService
     readonly publicationRemoteEdit: PublicationRemoteEditService
@@ -249,6 +287,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly database: DatabaseHandle
     readonly providerAnalytics: ProviderAnalyticsStore
     readonly taxonomy: TaxonomyStore
+    readonly clients: ClientGroupsStore
     readonly webhooks: WebhookStore
     readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
@@ -269,6 +308,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly oauthIssuer?: string
     /** HMAC secret for the OAuth browser-binding cookie. */
     readonly oauthCookieSecret?: string
+    /** Client ID Metadata Document resolver shared with the OAuth routes. */
+    readonly oauthClientMetadata?: ClientMetadataResolver
     /** Persists the first-run checklist dismissal and derives its steps. */
     readonly onboardingChecklist?: OnboardingChecklistStore
     /** Runs at a key's first authenticated call, for live connection confirmation. */
@@ -315,13 +356,13 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
  */
 function withMemoryErasure(access: AccessStore, memory: AssistantMemoryService): AccessStore {
     const wrapped: AccessStore = Object.create(access)
-    wrapped.removeProjectUserAccess = async (projectId, userId) => {
-        const removed = await access.removeProjectUserAccess(projectId, userId)
+    wrapped.removeProjectUserAccess = async (projectId, userId, actorUserId) => {
+        const removed = await access.removeProjectUserAccess(projectId, userId, actorUserId)
         if (removed) await memory.prune(userId, projectId)
         return removed
     }
-    wrapped.removeProjectTeamAccess = async (projectId, teamId) => {
-        const removed = await access.removeProjectTeamAccess(projectId, teamId)
+    wrapped.removeProjectTeamAccess = async (projectId, teamId, actorUserId) => {
+        const removed = await access.removeProjectTeamAccess(projectId, teamId, actorUserId)
         if (removed) await memory.prune(undefined, projectId)
         return removed
     }
@@ -390,11 +431,28 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 }
                 return true
             }
-            const guidelinePath = `/api/projects/${encodeURIComponent(projectId)}/guidelines`
-            if (requestPath === guidelinePath || requestPath.startsWith(`${guidelinePath}/`)) {
-                return requestContext?.method === 'GET'
-                    ? options.guidelines.canRead(userId, projectId)
-                    : options.guidelines.canManage(userId, projectId)
+            // Project-scoped lists a workspace manager reaches without a project grant: the
+            // service's own read and manage rules decide, exactly like the guidelines.
+            const managedPaths = [
+                {
+                    path: `/api/projects/${encodeURIComponent(projectId)}/guidelines`,
+                    service: options.guidelines,
+                },
+                {
+                    path: `/api/projects/${encodeURIComponent(projectId)}/channel-sets`,
+                    service: options.channelSets,
+                },
+                {
+                    path: `/api/projects/${encodeURIComponent(projectId)}/signatures`,
+                    service: options.signatures,
+                },
+            ]
+            for (const { path, service } of managedPaths) {
+                if (requestPath === path || requestPath.startsWith(`${path}/`)) {
+                    return requestContext?.method === 'GET'
+                        ? service.canRead(userId, projectId)
+                        : service.canManage(userId, projectId)
+                }
             }
             if (!isProjectAccessPath(projectId, requestPath)) return false
             const workspaceId = await options.access.getProjectWorkspaceId(projectId)
@@ -424,7 +482,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
                                 options.securitySettings
                             ),
                             options.access,
-                            options.updateSettings
+                            options.updateSettings,
+                            options.updateStatus
                         ),
                         options.updateNotice
                     ),
@@ -489,6 +548,14 @@ export function createProjectModule(input: ProjectModuleOptions) {
         access: options.access,
         labsSettings: options.labsSettings,
         browserReadiness: options.browserReadiness,
+        onWrite(features) {
+            if (
+                features.some(
+                    feature => feature.id === 'shared-assistant-conversations' && feature.enabled
+                )
+            )
+                options.sharedAssistant?.wake?.()
+        },
         ...(options.browserAccessSettings === undefined
             ? {}
             : { browserAccessSettings: options.browserAccessSettings }),
@@ -498,7 +565,12 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.access,
         options.errorReporting
     )
-    const usageTelemetryRoutes = registerUsageTelemetryRoutes(errorReportingRoutes, {
+    const gifRoutes = registerGifRoutes(errorReportingRoutes, {
+        access: options.access,
+        ...(options.gifSettings === undefined ? {} : { settings: options.gifSettings }),
+        client: options.gifClient ?? (apiKey => createKlipyClient(apiKey)),
+    })
+    const usageTelemetryRoutes = registerUsageTelemetryRoutes(gifRoutes, {
         access: options.access,
         ...(options.usageTelemetry === undefined ? {} : { usageTelemetry: options.usageTelemetry }),
     })
@@ -522,20 +594,34 @@ export function createProjectModule(input: ProjectModuleOptions) {
         ...(options.oauthCookieSecret === undefined
             ? {}
             : { cookieSecret: options.oauthCookieSecret }),
+        ...(options.oauthClientMetadata === undefined
+            ? {}
+            : { clientMetadata: options.oauthClientMetadata }),
+    })
+    // Registered clients are an operator action, so they sit beside the consent
+    // API and inherit its session-only authentication.
+    const oauthClientRoutes = registerOAuthClientRoutes(oauthConsentRoutes, {
+        store: options.oauth ?? createOAuthStore(options.database),
+        access: options.access,
+        now: options.now,
     })
     const workspaceRoutes = registerWorkspaceRoutes(
-        oauthConsentRoutes,
+        oauthClientRoutes,
         options.auth,
         options.access,
         options.resourceLifecycle,
         options.assistantMemory?.prune
     )
     const providerApplicationRoutes = registerProviderApplicationRoutes(
-        registerWorkspaceChannelRoutes(
-            workspaceRoutes,
-            options.manualStore,
-            options.access,
-            options.onWorkScheduled
+        registerProviderSetupRoutes(
+            registerWorkspaceChannelRoutes(
+                workspaceRoutes,
+                options.manualStore,
+                options.access,
+                options.onWorkScheduled
+            ),
+            options.publisher,
+            options.access
         ),
         options.publisher,
         options.access
@@ -549,7 +635,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
         ),
         options.manualStore,
         options.access,
-        options.resourceLifecycle
+        options.resourceLifecycle,
+        options.clients
     )
     const onboardingChecklistRoutes = registerOnboardingChecklistRoutes(
         registerProjectOverviewRoutes(
@@ -567,14 +654,20 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.now
     )
     const searchRoutes = registerSearchRoutes(
-        registerProjectGuidelineRoutes(
-            onboardingChecklistRoutes,
-            options.guidelines,
-            options.access,
-            async (userId, id) =>
-                options.sharedAssistant !== undefined &&
-                (await options.labsSettings.isEnabled('shared-assistant-conversations')) &&
-                (await options.sharedAssistant.conversations.read({ userId }, id)) !== null
+        registerProjectSignatureRoutes(
+            registerProjectChannelSetRoutes(
+                registerProjectGuidelineRoutes(
+                    onboardingChecklistRoutes,
+                    options.guidelines,
+                    options.access,
+                    async (userId, id) =>
+                        options.sharedAssistant !== undefined &&
+                        (await options.labsSettings.isEnabled('shared-assistant-conversations')) &&
+                        (await options.sharedAssistant.conversations.read({ userId }, id)) !== null
+                ),
+                options.channelSets
+            ),
+            options.signatures
         ),
         options.manualStore,
         options.access,
@@ -595,8 +688,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.taxonomy,
         options.access
     )
+    const clientRoutes = registerClientRoutes(taxonomyRoutes, options.clients, options.access)
     const channelRoutes = registerChannelRoutes(
-        taxonomyRoutes,
+        clientRoutes,
         options.manualStore,
         options.access,
         options.onWorkScheduled,
@@ -631,6 +725,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const postRoutes = registerPostTrashRoutes(
         registerPostPendingQuoteRoutes(
             registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
+                now: options.now,
                 quotes: createQuoteValidation(options.manualStore, options.publisher),
                 onWorkScheduled: options.onWorkScheduled,
                 projectChanges: options.projectChanges,
@@ -648,17 +743,22 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.trashSettings,
         { onWorkScheduled: options.onWorkScheduled }
     )
-    const publicationRoutes = registerPublicationRemoteRemovalRoutes(
-        registerPublicationRoutes(postRoutes, options.manualStore, options.access, {
-            quotes: createQuoteValidation(options.manualStore, options.publisher),
-            onWorkScheduled: options.onWorkScheduled,
-            projectChanges: options.projectChanges,
-            firstComments: options.publicationFirstComments,
-        }),
-        {
-            remoteRemoval: options.publicationRemoteRemoval,
-            access: options.access,
-        }
+    const publicationRoutes = registerPublicationReviewLinkRoutes(
+        registerPublicationRemoteRemovalRoutes(
+            registerPublicationRoutes(postRoutes, options.manualStore, options.access, {
+                quotes: createQuoteValidation(options.manualStore, options.publisher),
+                onWorkScheduled: options.onWorkScheduled,
+                projectChanges: options.projectChanges,
+                firstComments: options.publicationFirstComments,
+            }),
+            {
+                remoteRemoval: options.publicationRemoteRemoval,
+                access: options.access,
+            }
+        ),
+        options.manualStore,
+        options.access,
+        options.reviewLinkOrigin === undefined ? {} : { publicOrigin: options.reviewLinkOrigin }
     )
     const editRoutes = registerPublicationRemoteEditRoutes(
         publicationRoutes,
@@ -694,10 +794,15 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const notificationRoutes = registerNotificationRoutes(
         identityImageRoutes,
         options.notifications,
-        options.emailAlerts
+        options.emailAlerts,
+        options.personalNotifications
     )
     const analyticsRoutes = registerAnalyticsRoutes(notificationRoutes, options.analytics)
-    const providerAnalyticsRoutes = registerProjectProviderAnalytics(analyticsRoutes, options)
+    const bestTimeRoutes = registerBestTimeRoutes(
+        analyticsRoutes,
+        options.bestTime ?? createBestTimeStore(options.database)
+    )
+    const providerAnalyticsRoutes = registerProjectProviderAnalytics(bestTimeRoutes, options)
     const commentRoutes = registerPublicationCommentsRoutes(providerAnalyticsRoutes, {
         store: options.publicationComments,
         manual: options.manualStore,
@@ -712,7 +817,10 @@ export function createProjectModule(input: ProjectModuleOptions) {
         access: options.access,
         onWorkScheduled: options.onWorkScheduled,
     })
-    const firstCommentRoutes = registerPublicationFirstCommentRoutes(replyRoutes, {
+    const inboxRoutes = registerProjectInboxRoutes(replyRoutes, {
+        database: options.database,
+    })
+    const firstCommentRoutes = registerPublicationFirstCommentRoutes(inboxRoutes, {
         firstComments: options.publicationFirstComments,
         access: options.access,
         onWorkScheduled: options.onWorkScheduled,

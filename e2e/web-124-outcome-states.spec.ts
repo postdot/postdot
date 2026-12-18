@@ -1,13 +1,19 @@
 import { randomUUID } from 'node:crypto'
 
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { frenchTranslation, openLanguageMenu, switchTheme } from './locale'
-import AxeBuilder from './support/accessibility'
+import { expectNoAccessibilityViolations } from './support/accessibility'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 import { createAuthenticatedProject } from './support/session'
+
+// What the Studio says when a publication cannot be read as published: an ambiguous write is
+// resolved without retrying the provider, and failed or uncertain results stay legible across
+// the queue and the overview.
+
 test('keeps failed and ambiguous publications legible across queue and overview', async ({
     page,
 }) => {
@@ -400,11 +406,12 @@ test('reviews mixed operational work across responsive locale and theme combinat
         await expect(cards.locator('[data-publication-action="record-published"]')).toHaveCount(1)
         await expect(cards.locator('[data-publication-action="retry"]')).toHaveCount(1)
         await expect(cards.locator('[data-publication-action="review-outcome"]')).toHaveCount(1)
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+        await expectNoAccessibilityViolations(page)
         const attention = page.getByRole('tab', {
-            name: copy.queue_filter_aria
-                .replace('{label}', copy.queue_attention)
-                .replace('{count}', '3'),
+            name: renderCatalogMessage(copy.queue_filter_aria, variant.locale, {
+                label: copy.queue_attention,
+                count: 3,
+            }),
             exact: true,
         })
         await attention.focus()
@@ -433,7 +440,7 @@ test('reviews mixed operational work across responsive locale and theme combinat
         await expect(page.locator('[data-calendar-view]')).toBeVisible()
         if (variant.width === 390)
             await expect(page.locator('[data-calendar-view="agenda"]')).toBeVisible()
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+        await expectNoAccessibilityViolations(page)
         await captureEvidenceScreenshot(
             page,
             testInfo,
@@ -519,7 +526,9 @@ test('keeps draft content truthful in destination-specific preview compositions'
         if ((await selected.count()) === 0) {
             await page
                 .getByRole('button', {
-                    name: en.publication_new_add_channel_named.replace('{channel}', name),
+                    name: renderCatalogMessage(en.publication_new_add_channel_named, 'en', {
+                        channel: name,
+                    }),
                     exact: true,
                 })
                 .click()
@@ -538,7 +547,7 @@ test('keeps draft content truthful in destination-specific preview compositions'
         await expect(preview.getByRole('button')).toHaveCount(0)
         for (const width of [1280, 390]) {
             await page.setViewportSize({ width, height: 900 })
-            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+            await expectNoAccessibilityViolations(page)
             await captureEvidenceScreenshot(preview, testInfo, `preview-${profileId}-${width}.png`)
         }
         await page.getByRole('button', { name: en.publication_new_common_tab, exact: true }).click()
@@ -613,7 +622,7 @@ test('keeps draft content truthful in destination-specific preview compositions'
     await expect(spoilers.nth(1)).toHaveAttribute('aria-expanded', 'true')
     await expect(spoilers.nth(1).getByText('Second', { exact: true })).toBeVisible()
     await expect(spoilers.nth(1)).toHaveAccessibleName(`Second ${en.publication_spoiler_hide}`)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await expectNoAccessibilityViolations(page)
     await captureEvidenceScreenshot(messagePreview, testInfo, 'preview-discord-spoilers-390.png')
     await page.getByRole('button', { name: en.publication_new_common_tab, exact: true }).click()
     await expect(source).toHaveText('Before ||**Secret**|| and ||Second|| after `||literal||`')
@@ -821,7 +830,8 @@ test('keeps performance refresh failures local and cached metrics truthful', asy
     await visit()
     const first = page.locator('[data-performance-publication="performance-0"]')
     const second = page.locator('[data-performance-publication="performance-1"]')
-    await expect(first.getByText(en.performance_not_collected, { exact: true })).toBeVisible()
+    // No reading yet: the row says so once and lists no metric names or dashes.
+    await expect(first.getByText(en.performance_no_reading_yet, { exact: true })).toBeVisible()
     await expect(first.getByText('-', { exact: true })).toHaveCount(0)
     await expect(page.locator('[data-performance-publication="performance-2"]')).toHaveCount(0)
     availability = 'not_configured'
@@ -829,12 +839,13 @@ test('keeps performance refresh failures local and cached metrics truthful', asy
     await expect(
         first.getByText(en.performance_status_not_configured, { exact: true })
     ).toBeVisible()
-    await expect(first.getByText('-', { exact: true })).toHaveCount(3)
+    await expect(first.getByText('-', { exact: true })).toHaveCount(0)
     availability = 'measured'
     await page.reload()
     await expect(first.getByText('123', { exact: true })).toBeVisible()
     await expect(second.getByText('0', { exact: true })).toBeVisible()
-    await expect(second.getByText('-', { exact: true })).toHaveCount(4)
+    // Only measures with a value are listed; the rest stay unlisted, not dashed.
+    await expect(second.getByText('-', { exact: true })).toHaveCount(0)
     await first
         .getByRole('button', {
             name: `${en.performance_refresh}: Performance devto`,
@@ -879,7 +890,7 @@ test('keeps performance refresh failures local and cached metrics truthful', asy
                 })
                 await expect(refresh).toBeVisible()
             }
-            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+            await expectNoAccessibilityViolations(page)
             await captureEvidenceScreenshot(page, testInfo, `performance-${theme}-${width}.png`)
         }
     }
@@ -1098,3 +1109,189 @@ test('keeps article images compact and clear of delivery settings', async ({ pag
     await page.reload()
     await expect(page.locator('[data-publication-preview-media] img')).toHaveCount(0)
 })
+
+// Folded from web-124-ambiguous-recovery.spec.ts.
+
+test('resolves an ambiguous publication without retrying the provider', async ({ page }) => {
+    test.setTimeout(45_000)
+
+    const suffix = randomUUID().slice(0, 8)
+    const projectId = await createRecoveryAccountAndProject(page, suffix)
+    const channelName = `E2E-124 recovery channel ${suffix}`
+
+    await page.getByRole('link', { name: 'Channels', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Channels', exact: true })).toBeVisible()
+    const addChannelButton = page.getByRole('button', { name: 'Add channel', exact: true })
+    await expect(addChannelButton).toBeEnabled()
+    await addChannelButton.click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.getByRole('radio', { name: 'Other (publish by hand)', exact: true }).click()
+    await page.getByLabel('Channel name').fill(channelName)
+    // Exercise optional manual content configuration before creation.
+    await page.getByRole('button', { name: 'Content rules', exact: true }).click()
+    await page.getByRole('button', { name: 'Create channel', exact: true }).click()
+    await expect(page.getByRole('paragraph').filter({ hasText: channelName }).first()).toBeVisible()
+
+    await page.getByRole('link', { name: 'New post', exact: true }).click()
+    await page.getByLabel('Content', { exact: true }).fill('E2E recovery content')
+    const scheduleButton = page.locator('button[name="publication-action"][value="schedule"]')
+    await Promise.all([
+        page.waitForResponse(
+            response =>
+                response.url().endsWith(`/api/projects/${projectId}/posts`) &&
+                response.request().method() === 'POST' &&
+                response.ok()
+        ),
+        scheduleButton.click(),
+    ])
+    await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/posts/[^/]+$`))
+
+    await page.getByRole('link', { name: 'Queue', exact: true }).click()
+    const publicationLink = page.locator('a[data-publication-edit-link="true"]').first()
+    await expect(publicationLink).toBeVisible()
+    const publicationHref = await publicationLink.getAttribute('href')
+    if (publicationHref === null) throw new Error('Expected a publication editor link')
+    const publicationId = publicationHref.split('/').at(-1)
+    if (publicationId === undefined || publicationId.length === 0) {
+        throw new Error(`Expected a publication id in ${publicationHref}`)
+    }
+
+    let resolvedPublication: Record<string, unknown> | undefined
+    let editorResponse: { editor: Record<string, unknown> } | undefined
+    await page.route(
+        `**/api/projects/${projectId}/publications/${publicationId}/editor`,
+        async route => {
+            if (route.request().method() !== 'GET') {
+                await route.continue()
+                return
+            }
+
+            const response = await route.fetch()
+            const body = (await response.json()) as { editor: Record<string, unknown> }
+            const publication = body.editor.publication as Record<string, unknown>
+            editorResponse = body
+            const responsePublication = resolvedPublication ?? {
+                ...publication,
+                errorMessage: 'The provider response was lost',
+                state: 'ambiguous',
+            }
+            if (responsePublication.state === 'published') publishedRereads++
+            await route.fulfill({
+                status: response.status(),
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    editor: {
+                        ...body.editor,
+                        publication: responsePublication,
+                    },
+                }),
+            })
+        }
+    )
+
+    let reconcileCalls = 0
+    let publishedRereads = 0
+    await page.route(
+        `**/api/projects/${projectId}/publications/${publicationId}/reconcile`,
+        async route => {
+            const requestBody = route.request().postDataJSON() as {
+                readonly errorMessage?: string
+                readonly externalUrl?: string
+                readonly resolution: string
+            }
+            reconcileCalls += 1
+            if (reconcileCalls === 1) {
+                expect(requestBody).toMatchObject({ resolution: 'failed' })
+                await route.fulfill({
+                    status: 503,
+                    contentType: 'application/json',
+                    body: JSON.stringify({
+                        error: { code: 'request_failed', message: 'Temporary test failure' },
+                    }),
+                })
+                return
+            }
+
+            expect(requestBody).toEqual({
+                externalId: 'provider-publication-124',
+                externalUrl: 'https://example.test/postdot/recovery',
+                resolution: 'published',
+            })
+            const publication = editorResponse?.editor.publication
+            if (publication === undefined) throw new Error('Editor fixture was not loaded')
+            resolvedPublication = {
+                ...publication,
+                errorMessage: null,
+                externalId: 'provider-publication-124',
+                externalUrl: requestBody.externalUrl,
+                publishedAt: Date.now(),
+                state: 'published',
+            }
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    publication: resolvedPublication,
+                }),
+            })
+        }
+    )
+
+    try {
+        await publicationLink.click()
+        await expect(page.getByRole('alert')).toContainText(/published/i)
+        await expect(
+            page.getByRole('button', { name: 'Mark as published', exact: true })
+        ).toBeVisible()
+        await expect(
+            page.getByRole('button', { name: 'Mark as failed', exact: true })
+        ).toBeVisible()
+
+        await page.getByRole('button', { name: 'Mark as failed', exact: true }).click()
+        // A declared outage reads in the catalog and invites a retry, without blaming the
+        // connection and without splicing the server's sentence or its code into the line
+        // (QA2A-15).
+        const outage = page.getByRole('alert')
+        await expect(outage).toContainText(en.api_error_unavailable)
+        await expect(outage).not.toContainText('Temporary test failure')
+        await expect(outage).not.toContainText('request_failed')
+        await expect(
+            page.getByRole('button', { name: 'Mark as published', exact: true })
+        ).toBeVisible()
+
+        // Fill through a retrying poll: on a cold production page the
+        // inputs render before their handlers attach, and a single fill
+        // can land in the DOM without ever reaching component state.
+        const externalIdInput = page.getByLabel('Provider publication ID')
+        await expect
+            .poll(async () => {
+                await externalIdInput.fill('provider-publication-124')
+                return externalIdInput.inputValue()
+            })
+            .toBe('provider-publication-124')
+        const publishedUrlInput = page.getByLabel('Link to the published post (optional)')
+        await expect
+            .poll(async () => {
+                await publishedUrlInput.fill('https://example.test/postdot/recovery')
+                return publishedUrlInput.inputValue()
+            })
+            .toBe('https://example.test/postdot/recovery')
+        await page.getByRole('button', { name: 'Mark as published', exact: true }).click()
+        // Bounded by the test budget, not the 5 s default: under load the
+        // reconcile response, editor reread and render take longer.
+        await expect.poll(() => publishedRereads, { timeout: 20_000 }).toBeGreaterThan(0)
+        await expect(page.getByRole('alert')).toHaveCount(0, { timeout: 20_000 })
+        expect(reconcileCalls).toBe(2)
+    } finally {
+        // Let in-flight route.fetch/fulfill handlers settle before context disposal.
+        await page.unrouteAll({ behavior: 'wait' })
+    }
+})
+
+async function createRecoveryAccountAndProject(page: Page, suffix: string): Promise<string> {
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `E2E-124 recovery project ${suffix}`,
+        navigateToOverview: true,
+    })
+    return projectId
+}

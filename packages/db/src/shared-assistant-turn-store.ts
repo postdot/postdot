@@ -1,6 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises'
 
-import { assistantPersonMentionIds } from '@postdot/core'
+import { assistantPersonMentionIds, readAssistantBlock, type AssistantBlock } from '@postdot/core'
 
 import type { DatabaseHandle } from './client'
 import {
@@ -43,6 +43,7 @@ type Message = {
     role: 'user' | 'assistant'
     id: string
     content: string
+    blocks: string | null
     createdAt: number
     authorId: string | null
     authorName: string
@@ -74,11 +75,28 @@ function intersect<T>(left: readonly T[], right: readonly T[] | null): readonly 
     return right === null ? left : left.filter(value => right.includes(value))
 }
 
+/** The blocks stored on one answer, revalidated kind by kind. */
+function readStoredBlocks(value: string | null): AssistantBlock[] {
+    if (value === null) return []
+    try {
+        const parsed: unknown = JSON.parse(value)
+        if (!Array.isArray(parsed)) return []
+        return parsed.flatMap(item => {
+            const block = readAssistantBlock(item)
+            return block === undefined ? [] : [block]
+        })
+    } catch {
+        return []
+    }
+}
+
 export function createSharedAssistantTurnStore(
     database: DatabaseHandle,
     options: {
         readonly now?: () => number
         readonly labs?: Pick<InstallationLabsSettingsStore, 'isEnabled'>
+        /** Runs after a message commits, with the people its mentions actually notified. */
+        readonly onMentionsDelivered?: (userIds: readonly string[]) => void
     } = {}
 ) {
     const { sql } = database
@@ -127,7 +145,7 @@ export function createSharedAssistantTurnStore(
         `select sequence, position, status from assistant_shared_events
          where conversation_id = ? and sequence > ? order by sequence limit ${pageSize}`
     )
-    const messageColumns = `m.position, m.id, m.role, m.content, m.created_at as "createdAt",
+    const messageColumns = `m.position, m.id, m.role, m.content, m.blocks, m.created_at as "createdAt",
         t.author_id as "authorId", t.author_name as "authorName", t.status,
         case when m.role = 'assistant' then (
             select u.id from assistant_shared_messages u where u.conversation_id = m.conversation_id
@@ -242,19 +260,25 @@ export function createSharedAssistantTurnStore(
         }, 'immediate')
     }
 
-    async function saveAnswer(run: Run, content: string, time: number) {
+    async function saveAnswer(run: Run, content: string, time: number, blocksJson: string | null) {
         const messageId = crypto.randomUUID()
         await sql
             .statement(
-                `insert into assistant_shared_messages (conversation_id, position, role, id, content, created_at)
-             values (?, ?, 'assistant', ?, ?, ?)
-             on conflict (conversation_id, position, role) do update set content = excluded.content`
+                `insert into assistant_shared_messages (conversation_id, position, role, id, content, blocks, created_at)
+             values (?, ?, 'assistant', ?, ?, ?, ?)
+             on conflict (conversation_id, position, role) do update set content = excluded.content,
+                 blocks = coalesce(excluded.blocks, assistant_shared_messages.blocks)`
             )
-            .run(run.conversationId, run.position, messageId, content, time)
+            .run(run.conversationId, run.position, messageId, content, blocksJson, time)
         return messageId
     }
 
-    function writeAnswer(run: Run, content: string, final: boolean) {
+    function writeAnswer(
+        run: Run,
+        content: string,
+        final: boolean,
+        blocks?: readonly AssistantBlock[]
+    ) {
         return withinRun(run, async time => {
             if (content.length > maxTextLength) {
                 await setStatus.run('failed', time, run.conversationId, run.position)
@@ -262,7 +286,12 @@ export function createSharedAssistantTurnStore(
             }
             if (final && (await activeEffect.get(run.conversationId))) return null
 
-            const messageId = await saveAnswer(run, content, time)
+            const messageId = await saveAnswer(
+                run,
+                content,
+                time,
+                final && blocks !== undefined && blocks.length > 0 ? JSON.stringify(blocks) : null
+            )
             if (final) {
                 await setStatus.run('completed', time, run.conversationId, run.position)
                 // Only a committed answer is searchable; a partial stream never reaches the index.
@@ -287,8 +316,11 @@ export function createSharedAssistantTurnStore(
     }
 
     function attribute(messages: readonly Message[]) {
-        return messages.map(({ authorId, authorName, needsReview, ...message }) => ({
+        return messages.map(({ authorId, authorName, needsReview, blocks, ...message }) => ({
             ...message,
+            // Stored blocks are revalidated on the way out: a corrupt or
+            // foreign-shaped payload degrades to no blocks, never a bad row.
+            blocks: message.role === 'assistant' ? readStoredBlocks(blocks) : [],
             author: message.role === 'user' ? { userId: authorId, name: authorName } : null,
             incomplete: message.role === 'assistant' && message.status !== 'completed',
             needsReview: needsReview === 1,
@@ -304,8 +336,14 @@ export function createSharedAssistantTurnStore(
     }
 
     return {
-        admit(principal: SharedAssistantPrincipal, id: string, sendId: string, content: string) {
-            return sql.transaction(async () => {
+        async admit(
+            principal: SharedAssistantPrincipal,
+            id: string,
+            sendId: string,
+            content: string
+        ) {
+            let deliveredMentionUserIds: readonly string[] = []
+            const result = await sql.transaction(async () => {
                 await lockConversation.run(id)
                 const time = now()
                 if (!(await labs.isEnabled(feature))) return { kind: 'disabled' } as const
@@ -385,7 +423,7 @@ export function createSharedAssistantTurnStore(
                     messageId,
                     text: content,
                 })
-                await mentions.record({
+                deliveredMentionUserIds = await mentions.record({
                     conversationId: id,
                     position,
                     messageId,
@@ -397,6 +435,15 @@ export function createSharedAssistantTurnStore(
                 await conversations.join(actor, id, time)
                 return { kind: 'accepted', position, id: messageId, status: 'queued' } as const
             }, 'immediate')
+            if (result.kind === 'accepted' && deliveredMentionUserIds.length > 0) {
+                try {
+                    options.onMentionsDelivered?.(deliveredMentionUserIds)
+                } catch {
+                    // A failed wakeup never fails the committed message: the
+                    // inbox stays readable and the visible fallback refreshes it.
+                }
+            }
+            return result
         },
 
         /** Only the elected execution leader polls for work. The lease fences stale leaders. */
@@ -557,8 +604,8 @@ export function createSharedAssistantTurnStore(
             return writeAnswer(run, content, false)
         },
 
-        complete(run: Run, content: string) {
-            return writeAnswer(run, content, true)
+        complete(run: Run, content: string, blocks?: readonly AssistantBlock[]) {
+            return writeAnswer(run, content, true, blocks)
         },
 
         fail(run: Run) {

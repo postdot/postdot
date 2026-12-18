@@ -17,6 +17,25 @@ function profileAssessmentIssue(code: string, message: string, path = '/media'):
     return { path, code, message, severity: 'error', source: 'capability' }
 }
 
+/**
+ * The references of one media field, per message of the publication: its first message and
+ * each continuation of a thread carry their own attachments, and the destination's limits
+ * apply to each message on its own.
+ */
+function mediaGroupsFor(
+    references: readonly TargetMediaReference[],
+    bindingId: string
+): (readonly TargetMediaReference[])[] {
+    const groups = new Map<number | null, TargetMediaReference[]>()
+    for (const reference of references) {
+        if (reference.bindingId !== bindingId) continue
+        const group = groups.get(reference.threadPosition) ?? []
+        group.push(reference)
+        groups.set(reference.threadPosition, group)
+    }
+    return [...groups.values()]
+}
+
 export async function assessWorkingDraftMedia(
     profile: ChannelProfileDefinition,
     content: unknown,
@@ -87,32 +106,29 @@ export async function assessPinnedTargetMedia(
     }
 
     const issues: ValidationIssue[] = []
-    const referencesByBinding = new Map<string, TargetMediaReference[]>()
-    for (const reference of references) {
-        const bindingReferences = referencesByBinding.get(reference.bindingId) ?? []
-        bindingReferences.push(reference)
-        referencesByBinding.set(reference.bindingId, bindingReferences)
-    }
 
     for (const capability of profile.capabilities.mediaFields) {
-        const bindingReferences = referencesByBinding.get(capability.bindingId) ?? []
-        if (bindingReferences.length < (capability.minItems ?? 0)) {
-            issues.push(
-                profileAssessmentIssue(
-                    'profile.media_required',
-                    `Media field ${capability.bindingId} requires at least ${capability.minItems} item(s)`,
-                    `/capabilities/${capability.bindingId}`
+        for (const group of mediaGroupsFor(references, capability.bindingId)) {
+            const first = group[0]!
+            // Only the channel's first message can be required to carry media.
+            if (first.threadPosition === null && group.length < (capability.minItems ?? 0)) {
+                issues.push(
+                    profileAssessmentIssue(
+                        'profile.media_required',
+                        `Media field ${capability.bindingId} requires at least ${capability.minItems} item(s)`,
+                        `/capabilities/${capability.bindingId}`
+                    )
                 )
-            )
-        }
-        if (bindingReferences.length > capability.maxItems) {
-            issues.push(
-                profileAssessmentIssue(
-                    'profile.media_limit_exceeded',
-                    `Media field ${capability.bindingId} accepts at most ${capability.maxItems} item(s)`,
-                    `/capabilities/${capability.bindingId}`
+            }
+            if (group.length > capability.maxItems) {
+                issues.push(
+                    profileAssessmentIssue(
+                        'profile.media_limit_exceeded',
+                        `Media field ${capability.bindingId} accepts at most ${capability.maxItems} item(s) per message`,
+                        first.contentPath
+                    )
                 )
-            )
+            }
         }
     }
 
@@ -138,8 +154,12 @@ export async function assessPinnedTargetMedia(
         )
     }
 
-    const totalBytesByBinding = new Map<string, number>()
-    const assessedFamilies: { bindingId: string; representation: MediaRepresentation }[] = []
+    const totalBytesByMessage = new Map<TargetMediaReference, number>()
+    const assessedFamilies: {
+        bindingId: string
+        threadPosition: number | null
+        representation: MediaRepresentation
+    }[] = []
     for (const [position, reference] of references.entries()) {
         const pinned = pinnedMedia[position]
         if (pinned === undefined) {
@@ -207,7 +227,11 @@ export async function assessPinnedTargetMedia(
             continue
         }
 
-        assessedFamilies.push({ bindingId: reference.bindingId, representation })
+        assessedFamilies.push({
+            bindingId: reference.bindingId,
+            threadPosition: reference.threadPosition,
+            representation,
+        })
         const capability = profile.capabilities.mediaFields.find(
             candidate => candidate.bindingId === reference.bindingId
         )
@@ -239,7 +263,7 @@ export async function assessPinnedTargetMedia(
             )
         }
 
-        const totalBytes = totalBytesByBinding.get(reference.bindingId) ?? 0
+        const totalBytes = totalBytesByMessage.get(reference) ?? 0
         const nextTotalBytes = totalBytes + (representation.byteSize ?? 0)
         if (capability?.maxTotalBytes !== undefined && nextTotalBytes > capability.maxTotalBytes) {
             issues.push(
@@ -250,7 +274,7 @@ export async function assessPinnedTargetMedia(
                 )
             )
         }
-        totalBytesByBinding.set(reference.bindingId, nextTotalBytes)
+        totalBytesByMessage.set(reference, nextTotalBytes)
     }
 
     const familyIssue = assessMediaFamilies(profile, assessedFamilies)
@@ -283,29 +307,24 @@ export async function resolveTargetMedia(
         throw mediaContentError('Media lifecycle service is required for media publications')
     }
 
-    const referencesByBinding = new Map<string, TargetMediaReference[]>()
-    for (const reference of references) {
-        const bindingReferences = referencesByBinding.get(reference.bindingId) ?? []
-        bindingReferences.push(reference)
-        referencesByBinding.set(reference.bindingId, bindingReferences)
-    }
-
     for (const capability of profile.capabilities.mediaFields) {
-        const bindingReferences = referencesByBinding.get(capability.bindingId) ?? []
-        if (bindingReferences.length < (capability.minItems ?? 0)) {
-            throw mediaContentError(
-                `Media field ${capability.bindingId} requires at least ${capability.minItems} item(s)`
-            )
-        }
-        if (bindingReferences.length > capability.maxItems) {
-            throw mediaContentError(
-                `Media field ${capability.bindingId} accepts at most ${capability.maxItems} item(s)`
-            )
+        for (const group of mediaGroupsFor(references, capability.bindingId)) {
+            // Only the channel's first message can be required to carry media.
+            if (group[0]!.threadPosition === null && group.length < (capability.minItems ?? 0)) {
+                throw mediaContentError(
+                    `Media field ${capability.bindingId} requires at least ${capability.minItems} item(s)`
+                )
+            }
+            if (group.length > capability.maxItems) {
+                throw mediaContentError(
+                    `Media field ${capability.bindingId} accepts at most ${capability.maxItems} item(s) per message`
+                )
+            }
         }
     }
 
     const resolved: ResolvedTargetMedia[] = []
-    const totalBytesByBinding = new Map<string, number>()
+    const totalBytesByMessage = new Map<TargetMediaReference, number>()
     for (const reference of references) {
         const capability = profile.capabilities.mediaFields.find(
             candidate => candidate.bindingId === reference.bindingId
@@ -345,14 +364,14 @@ export async function resolveTargetMedia(
             )
         }
 
-        const totalBytes = totalBytesByBinding.get(reference.bindingId) ?? 0
+        const totalBytes = totalBytesByMessage.get(reference) ?? 0
         const nextTotalBytes = totalBytes + (representation.byteSize ?? 0)
         if (capability?.maxTotalBytes !== undefined && nextTotalBytes > capability.maxTotalBytes) {
             throw mediaContentError(
                 `Media field ${reference.bindingId} exceeds its total byte limit`
             )
         }
-        totalBytesByBinding.set(reference.bindingId, nextTotalBytes)
+        totalBytesByMessage.set(reference, nextTotalBytes)
 
         resolved.push({ reference, representation, accessibilityText })
     }
@@ -361,6 +380,7 @@ export async function resolveTargetMedia(
         profile,
         resolved.map(item => ({
             bindingId: item.reference.bindingId,
+            threadPosition: item.reference.threadPosition,
             representation: item.representation,
         }))
     )
@@ -372,6 +392,7 @@ function assessMediaFamilies(
     profile: ChannelProfileDefinition,
     items: readonly {
         bindingId: string
+        threadPosition: number | null
         representation: {
             family: string | null
             byteSize: number | null
@@ -380,37 +401,58 @@ function assessMediaFamilies(
     }[]
 ): string | null {
     for (const capability of profile.capabilities.mediaFields) {
-        const representations = items
-            .filter(item => item.bindingId === capability.bindingId)
-            .map(item => item.representation)
-        if (
-            capability.allowMixedFamilies === false &&
-            new Set(representations.map(item => item.family)).size > 1
-        )
-            return `Media field ${capability.bindingId} cannot mix media families`
-        for (const constraint of capability.familyConstraints ?? []) {
-            const family = representations.filter(item => item.family === constraint.family)
-            if (constraint.maxItems !== undefined && family.length > constraint.maxItems)
-                return `Media field ${capability.bindingId} accepts at most ${constraint.maxItems} ${constraint.family} item(s)`
-            if (
-                family.some(
-                    item =>
-                        (constraint.minBytesPerItem !== undefined &&
-                            (item.byteSize === null ||
-                                item.byteSize < constraint.minBytesPerItem)) ||
-                        (constraint.maxBytesPerItem !== undefined &&
-                            (item.byteSize === null ||
-                                item.byteSize > constraint.maxBytesPerItem)) ||
-                        (constraint.duration?.minMilliseconds !== undefined &&
-                            (item.durationMs === null ||
-                                item.durationMs < constraint.duration.minMilliseconds)) ||
-                        (constraint.duration?.maxMilliseconds !== undefined &&
-                            (item.durationMs === null ||
-                                item.durationMs > constraint.duration.maxMilliseconds))
-                )
+        // Each message of a thread is its own post, so it is judged on its own attachments.
+        for (const message of new Set(items.map(item => item.threadPosition))) {
+            const issue = assessMessageFamilies(
+                capability,
+                items
+                    .filter(
+                        item =>
+                            item.bindingId === capability.bindingId &&
+                            item.threadPosition === message
+                    )
+                    .map(item => item.representation)
             )
-                return `Media field ${capability.bindingId} violates its ${constraint.family} size or duration limits`
+            if (issue !== null) return issue
         }
+    }
+    return null
+}
+
+function assessMessageFamilies(
+    capability: MediaFieldCapability,
+    representations: readonly {
+        family: string | null
+        byteSize: number | null
+        durationMs: number | null
+    }[]
+): string | null {
+    if (representations.length === 0) return null
+    if (
+        capability.allowMixedFamilies === false &&
+        new Set(representations.map(item => item.family)).size > 1
+    )
+        return `Media field ${capability.bindingId} cannot mix media families`
+    for (const constraint of capability.familyConstraints ?? []) {
+        const family = representations.filter(item => item.family === constraint.family)
+        if (constraint.maxItems !== undefined && family.length > constraint.maxItems)
+            return `Media field ${capability.bindingId} accepts at most ${constraint.maxItems} ${constraint.family} item(s)`
+        if (
+            family.some(
+                item =>
+                    (constraint.minBytesPerItem !== undefined &&
+                        (item.byteSize === null || item.byteSize < constraint.minBytesPerItem)) ||
+                    (constraint.maxBytesPerItem !== undefined &&
+                        (item.byteSize === null || item.byteSize > constraint.maxBytesPerItem)) ||
+                    (constraint.duration?.minMilliseconds !== undefined &&
+                        (item.durationMs === null ||
+                            item.durationMs < constraint.duration.minMilliseconds)) ||
+                    (constraint.duration?.maxMilliseconds !== undefined &&
+                        (item.durationMs === null ||
+                            item.durationMs > constraint.duration.maxMilliseconds))
+            )
+        )
+            return `Media field ${capability.bindingId} violates its ${constraint.family} size or duration limits`
     }
     return null
 }

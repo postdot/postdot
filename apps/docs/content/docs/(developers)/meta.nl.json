@@ -1,0 +1,8 @@
+{
+    "title": "Ontwikkeling",
+    "description": "Bouw clients, integraties en bijdragen.",
+    "root": true,
+    "pages": ["development", "(clients)", "(architecture)"],
+    "pagesIndex": "development",
+    "icon": "code"
+}

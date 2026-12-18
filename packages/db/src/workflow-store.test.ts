@@ -2137,4 +2137,79 @@ describe('manual publication.due journal sweep', () => {
             await closeTestDatabase(database)
         }
     })
+
+    it('spawns the next evergreen occurrence when an automatic publication succeeds', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            const fixture = await seedDueJob(database, 'evergreen')
+            await database.sql
+                .statement(
+                    'update publications set recurrence_interval_days = 30, recurrence_active = 1 where id = ?1'
+                )
+                .run(fixture.publicationId)
+            const store = createWorkflowStore(database)
+            const claimed = await store.claimNextDueJob({
+                actorId: fixture.systemActorId,
+                claimToken: 'evergreen-claim',
+                now: dueAt,
+                leaseExpiresAt: dueAt + 60_000,
+            })
+            expect(claimed?.publicationId).toBe(fixture.publicationId)
+            expect(
+                await store.startExternalEffect(fixture.jobId, 'evergreen-claim', dueAt + 1)
+            ).toBe(true)
+            const completedAt = dueAt + 5_000
+            expect(
+                await store.completeExternalEffect({
+                    jobId: fixture.jobId,
+                    claimToken: 'evergreen-claim',
+                    completedAt,
+                    outcome: { type: 'published', externalId: 'ext-evergreen' },
+                })
+            ).toBe('published')
+
+            const rows = await database.sql
+                .statement<{
+                    readonly id: string
+                    readonly state: string
+                    readonly scheduledAt: number | null
+                    readonly active: number
+                    readonly runCount: number
+                    readonly targetRevisionId: string | null
+                }>(
+                    `select id, state, scheduled_at as scheduledAt, recurrence_active as active,
+                            recurrence_run_count as runCount, target_revision_id as targetRevisionId
+                     from publications where project_id = ?1 order by created_at, id`
+                )
+                .all(fixture.projectId)
+            expect(rows).toHaveLength(2)
+            const source = rows.find(row => row.id === fixture.publicationId)!
+            const next = rows.find(row => row.id !== fixture.publicationId)!
+            expect(source).toMatchObject({ state: 'published', active: 0 })
+            const expectedAt = completedAt + 30 * 86_400_000
+            expect(next).toMatchObject({
+                state: 'scheduled',
+                scheduledAt: expectedAt,
+                active: 1,
+                runCount: 1,
+            })
+            expect(next.targetRevisionId).not.toBe(source.targetRevisionId)
+
+            const jobs = await database.sql
+                .statement<{ readonly state: string; readonly runAt: number }>(
+                    'select state, run_at as runAt from jobs where publication_id = ?1'
+                )
+                .all(next.id)
+            expect(jobs).toEqual([{ state: 'pending', runAt: expectedAt }])
+
+            const metadata = await executionAuditMetadata(database, fixture.publicationId)
+            expect(metadata.at(-1)).toMatchObject({
+                toState: 'published',
+                nextRecurrencePublicationId: next.id,
+            })
+            expect(await foreignKeyViolations(database)).toEqual([])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
 })

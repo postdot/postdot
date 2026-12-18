@@ -110,6 +110,7 @@ describe('bootstrap token helpers and guard', () => {
                 url: 'postgres://localhost/postdot',
                 poolSize: 5,
                 migrationsDirectory: '/tmp/migrations',
+                analyzeAfterMigrations: true,
             },
             mediaDirectory: join(directory, 'media'),
             instanceClaimable: false,

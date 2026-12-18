@@ -1,0 +1,17 @@
+{
+    "title": "النشر",
+    "defaultOpen": true,
+    "pages": [
+        "installation",
+        "reverse-proxy",
+        "studio-hosting",
+        "cloudflare-studio",
+        "kubernetes",
+        "docker-swarm",
+        "provider-configuration",
+        "stability",
+        "push-relay",
+        "releases"
+    ],
+    "icon": "server"
+}

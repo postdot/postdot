@@ -50,19 +50,9 @@ export function PublicationComposer({
                 )}>
                 {editor}
             </div>
-            {settings ? (
-                <div data-composer-settings="true" className="min-w-0 page-lg:col-span-full">
-                    {settings}
-                </div>
-            ) : null}
-            {footer ? (
-                <div
-                    data-composer-actions="true"
-                    className="flex min-w-0 justify-end page-lg:col-span-full">
-                    {footer}
-                </div>
-            ) : null}
             {preview ? (
+                // P14: the preview follows the editor, so a phone reads what it is writing before
+                // its submit buttons. The desktop columns keep the preview beside the editor.
                 <div
                     data-composer-preview="true"
                     className={cn(
@@ -70,6 +60,22 @@ export function PublicationComposer({
                         channelNavigation ? 'page-lg:row-start-2' : 'page-lg:row-start-1'
                     )}>
                     {preview}
+                </div>
+            ) : null}
+            {settings ? (
+                <div data-composer-settings="true" className="min-w-0 page-lg:col-span-full">
+                    {settings}
+                </div>
+            ) : null}
+            {footer ? (
+                // The committing actions stay at the bottom edge while the writing surface
+                // scrolls past, so a phone never has to hunt for them a screenful below the
+                // text (QA1B-7, DESIGN "keep important actions visible"). Desktop keeps
+                // them in the flow at the end of the workspace.
+                <div
+                    data-composer-actions="true"
+                    className="sticky bottom-0 z-10 -mx-4 flex min-w-0 justify-end border-t border-border bg-background px-4 pb-2 pt-3 page-sm:-mx-6 page-sm:px-6 page-lg:static page-lg:col-span-full page-lg:mx-0 page-lg:border-0 page-lg:bg-transparent page-lg:p-0">
+                    {footer}
                 </div>
             ) : null}
         </div>

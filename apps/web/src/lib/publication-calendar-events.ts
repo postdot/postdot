@@ -2,15 +2,16 @@ import type { CalendarEvent } from '@/components/reui/event-calendar/event-calen
 import type { ChannelOccupancy, PublicationSummary } from '@/lib/api'
 import { toDateKey } from '@/lib/publication-calendar'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
+import { comparePublicationLeadOrder } from '@/lib/publication-order'
 
 type PublicationCalendarView = 'month' | 'week' | 'day' | 'agenda'
 
 export interface PublicationEventData {
     readonly due: boolean
     readonly occupancy?: undefined
-    /** The first publication of the group, used for the title and the preview. */
+    /** The earliest publication of the group, used for the title, the time and the preview. */
     readonly publication: PublicationSummary
-    /** Every channel publication of the same post at the same minute (ADR-103 §3). */
+    /** Every channel publication of the same post in the same day (ADR-103 §3). */
     readonly publications: readonly PublicationSummary[]
 }
 
@@ -34,9 +35,10 @@ function isPublicationCalendarView(value: unknown): value is PublicationCalendar
  */
 export function toPublicationCalendarEvents(
     publications: readonly PublicationSummary[],
-    duePublicationIds: ReadonlySet<string>
+    duePublicationIds: ReadonlySet<string>,
+    channelOrder: ReadonlyMap<string, number> = new Map()
 ): CalendarEvent<PublicationEventData>[] {
-    return publications
+    const events = publications
         .filter((publication): publication is PublicationSummary & { scheduledAt: number } => {
             return publication.scheduledAt !== null
         })
@@ -59,34 +61,29 @@ export function toPublicationCalendarEvents(
             }
         })
         .filter(event => !Number.isNaN(event.start.getTime()))
-        .sort((left, right) => {
-            const startDifference = left.start.getTime() - right.start.getTime()
-            if (startDifference !== 0) return startDifference
-            return left.id.localeCompare(right.id)
-        })
+    // Equal slots follow the project's channel order, then creation order: the lead
+    // channel must not change with random publication ids between loads.
+    return events.sort((left, right) =>
+        comparePublicationLeadOrder(left.data.publication, right.data.publication, channelOrder)
+    )
 }
 
 /**
  * A post sent to several channels is one calendar entry with its channels, not one line per
- * channel (ADR-103 §3). Views that only show the day (month, agenda) group a post's channels
- * across the whole civil day in `dayTimeZone`, so channels staggered by a cadence still read
- * as one post; views placed on a time axis (week, day) group the same minute only. The group
- * keeps its earliest publication as lead, so a single-channel entry is unchanged, and takes
- * the most urgent state colour of its members.
+ * channel (ADR-103 §3). Every view groups a post's channels across the civil day its column
+ * stands for in `dayTimeZone`, so one post fanned out to four channels reads as one block
+ * wherever it appears, at the earliest channel's time. The group keeps that earliest
+ * publication as lead and takes the most urgent state colour of its members.
  */
 export function groupPublicationCalendarEvents(
     events: readonly CalendarEvent<PublicationEventData>[],
-    dayTimeZone?: string
+    dayTimeZone: string
 ): CalendarEvent<PublicationEventData>[] {
     const groups = new Map<string, CalendarEvent<PublicationEventData>>()
     for (const event of events) {
         const data = event.data
         if (data === undefined) continue
-        const slot =
-            dayTimeZone === undefined
-                ? String(Math.floor(event.start.getTime() / 60_000))
-                : toDateKey(event.start, dayTimeZone)
-        const key = `${data.publication.postId}:${slot}`
+        const key = `${data.publication.postId}:${toDateKey(event.start, dayTimeZone)}`
         const current = groups.get(key)
         if (current?.data === undefined) {
             groups.set(key, event)

@@ -13,11 +13,28 @@ export const builtInProviderNames = [
     'discord',
     'telegram',
     'devto',
+    'ghost',
+    'hashnode',
+    'wordpress',
+    'misskey',
+    'pixelfed',
+    'reddit',
+    'medium',
+    'slack',
+    'matrix',
+    'discourse',
+    'pinterest',
+    'micropub',
+    'threads',
     'x',
+    'tiktok',
+    'lemmy',
+    'nostr',
 ] as const
 
+// 'medium' is scoped like 'threads': the bare word also names date styles and effort levels.
 const providerNamePattern =
-    /youtube|bluesky|mastodon|linkedin|facebook|instagram|discord|telegram|devto(?!ol)|\bdev\.to\b|twitter|\bx\.com\b|\bbsky\.(?:app|social)\b/i
+    /youtube|lemmy|tiktok|bluesky|mastodon|pixelfed|linkedin|facebook|instagram|discord|telegram|threads(?=Publisher|Fetcher|OAuth|ChannelProfile|Connection|Provider|Adapters|Runtime|Worker)|@postdot\/threads|\/providers\/threads|publisher\/threads|['"]threads['"]|devto(?!ol)|\bdev\.to\b|twitter|\bx\.com\b|\bbsky\.(?:app|social)\b|pinterest|reddit|nostr|medium(?=Publisher|Fetcher|ChannelProfile|Connection|Provider|Adapters|Runtime|Worker)|@postdot\/medium|\/providers\/medium|publisher\/medium/i
 // Match the single-letter provider only in provider-specific contexts. In shared UI,
 // 'x' also denotes a coordinate or a drag axis.
 const providerFieldWords = [

@@ -11,8 +11,17 @@ import { PaperclipIcon } from '@solar-icons/react/linear/paperclip'
 import { UploadIcon } from '@solar-icons/react/linear/upload'
 import type { Meta, UploadResult } from '@uppy/core'
 import { UppyContextProvider, useDropzone, useFileInput, useUppyState } from '@uppy/react'
-import { Reorder, useDragControls, useReducedMotion } from 'motion/react'
-import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+    lazy,
+    Suspense,
+    useEffect,
+    useId,
+    useMemo,
+    useRef,
+    useState,
+    type PointerEvent as ReactPointerEvent,
+    type ReactNode,
+} from 'react'
 import { createPortal } from 'react-dom'
 
 import { EmptyState } from '@/components/empty-state'
@@ -913,6 +922,93 @@ function MediaAttachmentPickerView({
         if (!mediaSelectionsEqual(value, next)) onChange(next)
     }
 
+    // Pointer-based drag reorder for the selected attachments (replaces the
+    // motion Reorder group): the handle captures the pointer, the drop target
+    // is the preview whose centre is nearest to the pointer, and the drop
+    // commits on pointer up.
+    interface SelectionDrag {
+        pointerId: number
+        index: number
+        over: number
+        startX: number
+        startY: number
+        group: HTMLElement
+        moved: boolean
+    }
+    const selectionDragRef = useRef<SelectionDrag | null>(null)
+    const [draggedIndex, setDraggedIndex] = useState<number | null>(null)
+
+    function selectionDragHandleProps(index: number) {
+        return {
+            onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
+                if (interactionLocked || value.length < 2) return
+                if (event.pointerType === 'mouse' && event.button !== 0) return
+                const group = event.currentTarget.closest<HTMLElement>('[data-media-reorder-group]')
+                if (group === null) return
+                selectionDragRef.current = {
+                    pointerId: event.pointerId,
+                    index,
+                    over: index,
+                    startX: event.clientX,
+                    startY: event.clientY,
+                    group,
+                    moved: false,
+                }
+                setDraggedIndex(index)
+                event.currentTarget.setPointerCapture(event.pointerId)
+            },
+            onPointerMove: (event: ReactPointerEvent<HTMLButtonElement>) => {
+                const drag = selectionDragRef.current
+                if (drag === null || drag.pointerId !== event.pointerId) return
+                if (
+                    !drag.moved &&
+                    Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 4
+                )
+                    return
+                drag.moved = true
+                const items = Array.from(
+                    drag.group.querySelectorAll<HTMLElement>('[data-media-selection-preview]')
+                )
+                let over = items.length
+                let best = Number.POSITIVE_INFINITY
+                items.forEach((item, itemIndex) => {
+                    const rect = item.getBoundingClientRect()
+                    const distance = Math.hypot(
+                        event.clientX - (rect.left + rect.width / 2),
+                        event.clientY - (rect.top + rect.height / 2)
+                    )
+                    if (distance < best) {
+                        best = distance
+                        over = itemIndex
+                    }
+                })
+                drag.over = over
+            },
+            onPointerUp: (event: ReactPointerEvent<HTMLButtonElement>) => {
+                const drag = selectionDragRef.current
+                if (drag === null || drag.pointerId !== event.pointerId) return
+                if (event.currentTarget.hasPointerCapture(event.pointerId))
+                    event.currentTarget.releasePointerCapture(event.pointerId)
+                selectionDragRef.current = null
+                setDraggedIndex(null)
+                if (!drag.moved || drag.over === drag.index) return
+                const next = [...value]
+                const [selection] = next.splice(drag.index, 1)
+                if (selection === undefined) return
+                next.splice(Math.min(drag.over, next.length), 0, selection)
+                reorderSelection(next.map(item => item.assetId))
+            },
+            onPointerCancel: (event: ReactPointerEvent<HTMLButtonElement>) => {
+                const drag = selectionDragRef.current
+                if (drag === null || drag.pointerId !== event.pointerId) return
+                if (event.currentTarget.hasPointerCapture(event.pointerId))
+                    event.currentTarget.releasePointerCapture(event.pointerId)
+                selectionDragRef.current = null
+                setDraggedIndex(null)
+            },
+        }
+    }
+
     function removeSelection(assetId: string) {
         onChange(value.filter(item => item.assetId !== assetId))
     }
@@ -1203,7 +1299,9 @@ function MediaAttachmentPickerView({
                 }
                 setListRefreshKey(current => current + 1)
                 setStatusMessage(
-                    m.media_bulk_trash_delete_success({ count: completedAssetIds.size })
+                    m.media_bulk_trash_delete_success({
+                        count: completedAssetIds.size,
+                    })
                 )
             }
 
@@ -1212,7 +1310,9 @@ function MediaAttachmentPickerView({
             } else {
                 setBulkDeletionAssets(failedAssets)
                 setBulkDeletionError(
-                    m.media_bulk_delete_partial_error({ count: failedAssets.length })
+                    m.media_bulk_delete_partial_error({
+                        count: failedAssets.length,
+                    })
                 )
             }
         } catch (caughtError) {
@@ -1777,11 +1877,8 @@ function MediaAttachmentPickerView({
                 ) : (
                     <>
                         {inline && !loading && selectedAssets.length > 0 ? (
-                            <Reorder.Group
-                                as="div"
-                                axis="xy"
-                                values={value.map(selection => selection.assetId)}
-                                onReorder={reorderSelection}
+                            <div
+                                data-media-reorder-group="true"
                                 className="mb-3 flex flex-wrap gap-3">
                                 {selectedAssets.map(({ asset, selection }, index) => (
                                     <CompactMediaPreview
@@ -1792,6 +1889,8 @@ function MediaAttachmentPickerView({
                                         selection={selection}
                                         total={value.length}
                                         disabled={interactionLocked}
+                                        dragging={draggedIndex === index}
+                                        dragHandleProps={selectionDragHandleProps(index)}
                                         showAccessibilityText={
                                             showAccessibilityText ??
                                             (showSelectedAccessibilityText ||
@@ -1806,7 +1905,7 @@ function MediaAttachmentPickerView({
                                         onPreview={openViewer}
                                     />
                                 ))}
-                            </Reorder.Group>
+                            </div>
                         ) : null}
                         {!readOnly ? (
                             <div
@@ -1831,11 +1930,23 @@ function MediaAttachmentPickerView({
                                     </div>
                                 ) : null}
                                 {inline ? (
-                                    triggerContainer === undefined ? (
-                                        attachmentTrigger
-                                    ) : triggerContainer ? (
+                                    triggerContainer ? (
                                         createPortal(attachmentTrigger, triggerContainer)
-                                    ) : null
+                                    ) : selectedAssets.length === 0 ? (
+                                        // P9: a message's media area is one target, not a box
+                                        // whose only live spot is the paperclip in its corner.
+                                        <button
+                                            type="button"
+                                            data-media-inline-dropzone="true"
+                                            disabled={interactionLocked}
+                                            onClick={openAttachmentLibrary}
+                                            className="flex w-full items-center justify-center gap-2 rounded-md border border-dashed border-border bg-surface-raised/50 px-3 py-4 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/25 hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none">
+                                            <GalleryAddIcon aria-hidden="true" />
+                                            {m.media_upload()}
+                                        </button>
+                                    ) : (
+                                        attachmentTrigger
+                                    )
                                 ) : (
                                     <Button
                                         type="button"
@@ -1883,11 +1994,8 @@ function MediaAttachmentPickerView({
                                     {m.media_empty_publication_new()}
                                 </p>
                             ) : (
-                                <Reorder.Group
-                                    as="div"
-                                    axis="xy"
-                                    values={value.map(selection => selection.assetId)}
-                                    onReorder={reorderSelection}
+                                <div
+                                    data-media-reorder-group="true"
                                     className="mt-3 flex flex-wrap gap-3">
                                     {selectedAssets.map(({ asset, selection }, index) => (
                                         <CompactMediaPreview
@@ -1898,6 +2006,8 @@ function MediaAttachmentPickerView({
                                             selection={selection}
                                             total={value.length}
                                             disabled={interactionLocked}
+                                            dragging={draggedIndex === index}
+                                            dragHandleProps={selectionDragHandleProps(index)}
                                             showAccessibilityText={
                                                 showAccessibilityText ??
                                                 (showSelectedAccessibilityText ||
@@ -1913,7 +2023,7 @@ function MediaAttachmentPickerView({
                                             onPreview={openViewer}
                                         />
                                     ))}
-                                </Reorder.Group>
+                                </div>
                             )
                         ) : error === null && usableAssets.length === 0 && nextCursor === null ? (
                             normalizedSearchQuery !== '' ? (
@@ -2047,16 +2157,19 @@ function MediaAttachmentPickerView({
                 onOpenChange={setWebcamOpen}
                 open={webcamOpen && !readOnly}
             />
-            {manageOnly && canAcceptPageDrop && dragActive ? (
-                <div
-                    aria-hidden="true"
-                    data-media-drop-overlay="true"
-                    className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-6 dark:bg-black/55">
-                    <div className="rounded-lg border border-border bg-surface-raised px-5 py-3 text-center text-sm font-medium text-foreground shadow-overlay">
-                        {m.media_drop_files_active()}
-                    </div>
-                </div>
-            ) : null}
+            {manageOnly && canAcceptPageDrop && dragActive
+                ? createPortal(
+                      <div
+                          aria-hidden="true"
+                          data-media-drop-overlay="true"
+                          className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-6 dark:bg-black/55">
+                          <div className="rounded-lg border border-border bg-surface-raised px-5 py-3 text-center text-sm font-medium text-foreground shadow-overlay">
+                              {m.media_drop_files_active()}
+                          </div>
+                      </div>,
+                      document.body
+                  )
+                : null}
             <Suspense fallback={null}>
                 {viewerAsset !== null ? (
                     <MediaViewer
@@ -2160,6 +2273,8 @@ function MediaAttachmentPickerView({
 function CompactMediaPreview({
     asset,
     disabled,
+    dragging,
+    dragHandleProps,
     index,
     projectId,
     selection,
@@ -2173,6 +2288,13 @@ function CompactMediaPreview({
 }: {
     readonly asset: MediaReference | undefined
     readonly disabled: boolean
+    readonly dragging: boolean
+    readonly dragHandleProps: {
+        readonly onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void
+        readonly onPointerMove: (event: ReactPointerEvent<HTMLButtonElement>) => void
+        readonly onPointerUp: (event: ReactPointerEvent<HTMLButtonElement>) => void
+        readonly onPointerCancel: (event: ReactPointerEvent<HTMLButtonElement>) => void
+    }
     readonly index: number
     readonly projectId: string
     readonly selection: MediaSelection
@@ -2188,19 +2310,12 @@ function CompactMediaPreview({
     const accessibilityInputId = useId()
     const filename = asset?.asset.originalFilename ?? m.media_file_type()
     const representation = asset === undefined ? undefined : readyRepresentation(asset)
-    const dragControls = useDragControls()
-    const reduceMotion = useReducedMotion()
 
     return (
-        <Reorder.Item
-            as="div"
-            value={selection.assetId}
-            drag={asset !== undefined && total > 1 && !disabled}
-            dragListener={false}
-            dragControls={dragControls}
-            whileDrag={reduceMotion ? undefined : { scale: 1.06 }}
+        <div
             data-media-selection-preview={asset !== undefined ? 'true' : undefined}
-            className="relative flex min-w-0 max-w-full flex-col items-start gap-2 pt-1.5 pr-1.5 page-sm:flex-row">
+            data-dragging={dragging || undefined}
+            className="relative flex min-w-0 max-w-full flex-col items-start gap-2 pt-1.5 pe-1.5 page-sm:flex-row">
             <div
                 data-media-reorderable={asset !== undefined && total > 1 ? 'true' : undefined}
                 className="group relative size-16 shrink-0 rounded-md bg-surface-field">
@@ -2238,9 +2353,9 @@ function CompactMediaPreview({
                         shortcut="← →"
                         aria-keyshortcuts="ArrowLeft ArrowRight"
                         disabled={disabled}
-                        className="absolute bottom-1 left-1 size-5 cursor-grab rounded-sm bg-surface-overlay/90 text-foreground shadow-field active:cursor-grabbing"
+                        className="absolute bottom-1 start-1 size-5 cursor-grab rounded-sm bg-surface-overlay/90 text-foreground shadow-field active:cursor-grabbing"
                         style={{ touchAction: 'none' }}
-                        onPointerDown={event => dragControls.start(event)}
+                        {...dragHandleProps}
                         onKeyDown={event => {
                             if (event.key === 'ArrowLeft' && index > 0) {
                                 event.preventDefault()
@@ -2295,7 +2410,7 @@ function CompactMediaPreview({
                     />
                 </Field>
             ) : null}
-        </Reorder.Item>
+        </div>
     )
 }
 
@@ -2328,8 +2443,8 @@ function AccessibilityTextBadge({
                 }
                 className={
                     described
-                        ? 'absolute right-1 bottom-1 rounded-sm bg-foreground px-1 text-[10px] leading-4 font-semibold text-background shadow-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60'
-                        : 'absolute right-1 bottom-1 rounded-sm bg-surface-overlay/90 px-1 text-[10px] leading-4 font-semibold text-muted-foreground shadow-field hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60'
+                        ? 'absolute end-1 bottom-1 rounded-sm bg-foreground px-1 text-[10px] leading-4 font-semibold text-background shadow-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60'
+                        : 'absolute end-1 bottom-1 rounded-sm bg-surface-overlay/90 px-1 text-[10px] leading-4 font-semibold text-muted-foreground shadow-field hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60'
                 }>
                 {m.media_accessibility_badge()}
             </PopoverTrigger>
@@ -2405,7 +2520,7 @@ function mediaRestrictionMessage(
     if (file !== undefined) {
         return m.media_upload_rejected_type({
             filename: file.name,
-            types: policy.allowedContentTypes.map(mediaContentTypeLabel).join(' · '),
+            types: policy.allowedContentTypes.map(mediaContentTypeLabel).join(', '),
         })
     }
 

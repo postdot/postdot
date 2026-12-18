@@ -60,8 +60,12 @@ export function editorExtensions(profile: EditorProfile) {
             strike: rich ? {} : false,
             code: rich ? {} : false,
             codeBlock: rich ? {} : false,
-            blockquote: rich ? {} : false,
-            heading: article ? { levels: [2, 3] } : false,
+            // Post content reads in its own direction, not the interface locale's: every
+            // block takes dir="auto", so Latin text stays LTR on an RTL page and Arabic
+            // text stays RTL on an LTR page.
+            paragraph: { HTMLAttributes: { dir: 'auto' } },
+            blockquote: rich ? { HTMLAttributes: { dir: 'auto' } } : false,
+            heading: article ? { levels: [2, 3], HTMLAttributes: { dir: 'auto' } } : false,
             bulletList: article ? {} : false,
             orderedList: article ? {} : false,
             listItem: article ? {} : false,
@@ -103,6 +107,9 @@ export function markdownCodec(profile: Exclude<EditorProfile, 'plain'>) {
     })
 }
 
+/** A run of two blank lines is spacing a Markdown document cannot hold between two blocks. */
+const DoubleBlankLine = /\n[ \t]*\n[ \t]*\n/
+
 /** Keep unsupported imported syntax in source mode instead of silently dropping it. */
 export function requiresSourceMode(
     profile: EditorProfile,
@@ -110,6 +117,10 @@ export function requiresSourceMode(
     manager?: MarkdownManager
 ): boolean {
     if (profile === 'plain') return false
+    // The Markdown editor writes exactly one blank line between blocks, so editing this text in
+    // the rendered document would collapse the writer's own spacing (audit P12). Keep it as it
+    // was written: the source field preserves the text exactly.
+    if (DoubleBlankLine.test(text)) return true
     const codec = manager ?? markdownCodec(profile)
     function unsupported(token: unknown): boolean {
         if (typeof token !== 'object' || token === null) return false

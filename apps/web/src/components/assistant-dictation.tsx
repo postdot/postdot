@@ -31,6 +31,7 @@ import {
 } from '@/lib/assistant-dictation'
 import { assistantSettingsHref } from '@/lib/assistant-settings-location'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 type Phase = 'idle' | 'starting' | 'recording' | 'transcribing'
@@ -312,7 +313,7 @@ function DictationSetupDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[calc(100dvh-4rem)] flex-col sm:max-w-lg">
+            <DialogContent size="form" className="flex max-h-[calc(100dvh-4rem)] flex-col">
                 <DialogHeader className="shrink-0">
                     <DialogTitle>{m.assistant_dictation_setup_title()}</DialogTitle>
                     <DialogDescription>
@@ -446,7 +447,10 @@ function DictationSetupAdminForm({
             if (result.ok) {
                 setNotice(
                     m.transcription_settings_test_ok({
-                        seconds: (result.latencyMs / 1000).toFixed(1),
+                        seconds: formatMessageNumber(result.latencyMs / 1000, undefined, {
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                        }),
                     })
                 )
             } else {
@@ -472,7 +476,7 @@ function DictationSetupAdminForm({
             onSubmit={event => void handleSave(event)}>
             <fieldset
                 disabled={pending !== null}
-                className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+                className="min-h-0 flex-1 space-y-4 overflow-y-auto pe-1">
                 <Field>
                     <FieldLabel htmlFor="dictation-setup-provider">
                         {m.assistant_settings_provider()}

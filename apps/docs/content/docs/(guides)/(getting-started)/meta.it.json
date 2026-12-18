@@ -1,0 +1,6 @@
+{
+    "title": "Per iniziare",
+    "defaultOpen": true,
+    "pages": ["[Installa Postdot](/it/docs/installation)", "first-publication", "help"],
+    "icon": "book"
+}

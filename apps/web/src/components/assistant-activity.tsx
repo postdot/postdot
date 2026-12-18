@@ -9,17 +9,22 @@ import {
     type ActivityView,
     type ToolRowStatus,
 } from '@/lib/assistant-conversation'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const ELAPSED_THRESHOLD_SECONDS = 3
 
 export function formatActivityDuration(totalSeconds: number): string {
     const seconds = Math.max(0, Math.floor(totalSeconds))
-    if (seconds < 60) return m.assistant_duration_seconds({ seconds })
+    if (seconds < 60) return m.assistant_duration_seconds({ seconds: formatMessageNumber(seconds) })
     const minutes = Math.floor(seconds / 60)
     const remainder = seconds % 60
-    if (remainder === 0) return m.assistant_duration_minutes({ minutes })
-    return m.assistant_duration_minutes_seconds({ minutes, seconds: remainder })
+    if (remainder === 0)
+        return m.assistant_duration_minutes({ minutes: formatMessageNumber(minutes) })
+    return m.assistant_duration_minutes_seconds({
+        minutes: formatMessageNumber(minutes),
+        seconds: formatMessageNumber(remainder),
+    })
 }
 
 function elapsedSecondsSince(startedAt: number): number {
@@ -100,7 +105,7 @@ export function AssistantReasoningBlock({
                 aria-expanded={expanded}
                 aria-controls={panelId}
                 onClick={() => setExpanded(open => !open)}
-                className="group inline-flex max-w-full cursor-pointer items-center gap-1 rounded-[3px] py-0.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                className="group inline-flex max-w-full cursor-pointer items-center gap-1 rounded-[3px] py-0.5 text-start text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                 <span className="truncate">{label}</span>
                 <AltArrowRightIcon
                     aria-hidden="true"
@@ -136,7 +141,7 @@ export function AssistantToolRow({
 }) {
     const suffix =
         count > 1 ? (
-            <span className="text-muted-foreground tabular-nums">{` · ${formattedCount}×`}</span>
+            <span className="text-muted-foreground tabular-nums">{` (${formattedCount}×)`}</span>
         ) : null
 
     if (status === 'running') {
@@ -165,7 +170,7 @@ export function AssistantToolRow({
                 <DangerTriangleIcon aria-hidden="true" className="size-3.5 shrink-0" />
                 <span className="min-w-0 break-words">
                     {text}
-                    {count > 1 ? ` · ${formattedCount}×` : null}
+                    {count > 1 ? ` (${formattedCount}×)` : null}
                 </span>
             </li>
         )
@@ -188,7 +193,7 @@ export function AssistantToolRow({
             )}
             <span className="min-w-0 break-words">
                 {text}
-                {count > 1 ? <span className="tabular-nums">{` · ${formattedCount}×`}</span> : null}
+                {count > 1 ? <span className="tabular-nums">{` (${formattedCount}×)`}</span> : null}
             </span>
         </li>
     )
@@ -267,7 +272,7 @@ export function AssistantLiveActivity({
                             aria-expanded={expanded}
                             aria-controls={panelId}
                             onClick={() => setExpanded(open => !open)}
-                            className="inline-flex max-w-full cursor-pointer items-center gap-1 rounded-[3px] py-0.5 text-left text-xs text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                            className="inline-flex max-w-full cursor-pointer items-center gap-1 rounded-[3px] py-0.5 text-start text-xs text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                             <span className="assistant-activity-shimmer tabular-nums">{text}</span>
                             <AltArrowRightIcon
                                 aria-hidden="true"

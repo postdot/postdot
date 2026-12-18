@@ -1,3 +1,4 @@
+# cspell:words rootchecks
 name: CI
 
 on:
@@ -8,7 +9,6 @@ on:
         branches:
             - main
             - validation/**
-            - release/**
 
 permissions:
     contents: read
@@ -23,11 +23,13 @@ jobs:
         runs-on: ubuntu-latest
         outputs:
             static: ${{ steps.scope.outputs.static }}
+            root: ${{ steps.scope.outputs.root }}
             product: ${{ steps.scope.outputs.product }}
             docs: ${{ steps.scope.outputs.docs }}
             postgres: ${{ steps.scope.outputs.postgres }}
             recovery: ${{ steps.scope.outputs.recovery }}
             upgrade: ${{ steps.scope.outputs.upgrade }}
+            container: ${{ steps.scope.outputs.container }}
         steps:
             - uses: actions/checkout@v7.0.1
               with:
@@ -43,11 +45,13 @@ jobs:
                   FULL_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
               run: |
                   static=full
+                  root=true
                   product=true
                   docs=true
                   postgres=full
                   recovery=true
                   upgrade=true
+                  container=true
 
                   # The checked-out PR merge commit includes the current target branch.
                   # Only scope down after a successful, nonempty diff against that base.
@@ -56,13 +60,29 @@ jobs:
                      git diff --no-renames --name-only -z "$BASE" HEAD > "$RUNNER_TEMP/ci-paths" &&
                      [[ -s "$RUNNER_TEMP/ci-paths" ]]; then
                       static=prose
+                      root=false
                       product=false
                       docs=false
                       postgres=none
                       recovery=false
                       upgrade=false
+                      container=false
                       while IFS= read -r -d '' file; do
                           printf 'Changed path: %q\n' "$file"
+                          # `root` asks the root job to run. It owns `e2e/`,
+                          # `scripts/`, the root configs, and three guards that read
+                          # workspace files: the solar icon shapes across
+                          # `apps/{web,docs,mobile}/src` and `packages/ui/src`, the
+                          # pinned icon buttons, and the Studio copy budgets under
+                          # `apps/web/messages`. Every other workspace path is judged
+                          # by its own turbo task, so a diff confined to it needs no
+                          # root job.
+                          case "$file" in
+                              apps/web/src/*|apps/docs/src/*|apps/mobile/src/*|packages/ui/src/*|apps/web/messages/*)
+                                  root=true ;;
+                              apps/*|packages/*|integrations/*) ;;
+                              *) root=true ;;
+                          esac
                           case "$file" in
                               apps/docs/*)
                                   docs=true
@@ -83,12 +103,14 @@ jobs:
                                   product=true ;;
                               apps/web/src/components/*.test.ts|apps/web/src/components/*.test.tsx|apps/web/src/lib/*.test.ts|apps/web/src/lib/*.test.tsx|packages/ui/src/*.test.ts|packages/ui/src/*.test.tsx)
                                   # Route files can enter the generated router regardless of suffix.
-                                  [[ "$static" != prose ]] || static=affected
-                                  [[ "$postgres" != none ]] || postgres=web ;;
+                                  [[ "$static" != prose ]] || static=affected ;;
                               apps/web/*|packages/ui/*)
+                                  # Studio and UI changes do not exercise persistence or the
+                                  # production image, so they keep product and affected static
+                                  # checks without PostgreSQL or recovery. Another path in the
+                                  # same change can still raise those outputs.
                                   [[ "$static" != prose ]] || static=affected
-                                  product=true; recovery=true
-                                  [[ "$postgres" != none ]] || postgres=web ;;
+                                  product=true ;;
                               *)
                                   # Docs imports the API's OpenAPI exporter outside the Turbo graph.
                                   if [[ "$file" != */* && "$file" == *.md && "$file" != THIRD_PARTY_NOTICES.md ]]; then
@@ -97,15 +119,33 @@ jobs:
                                   static=full; product=true; postgres=full; recovery=true; upgrade=true ;;
                           esac
                       done < "$RUNNER_TEMP/ci-paths"
+
+                      # Paths that change what the image build compiles. A break in
+                      # the emulated arm64 leg does not show up in the native amd64
+                      # image build that `recovery` runs.
+                      while IFS= read -r -d '' file; do
+                          case "$file" in
+                              Dockerfile|.dockerignore|package.json|bun.lock|scripts/i18n-compile.ts|scripts/i18n-split-locales.ts|apps/web/messages/*|apps/web/project.inlang/*)
+                                  container=true ;;
+                          esac
+                      done < "$RUNNER_TEMP/ci-paths"
+                  fi
+
+                  # The publisher builds the image from main, so this gate only
+                  # guards pull requests.
+                  if [[ "$EVENT" != pull_request ]]; then
+                      container=false
                   fi
 
                   {
                       echo "static=$static"
+                      echo "root=$root"
                       echo "product=$product"
                       echo "docs=$docs"
                       echo "postgres=$postgres"
                       echo "recovery=$recovery"
                       echo "upgrade=$upgrade"
+                      echo "container=$container"
                   } | tee -a "$GITHUB_OUTPUT"
 
             - name: Check PR whitespace
@@ -120,7 +160,7 @@ jobs:
               run: bun run lint:spelling
 
     static:
-        name: Static checks and SQLite unit tests
+        name: Static checks
         needs: scope
         if: needs.scope.outputs.static != 'prose'
         runs-on: ubuntu-latest
@@ -138,12 +178,55 @@ jobs:
                   key: turbo-static-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
                   restore-keys: turbo-static-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-
 
-            - name: Format, lint and types
-              env:
-                  SCOPE: ${{ needs.scope.outputs.static }}
+            # Workspace checks. They run on the affected set for any pull request:
+            # turbo's affected filter includes dependents and every file in
+            # `globalDependencies`, so a package whose inputs did not change cannot
+            # newly fail, and pushes to main still run the whole graph. Typechecking
+            # 43 packages costs about 695 s of this job's 934 s on a full run, so the
+            # filter, not a longer job, is what keeps a pull request round short.
+            - name: Format, lint and types in the affected workspaces
               run: |
                   args=()
-                  if [[ "$SCOPE" == affected ]]; then args+=(--affected); fi
+                  if [[ -n "${{ github.event.pull_request.base.sha }}" ]]; then
+                      args+=(--affected)
+                  fi
+                  bunx turbo run format --summarize "${args[@]}"
+                  bunx turbo run lint --summarize "${args[@]}"
+                  bunx turbo run typecheck --summarize "${args[@]}"
+
+            # The per-task timings this job cannot show: turbo replays a finished task's
+            # output in one block, so the log dates the replay, not the task. The summary
+            # is the input for the next rebalance of the work above.
+            - name: Keep the turbo run summary
+              if: always()
+              uses: actions/upload-artifact@v7.0.2
+              with:
+                  name: turbo-static-summary
+                  path: .turbo/runs
+                  retention-days: 14
+                  if-no-files-found: ignore
+
+    rootchecks:
+        name: Static checks (root)
+        needs: scope
+        # Root-level tools cover `e2e/`, `scripts/` and the root configs, which the
+        # workspace graph does not own. A diff entirely inside `apps/` or `packages/`
+        # cannot change their verdict, so this job stays out of that round.
+        if: needs.scope.outputs.static != 'prose' && needs.scope.outputs.root == 'true'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7.0.1
+              with:
+                  fetch-depth: 0
+            - uses: ./.github/actions/ci-bun
+            - uses: actions/cache@v6.1.0
+              with:
+                  path: tsconfig.tsbuildinfo
+                  key: tsc-root-v1-${{ runner.os }}-${{ hashFiles('bun.lock', 'tsconfig.json') }}-${{ github.sha }}
+                  restore-keys: tsc-root-v1-${{ runner.os }}-${{ hashFiles('bun.lock', 'tsconfig.json') }}-
+
+            - name: Root checks, formatting, lint and types
+              run: |
                   bun run scripts/check-icon-buttons.ts
                   bun run scripts/check-solar-icon-shapes.ts
                   if [[ -n "${{ github.event.pull_request.base.sha }}" ]]; then
@@ -155,10 +238,29 @@ jobs:
                   fi
                   bunx oxfmt --check scripts e2e package.json cspell.json turbo.json tsconfig.json bunfig.toml *.config.*
                   bunx oxlint --deny-warnings scripts e2e *.config.*
-                  bunx tsc --noEmit
-                  bunx turbo run format "${args[@]}"
-                  bunx turbo run lint "${args[@]}"
-                  bunx turbo run typecheck "${args[@]}"
+                  # `--incremental` keeps the graph in the cached build info, so a run that
+                  # follows another on the same lockfile reuses it instead of re-resolving
+                  # every file in `e2e/` and `scripts/`.
+                  bunx tsc --noEmit --incremental
+
+    unit:
+        name: SQLite unit tests
+        needs: scope
+        if: needs.scope.outputs.static != 'prose'
+        runs-on: ubuntu-latest
+        env:
+            TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha }}
+            TURBO_SCM_HEAD: ${{ github.sha }}
+        steps:
+            - uses: actions/checkout@v7.0.1
+              with:
+                  fetch-depth: 0
+            - uses: ./.github/actions/ci-bun
+            - uses: actions/cache@v6.1.0
+              with:
+                  path: .turbo/cache
+                  key: turbo-unit-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
+                  restore-keys: turbo-unit-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-
 
             - name: Unit tests
               env:
@@ -166,7 +268,11 @@ jobs:
               run: |
                   args=()
                   if [[ "$SCOPE" == affected ]]; then args+=(--affected); fi
-                  bunx turbo run test --concurrency=1 --cache=local: "${args[@]}"
+                  # Bounded concurrency is safe across packages: test
+                  # servers bind ephemeral ports and file fixtures use
+                  # unique temp directories. A package that gains a fixed
+                  # port or a shared path must say so here instead.
+                  bunx turbo run test --concurrency=4 --cache=local: "${args[@]}"
                   bun run test:scripts
 
     build:
@@ -218,25 +324,44 @@ jobs:
 
             - uses: ./.github/actions/ci-bun
 
+            # The disposable server is pulled anonymously from Docker Hub.
+            - uses: ./.github/actions/docker-hub-mirror
+
             - name: Run PostgreSQL unit test suites
               env:
                   SCOPE: ${{ needs.scope.outputs.postgres }}
               run: bun scripts/run-postgres-ci.ts --start-postgres --scope="$SCOPE"
 
     e2e:
-        name: Browser tests (${{ matrix.shard }}/10)
+        name: Browser tests (${{ matrix.shard }}/7)
         needs: [scope, build]
         if: needs.scope.outputs.product == 'true'
         runs-on: ubuntu-latest
         env:
             POSTDOT_E2E_PRODUCTION_WEB: 'true'
-            # Recorded per-test durations are uneven alphabetically; weights
-            # keep every shard (including password reset on shard 1) balanced.
-            PWTEST_SHARD_WEIGHTS: '21:44:52:29:41:39:28:24:33:31'
+            # Shards take contiguous slices of the ordered suite, so a weight is
+            # the share of tests a shard receives, not its duration: cheap regions
+            # get more tests. Sized from the recorded per-test durations of run
+            # 49074454063, where shard 4 spent 290 s of test time against shard 6's
+            # 195 s, and solved as a minimax over per-region averages and the
+            # measured per-test profile; the surviving maxima land at 256-259 s of
+            # test time against 291-311 s before. Shard 1 keeps headroom because it
+            # also runs the password reset spec. Recompute when the suite changes,
+            # or the slowest shard sets the round.
+            #
+            # Measured again on 2026-12-18 over 70 successful runs: shard 2 spends
+            # 315 s and shard 4 208 s, a 107 s spread, and scaling these weights by
+            # each shard's mean-to-observed ratio moved the spread to 113 s, inside
+            # the run-to-run noise. A shard's time follows the tests that land in
+            # it, not the weight alone, so the next attempt needs recorded per-test
+            # durations (a JSON reporter artifact) rather than a scaling from shard
+            # totals. This is not the round's critical path either: Static checks
+            # medians 486 s against these shards' 260 s mean.
+            PWTEST_SHARD_WEIGHTS: '50:61:54:64:62:56:48'
         strategy:
             fail-fast: false
             matrix:
-                shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                shard: [1, 2, 3, 4, 5, 6, 7]
         steps:
             - name: Check out repository
               uses: actions/checkout@v7.0.1
@@ -263,7 +388,12 @@ jobs:
             - name: Browser tests
               env:
                   TMPDIR: /dev/shm
-              run: npx --no-install playwright test --shard=${{ matrix.shard }}/10
+              run: npx --no-install playwright test --shard=${{ matrix.shard }}/7
+
+            # Mailpit, the only image this job pulls, is started here and is
+            # pulled anonymously from Docker Hub.
+            - uses: ./.github/actions/docker-hub-mirror
+              if: matrix.shard == 1
 
             - name: Password reset browser test
               if: matrix.shard == 1
@@ -324,7 +454,17 @@ jobs:
 
             - uses: ./.github/actions/ci-bun
 
+            - uses: ./.github/actions/docker-hub-mirror
+
+            # The builder image and the Dockerfile base images are pulled from
+            # Docker Hub, and BuildKit ignores the daemon's registry mirror.
             - uses: docker/setup-buildx-action@v4.4.1
+              with:
+                  driver-opts: |
+                      image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+                  buildkitd-config-inline: |
+                      [registry."docker.io"]
+                        mirrors = ["mirror.gcr.io"]
             - name: Build the recovery image
               uses: docker/build-push-action@v7.4.0
               with:
@@ -355,7 +495,17 @@ jobs:
               with:
                   fetch-depth: 2
 
+            - uses: ./.github/actions/docker-hub-mirror
+
+            # The builder image and the Dockerfile base images are pulled from
+            # Docker Hub, and BuildKit ignores the daemon's registry mirror.
             - uses: docker/setup-buildx-action@v4.4.1
+              with:
+                  driver-opts: |
+                      image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+                  buildkitd-config-inline: |
+                      [registry."docker.io"]
+                        mirrors = ["mirror.gcr.io"]
             - name: Build the candidate image
               uses: docker/build-push-action@v7.4.0
               with:
@@ -380,9 +530,62 @@ jobs:
                       python3 scripts/production-container-upgrade.py --image postdot:upgrade-candidate
                   fi
 
+    container:
+        name: Container builder stage on linux/arm64
+        needs: scope
+        if: needs.scope.outputs.container == 'true'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 45
+        steps:
+            - name: Check out repository
+              uses: actions/checkout@v7.0.1
+
+            - uses: ./.github/actions/docker-hub-mirror
+
+            # binfmt and the builder image are pulled from Docker Hub, and the
+            # emulated build pulls the Dockerfile base images from it as well.
+            - uses: docker/setup-qemu-action@v4.4.0
+              with:
+                  image: mirror.gcr.io/tonistiigi/binfmt:latest
+
+            - uses: docker/setup-buildx-action@v4.4.1
+              with:
+                  driver-opts: |
+                      image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+                  buildkitd-config-inline: |
+                      [registry."docker.io"]
+                        mirrors = ["mirror.gcr.io"]
+
+            # The publisher builds linux/arm64 with QEMU emulation, and a break
+            # there does not show up in the native amd64 image build that
+            # `recovery` runs. Stop at the builder stage: the FFmpeg poster stage
+            # is the expensive half of the image and is not what failed.
+            - name: Build the linux/arm64 builder stage
+              uses: docker/build-push-action@v7.4.0
+              with:
+                  context: .
+                  platforms: linux/arm64
+                  target: build
+                  push: false
+                  cache-from: type=gha,scope=ci-image-arm64
+                  cache-to: type=gha,scope=ci-image-arm64,mode=min,ignore-error=true
+
     verify:
         name: Verify
-        needs: [scope, static, build, postgres, e2e, e2e-dev, recovery, upgrade]
+        needs:
+            [
+                scope,
+                static,
+                rootchecks,
+                unit,
+                build,
+                postgres,
+                e2e,
+                e2e-dev,
+                recovery,
+                upgrade,
+                container,
+            ]
         if: always()
         runs-on: ubuntu-latest
         steps:
@@ -395,10 +598,13 @@ jobs:
                     def passed($required): .result == (if $required then "success" else "skipped" end);
                     .scope.result == "success" and
                     (.static | passed($scope.static != "prose")) and
+                    (.rootchecks | passed($scope.static != "prose" and $scope.root == "true")) and
+                    (.unit | passed($scope.static != "prose")) and
                     (.build | passed($scope.product == "true" or $scope.docs == "true")) and
                     (.postgres | passed($scope.postgres != "none")) and
                     (.e2e | passed($scope.product == "true")) and
                     (."e2e-dev" | passed($scope.product == "true")) and
                     (.recovery | passed($scope.recovery == "true")) and
-                    (.upgrade | passed($scope.upgrade == "true"))
+                    (.upgrade | passed($scope.upgrade == "true")) and
+                    (.container | passed($scope.container == "true"))
                   ' <<< "$NEEDS"

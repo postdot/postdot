@@ -9,16 +9,28 @@ import {
     DialogTitle,
 } from '@postdot/ui/components/dialog'
 import { Kbd } from '@postdot/ui/components/kbd'
+import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@postdot/ui/components/tooltip'
 import { cn } from '@postdot/ui/lib/utils'
+import { CalendarIcon } from '@solar-icons/react/linear/calendar'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { FileTextIcon } from '@solar-icons/react/linear/file-text'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+    lazy,
+    Suspense,
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type FormEvent,
+} from 'react'
 
-import { ChannelCreationDialog } from '@/components/channel-creation-dialog'
 import { ComposerDraftConflict } from '@/components/composer-draft-conflict'
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
+import { ComposerThreadContinuation } from '@/components/post-composer/composer-thread'
 import { PostComposer } from '@/components/post-composer/post-composer'
 import { initialPostComposition } from '@/components/post-composer/use-post-composition'
 import { publicationSharedTabId } from '@/components/publication-target-list'
@@ -30,11 +42,27 @@ import {
     type Publication,
     type PublicationComposerDraft,
 } from '@/lib/api'
+import { client, unwrap } from '@/lib/api-transport'
+import {
+    type ChannelTextConstraint,
+    channelTextConstraint,
+    contentLimitMessage,
+    contentRefusedMessage,
+    findContentLimitBreach,
+    isContentRefusal,
+    useComposerChannelProfiles,
+} from '@/lib/composer-content-limits'
+import {
+    composerChannelIds,
+    composerScheduleFor,
+    composerSlotQueryKey,
+} from '@/lib/composer-schedule'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
+import { useLanguage } from '@/lib/i18n'
 import { useProjectTagCatalog } from '@/lib/project-tags'
 import {
-    calendarDateTimeLocal,
     createPublicationTarget,
+    isPastSchedule,
     movePastScheduledSlots,
 } from '@/lib/publication-authoring'
 import {
@@ -54,6 +82,29 @@ import {
 import { getModifierKey } from '@/lib/shortcuts'
 import * as m from '@/paraglide/messages.js'
 
+// Creating a channel from the composer opens a dialog that builds a content preview,
+// which reaches the uploader and its media picker. The composer never needs it until
+// someone asks for a new channel, so it stays out of this route's chunk.
+const ChannelCreationDialog = lazy(() =>
+    import('@/components/channel-creation-dialog').then(module => ({
+        default: module.ChannelCreationDialog,
+    }))
+)
+
+/**
+ * Whether the server draft for this project and person has landed at least once. A background
+ * refetch starts from the ready key, so readiness can only be lost by switching project or
+ * person, never by refetching: the composer then cannot fall back into its first-load shape
+ * and swallow the input typed meanwhile.
+ */
+export function serverDraftReadyFor(
+    readyKey: string | null,
+    projectId: string,
+    userId: string
+): boolean {
+    return readyKey === `${projectId}:${userId}`
+}
+
 export function NewPublicationPage({
     calendarDate,
     calendarTime,
@@ -67,6 +118,7 @@ export function NewPublicationPage({
     const { activeChannels, channels, connections, project, projectRole, access } =
         useProjectDashboard()
     const userId = useDashboardGlobal().session.user.id
+    const { locale } = useLanguage()
     const {
         error,
         composition,
@@ -114,8 +166,46 @@ export function NewPublicationPage({
     const [recovery, setRecovery] = useState<PublicationRecoveryState | null>(() =>
         hasCurrentComposerContent ? null : localRecoveryAtMount
     )
+    const channelSetsQuery = useQuery({
+        queryKey: ['project-channel-sets', project.id],
+        queryFn: async () =>
+            unwrap(await client.api.projects({ projectId: project.id })['channel-sets'].get()),
+    })
+    const signaturesQuery = useQuery({
+        queryKey: ['project-signatures', project.id],
+        queryFn: async () =>
+            unwrap(await client.api.projects({ projectId: project.id }).signatures.get()),
+    })
+    const channelSets = channelSetsQuery.data?.channelSets
+    const signatures = signaturesQuery.data?.signatures
+    const defaultSignature = signatures?.find(signature => signature.isDefault)?.text
+    // A new post starts with the default signature already in the text, so the preview and
+    // the character counts are true and the person can edit it. Once per page visit, and
+    // only while the composition is still pristine: recovered or typed text always wins.
+    const defaultSignatureApplied = useRef(false)
+    useEffect(() => {
+        if (defaultSignatureApplied.current || defaultSignature === undefined) return
+        if (recovery !== null) return
+        defaultSignatureApplied.current = true
+        if (postContent !== '' || postTitle !== '' || sourceMedia.length > 0) return
+        if (publicationTargets.some(target => target.content !== '')) return
+        composition.onPostContentChange(defaultSignature)
+    }, [
+        defaultSignature,
+        recovery,
+        postContent,
+        postTitle,
+        sourceMedia,
+        publicationTargets,
+        composition,
+    ])
     const [serverDraft, setServerDraft] = useState<PublicationComposerDraft | null>(null)
-    const [serverDraftReady, setServerDraftReady] = useState(false)
+    // Ready is keyed by project and person: the first read for a key shows the loading shape,
+    // and a background refetch of a key that already landed never brings it back, so input
+    // typed meanwhile is never swallowed by an inert form again.
+    const [readyServerDraftKey, setReadyServerDraftKey] = useState<string | null>(null)
+    const readyServerDraftKeyRef = useRef<string | null>(null)
+    const serverDraftReady = serverDraftReadyFor(readyServerDraftKey, project.id, userId)
     const [serverDraftLoadFailed, setServerDraftLoadFailed] = useState(false)
     const [serverDraftLoadAttempt, setServerDraftLoadAttempt] = useState(0)
     const [discardingRecovery, setDiscardingRecovery] = useState(false)
@@ -143,9 +233,104 @@ export function NewPublicationPage({
     const consumedDraftIdRef = useRef<string | null>(null)
     const autosaveQueue = useRef(Promise.resolve())
     const autosaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-    const selectedPublicationCount = publicationTargets.filter(
-        target => target.channelId !== ''
-    ).length
+    // A message describes the text it was raised for. Two states keep it honest: the one this
+    // page raised itself, and the one it has already shown for the content on screen
+    // (QA1A-19: a refused submit never leaves a banner that outlives its cause).
+    const [composerError, setComposerError] = useState<string | null>(null)
+    const [acknowledgedError, setAcknowledgedError] = useState<string | null>(null)
+    const refusedError = useRef(error)
+    refusedError.current = error
+    const selectedTargets = publicationTargets.filter(target => target.channelId !== '')
+    const selectedPublicationCount = selectedTargets.length
+    const selectedChannels = activeChannels.filter(channel =>
+        selectedTargets.some(target => target.channelId === channel.id)
+    )
+    const channelProfiles = useComposerChannelProfiles(project.id, selectedChannels)
+    // What each selected channel will actually receive, so its own limits can be checked before
+    // the request instead of after the refusal (QA1A-17).
+    const textConstraints = useMemo(() => {
+        const constraints = new Map<string, ChannelTextConstraint>()
+        for (const channel of selectedChannels) {
+            const profile = channelProfiles.get(channel.id)
+            if (profile === undefined || profile.failed || profile.profile === undefined) continue
+            constraints.set(
+                channel.id,
+                channelTextConstraint(channel, profile.profile, sourceMedia)
+            )
+        }
+        return constraints
+    }, [channelProfiles, selectedChannels, sourceMedia])
+    const hasDraftContent =
+        postContent.trim() !== '' ||
+        sourceMedia.length > 0 ||
+        publicationTargets.some(target => target.content.trim() !== '')
+    const contentBreach = findContentLimitBreach({
+        postTitle,
+        postContent,
+        targets: publicationTargets.map(target => ({
+            targetId: target.id,
+            channelId: target.channelId,
+            content: target.content,
+            customized: customizedContentTargetIds.has(target.id),
+        })),
+        constraints: textConstraints,
+    })
+    const pastSchedule =
+        publicationTargets.find(target => isPastSchedule(target.scheduledAt, project.timeZone)) !==
+        undefined
+    // Any edit retires both messages about the previous attempt.
+    const editToken = useMemo(
+        () =>
+            JSON.stringify({
+                postContent,
+                postTitle,
+                sourceMedia: sourceMedia.map(selection => selection.assetId),
+                tags: publicationTagIds,
+                targets: publicationTargets.map(target => [
+                    target.id,
+                    target.channelId,
+                    target.content,
+                    target.deliveryMode,
+                    target.scheduledAt,
+                    target.thread?.map(message => message.text) ?? [],
+                ]),
+            }),
+        [postContent, postTitle, publicationTagIds, publicationTargets, sourceMedia]
+    )
+    useEffect(() => {
+        setComposerError(null)
+        setAcknowledgedError(refusedError.current)
+    }, [editToken])
+    const visibleError =
+        composerError ?? (error !== null && error !== acknowledgedError ? error : null)
+    const authoringBlocked =
+        mediaPreparationPending ||
+        pending ||
+        autosaveState === 'conflict' ||
+        autosaveState === 'account' ||
+        autosaveState === 'session'
+    // One reason, in the order a person would fix it. A draft keeps text but cannot exist
+    // without a channel; a schedule also needs something to send, within its channel's rules,
+    // and a time that has not passed (QA1A-20, QA1B-24, QA1A-17, QA1A-18).
+    const draftBlockedReason =
+        selectedPublicationCount === 0 ? m.publication_new_add_channel() : null
+    const actionBlockedReason =
+        draftBlockedReason ??
+        (!hasDraftContent
+            ? m.publication_new_source_required()
+            : contentBreach !== null
+              ? contentLimitMessage(contentBreach, locale)
+              : pastSchedule
+                ? m.composer_schedule_past()
+                : null)
+    // The reason line stays silent when the banner already says the same sentence, so one
+    // refusal is never read twice.
+    const actionsReason =
+        actionBlockedReason !== null && actionBlockedReason !== visibleError
+            ? actionBlockedReason
+            : null
+    const draftDisabled = authoringBlocked || draftBlockedReason !== null
+    const scheduleDisabled = authoringBlocked || actionBlockedReason !== null
 
     currentComposerHasContent.current = hasCurrentComposerContent
     // The blank snapshot is what Start over returns to (QA2-01): capturing it while the
@@ -176,13 +361,39 @@ export function NewPublicationPage({
         const mode: PublicationCreationMode =
             submitter instanceof HTMLButtonElement && submitter.value === 'draft'
                 ? 'draft'
-                : 'schedule'
+                : submitter instanceof HTMLButtonElement && submitter.value === 'planned'
+                  ? 'planned'
+                  : 'schedule'
         if (
             authoringPaused.current ||
             autosaveConflict.current ||
             mediaPreparationPendingRef.current
         )
             return
+        // A refusal this page can see before the request says what is wrong in the person's
+        // words, at the moment they act (ADR-103 §1, QA1A-17/18).
+        const breach = findContentLimitBreach({
+            postTitle,
+            postContent,
+            targets: publicationTargets.map(target => ({
+                targetId: target.id,
+                channelId: target.channelId,
+                content: target.content,
+                customized: customizedContentTargetIds.has(target.id),
+            })),
+            constraints: textConstraints,
+        })
+        if (mode !== 'draft' && breach !== null) {
+            setComposerError(contentLimitMessage(breach, locale))
+            return
+        }
+        if (
+            mode !== 'draft' &&
+            publicationTargets.some(target => isPastSchedule(target.scheduledAt, project.timeZone))
+        ) {
+            setComposerError(m.composer_schedule_past())
+            return
+        }
         // Creating the post promotes the autosave draft atomically on the server:
         // name the draft being promoted so a stale copy can never survive the save.
         // Clear the local pointer before the await, state included, so the render
@@ -207,7 +418,7 @@ export function NewPublicationPage({
             publications = await currentCreatePost.current(
                 event,
                 mode,
-                pauseForSessionError,
+                reportComposerFailure,
                 composerDraft
             )
         } catch (caught) {
@@ -281,6 +492,16 @@ export function NewPublicationPage({
             activePublicationTabId: restoredScope,
             activeContentScopeId: restoredScope,
         })
+    }
+
+    /**
+     * The server refused the composition. A refusal about the text itself is said in the
+     * person's words, naming the channel whose rule applied, instead of the storage sentence
+     * behind `invalid_content` (ADR-103 §1, QA1A-17).
+     */
+    function reportComposerFailure(caught: unknown): boolean {
+        if (isContentRefusal(caught)) setComposerError(contentRefusedMessage())
+        return pauseForSessionError(caught)
     }
 
     /** A refused session cannot keep using the mounted author's composition. */
@@ -357,13 +578,16 @@ export function NewPublicationPage({
     }
 
     function compositionDraftTargets() {
-        return publicationTargets.map(({ id, channelId, content, deliveryMode, scheduledAt }) => ({
-            id,
-            channelId,
-            content,
-            deliveryMode,
-            scheduledAt,
-        }))
+        return publicationTargets.map(
+            ({ id, channelId, content, deliveryMode, scheduledAt, thread }) => ({
+                id,
+                channelId,
+                content,
+                deliveryMode,
+                scheduledAt,
+                ...(thread !== undefined && thread.length > 0 ? { thread } : {}),
+            })
+        )
     }
 
     function composerDraftContent(): PublicationComposerDraftContent {
@@ -382,6 +606,15 @@ export function NewPublicationPage({
         }
     }
 
+    // The queue slot the "Next free slot" choice offers, read here as well so a
+    // fresh composer can propose it as its default (QA 0.8.0 N7). The key is the
+    // field's own, so one read feeds both and neither pays for a second request.
+    const composerSlotChannels = composerChannelIds(publicationTargets)
+    const freeSlotQuery = useQuery({
+        queryKey: composerSlotQueryKey(project.id, composerSlotChannels),
+        queryFn: () => api.findFreeChannelSlots(project.id, composerSlotChannels),
+        enabled: composerSlotChannels.length > 0,
+    })
     // Start over returns to the provider's own initial composition (its delivery mode
     // and schedule slot included), never to hand-picked constants (QA2-publishing-01).
     function blankComposerContentFallback(): PublicationComposerDraftContent {
@@ -579,8 +812,10 @@ export function NewPublicationPage({
 
     useEffect(() => {
         let cancelled = false
-        setServerDraftReady(false)
-        setServerDraftLoadFailed(false)
+        const draftKey = `${project.id}:${userId}`
+        // Only a key that never landed is a first load again; a refetch of a ready key keeps
+        // the composer editable and its input intact.
+        if (readyServerDraftKeyRef.current !== draftKey) setServerDraftLoadFailed(false)
 
         void api
             .getPublicationComposerDraft(project.id, userId)
@@ -588,7 +823,8 @@ export function NewPublicationPage({
                 if (cancelled) return
                 serverDraftRef.current = draft
                 setServerDraft(draft)
-                setServerDraftReady(true)
+                readyServerDraftKeyRef.current = draftKey
+                setReadyServerDraftKey(draftKey)
 
                 const localRecovery = readPublicationRecovery(project.id, userId)
                 if (
@@ -630,7 +866,8 @@ export function NewPublicationPage({
                 if (pauseForSessionError(caught)) {
                     return
                 }
-                setServerDraftLoadFailed(true)
+                // A failed background refetch of a ready draft changes nothing on screen.
+                if (readyServerDraftKeyRef.current !== draftKey) setServerDraftLoadFailed(true)
             })
 
         return () => {
@@ -751,14 +988,23 @@ export function NewPublicationPage({
     useEffect(() => {
         if (
             calendarDate === undefined ||
+            // The queue-slot read settles the default: proposing a quarter hour
+            // first and a free slot a moment later would move the field under the
+            // person's hands (QA 0.8.0 N7). A composer with no channel has no read
+            // to wait for.
+            (composerSlotChannels.length > 0 && freeSlotQuery.isPending) ||
             appliedCalendarSlot.current === `${calendarDate}:${calendarTime ?? ''}` ||
             publicationTargets.length === 0
         ) {
             return
         }
 
-        const scheduledAt = calendarDateTimeLocal(calendarDate, calendarTime)
-        if (scheduledAt === undefined) return
+        const scheduledAt = composerScheduleFor({
+            calendarDate,
+            calendarTime,
+            freeSlotAt: freeSlotQuery.data?.slots[0]?.at,
+            timeZone: project.timeZone,
+        })
 
         appliedCalendarSlot.current = `${calendarDate}:${calendarTime ?? ''}`
         handleDefaultScheduledAtChange(scheduledAt)
@@ -766,7 +1012,11 @@ export function NewPublicationPage({
         calendarDate,
         calendarTime,
         customizedTargetIds,
+        composerSlotChannels.length,
+        freeSlotQuery.data,
+        freeSlotQuery.isPending,
         onPublicationTargetsChange,
+        project.timeZone,
         publicationTargets.length,
     ])
 
@@ -876,15 +1126,16 @@ export function NewPublicationPage({
                     ) : null}
                     <span className="flex items-center gap-1">
                         {restoredNotice ? (
+                            // One Start over story: the banner asks for confirmation
+                            // through the same dialog as the toolbar button (PUB-10),
+                            // so a stray click cannot throw the saved copy away.
                             <Button
-                                disabled={discardingRecovery}
-                                onClick={() => void startOver()}
+                                disabled={discardingRecovery || pending}
+                                onClick={() => setDiscardConfirmOpen(true)}
                                 size="sm"
                                 type="button"
                                 variant="ghost">
-                                {discardingRecovery
-                                    ? m.common_loading()
-                                    : m.publication_new_recovery_start_over()}
+                                {m.publication_new_recovery_start_over()}
                             </Button>
                         ) : null}
                         {/* Text actions only: no lone icon beside a text button (pattern 8). */}
@@ -907,17 +1158,9 @@ export function NewPublicationPage({
                             {m.publication_new_schedule_moved()}
                         </span>
                     ) : null}
-                    {discardError !== null ? (
-                        <p
-                            role="alert"
-                            className="w-full break-words text-sm text-state-failed"
-                            data-discard-error="true">
-                            {discardError} {m.publication_new_draft_read_retry()}
-                        </p>
-                    ) : null}
-                    {error || autosaveError ? (
+                    {visibleError || autosaveError ? (
                         <p role="alert" className="w-full break-words text-sm text-state-failed">
-                            {error ?? autosaveError}
+                            {visibleError ?? autosaveError}
                         </p>
                     ) : null}
                 </div>
@@ -967,24 +1210,36 @@ export function NewPublicationPage({
                     </Button>
                 </Alert>
             ) : null}
-            {recovery === null &&
-            !serverDraftReady &&
-            autosaveState !== 'account' &&
-            autosaveState !== 'session' ? (
+            {!serverDraftReady && autosaveState !== 'account' && autosaveState !== 'session' ? (
                 serverDraftLoadFailed ? (
-                    <QueryErrorState
-                        className="mb-6"
-                        title={m.publication_new_draft_read_failed()}
-                        description={m.publication_new_draft_read_retry()}
-                        onRetry={() => setServerDraftLoadAttempt(attempt => attempt + 1)}
-                    />
+                    // With a recovery copy the failure already stands above in its own
+                    // notice; without one it stands here. Either way no second error.
+                    recovery === null ? (
+                        <QueryErrorState
+                            className="mb-6"
+                            title={m.publication_new_draft_read_failed()}
+                            description={m.publication_new_draft_read_retry()}
+                            onRetry={() => setServerDraftLoadAttempt(attempt => attempt + 1)}
+                        />
+                    ) : null
                 ) : (
-                    <p role="status" className="mb-6 text-sm text-muted-foreground">
-                        {m.common_loading()}
-                    </p>
+                    // First load only: a skeleton in the composer's shape, never a bare
+                    // "Loading" line, and never again once this draft has landed (S19).
+                    <SkeletonRegion
+                        className="mb-6 space-y-3"
+                        label={m.common_loading()}
+                        data-new-publication-loading="true">
+                        <Skeleton className="h-9 w-72 max-w-full rounded-full" />
+                        <Skeleton className="h-10 w-full max-w-md" />
+                        <Skeleton className="h-56 w-full" />
+                        <div className="flex items-center justify-between gap-3">
+                            <Skeleton className="h-4 w-36" />
+                            <Skeleton className="h-9 w-44" />
+                        </div>
+                    </SkeletonRegion>
                 )
             ) : null}
-            {error &&
+            {visibleError !== null &&
             recovery === null &&
             autosaveState !== 'session' &&
             autosaveState !== 'account' ? (
@@ -992,12 +1247,18 @@ export function NewPublicationPage({
                     variant="destructive"
                     className="mb-6 rounded-md border-state-failed/35 bg-state-failed/10">
                     <AlertTitle>{m.publication_new_action_failed()}</AlertTitle>
-                    <AlertDescription>{error}</AlertDescription>
+                    <AlertDescription>{visibleError}</AlertDescription>
                 </Alert>
             ) : null}
 
             <form
                 ref={formRef}
+                // While the first read is in flight the skeleton above stands in for the
+                // composer, recovery copy included: an inert blank form below it would
+                // only look like an empty composer that ignores every click.
+                hidden={
+                    !serverDraftReady && autosaveState !== 'account' && autosaveState !== 'session'
+                }
                 aria-busy={
                     !serverDraftReady && autosaveState !== 'account' && autosaveState !== 'session'
                 }
@@ -1035,22 +1296,27 @@ export function NewPublicationPage({
                         composition={composition}
                         project={project}
                         activeChannels={activeChannels}
+                        channelSets={channelSets}
+                        signatures={signatures?.map(signature => signature.text)}
+                        defaultSignature={defaultSignature}
                         connections={connections}
                         pending={pending}
                         disabled={recovery !== null}
                         configuredEditor={configuredEditor}
                         createChannel={
                             projectRole === 'owner' || projectRole === 'editor' ? (
-                                <ChannelCreationDialog
-                                    projectId={project.id}
-                                    targetLabel={m.channel_create_in_project({
-                                        project: project.name,
-                                    })}
-                                    compact={activeChannels.length > 0}
-                                    channels={channels}
-                                    onCreate={onCreateChannel}
-                                    pending={pending}
-                                />
+                                <Suspense fallback={null}>
+                                    <ChannelCreationDialog
+                                        projectId={project.id}
+                                        targetLabel={m.channel_create_in_project({
+                                            project: project.name,
+                                        })}
+                                        compact={activeChannels.length > 0}
+                                        channels={channels}
+                                        onCreate={onCreateChannel}
+                                        pending={pending}
+                                    />
+                                </Suspense>
                             ) : undefined
                         }
                         pickerTags={pickerTags}
@@ -1059,6 +1325,32 @@ export function NewPublicationPage({
                         mediaReadOnly={!access.canWrite()}
                         onMediaPreparationChange={reportMediaPreparation}
                         onError={pauseForSessionError}
+                        // Split into a thread while writing it, under the same rule the saved
+                        // post uses: the channel's own counting decides when it no longer fits
+                        // one message (QA N2).
+                        channelContinuation={target => (
+                            <ComposerThreadContinuation
+                                channelId={target.channelId}
+                                disabled={pending || authoringBlocked}
+                                document={{
+                                    text: composition.activeText,
+                                    ...(target.thread !== undefined
+                                        ? { thread: target.thread }
+                                        : {}),
+                                }}
+                                onChange={document =>
+                                    composition.setTargetDocument(
+                                        target.id,
+                                        document,
+                                        typeof document.text === 'string'
+                                            ? document.text
+                                            : composition.activeText
+                                    )
+                                }
+                                profile={channelProfiles.get(target.channelId)?.profile}
+                                projectId={project.id}
+                            />
+                        )}
                         footer={
                             <div className="flex w-full flex-wrap items-center justify-between gap-3">
                                 {(autosaveState === 'error' ||
@@ -1136,7 +1428,16 @@ export function NewPublicationPage({
                                         </Button>
                                     ) : null}
                                 </span>
-                                {selectedPublicationCount > 0 ? (
+                                {/* The committing actions never leave the screen: with no channel
+                                    chosen they stay, disabled, beside the reason (QA1A-20). */}
+                                <div className="flex w-full flex-col items-stretch gap-1.5 page-sm:w-auto page-sm:items-end">
+                                    {actionsReason !== null ? (
+                                        <p
+                                            id="new-publication-actions-reason"
+                                            className="text-xs text-muted-foreground page-sm:text-end">
+                                            {actionsReason}
+                                        </p>
+                                    ) : null}
                                     <div className="flex flex-wrap justify-end gap-2">
                                         <Button
                                             name="publication-action"
@@ -1144,48 +1445,58 @@ export function NewPublicationPage({
                                             value="draft"
                                             variant="ghost"
                                             aria-describedby={
-                                                mediaPreparationPending
-                                                    ? 'new-publication-media-preparation'
-                                                    : undefined
+                                                actionsReason !== null
+                                                    ? 'new-publication-actions-reason'
+                                                    : mediaPreparationPending
+                                                      ? 'new-publication-media-preparation'
+                                                      : undefined
                                             }
-                                            disabled={
-                                                mediaPreparationPending ||
-                                                pending ||
-                                                autosaveState === 'conflict' ||
-                                                autosaveState === 'account' ||
-                                                autosaveState === 'session'
-                                            }>
+                                            disabled={draftDisabled}>
                                             <FileTextIcon aria-hidden="true" />
                                             {m.publication_new_create_draft()}
                                         </Button>
                                         <Button
                                             name="publication-action"
                                             type="submit"
+                                            value="planned"
+                                            variant="ghost"
+                                            aria-describedby={
+                                                actionsReason !== null
+                                                    ? 'new-publication-actions-reason'
+                                                    : mediaPreparationPending
+                                                      ? 'new-publication-media-preparation'
+                                                      : undefined
+                                            }
+                                            disabled={scheduleDisabled}>
+                                            <CalendarIcon aria-hidden="true" />
+                                            {m.publication_new_plan_button()}
+                                        </Button>
+                                        <Button
+                                            name="publication-action"
+                                            type="submit"
                                             value="schedule"
                                             aria-describedby={
-                                                mediaPreparationPending
-                                                    ? 'new-publication-media-preparation'
-                                                    : undefined
+                                                actionsReason !== null
+                                                    ? 'new-publication-actions-reason'
+                                                    : mediaPreparationPending
+                                                      ? 'new-publication-media-preparation'
+                                                      : undefined
                                             }
-                                            disabled={
-                                                mediaPreparationPending ||
-                                                pending ||
-                                                autosaveState === 'conflict' ||
-                                                autosaveState === 'account' ||
-                                                autosaveState === 'session'
-                                            }>
+                                            disabled={scheduleDisabled}>
                                             <CalendarAddIcon aria-hidden="true" />
                                             <span>
-                                                {m.publication_new_schedule_count({
-                                                    count: selectedPublicationCount,
-                                                })}
+                                                {selectedPublicationCount > 0
+                                                    ? m.publication_new_schedule_count({
+                                                          count: selectedPublicationCount,
+                                                      })
+                                                    : m.publication_new_schedule_manual()}
                                             </span>
-                                            <Kbd className="ml-1 hidden font-mono text-[10px] opacity-75 page-sm:inline-flex">
+                                            <Kbd className="ms-1 hidden font-mono text-[10px] opacity-75 page-sm:inline-flex">
                                                 {getModifierKey()}↵
                                             </Kbd>
                                         </Button>
                                     </div>
-                                ) : null}
+                                </div>
                             </div>
                         }
                     />
@@ -1204,12 +1515,17 @@ export function NewPublicationPage({
                             {m.publication_new_discard_description()}
                         </DialogDescription>
                     </DialogHeader>
-                    {discardError !== null ? (
+                    {/* The refusal belongs where the person acted: a draft that could not be
+                        read, or the save error the delete raised, said inside the panel. */}
+                    {discardError !== null || autosaveError !== null ? (
                         <p
                             role="alert"
                             className="text-sm text-state-failed"
                             data-discard-error="true">
-                            {discardError} {m.publication_new_draft_read_retry()}
+                            {discardError ?? autosaveError}
+                            {discardError === null
+                                ? null
+                                : ` ${m.publication_new_draft_read_retry()}`}
                         </p>
                     ) : null}
                     {/* Long locale labels wrap instead of clipping at the dialog edge (QA2-01). */}

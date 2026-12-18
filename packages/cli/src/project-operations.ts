@@ -1,5 +1,14 @@
 import { Option, type Command } from 'commander'
 
+import {
+    CliError,
+    output,
+    positiveInteger,
+    projectConnection,
+    result,
+    type Options,
+} from './context'
+import { textOrNone } from './input'
 import { commandAt, runOperation, useProject, requireConfirmation } from './operation-commands'
 
 export function registerProjectOperations(program: Command) {
@@ -146,15 +155,19 @@ export function registerProjectOperations(program: Command) {
         command.requiredOption('--name <value>', 'Name')
         command.option('--time-zone <value>', 'Time zone')
         command.option('--workspace-id <value>', 'Workspace id')
-        runOperation<{ name: string; timeZone?: string; workspaceId?: string }>(
-            command,
-            'instance',
-            ({ client, options }) =>
-                client.api.projects.post({
-                    name: options.name,
-                    timeZone: options.timeZone,
-                    workspaceId: options.workspaceId,
-                })
+        command.option('--client-id <value>', 'Client id of the workspace, assigned at creation')
+        runOperation<{
+            name: string
+            timeZone?: string
+            workspaceId?: string
+            clientId?: string
+        }>(command, 'instance', ({ client, options }) =>
+            client.api.projects.post({
+                name: options.name,
+                timeZone: options.timeZone,
+                workspaceId: options.workspaceId,
+                clientId: options.clientId,
+            })
         )
     }
     {
@@ -313,22 +326,55 @@ export function registerProjectOperations(program: Command) {
     }
     {
         const command = useProject(
-            commandAt(program, 'projects members update', 'Update a direct project member grant.')
+            commandAt(
+                program,
+                'projects members update',
+                'Update a direct project member grant: its role, or whether the member can approve other requests and whether their publications need approval.'
+            )
         )
         requireConfirmation(command)
         command.requiredOption('--member <value>', 'Member id')
+        command.addOption(new Option('--role <value>', 'Role').choices(['editor', 'viewer']))
         command.addOption(
-            new Option('--role <value>', 'Role').choices(['editor', 'viewer']).makeOptionMandatory()
+            new Option(
+                '--can-approve <true|false>',
+                'Whether the member may decide other members’ approval requests'
+            ).choices(['true', 'false'])
         )
-        runOperation<{ member: string; role: 'editor' | 'viewer' }>(
-            command,
-            'project',
-            ({ client, projectId, options }) =>
-                client.api
-                    .projects({ projectId })
-                    .members({ memberId: options.member })
-                    .patch({ role: options.role })
+        command.addOption(
+            new Option(
+                '--requires-approval <true|false>',
+                'Whether the member’s publications need someone else’s approval before they are scheduled'
+            ).choices(['true', 'false'])
         )
+        runOperation<{
+            member: string
+            role?: 'editor' | 'viewer'
+            canApprove?: string
+            requiresApproval?: string
+        }>(command, 'project', ({ client, projectId, options }) => {
+            if (
+                options.role === undefined &&
+                options.canApprove === undefined &&
+                options.requiresApproval === undefined
+            ) {
+                throw new Error(
+                    'Pass --role, --can-approve or --requires-approval to change a member.'
+                )
+            }
+            return client.api
+                .projects({ projectId })
+                .members({ memberId: options.member })
+                .patch({
+                    ...(options.role === undefined ? {} : { role: options.role }),
+                    ...(options.canApprove === undefined
+                        ? {}
+                        : { canApprove: options.canApprove === 'true' }),
+                    ...(options.requiresApproval === undefined
+                        ? {}
+                        : { requiresApproval: options.requiresApproval === 'true' }),
+                })
+        })
     }
     {
         const command = useProject(
@@ -547,16 +593,30 @@ export function registerProjectOperations(program: Command) {
         const command = useProject(
             commandAt(program, 'projects set-category', 'Set or clear a project primary category.')
         )
-        command.requiredOption('--category-id <value>', 'Category id (use none to clear)', value =>
-            value === 'none' ? null : (text => text)(value)
+        command.requiredOption(
+            '--category-id <value>',
+            'Category id (use none to clear)',
+            textOrNone
         )
-        runOperation<{ categoryId: string | null }>(
-            command,
-            'project',
-            ({ client, projectId, options }) =>
-                client.api
-                    .projects({ projectId })
-                    .category.patch({ categoryId: options.categoryId })
+        runOperation<{ categoryId: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId }).category.patch({
+                categoryId: options.categoryId === 'none' ? null : options.categoryId,
+            })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects set-client', 'Set or clear a project client.')
+        )
+        command.requiredOption(
+            '--client-id <value>',
+            'Client id of the project workspace (use none to clear)',
+            textOrNone
+        )
+        runOperation<{ clientId: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId }).client.patch({
+                clientId: options.clientId === 'none' ? null : options.clientId,
+            })
         )
     }
     {
@@ -619,5 +679,27 @@ export function registerProjectOperations(program: Command) {
         runOperation<{ tag: string }>(command, 'project', ({ client, projectId, options }) =>
             client.api.projects({ projectId }).tags({ tagId: options.tag }).restore.post(undefined)
         )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects audit', 'Read the project audit events, newest first.')
+        )
+        command.option('--limit <n>', 'Events to return, 1 to 100', positiveInteger, 100)
+        command.action(async (_local, current: Command) => {
+            const options = current.optsWithGlobals<Options & { limit: number }>()
+            if (options.limit > 100)
+                throw new CliError('--limit must be between 1 and 100.', 'invalid_input', 2)
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api.projects({ projectId })['audit-events'].get({
+                    query: { limit: options.limit },
+                })
+            )
+            const lines = body.events.map(
+                event =>
+                    `${new Date(event.createdAt).toISOString()} ${event.actorId} ${event.action} ${event.entityType} ${event.entityId}`
+            )
+            output(body, lines.join('\n') || 'No audit events.', options)
+        })
     }
 }

@@ -93,6 +93,7 @@ interface ProjectRow {
     readonly timeZone: string
     readonly workspaceId: string | null
     readonly primaryCategoryId: string | null
+    readonly clientId?: string | null
     readonly websiteUrl: string | null
     readonly imageUrl: string | null
     readonly imageSource: string | null
@@ -209,6 +210,7 @@ function toProject(row: ProjectRow): Project {
         timeZone: row.timeZone,
         workspaceId: row.workspaceId,
         primaryCategoryId: row.primaryCategoryId,
+        clientId: row.clientId ?? null,
         websiteUrl: row.websiteUrl,
         imageUrl: row.imageUrl,
         imageSource,
@@ -279,6 +281,7 @@ export function createPublisherCredentialStore(
                time_zone as timeZone,
                workspace_id as workspaceId,
                primary_category_id as primaryCategoryId,
+               client_id as clientId,
                website_url as websiteUrl,
                image_url as imageUrl,
                image_source as imageSource,

@@ -1,0 +1,6 @@
+{
+    "title": "Aan de slag",
+    "defaultOpen": true,
+    "pages": ["[Postdot installeren](/nl/docs/installation)", "first-publication", "help"],
+    "icon": "book"
+}

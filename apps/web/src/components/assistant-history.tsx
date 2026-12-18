@@ -197,7 +197,7 @@ export function AssistantHistory() {
                                     type="button"
                                     aria-current={active ? 'page' : undefined}
                                     className="grid min-w-0 flex-1 gap-0.5 rounded-md px-2 py-2
-                                        text-left text-sm outline-offset-[-2px]"
+                                        text-start text-sm outline-offset-[-2px]"
                                     onClick={() =>
                                         selectConversation(hit.id, hit.messageId ?? undefined)
                                     }>
@@ -233,7 +233,7 @@ export function AssistantHistory() {
                                         <button
                                             type="button"
                                             aria-current={active ? 'page' : undefined}
-                                            className={`grid w-full min-w-0 gap-0.5 rounded-md px-2 py-2 text-left text-sm hover:bg-surface-hover ${active ? 'bg-sidebar-accent' : ''}`}
+                                            className={`grid w-full min-w-0 gap-0.5 rounded-md px-2 py-2 text-start text-sm hover:bg-surface-hover ${active ? 'bg-sidebar-accent' : ''}`}
                                             onClick={() => {
                                                 workspace.selectSharedConversation(
                                                     hit.id,
@@ -253,7 +253,7 @@ export function AssistantHistory() {
                                         <div className="px-2 pb-1 text-xs text-muted-foreground">
                                             <SharedScopeLabel scope={hit.scope} />
                                             {'state' in hit && hit.state === 'archived' ? (
-                                                <span> · {m.shared_archived_label()}</span>
+                                                <span>, {m.shared_archived_label()}</span>
                                             ) : null}
                                         </div>
                                     </li>
@@ -277,7 +277,7 @@ export function AssistantHistory() {
                                     <button
                                         type="button"
                                         aria-current={active ? 'page' : undefined}
-                                        className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left text-sm outline-offset-[-2px]"
+                                        className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-start text-sm outline-offset-[-2px]"
                                         onClick={() => {
                                             workspace.selectConversation(row.id)
                                             if (isMobile) setOpenMobile(false)

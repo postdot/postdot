@@ -15,15 +15,18 @@ import {
 import { openTestDatabase } from '@postdot/db/testing'
 
 import { createApp } from '../../app'
+import { createAuthenticatedElysia, createAuthRoutes } from '../../plugins/auth'
+import { createProjectRealtimeRuntime } from '../projects/realtime-runtime'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { createAssistantSettingsService } from './settings'
 import { sharedProjectRefusal } from './shared-models'
+import { registerSharedAssistantRoutes } from './shared-routes'
 
 const baseURL = 'http://localhost:3000'
 const secret = 'postdot-test-secret-postdot-test-secret'
 const feature = 'shared-assistant-conversations'
 
-async function fixture() {
+async function fixture(withRealtime = false) {
     const opened = await openTestDatabase()
     const { database, close } = opened
     const now = 1_800_000_000_000
@@ -45,11 +48,19 @@ async function fixture() {
             })
         ),
     })
+    const realtime = withRealtime ? createProjectRealtimeRuntime() : undefined
     const app = createApp({
         auth,
         access,
         database,
         publisher,
+        ...(realtime === undefined
+            ? {}
+            : {
+                  userChanges: realtime.userHub,
+                  onMentionsDelivered: (userIds: readonly string[]) =>
+                      realtime.userHub.publishMentionsChanged?.(userIds),
+              }),
         manualStore: { now: () => now },
         notifications: createNotificationStore(database, { now: () => now }),
         accountOrigins: ['http://localhost:5173'],
@@ -69,7 +80,11 @@ async function fixture() {
         database,
         access,
         manual,
-        close,
+        close: async () => {
+            await realtime?.stop()
+            await close()
+        },
+        realtime,
         labs,
         settings,
         toggle: (enabled: boolean) => labs.write([{ id: feature, enabled }]),
@@ -1063,6 +1078,186 @@ it('narrows scope by patch at the API layer and hides the conversation from the 
             }
         )
         expect(reopened.status).toBe(409)
+    } finally {
+        await fixtureApp.close()
+    }
+})
+
+it('wakes the shared worker when an approval is allowed or declined', async () => {
+    const opened = await openTestDatabase()
+    try {
+        const auth = createAuth(opened.database, {
+            baseURL,
+            secret,
+            access: createAccessStore(opened.database),
+            allowAdditionalSignups: true,
+        })
+        let wakes = 0
+        const decisions: boolean[] = []
+        const app = registerSharedAssistantRoutes(createAuthenticatedElysia(auth), {
+            labsSettings: { isEnabled: async () => true },
+            configured: () => true,
+            conversations: {} as never,
+            turns: {} as never,
+            approvals: {
+                decide: async (
+                    _principal: unknown,
+                    _conversationId: string,
+                    _position: number,
+                    _callId: string,
+                    allow: boolean
+                ) => {
+                    decisions.push(allow)
+                    return { kind: 'decided' }
+                },
+            } as never,
+            wake: () => {
+                wakes++
+            },
+        }).use(createAuthRoutes(auth))
+        const signedUp = await app.handle(
+            new Request(`${baseURL}/api/auth/sign-up/email`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', origin: baseURL },
+                body: JSON.stringify({
+                    email: 'decider@postdot.local',
+                    name: 'Decider',
+                    password: 'correct-horse-battery-staple',
+                }),
+            })
+        )
+        const cookie = signedUp.headers.get('set-cookie')?.split(';', 1)[0]
+        if (!cookie) throw new Error(`Sign-up failed: ${signedUp.status}`)
+        const decide = (decision: 'approve' | 'decline', callId: string) =>
+            app.handle(
+                new Request(
+                    `${baseURL}/api/assistant/shared/conversations/c1/approvals/${callId}/${decision}`,
+                    {
+                        method: 'POST',
+                        headers: { cookie, 'content-type': 'application/json', origin: baseURL },
+                        body: JSON.stringify({ position: 1 }),
+                    }
+                )
+            )
+
+        const allowed = await decide('approve', 'call-1')
+        expect(allowed.status).toBe(200)
+        expect(await allowed.json()).toEqual({ state: 'allowed' })
+        expect(wakes).toBe(1)
+
+        const declined = await decide('decline', 'call-2')
+        expect(declined.status).toBe(200)
+        expect(await declined.json()).toEqual({ state: 'declined' })
+        expect(wakes).toBe(2)
+        expect(decisions).toEqual([true, false])
+    } finally {
+        await opened.close()
+    }
+})
+
+it('delivers a realtime wakeup to a mentioned reader on the user stream', async () => {
+    const fixtureApp = await fixture(true)
+    try {
+        const { app, database, access, manual, toggle } = fixtureApp
+        const owner = await signUp(app, 'owner@postdot.local', 'Owner')
+        const reader = await signUp(app, 'reader@postdot.local', 'Reader')
+        const workspace = (await access.getDefaultWorkspace())!
+        const userId = async (email: string) =>
+            (await database.sql
+                .statement<{ id: string }, [string]>('select id from "user" where email = ?')
+                .get(email))!.id
+        const ownerId = await userId('owner@postdot.local')
+        const readerId = await userId('reader@postdot.local')
+        const project = await manual.createProject({
+            name: 'Almanac',
+            subjectId: ownerId,
+            displayName: 'Owner',
+            workspaceId: workspace.id,
+        })
+        await access.ensureProjectOwnerMembership({
+            projectId: project.project.id,
+            userId: ownerId,
+        })
+        await access.grantProjectUserAccess({
+            projectId: project.project.id,
+            userId: readerId,
+            role: 'editor',
+        })
+        await database.sql
+            .statement(
+                `insert into instance_memberships (id, user_id, role, state, created_at, updated_at)
+                 values (?1, ?1, 'member', 'enabled', 1, 1) on conflict do nothing`
+            )
+            .run(readerId)
+        await toggle(true)
+
+        const call = async (cookie: string, path: string, init: RequestInit = {}) =>
+            app.handle(
+                new Request(`${baseURL}${path}`, {
+                    ...init,
+                    headers: {
+                        cookie,
+                        ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
+                    },
+                })
+            )
+
+        const created = await call(owner, '/api/assistant/shared/conversations', {
+            method: 'POST',
+            body: JSON.stringify({
+                title: 'Launch plan',
+                connectionId: 'connection',
+                model: 'model',
+                projectId: project.project.id,
+            }),
+        })
+        expect(created.status).toBe(201)
+        const { conversation } = (await created.json()) as { conversation: { id: string } }
+
+        // The reader's user stream is open before the mention is created.
+        const streamController = new AbortController()
+        const stream = await app.handle(
+            new Request(`${baseURL}/api/notifications/events`, {
+                headers: { cookie: reader },
+                signal: streamController.signal,
+            })
+        )
+        expect(stream.status).toBe(200)
+        const streamReader = stream.body!.getReader()
+        const decoder = new TextDecoder()
+        let received = ''
+        const wakeup = (async () => {
+            while (!received.includes('user.mentions-changed')) {
+                const chunk = await streamReader.read()
+                if (chunk.done) break
+                received += decoder.decode(chunk.value, { stream: true })
+            }
+            return received
+        })()
+
+        const mentioned = await call(
+            owner,
+            `/api/assistant/shared/conversations/${conversation.id}/messages`,
+            {
+                method: 'POST',
+                body: JSON.stringify({
+                    sendId: 'send-mention-1',
+                    content: [
+                        'Please review',
+                        assistantPersonToken({ id: readerId, name: 'Reader' }),
+                    ].join(' '),
+                }),
+            }
+        )
+        expect(mentioned.status).toBe(201)
+
+        const frames = await Promise.race([
+            wakeup,
+            new Promise<string>(resolve => setTimeout(() => resolve(received), 5_000)),
+        ])
+        streamController.abort()
+        expect(frames).toContain('event: user.mentions-changed')
+        expect(frames).toContain(readerId)
     } finally {
         await fixtureApp.close()
     }

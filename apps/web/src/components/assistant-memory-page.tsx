@@ -1,6 +1,7 @@
 import { assistantMemoryStatementMaxLength, type AssistantMemoryTopic } from '@postdot/core'
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
     Dialog,
     DialogClose,
@@ -50,7 +51,12 @@ import {
     SettingsStatusLine,
 } from '@/components/settings-layout'
 import { api, ApiError, type AssistantMemory } from '@/lib/api'
-import { assistantMemoryText, memoryTopicLabel, memoryTopics } from '@/lib/assistant-memory'
+import {
+    assistantMemoryText,
+    memoryInstallationGuidance,
+    memoryTopicLabel,
+    memoryTopics,
+} from '@/lib/assistant-memory'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
@@ -170,6 +176,7 @@ export function AssistantMemoryPage() {
 
     const status = settings.data
     const installationOff = status !== undefined && !status.installation.enabled
+    const guidance = memoryInstallationGuidance({ installationOff, isInstanceAdmin })
     const canWrite = status?.active === true
 
     const editor =
@@ -273,11 +280,10 @@ export function AssistantMemoryPage() {
                                     <label
                                         key={channel.id}
                                         className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
-                                        <input
-                                            type="checkbox"
-                                            className="size-4 accent-primary"
+                                        <Checkbox
                                             checked={draft.channelIds.includes(channel.id)}
-                                            onChange={() =>
+                                            disabled={pending}
+                                            onCheckedChange={() =>
                                                 setDraft({
                                                     ...draft,
                                                     channelIds: draft.channelIds.includes(
@@ -323,7 +329,6 @@ export function AssistantMemoryPage() {
                 action={
                     canWrite ? (
                         <Button
-                            size="sm"
                             type="button"
                             onClick={() => {
                                 setError(null)
@@ -364,9 +369,9 @@ export function AssistantMemoryPage() {
                                 icon={<NotebookBookmarkIcon />}
                                 title={m.memory_switch_title()}
                                 description={
-                                    !installationOff ? (
+                                    guidance === 'description' ? (
                                         m.memory_switch_description()
-                                    ) : isInstanceAdmin ? (
+                                    ) : guidance === 'installation-admin-link' ? (
                                         <>
                                             {m.memory_installation_off_admin()}{' '}
                                             <InstallationSettingLink
@@ -380,7 +385,7 @@ export function AssistantMemoryPage() {
                                     )
                                 }
                                 info={
-                                    installationOff && !isInstanceAdmin
+                                    guidance === 'installation-short'
                                         ? m.memory_installation_off()
                                         : undefined
                                 }
@@ -495,8 +500,8 @@ export function AssistantMemoryPage() {
                                                                                       text: entry.basis,
                                                                                   }),
                                                                               ]),
-                                                                    ].join(' · ')}
-                                                                    {' · '}
+                                                                    ].join(', ')}
+                                                                    {', '}
                                                                     {entry.source ===
                                                                     'assistant' ? (
                                                                         entry.sourceRef !== null &&
@@ -608,7 +613,7 @@ export function AssistantMemoryPage() {
                         setError(null)
                     }
                 }}>
-                <DialogContent className="bg-surface-raised sm:max-w-lg">
+                <DialogContent size="form">
                     <DialogHeader>
                         <DialogTitle>{m.memory_add()}</DialogTitle>
                         <DialogDescription className="sr-only">
@@ -620,7 +625,7 @@ export function AssistantMemoryPage() {
             </Dialog>
 
             <Dialog open={toDelete !== null} onOpenChange={open => !open && setToDelete(null)}>
-                <DialogContent className="bg-surface-raised">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>
                             {toDelete === 'all'
@@ -630,7 +635,9 @@ export function AssistantMemoryPage() {
                         <DialogDescription>
                             {toDelete === 'all' ? (
                                 <>
-                                    {m.memory_delete_all_description({ count })}{' '}
+                                    {m.memory_delete_all_description({
+                                        count: count,
+                                    })}{' '}
                                     {m.memory_search_erasure()}
                                 </>
                             ) : (

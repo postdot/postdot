@@ -4,11 +4,17 @@ import { CadenceConflictError, cadencePeriod, createChannelCadenceStore } from '
 import { setDatabaseCommitObserver } from './client'
 import { createEventJournalStore } from './event-journal-store'
 import { createManualStore } from './manual-store'
-import { closeTestDatabase, foreignKeyViolations, openTestDatabase } from './testing'
+import {
+    closeTestDatabase,
+    countingDatabaseHandle,
+    foreignKeyViolations,
+    openTestDatabase,
+} from './testing'
 import { createWorkspaceActorStore } from './workspace-actor-store'
 import {
     createWorkspaceChannelStore,
     type ChannelAccessPolicy,
+    type ChannelProjectAction,
     type WorkspaceChannelContext,
 } from './workspace-channel-store'
 
@@ -83,16 +89,22 @@ async function fixture() {
         const scope = (id: string) => settings.scopes === undefined || settings.scopes.has(id)
         const cap = (value: string) =>
             settings.capabilities === undefined || settings.capabilities.has(value)
+        const decide = (id: string, action: ChannelProjectAction) => {
+            if (!scope(id)) return false
+            const role = grants.get(id)
+            if (!role) return false
+            if (action === 'read_channels') return cap('read')
+            if (action === 'withdraw_channels') return role === 'owner' && cap('share')
+            if (action === 'create_channels' || action === 'manage_channels')
+                return role !== 'viewer' && cap('manage')
+            return role !== 'viewer' && cap('share')
+        }
         const authorization: ChannelAccessPolicy = {
             async authorizeProject(id, action) {
-                if (!scope(id)) return false
-                const role = grants.get(id)
-                if (!role) return false
-                if (action === 'read_channels') return cap('read')
-                if (action === 'withdraw_channels') return role === 'owner' && cap('share')
-                if (action === 'create_channels' || action === 'manage_channels')
-                    return role !== 'viewer' && cap('manage')
-                return role !== 'viewer' && cap('share')
+                return decide(id, action)
+            },
+            async authorizeProjects(ids, action) {
+                return new Map(ids.map(id => [id, decide(id, action)]))
             },
             async authorizeWorkspace(id, action) {
                 return (
@@ -1051,6 +1063,81 @@ it('counts shared manual work at its recorded outcome time without exposing its 
         expect(await createChannelCadenceStore(f.database).eligibleAt(hidden.id, now)).toBe(
             now + 60000
         )
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+it('reads a whole workspace channel page in a statement count that does not grow', async () => {
+    const f = await fixture()
+    try {
+        const { counter, handle } = countingDatabaseHandle(f.database)
+        // The measured store runs on the counting handle; setup keeps using the
+        // plain one so only the read under test is charged.
+        const measured = createWorkspaceChannelStore(handle, { now: () => f.now })
+        const manual = createManualStore(f.database, { now: () => f.now })
+        const workspaceId = 'measured'
+        await f.database.sql
+            .statement(
+                "insert into organization(id,name,slug,created_at) values ('measured-org','Measured','measured',100)"
+            )
+            .run()
+        await f.database.sql
+            .statement(
+                'insert into workspaces(id,organization_id,name,slug,created_at,updated_at) values (?1,?2,?1,?1,100,100)'
+            )
+            .run(workspaceId, 'measured-org')
+        const projects: { readonly id: string; readonly actorId: string }[] = []
+        for (let index = 0; index < 5; index += 1) {
+            const created = await manual.createProject({
+                name: `Managed ${index}`,
+                subjectId: 'operator',
+                displayName: 'Operator',
+                workspaceId,
+            })
+            projects.push({ id: created.project.id, actorId: created.actor.id })
+        }
+        const workspaceActor = await createWorkspaceActorStore(f.database).ensureFromProjectActor({
+            workspaceId,
+            projectActorId: projects[0]!.actorId,
+        })
+        if (workspaceActor === null) throw new Error('Missing workspace actor')
+        // Every channel is managed by a different project, so only batched
+        // reads and batched decisions keep the page flat.
+        const ctx: WorkspaceChannelContext = {
+            ...f.context({ roles: new Map(projects.map(value => [value.id, 'owner'])) }),
+            actorId: workspaceActor.id,
+        }
+        const channels: string[] = []
+        const addChannel = async (index: number) => {
+            const created = await measured.create(ctx, {
+                projectId: projects[index]!.id,
+                name: `Managed channel ${index}`,
+            })
+            if (created.kind !== 'created') throw new Error('Missing channel')
+            channels.push(created.channel.id)
+        }
+        const measure = async () => {
+            counter.statements = 0
+            const views = await measured.listWorkspace(ctx, workspaceId)
+            expect(views.map(view => view.id).sort()).toEqual([...channels].sort())
+            for (const view of views) expect(view.usages).toHaveLength(1)
+            return counter.statements
+        }
+
+        await addChannel(0)
+        const one = await measure()
+        await addChannel(1)
+        await addChannel(2)
+        const three = await measure()
+        await addChannel(3)
+        await addChannel(4)
+        const five = await measure()
+        // Three channel reads, two lifecycle reads and one attachment read
+        // answer the page whatever its length: no read repeats per channel.
+        expect(one).toBe(7)
+        expect(three).toBe(one)
+        expect(five).toBe(one)
     } finally {
         await closeTestDatabase(f.database)
     }

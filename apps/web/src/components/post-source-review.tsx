@@ -9,7 +9,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
-import { Skeleton } from '@postdot/ui/components/skeleton'
+import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 
@@ -72,9 +72,10 @@ export function PostSourceReview({
                     if (!pending) setOpen(value)
                 }}>
                 <DialogContent
+                    size="form"
                     showCloseButton={!pending}
-                    className="flex max-h-[calc(100dvh-3rem)] flex-col overflow-hidden sm:max-w-2xl">
-                    <DialogHeader className="shrink-0 pr-5">
+                    className="flex max-h-[calc(100dvh-3rem)] flex-col overflow-hidden">
+                    <DialogHeader className="shrink-0 pe-5">
                         <DialogTitle>{m.source_review_title()}</DialogTitle>
                         <DialogDescription>{m.source_review_description()}</DialogDescription>
                     </DialogHeader>
@@ -279,9 +280,12 @@ function Review({
         <>
             <div className="min-h-0 overflow-y-auto" aria-busy={query.isPending || pending}>
                 {query.isPending ? (
-                    <div className="space-y-4" role="status" aria-label={m.common_loading()}>
+                    <SkeletonRegion className="space-y-4" label={m.common_loading()}>
                         {[0, 1, 2].map(index => (
-                            <div key={index} className="flex items-center gap-3 py-3">
+                            <div
+                                key={index}
+                                aria-hidden="true"
+                                className="flex items-center gap-3 py-3">
                                 <Skeleton className="size-4 rounded-sm" />
                                 <Skeleton className="size-9 rounded-full" />
                                 <div className="flex-1 space-y-2">
@@ -290,7 +294,7 @@ function Review({
                                 </div>
                             </div>
                         ))}
-                    </div>
+                    </SkeletonRegion>
                 ) : query.isError ? (
                     <Alert variant="destructive">
                         <AlertDescription>{formatApiError(query.error)}</AlertDescription>
@@ -442,7 +446,7 @@ function DestinationReview({
                 <Button
                     size="sm"
                     variant="ghost"
-                    className="ml-7 mt-1 text-muted-foreground"
+                    className="ms-7 mt-1 text-muted-foreground"
                     disabled={disabled}
                     onClick={onKeep}>
                     {m.source_review_keep()}

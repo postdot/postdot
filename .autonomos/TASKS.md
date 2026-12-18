@@ -5,16 +5,63 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [/] **[MOBPUB-1]** Mobile publication sheet: pressable queue and calendar rows, copy channel text, mark published with undo, reschedule, cancel and retry `Priority: 🟠` `Complexity: M`
+- [x] **[MOBPUB-1]** Mobile publication sheet: pressable queue and calendar rows, copy channel text, mark published with undo, reschedule, cancel and retry `Priority: 🟠` `Complexity: M` Completed: 2026-12-15 (PR #426)
 
-- [/] **[MOBDESIGN-1]** Mobile design debt: bundled Host Grotesk via expo-font, keyboard avoidance on sign-in, Compose and Approvals, labelled date and time pickers in Compose and Approvals with the project zone labelled when offsets differ, minimal copy in en/fr/de/es/it, per-surface load errors, one primary approval action with rejection in a dialog, and the channel platform mark in queue rows from the summary profile id `Priority: 🟠` `Complexity: M`
+- [x] **[MOBDESIGN-1]** Mobile design debt: bundled Host Grotesk via expo-font, keyboard avoidance on sign-in, Compose and Approvals, labelled date and time pickers in Compose and Approvals with the project zone labelled when offsets differ, minimal copy in en/fr/de/es/it, per-surface load errors, one primary approval action with rejection in a dialog, and the channel platform mark in queue rows from the summary profile id `Priority: 🟠` `Complexity: M` Completed: 2026-12-15 (PR #426)
 
-- [/] **[MOBSEC-1]** Mobile companion security fixes (https default, request timeouts, session expiry, local cleartext) and upload image metadata stripping
+- [x] **[MOBSEC-1]** Mobile companion security fixes (https default, request timeouts, session expiry, local cleartext) and upload image metadata stripping `Priority: 🟠` `Complexity: M` Completed: 2026-12-15 (PR #425)
+
+- [x] **[MOBILE-I18N-1]** Mobile reaches the same 21 interface languages as Studio and Docs, with right-to-left layout for Arabic, Persian and Urdu `Priority: 🟠` `Complexity: L` Completed: 2026-12-15 (PR #420)
+
+- [x] **[UX-958]** Studio audit, vocabulary and copy: one written glossary, catalog rewrites, both fields marked on a refused sign-in `Priority: 🟠` `Complexity: M` Completed: 2026-12-15 (PR #422)
+
+- [x] **[UX-959]** Studio audit, page anatomy: one header, one dialog, one empty state, one toolbar, one button scale and one time format `Priority: 🟠` `Complexity: L` Completed: 2026-12-15 (PR #423)
+
+- [x] **[UX-960]** Studio audit, navigation: one sidebar with a footer, one breadcrumb scope control, a smaller phone header `Priority: 🟠` `Complexity: L` Completed: 2026-12-15 (PR #430)
+
+- [x] **[UX-961]** Studio audit, calendar: the month fits the window, every entry carries its time, past days are muted `Priority: 🟠` `Complexity: L` Completed: 2026-12-15 (PR #427)
+
+- [x] **[UX-962]** Studio audit, composer: labelled channels, an honest preview, one counter, a schedule default that is never overdue `Priority: 🟠` `Complexity: M` Completed: 2026-12-15 (PR #429)
+
+- [x] **[UX-963]** Studio audit, queue: dense rows that lead with their state, one state name, history kept findable `Priority: 🟠` `Complexity: M` Completed: 2026-12-15 (PR #431)
+
+- [x] **[UX-964]** Studio audit, publication page: one save that means something, the next step first, diagnostics out of the way `Priority: 🟠` `Complexity: L` Completed: 2026-12-15 (PR #432)
+
+- [x] **[UX-965]** Studio settings and administration: a settings page per scope, one people page, confirmations that speak about publications and people `Priority: 🟠` `Complexity: L` Completed: 2026-12-15 (PR #433)
+
+- [x] **[UX-966]** Studio channels and media: one status component, one list surface, the setup requirement stated before creation `Priority: 🟠` `Complexity: L` Completed: 2026-12-15 (PR #434)
+
+- [x] **[UX-967]** Studio performance page: one filter bar, one empty state, the platform limit stated once `Priority: 🔵` `Complexity: S` Completed: 2026-12-15 (PR #436)
+
+- [x] **[UX-968]** Studio loading states: one skeleton primitive instead of the painted `Loading…` lines `Priority: 🔵` `Complexity: M` Completed: 2026-12-15 (PR #435)
+
+- [x] **[UX-969]** Studio channel configuration: content rules with one save, posting limits with units and a real timezone picker, one media entry point `Priority: 🟠` `Complexity: L` Completed: 2026-12-15 (PR #434)
+
+- [x] **[UX-970]** Studio coherence pass after the audit lots: six regressions the lots themselves introduced, found by a rendered audit of HEAD `Priority: 🟠` `Complexity: L` Completed: 2026-12-15 (PR #439, #440, #441)
+
+- [x] **[BUILD-1]** The edge container image publishes again: the 30 s `open` deadline inside `@lix-js/sdk` aborted the paraglide compile on a cold build, freezing `ghcr.io/postdot/postdot:edge` at `1a4c78c4` for 15 consecutive runs `Priority: 🔴` `Complexity: M` Completed: 2026-12-15 (PR #438)
+
+- [x] **[MOBILE-QA-2]** Render the mobile app on a real device: Arabic, Persian and Urdu right-to-left layout, the publication sheet gestures, and the composer above the keyboard `Priority: 🟠` `Complexity: S` Completed: 2026-12-16 (PR #457; keyboard-open visual still needs a physical-device pass, emulator IME ANRs on every attempt)
+
+- [x] **[MEDIA-STRIP-2]** `packages/db` strips image metadata after the first `put`, so raw bytes sit in storage between upload and finalize. Move the strip ahead of the write `Priority: 🔵` `Complexity: M` Completed: 2026-12-16
+
+- [x] **[E2E-EDITOR-1]** Two browser scenarios still fill a ProseMirror composer through the DOM selection (`editor-composer-pilot.spec.ts`, `realtime-automatic-acceptance.spec.ts`). Use `replaceComposerText` there too `Priority: ⚪` `Complexity: S` Completed: 2026-12-16
+
+- [x] **[CSV-101]** Bulk CSV export of project publications, an import template and a `export-csv` CLI command, with formula-injection neutralization `Priority: 🔵` `Complexity: M` Completed: 2026-12-15 (PR #424)
+
+- [x] **[NOSTR-1]** Nostr publishing channel: NIP-01 package, connect route, worker adapter, MCP and CLI parity, Studio surface, an English setup guide whose sidebar entry is named in all 21 locales `Priority: 🟠` `Complexity: L` Completed: 2026-12-15 (PR #421)
+
+- [x] **[NOSTR-2]** Nostr relay address pinning: the WHATWG WebSocket API cannot pin the connection to the resolved address, so the private-range check before the handshake and after it is the only guard. Named residual of PR #421. Closed by the `ws` client's own lookup: the destination is resolved and judged before any socket exists, and the socket is pinned to that verified address `Priority: 🔵` `Complexity: M` Completed: 2026-12-16 (PR #452)
+
+- [x] **[MEDIA-STRIP]** Strip image metadata on every server-side upload through the existing `packages/media` stripper `Priority: 🟠` `Complexity: M` Completed: 2026-12-15 (PR #428)
 
 - [/] **[DOCS-709]** Add upgrade, troubleshooting and browser service guidance for self-hosting `Priority: 🔵` `Complexity: M`
 
 - [/] **[TELEMETRY-1]** Cloudflare Worker receiver for telemetry pulses (`services/telemetry`)
   [Worklog](worklogs/2026-12-11-TELEMETRY-1.md)
+
+- [/] **[RELEASE-1003]** Prepare Postdot 0.8.0: baseline PR #513 first, then release branch with notes from 0.7.0; stop before publication for the orchestrator `Priority: 🟠` `Complexity: M`
+  [Worklog](worklogs/2026-12-18-RELEASE-1003.md)
 
 - [/] **[RELEASE-1001]** Prepare Postdot 0.6.0: dependency baseline PR first, then release branch with notes from 0.5.0; stop before publication for the owner go `Priority: 🟠` `Complexity: M`
   [Worklog](worklogs/2026-12-12-RELEASE-1001.md)

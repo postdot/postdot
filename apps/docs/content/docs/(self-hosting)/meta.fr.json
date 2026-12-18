@@ -1,0 +1,8 @@
+{
+    "title": "Auto-hébergement",
+    "description": "Installez et faites fonctionner votre propre Postdot.",
+    "root": true,
+    "pages": ["self-hosting", "(deployment)", "(operations)"],
+    "pagesIndex": "self-hosting",
+    "icon": "server"
+}

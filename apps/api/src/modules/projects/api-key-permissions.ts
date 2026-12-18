@@ -29,6 +29,8 @@ export const postdotApiKeyCapabilities = [
     'conversation:approve',
     'memory:read',
     'memory:write',
+    'notifications:read',
+    'notifications:write',
     'guidelines:read',
     'guidelines:write',
     'browser:read',
@@ -76,6 +78,8 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'conversation:approve': ['conversation', 'approve'],
     'memory:read': ['memory', 'read'],
     'memory:write': ['memory', 'write'],
+    'notifications:read': ['notifications', 'read'],
+    'notifications:write': ['notifications', 'write'],
     'guidelines:read': ['guidelines', 'read'],
     'guidelines:write': ['guidelines', 'write'],
     'browser:read': ['browser', 'read'],
@@ -172,6 +176,21 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (segments[1] === 'instance') {
+        // The one instance route API keys may call: rotating the push
+        // installation key, an installation-administrator action like the
+        // settings routes below. Everything else under /instance stays
+        // session-only and fails closed.
+        if (
+            segments.length === 4 &&
+            segments[2] === 'push-identity' &&
+            segments[3] === 'rotate' &&
+            normalizedMethod === 'POST'
+        )
+            return 'instance:admin'
+        return null
+    }
+
     if (segments[1] === 'categories') {
         if (segments.length === 2) {
             if (normalizedMethod === 'GET') return 'project:read'
@@ -211,6 +230,37 @@ export function requiredApiKeyCapability(
             if (segments[2] === 'problems' && normalizedMethod === 'GET') return 'instance:admin'
             if (segments[2] === 'report' && normalizedMethod === 'GET') return 'instance:admin'
         }
+        return null
+    }
+
+    // Personal notification settings (the key owner's own alert routing).
+    if (segments[1] === 'user' && segments[2] === 'notification-settings') {
+        return normalizedMethod === 'GET' ? 'notifications:read' : 'notifications:write'
+    }
+
+    // Mobile push devices (ADR-115): same owner-scoped capability family.
+    if (segments[1] === 'user' && segments[2] === 'push-devices') {
+        return normalizedMethod === 'GET' ? 'notifications:read' : 'notifications:write'
+    }
+
+    // The notification inbox and its in-app preferences, for the key owner. Marking
+    // a notice read or archived is a write on their own inbox and nothing else.
+    if (segments[1] === 'notifications') {
+        if (segments.length === 2 && normalizedMethod === 'GET') return 'notifications:read'
+        if (
+            segments.length === 4 &&
+            (segments[3] === 'read' || segments[3] === 'archive') &&
+            normalizedMethod === 'POST'
+        ) {
+            return 'notifications:write'
+        }
+        // The live stream stays session-only like every other SSE route.
+        return null
+    }
+
+    if (segments[1] === 'notification-preferences') {
+        if (segments.length === 2 && normalizedMethod === 'GET') return 'notifications:read'
+        if (segments.length === 3 && normalizedMethod === 'PATCH') return 'notifications:write'
         return null
     }
 
@@ -387,7 +437,7 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             return null
         }
-        if (segments[2] === 'labs' || segments[2] === 'error-reporting') {
+        if (segments[2] === 'labs' || segments[2] === 'error-reporting' || segments[2] === 'gif') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
             return null
@@ -405,11 +455,20 @@ export function requiredApiKeyCapability(
         if (segments[2] === 'updates') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
+            // The latest release the server checked for, so the CLI and MCP read what Studio reads.
+            if (segments.length === 4 && segments[3] === 'latest' && normalizedMethod === 'GET')
+                return 'instance:admin'
             return null
         }
         if (segments[2] === 'recovery') {
             if (segments.length === 3 && normalizedMethod === 'GET') return 'instance:admin'
             if (segments.length === 4 && segments[3] === 'resume' && normalizedMethod === 'POST')
+                return 'instance:admin'
+            return null
+        }
+        if (segments[2] === 'provider-setup') {
+            if (segments.length === 3 && normalizedMethod === 'GET') return 'instance:admin'
+            if (segments.length === 5 && segments[4] === 'test' && normalizedMethod === 'POST')
                 return 'instance:admin'
             return null
         }
@@ -479,6 +538,7 @@ export function requiredApiKeyCapability(
         if (segments[3] === 'teams') {
             if (segments.length === 4 && normalizedMethod === 'POST') return 'workspace:manage'
             if (segments.length === 5 && normalizedMethod === 'PATCH') return 'workspace:manage'
+            if (segments.length === 5 && normalizedMethod === 'DELETE') return 'workspace:manage'
             if (segments.length === 6 && segments[5] === 'members') {
                 if (normalizedMethod === 'GET') return 'project:read'
                 if (normalizedMethod === 'POST') return 'workspace:manage'
@@ -491,6 +551,16 @@ export function requiredApiKeyCapability(
             ) {
                 return 'workspace:manage'
             }
+            return null
+        }
+        if (segments[3] === 'clients') {
+            if (segments.length === 4 && normalizedMethod === 'GET') return 'project:read'
+            if (segments.length === 4 && normalizedMethod === 'POST') return 'workspace:manage'
+            if (
+                segments.length === 5 &&
+                (normalizedMethod === 'PATCH' || normalizedMethod === 'DELETE')
+            )
+                return 'workspace:manage'
             return null
         }
         if (segments[3] === 'invitations') {
@@ -559,8 +629,28 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (resource === 'channel-sets') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 0 && normalizedMethod === 'POST') return 'channel:manage'
+        if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
+            return 'channel:manage'
+        return null
+    }
+
+    if (resource === 'signatures') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 0 && normalizedMethod === 'POST') return 'project:manage'
+        if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
+            return 'project:manage'
+        return null
+    }
+
     if (resource === 'website') {
         return detail.length === 0 && normalizedMethod === 'PUT' ? 'project:manage' : null
+    }
+
+    if (resource === 'client') {
+        return detail.length === 0 && normalizedMethod === 'PATCH' ? 'project:manage' : null
     }
 
     if (resource === 'image') {
@@ -630,6 +720,9 @@ export function requiredApiKeyCapability(
             if (normalizedMethod === 'GET') return 'project:read'
             return normalizedMethod === 'POST' ? 'channel:manage' : null
         }
+        // The slot lookup is a read shaped as a POST (its inputs are a body).
+        if (detail.length === 1 && detail[0] === 'find-slots' && normalizedMethod === 'POST')
+            return 'project:read'
 
         if (detail.length === 2 && detail[1] === 'website' && normalizedMethod === 'PUT') {
             return 'channel:manage'
@@ -657,6 +750,17 @@ export function requiredApiKeyCapability(
                 : normalizedMethod === 'PUT'
                   ? 'channel:manage'
                   : null
+        if (detail[1] === 'best-time' && detail.length === 2 && normalizedMethod === 'GET')
+            return 'project:read'
+        // Composer reads through the channel's own connection are reads: they send
+        // no credential to the caller and change nothing on the provider.
+        if (
+            detail[1] === 'composer' &&
+            detail.length === 3 &&
+            ['emoji', 'mentions'].includes(detail[2] ?? '') &&
+            normalizedMethod === 'GET'
+        )
+            return 'project:read'
         if (detail[1] === 'sharing' && detail.length === 2) {
             return normalizedMethod === 'GET' ? 'project:read' : null
         }
@@ -718,6 +822,12 @@ export function requiredApiKeyCapability(
         return 'project:read'
     }
 
+    // The audit history is project data: reading it needs no more than reading the project,
+    // and the route caps one page at 100 events (ADR: audit reads are bounded).
+    if (resource === 'audit-events' && detail.length === 0 && normalizedMethod === 'GET') {
+        return 'project:read'
+    }
+
     if (resource === 'publishers' && detail.length === 0 && normalizedMethod === 'GET') {
         return 'project:read'
     }
@@ -731,6 +841,15 @@ export function requiredApiKeyCapability(
         if (detail.length === 2 && detail[1] === 'composition' && normalizedMethod === 'PUT')
             return 'publication:manage'
         if (detail.length === 0 && normalizedMethod === 'POST') return 'publication:manage'
+        if (detail.length === 1 && detail[0] === 'import-csv' && normalizedMethod === 'POST')
+            return 'publication:manage'
+        if (
+            detail.length === 2 &&
+            detail[0] === 'import' &&
+            detail[1] === 'template.csv' &&
+            normalizedMethod === 'GET'
+        )
+            return 'project:read'
         if (detail.length === 1 && normalizedMethod === 'GET') return 'project:read'
         if (detail.length === 1 && normalizedMethod === 'PATCH') return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'destinations' && normalizedMethod === 'POST')
@@ -783,6 +902,8 @@ export function requiredApiKeyCapability(
             return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'cadence' && normalizedMethod === 'GET')
             return 'project:read'
+        if (detail.length === 2 && detail[1] === 'recurrence' && normalizedMethod === 'PUT')
+            return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'cadence-override' && normalizedMethod === 'POST')
             return 'publication:dispatch'
         if (detail.length === 2 && detail[1] === 'comments') {
@@ -816,6 +937,9 @@ export function requiredApiKeyCapability(
         if (detail.length === 1 && detail[0] === 'due' && normalizedMethod === 'GET') {
             return 'project:read'
         }
+        if (detail.length === 1 && detail[0] === 'export.csv' && normalizedMethod === 'GET') {
+            return 'project:read'
+        }
         if (
             detail.length === 1 &&
             detail[0] === 'approval-requests' &&
@@ -838,9 +962,19 @@ export function requiredApiKeyCapability(
         ) {
             return 'publication:approve'
         }
+        // Sharing a post with an outside reviewer only records the reviewer's
+        // feedback on the post; it never decides a team approval request, so
+        // creating a link sits inside the editing ceiling, not the approve one.
+        // Revoking only withdraws a share and stays inside the editing ceiling.
+        if (detail[1] === 'review-links') {
+            if (detail.length === 2 && normalizedMethod === 'GET') return 'project:read'
+            if (detail.length === 2 && normalizedMethod === 'POST') return 'publication:manage'
+            if (detail.length === 3 && normalizedMethod === 'DELETE') return 'publication:manage'
+            return null
+        }
         if (
             detail.length === 1 &&
-            ['schedule', 'cancel'].includes(detail[0] ?? '') &&
+            ['schedule', 'cancel', 'bulk-edit'].includes(detail[0] ?? '') &&
             normalizedMethod === 'PATCH'
         ) {
             return 'publication:dispatch'
@@ -913,6 +1047,29 @@ export function requiredApiKeyCapability(
         ) {
             return 'analytics:refresh'
         }
+        return null
+    }
+
+    if (resource === 'inbox') {
+        return detail.length === 0 && normalizedMethod === 'GET' ? 'project:read' : null
+    }
+
+    // The project-qualified inbox a key limited to some projects can use.
+    if (resource === 'notifications') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'notifications:read'
+        if (
+            detail.length === 2 &&
+            (detail[1] === 'read' || detail[1] === 'archive') &&
+            normalizedMethod === 'POST'
+        ) {
+            return 'notifications:write'
+        }
+        return null
+    }
+
+    if (resource === 'notification-preferences') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'notifications:read'
+        if (detail.length === 1 && normalizedMethod === 'PATCH') return 'notifications:write'
         return null
     }
 
@@ -1099,11 +1256,20 @@ export function canApiKeyAccessRequest(
             segments[0] === 'api' &&
             segments[1] === 'projects' &&
             segments[3] === 'assistant'
+        // A key limited to some projects reads the inbox of those projects only: the
+        // personal inbox and its preferences answer for every project the owner can read.
+        const projectQualifiedNotifications =
+            capabilityStatements[required][0] === 'notifications' &&
+            segments[0] === 'api' &&
+            segments[1] === 'projects' &&
+            (segments[3] === 'notifications' || segments[3] === 'notification-preferences')
         if (
             !projectQualifiedConversation &&
+            !projectQualifiedNotifications &&
             (required === 'instance:admin' ||
                 required === 'workspace:manage' ||
-                capabilityStatements[required][0] === 'conversation')
+                capabilityStatements[required][0] === 'conversation' ||
+                capabilityStatements[required][0] === 'notifications')
         )
             return false
         if (segments[0] === 'api' && segments[1] === 'workspaces' && segments.length >= 3) {

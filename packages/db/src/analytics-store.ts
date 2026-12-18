@@ -53,12 +53,17 @@ export const nonMetricPublicationActions = new Set<string>([
     'publication.approval_approved',
     'publication.approval_rejected',
     'publication.approval_superseded',
+    'publication.review_link_created',
+    'publication.review_link_decided',
+    'publication.review_link_revoked',
     'publication.deleted',
     'publication.delivery_mode_changed',
     'publication.purged',
     'publication.draft.rebased',
     'publication.profile_adopted',
     'publication.rescheduled',
+    'publication.recurrence_set',
+    'publication.recurrence_spawned',
 ])
 
 export const historicalActions = new Set<string>([
@@ -311,7 +316,6 @@ interface PublicationInventoryRow {
     readonly channelId: string
     readonly channelName: string
     readonly provider: string | null
-    readonly hasExecutionHistory: number
 }
 
 interface CurrentJobRow {
@@ -514,22 +518,7 @@ export function createAnalyticsStore(
                publications.scheduled_at as scheduledAt,
                channels.id as channelId,
                channels.name as channelName,
-               publishers.kind as provider,
-               case when exists (
-                   select 1
-                   from audit_events
-                   where audit_events.project_id = publications.project_id
-                     and audit_events.entity_type = 'publication'
-                     and audit_events.entity_id = publications.id
-                     and audit_events.action in (
-                         'publication.execution.effect_started',
-                         'publication.execution.succeeded',
-                         'publication.execution.retry_scheduled',
-                         'publication.execution.failed',
-                         'publication.execution.ambiguous',
-                         'publication.execution.ambiguity_recovered'
-                     )
-               ) then 1 else 0 end as hasExecutionHistory
+               publishers.kind as provider
         from publications
         inner join posts
             on posts.project_id = publications.project_id
@@ -544,6 +533,28 @@ export function createAnalyticsStore(
           -- Posts in the trash leave the reports until restored (ADR-107).
           and posts.deleted_at is null
         -- The current snapshot is aggregate-only; callers do not observe row order.
+    `
+    )
+    // Execution history is a membership set, not a per-row column: probing the
+    // facts index once per inventory row cost more than the whole rest of the
+    // inventory read on a busy project, so the set is read once here and
+    // membership is tested in buildCurrentSnapshot. The actions are the ones
+    // that mean an effect ran; a claimed fact alone does not.
+    const executionHistoryIdsStatement = sql.statement<{ id: string }, [projectId: string]>(
+        String.raw`
+        select distinct audit_events.entity_id as id
+        from audit_events
+        where audit_events.project_id = ?1
+          and audit_events.entity_type = 'publication'
+          and audit_events.action in (
+              'publication.execution.effect_started',
+              'publication.execution.succeeded',
+              'publication.execution.retry_scheduled',
+              'publication.execution.failed',
+              'publication.execution.ambiguous',
+              'publication.execution.ambiguity_recovered'
+          )
+        -- This query only builds a membership set; row order is irrelevant.
     `
     )
     const currentJobsStatement = sql.statement<CurrentJobRow, [projectId: string]>(
@@ -609,6 +620,19 @@ export function createAnalyticsStore(
         [projectId: string, from: number, to: number]
     >(
         String.raw`
+        -- A purged publication keeps its channel through its purge fact (ADR-107).
+        -- Materialized on purpose: as a plain join subquery PostgreSQL re-probes
+        -- the facts index for every history row and the read never finishes on
+        -- a year of facts; materialized once, the (few) purge facts hash-join.
+        with purged as materialized (
+            select facts.entity_id,
+                   ${jsonExtractTextSql(sql.dialect, 'facts.metadata_json', ['channelId'])} as channel_id,
+                   ${jsonExtractTextSql(sql.dialect, 'facts.metadata_json', ['deliveryMode'])} as delivery_mode
+            from audit_events as facts
+            where facts.project_id = ?1
+              and facts.entity_type = 'publication'
+              and facts.action = 'publication.purged'
+        )
         select audit_events.id,
                audit_events.sequence,
                audit_events.action,
@@ -623,16 +647,7 @@ export function createAnalyticsStore(
         left join publications
             on publications.project_id = audit_events.project_id
            and publications.id = audit_events.entity_id
-        -- A purged publication keeps its channel through its purge fact (ADR-107).
-        left join (
-            select facts.entity_id,
-                   ${jsonExtractTextSql(sql.dialect, 'facts.metadata_json', ['channelId'])} as channel_id,
-                   ${jsonExtractTextSql(sql.dialect, 'facts.metadata_json', ['deliveryMode'])} as delivery_mode
-            from audit_events as facts
-            where facts.project_id = ?1
-              and facts.entity_type = 'publication'
-              and facts.action = 'publication.purged'
-        ) as purged
+        left join purged
             on publications.id is null
            and purged.entity_id = audit_events.entity_id
         left join project_channel_contexts as channels
@@ -675,10 +690,14 @@ export function createAnalyticsStore(
                     row => row.id
                 )
             )
+            const executionHistoryIds = new Set(
+                (await executionHistoryIdsStatement.all(projectId)).map(row => row.id)
+            )
             const current = await buildCurrentSnapshot(
                 publicationRows,
                 jobRows,
                 retryablePendingIds,
+                executionHistoryIds,
                 observedAt,
                 filters
             )
@@ -781,6 +800,7 @@ async function buildCurrentSnapshot(
     publicationRows: AsyncIterable<PublicationInventoryRow>,
     jobRows: AsyncIterable<CurrentJobRow>,
     retryablePendingIds: ReadonlySet<string>,
+    executionHistoryIds: ReadonlySet<string>,
     observedAt: number,
     filters: AnalyticsFilters
 ): Promise<AnalyticsCurrentSnapshot> {
@@ -802,7 +822,7 @@ async function buildCurrentSnapshot(
         if (
             row.deliveryMode === 'automatic' &&
             row.state === 'ambiguous' &&
-            row.hasExecutionHistory === 1
+            executionHistoryIds.has(row.id)
         ) {
             currentAmbiguous += 1
         }

@@ -153,13 +153,13 @@ function SecuritySettingsFields({
             ) : null}
             <Dialog onOpenChange={handleDialogOpenChange} open={confirmStep !== null}>
                 <DialogContent
-                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-md"
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised"
                     showCloseButton={false}>
                     {!dialogBusy ? (
                         <DialogClose
                             render={
                                 <IconButton
-                                    className="absolute top-2 right-2"
+                                    className="absolute top-2 end-2"
                                     label={m.common_close()}
                                     size="icon-sm"
                                     type="button"
@@ -171,7 +171,7 @@ function SecuritySettingsFields({
                     ) : null}
                     {confirmStep === 'setup' ? (
                         <>
-                            <DialogHeader className="shrink-0 pr-8">
+                            <DialogHeader className="shrink-0 pe-8">
                                 <DialogTitle>{m.security_policy_setup_first_title()}</DialogTitle>
                                 <DialogDescription>
                                     {m.security_policy_setup_first_hint()}
@@ -198,7 +198,7 @@ function SecuritySettingsFields({
                         </>
                     ) : (
                         <>
-                            <DialogHeader className="shrink-0 pr-8">
+                            <DialogHeader className="shrink-0 pe-8">
                                 <DialogTitle>
                                     {m.security_policy_require_confirm_title()}
                                 </DialogTitle>

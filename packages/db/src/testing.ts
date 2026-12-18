@@ -1,9 +1,12 @@
+import { writeFile } from 'node:fs/promises'
+
 import type { ChannelProfileDefinition } from '@postdot/core'
 
 import {
     closeDatabase,
     closePostgresDatabase,
     createDatabase,
+    createDatabaseFromSnapshot,
     createPostgresDatabase,
     type DatabaseHandle,
 } from './client'
@@ -147,14 +150,55 @@ export interface TestDatabase {
 
 /**
  * Test fixture: a migrated, empty database on the selected engine (ADR-097).
- * SQLite uses an in-memory database migrated by the current chain; PostgreSQL
- * creates and later drops a disposable database migrated by the portable
- * migrations.
+ * SQLite clones a process-local snapshot of one migrated in-memory database,
+ * so each call is an isolated fresh database without re-running the migration
+ * chain; PostgreSQL creates and later drops a disposable database cloned
+ * from a migrated template.
  */
 export async function openTestDatabase(): Promise<TestDatabase> {
     const opened = await openEngineDatabase()
     openedTestDatabases.set(opened.database, opened)
     return opened
+}
+
+/**
+ * Test fixture: a handle that counts the statements a store executes, so a
+ * test can assert how a read scales with its rows instead of only which rows it
+ * returned. Statements are counted when they run, because a store prepares its
+ * SQL once and executes it many times. Everything else is delegated, so the
+ * store behaves as it does in production. Close the original handle, never the
+ * wrapper.
+ */
+export function countingDatabaseHandle(database: DatabaseHandle): {
+    readonly counter: { statements: number }
+    readonly handle: DatabaseHandle
+} {
+    const counter = { statements: 0 }
+    const sql = database.sql
+    return {
+        counter,
+        handle: {
+            sql: new Proxy(sql, {
+                get(target, property) {
+                    if (property === 'statement') {
+                        return (text: string) =>
+                            new Proxy(target.statement(text), {
+                                get(statement, method) {
+                                    const value = Reflect.get(statement, method, statement)
+                                    if (typeof value !== 'function') return value
+                                    return (...args: unknown[]) => {
+                                        counter.statements += 1
+                                        return value.apply(statement, args)
+                                    }
+                                },
+                            })
+                    }
+                    const value = Reflect.get(target, property, target)
+                    return typeof value === 'function' ? value.bind(target) : value
+                },
+            }),
+        },
+    }
 }
 
 const openedTestDatabases = new WeakMap<DatabaseHandle, TestDatabase>()
@@ -167,10 +211,47 @@ export async function closeTestDatabase(database: DatabaseHandle): Promise<void>
     await opened.close()
 }
 
+let sqliteTemplateSnapshot: Promise<Uint8Array> | undefined
+
+/**
+ * The process-local migrated SQLite template: one in-memory database is
+ * migrated once and serialized; every test database then deserializes a copy
+ * of those bytes. Concurrent first calls share the single build, and a failed
+ * build is forgotten so the next call can retry.
+ */
+function sqliteTemplate(): Promise<Uint8Array> {
+    sqliteTemplateSnapshot ??= buildSqliteTemplate().catch(error => {
+        sqliteTemplateSnapshot = undefined
+        throw error
+    })
+    return sqliteTemplateSnapshot
+}
+
+async function buildSqliteTemplate(): Promise<Uint8Array> {
+    const database = createDatabase(':memory:')
+    try {
+        await runMigrations(database)
+        return database.$client.serialize()
+    } finally {
+        closeDatabase(database)
+    }
+}
+
+/**
+ * Test fixture: writes a migrated SQLite database to `filename` from the same
+ * process-local template `openTestDatabase` deserializes. A command that takes
+ * a database path (recovery, bootstrap) opens a fresh file and would otherwise
+ * pay the whole migration chain: about a third of a second here, and enough on
+ * a loaded CI runner to put a one second test over its budget. The bytes are a
+ * complete database image, so opening the file needs no migration step.
+ */
+export async function writeMigratedSqliteDatabase(filename: string): Promise<void> {
+    await writeFile(filename, await sqliteTemplate())
+}
+
 async function openEngineDatabase(): Promise<TestDatabase> {
     if (testEngine === 'sqlite') {
-        const database = createDatabase(':memory:')
-        await runMigrations(database)
+        const database = createDatabaseFromSnapshot(await sqliteTemplate())
         return {
             database,
             async close() {

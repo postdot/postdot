@@ -22,7 +22,7 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
     return (
         <SelectPrimitive.Value
             data-slot="select-value"
-            className={cn('flex min-w-0 flex-1 truncate text-left', className)}
+            className={cn('flex min-w-0 flex-1 truncate text-start', className)}
             {...props}
         />
     )
@@ -65,7 +65,12 @@ function SelectContent({
     sideOffset = 4,
     align = 'center',
     alignOffset = 0,
-    alignItemWithTrigger = true,
+    // Off by default: aligning the selected item over the trigger pushes
+    // long lists (the 21-language picker) above the viewport and hides
+    // every item before the selected one (QA1B-32). Callers with short
+    // lists can still opt in. The popup stays inside the viewport by
+    // collision padding, the available-height cap and its own scrollbar.
+    alignItemWithTrigger = false,
     ...props
 }: SelectPrimitive.Popup.Props &
     Pick<
@@ -76,6 +81,7 @@ function SelectContent({
         <SelectPrimitive.Portal>
             <SelectPrimitive.Positioner
                 positionMethod="fixed"
+                collisionPadding={8}
                 side={side}
                 sideOffset={sideOffset}
                 align={align}
@@ -86,7 +92,7 @@ function SelectContent({
                     data-slot="select-content"
                     data-align-trigger={alignItemWithTrigger}
                     className={cn(
-                        'relative isolate z-50 max-h-(--available-height) w-max min-w-[max(9rem,var(--anchor-width))] max-w-[min(var(--available-width),calc(100vw-1rem))] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-overlay duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+                        'relative isolate z-50 max-h-(--available-height) w-max min-w-[max(9rem,var(--anchor-width))] max-w-[min(var(--available-width),calc(100vw-1rem))] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-overlay duration-(--duration-normal) ease-(--ease-out-quart) [scrollbar-gutter:stable] data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
                         className
                     )}
                     {...props}>
@@ -114,7 +120,7 @@ function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Prop
         <SelectPrimitive.Item
             data-slot="select-item"
             className={cn(
-                "relative flex w-full cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+                "relative flex w-full cursor-default items-center gap-1.5 rounded-md py-1 pe-8 ps-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
                 className
             )}
             {...props}>
@@ -123,7 +129,7 @@ function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Prop
             </SelectPrimitive.ItemText>
             <SelectPrimitive.ItemIndicator
                 render={
-                    <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />
+                    <span className="pointer-events-none absolute end-2 flex size-4 items-center justify-center" />
                 }>
                 <CheckIcon aria-hidden="true" className="pointer-events-none" />
             </SelectPrimitive.ItemIndicator>

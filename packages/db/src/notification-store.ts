@@ -219,6 +219,15 @@ export function createNotificationStore(
         where project_id = ?1 and kind = 'human' and subject_id is not null
         order by created_at, id
     `)
+    const loadPublicationAuthorStatement = sql.statement<
+        { readonly actorId: string },
+        [projectId: string, publicationId: string]
+    >(`
+        select posts.created_by_actor_id as actorId
+        from publications
+        inner join posts on posts.id = publications.post_id and posts.project_id = publications.project_id
+        where publications.project_id = ?1 and publications.id = ?2
+    `)
     const loadUserPreferenceStatement = sql.statement<
         PreferenceRow,
         [userId: string, kind: NotificationKind]
@@ -440,6 +449,23 @@ export function createNotificationStore(
             in_app_enabled = excluded.in_app_enabled, updated_at = excluded.updated_at
     `)
 
+    /**
+     * The two project actors a client review decision addresses: the member who shared the link
+     * and the post's author. One set, so a member who is both hears it once.
+     */
+    async function clientReviewActors(
+        projectId: string,
+        publicationId: string,
+        payload: Readonly<Record<string, unknown>>
+    ): Promise<ReadonlySet<string>> {
+        const actorIds = new Set<string>()
+        const sharedBy = payload.sharedByActorId
+        if (typeof sharedBy === 'string' && sharedBy.trim().length > 0) actorIds.add(sharedBy)
+        const author = await loadPublicationAuthorStatement.get(projectId, publicationId)
+        if (author !== null) actorIds.add(author.actorId)
+        return actorIds
+    }
+
     const projectTransaction = defineTransaction(
         database,
         async (projectId: string, limit: number): Promise<ProjectNotificationsResult> => {
@@ -449,13 +475,38 @@ export function createNotificationStore(
             const events = await journal.readAfter({ projectId, after, limit })
             if (events.length === 0) return { scanned: 0, created: 0, hasMore: false }
 
-            const recipients = await listHumanActorsStatement.all(projectId)
+            // Live editors only, for every kind; memberships are read once.
+            const memberships = await access.listProjectMemberships(projectId)
+            const editorUserIds = new Set(
+                memberships
+                    .filter(
+                        membership => membership.role === 'owner' || membership.role === 'editor'
+                    )
+                    .map(membership => membership.userId)
+            )
+            const recipients = (await listHumanActorsStatement.all(projectId)).filter(recipient =>
+                editorUserIds.has(recipient.userId)
+            )
             let created = 0
             for (const event of events) {
                 const template = projectNotificationTemplate(event)
                 if (template === null) continue
 
+                const approvalRequesterId =
+                    template.kind === 'approval_waiting'
+                        ? (recipients.find(item => item.id === event.actorId)?.userId ?? null)
+                        : null
+                // A client decision reaches the member who shared the link and the post's author,
+                // once when they are the same person. The reviewer who decided it has no user.
+                const clientReviewActorIds =
+                    template.kind === 'client_review_decided'
+                        ? await clientReviewActors(projectId, event.subject.id, event.payload)
+                        : null
                 for (const recipient of recipients) {
+                    if (approvalRequesterId !== null && recipient.userId === approvalRequesterId)
+                        continue
+                    if (clientReviewActorIds !== null && !clientReviewActorIds.has(recipient.id))
+                        continue
                     const preference =
                         (await loadUserPreferenceStatement.get(recipient.userId, template.kind)) ??
                         (await loadPreferenceStatement.get(projectId, recipient.id, template.kind))

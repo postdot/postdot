@@ -1,0 +1,8 @@
+{
+    "title": "開発",
+    "description": "クライアント、連携、貢献を作成します。",
+    "root": true,
+    "pages": ["development", "(clients)", "(architecture)"],
+    "pagesIndex": "development",
+    "icon": "code"
+}

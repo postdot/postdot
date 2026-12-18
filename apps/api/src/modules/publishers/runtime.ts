@@ -15,6 +15,8 @@ import {
     publisherConnectionPolicies,
     createProviderRuntime,
     configuredDeploymentApplications,
+    deploymentApplicationCredentials,
+    type ProviderApplicationId,
     type ProviderRuntimeOptions,
 } from '../../providers/registry'
 export interface PublisherRuntimeBaseOptions {
@@ -71,6 +73,24 @@ export function createPublisherRuntime(database: DatabaseHandle, options: Publis
         }
         return Array.from(providers).sort()
     }
+    /**
+     * The credentials the setup test should ask the platform about: the saved
+     * application first, the deployment environment as the fallback. Secrets
+     * leave this function only to be sent to the platform, never in a response.
+     */
+    const resolveApplicationCredentials = async (
+        providerId: string
+    ): Promise<{ readonly clientId: string; readonly clientSecret: string } | null> => {
+        // Only a provider that stores an application reaches this call; the
+        // catalog type names those ids, so the guard lives at the caller.
+        const stored = await providerApplicationStore.resolveProviderApplication(
+            providerId as ProviderApplicationId
+        )
+        if (stored !== null && stored.clientId !== null && stored.clientSecret !== null) {
+            return { clientId: stored.clientId, clientSecret: stored.clientSecret }
+        }
+        return deploymentApplicationCredentials(options, providerId)
+    }
     return {
         apiOrigin: options.apiOrigin,
         webOrigin: options.webOrigin,
@@ -81,6 +101,7 @@ export function createPublisherRuntime(database: DatabaseHandle, options: Publis
         providerApplicationStore,
         webhookSecretCipher,
         listConfiguredApplicationProviders,
+        resolveApplicationCredentials,
         ...createProviderRuntime({ database, options, providerApplicationStore, now }),
     }
 }

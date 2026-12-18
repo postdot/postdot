@@ -8,11 +8,11 @@ import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import type { RegisterableHotkey } from '@tanstack/hotkeys'
 import { useHotkeys } from '@tanstack/react-hotkeys'
-import type { ReactNode } from 'react'
 
 import { ActiveFilters, type FilterGroup, FilterMenu, SortMenu } from '@/components/filter-controls'
 import { type MediaListDateFilter, type MediaListFamilyFilter, type MediaListSort } from '@/lib/api'
 import type { MediaLibraryViewMode } from '@/lib/media-library-view'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const MEDIA_VIEW_SHORTCUTS = {
@@ -41,7 +41,6 @@ export interface MediaLibraryToolbarProps {
     readonly totalAssets: number
     readonly className?: string
     readonly features?: MediaLibraryFeatureOptions
-    readonly navigationAction?: ReactNode
     readonly showResultCount?: boolean
     readonly showViewControls?: boolean
     readonly onSearchQueryChange: (query: string) => void
@@ -64,7 +63,6 @@ export function MediaLibraryToolbar({
     totalAssets,
     className,
     features,
-    navigationAction,
     showResultCount: showResultCountProp = true,
     showViewControls: showViewControlsProp = true,
     onSearchQueryChange,
@@ -133,7 +131,7 @@ export function MediaLibraryToolbar({
                         </label>
                         <MagnifierIcon
                             aria-hidden="true"
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                            className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground"
                         />
                         <Input
                             id={`media-search-${projectId}`}
@@ -142,18 +140,21 @@ export function MediaLibraryToolbar({
                             value={searchQuery}
                             onChange={event => onSearchQueryChange(event.target.value)}
                             placeholder={m.media_search_placeholder()}
-                            className="h-8 pl-9 text-sm"
+                            className="h-8 ps-9 text-sm"
                         />
                     </div>
                 ) : null}
-                <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                     {showResultCount && searchPending ? (
-                        <p aria-live="polite" className="mr-2 text-xs text-muted-foreground">
+                        <p aria-live="polite" className="me-2 text-xs text-muted-foreground">
                             {m.media_searching()}
                         </p>
                     ) : showResultCount && assetCount > 0 && totalAssets > assetCount ? (
-                        <p aria-live="polite" className="mr-2 text-xs text-muted-foreground">
-                            {m.media_visible_count({ shown: assetCount, total: totalAssets })}
+                        <p aria-live="polite" className="me-2 text-xs text-muted-foreground">
+                            {m.media_visible_count({
+                                shown: formatMessageNumber(assetCount),
+                                total: formatMessageNumber(totalAssets),
+                            })}
                         </p>
                     ) : null}
                     {showFilters ? (
@@ -176,7 +177,6 @@ export function MediaLibraryToolbar({
                             onChange={onViewModeChange}
                         />
                     ) : null}
-                    {navigationAction}
                 </div>
             </div>
             {showFilters ? (

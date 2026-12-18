@@ -11,6 +11,17 @@ export interface PublicationTargetDraft {
     readonly content: string
     readonly deliveryMode: DeliveryMode
     readonly scheduledAt: string
+    /**
+     * The replies this channel publishes under its first message. A channel that publishes
+     * threads offers the split while the text is being written, so the replies belong to the
+     * composition and survive a reload (QA N2).
+     */
+    readonly thread?: PublicationThreadMessageDraft[]
+}
+
+/** One message after the first: its own words, and nothing else until the channel is added. */
+export interface PublicationThreadMessageDraft {
+    readonly text: string
 }
 
 /**
@@ -41,6 +52,15 @@ export function createPublicationTarget(
         deliveryMode: 'manual',
         scheduledAt: calendarDateTimeLocal(calendarDate) ?? nextScheduleSlot(timeZone),
     }
+}
+
+/**
+ * A wall time in the project zone that has already passed cannot become a future publication
+ * (ADR-103 §6). Unparsable and empty values are left to the picker's own message.
+ */
+export function isPastSchedule(value: string, timeZone: string, now = Date.now()) {
+    const parsed = parseDateTimeLocal(value, timeZone)
+    return typeof parsed === 'number' && parsed < now
 }
 
 /**

@@ -1,0 +1,8 @@
+{
+    "title": "Zelf hosten",
+    "description": "Installeer je eigen Postdot en beheer hem.",
+    "root": true,
+    "pages": ["self-hosting", "(deployment)", "(operations)"],
+    "pagesIndex": "self-hosting",
+    "icon": "server"
+}

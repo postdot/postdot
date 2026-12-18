@@ -60,7 +60,7 @@ export function MediaSourcePickerDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
-                className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-x-hidden overflow-y-auto sm:max-w-md"
+                className="max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto"
                 data-media-source-picker="true">
                 <DialogHeader>
                     <DialogTitle>{m.media_source_picker_title()}</DialogTitle>
@@ -78,7 +78,7 @@ export function MediaSourcePickerDialog({
                             variant="ghost"
                             disabled={disabled}
                             data-media-source="device"
-                            className="h-auto min-w-0 w-full justify-start gap-3 px-3 py-3 text-left"
+                            className="h-auto min-w-0 w-full justify-start gap-3 px-3 py-3 text-start"
                             onClick={onDevice}>
                             <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                                 <FolderOpenIcon aria-hidden="true" />
@@ -99,7 +99,7 @@ export function MediaSourcePickerDialog({
                             variant="ghost"
                             disabled={disabled}
                             data-media-source="webcam"
-                            className="h-auto min-w-0 w-full justify-start gap-3 px-3 py-3 text-left"
+                            className="h-auto min-w-0 w-full justify-start gap-3 px-3 py-3 text-start"
                             onClick={onWebcam}>
                             <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                                 <CameraIcon aria-hidden="true" />
@@ -121,7 +121,7 @@ export function MediaSourcePickerDialog({
                             disabled={disabled || urlImportPending}
                             data-media-source="url"
                             aria-pressed={selectedSource === 'url'}
-                            className="h-auto min-w-0 w-full justify-start gap-3 px-3 py-3 text-left"
+                            className="h-auto min-w-0 w-full justify-start gap-3 px-3 py-3 text-start"
                             onClick={() => setSelectedSource('url')}>
                             <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                                 <LinkIcon aria-hidden="true" />
@@ -184,7 +184,7 @@ export function MediaUrlImportDialog({
                 onOpenChange(nextOpen)
             }}>
             <DialogContent
-                className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-x-hidden overflow-y-auto sm:max-w-md"
+                className="max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto"
                 data-media-url-import-dialog="true">
                 <DialogHeader>
                     <DialogTitle>{m.media_url_import_title()}</DialogTitle>

@@ -11,17 +11,33 @@ export const domainInvariantCodes = [
     'invalid_transition',
     'project_mismatch',
     'write_conflict',
+    /** The caller submitted the approval request they tried to decide. */
+    'self_approval_forbidden',
+    /** The caller's project membership does not carry approval rights. */
+    'approval_not_allowed',
+    /** The caller's publications need approval before they can be scheduled. */
+    'approval_required',
 ] as const
 
 export type DomainInvariantCode = (typeof domainInvariantCodes)[number]
 
 export class DomainInvariantError extends Error {
     readonly code: DomainInvariantCode
+    /**
+     * The form input this refusal belongs to, when one carries it: a caller puts the sentence
+     * beside that field instead of over the whole form (ADR-103 §1).
+     */
+    readonly field: string | null
 
-    constructor(code: DomainInvariantCode, message: string) {
+    constructor(
+        code: DomainInvariantCode,
+        message: string,
+        options: { readonly field?: string } = {}
+    ) {
         super(message)
         this.name = 'DomainInvariantError'
         this.code = code
+        this.field = options.field ?? null
     }
 }
 

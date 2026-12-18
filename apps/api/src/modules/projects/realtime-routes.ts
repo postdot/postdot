@@ -145,6 +145,15 @@ const defaultStreamOptions: Required<ProjectEventStreamOptions> = {
 }
 
 /**
+ * How far back a connection without a resume cursor replays. Long enough to
+ * cover an event written between the client's REST read and the stream
+ * connect (web clients do not refetch on stream open), short enough that the
+ * catch-up stays a bounded read; the replay is additionally capped at the
+ * stream batch size by recentReplayCursor.
+ */
+const recentReplayWindowMs = 60_000
+
+/**
  * A comment frame with no event name and no data. It carries no business
  * event, does not move the durable cursor, and is ignored by every SSE client,
  * but it flushes the response so the connection is established immediately
@@ -200,7 +209,8 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
                 security: sessionSecurity,
                 responses: {
                     200: {
-                        description: 'A reconnectable project event stream',
+                        description:
+                            'A reconnectable project event stream. Without a Last-Event-ID resume cursor the stream replays the recent window (the last 60 seconds, capped at one batch) so events written during connect are not missed; a resume cursor replays every event after it.',
                         content: {
                             'text/event-stream': {
                                 schema: {
@@ -238,6 +248,22 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
                     eventJournalCursorSequence(after) > eventJournalCursorSequence(latestCursor))
             ) {
                 return status(409, cursorAheadResponse)
+            }
+            // A connection without a resume cursor replays the recent window
+            // instead of the whole history: an event written between the
+            // client's REST read and this connect is still delivered (web
+            // clients do not refetch on stream open), while the catch-up stays
+            // bounded by the batch size. Replaying the whole history on every
+            // fresh connect was an unbounded read: the events carry no payload,
+            // they only hint refetches, and at scale it kept the entire server
+            // busy for tens of seconds on each Studio page load. A resume
+            // cursor still replays everything after it.
+            if (after === null) {
+                after = await journal.recentReplayCursor({
+                    projectId: params.projectId,
+                    since: Date.now() - recentReplayWindowMs,
+                    limit: defaultStreamOptions.batchSize,
+                })
             }
 
             return new Response(
@@ -288,7 +314,8 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
                 security: sessionSecurity,
                 responses: {
                     200: {
-                        description: 'A reconnectable user notification event stream',
+                        description:
+                            'A reconnectable user notification event stream. Without a Last-Event-ID resume cursor the stream replays the recent window (the last 60 seconds, capped at one batch) so events written during connect are not missed; a resume cursor replays every event after it.',
                         content: {
                             'text/event-stream': {
                                 schema: {
@@ -319,6 +346,15 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
                     eventJournalCursorSequence(after) > eventJournalCursorSequence(latestCursor))
             ) {
                 return status(409, cursorAheadResponse)
+            }
+            // Same rule as the project stream: no resume cursor means the
+            // recent window over every event (this stream reads the global
+            // journal), not the whole history (see above).
+            if (after === null) {
+                after = await journal.recentReplayCursor({
+                    since: Date.now() - recentReplayWindowMs,
+                    limit: defaultStreamOptions.batchSize,
+                })
             }
 
             return new Response(
@@ -533,6 +569,14 @@ export function createProjectEventStream({
                     return
                 }
 
+                // A full batch means more journal history is pending. Yield one
+                // macrotask turn between batches so a long catch-up replay cannot
+                // starve sockets, timers and other requests (see yieldToEventLoop).
+                if (entries.length >= streamOptions.batchSize) {
+                    await yieldToEventLoop()
+                    if (closed) return
+                }
+
                 if (!(await ensureAuthorized(controller))) return
                 if (closed) return
 
@@ -655,6 +699,23 @@ export function createUserEventStream({
     }
     request.signal.addEventListener('abort', cleanupApiKeyUses, { once: true })
 
+    // A new mention is not a journal fact either: it reaches this stream as
+    // an in-memory wakeup, and the durable mention rows stay the truth.
+    let pendingMentionsChanged = false
+    const unsubscribeMentionsChanged = userChanges?.subscribeMentionsChanged?.(userId, () => {
+        pendingMentionsChanged = true
+    })
+    const cleanupMentionsChanged = () => {
+        unsubscribeMentionsChanged?.()
+        pendingMentionsChanged = false
+        request.signal.removeEventListener('abort', cleanupMentionsChanged)
+    }
+    request.signal.addEventListener('abort', cleanupMentionsChanged, { once: true })
+    const cleanupUserSignals = () => {
+        cleanupApiKeyUses()
+        cleanupMentionsChanged()
+    }
+
     function cleanupShutdownSubscription(): void {
         unsubscribeShutdown?.()
         unsubscribeShutdown = undefined
@@ -663,7 +724,7 @@ export function createUserEventStream({
     function close(controller: ReadableStreamDefaultController<Uint8Array>) {
         if (closed) return
         closed = true
-        cleanupApiKeyUses()
+        cleanupUserSignals()
         cleanupShutdownSubscription()
         releaseWait?.()
         releaseWait = undefined
@@ -680,7 +741,7 @@ export function createUserEventStream({
     ) {
         if (closed) return
         closed = true
-        cleanupApiKeyUses()
+        cleanupUserSignals()
         cleanupShutdownSubscription()
         releaseWait?.()
         releaseWait = undefined
@@ -699,7 +760,7 @@ export function createUserEventStream({
     function closeWithAccessRevoked(controller: ReadableStreamDefaultController<Uint8Array>) {
         if (closed) return
         closed = true
-        cleanupApiKeyUses()
+        cleanupUserSignals()
         cleanupShutdownSubscription()
         releaseWait?.()
         releaseWait = undefined
@@ -729,7 +790,7 @@ export function createUserEventStream({
                 controller.enqueue(encoder.encode(streamConnectedComment))
             } catch {
                 closed = true
-                cleanupApiKeyUses()
+                cleanupUserSignals()
                 cleanupShutdownSubscription()
             }
         },
@@ -758,6 +819,12 @@ export function createUserEventStream({
                     return
                 }
 
+                // Same yield as the project stream: breathe between full batches.
+                if (entries.length >= streamOptions.batchSize) {
+                    await yieldToEventLoop()
+                    if (closed) return
+                }
+
                 const projectIds = new Set(await listProjectIds())
                 if (projectIds.size === 0) {
                     closeWithAccessRevoked(controller)
@@ -768,6 +835,12 @@ export function createUserEventStream({
                     signal => `event: user.api-key-used\ndata: ${JSON.stringify(signal)}\n\n`
                 )
                 pendingApiKeyUses.clear()
+                if (pendingMentionsChanged) {
+                    pendingMentionsChanged = false
+                    frames.push(
+                        `event: user.mentions-changed\ndata: ${JSON.stringify({ userId })}\n\n`
+                    )
+                }
                 for (const entry of entries) {
                     let sequence: number
                     try {
@@ -799,7 +872,7 @@ export function createUserEventStream({
                         controller.enqueue(encoder.encode(frames.join('')))
                     } catch {
                         closed = true
-                        cleanupApiKeyUses()
+                        cleanupUserSignals()
                         cleanupShutdownSubscription()
                         return
                     }
@@ -815,7 +888,7 @@ export function createUserEventStream({
                         controller.enqueue(encoder.encode(': heartbeat\n\n'))
                     } catch {
                         closed = true
-                        cleanupApiKeyUses()
+                        cleanupUserSignals()
                         cleanupShutdownSubscription()
                         return
                     }
@@ -844,7 +917,7 @@ export function createUserEventStream({
         },
         cancel() {
             closed = true
-            cleanupApiKeyUses()
+            cleanupUserSignals()
             cleanupShutdownSubscription()
             releaseWait?.()
             releaseWait = undefined
@@ -899,6 +972,18 @@ async function waitForChangeOrHeartbeat(input: {
             .then(() => finish(true))
             .catch(() => finish(true))
     })
+}
+
+/**
+ * One macrotask turn of the event loop. The stream pull loops read the journal
+ * in batches; between two full batches they would otherwise chain microtasks
+ * only, starving every socket, timer and request while a catch-up replay runs
+ * (measured at scale: replaying a 33k-event journal made the whole server
+ * unresponsive for tens of seconds). Short batches never yield, so live event
+ * latency is unchanged.
+ */
+function yieldToEventLoop(): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, 0))
 }
 
 function waitForHeartbeat(

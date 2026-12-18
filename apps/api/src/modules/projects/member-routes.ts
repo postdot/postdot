@@ -134,6 +134,8 @@ function toProjectMember(member: AccessProjectMembership) {
         image: null,
         role: member.role,
         state: member.state,
+        canApprove: member.canApprove,
+        requiresApproval: member.requiresApproval,
         createdAt: member.createdAt,
         updatedAt: member.updatedAt,
     }
@@ -535,12 +537,28 @@ export function registerProjectMemberRoutes<const Routes extends Record<string, 
                 if (existing.userId === user.id) return status(409, selfMembershipResponse())
                 if (existing.role === 'owner') return status(409, ownerMembershipResponse())
 
-                const grant = await access.grantProjectUserAccess({
-                    projectId: params.projectId,
-                    userId: existing.userId,
-                    role: body.role,
-                })
-                if (grant === null) return status(409, organizationOperationFailedResponse())
+                if (body.role !== undefined) {
+                    const grant = await access.grantProjectUserAccess({
+                        projectId: params.projectId,
+                        userId: existing.userId,
+                        role: body.role,
+                        actorUserId: user.id,
+                    })
+                    if (grant === null) return status(409, organizationOperationFailedResponse())
+                }
+                if (
+                    (await access.updateProjectMemberApprovalPolicy({
+                        projectId: params.projectId,
+                        userId: existing.userId,
+                        actorUserId: user.id,
+                        ...(body.canApprove === undefined ? {} : { canApprove: body.canApprove }),
+                        ...(body.requiresApproval === undefined
+                            ? {}
+                            : { requiresApproval: body.requiresApproval }),
+                    })) === null
+                ) {
+                    return status(409, inheritedMembershipResponse())
+                }
                 const updated = await access.getProjectMembership(params.projectId, existing.userId)
                 if (updated === null) return status(503, organizationOperationFailedResponse())
                 return { membership: toProjectMember(updated) }
@@ -588,7 +606,9 @@ export function registerProjectMemberRoutes<const Routes extends Record<string, 
                     return status(409, inheritedMembershipResponse())
                 }
 
-                if (await access.removeProjectUserAccess(params.projectId, existing.userId)) {
+                if (
+                    await access.removeProjectUserAccess(params.projectId, existing.userId, user.id)
+                ) {
                     return { removed: true as const }
                 }
 

@@ -1,8 +1,37 @@
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
-const NON_BASE_LOCALES = ['fr', 'es', 'de', 'it'] as const
+const NON_BASE_LOCALES = [
+    'fr',
+    'es',
+    'de',
+    'it',
+    'pt',
+    'nl',
+    'pl',
+    'ja',
+    'zh',
+    'ko',
+    'id',
+    'ru',
+    'tr',
+    'vi',
+    'th',
+    'hi',
+    'pt-pt',
+    'ar',
+    'fa',
+    'ur',
+] as const
 type NonBaseLocale = (typeof NON_BASE_LOCALES)[number]
+
+/**
+ * Paraglide names each catalog constant after the locale, so a hyphenated Studio
+ * tag such as `pt-pt` reaches the generated module as the identifier `pt_pt`.
+ */
+export function localeIdentifier(locale: string) {
+    return locale.replaceAll(/[^a-zA-Z0-9_]/g, '_')
+}
 
 export async function splitLocales(paraglideDirectory: string, localesDirectory: string) {
     await mkdir(localesDirectory, { recursive: true })
@@ -40,7 +69,7 @@ export async function splitLocales(paraglideDirectory: string, localesDirectory:
         const starts: { prefixEnd: number; start: number }[] = []
         let searchFrom = enStart
         for (const loc of NON_BASE_LOCALES) {
-            const prefix = `\nconst ${loc}_${id} = `
+            const prefix = `\nconst ${localeIdentifier(loc)}_${id} = `
             const start = content.indexOf(prefix, searchFrom)
             if (start === -1) throw new Error(`Missing ${loc} translation in ${filename}`)
             starts.push({ start, prefixEnd: start + prefix.length })
@@ -77,7 +106,8 @@ export async function splitLocales(paraglideDirectory: string, localesDirectory:
         // Replace the body of export const {id}
         const oldBodyPattern = new RegExp(
             NON_BASE_LOCALES.map(
-                loc => `\\tif \\(locale === "${loc}"\\) return ${loc}_${id}\\(inputs\\)\\n`
+                loc =>
+                    `\\tif \\(locale === "${loc}"\\) return ${localeIdentifier(loc)}_${id}\\(inputs\\)\\n`
             ).join('') + `\\treturn en_${id}\\(inputs\\)`
         )
 

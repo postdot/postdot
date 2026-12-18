@@ -1,3 +1,5 @@
+import { splitThreadText } from '@postdot/core'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderFieldDefinition } from './contract'
@@ -7,12 +9,22 @@ export function threadField(
     provider: string,
     revisions: readonly string[],
     measure: ThreadMeasurement,
-    inlineFields: readonly string[] = []
+    inlineFields: readonly string[] = [],
+    /** One message's attachment count, from the provider package that declares it. */
+    maxMedia?: number
 ): ProviderFieldDefinition {
     return {
         kind: `provider:${provider}:thread`,
         path: '/thread',
         inlineFields,
+        maxMedia,
+        // The platform's own counting, so the split cuts exactly where publishing would.
+        splitText: text => {
+            const { limit, unit } = measure('')
+            return splitThreadText(text, {
+                measure: { count: value => measure(value).count, unit, limit },
+            })
+        },
         label: locale => m.thread_title({}, { locale }),
         supports(profile) {
             if (!profile || typeof profile !== 'object' || !('execution' in profile)) return false
@@ -23,7 +35,8 @@ export function threadField(
                 revisions.includes(String(execution.revision))
             )
         },
-        loadControl: () => import('./thread-control').then(module => module.threadControl(measure)),
+        loadControl: () =>
+            import('./thread-control').then(module => module.threadControl(measure, maxMedia)),
         summarize: value =>
             Array.isArray(value)
                 ? value

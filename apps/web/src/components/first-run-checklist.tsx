@@ -19,6 +19,7 @@ import {
 import { cn } from '@postdot/ui/lib/utils'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
+import { ListIcon } from '@solar-icons/react/linear/list'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import {
@@ -43,6 +44,7 @@ import {
     type FirstRunChecklistStepId,
 } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 /** Window event the account menu and command palette use to reopen the guide. */
@@ -240,7 +242,7 @@ function ChecklistProjectPickerDialog({
             onOpenChange={open => {
                 if (!open) onClose()
             }}>
-            <DialogContent aria-describedby={undefined} className="sm:max-w-md">
+            <DialogContent aria-describedby={undefined}>
                 <DialogHeader>
                     <DialogTitle>{labels[step]}</DialogTitle>
                     {workspaceName !== null ? (
@@ -439,11 +441,11 @@ function ChecklistList({
                 <h2 className="shrink-0 text-sm font-medium whitespace-nowrap">
                     {m.checklist_title()}
                 </h2>
-                <span className="ml-auto flex items-center gap-2">
+                <span className="ms-auto flex items-center gap-2">
                     <span className="text-xs whitespace-nowrap text-muted-foreground">
                         {m.checklist_progress_done({
-                            done: doneCount,
-                            total: firstRunChecklistStepIds.length,
+                            done: formatMessageNumber(doneCount),
+                            total: formatMessageNumber(firstRunChecklistStepIds.length),
                         })}
                     </span>
                     <span
@@ -487,7 +489,13 @@ function ChecklistList({
                                     className="size-4 shrink-0 text-muted-foreground"
                                 />
                             ) : (
-                                <span aria-hidden="true" className="size-4 shrink-0" />
+                                <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                        'size-4 shrink-0 rounded-full border',
+                                        isNext ? 'border-foreground/60' : 'border-border'
+                                    )}
+                                />
                             )}
                             <span
                                 className={
@@ -497,8 +505,11 @@ function ChecklistList({
                                 }>
                                 {labels[id]}
                             </span>
+                            <span className="sr-only">
+                                ({done ? m.checklist_step_done() : m.checklist_step_not_done()})
+                            </span>
                             {action !== null ? (
-                                <span className="ml-auto shrink-0">{action}</span>
+                                <span className="ms-auto shrink-0">{action}</span>
                             ) : null}
                         </li>
                     )
@@ -546,12 +557,54 @@ export function FirstRunChecklist({
     readonly state?: OnboardingChecklist
     readonly workspaceId?: string | null
 }) {
+    const queryClient = useQueryClient()
+    const global = useDashboardGlobal()
+    const [rowHidden, setRowHidden] = useState(false)
     const model = useChecklistModel({
         selectedProjectId,
         state: stateProp,
         workspaceId: workspaceIdProp,
     })
-    if (!interactive || model === null || !isChecklistVisible(model.state)) return null
+    if (!interactive || model === null) return null
+    if (!isChecklistVisible(model.state)) {
+        // Dismissed but not finished: the Projects page keeps a visible way
+        // back in place of the card (rc-journeys-02). Viewers (the lowest
+        // workspace role, like the card's non-interactive contract) and a
+        // row the person hid again see neither the row nor a way back.
+        if (!model.state.dismissed || model.state.complete || rowHidden) return null
+        const workspaceRole = global.workspaces.find(
+            workspace => workspace.id === model.workspaceId
+        )?.role
+        if (workspaceRole === 'member') return null
+        const doneCount = firstRunChecklistStepIds.filter(id => model.state.steps[id]).length
+        return (
+            <div className="mb-4 flex items-center gap-3">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void reopenFirstRunChecklist(queryClient, model.workspaceId)}>
+                    {m.checklist_title()}
+                </Button>
+                <span className="text-xs text-muted-foreground">
+                    {m.checklist_progress_done({
+                        done: formatMessageNumber(doneCount),
+                        total: formatMessageNumber(firstRunChecklistStepIds.length),
+                    })}
+                </span>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                        setRowHidden(true)
+                        model.dismiss()
+                    }}>
+                    {m.checklist_dismiss()}
+                </Button>
+            </div>
+        )
+    }
     return (
         <section
             aria-label={m.checklist_title()}
@@ -569,8 +622,9 @@ export function FirstRunChecklist({
  * dismissal first. On the Projects page the inline card is the guide:
  * the ring stands down while the card shows, and a reopen request
  * refreshes the card instead of opening a popover over it
- * (onboarding-19). After dismissal the ring stays as the visible way
- * back on that page too.
+ * (onboarding-19). After dismissal on that page the card's reopen row
+ * is the way back and the ring stands down there; elsewhere the ring
+ * stays as the way back.
  */
 export function FirstRunChecklistLauncher({
     hostedInline = false,
@@ -642,6 +696,9 @@ export function FirstRunChecklistLauncher({
     const visible = isChecklistVisible(model.state)
     if (hostedInline) {
         if (visible && !open) return null
+        // Dismissed but not finished: the Projects page reopen row is the
+        // one way back, so the ring stands down there instead of doubling it.
+        if (!visible && model.state.dismissed && !model.state.complete) return null
     } else if (!visible && !open) {
         return null
     }
@@ -650,7 +707,10 @@ export function FirstRunChecklistLauncher({
     const total = firstRunChecklistStepIds.length
     const radius = 17
     const circumference = 2 * Math.PI * radius
-    const progressLabel = m.checklist_progress_done({ done: doneCount, total })
+    const progressLabel = m.checklist_progress_done({
+        done: formatMessageNumber(doneCount),
+        total: formatMessageNumber(total),
+    })
 
     function handleOpenChange(nextOpen: boolean) {
         // Refresh on open so the steps shown are the steps as they stand,
@@ -697,6 +757,7 @@ export function FirstRunChecklistLauncher({
                                         strokeDashoffset={circumference * (1 - doneCount / total)}
                                     />
                                 </svg>
+                                <ListIcon aria-hidden="true" className="relative size-3.5" />
                             </span>
                         </Button>
                     }

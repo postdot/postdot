@@ -629,6 +629,14 @@ export function registerWorkspaceRoutes<const Routes extends Record<string, unkn
                         memberIdOrEmail: member.id,
                         organizationId: workspace.organizationId,
                     })
+                    // Better Auth owns the removal transaction, so the
+                    // revocation runs in its own transaction immediately after
+                    // it commits, in the same request.
+                    await access.revokeReviewLinksAfterAccessLoss({
+                        userIds: [member.userId],
+                        reason: 'removed_from_workspace',
+                        actorUserId: user.id,
+                    })
                     await pruneAssistantMemory?.(member.userId)
                     return { removed: true }
                 } catch {
@@ -943,6 +951,14 @@ export function registerWorkspaceRoutes<const Routes extends Record<string, unkn
                         organizationId: workspace.organizationId,
                         teamId: team.id,
                         userId: params.userId,
+                    })
+                    // Better Auth owns the removal transaction, so the
+                    // revocation runs in its own transaction immediately after
+                    // it commits, in the same request.
+                    await access.revokeReviewLinksAfterAccessLoss({
+                        userIds: [params.userId],
+                        reason: 'team_membership_removed',
+                        actorUserId: user.id,
                     })
                     await pruneAssistantMemory?.(params.userId)
                     return { removed: true }

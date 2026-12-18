@@ -1,0 +1,8 @@
+{
+    "title": "การโฮสต์เอง",
+    "description": "ติดตั้งและรัน Postdot ของคุณเอง",
+    "root": true,
+    "pages": ["self-hosting", "(deployment)", "(operations)"],
+    "pagesIndex": "self-hosting",
+    "icon": "server"
+}

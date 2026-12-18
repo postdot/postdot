@@ -38,6 +38,7 @@ import { createPublicationProfileAdoptionStore } from './publication-profile-ado
 import type { PublicationPromotionDependencies } from './publication-promotion-store'
 import { createPublicationPromotionStore } from './publication-promotion-store'
 import { createPublicationReadStore } from './publication-read-store'
+import { createPublicationReviewLinkStore } from './publication-review-link-store'
 
 export interface PublicationAuthoringStoreOptions extends PublicationPromotionDependencies {
     readonly getPost: (projectId: string, postId: string, subjectId: string) => Promise<Post | null>
@@ -73,6 +74,10 @@ export function createPublicationAuthoringStore(
     const publicationApprovalStore = createPublicationApprovalStore(database, {
         ...options,
         promotePublicationDraft: publicationPromotionStore.promotePublicationDraft,
+    })
+    const publicationReviewLinkStore = createPublicationReviewLinkStore(database, {
+        ...options,
+        loadPublicationEditorState: publicationReadStore.loadPublicationEditorState,
     })
     const updatePostSourceStatement = sql.statement<
         { changes: number },
@@ -164,7 +169,7 @@ export function createPublicationAuthoringStore(
            and publications.id = publication_working_drafts.publication_id
         where publication_working_drafts.project_id = ?1
           and publications.post_id = ?2
-          and publications.state in ('draft', 'scheduled', 'ready', 'failed')
+          and publications.state in ('draft', 'planned', 'scheduled', 'ready', 'failed')
     `)
     const supersedePendingApprovalRequestStatement = sql.statement<
         { changes: number },
@@ -736,6 +741,9 @@ export function createPublicationAuthoringStore(
                     fromSourceRevision: draftRow.sourceRevision,
                     toSourceRevision: postRow.sourceRevision,
                     targetPreserved: !input.replaceContent,
+                    // Replacing the channel text with the post text is a text change; a
+                    // rebase that keeps the channel's own text changes no field to name.
+                    ...(input.replaceContent ? { changedFields: ['text'] } : {}),
                 }),
                 createdAt: timestamp,
             })
@@ -757,6 +765,7 @@ export function createPublicationAuthoringStore(
         ...publicationReadStore.api,
         ...publicationPromotionStore,
         ...publicationApprovalStore,
+        ...publicationReviewLinkStore,
 
         async savePostComposition(input: SavePostCompositionInput) {
             return savePostCompositionTransaction.immediate({

@@ -81,6 +81,10 @@ export async function runTransferCommand(
         try {
             const manifest = await importDatabase(opened.database, input, {
                 migrationsFolder: config.database.migrationsDirectory,
+                analyze:
+                    config.database.engine === 'postgres'
+                        ? config.database.analyzeAfterMigrations
+                        : undefined,
             })
             imported = true
             console.log(

@@ -1,3 +1,5 @@
+import { BLUESKY_MAX_IMAGES } from '@postdot/bluesky/contract'
+import { countBlueskyGraphemes } from '@postdot/bluesky/text'
 import { lazy } from 'react'
 
 import paths from '@/assets/platform-preview-icons/paths.json'
@@ -20,12 +22,23 @@ export const blueskyProvider = {
     supportsRemoteRemoval: true,
     supportsRemotePin: true,
     fields: [
-        threadField('bluesky', ['post-v4', 'post-v5'], text => {
-            const count = [
-                ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text),
-            ].length
-            return { count, limit: 300, invalid: !text.trim() || count > 300 || text.length > 3000 }
-        }),
+        threadField(
+            'bluesky',
+            ['post-v4', 'post-v5'],
+            text => {
+                const count = [
+                    ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text),
+                ].length
+                return {
+                    count,
+                    limit: 300,
+                    unit: 'graphemes',
+                    invalid: !text.trim() || count > 300 || text.length > 3000,
+                }
+            },
+            [],
+            BLUESKY_MAX_IMAGES
+        ),
         quoteField('bluesky', ['post-v5']),
         {
             kind: 'provider:bluesky:external',
@@ -131,8 +144,11 @@ export const blueskyProvider = {
         layout: 'social',
         Media: BlueskyLinkMediaPreview,
         accountDriven: true,
+        text: { count: countBlueskyGraphemes, unit: 'graphemes' },
         mosaic: 'spaced',
         mediaClassName: 'rounded-lg',
+        gallery: { maxVisible: 4 },
+        linkCard: 'card',
     },
     comments: {
         countUnit: 'graphemes',

@@ -1,3 +1,4 @@
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import type { Dispatch, SetStateAction } from 'react'
 
 import type { UserApiKeyCapability } from '@/lib/api'
@@ -29,6 +30,8 @@ const projectCapabilities: readonly UserApiKeyCapability[] = [
     'conversation:approve',
     'memory:read',
     'memory:write',
+    'notifications:read',
+    'notifications:write',
     'guidelines:read',
     'guidelines:write',
     'browser:read',
@@ -109,6 +112,10 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
             return m.api_keys_action_read_memory()
         case 'memory:write':
             return m.api_keys_action_write_memory()
+        case 'notifications:read':
+            return m.api_keys_action_read_notifications_title()
+        case 'notifications:write':
+            return m.api_keys_action_write_notifications_title()
     }
 }
 
@@ -148,18 +155,17 @@ export function ApiKeyActionAccessFieldset({
             <label
                 className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors focus-within:ring-3 focus-within:ring-ring/50 ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-muted'}`}
                 key={capability}>
-                <input
+                <Checkbox
                     checked={checked}
-                    className="size-4 shrink-0 accent-primary"
+                    className="shrink-0"
                     disabled={disabled}
-                    onChange={() =>
+                    onCheckedChange={() =>
                         onCapabilitiesChange(current =>
                             current.includes(capability)
                                 ? current.filter(item => item !== capability)
                                 : [...current, capability]
                         )
                     }
-                    type="checkbox"
                     value={capability}
                 />
                 <span className="min-w-0 flex-1">

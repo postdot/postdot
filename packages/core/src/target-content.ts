@@ -2,6 +2,7 @@ import type { ChannelFieldBinding, ChannelProfileDefinition } from './channel-pr
 import { ChannelProfileCompiler } from './channel-profile'
 import { DomainInvariantError } from './invariants'
 import type { SourceContent } from './source-content'
+import { THREAD_CONTENT_PATH, THREAD_MEDIA_PROPERTY } from './thread'
 import { hasValidationErrors, type ValidationResult, validationFailure } from './validation'
 
 export type TargetContent = Readonly<Record<string, unknown>>
@@ -13,6 +14,11 @@ export interface TargetMediaReference {
     readonly assetId: string
     readonly accessibilityText: string | null
     readonly role: string | null
+    /**
+     * The continuation message this attachment belongs to, counted from the first reply.
+     * Null is the channel's first message, which carries the publication's own media.
+     */
+    readonly threadPosition: number | null
 }
 
 /**
@@ -76,6 +82,10 @@ export function validateTargetContent(
  * Extracts the media identities from a validated target payload. The returned
  * paths point to the media item, so persistence can prove which content field
  * each immutable representation satisfies.
+ *
+ * A continuation message carries its own attachments at `/thread/<n>/media`, in the same item
+ * shape the destination declares, and they follow the first message's own media so a pinned
+ * media list reads back in content order.
  */
 export function extractTargetMediaReferences(
     profile: ChannelProfileDefinition,
@@ -87,58 +97,97 @@ export function extractTargetMediaReferences(
         if (binding.semantic !== 'ordered_media') continue
 
         const media = readJsonPointer(content, binding.path)
-        if (media === undefined) continue
-        if (!Array.isArray(media)) {
-            throw new DomainInvariantError(
-                'invalid_content',
-                `Media binding ${binding.id} must resolve to an array`
+        if (media !== undefined) {
+            if (!Array.isArray(media)) {
+                throw new DomainInvariantError(
+                    'invalid_content',
+                    `Media binding ${binding.id} must resolve to an array`
+                )
+            }
+            references.push(
+                ...mediaItemReferences(binding, media, null, index =>
+                    appendJsonPointer(binding.path, index)
+                )
             )
         }
 
-        for (const [itemIndex, item] of media.entries()) {
-            if (!isRecord(item)) {
+        const thread = readJsonPointer(content, THREAD_CONTENT_PATH)
+        if (!Array.isArray(thread)) continue
+        for (const [threadPosition, part] of thread.entries()) {
+            if (!isRecord(part)) continue
+            const partMedia = part[THREAD_MEDIA_PROPERTY]
+            if (partMedia === undefined) continue
+            if (!Array.isArray(partMedia)) {
                 throw new DomainInvariantError(
                     'invalid_content',
-                    `Media binding ${binding.id} item ${itemIndex} must be an object`
+                    `Thread message ${threadPosition + 1} of media binding ${binding.id} must resolve to an array`
                 )
             }
-
-            const assetId = readJsonPointer(item, binding.item.assetIdPath)
-            if (typeof assetId !== 'string' || assetId.trim().length === 0) {
-                throw new DomainInvariantError(
-                    'invalid_content',
-                    `Media binding ${binding.id} item ${itemIndex} must contain a non-blank asset ID`
+            references.push(
+                ...mediaItemReferences(binding, partMedia, threadPosition, index =>
+                    appendJsonPointer(
+                        THREAD_CONTENT_PATH,
+                        threadPosition,
+                        THREAD_MEDIA_PROPERTY,
+                        index
+                    )
                 )
-            }
-
-            const accessibilityText = binding.item.accessibilityTextPath
-                ? readJsonPointer(item, binding.item.accessibilityTextPath)
-                : undefined
-            if (accessibilityText !== undefined && typeof accessibilityText !== 'string') {
-                throw new DomainInvariantError(
-                    'invalid_content',
-                    `Media binding ${binding.id} item ${itemIndex} accessibility text must be a string`
-                )
-            }
-            if (typeof accessibilityText === 'string' && accessibilityText.trim().length === 0) {
-                throw new DomainInvariantError(
-                    'invalid_content',
-                    `Media binding ${binding.id} item ${itemIndex} accessibility text must not be blank`
-                )
-            }
-
-            references.push({
-                bindingId: binding.id,
-                itemIndex,
-                contentPath: appendJsonPointer(binding.path, itemIndex),
-                assetId: assetId.trim(),
-                accessibilityText:
-                    accessibilityText === undefined ? null : accessibilityText.trim(),
-                role: binding.role ?? null,
-            })
+            )
         }
     }
 
+    return references
+}
+
+function mediaItemReferences(
+    binding: Extract<ChannelFieldBinding, { semantic: 'ordered_media' }>,
+    media: readonly unknown[],
+    threadPosition: number | null,
+    contentPathFor: (itemIndex: number) => string
+): readonly TargetMediaReference[] {
+    const references: TargetMediaReference[] = []
+    for (const [itemIndex, item] of media.entries()) {
+        if (!isRecord(item)) {
+            throw new DomainInvariantError(
+                'invalid_content',
+                `Media binding ${binding.id} item ${itemIndex} must be an object`
+            )
+        }
+
+        const assetId = readJsonPointer(item, binding.item.assetIdPath)
+        if (typeof assetId !== 'string' || assetId.trim().length === 0) {
+            throw new DomainInvariantError(
+                'invalid_content',
+                `Media binding ${binding.id} item ${itemIndex} must contain a non-blank asset ID`
+            )
+        }
+
+        const accessibilityText = binding.item.accessibilityTextPath
+            ? readJsonPointer(item, binding.item.accessibilityTextPath)
+            : undefined
+        if (accessibilityText !== undefined && typeof accessibilityText !== 'string') {
+            throw new DomainInvariantError(
+                'invalid_content',
+                `Media binding ${binding.id} item ${itemIndex} accessibility text must be a string`
+            )
+        }
+        if (typeof accessibilityText === 'string' && accessibilityText.trim().length === 0) {
+            throw new DomainInvariantError(
+                'invalid_content',
+                `Media binding ${binding.id} item ${itemIndex} accessibility text must not be blank`
+            )
+        }
+
+        references.push({
+            bindingId: binding.id,
+            itemIndex,
+            contentPath: contentPathFor(itemIndex),
+            assetId: assetId.trim(),
+            accessibilityText: accessibilityText === undefined ? null : accessibilityText.trim(),
+            role: binding.role ?? null,
+            threadPosition,
+        })
+    }
     return references
 }
 
@@ -153,13 +202,31 @@ export function omitTargetMediaAssets(
         if (binding.semantic !== 'ordered_media') continue
         const media = readJsonPointer(target, binding.path)
         if (!Array.isArray(media)) continue
-        const kept = media.filter(item => {
-            const assetId = readJsonPointer(item, binding.item.assetIdPath)
-            return typeof assetId !== 'string' || !omitted.has(assetId.trim())
-        })
+        const kept = withoutOmittedAssets(binding, media, omitted)
         if (kept.length !== media.length) setJsonPointer(target, binding.path, kept)
+        // A continuation message whose last attachment expired loses its own media too.
+        const thread = readJsonPointer(target, THREAD_CONTENT_PATH)
+        if (!Array.isArray(thread)) continue
+        for (const part of thread) {
+            if (!isRecord(part)) continue
+            const partMedia = part[THREAD_MEDIA_PROPERTY]
+            if (!Array.isArray(partMedia)) continue
+            const keptPart = withoutOmittedAssets(binding, partMedia, omitted)
+            if (keptPart.length !== partMedia.length) part[THREAD_MEDIA_PROPERTY] = keptPart
+        }
     }
     return target
+}
+
+function withoutOmittedAssets(
+    binding: Extract<ChannelFieldBinding, { semantic: 'ordered_media' }>,
+    media: readonly unknown[],
+    omitted: ReadonlySet<string>
+): readonly unknown[] {
+    return media.filter(item => {
+        const assetId = readJsonPointer(item, binding.item.assetIdPath)
+        return typeof assetId !== 'string' || !omitted.has(assetId.trim())
+    })
 }
 
 /**
@@ -313,7 +380,8 @@ function setJsonPointer(target: Record<string, unknown>, pointer: string, value:
     }
 }
 
-function readJsonPointer(root: unknown, pointer: string): unknown {
+/** RFC 6901 read: the one pointer walk every profile binding resolves through. */
+export function readJsonPointer(root: unknown, pointer: string): unknown {
     if (pointer === '') return root
     if (!pointer.startsWith('/')) return undefined
 

@@ -5,6 +5,7 @@ import { identityImageSources, requireNonBlank, type IdentityImageSource } from 
 import type { DatabaseHandle } from './client'
 import { defineTransaction } from './client'
 import { nowMillisSql } from './sql/dialect'
+import { chunksOf } from './sql/sequential'
 
 export const accessInstanceId = 'default'
 export const defaultInvitationTtlMs = 7 * 24 * 60 * 60 * 1_000
@@ -17,6 +18,21 @@ export const workspaceRoles = ['owner', 'admin', 'member'] as const
 export const projectMembershipStates = ['active'] as const
 export const projectRoles = ['owner', 'editor', 'viewer'] as const
 export const invitationStates = ['pending', 'accepted', 'revoked', 'expired'] as const
+
+/**
+ * Why a review link was revoked because its creator lost the right the link
+ * depends on. Recorded in the audit event metadata of every revocation.
+ */
+export const reviewLinkAccessLossReasons = [
+    'role_lowered',
+    'removed_from_project',
+    'removed_from_workspace',
+    'user_disabled',
+    'team_grant_removed',
+    'team_membership_removed',
+] as const
+
+export type ReviewLinkAccessLossReason = (typeof reviewLinkAccessLossReasons)[number]
 
 export type AccessInstanceState = (typeof instanceStates)[number]
 export type AccessInstanceMembershipState = (typeof instanceMembershipStates)[number]
@@ -93,6 +109,13 @@ export interface AccessProjectMembership {
     readonly name: string
     readonly role: AccessProjectRole
     readonly state: AccessProjectMembershipState
+    /**
+     * The member's approval policy as it applies to their own work: a direct
+     * grant carries the stored switches, while a membership held through a
+     * team keeps the project defaults.
+     */
+    readonly canApprove: boolean
+    readonly requiresApproval: boolean
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -102,6 +125,10 @@ export interface AccessProjectUserGrant {
     readonly projectId: string
     readonly userId: string
     readonly role: AccessProjectRole
+    /** Whether this member may decide other members' approval requests. */
+    readonly canApprove: boolean
+    /** Whether this member's publications need approval before they are scheduled. */
+    readonly requiresApproval: boolean
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -241,6 +268,8 @@ interface ProjectMembershipRow {
     readonly name: string
     readonly role: AccessProjectRole
     readonly state: 'active'
+    readonly canApprove: number
+    readonly requiresApproval: number
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -250,6 +279,8 @@ interface ProjectUserGrantRow {
     readonly projectId: string
     readonly userId: string
     readonly role: AccessProjectRole
+    readonly canApprove: number
+    readonly requiresApproval: number
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -365,6 +396,8 @@ function toProjectMembership(row: ProjectMembershipRow): AccessProjectMembership
         name: row.name,
         role: row.role,
         state: row.state,
+        canApprove: row.canApprove === 1,
+        requiresApproval: row.requiresApproval === 1,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
     }
@@ -376,6 +409,8 @@ function toProjectUserGrant(row: ProjectUserGrantRow): AccessProjectUserGrant {
         projectId: row.projectId,
         userId: row.userId,
         role: row.role,
+        canApprove: row.canApprove === 1,
+        requiresApproval: row.requiresApproval === 1,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
     }
@@ -752,10 +787,13 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             updated_at = ?3
         where user_id = ?4
     `)
-    const loadProjectUserGrantMembershipStatement = sql.statement<
-        ProjectMembershipRow,
-        [projectId: string | null, userId: string]
-    >(`
+    /**
+     * A direct grant only counts while its holder is still an enabled member
+     * of the user table and of the workspace that owns the project. The
+     * batched reads below share this condition so no list surface can answer
+     * a project differently from `getProjectMembership`.
+     */
+    const projectUserGrantMembershipSelect = `
         select grants.id,
                projects.id as projectId,
                grants.user_id as userId,
@@ -763,6 +801,8 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                users.name,
                grants.role,
                'active' as state,
+               grants.can_approve as canApprove,
+               grants.requires_approval as requiresApproval,
                grants.created_at as createdAt,
                grants.updated_at as updatedAt
         from projects
@@ -773,9 +813,9 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
         inner join instance_memberships
             on instance_memberships.user_id = grants.user_id
            and instance_memberships.state = 'enabled'
-        where (cast(?1 as text) is null or projects.id = ?1)
-          and grants.user_id = ?2
-          and (
+    `
+    const projectUserGrantWorkspaceMembership = `
+          (
               projects.workspace_id is null
               or exists (
                   select 1
@@ -786,45 +826,8 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                   where workspaces.id = projects.workspace_id
               )
           )
-    `)
-    const listProjectUserGrantMembershipsStatement = sql.statement<
-        ProjectMembershipRow,
-        [projectId: string]
-    >(`
-        select grants.id,
-               projects.id as projectId,
-               grants.user_id as userId,
-               users.email,
-               users.name,
-               grants.role,
-               'active' as state,
-               grants.created_at as createdAt,
-               grants.updated_at as updatedAt
-        from projects
-        inner join project_user_grants as grants on grants.project_id = projects.id
-        inner join "user" as users
-            on users.id = grants.user_id
-           and (users.banned is null or users.banned = 0)
-        inner join instance_memberships
-            on instance_memberships.user_id = grants.user_id
-           and instance_memberships.state = 'enabled'
-        where projects.id = ?1
-          and (
-              projects.workspace_id is null
-              or exists (
-                  select 1
-                  from workspaces
-                  inner join member as workspace_members
-                      on workspace_members.organization_id = workspaces.organization_id
-                     and workspace_members.user_id = grants.user_id
-                  where workspaces.id = projects.workspace_id
-              )
-          )
-    `)
-    const loadProjectTeamGrantMembershipStatement = sql.statement<
-        ProjectMembershipRow,
-        [projectId: string | null, userId: string]
-    >(`
+    `
+    const projectTeamGrantMembershipSelect = `
         select 'project-team-grant:' || grants.id as id,
                projects.id as projectId,
                team_members.user_id as userId,
@@ -832,6 +835,8 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                users.name,
                grants.role,
                'active' as state,
+               1 as canApprove,
+               0 as requiresApproval,
                grants.created_at as createdAt,
                grants.updated_at as updatedAt
         from projects
@@ -849,6 +854,29 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
         inner join instance_memberships
             on instance_memberships.user_id = team_members.user_id
            and instance_memberships.state = 'enabled'
+    `
+    const loadProjectUserGrantMembershipStatement = sql.statement<
+        ProjectMembershipRow,
+        [projectId: string | null, userId: string]
+    >(`
+        ${projectUserGrantMembershipSelect}
+        where (cast(?1 as text) is null or projects.id = ?1)
+          and grants.user_id = ?2
+          and ${projectUserGrantWorkspaceMembership}
+    `)
+    const listProjectUserGrantMembershipsStatement = sql.statement<
+        ProjectMembershipRow,
+        [projectId: string]
+    >(`
+        ${projectUserGrantMembershipSelect}
+        where projects.id = ?1
+          and ${projectUserGrantWorkspaceMembership}
+    `)
+    const loadProjectTeamGrantMembershipStatement = sql.statement<
+        ProjectMembershipRow,
+        [projectId: string | null, userId: string]
+    >(`
+        ${projectTeamGrantMembershipSelect}
         where (cast(?1 as text) is null or projects.id = ?1)
           and team_members.user_id = ?2
     `)
@@ -856,37 +884,57 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
         ProjectMembershipRow,
         [projectId: string]
     >(`
-        select 'project-team-grant:' || grants.id as id,
-               projects.id as projectId,
-               team_members.user_id as userId,
-               users.email,
-               users.name,
-               grants.role,
-               'active' as state,
-               grants.created_at as createdAt,
-               grants.updated_at as updatedAt
-        from projects
-        inner join workspaces on workspaces.id = projects.workspace_id
-        inner join project_team_grants as grants on grants.project_id = projects.id
-        inner join team on team.id = grants.team_id
-                       and team.organization_id = workspaces.organization_id
-        inner join team_member as team_members on team_members.team_id = team.id
-        inner join member as workspace_members
-            on workspace_members.organization_id = workspaces.organization_id
-           and workspace_members.user_id = team_members.user_id
-        inner join "user" as users
-            on users.id = team_members.user_id
-           and (users.banned is null or users.banned = 0)
-        inner join instance_memberships
-            on instance_memberships.user_id = team_members.user_id
-           and instance_memberships.state = 'enabled'
+        ${projectTeamGrantMembershipSelect}
         where projects.id = ?1
     `)
+    /**
+     * The live membership rows one user holds in the requested projects, with
+     * the best role per project already selected. Ids are split into bounded
+     * `IN` lists, so a scoped read costs one statement per 500 projects
+     * instead of reading every membership the user holds and filtering the
+     * rest out in application code.
+     */
+    const projectMembershipsForUserIn = async (
+        userId: string,
+        projectIds: readonly string[]
+    ): Promise<Map<string, ProjectMembershipRow>> => {
+        const memberships = new Map<string, ProjectMembershipRow>()
+        for (const chunk of chunksOf(projectIds)) {
+            const placeholders = chunk.map((_, index) => `?${index + 2}`).join(', ')
+            const rows = [
+                ...(await sql
+                    .statement<ProjectMembershipRow, [string, ...string[]]>(`
+                        ${projectUserGrantMembershipSelect}
+                        where projects.id in (${placeholders})
+                          and grants.user_id = ?1
+                          and ${projectUserGrantWorkspaceMembership}
+                    `)
+                    .all(userId, ...chunk)),
+                ...(await sql
+                    .statement<ProjectMembershipRow, [string, ...string[]]>(`
+                        ${projectTeamGrantMembershipSelect}
+                        where projects.id in (${placeholders})
+                          and team_members.user_id = ?1
+                    `)
+                    .all(userId, ...chunk)),
+            ]
+            for (const row of rows) {
+                const best = selectBestProjectMembership([
+                    memberships.get(row.projectId) ?? null,
+                    row,
+                ])
+                if (best !== null) memberships.set(row.projectId, best)
+            }
+        }
+        return memberships
+    }
     const listProjectUserGrantsStatement = sql.statement<ProjectUserGrantRow, [projectId: string]>(`
         select id,
                project_id as projectId,
                user_id as userId,
                role,
+               can_approve as canApprove,
+               requires_approval as requiresApproval,
                created_at as createdAt,
                updated_at as updatedAt
         from project_user_grants
@@ -914,6 +962,8 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                project_id as projectId,
                user_id as userId,
                role,
+               can_approve as canApprove,
+               requires_approval as requiresApproval,
                created_at as createdAt,
                updated_at as updatedAt
         from project_user_grants
@@ -1093,6 +1143,78 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             end,
             updated_at = excluded.updated_at
     `)
+    const updateProjectUserGrantApprovalPolicyStatement = sql.statement<
+        { readonly changes: number },
+        [
+            canApprove: number | null,
+            requiresApproval: number | null,
+            updatedAt: number,
+            projectId: string,
+            userId: string,
+        ]
+    >(`
+        update project_user_grants
+        set can_approve = coalesce(?1, can_approve),
+            requires_approval = coalesce(?2, requires_approval),
+            updated_at = ?3
+        where project_id = ?4
+          and user_id = ?5
+    `)
+    /**
+     * The members whose live membership lets them decide another member's
+     * approval request: a direct owner or editor whose own switch allows it,
+     * plus a team-granted owner or editor who has no direct grant that turns
+     * approval off. One member counted twice is counted once.
+     */
+    const countProjectApproversStatement = sql.statement<
+        { readonly count: number },
+        [projectId: string, excludedUserId: string]
+    >(`
+        select count(*) as count
+        from (
+            select grants.user_id as userId
+            from projects
+            inner join project_user_grants as grants on grants.project_id = projects.id
+            inner join "user" as users
+                on users.id = grants.user_id
+               and (users.banned is null or users.banned = 0)
+            inner join instance_memberships
+                on instance_memberships.user_id = grants.user_id
+               and instance_memberships.state = 'enabled'
+            where projects.id = ?1
+              and grants.role in ('owner', 'editor')
+              and (grants.role = 'owner' or grants.can_approve = 1)
+              and ${projectUserGrantWorkspaceMembership}
+            union
+            select team_members.user_id as userId
+            from projects
+            inner join workspaces on workspaces.id = projects.workspace_id
+            inner join project_team_grants as grants on grants.project_id = projects.id
+            inner join team on team.id = grants.team_id
+                           and team.organization_id = workspaces.organization_id
+            inner join team_member as team_members on team_members.team_id = team.id
+            inner join member as workspace_members
+                on workspace_members.organization_id = workspaces.organization_id
+               and workspace_members.user_id = team_members.user_id
+            inner join "user" as users
+                on users.id = team_members.user_id
+               and (users.banned is null or users.banned = 0)
+            inner join instance_memberships
+                on instance_memberships.user_id = team_members.user_id
+               and instance_memberships.state = 'enabled'
+            where projects.id = ?1
+              and grants.role in ('owner', 'editor')
+              and not exists (
+                  select 1
+                  from project_user_grants as denied
+                  where denied.project_id = projects.id
+                    and denied.user_id = team_members.user_id
+                    and denied.role <> 'owner'
+                    and denied.can_approve = 0
+              )
+        ) as approvers
+        where approvers.userId <> ?2
+    `)
     const deleteProjectUserGrantStatement = sql.statement<
         { readonly changes: number },
         [projectId: string, userId: string]
@@ -1150,6 +1272,91 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
         inner join "user" as users on users.id = team_members.user_id
         where team_members.team_id = ?1
     `)
+    /**
+     * One outstanding review link created by one of the given users. The link
+     * is outstanding while nobody revoked or decided it and it has not expired.
+     */
+    interface ReviewLinkCandidateRow {
+        readonly linkId: string
+        readonly projectId: string
+        readonly publicationId: string
+        readonly reviewerName: string
+        readonly createdByActorId: string
+        readonly creatorUserId: string
+    }
+    const listOutstandingReviewLinksForCreators = async (
+        userIds: readonly string[],
+        projectId: string | null,
+        timestamp: number
+    ): Promise<ReviewLinkCandidateRow[]> => {
+        const rows: ReviewLinkCandidateRow[] = []
+        for (const chunk of chunksOf(userIds)) {
+            const placeholders = chunk.map((_, index) => `?${index + 3}`).join(', ')
+            rows.push(
+                ...(await sql
+                    .statement<ReviewLinkCandidateRow, [number, string | null, ...string[]]>(`
+                        select links.id as linkId,
+                               links.project_id as projectId,
+                               links.publication_id as publicationId,
+                               links.reviewer_name as reviewerName,
+                               links.created_by_actor_id as createdByActorId,
+                               creators.subject_id as creatorUserId
+                        from publication_approval_review_links as links
+                        inner join actors as creators
+                            on creators.project_id = links.project_id
+                           and creators.id = links.created_by_actor_id
+                        where links.revoked_at is null
+                          and links.decision is null
+                          and links.expires_at > ?1
+                          and (cast(?2 as text) is null or links.project_id = ?2)
+                          and creators.subject_id in (${placeholders})
+                    `)
+                    .all(timestamp, projectId, ...chunk))
+            )
+        }
+        return rows
+    }
+    const revokeReviewLinkAfterAccessLossStatement = sql.statement<
+        { readonly changes: number },
+        [revokedAt: number, revokedByActorId: string, projectId: string, linkId: string]
+    >(`
+        update publication_approval_review_links
+        set revoked_at = ?1,
+            revoked_by_actor_id = ?2,
+            updated_at = ?1
+        where project_id = ?3
+          and id = ?4
+          and revoked_at is null
+          and decision is null
+    `)
+    const insertAuditEventStatement = sql.statement<
+        void,
+        [
+            id: string,
+            projectId: string,
+            actorId: string,
+            action: string,
+            entityType: string,
+            entityId: string,
+            metadataJson: string | null,
+            createdAt: number,
+        ]
+    >(`
+        insert into audit_events (
+            id,
+            project_id,
+            actor_id,
+            action,
+            entity_type,
+            entity_id,
+            metadata_json,
+            created_at
+        )
+        values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    `)
+    const loadUserNameStatement = sql.statement<{ readonly name: string }, [userId: string]>(
+        'select name from "user" where id = ?1'
+    )
     const listProjectTeamGrantProjectsForMemberStatement = sql.statement<
         { readonly projectId: string },
         [teamId: string]
@@ -1512,6 +1719,13 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                 userId
             )
             if (update.changes !== 1) return { kind: 'not_found' }
+            if (state === 'disabled' && existing.state !== 'disabled') {
+                await revokeReviewLinksAfterAccessLoss({
+                    userIds: [userId],
+                    reason: 'user_disabled',
+                    actorUserId,
+                })
+            }
 
             const membership = await loadInstanceMembershipStatement.get(userId)
             if (membership === null)
@@ -1605,6 +1819,127 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             }
         }
     )
+
+    /**
+     * Whether one user still holds the edit right a review link depends on,
+     * evaluated with the same editor-role gate a live share uses: the effective
+     * membership (direct or team-inherited, live against bans, disabled
+     * memberships and workspace membership). A client decision never decides a
+     * team approval request, so the approval-policy switch no longer gates a
+     * link and its loss no longer revokes one.
+     */
+    const holdsReviewLinkEditRights = async (
+        projectId: string,
+        userId: string
+    ): Promise<boolean> => {
+        const membership = selectBestProjectMembership([
+            await loadProjectUserGrantMembershipStatement.get(projectId, userId),
+            await loadProjectTeamGrantMembershipStatement.get(projectId, userId),
+        ])
+        return membership !== null && hasProjectRole(membership.role, 'editor')
+    }
+
+    /**
+     * Revokes the outstanding review links whose creators no longer hold the
+     * edit right the links depend on, after an access change. Every
+     * revocation is recorded in the audit trail with the reason the access
+     * changed. Called inside the access mutation's own transaction, so the
+     * revocation and the change that caused it commit or roll back together;
+     * route callers that follow a Better Auth removal call it in its own
+     * transaction immediately after that removal commits.
+     */
+    const revokeReviewLinksAfterAccessLoss = async (input: {
+        readonly userIds: readonly string[]
+        readonly projectId?: string
+        readonly reason: ReviewLinkAccessLossReason
+        /**
+         * The administrator whose access change caused the loss, when the
+         * caller knows them. The revocation is attributed to their actor row;
+         * without it the link's creator actor stands in and the metadata still
+         * carries the reason.
+         */
+        readonly actorUserId?: string
+    }): Promise<number> => {
+        return database.sql.transaction(async () => {
+            const userIds = [
+                ...new Set(input.userIds.map(userId => requireNonBlank(userId, 'userId'))),
+            ]
+            const actorUserId =
+                input.actorUserId === undefined
+                    ? null
+                    : requireNonBlank(input.actorUserId, 'actorUserId')
+            const projectId =
+                input.projectId === undefined ? null : requireNonBlank(input.projectId, 'projectId')
+            if (!reviewLinkAccessLossReasons.includes(input.reason)) {
+                throw new Error(`Unknown review link access loss reason: ${input.reason}`)
+            }
+            if (userIds.length === 0) return 0
+
+            const timestamp = now()
+            const candidates = await listOutstandingReviewLinksForCreators(
+                userIds,
+                projectId,
+                timestamp
+            )
+            if (candidates.length === 0) return 0
+
+            // The actor the revocation is attributed to: the administrator who
+            // changed the access, when known. Their actor row is ensured per
+            // project; without them the link's own creator actor stands in.
+            const actorIds = new Map<string, string | null>()
+            const actorIdFor = async (projectId: string): Promise<string | null> => {
+                if (actorUserId === null) return null
+                const cached = actorIds.get(projectId)
+                if (cached !== undefined) return cached
+                const name = await loadUserNameStatement.get(actorUserId)
+                let actorId: string | null = null
+                if (name !== null) {
+                    await ensureHumanActor({
+                        projectId,
+                        userId: actorUserId,
+                        displayName: name.name,
+                    })
+                    actorId =
+                        (await loadHumanActorStatement.get(projectId, actorUserId))?.id ?? null
+                }
+                actorIds.set(projectId, actorId)
+                return actorId
+            }
+
+            let revoked = 0
+            for (const candidate of candidates) {
+                if (await holdsReviewLinkEditRights(candidate.projectId, candidate.creatorUserId)) {
+                    continue
+                }
+                const actorId =
+                    (await actorIdFor(candidate.projectId)) ?? candidate.createdByActorId
+                const result = await revokeReviewLinkAfterAccessLossStatement.run(
+                    timestamp,
+                    actorId,
+                    candidate.projectId,
+                    candidate.linkId
+                )
+                if (result.changes !== 1) continue
+                revoked += 1
+                await insertAuditEventStatement.run(
+                    createId(),
+                    candidate.projectId,
+                    actorId,
+                    'publication.review_link_revoked',
+                    'publication',
+                    candidate.publicationId,
+                    JSON.stringify({
+                        reviewLinkId: candidate.linkId,
+                        reviewerName: candidate.reviewerName,
+                        reason: input.reason,
+                        ...(actorUserId === null ? {} : { accessChangedByUserId: actorUserId }),
+                    }),
+                    timestamp
+                )
+            }
+            return revoked
+        }, 'immediate')
+    }
 
     return {
         async getInstanceState(): Promise<AccessInstanceStateRecord> {
@@ -1887,6 +2222,50 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             ).map(toProjectUserGrant)
         },
 
+        /**
+         * Sets a member's own approval switches. A project owner keeps approval
+         * rights and never needs approval for their own publications, so the
+         * stored switches only govern an editor or a viewer.
+         */
+        async updateProjectMemberApprovalPolicy(input: {
+            readonly projectId: string
+            readonly userId: string
+            readonly canApprove?: boolean
+            readonly requiresApproval?: boolean
+            /** The administrator whose change this is, for audit attribution. */
+            readonly actorUserId?: string
+        }): Promise<AccessProjectUserGrant | null> {
+            return database.sql.transaction(async () => {
+                const projectId = requireNonBlank(input.projectId, 'projectId')
+                const userId = requireNonBlank(input.userId, 'userId')
+                const existing = await loadProjectUserGrantStatement.get(projectId, userId)
+                // A project owner keeps their approval powers, so their stored
+                // switches are never edited.
+                if (existing === null || existing.role === 'owner') return null
+                const result = await updateProjectUserGrantApprovalPolicyStatement.run(
+                    input.canApprove === undefined ? null : input.canApprove ? 1 : 0,
+                    input.requiresApproval === undefined ? null : input.requiresApproval ? 1 : 0,
+                    now(),
+                    projectId,
+                    userId
+                )
+                if (result.changes !== 1) return null
+                const grant = await loadProjectUserGrantStatement.get(projectId, userId)
+                return grant === null ? null : toProjectUserGrant(grant)
+            }, 'immediate')
+        },
+
+        /** Counts live members who can decide another member's approval request. */
+        async countProjectApprovers(projectId: string, excludedUserId: string): Promise<number> {
+            return database.sql.transaction(async () => {
+                const row = await countProjectApproversStatement.get(
+                    requireNonBlank(projectId, 'projectId'),
+                    requireNonBlank(excludedUserId, 'excludedUserId')
+                )
+                return row?.count ?? 0
+            }, 'deferred')
+        },
+
         async listProjectTeamGrants(projectId: string): Promise<AccessProjectTeamGrant[]> {
             return (
                 await listProjectTeamGrantsStatement.all(requireNonBlank(projectId, 'projectId'))
@@ -1897,11 +2276,14 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             readonly projectId: string
             readonly userId: string
             readonly role: AccessProjectRole
+            /** The administrator whose change this is, for audit attribution. */
+            readonly actorUserId?: string
         }): Promise<AccessProjectUserGrant | null> {
             return database.sql.transaction(async () => {
                 const projectId = requireNonBlank(input.projectId, 'projectId')
                 const userId = requireNonBlank(input.userId, 'userId')
                 if ((await projectExistsStatement.get(projectId)) === null) return null
+                const existing = await loadProjectUserGrantStatement.get(projectId, userId)
 
                 const instanceMembership = await loadInstanceMembershipStatement.get(userId)
                 if (instanceMembership === null || instanceMembership.state !== 'enabled') {
@@ -1941,11 +2323,29 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                     await ensureHumanActor({ projectId, userId, displayName: identity.name })
 
                 const grant = await loadProjectUserGrantStatement.get(projectId, userId)
+                if (
+                    existing !== null &&
+                    hasProjectRole(existing.role, 'editor') &&
+                    !hasProjectRole(input.role, 'editor')
+                ) {
+                    await revokeReviewLinksAfterAccessLoss({
+                        userIds: [userId],
+                        projectId,
+                        reason: 'role_lowered',
+                        ...(input.actorUserId === undefined
+                            ? {}
+                            : { actorUserId: input.actorUserId }),
+                    })
+                }
                 return grant === null ? null : toProjectUserGrant(grant)
             }, 'immediate')
         },
 
-        async removeProjectUserAccess(projectId: string, userId: string): Promise<boolean> {
+        async removeProjectUserAccess(
+            projectId: string,
+            userId: string,
+            actorUserId?: string
+        ): Promise<boolean> {
             return database.sql.transaction(async () => {
                 const normalizedProjectId = requireNonBlank(projectId, 'projectId')
                 const normalizedUserId = requireNonBlank(userId, 'userId')
@@ -1954,14 +2354,22 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                     normalizedUserId
                 )
                 if (grant === null || grant.role === 'owner') return false
-                return (
+                const removed =
                     (
                         await deleteProjectUserGrantStatement.run(
                             normalizedProjectId,
                             normalizedUserId
                         )
                     ).changes === 1
-                )
+                if (removed) {
+                    await revokeReviewLinksAfterAccessLoss({
+                        userIds: [normalizedUserId],
+                        projectId: normalizedProjectId,
+                        reason: 'removed_from_project',
+                        ...(actorUserId === undefined ? {} : { actorUserId }),
+                    })
+                }
+                return removed
             }, 'immediate')
         },
 
@@ -1998,16 +2406,46 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             }, 'immediate')
         },
 
-        async removeProjectTeamAccess(projectId: string, teamId: string): Promise<boolean> {
-            return (
-                (
-                    await deleteProjectTeamGrantStatement.run(
-                        requireNonBlank(projectId, 'projectId'),
-                        requireNonBlank(teamId, 'teamId')
-                    )
-                ).changes === 1
-            )
+        async removeProjectTeamAccess(
+            projectId: string,
+            teamId: string,
+            actorUserId?: string
+        ): Promise<boolean> {
+            return database.sql.transaction(async () => {
+                const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+                const normalizedTeamId = requireNonBlank(teamId, 'teamId')
+                // The members who held access through this grant, read before
+                // the delete so their links can be re-evaluated afterwards.
+                const memberIds = (
+                    await listTeamMembersForGrantStatement.all(normalizedTeamId)
+                ).map(member => member.userId)
+                const removed =
+                    (
+                        await deleteProjectTeamGrantStatement.run(
+                            normalizedProjectId,
+                            normalizedTeamId
+                        )
+                    ).changes === 1
+                if (removed && memberIds.length > 0) {
+                    await revokeReviewLinksAfterAccessLoss({
+                        userIds: memberIds,
+                        projectId: normalizedProjectId,
+                        reason: 'team_grant_removed',
+                        ...(actorUserId === undefined ? {} : { actorUserId }),
+                    })
+                }
+                return removed
+            }, 'immediate')
         },
+
+        /**
+         * Revokes the outstanding review links whose creators no longer hold
+         * the decision right the links depend on, with an audit event per link
+         * carrying the reason. Access mutations call this inside their own
+         * transaction; routes that follow a Better Auth removal call it
+         * directly in its own transaction.
+         */
+        revokeReviewLinksAfterAccessLoss,
 
         async syncTeamMemberToProjectGrants(input: {
             readonly teamId: string
@@ -2046,6 +2484,105 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
         ): Promise<boolean> {
             const membership = await this.getProjectMembership(projectId, userId)
             return membership !== null && hasProjectRole(membership.role, minimumRole)
+        },
+
+        /**
+         * Batch form of `canAccessProject` for list surfaces. Direct and team
+         * memberships are read for the requested projects only, in bounded
+         * `IN` lists, so a page of rows pays one statement per 500 projects
+         * instead of reading every membership the caller holds. A blank id can
+         * never name a project, so it decides false without a read. Projects
+         * without a membership decide false.
+         */
+        async canAccessProjects(
+            projectIds: readonly string[],
+            userId: string,
+            minimumRole: AccessProjectRole = 'viewer'
+        ): Promise<Map<string, boolean>> {
+            const decisions = new Map<string, boolean>()
+            const requested: string[] = []
+            for (const value of projectIds) {
+                const projectId = value.trim()
+                if (decisions.has(projectId)) continue
+                decisions.set(projectId, false)
+                if (projectId.length > 0) requested.push(projectId)
+            }
+            if (requested.length === 0) return decisions
+            const memberships = await projectMembershipsForUserIn(
+                requireNonBlank(userId, 'userId'),
+                requested
+            )
+            for (const projectId of requested) {
+                const membership = memberships.get(projectId)
+                decisions.set(
+                    projectId,
+                    membership !== undefined && hasProjectRole(membership.role, minimumRole)
+                )
+            }
+            return decisions
+        },
+
+        /**
+         * Which of these resources the person may manage, as one page-wide
+         * answer. `canAccessProject` with the owner role and `canManageWorkspace`
+         * are the same rules a single check reads, so a retired-resource list
+         * reads its whole page with one instance membership, one workspace role
+         * list and one bounded grant read, instead of a grant, a workspace and an
+         * instance read per row. Keys are `project:<id>` and `workspace:<id>`, so
+         * one set answers a page that mixes both kinds.
+         */
+        async manageableResources(
+            requests: readonly { readonly kind: 'project' | 'workspace'; readonly id: string }[],
+            userId: string
+        ): Promise<Set<string>> {
+            const manageable = new Set<string>()
+            const subject = requireNonBlank(userId, 'userId')
+            // Exactly what `canManageWorkspace` reads: `getInstanceMembership`
+            // reports a banned account as disabled, whereas the membership row
+            // alone still says enabled, so a banned manager would otherwise pass.
+            if ((await this.getInstanceMembership(subject))?.state !== 'enabled') return manageable
+            const managerRoles: readonly AccessWorkspaceRole[] = ['owner', 'admin']
+            const managedWorkspaces = new Set(
+                (await this.listWorkspacesForUser(subject))
+                    .filter(workspace => managerRoles.includes(workspace.role))
+                    .map(workspace => workspace.id)
+            )
+            const projectIds: string[] = []
+            for (const request of requests) {
+                const id = request.id.trim()
+                if (id.length === 0) continue
+                if (request.kind === 'project') {
+                    projectIds.push(id)
+                    continue
+                }
+                // The key repeats the id as the caller spelled it, so a lookup never
+                // depends on surrounding whitespace while the read stays trimmed.
+                if (managedWorkspaces.has(id)) manageable.add(`workspace:${request.id}`)
+            }
+            if (projectIds.length === 0) return manageable
+            const owners = await this.canAccessProjects(projectIds, subject, 'owner')
+            const workspaceByProject = new Map<string, string | null>()
+            for (const chunk of chunksOf([...new Set(projectIds)])) {
+                const placeholders = chunk.map((_, index) => `?${index + 1}`).join(', ')
+                for (const row of await sql
+                    .statement<
+                        { readonly id: string; readonly workspaceId: string | null },
+                        string[]
+                    >(
+                        `select id, workspace_id as workspaceId from projects where id in (${placeholders})`
+                    )
+                    .all(...chunk))
+                    workspaceByProject.set(row.id, row.workspaceId)
+            }
+            for (const request of requests) {
+                const id = request.id.trim()
+                if (request.kind !== 'project' || id.length === 0) continue
+                const workspaceId = workspaceByProject.get(id) ?? null
+                const managesWorkspace = workspaceId !== null && managedWorkspaces.has(workspaceId)
+                if (owners.get(id) === true || managesWorkspace)
+                    manageable.add(`project:${request.id}`)
+            }
+            return manageable
         },
 
         async ensureProjectOwnerMembership(input: {

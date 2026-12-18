@@ -141,6 +141,21 @@ export function toPublication(row: PublicationRow): Publication {
                   requestedAt: row.remoteRemovalRequestedAt ?? null,
               }
             : null,
+        // Rows read without the recurrence columns keep no key at all, so their
+        // shape stays exactly what those readers have always returned.
+        ...(row.recurrenceIntervalDays === undefined
+            ? {}
+            : {
+                  recurrence:
+                      row.recurrenceIntervalDays == null
+                          ? null
+                          : {
+                                intervalDays: row.recurrenceIntervalDays,
+                                maxRuns: row.recurrenceMaxRuns ?? null,
+                                runCount: row.recurrenceRunCount ?? 0,
+                                active: Boolean(row.recurrenceActive),
+                            },
+              }),
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
     }
@@ -204,6 +219,9 @@ export function toPublicationSummary(row: PublicationSummaryRow): PublicationSum
             row.draftSourceRevision !== row.targetSourceRevision ||
             row.draftContentJson !== row.targetContentJson,
         tagIds: parseJsonStringArray(row.tagIdsJson, 'publication tag IDs'),
+        // Attached by the read store, which reads the decisions of a whole page
+        // in one query; a summary built anywhere else carries none.
+        clientReview: null,
     }
 }
 

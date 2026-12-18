@@ -29,6 +29,7 @@ export const projectRowSchema = Type.Object({
     timeZone: Type.String(),
     workspaceId: Type.Union([Type.String(), Type.Null()]),
     primaryCategoryId: Type.Union([Type.String(), Type.Null()]),
+    clientId: Type.Union([Type.String(), Type.Null()]),
     websiteUrl: Type.Optional(Type.Union([Type.String(), Type.Null()])),
     imageUrl: Type.Optional(Type.Union([Type.String(), Type.Null()])),
     imageSource: Type.Optional(identityImageSourceSchema),
@@ -76,6 +77,7 @@ export const publicationRowSchema = Type.Object({
     reviewState: Type.Enum(['compatible', 'review_required']),
     state: Type.Enum([
         'draft',
+        'planned',
         'scheduled',
         'ready',
         'publishing',

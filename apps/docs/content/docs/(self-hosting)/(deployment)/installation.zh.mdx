@@ -1,0 +1,239 @@
+---
+title: 安装
+description: 用几条命令通过 Docker Compose 在你自己的机器或服务器上运行 Postdot。
+---
+
+使用 Docker Compose 运行 Postdot。Studio、API、调度器和发布工作者共用一个容器，你的帖子和媒体文件存放在一个可以备份的卷中。你需要 Docker Engine 和 Compose v2.36 或更新版本（可选的浏览器 sidecar 会命名其网络，这需要 Compose 2.36），还需要 curl 和 OpenSSL。你不需要 Bun，也不需要源码副本。
+
+Postdot 目前处于 0.x 阶段：每个发行版都会测试升级过程，小版本仍可能改变工作方式，并会附带迁移说明。每次升级前请先备份，并先阅读[发行说明](/zh/docs/releases)。各版本的具体承诺请参阅[稳定性](/zh/docs/stability)。当前发行版为 `0.6.0`。
+
+## 首次安装 [#first-installation]
+
+### 1. 配置安装
+
+创建一个文件夹，下载该发行版的两个部署文件，并写入一个包含三个新密钥的 `.env` 文件：
+
+```sh
+mkdir postdot && cd postdot
+POSTDOT_SOURCE=a40a15d32c078e4025392b16b2f85fd16b3b7cbd
+curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
+curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
+cp compose.env.example .env
+for key in BETTER_AUTH_SECRET POSTDOT_MEDIA_PUBLIC_URL_SECRET POSTDOT_PUBLISHER_ENCRYPTION_KEY; do
+  sed "s/^$key=\$/$key=$(openssl rand -hex 32)/" .env > .env.new && mv .env.new .env
+done
+chmod 600 .env
+```
+
+在该文件夹中运行接下来的命令。将 `.env` 的副本保存在安全且不受 Git 管理的位置。如果你丢失了 `POSTDOT_PUBLISHER_ENCRYPTION_KEY`，Postdot 将无法再读取你已连接渠道的凭据。切勿分享 `docker compose config` 的输出，因为它会打印这些密钥。
+
+Postdot 在 [http://127.0.0.1:3000](http://127.0.0.1:3000) 上响应。如果该端口已被占用，请更改 `POSTDOT_HTTP_PORT`，以及 `.env` 中**两个**来源变量里的端口。
+
+### 2. 拉取、启动并检查就绪状态
+
+```sh
+printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.6.0\n' >> .env
+docker compose config --quiet
+docker compose pull
+docker compose up -d --no-build --wait
+curl --fail http://127.0.0.1:3000/ready
+```
+
+最后一条命令成功时，Postdot 即在运行。如果启动失败，请先阅读 `docker compose logs --tail 100 postdot` 的输出，再更改配置。仍卡住？请[新建一个议题](https://github.com/postdot/postdot/issues/new/choose)，并附上该输出。我们会尽力快速帮助你，[获取帮助](/zh/docs/help) 中还列出了其他应包含的信息。
+
+### 3. 创建管理员账户
+
+打开 [http://127.0.0.1:3000](http://127.0.0.1:3000)，创建第一个账户。设置页面会要求输入一次性令牌，Postdot 在首次启动时将该令牌写入其数据卷：
+
+```sh
+docker compose exec postdot cat /data/bootstrap-token
+```
+
+该账户将成为管理员，注册随即关闭，令牌也将失效。Postdot 在首次启动时以仅所有者可读写的权限（0600）创建该文件，并在启动日志中带 `[postdot-bootstrap]` 标签打印一次令牌。后续启动时永远不会再次打印，安装完成后该文件会被删除。这一行启动日志会一直留在容器聚合日志中，直到安装完成且日志轮转将其清除，因此请将首次启动日志视为秘密材料。如需自行选择令牌，请在首次启动前在 `.env` 中设置 `POSTDOT_BOOTSTRAP_TOKEN`（或 `POSTDOT_BOOTSTRAP_TOKEN_FILE`）。
+
+然后创建一个项目和一个渠道。手动渠道让你在连接任何社交账户之前就能规划和安排帖子，[你的第一次发布](/zh/docs/first-publication) 会详细讲解。你可以在 Studio 中邀请其他成员加入。
+
+### 固定并验证此发行版
+
+镜像 `ghcr.io/postdot/postdot:0.6.0` 已针对 Linux AMD64 和 ARM64 发布，每个发行版都会在这两种平台上通过升级上一发行版的数据并恢复其备份来验证。[发行说明](/zh/docs/releases) 中链接了这些运行记录。
+
+如需固定确切内容，请将 `POSTDOT_IMAGE` 中的标签替换为 `ghcr.io/postdot/postdot@sha256:b4e3bd310af3dc3db4cab99291715c5defa61d07c57d0c8ac118744856b382fa`。上面的部署文件来自镜像的[源码修订版本](https://github.com/postdot/postdot/tree/a40a15d32c078e4025392b16b2f85fd16b3b7cbd)。
+
+如需自行构建镜像，请在单独的文件夹中克隆仓库：
+
+```sh
+git clone https://github.com/postdot/postdot.git postdot-source
+cd postdot-source
+git checkout a40a15d32c078e4025392b16b2f85fd16b3b7cbd
+```
+
+按照步骤 1 在该目录创建 `.env`，不要设置 `POSTDOT_IMAGE`，运行 `docker compose build`，然后运行 `docker compose up -d --wait`。该镜像的标签为 `postdot:local`。如需用于集群，请参阅 [Kubernetes](/zh/docs/kubernetes) 和 [Docker Swarm](/zh/docs/docker-swarm) 指南。
+
+### 离线配置管理员
+
+该镜像支持非交互方式配置首位管理员，上面的浏览器设置方式仍然可用。
+
+配置前请先停止 Postdot。在版本控制之外创建一个私有的 `bootstrap.json` 文件，其中只包含以下字段，并替换示例值：
+
+```json
+{
+    "name": "Administrator",
+    "email": "admin@example.com",
+    "password": "replace-with-a-unique-long-password"
+}
+```
+
+密码长度应为 8 到 128 个字符。限制对主机文件的访问，并通过只读挂载使其可由容器的非特权用户读取。不要将密码作为命令参数或环境变量传递。
+
+```sh
+docker compose stop postdot
+docker compose run --rm --no-deps \
+  --volume "$PWD/bootstrap.json:/run/secrets/bootstrap.json:ro" \
+  postdot account bootstrap --database /data/postdot.sqlite \
+  --input /run/secrets/bootstrap.json
+docker compose up -d --wait
+```
+
+该命令会初始化新数据库，或接管一个尚未认领的现有安装。它会创建首位安装管理员并关闭公开注册，但不会启动服务器。如果安装已配置，或运行锁已被占用，该命令会拒绝执行。重复运行该命令不会重置账户，也不会更改其密码。通过仪表盘登录后，在不再需要时删除该私有配置管理员文件。如需处理现有账户，请使用交互式[密码恢复流程](/zh/docs/operations#recover-an-existing-account-password)。
+
+### 公开 HTTPS 部署
+
+公开部署时，请让容器仅绑定到回环地址，并在主机上在其前面放置 HTTPS 反向代理。启动前，将 `BETTER_AUTH_URL` 和 `POSTDOT_WEB_ORIGIN` 设为同一个公开 HTTPS 来源。如需查看 Caddy、Nginx 或 Traefik 的开箱即用配置（包括 Let's Encrypt TLS 终止、Server-Sent Events (SSE) 流式传输和上传请求限制），请参阅[反向代理部署指南](/zh/docs/reverse-proxy)。在对外开放安装之前，请先完成初始账户设置。提供商 OAuth 和媒体传递还有额外的可达性要求，请参阅[提供商要求](/zh/docs/provider-configuration)。
+
+## 持久数据与日常运行
+
+更新或重启 Postdot 时，请保留同一个数据卷。默认 Compose 文件将其命名为 `postdot-data`。Postdot 将应用状态存放在 `/data/postdot.sqlite` 中，将原始文件、预览图和头像存放在 `/data/media` 中。设置 `POSTDOT_DATA_VOLUME` 可选择其他卷名称。
+
+在同一主机上进行第二次安装时，请在 `.env` 中设置不同的 `POSTDOT_DATA_VOLUME`，并使用其自己的 HTTP 端口和匹配的来源。仅更改 Compose 项目名称不会更改这个显式命名的卷。
+
+该镜像在启动时自动应用数据库迁移。从 alpha.14 升级到 alpha.15 会应用迁移 0017 到 0031。Alpha.14 没有新增迁移。从 alpha.12 起，仅扩展型迁移 0016 会添加 Assistant 的 leader 地址记录。从 alpha.11 起，仅扩展型迁移 0015 会添加多提供商助手连接，并将已保存的单提供商配置迁移到 `default` 连接。从 alpha.10 起，迁移 0014 会添加加密的听写设置。从 alpha.9 起，迁移 0005 到 0013 会依次添加 Webhooks、登录与安全设置、Diagnostics 和 Assistant 存储。
+
+### 可选的 Assistant
+
+从 alpha.10 起，可以在 [Studio 中配置助手模型](/zh/docs/assistant-setup#set-it-up)，也可以使用 `compose.env.example` 中以注释形式给出的 `POSTDOT_ASSISTANT_*` 设置来预置。该服务可以使用托管提供商，也可以使用可达的兼容 OpenAI 的模型服务器。一个 Compose 服务可以采用任一存储配置文件来托管对话。使用 PostgreSQL 和 S3 媒体时，被选出的服务器托管对话，其他服务器将请求转发给它，此功能从 `0.1.0-alpha.13` 起可用。
+
+从 alpha.11 起，[听写](/zh/docs/assistant-setup#set-up-dictation) 是一个独立的可选转录模型，默认关闭。可以使用以注释形式给出的 `POSTDOT_ASSISTANT_TRANSCRIPTION_*` 设置来预置，也可以在 Studio 中设置。Postdot 不保留任何音频：每段录音仅在内存中保留一次请求的时间，文本返回后即被丢弃。迁移 0014 会添加加密的听写设置。
+
+Assistant 的[网页搜索](/zh/docs/web-search) 是一项可选的 Labs 功能，只有管理员启用 `assistant-web-search` 后才会开启。可以使用以注释形式给出的 `POSTDOT_ASSISTANT_WEB_SEARCH_*` 设置来预置该服务，也可以在 Studio 中设置。迁移 0040 会添加其加密设置。Postdot 不捆绑搜索引擎：可以使用带 API 密钥的 TinyFish，或者指向你已运行的 SearXNG 服务器。
+
+Compose 默认将对话记录存放在 `/data/assistant` 中。如果你设置了 `POSTDOT_ASSISTANT_DIRECTORY`，请将其保留在可写的持久卷上。Postdot 的备份命令涵盖应用数据库，也可以包含媒体文件。如需保留对话，请在 Postdot 停止时单独复制对话记录目录。
+
+对于在私有网络上的多个 Compose 容器，中继默认使用每个容器的网络地址和 `PORT`。如果容器之间的默认路由不可达，请为每个容器单独设置 [`POSTDOT_ASSISTANT_INTERNAL_URL`](/zh/docs/provider-configuration#assistant-deployment-settings) 的内部来源。在所有符合条件的服务器上挂载同一个持久对话记录目录，以便在 leader 变更时保留对话。
+
+### Assistant 浏览器服务 (Labs)
+
+如需添加可选的 `postdot-browser` sidecar，请参阅[浏览器服务](/zh/docs/browser-service)。该指南涵盖 Compose 和 Kubernetes 设置、访问令牌以及浏览器沙箱要求。[Assistant 浏览器指南](/zh/docs/browser) 会说明项目访问和会话。
+
+### 检查和控制容器
+
+```sh
+docker compose ps
+docker compose logs --tail 100 postdot
+docker compose restart postdot
+docker compose stop postdot
+docker compose up -d --wait
+```
+
+`/health` 检查 HTTP 存活情况，`/ready` 检查持久工作的就绪情况。恢复后，即使恢复保持会故意暂停交付，就绪检查也可能成功。在假设工作已恢复之前，请先阅读管理员恢复状态。
+
+### 识别已安装的发行版 [#identify-the-installed-release]
+
+运行：
+
+```sh
+docker compose run --rm --no-deps postdot --version --json
+```
+
+安装设置会显示已加载 Studio 的构建版本，以及 API 的版本和源码提交。Studio 的身份属于其已加载的 JavaScript，旧标签页在部署后仍会保留该身份。**Check API** 会在不重新加载标签页的情况下再次读取后端。API 的字段还来自 `GET /api/version` 和打包镜像。CLI 可以在不打开数据库也不启动服务器的情况下读取这些信息。
+
+已记录的版本或提交不同时，会产生一条信息提示警告。请打开新标签页。如果差异仍然存在，请部署匹配的 Studio 和 API 发行版。缺少元数据（包括旧版或无版本构建）时，除非已知字段已不同，否则无法比较。身份匹配并不协商 API 兼容性，也不建立应用信任。准备独立资源时，请参阅[源码构建设置](/zh/docs/studio-hosting#build-from-source)。
+
+`/health` 检查可用性，OpenAPI 架构版本描述 API，两者都不能标识正在运行的发行版。镜像标签 `org.opencontainers.image.version` 和 `org.opencontainers.image.revision` 包含相同的身份信息。
+
+### 保护数据卷和运行锁
+
+`docker compose down` 会保留数据卷。**`docker compose down --volumes` 会删除它。** 不要用后者排查安装问题或更新安装。正常停止有 30 秒的时间来排空。如果强制终止留下了运行锁，请先确认没有进程在使用数据库，再仅移除其确切的 `.runtime.lock` 标记。切勿移除存活进程的锁。
+
+## 可选的电子邮件、S3 和 PostgreSQL
+
+### 电子邮件传递
+
+SMTP 是可选的。没有 SMTP 时，自动验证和密码重置电子邮件以及电子邮件发布提醒将不可用。使用中继时，请在 `.env` 中配置以注释形式给出的 SMTP 组，然后重新创建容器：
+
+```sh
+docker compose up -d --force-recreate --wait
+```
+
+端口 587 通常配合 STARTTLS 使用 `POSTDOT_EMAIL_SMTP_SECURE=false`，端口 465 的隐式 TLS 则使用 `true`。用户名和密码必须一起提供。使用中继的实际设置并测试传递。Postdot 不捆绑生产邮件服务器。
+
+### 兼容 S3 的媒体存储
+
+本地媒体是默认方式。如需为**新安装**使用已有的兼容 S3 的存储桶，请替换 `.env` 中的 `POSTDOT_MEDIA_STORE` 和 `POSTDOT_MEDIA_STORE_ID`，并在启动前添加以下设置：
+
+```dotenv
+POSTDOT_MEDIA_STORE=s3
+POSTDOT_MEDIA_STORE_ID=primary-media
+POSTDOT_MEDIA_S3_BUCKET=your-bucket
+POSTDOT_MEDIA_S3_REGION=us-east-1
+POSTDOT_MEDIA_S3_ENDPOINT=https://s3.example.com
+POSTDOT_MEDIA_S3_ACCESS_KEY_ID=replace-with-access-key
+POSTDOT_MEDIA_S3_SECRET_ACCESS_KEY=replace-with-secret-key
+POSTDOT_MEDIA_S3_PREFIX=postdot
+# Optional, only for temporary credentials:
+# POSTDOT_MEDIA_S3_SESSION_TOKEN=replace-with-session-token
+```
+
+请将端点、区域和凭据替换为你的存储服务的值。对于 AWS S3，请省略 `POSTDOT_MEDIA_S3_ENDPOINT`，并设置存储桶的区域。自定义服务需要区域或端点，请遵守其签名区域要求。可选的前缀可将 Postdot 的对象键与存储桶中的其他对象隔离。使用能够读取、写入和删除这些对象的凭据。容器必须能够到达该端点，容器内部的 `localhost` 指的是容器本身。
+
+`POSTDOT_MEDIA_STORE_ID` 在已保存的媒体记录中标识存储位置。选定一次后，请在重启、更新和维护命令之间保持稳定。更改它可能使现有媒体无法访问。更改存储桶、前缀或存储后端**不会**迁移已存储的对象，也不会更新已保存的媒体记录。如需移动现有安装的媒体，请使用[在 SQLite 和 PostgreSQL 之间迁移](/zh/docs/transfer) 中所述的 `media transfer` 命令。
+
+Compose 会将 `.env` 传递给服务器和维护命令。媒体使用 S3 时，SQLite 仍然使用持久的 `/data` 卷。配置完成后，请通过 Media 上传一张图片，重新打开它，重启容器，并确认它仍然可用。仅通过配置验证并不能证明存储兼容性。
+
+### 为媒体上传设置预算
+
+管理员可以在 Studio 中限制所有项目原始媒体占用的空间（**Settings > General > Media storage**），也可以使用 `postdot settings media set --max-source-bytes <bytes>`、API 或 MCP。预算适用于当前活动的本地存储或兼容 S3 的存储，并立即生效。降低预算后，新的上传会被拒绝，但永不删除文件。`POSTDOT_MEDIA_MAX_SOURCE_BYTES` 只设置初始值，例如 `10000000000` 表示 10 GB。
+
+预算包括已完成的文件、垃圾箱中的文件以及为未完成导入预留的空间。导入被拒绝时，请永久删除符合条件的文件以释放空间。为预览图、临时本地文件、备份和 Postdot 以外的对象预留额外存储。使用 `POSTDOT_MEDIA_MAX_OBJECT_BYTES` 设置单个上传的上限。
+
+### PostgreSQL 数据库
+
+`/data` 卷中的 SQLite 是默认方式，无需设置。同一镜像也可以改用已有的 PostgreSQL 服务器（测试版本为 PostgreSQL 18）进行**新安装**。请创建一个空数据库和一个拥有它的用户，然后设置：
+
+```dotenv
+POSTDOT_DATABASE_URL=postgres://postdot:replace-with-password@db.example.com:5432/postdot
+# Optional: connections kept open by the server (default 10).
+# POSTDOT_DATABASE_POOL_SIZE=10
+```
+
+`POSTDOT_DATABASE_URL` 优先于镜像为其 SQLite 默认值设置的 `DB_FILE_NAME`，启动日志会说明正在使用的引擎。启动时，Postdot 会将迁移应用到 PostgreSQL 数据库，重启是安全的。
+
+使用本地媒体时，每个数据库只运行一台服务器：第二台针对同一 PostgreSQL 数据库启动的服务器会报错停止，而不会共享该数据库。使用 PostgreSQL **和**兼容 S3 的媒体时，多台服务器可以共享数据库，以实现高可用和滚动更新。相关设置、备份和升级请参阅 [PostgreSQL 运维](/zh/docs/postgresql)。
+
+PostgreSQL 备份请参阅[备份与恢复](/zh/docs/operations)。如需在 SQLite 和 PostgreSQL 之间移动现有安装，请参阅[在 SQLite 和 PostgreSQL 之间迁移](/zh/docs/transfer)。
+
+## 资源消耗
+
+使用 SQLite 和本地媒体存储时，Postdot 不需要数据库服务器、缓存、队列或对象存储。在未配置账户且闲置启动的情况下，`0.4.0` 构建占用了约 126 MiB 内存（五次运行的中位数，126 到 127 MiB）。我们在 2026 年 12 月使用 Postdot 源码中的占用测量脚本（`bun run measure:footprint`）测得该数据，该脚本在一台 Linux x64 主机上针对空 SQLite 数据库启动已构建的 API，并读取其常驻内存。负载下、使用多个渠道或大量媒体时的消耗未作测量。
+
+PostgreSQL 和兼容 S3 的存储是可选的。使用它们时，它们在 Postdot 旁运行并使用各自的资源。
+
+## 备份与恢复
+
+使用[备份与恢复](/zh/docs/operations) 为你的数据库、媒体文件和可选的 Assistant 对话记录制作加密的异地副本。该指南涵盖 SQLite 和 PostgreSQL，并详细讲解恢复到单独安装的方法。
+
+## 更新与回滚
+
+按照[升级 Postdot](/zh/docs/upgrade) 阅读发行说明、准备备份、更新你的拓扑并检查就绪状态。该指南也涵盖回滚。
+
+## 从 Postbot 名称迁移
+
+`0.1.0-alpha.3` 及更早的发行版名为 Postbot。更新会保留你的数据、加密密钥、API 密钥和提供商连接。只有名称会变化：
+
+- **变量。** 在 `.env` 中将每个 `POSTBOT_` 前缀重命名为 `POSTDOT_`。旧名称仍然可用，并且在对应的新名称未设置时会记录一条弃用警告。它们将在未来的发行版中停止工作。保留相同的加密密钥和密钥 ID 值。
+- **数据库文件。** 默认值现在是 `/data/postdot.sqlite`。启动时，同一目录中已有的 `postbot.sqlite` 会在持有运行锁期间连同其日志文件一起重命名一次。自定义的 `DB_FILE_NAME` 永不重命名。
+- **Compose。** 下载新的 `compose.yaml`。该服务现在名为 `postdot`，数据卷命名为 `postdot-data`。如需保留你已有的卷，请将 `.env` 中的 `POSTDOT_DATA_VOLUME` 设为其现有名称，例如当 Compose 项目为 `postdot` 时，设置 `POSTDOT_DATA_VOLUME=postdot_postbot-data`。运行 `docker volume ls` 查找它。切勿在旧卷仍持有你的数据时，用新文件对着空卷启动。
+- **可观测性与集成。** 指标名称以 `postdot_` 开头，不再使用 `postbot_`。自定义 HTTP Webhooks 会发送 `x-postdot-*` 请求头和 `postdot_webhook` 合约模式，请更新验证旧请求头的接收方。
+- **API 密钥。** 早期签发的密钥保留其 `postbot_pat_` 前缀并继续可用。新密钥以 `postdot_pat_` 开头。
+- **Shell 脚本。** 当 `POSTDOT_` 名称未设置时，CLI 和 agent 技能仍然读取 `POSTBOT_URL` 和 `POSTBOT_API_KEY`。
+
+更新前请备份数据库和媒体文件，这与任何发行版的要求相同。

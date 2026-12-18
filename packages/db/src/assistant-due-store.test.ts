@@ -388,11 +388,13 @@ describe('assistant due run store', () => {
         for (const engine of testEngines) {
             const opened = await engine.open()
             try {
-                const migrations = loadPortableMigrations()
-                await runPortableMigrations(opened.database, migrations.slice(0, 46))
+                // The fixture schedules a publication through the manual store, which
+                // reads columns added after 0047, so it runs on the current schema.
+                await runPortableMigrations(opened.database, loadPortableMigrations())
                 const clock = { now: start }
                 const fixture = await createDueFixture(opened.database, clock)
-                // The old release wrote a claim with no lifecycle columns.
+                // The old release wrote a claim with no lifecycle columns; 0047 carries
+                // such a row to the same defaults this insert leaves in place.
                 await opened.database.sql
                     .statement(
                         `insert into assistant_due_runs
@@ -408,7 +410,6 @@ describe('assistant due run store', () => {
                         fixture.event.updatedAt
                     )
 
-                await runPortableMigrations(opened.database, migrations)
                 const store = createAssistantDueStore(opened.database, () => clock.now)
                 expect(await store.run(fixture.userId, 'conversation-legacy')).toMatchObject({
                     state: 'needs_attention',

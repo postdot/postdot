@@ -20,6 +20,7 @@ import { PublicationTextEditor } from '@/components/publication-text-editor'
 import { countComposerText } from '@/lib/composer-text-constraints'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import {
     decodeTargetEnumValue,
     encodeTargetEnumValue,
@@ -113,7 +114,7 @@ export function TargetFieldControl({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-medium">{field.label}</p>
                     <span className="text-xs font-medium text-muted-foreground">
-                        {m.editor_target_selected({ count })}
+                        {m.editor_target_selected({ count: formatMessageNumber(count) })}
                     </span>
                 </div>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
@@ -155,7 +156,7 @@ export function TargetFieldControl({
                 <FieldLabel htmlFor={fieldId}>
                     {field.label}
                     {field.semantic === 'headline' ? (
-                        <span className="ml-2 font-normal text-muted-foreground">
+                        <span className="ms-2 font-normal text-muted-foreground">
                             {field.required ? m.builder_required() : m.builder_optional()}
                         </span>
                     ) : null}
@@ -433,7 +434,7 @@ function StringListField({
                             id={`${fieldId}-${index}`}
                             aria-label={m.editor_target_item({
                                 label: field.label,
-                                index: String(index + 1),
+                                index: formatMessageNumber(index + 1),
                             })}
                             value={item}
                             onChange={event => {
@@ -451,7 +452,7 @@ function StringListField({
                             size="icon-sm"
                             label={m.editor_target_remove_item({
                                 label: field.label,
-                                index: String(index + 1),
+                                index: formatMessageNumber(index + 1),
                             })}
                             onClick={() =>
                                 onChange(items.filter((_, itemIndex) => itemIndex !== index))
@@ -554,7 +555,7 @@ function fieldDescription(field: TargetEditorField, locale: string): string | nu
             m.editor_constraint_source({ formats: field.acceptedSourceFormats.join(', ') })
         )
     }
-    return [field.description, ...constraints].filter(Boolean).join(' · ') || null
+    return [field.description, ...constraints].filter(Boolean).join(', ') || null
 }
 
 function optionalTextValue(value: string, required: boolean): string | undefined {

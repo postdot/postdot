@@ -1,9 +1,7 @@
-import {
-    comparisonDimensions,
-    comparisonGroups,
-    type getAlternative,
-    postdotComparison,
-} from '@/lib/alternatives'
+import { type getAlternative } from '@/lib/alternatives'
+import { useAlternatives } from '@/lib/alternatives-copy'
+import { type DocsLanguage, localizePath } from '@/lib/i18n'
+import { usePublicCopy } from '@/lib/public-copy'
 
 import { ThemedProductImage } from './product-image'
 import { Link } from './site-link'
@@ -12,13 +10,20 @@ import './comparison.css'
 
 type Alternative = NonNullable<ReturnType<typeof getAlternative>>
 
-export function ComparisonOverview({ item }: { item: Alternative }) {
+export function ComparisonOverview({
+    item,
+    locale = 'en',
+}: {
+    item: Alternative
+    locale?: DocsLanguage
+}) {
+    const copy = usePublicCopy(locale).comparison
     return (
         <section className="comparison-fit" aria-labelledby="workflow-fit">
-            <h2 id="workflow-fit">Which tool fits your workflow?</h2>
+            <h2 id="workflow-fit">{copy.workflowFitHeading}</h2>
             <div className="comparison-fit-columns">
                 <div>
-                    <h3>Choose Postdot for</h3>
+                    <h3>{copy.choosePostdot}</h3>
                     <ul>
                         {item.postdotFit.map(text => (
                             <li key={text}>{text}</li>
@@ -26,7 +31,7 @@ export function ComparisonOverview({ item }: { item: Alternative }) {
                     </ul>
                 </div>
                 <div>
-                    <h3>Choose {item.name} for</h3>
+                    <h3>{copy.chooseFor(item.name)}</h3>
                     <ul>
                         {item.otherFit.map(text => (
                             <li key={text}>{text}</li>
@@ -39,58 +44,54 @@ export function ComparisonOverview({ item }: { item: Alternative }) {
 }
 
 /** The next step right after the fit summary: see Studio and install it. */
-export function ComparisonTry() {
+export function ComparisonTry({ locale = 'en' }: { locale?: DocsLanguage }) {
+    const copy = usePublicCopy(locale).comparison
     return (
         <section className="comparison-try" aria-labelledby="try-postdot">
             <div className="comparison-try-copy">
-                <h2 id="try-postdot">Try Postdot on your own machine</h2>
-                <p>
-                    One Docker container, with your posts and media in one volume. Install it in a
-                    few commands, add a manual channel and plan your next post before you connect
-                    any account.
-                </p>
+                <h2 id="try-postdot">{copy.tryHeading}</h2>
+                <p>{copy.tryBody}</p>
                 <div className="comparison-try-actions">
-                    <Link href="/docs/installation" className="home-action">
-                        Install Postdot
+                    <Link href={localizePath('/docs/installation', locale)} className="home-action">
+                        {copy.tryInstall}
                     </Link>
                     <Link
-                        href="/docs/providers/provider-capabilities"
+                        href={localizePath('/docs/providers/provider-capabilities', locale)}
                         className="home-action home-action-secondary">
-                        Supported networks
+                        {copy.tryNetworks}
                     </Link>
                 </div>
             </div>
-            <ThemedProductImage
-                name="compose"
-                alt="Postdot Studio: one post prepared for four channels, with a preview for each"
-            />
+            <ThemedProductImage name="compose" alt={copy.tryAlt} />
         </section>
     )
 }
 
-export function ComparisonMatrix({ item }: { item: Alternative }) {
+export function ComparisonMatrix({
+    item,
+    locale = 'en',
+}: {
+    item: Alternative
+    locale?: DocsLanguage
+}) {
+    const copy = usePublicCopy(locale).comparison
+    const localized = useAlternatives(locale)
     const columns = ['Postdot', ...item.columns]
     return (
         <section className="comparison-capabilities" aria-labelledby="capability-comparison">
-            <h2 id="capability-comparison">Compare the workflows</h2>
-            <p className="comparison-caption">
-                Documented capabilities and editions. Each cell links to its source.
-            </p>
-            <p className="comparison-scroll-hint">
-                Scroll the table horizontally to compare editions.
-            </p>
+            <h2 id="capability-comparison">{copy.compareHeading}</h2>
+            <p className="comparison-caption">{copy.caption}</p>
+            <p className="comparison-scroll-hint">{copy.scrollHint}</p>
             <div
                 className="comparison-scroll"
                 role="region"
-                aria-label={`${item.name} capability comparison`}
+                aria-label={copy.matrixAria(item.name)}
                 tabIndex={0}>
                 <table className="comparison-matrix">
-                    <caption className="sr-only">
-                        Postdot and {item.name}: capabilities by edition
-                    </caption>
+                    <caption className="sr-only">{copy.matrixCaption(item.name)}</caption>
                     <thead>
                         <tr>
-                            <th scope="col">Capability</th>
+                            <th scope="col">{copy.capability}</th>
                             {columns.map((column, index) => (
                                 <th
                                     key={column}
@@ -101,7 +102,7 @@ export function ComparisonMatrix({ item }: { item: Alternative }) {
                             ))}
                         </tr>
                     </thead>
-                    {comparisonGroups.map(group => (
+                    {localized.groups.map(group => (
                         <tbody key={group.title}>
                             <tr className="comparison-group">
                                 <th colSpan={columns.length + 1} scope="rowgroup">
@@ -110,8 +111,8 @@ export function ComparisonMatrix({ item }: { item: Alternative }) {
                             </tr>
                             {group.keys.map(key => (
                                 <tr key={key} data-comparison-key={key}>
-                                    <th scope="row">{comparisonDimensions[key]}</th>
-                                    {[postdotComparison[key], ...item.values[key]].map(
+                                    <th scope="row">{localized.dimensions[key]}</th>
+                                    {[localized.postdot[key], ...item.values[key]].map(
                                         (cell, index) => (
                                             <td
                                                 key={columns[index]}
@@ -121,9 +122,12 @@ export function ComparisonMatrix({ item }: { item: Alternative }) {
                                                 <p>{cell.text}</p>
                                                 <Link
                                                     className="comparison-source"
-                                                    href={cell.source}
-                                                    aria-label={`Source: ${columns[index]}, ${comparisonDimensions[key]}`}>
-                                                    Source
+                                                    href={localizePath(cell.source, locale)}
+                                                    aria-label={copy.sourceAria(
+                                                        columns[index] ?? '',
+                                                        localized.dimensions[key]
+                                                    )}>
+                                                    {copy.source}
                                                 </Link>
                                             </td>
                                         )
@@ -134,10 +138,7 @@ export function ComparisonMatrix({ item }: { item: Alternative }) {
                     ))}
                 </table>
             </div>
-            <p className="comparison-reading-note">
-                On a narrow screen, scroll the table to compare columns. “Not confirmed” identifies
-                a capability we have not established from the reviewed documentation.
-            </p>
+            <p className="comparison-reading-note">{copy.readingNote}</p>
         </section>
     )
 }

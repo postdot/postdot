@@ -1,0 +1,6 @@
+{
+    "title": "Kod tabanı",
+    "defaultOpen": true,
+    "pages": ["architecture", "packages", "contributing"],
+    "icon": "code"
+}

@@ -10,6 +10,7 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { file as mediaFile } from './media-upload-fixture'
 import AxeBuilder from './support/accessibility'
+import { renderCatalogMessage } from './support/catalog'
 import { authenticateAsAdmin, signUpFreshAccount } from './support/session'
 
 const screenshots = process.env.POSTDOT_ASSISTANT_SCREENSHOTS
@@ -404,7 +405,16 @@ test('opens the unconfigured assistant and enables it without reloading', async 
     await page.getByRole('link', { name: en.assistant_open_settings }).click()
     await expect(page).toHaveURL(/\/dashboard\/settings\/assistant\?/)
     const section = page.locator('section[aria-labelledby="assistant-settings-title"]')
-    await section.getByRole('switch', { name: en.assistant_settings_enabled, exact: true }).click()
+    const enabledSwitch = section.getByRole('switch', {
+        name: en.assistant_settings_enabled,
+        exact: true,
+    })
+    await expect(enabledSwitch).toBeDisabled()
+    await expect(enabledSwitch).toHaveAttribute(
+        'aria-describedby',
+        'assistant-enabled-connection-note'
+    )
+    await expect(section.getByText(en.assistant_settings_connection_note)).toBeVisible()
     await section.getByRole('button', { name: en.assistant_connection_add, exact: true }).click()
     const dialog = page.locator(modalLocator)
     await expect(dialog).toBeVisible()
@@ -415,6 +425,9 @@ test('opens the unconfigured assistant and enables it without reloading', async 
     restoreSettings = () => resetAssistantSettings(page)
     await dialog.getByRole('button', { name: en.common_save, exact: true }).click()
     await expect(dialog).toBeHidden()
+    await expect(enabledSwitch).toBeEnabled()
+    await expect(section.getByText(en.assistant_settings_connection_note)).toBeHidden()
+    await enabledSwitch.click()
     const saveBar = page.locator('[data-unsaved-changes-bar]')
     await expect(saveBar).toHaveCount(1)
     await saveBar.getByRole('button', { name: en.common_save, exact: true }).click()
@@ -725,7 +738,9 @@ test('manages history and models and inserts references from the keyboard', asyn
         .getByRole('button', { name: en.assistant_new_conversation, exact: true })
         .first()
     const actions = (title: string) =>
-        page.getByRole('button', { name: en.assistant_history_actions.replace('{title}', title) })
+        page.getByRole('button', {
+            name: renderCatalogMessage(en.assistant_history_actions, 'en', { title: title }),
+        })
     const search = page.getByRole('searchbox', { name: en.assistant_search_conversations })
     async function rename(previous: string, next: string) {
         await actions(previous).first().click()
@@ -898,7 +913,6 @@ test('configures two provider connections, switches models and reasoning across 
 
     await page.goto('/dashboard/settings/assistant?projectId=none')
     const section = page.locator('section[aria-labelledby="assistant-settings-title"]')
-    await section.getByRole('switch', { name: en.assistant_settings_enabled, exact: true }).click()
 
     // Add first connection: Local Ollama (OpenAI-compatible)
     await section.getByRole('button', { name: en.assistant_connection_add, exact: true }).click()
@@ -932,6 +946,8 @@ test('configures two provider connections, switches models and reasoning across 
 
     await expect(section.getByText('Local Ollama', { exact: true })).toBeVisible()
     await expect(section.getByText('Team OpenAI', { exact: true })).toBeVisible()
+
+    await section.getByRole('switch', { name: en.assistant_settings_enabled, exact: true }).click()
 
     // Save enabling the assistant via the shared unsaved changes bar.
     const saveBar = page.locator('[data-unsaved-changes-bar]')
@@ -1070,7 +1086,12 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     const draft = page.getByRole('textbox', { name: en.assistant_placeholder })
     const openBeside = page.getByRole('button', { name: en.assistant_open_beside, exact: true })
     const column = page.locator('[data-dashboard-scroll]')
-    await page.evaluate(() => window.scrollTo(0, 180))
+    // C3: the Overview calendar fills the window, so the page overflows only where the
+    // six-week floor keeps the grid taller than the viewport. Take the Studio scroll position
+    // on such a window, far enough from its maximum that a summary strip re-rendering above the
+    // calendar cannot clamp the restored position, then go back to the audited size.
+    await page.setViewportSize({ width: 1440, height: 600 })
+    await page.evaluate(() => window.scrollTo(0, 100))
     const studioScroll = await page.evaluate(() => window.scrollY)
     expect(studioScroll).toBeGreaterThan(0)
     await assistant.click()
@@ -1101,6 +1122,7 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     await studio.click()
     await expect(page).toHaveURL(`${base}/overview`)
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(studioScroll)
+    await page.setViewportSize({ width: 1440, height: 900 })
     await page.evaluate(() => window.scrollTo(0, 0))
     await expect(draft).toBeHidden()
     const launcher = page.getByRole('button', { name: /Open the assistant.*Approvals waiting: 1/ })
@@ -1280,7 +1302,9 @@ for (const width of [390]) {
         await expect(approval).toContainText('Community newsletter')
         await expect(approval).toContainText('Daily.dev personal')
         await expect(approval).toContainText('Editorial updates')
-        const allTargets = approval.getByText(en.assistant_approval_all.replace('{count}', '4'))
+        const allTargets = approval.getByText(
+            renderCatalogMessage(en.assistant_approval_all, 'en', { count: 4 })
+        )
         await expect(allTargets).toBeVisible()
         await expect(approval.getByText('Field reports')).toBeHidden()
         await allTargets.click()
@@ -1291,7 +1315,7 @@ for (const width of [390]) {
         const viewerTimeZone = await page.evaluate(
             () => Intl.DateTimeFormat().resolvedOptions().timeZone
         )
-        if (viewerTimeZone !== 'UTC') await expect(approval).toContainText('· UTC')
+        if (viewerTimeZone !== 'UTC') await expect(approval).toContainText(', UTC time')
         await expect(approval.getByRole('button', { name: en.assistant_approve })).toBeEnabled()
         const externalLink = page.getByRole('link', {
             name: /Read the newsletter.*news\.example\.test/,
@@ -1505,7 +1529,9 @@ for (const width of [1440, 390]) {
         const library = page.getByRole('dialog', { name: en.media_title })
         await library
             .getByRole('button', {
-                name: en.media_bulk_select_asset.replace('{filename}', 'venue-doors.jpg'),
+                name: renderCatalogMessage(en.media_bulk_select_asset, 'en', {
+                    filename: 'venue-doors.jpg',
+                }),
             })
             .click()
         await library.getByRole('button', { name: en.common_done, exact: true }).click()
@@ -1520,7 +1546,9 @@ for (const width of [1440, 390]) {
         await page.getByRole('menuitem', { name: en.assistant_attach_library, exact: true }).click()
         await library
             .getByRole('button', {
-                name: en.media_bulk_select_asset.replace('{filename}', 'stage-lights.jpg'),
+                name: renderCatalogMessage(en.media_bulk_select_asset, 'en', {
+                    filename: 'stage-lights.jpg',
+                }),
             })
             .click()
         await library.getByRole('button', { name: en.common_done, exact: true }).click()
@@ -1932,7 +1960,9 @@ test('opens the message matched by conversation search', async ({ page }) => {
             .fill('lighthouse')
         await expect(
             page.getByRole('button', {
-                name: en.assistant_history_actions.replace('{title}', 'Editorial notes'),
+                name: renderCatalogMessage(en.assistant_history_actions, 'en', {
+                    title: 'Editorial notes',
+                }),
             })
         ).toBeVisible()
         await page.getByRole('button', { name: /Editorial notes.*lighthouse/ }).click()
@@ -2615,8 +2645,8 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
     const thinking = page.locator('[data-assistant-activity="thinking"]')
     await expect(thinking).toBeVisible({ timeout: 10_000 })
     await expect(thinking).toContainText('Thinking')
-    // Elapsed timer appears after a few seconds ("Thinking · 3s" / "Thinking · 4s").
-    await expect(thinking).toContainText(/Thinking · \d+s/, { timeout: 10_000 })
+    // Elapsed timer appears after a few seconds ("Thinking 3s" / "Thinking 4s").
+    await expect(thinking).toContainText(/Thinking \d+s/, { timeout: 10_000 })
     await capture(page, 'activity-thinking')
 
     // Reduced-motion check: shimmer animation stops while the label stays visible.
@@ -2634,14 +2664,14 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
     await expect(launcher.locator('[data-assistant-running-indicator]')).toBeVisible()
     await expect(launcher).toHaveAccessibleName(new RegExp(en.assistant_working))
     await launcher.click()
-    await expect(thinking).toContainText(/Thinking · \d+s/)
+    await expect(thinking).toContainText(/Thinking \d+s/)
 
     // Release into Reasoning phase and verify expandable live summary.
     thinkingGate.resolve()
     await reasoningStreamed.promise
     const reasoningLive = page.locator('[data-assistant-activity="reasoning"]')
     await expect(reasoningLive).toBeVisible({ timeout: 10_000 })
-    await expect(reasoningLive).toContainText(/Reasoning · \d+s/)
+    await expect(reasoningLive).toContainText(/Reasoning \d+s/)
     const reasoningToggle = reasoningLive.getByRole('button')
     await expect(reasoningToggle).toHaveAttribute('aria-expanded', 'false')
     await capture(page, 'activity-reasoning-side-panel')
@@ -2658,7 +2688,7 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
     })
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
     await expect(reasoningLive).toBeVisible({ timeout: 10_000 })
-    await expect(reasoningLive).toContainText(/Reasoning · \d+s/)
+    await expect(reasoningLive).toContainText(/Reasoning \d+s/)
     await capture(page, 'activity-reasoning-reloaded')
 
     // Release into live Tool calls phase ("Looking up: publications…").
@@ -2677,10 +2707,10 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
         )
     ).toBeVisible({ timeout: 15_000 })
 
-    // Grouped done tool row ("Looked up: publications · 3×") and failed tool row.
+    // Grouped done tool row ("Looked up: publications (3×)") and failed tool row.
     const doneTool = page.locator('[data-assistant-tool-status="done"]')
     await expect(doneTool).toContainText('Looked up: publications')
-    await expect(doneTool).toContainText('· 3×')
+    await expect(doneTool).toContainText('(3×)')
     const failedTool = page.locator('[data-assistant-tool-status="failed"]')
     await expect(failedTool).toContainText('Looked up: a publication')
 
@@ -2706,7 +2736,7 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
     await page.reload()
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
     await expect(completedReasoning).toContainText(/Thought for \d+/, { timeout: 10_000 })
-    await expect(doneTool).toContainText('· 3×')
+    await expect(doneTool).toContainText('(3×)')
 
     // Narrow mobile viewport check (390px) for completed reasoning + tools.
     await page.setViewportSize({ width: 390, height: 844 })
@@ -2900,7 +2930,8 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(base + '/overview')
     await mode(page).click()
-    const scopeToggle = (scopeName: string) => en.shared_scope_toggle.replace('{scope}', scopeName)
+    const scopeToggle = (scopeName: string) =>
+        renderCatalogMessage(en.shared_scope_toggle, 'en', { scope: scopeName })
     const scopeDialog = () => page.getByRole('dialog', { name: en.shared_scope_label })
     await expect(
         region(page).getByRole('button', { name: scopeToggle(en.shared_scope_private) })
@@ -2984,14 +3015,16 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     await expect(narrowing.getByText(en.shared_audience_intersection)).toBeVisible()
     await narrowing.getByRole('button', { name: en.shared_scope_info }).hover()
     await expect(
-        page.getByText(en.shared_left_behind.replace('{projects}', archive.name))
+        page.getByText(
+            renderCatalogMessage(en.shared_left_behind, 'en', { projects: archive.name })
+        )
     ).toBeVisible()
     await narrowing.getByRole('button', { name: en.common_save, exact: true }).click()
     await expect(
         region(page).getByRole('button', { name: scopeToggle(channel.name) })
     ).toBeVisible()
     await expect(
-        page.getByText(`${channel.name} · Field Notes Editorial`, { exact: true })
+        page.getByText(`${channel.name}, Field Notes Editorial`, { exact: true })
     ).toBeVisible()
 
     await participant.goto(base + '/overview')
@@ -3003,7 +3036,7 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     const bell = participant.getByRole('button', { name: /notifications/i }).first()
     await bell.click()
     const notice = participant.getByRole('button', {
-        name: en.shared_notice.replace('{title}', title),
+        name: renderCatalogMessage(en.shared_notice, 'en', { title: title }),
     })
     await expect(notice).toBeVisible()
     await notice.click()
@@ -3048,10 +3081,13 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     const provenance = guidelines.getByRole('listitem').filter({ hasText: /240 characters/i })
     await expect(
         provenance.getByText(
-            en.guideline_added_and_edited
-                .replace('{author}', 'Riley Chen')
-                .replace('{editor}', 'Avery Morgan')
-                .split('{date}')[0]!
+            renderCatalogMessage(en.guideline_added_and_edited, 'en', {
+                author: 'Riley Chen',
+                editor: 'Avery Morgan',
+                // The rendered date itself is not asserted; the split below
+                // keeps only the author/editor prefix.
+                date: 'today',
+            }).split(' on ')[0]!
         )
     ).toBeVisible()
     await guidelines.getByRole('button', { name: en.shared_guideline_source }).click()
@@ -3060,7 +3096,9 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     await send(page, 'Prepare the anniversary draft')
     const approval = page.getByRole('region', { name: en.assistant_approval_title })
     await expect(
-        approval.getByText(en.shared_approval_waiting.replace('{name}', 'Avery Morgan'))
+        approval.getByText(
+            renderCatalogMessage(en.shared_approval_waiting, 'en', { name: 'Avery Morgan' })
+        )
     ).toBeVisible({ timeout: 15_000 })
     await expect(approval.getByText(channel.name, { exact: true })).toBeVisible({
         timeout: 15_000,
@@ -3086,7 +3124,7 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
 
     // Archiving replaces the composer, but a manager keeps the scope pill in the header.
     const historyActions = page.getByRole('button', {
-        name: en.assistant_history_actions.replace('{title}', title),
+        name: renderCatalogMessage(en.assistant_history_actions, 'en', { title: title }),
     })
     await historyActions.click()
     await page.getByRole('menuitem', { name: en.shared_archive }).click()

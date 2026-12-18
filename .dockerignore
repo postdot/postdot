@@ -1,6 +1,15 @@
 .git
 **/.turbo
+# Host-generated catalog output and its stamp. The catalog stage compiles these
+# inside the build and the build stage copies them from there, so a local copy
+# must never merge into the image with host locale or message drift.
 /apps/web/.i18n
+/apps/web/src/paraglide
+/apps/web/src/locales
+# inlang's own per-checkout repository and plugin cache. The catalog stage
+# recreates them inside the build, so a local copy must not reach the context.
+/apps/web/project.inlang/.lix
+/apps/web/project.inlang/cache
 **/.vite
 **/build
 **/coverage

@@ -1,0 +1,239 @@
+---
+title: インストール
+description: 数コマンドでDocker Composeを使い、自身のマシンやサーバーでPostdotを動かします。
+---
+
+Docker ComposeでPostdotを動かします。Studio、API、スケジューラ、公開ワーカーはコンテナ1つを共有し、投稿とメディアはバックアップできるボリューム1つに残ります。Docker EngineとCompose 2.36以上(オプションのブラウザサイドカーはネットワークを名指しするためCompose 2.36が必要です)、curl、OpenSSLが必要です。Bunやソースコードのコピーは不要です。
+
+Postdotは0.xです。各リリースはアップグレードでテストされ、マイナーバージョンでも動作方法が変わることがあります。マイグレーション情報付きです。各アップグレードの前にバックアップし、まず[リリースノート](/ja/docs/releases) を読みます。各バージョンの約束は[安定性](/ja/docs/stability) を参照してください。現在のリリースは `0.6.0` です。
+
+## 初回インストール [#first-installation]
+
+### 1. インストールを設定する
+
+フォルダを作成し、このリリースのデプロイメントファイル2つをダウンロードして、新しいシークレット3つで `.env` ファイルを書きます。
+
+```sh
+mkdir postdot && cd postdot
+POSTDOT_SOURCE=a40a15d32c078e4025392b16b2f85fd16b3b7cbd
+curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
+curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
+cp compose.env.example .env
+for key in BETTER_AUTH_SECRET POSTDOT_MEDIA_PUBLIC_URL_SECRET POSTDOT_PUBLISHER_ENCRYPTION_KEY; do
+  sed "s/^$key=\$/$key=$(openssl rand -hex 32)/" .env > .env.new && mv .env.new .env
+done
+chmod 600 .env
+```
+
+次のコマンドはこのフォルダから実行します。`.env` のコピーを安全な場所にGitの外で保持してください。`POSTDOT_PUBLISHER_ENCRYPTION_KEY` を失うと、Postdotは接続済みチャンネルの資格情報を読めなくなります。`docker compose config` の出力は決して共有しないでください。これらのシークレットが出力されます。
+
+Postdotは [http://127.0.0.1:3000](http://127.0.0.1:3000) で応答します。そのポートが占有されている場合は、`.env` の `POSTDOT_HTTP_PORT` と **両方** のオリジン変数のポートを変更します。
+
+### 2. プル、開始、準備確認をする
+
+```sh
+printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.6.0\n' >> .env
+docker compose config --quiet
+docker compose pull
+docker compose up -d --no-build --wait
+curl --fail http://127.0.0.1:3000/ready
+```
+
+最後のコマンドが成功するとPostdotが動作しています。起動に失敗する場合は、設定を変更する前に `docker compose logs --tail 100 postdot` を読みます。まだ詰まっている場合は、その出力と共に [issueを作成](https://github.com/postdot/postdot/issues/new/choose) してください。迅速な支援に努め、他に含めるべきことは[ヘルプ](/ja/docs/help) に挙げます。
+
+### 3. 管理者アカウントを作成する
+
+[http://127.0.0.1:3000](http://127.0.0.1:3000) を開いて最初のアカウントを作成します。セットアップページでは、Postdotが初回起動時にデータボリュームへ書いた1回限りのトークンを求めます。
+
+```sh
+docker compose exec postdot cat /data/bootstrap-token
+```
+
+このアカウントが管理者になり、サインアップが閉じ、トークンは動作しなくなります。Postdotは初回起動時にオーナーのみの権限(0600)でそのファイルを作成し、起動ログに `[postdot-bootstrap]` ラベル付きでトークンを1回だけ出力します。その後の起動で再度出力されることはなく、インストール時にそのファイルは削除されます。その1行の起動行は、インストールが完了してログがローテーションされるまで集約コンテナログに残ります。そのため初回起動ログはシークレット資料として扱ってください。トークンをご自身で選ぶには、初回起動前に `.env` に `POSTDOT_BOOTSTRAP_TOKEN` (または `POSTDOT_BOOTSTRAP_TOKEN_FILE`) を設定します。
+
+次にプロジェクトとチャンネルを作成します。手動チャンネルを使えば、ソーシャルアカウントを接続する前に投稿を計画して予約できます。[最初の公開](/ja/docs/first-publication) で手順を進めます。他の人をStudioから招待します。
+
+### このリリースを固定して検証する
+
+イメージ `ghcr.io/postdot/postdot:0.6.0` はLinux AMD64とARM64向けに公開され、各リリースは前リリースのデータをアップグレードしバックアップを復元することで両方で確認されます。[リリースノート](/ja/docs/releases) にはそれらの実行へのリンクがあります。
+
+正確な内容を固定するには、`POSTDOT_IMAGE` のタグを `ghcr.io/postdot/postdot@sha256:b4e3bd310af3dc3db4cab99291715c5defa61d07c57d0c8ac118744856b382fa` に置き換えます。上記のデプロイメントファイルはイメージの[ソースリビジョン](https://github.com/postdot/postdot/tree/a40a15d32c078e4025392b16b2f85fd16b3b7cbd) から取得します。
+
+イメージを自らビルドするには、別フォルダでリポジトリをクローンします。
+
+```sh
+git clone https://github.com/postdot/postdot.git postdot-source
+cd postdot-source
+git checkout a40a15d32c078e4025392b16b2f85fd16b3b7cbd
+```
+
+手順1のようにそこに `.env` を作成し、`POSTDOT_IMAGE` を未設定のままにして、`docker compose build` を実行し、次に `docker compose up -d --wait` を実行します。イメージには `postdot:local` とタグが付きます。クラスターについては、[Kubernetes](/ja/docs/kubernetes) ガイドと[Docker Swarm](/ja/docs/docker-swarm) ガイドを参照してください。
+
+### オフライン管理プロビジョニング
+
+イメージは非対話的な初回管理者プロビジョニングに対応します。上記のブラウザセットアップも引き続き利用できます。
+
+プロビジョニングの前にPostdotを停止します。バージョン管理の外に非公開の `bootstrap.json` ファイルを作成し、正確にこれらのフィールドでサンプル値を置き換えます。
+
+```json
+{
+    "name": "Administrator",
+    "email": "admin@example.com",
+    "password": "replace-with-a-unique-long-password"
+}
+```
+
+8文字から128文字のパスワードを使います。ホストファイルへのアクセスを制限し、読み取り専用マウントを通してコンテナの非特権ユーザーに読み取り可能にします。パスワードをコマンド引数や環境変数として渡さないでください。
+
+```sh
+docker compose stop postdot
+docker compose run --rm --no-deps \
+  --volume "$PWD/bootstrap.json:/run/secrets/bootstrap.json:ro" \
+  postdot account bootstrap --database /data/postdot.sqlite \
+  --input /run/secrets/bootstrap.json
+docker compose up -d --wait
+```
+
+このコマンドは新しいデータベースを初期化するか、既存の未請求インストールを引き継ぎます。サーバーを開始せずに、最初のインストール管理者を作成し公開サインアップを閉じます。設定済みインストールや占有済みランタイムロックがある場合は拒否します。コマンドを繰り返してもアカウントをリセットしたりパスワードを変更したりしません。ダッシュボードからサインインし、不要になったら非公開プロビジョニングファイルを取り除きます。既存アカウントについては、対話的な[パスワードリカバリ手順](/ja/docs/operations#recover-an-existing-account-password) を使います。
+
+### 公開HTTPSデプロイメント
+
+公開デプロイメントでは、コンテナをループバックにバインドしたままにし、ホスト上にHTTPSリバースプロキシをその前に配置します。開始前に `BETTER_AUTH_URL` と `POSTDOT_WEB_ORIGIN` を同じ公開HTTPSオリジンに設定します。Caddy、Nginx、Traefik向けのすぐに使える設定(Let's EncryptによるTLS終端、Server-Sent Events (SSE)ストリーミング、アップロードリクエスト制限を含みます) については、[リバースプロキシデプロイメントガイド](/ja/docs/reverse-proxy) を参照してください。インストール環境を公開する前に初期アカウントセットアップを完了します。プロバイダOAuthとメディア配信には追加の到達要件があります。[プロバイダ要件](/ja/docs/provider-configuration) を参照してください。
+
+## 永続データと通常運用
+
+Postdotを更新したり再起動したりするときは、同じデータボリュームを保持してください。デフォルトのComposeファイルでは `postdot-data` と名付けられます。Postdotは `/data/postdot.sqlite` にアプリケーション状態を保存し、オリジナル、プレビュー、アバターを `/data/media` の下に保存します。別のボリューム名を選ぶには `POSTDOT_DATA_VOLUME` を設定します。
+
+同じホスト上の2つ目のインストールについては、その `.env` に異なる `POSTDOT_DATA_VOLUME` を、独自のHTTPポートと一致するオリジンと共に設定します。Composeプロジェクト名だけを変えても、この明示的に名付けられたボリュームは変わりません。
+
+イメージは起動時にデータベースマイグレーションを自動で適用します。alpha.14からalpha.15へのアップグレードではマイグレーション0017から0031が適用されます。Alpha.14ではマイグレーションは追加されませんでした。alpha.12からは、expand-onlyマイグレーション0016でAssistantリーダーアドレスレコードが追加されます。alpha.11からは、expand-onlyマイグレーション0015でマルチプロバイダAssistant接続が追加され、保存済みの単一プロバイダ設定が `default` 接続へ移行されます。alpha.10からは、マイグレーション0014で暗号化口述設定が追加され、alpha.9からはマイグレーション0005から0013でまずウェブフック、サインインとセキュリティ設定、診断、Assistantストレージが追加されます。
+
+### オプションのAssistant
+
+alpha.10からは、[StudioでAssistantモデルを設定](/ja/docs/assistant-setup#set-it-up) するか、`compose.env.example` のコメント済み `POSTDOT_ASSISTANT_*` 設定でシードできます。サービスはホスト型プロバイダか、到達可能なOpenAI互換モデルサーバーを使えます。1つのComposeサービスは、どちらのストレージプロファイルでも会話をホストできます。PostgreSQLとS3メディアでは、選出されたサーバーが会話をホストし、他はそれにリレーします。`0.1.0-alpha.13` から利用できます。
+
+alpha.11からは、[口述](/ja/docs/assistant-setup#set-up-dictation) はデフォルトでオフの別々のオプション文字起こしモデルです。コメント済み `POSTDOT_ASSISTANT_TRANSCRIPTION_*` 設定でシードするか、Studioで設定します。Postdotは音声を保持しません。各録音は1リクエスト中メモリに保持され、テキストが戻ると破棄されます。マイグレーション0014で暗号化口述設定が追加されます。
+
+Assistant向け[ウェブ検索](/ja/docs/web-search) はオプショナルなラボ機能であり、管理者が `assistant-web-search` を有効にするまでオフです。コメント済み `POSTDOT_ASSISTANT_WEB_SEARCH_*` 設定でサービスをシードするか、Studioで設定します。マイグレーション0040でその暗号化設定が追加されます。Postdotは検索エンジンを同梱しません。APIキー付きでTinyFishを使うか、既に運用しているSearXNGサーバーへ向けてください。
+
+Composeではトランスクリプトをデフォルトで `/data/assistant` に保存します。`POSTDOT_ASSISTANT_DIRECTORY` を設定する場合は、書き込み可能な永続ボリューム上に保持してください。Postdotのバックアップコマンドはアプリケーションデータベースをカバーし、メディアを含められます。会話を保持する必要がある場合は、Postdotを停止した状態でトランスクリプトディレクトリを別にコピーします。
+
+非公開ネットワーク上の複数のComposeコンテナについては、リレーはデフォルトで各コンテナのネットワークアドレスと `PORT` を使います。コンテナ間のデフォルト経路に到達できない場合は、各コンテナについて別々の内部オリジンに [`POSTDOT_ASSISTANT_INTERNAL_URL`](/ja/docs/provider-configuration#assistant-deployment-settings) を設定します。リーダーが変わったときに会話を保持するため、対象サーバーすべてに同じ永続トランスクリプトディレクトリをマウントします。
+
+### Assistantブラウザサービス(ラボ)
+
+オプションの `postdot-browser` サイドカーを追加するには、[ブラウザサービス](/ja/docs/browser-service) に従います。ComposeとKubernetesのセットアップ、アクセストークン、ブラウザサンドボックス要件を扱います。[Assistantブラウザガイド](/ja/docs/browser) ではプロジェクトアクセスとセッションを説明します。
+
+### コンテナを確認して制御する
+
+```sh
+docker compose ps
+docker compose logs --tail 100 postdot
+docker compose restart postdot
+docker compose stop postdot
+docker compose up -d --wait
+```
+
+`/health` はHTTP生存性を確認し、`/ready` は永続作業の準備状態を確認します。復元後は、リカバリホールドで意図的に配信が停止されている間も準備状態は成功する場合があります。作業が再開したと決めつける前に管理リカバリ状態を読みます。
+
+### インストール済みリリースを特定する [#identify-the-installed-release]
+
+次を実行します。
+
+```sh
+docker compose run --rm --no-deps postdot --version --json
+```
+
+インストール設定では、読み込まれたStudioのビルドがAPIのバージョンとソースコミットと共に表示されます。Studioアイデンティティは読み込まれたJavaScriptに属します。古いタブはデプロイメント後もそのアイデンティティを保持します。**APIを確認**ではタブをリロードせずにバックエンドを再読み取りします。APIのフィールドも `GET /api/version` とパッケージ済みイメージから取得します。CLIはデータベースを開いたりサーバーを開始したりせずにそれらを読めます。
+
+記録されたバージョンやコミットが異なると情報通知が表示されます。新しいタブを開いてください。違いが残る場合は、一致するStudio/APIリリースをデプロイします。既知フィールドが既に異なる場合を除き、メタデータの欠落(レガシーやバージョンなしビルドを含みます) では比較は利用できません。一致するアイデンティティはAPI互換性を交渉せず、アプリケーションの信頼も証明しません。別アセットを準備するときは、[ソースビルド設定](/ja/docs/studio-hosting#build-from-source) を参照してください。
+
+`/health` は可用性を確認し、OpenAPIスキーマバージョンはAPIを表します。どちらも実行中リリースを特定しません。イメージラベル `org.opencontainers.image.version` と `org.opencontainers.image.revision` が同じアイデンティティを運びます。
+
+### ボリュームとランタイムロックを保護する
+
+`docker compose down` はデータボリュームを保持します。**`docker compose down --volumes` はそれを削除します。** インストール環境のトラブルシューティングや更新に後者を使わないでください。通常停止ではドレインに30秒が与えられます。強制終了でランタイムロックが残った場合は、正確な `.runtime.lock` マーカーだけを取り除く前に、プロセスがデータベースを使っていないことを検証します。実行中プロセスのロックを決して取り除かないでください。
+
+## オプションのメール、S3、PostgreSQL
+
+### メール配信
+
+SMTPはオプションです。ない場合、自動確認/パスワードリセットメールとメール公開アラートは利用できません。リレーを使う場合は `.env` のコメント済みSMTPグループを設定し、次にコンテナを再作成します。
+
+```sh
+docker compose up -d --force-recreate --wait
+```
+
+通常、ポート587ではSTARTTLS付きで `POSTDOT_EMAIL_SMTP_SECURE=false` を使い、ポート465での暗黙TLSでは `true` を使います。ユーザー名/パスワードは一緒に提供する必要があります。リレーの実際の設定を使い、配信をテストします。同梱の本番メールサーバーはありません。
+
+### S3互換メディアストレージ
+
+ローカルメディアがデフォルトです。既存のS3互換バケットを**新しいインストール**に使うには、`.env` の `POSTDOT_MEDIA_STORE` と `POSTDOT_MEDIA_STORE_ID` を置き換え、開始前に次の設定を追加します。
+
+```dotenv
+POSTDOT_MEDIA_STORE=s3
+POSTDOT_MEDIA_STORE_ID=primary-media
+POSTDOT_MEDIA_S3_BUCKET=your-bucket
+POSTDOT_MEDIA_S3_REGION=us-east-1
+POSTDOT_MEDIA_S3_ENDPOINT=https://s3.example.com
+POSTDOT_MEDIA_S3_ACCESS_KEY_ID=replace-with-access-key
+POSTDOT_MEDIA_S3_SECRET_ACCESS_KEY=replace-with-secret-key
+POSTDOT_MEDIA_S3_PREFIX=postdot
+# Optional, only for temporary credentials:
+# POSTDOT_MEDIA_S3_SESSION_TOKEN=replace-with-session-token
+```
+
+エンドポイント、リージョン、資格情報をストレージサービスの値に置き換えます。AWS S3の場合は `POSTDOT_MEDIA_S3_ENDPOINT` を省略してバケットのリージョンを設定します。カスタムサービスにはリージョンかエンドポイントが必要です。その署名リージョン要件に従ってください。オプションのプレフィックスはバケット内のPostdotオブジェクトキーを分離します。オブジェクトを読んで書きて削除できる資格情報を使ってください。コンテナはエンドポイントに到達できなければなりません。内部の `localhost` はコンテナ自体を指します。
+
+`POSTDOT_MEDIA_STORE_ID` は保存済みメディアレコードでストレージ場所を特定します。一度選んで再起動、更新、保守コマンド間で安定させてください。変更すると既存メディアにアクセスできなくなる場合があります。バケット、プレフィックス、ストレージバックエンドを変更しても、保存済みオブジェクトの移行や保存済みメディアレコードの更新はされません。既存インストールのメディアを移動するには、[SQLiteとPostgreSQLの間で移動](/ja/docs/transfer) で説明する `media transfer` コマンドを使います。
+
+Composeは `.env` をサーバーと保守コマンドの両方に渡します。メディアがS3を使う場合でも、SQLiteは永続 `/data` ボリュームを使い続けます。設定後は、メディアを通して画像をアップロードし、再開し、コンテナを再起動して、利用可能なままであることを検証します。設定検証だけではストレージ互換性は証明されません。
+
+### メディアアップロードの予算を設定する
+
+管理者はStudio(**設定 > 一般 > メディアストレージ**)、`postdot settings media set --max-source-bytes <bytes>`、API、MCPで、すべてのプロジェクトにわたってオリジナルメディアに割り当てられる容量を制限できます。予算は有効なローカルまたはS3互換ストアに適用され、直ちに有効になります。低い予算は新しいアップロードを拒否し、ファイルを決して取り除きません。`POSTDOT_MEDIA_MAX_SOURCE_BYTES` は初期値だけを設定します。例えば10 GBなら `10000000000` です。
+
+予算には完了ファイル、ゴミ箱内のファイル、未完了インポート用に確保された容量が含まれます。インポートが拒否された場合は、対象ファイルを完全に削除して容量を空けます。プレビュー、一時ローカルファイル、バックアップ、Postdot外のオブジェクト向けに追加ストレージを許容してください。単一アップロードの上限には `POSTDOT_MEDIA_MAX_OBJECT_BYTES` を使います。
+
+### PostgreSQLデータベース
+
+`/data` ボリュームのSQLiteがデフォルトであり、セットアップは不要です。同じイメージは代わりに、**新しいインストール**向けに既存のPostgreSQLサーバー(PostgreSQL 18がテスト済みバージョンです) を使えます。空のデータベースとそれを所有するユーザーを作成し、次を設定します。
+
+```dotenv
+POSTDOT_DATABASE_URL=postgres://postdot:replace-with-password@db.example.com:5432/postdot
+# Optional: connections kept open by the server (default 10).
+# POSTDOT_DATABASE_POOL_SIZE=10
+```
+
+`POSTDOT_DATABASE_URL` は、イメージがSQLiteデフォルトに設定する `DB_FILE_NAME` に優先します。起動ログには使用中のエンジンが表示されます。起動時にPostdotはPostgreSQLデータベースにマイグレーションを適用します。再起動しても安全です。
+
+ローカルメディアの場合、データベースごとにサーバーは1つだけ動きます。同じPostgreSQLデータベースに対して2つ目のサーバーを開始すると、共有せずにエラーで停止します。PostgreSQL **と** S3互換メディアの場合、可用性とローリングアップデートのために複数のサーバーがデータベースを共有できます。そのセットアップ、バックアップ、アップグレードについては[PostgreSQL運用](/ja/docs/postgresql) を参照してください。
+
+PostgreSQLバックアップについては、[バックアップとリカバリ](/ja/docs/operations) に従います。既存インストールをSQLiteとPostgreSQLの間で移動するには、[SQLiteとPostgreSQLの間で移動](/ja/docs/transfer) を参照してください。
+
+## リソース使用量
+
+SQLiteとローカルメディアストレージの場合、Postdotにデータベースサーバー、キャッシュ、キュー、オブジェクトストアは不要です。アカウントを設定せずに起動してアイドル状態のままにした `0.4.0` ビルドは、約126 MiBのメモリを使用していました(5回実行の中央値で126から127 MiBです)。2026年12月にPostdotソースのフットプリントスクリプト(`bun run measure:footprint`) で測定しました。このスクリプトは1台のLinux x64ホスト上の空のSQLiteデータベースに対してビルド済みAPIを開始し、その常駐メモリを読みます。負荷下、多数のチャンネルがある場合、大容量メディアがある場合の使用量は測定していません。
+
+PostgreSQLとS3互換ストレージはオプションです。使う場合はPostdotの脇で動作し、独自のリソースを使います。
+
+## バックアップと復元
+
+[バックアップとリカバリ](/ja/docs/operations) を使って、データベース、メディア、オプションのAssistantトランスクリプトの暗号化されたホスト外コピーを作成します。ガイドではSQLiteとPostgreSQLの両方を扱い、別インストールへの復元手順を進めます。
+
+## 更新とロールバック
+
+[Postdotをアップグレードする](/ja/docs/upgrade) に従ってリリースノートを読み、バックアップを準備し、トポロジを更新して準備状態を確認します。ガイドではロールバックも扱います。
+
+## Postbotの名称から移動する
+
+`0.1.0-alpha.3` までのリリースはPostbotと呼ばれていました。更新してもデータ、暗号化キー、APIキー、プロバイダ接続は保持されます。変わるのは名称だけです。
+
+- **変数名。** `.env` の各 `POSTBOT_` プレフィックスを `POSTDOT_` に名前変更します。古い名前も引き続き動作し、一致する新しい名前が未設定のときに非推奨警告をログに残します。今後のリリースで動作しなくなります。同じ暗号化キーとキーID値を保持してください。
+- **データベースファイル。** デフォルトは現在 `/data/postdot.sqlite` です。起動時、同じディレクトリの既存 `postbot.sqlite` は、ランタイムロックを保持したまま、ジャーナルファイルと共に1回名前変更されます。カスタム `DB_FILE_NAME` が名前変更されることは決してありません。
+- **Compose。** 新しい `compose.yaml` をダウンロードします。サービスは現在 `postdot` で、データボリュームは `postdot-data` と名付けられます。既存ボリュームを保持するには、その既存名に `.env` の `POSTDOT_DATA_VOLUME` を設定します。例えばComposeプロジェクトが `postdot` の場合は `POSTDOT_DATA_VOLUME=postdot_postbot-data` です。見つけるには `docker volume ls` を実行します。古い方がデータを保持している間、新しいファイルを空のボリュームに対して決して開始しないでください。
+- **オブザーバビリティと連携。** メトリクス名は `postbot_` の代わりに `postdot_` で始まります。カスタムHTTPウェブフックは `x-postdot-*` ヘッダーと `postdot_webhook` コントラクトモードを送信します。古いヘッダーを検証する受信側を更新してください。
+- **APIキー。** 以前に発行されたキーは `postbot_pat_` プレフィックスを保持して引き続き動作します。新しいキーは `postdot_pat_` で始まります。
+- **シェルスクリプト。** CLIとエージェントスキルは、`POSTDOT_` 名が未設定の場合に依然として `POSTBOT_URL` と `POSTBOT_API_KEY` を読みます。
+
+他のリリースと同様に、更新する前にデータベースとメディアをバックアップしてください。

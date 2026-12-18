@@ -21,7 +21,7 @@ export function ProjectAccessBoundary({
     if (editorOwnsAccess) return children
     if (access.status === 'denied')
         return (
-            <main className="w-full px-4 py-6 page-sm:px-6 page-lg:px-8 page-lg:py-7">
+            <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
                 <EmptyState
                     action={
                         <Link
@@ -41,7 +41,7 @@ export function ProjectAccessBoundary({
     return (
         <>
             {blocked ? (
-                <main className="w-full px-4 py-6 page-sm:px-6 page-lg:px-8 page-lg:py-7">
+                <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
                     {access.status === 'technical-error' ? (
                         <EmptyState
                             action={

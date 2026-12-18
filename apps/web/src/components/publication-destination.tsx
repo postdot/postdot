@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { PublicationTargetEditor } from '@/components/publication-target-editor'
@@ -74,14 +75,6 @@ export function PublicationDestination({
         state.current?.destinationId ??
         state.current?.externalAccountId ??
         m.destination_unrecorded()
-    const currentId = state.current?.destinationId ?? state.current?.externalAccountId
-    const currentIdentity = [
-        currentLabel,
-        currentId !== currentLabel ? currentId : null,
-        state.current?.endpointOrigin,
-    ]
-        .filter(value => typeof value === 'string' && value !== '')
-        .join(' · ')
     return (
         <div className="space-y-3" data-publication-destination>
             {state.requiresConfirmation ? (
@@ -89,8 +82,10 @@ export function PublicationDestination({
                     <p role="status" className="text-sm text-state-attention">
                         {m.destination_changed()}
                     </p>
+                    {/* The account is named as the platform shows it: an id or an endpoint
+                        origin is storage identity, not something a person picks from. */}
                     <p className="break-words text-sm">
-                        {m.destination_current({ name: currentIdentity })}
+                        {m.destination_current({ name: currentLabel })}
                     </p>
                     {!state.connected ? (
                         <p className="text-sm text-muted-foreground">{m.destination_reconnect()}</p>
@@ -127,10 +122,9 @@ export function PublicationDestination({
                 </div>
             ) : null}
             {state.history.length ? (
-                <details>
-                    <summary className="cursor-pointer text-sm text-muted-foreground">
-                        {m.destination_history()}
-                    </summary>
+                <Disclosure
+                    summary={<>{m.destination_history()}</>}
+                    summaryClassName="cursor-pointer text-sm text-muted-foreground">
                     <ul className="mt-3 space-y-2 text-sm">
                         {state.history.map(entry => (
                             <li key={entry.id} className="break-words">
@@ -140,7 +134,7 @@ export function PublicationDestination({
                             </li>
                         ))}
                     </ul>
-                </details>
+                </Disclosure>
             ) : null}
         </div>
     )
@@ -151,8 +145,5 @@ function historyLabel(identity: Record<string, unknown>): string {
         identity.externalAccountName ??
         identity.destinationId ??
         identity.externalAccountId
-    const id = identity.destinationId ?? identity.externalAccountId
-    return [identity.providerId, label, label !== id ? id : null, identity.endpointOrigin]
-        .filter(value => typeof value === 'string' && value !== '')
-        .join(' · ')
+    return typeof label === 'string' && label !== '' ? label : m.destination_unrecorded()
 }

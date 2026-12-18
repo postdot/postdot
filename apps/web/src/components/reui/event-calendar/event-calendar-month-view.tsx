@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/
 import { ScrollArea } from '@postdot/ui/components/scroll-area'
 import { cn } from '@postdot/ui/lib/utils'
 import { AddIcon } from '@solar-icons/react/linear/add'
-import { addDays, format, getWeek } from 'date-fns'
+import { addDays, format, getWeek, type Locale } from 'date-fns'
 import {
     useCallback,
     useEffect,
@@ -56,10 +56,36 @@ import type {
     EventCalendarEventId,
     EventCalendarSegment,
 } from '@/components/reui/event-calendar/event-calendar-types'
+import { formatCivilCalendarDate, localizeDigits } from '@/lib/format'
 
 // Layout-effect on the client (measure before paint, no flash), plain effect on
 // the server (never runs there) to avoid the SSR useLayoutEffect warning.
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
+
+/**
+ * One column's weekday name. It is read from the same date the column's cells are
+ * built from, in the project's zone, so the header can never name a weekday other
+ * than the one under it — the agreement a Persian reader missed when the header
+ * was printed in a form that looked like day numbers (QA2B-2).
+ */
+export function monthDayHeaderLabel(
+    day: Date,
+    {
+        locale,
+        localeCode,
+        pattern,
+        timeZone,
+    }: {
+        readonly locale: Locale | undefined
+        /** The locale's own code, for the digits the label is written in. */
+        readonly localeCode: string
+        /** The date-fns weekday pattern the header prints. */
+        readonly pattern: string
+        readonly timeZone: string
+    }
+): string {
+    return localizeDigits(format(toZoned(day, timeZone), pattern, { locale }), localeCode)
+}
 
 // An occurrence key encodes the start instant and is also the chip's React key,
 // so committing a move re-keys the chip: React remounts it and the browser
@@ -98,6 +124,33 @@ interface EventCalendarMonthViewProps extends useRender.ComponentProps<'div'> {
     maxEventsPerCell?: number | 'auto'
     /** Day whose cell should reveal its complete timed event list in place. */
     expandedDay?: Date | null
+}
+
+/**
+ * One date label in the calendar's own system: date-fns patterns in the
+ * Gregorian path, the same label from Intl in the locale's calendar
+ * (Persian, Buddhist, …) so day numbers never contradict the month title.
+ */
+function formatMonthDate(
+    day: Date,
+    settings: ReturnType<typeof useEventCalendarSettings>,
+    pattern: string,
+    civilOptions: Intl.DateTimeFormatOptions
+): string {
+    const localeCode = settings.locale?.code ?? 'en'
+    if (settings.calendarSystem !== 'gregory') {
+        return formatCivilCalendarDate(
+            day,
+            settings.timeZone,
+            localeCode,
+            settings.calendarSystem,
+            civilOptions
+        )
+    }
+    return localizeDigits(
+        format(toZoned(day, settings.timeZone), pattern, { locale: settings.locale }),
+        localeCode
+    )
 }
 
 function EventCalendarMonthView({
@@ -238,18 +291,20 @@ function EventCalendarMonthView({
                             }) ?? (
                                 <>
                                     <span className="@max-[36rem]:hidden">
-                                        {format(
-                                            toZoned(day, settings.timeZone),
-                                            settings.i18n.formats.monthDayHeader,
-                                            { locale: settings.locale }
-                                        )}
+                                        {monthDayHeaderLabel(day, {
+                                            locale: settings.locale,
+                                            localeCode: settings.locale?.code ?? 'en',
+                                            pattern: settings.i18n.formats.monthDayHeader,
+                                            timeZone: settings.timeZone,
+                                        })}
                                     </span>
                                     <span className="hidden @max-[36rem]:inline">
-                                        {format(
-                                            toZoned(day, settings.timeZone),
-                                            settings.i18n.formats.monthDayHeaderNarrow,
-                                            { locale: settings.locale }
-                                        )}
+                                        {monthDayHeaderLabel(day, {
+                                            locale: settings.locale,
+                                            localeCode: settings.locale?.code ?? 'en',
+                                            pattern: settings.i18n.formats.monthDayHeaderNarrow,
+                                            timeZone: settings.timeZone,
+                                        })}
                                     </span>
                                 </>
                             )}
@@ -763,19 +818,18 @@ function EventCalendarMonthCell({
     const m = segments.timed.length
     const timedSlots = expanded ? Number.MAX_SAFE_INTEGER : Math.max(0, cap - reservedLanes)
 
-    // Static (at-rest) split: what the cell shows with no drag, and - crucially -
-    // what the "+N more" popover lists. The popover carries ONLY the hidden events
-    // (hidden bars + timed past the cap), never the chips already visible in the
-    // cell, so it never duplicates them. autoFit gives up one timed row to the
-    // "+N more" indicator so the visible chips fit the clipped cell height.
+    // Static (at-rest) split: what the cell shows with no drag. autoFit gives up
+    // one timed row to the "+N more" indicator so the visible chips fit the
+    // clipped cell height.
     const staticOverflow = !expanded && (extraHidden > 0 || m > timedSlots)
     const staticShown = expanded
         ? m
         : autoFit && staticOverflow
           ? Math.max(0, timedSlots - 1)
           : timedSlots
-    // The overflow popover lists the whole day, so the reader never pieces it together
-    // from the cell and the popover (Postdot DESIGN.md calendar contract).
+    // The "+N more" popover lists the whole day, the chips already visible in the
+    // cell included, so the reader never pieces the day together out of the two
+    // (Postdot DESIGN.md calendar contract, C4).
     const overflowSegments = expanded ? [] : [...hiddenBarSegs, ...segments.timed]
 
     // Live split: while a timed chip is dragged onto this day, render the day
@@ -865,18 +919,17 @@ function EventCalendarMonthCell({
                         isToday && 'bg-primary text-primary-foreground font-light',
                         viewConfig.classNames?.monthDayNumber
                     )}>
-                    {format(toZoned(day, settings.timeZone), settings.i18n.formats.monthCellDay, {
-                        locale: settings.locale,
+                    {formatMonthDate(day, settings, settings.i18n.formats.monthCellDay, {
+                        day: 'numeric',
                     })}
                 </span>
                 <span className="sr-only">
-                    {format(
-                        toZoned(day, settings.timeZone),
-                        settings.i18n.formats.monthCellAriaLabel,
-                        {
-                            locale: settings.locale,
-                        }
-                    )}
+                    {formatMonthDate(day, settings, settings.i18n.formats.monthCellAriaLabel, {
+                        day: 'numeric',
+                        month: 'long',
+                        weekday: 'long',
+                        year: 'numeric',
+                    })}
                 </span>
                 {viewConfig.showDayAddButton && !isInteracting && (
                     <IconButton
@@ -1065,8 +1118,8 @@ function EventCalendarMonthCell({
 interface EventCalendarMoreIndicatorProps {
     day: Date
     count: number
-    /** The OVERFLOW (hidden) segments for this day - bars first, then timed. The
-     *  popover lists only these, never the chips already visible in the cell. */
+    /** The day's segments - bars first, then timed. The popover lists all of them,
+     *  including the chips already visible in the cell, so the day reads whole. */
     segments: EventCalendarSegment[]
     /** Set while a timed chip is dragged and will land in THIS overflow bucket:
      *  the indicator itself becomes the drop placeholder (dashed, event-tinted) so
@@ -1165,11 +1218,11 @@ function EventCalendarMoreIndicator({
                 aria-labelledby={viewConfig.renderMoreContent ? undefined : headerId}
                 aria-label={
                     viewConfig.renderMoreContent
-                        ? format(
-                              toZoned(day, settings.timeZone),
-                              settings.i18n.formats.moreDayHeader,
-                              { locale: settings.locale }
-                          )
+                        ? formatMonthDate(day, settings, settings.i18n.formats.moreDayHeader, {
+                              day: 'numeric',
+                              month: 'long',
+                              weekday: 'long',
+                          })
                         : undefined
                 }
                 // text-xs re-establishes the calendar's base type here because this
@@ -1215,8 +1268,10 @@ function EventCalendarMoreDefaultContent({
                     'text-muted-foreground px-1 py-1 text-xs font-medium',
                     viewConfig.classNames?.morePopoverHeader
                 )}>
-                {format(toZoned(day, settings.timeZone), settings.i18n.formats.moreDayHeader, {
-                    locale: settings.locale,
+                {formatMonthDate(day, settings, settings.i18n.formats.moreDayHeader, {
+                    day: 'numeric',
+                    month: 'long',
+                    weekday: 'long',
                 })}
             </div>
             {/* The scroll region breaks out of the popover's right padding (-me-2)

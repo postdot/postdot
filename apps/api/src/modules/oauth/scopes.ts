@@ -75,25 +75,6 @@ export function capabilitiesFromScope(scope: string): PostdotApiKeyCapability[] 
     return inCanonicalOrder(parseOAuthScope(scope).filter(isOAuthCapabilityScope))
 }
 
-/** Names a dynamically registered client may not claim (built-in and well-known brands). */
-export const reservedOAuthClientNames: ReadonlySet<string> = new Set([
-    'postdot',
-    'postdot cli',
-    'postdot assistant',
-    'anthropic',
-    'claude',
-    'claude code',
-    'chatgpt',
-    'openai',
-    'cursor',
-    'codex',
-    'grok',
-])
-
-export function isReservedOAuthClientName(name: string): boolean {
-    return reservedOAuthClientNames.has(name.trim().toLowerCase().replace(/\s+/gu, ' '))
-}
-
 /** The two RFC 8707 resources an installation issues tokens for. */
 export function oauthMcpResource(issuer: string): string {
     return `${issuer.replace(/\/+$/u, '')}/mcp`

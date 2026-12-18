@@ -13,6 +13,7 @@ import {
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const queryKey = ['installation-media-settings'] as const
@@ -89,7 +90,11 @@ function MediaSettingsForm({ initial }: { readonly initial: MediaSettingsValue }
                 temporaryVideoRetentionDays: retentionDays,
             })
             client.setQueryData(queryKey, saved)
-            toast.add({ title: m.media_settings_saved(), type: 'success' })
+            toast.add({
+                id: 'installation-settings-saved',
+                title: m.media_settings_saved(),
+                type: 'success',
+            })
         } catch (cause) {
             setError(formatApiError(cause))
         } finally {
@@ -155,7 +160,10 @@ function MediaSettingsForm({ initial }: { readonly initial: MediaSettingsValue }
             ) : null}
             {!daysValid ? (
                 <p className="mt-2 text-sm text-state-failed" role="alert">
-                    {m.trash_settings_invalid({ min: minimumDays, max: maximumDays })}
+                    {m.trash_settings_invalid({
+                        min: formatMessageNumber(minimumDays),
+                        max: formatMessageNumber(maximumDays),
+                    })}
                 </p>
             ) : null}
             {changed ? (

@@ -1,4 +1,6 @@
+import { MASTODON_DEFAULT_MAX_MEDIA_ATTACHMENTS } from '@postdot/mastodon/contract'
 import { readMastodonPoll } from '@postdot/mastodon/poll'
+import { countMastodonCharacters } from '@postdot/mastodon/text'
 
 import paths from '@/assets/platform-preview-icons/paths.json'
 import * as m from '@/paraglide/messages.js'
@@ -41,9 +43,11 @@ export const mastodonProvider = {
             text => ({
                 count: text.length,
                 limit: 500,
+                unit: 'code_units',
                 invalid: !text.trim() || text.length > 500,
             }),
-            ['/visibility']
+            ['/visibility'],
+            MASTODON_DEFAULT_MAX_MEDIA_ATTACHMENTS
         ),
         quoteField('mastodon', ['status-v5']),
         {
@@ -80,6 +84,10 @@ export const mastodonProvider = {
             },
         },
     ],
+    validationMessages: {
+        // The thread rule says what to choose, beside the Visibility field it is about.
+        'mastodon.thread_visibility': () => m.mastodon_thread_visibility(),
+    },
     fieldLabels: {
         '/visibility': locale => m.mastodon_field_visibility({}, { locale }),
         '/sensitive': locale => m.mastodon_field_sensitive({}, { locale }),
@@ -172,8 +180,11 @@ export const mastodonProvider = {
         accountDriven: true,
         mosaic: 'tight',
         Poll: MastodonPollPreview,
+        text: { count: countMastodonCharacters, unit: 'graphemes' },
         menu: 'none',
         mediaClassName: 'rounded-lg',
+        gallery: { maxVisible: 4 },
+        linkCard: 'card',
     },
     comments: {
         countUnit: 'utf16',

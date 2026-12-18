@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
 import { PenIcon } from '@solar-icons/react/linear/pen'
 import { Link } from '@tanstack/react-router'
@@ -7,6 +8,7 @@ import { useState } from 'react'
 import { PublicationActivityTimeline } from '@/components/publication-activity-timeline'
 import { PublicationAdoptionHistory } from '@/components/publication-adoption-history'
 import { PublicationCadenceStatus } from '@/components/publication-cadence-status'
+import { PublicationClientReviewLine } from '@/components/publication-client-review'
 import { PublicationCommentsPanel } from '@/components/publication-comments-panel'
 import { PublicationDestination } from '@/components/publication-destination'
 import { PublicationEditorTargetSection } from '@/components/publication-editor-target-section'
@@ -17,12 +19,19 @@ import {
     type PublicationOutcomeResolutionInput,
 } from '@/components/publication-outcome-panel'
 import { PublicationProfileAdoption } from '@/components/publication-profile-adoption'
+import { PublicationRecurrencePanel } from '@/components/publication-recurrence-panel'
 import {
     publicationRemovalTraits,
     publicationRemovalUnavailable,
 } from '@/components/publication-remote-removal-dialog'
 import { PublicationThreadProgress } from '@/components/publication-thread-progress'
-import { api, ApiError, formatApiError, type PublicationEditorState } from '@/lib/api'
+import {
+    api,
+    ApiError,
+    formatApiError,
+    type PublicationClientReview,
+    type PublicationEditorState,
+} from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
@@ -45,6 +54,7 @@ export function PostChannelPanel({
     onAccessRefused,
     getAccessEpoch,
     timeZone,
+    clientReview,
     reading = false,
     onReadingChange,
 }: {
@@ -63,6 +73,8 @@ export function PostChannelPanel({
     readonly onAccessRefused: () => void
     readonly getAccessEpoch: () => number
     readonly timeZone: string
+    /** What a reviewer outside the project last decided about this destination. */
+    readonly clientReview?: PublicationClientReview | null
     /** The channel is shown as the platform shows it, not as an editor (UX-774). */
     readonly reading?: boolean
     /** Offered when the channel can switch between reading and editing. */
@@ -141,6 +153,14 @@ export function PostChannelPanel({
         const removal = publicationRemovalTraits(editor, channelConnection)
         return (
             <div className="min-w-0" data-post-channel-status={publication.id}>
+                {clientReview ? (
+                    <PublicationClientReviewLine
+                        key={`${clientReview.decidedAt}:${clientReview.decision}`}
+                        review={clientReview}
+                        timeZone={timeZone}
+                        locale={locale}
+                    />
+                ) : null}
                 <PublicationLifecyclePanel
                     publication={publication}
                     timeZone={timeZone}
@@ -277,6 +297,9 @@ export function PostChannelPanel({
                     {error}
                 </p>
             ) : null}
+            {locked ? (
+                <p className="text-sm text-muted-foreground">{m.post_channel_finished_notice()}</p>
+            ) : null}
             {reading ? null : (
                 <PublicationEditorTargetSection
                     projectId={publication.projectId}
@@ -339,6 +362,11 @@ export function PostChannelPanel({
                     readOnly={blocked}
                 />
             ) : null}
+            <PublicationRecurrencePanel
+                publication={publication}
+                readOnly={blocked || locked}
+                onRefresh={onRefresh}
+            />
             <PublicationDestination
                 projectId={publication.projectId}
                 publicationId={publication.id}
@@ -401,17 +429,18 @@ export function PostChannelPanel({
                     onAccessRefused={onAccessRefused}
                 />
             ) : null}
-            <details className="group rounded-lg border border-border bg-surface-raised px-3">
-                <summary className="cursor-pointer py-3 text-sm font-medium">
-                    {m.editor_activity_details()}
-                </summary>
+            <Disclosure
+                className="group rounded-lg border border-border bg-surface-raised px-3"
+                summary={<>{m.editor_activity_details()}</>}
+                summaryClassName="cursor-pointer py-3 text-sm font-medium">
                 <PublicationActivityTimeline
                     projectId={publication.projectId}
                     publicationId={publication.id}
+                    channelName={editor.channel.name}
                     refreshKey={publication.updatedAt}
                     timeZone={timeZone}
                 />
-            </details>
+            </Disclosure>
         </div>
     )
 }

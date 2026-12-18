@@ -1,0 +1,7 @@
+{
+    "title": "เอกสารอ้างอิง API",
+    "description": "สัญญา HTTP และการยืนยันตัวตน",
+    "root": true,
+    "pages": ["index", "authentication", "...(generated)"],
+    "icon": "document"
+}

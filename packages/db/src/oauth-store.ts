@@ -1,5 +1,11 @@
 import type { DatabaseHandle } from './client'
 
+/**
+ * Prefix for a client an operator registered by hand, so the list can tell those
+ * apart from dynamically registered clients (plain UUIDs) without another column.
+ */
+export const registeredClientIdPrefix = 'pc_'
+
 export interface OAuthClientRecord {
     readonly clientId: string
     readonly clientSecretHash: string | null
@@ -95,6 +101,8 @@ export type OAuthRefreshRotation = 'rotated' | 'reuse' | 'invalid'
 export interface OAuthStore {
     registerClient(client: OAuthClientRecord): Promise<void>
     getClient(clientId: string): Promise<OAuthClientRecord | null>
+    /** Every client this installation has seen, newest first. */
+    listClients(): Promise<readonly OAuthClientRecord[]>
     deleteClient(clientId: string, now: number): Promise<void>
     createAuthorizationRequest(request: OAuthAuthorizationRequestRecord): Promise<void>
     getAuthorizationRequest(id: string): Promise<OAuthAuthorizationRequestRecord | null>
@@ -400,13 +408,27 @@ function grantValues(
  */
 export function createOAuthStore(database: DatabaseHandle): OAuthStore {
     const { sql } = database
+    // A client identified by a metadata document is written on first use, so the
+    // rest of the flow reads it like any registration. A document may be
+    // republished with new redirect URIs, hence the update.
     const insertClient = sql.statement(
         `insert into oauth_clients (client_id, client_secret_hash, name, redirect_uris, grant_types,
          response_types, token_endpoint_auth_method, registration_token_hash, created_at)
-         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`
+         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+         on conflict (client_id) do update set
+            client_secret_hash = excluded.client_secret_hash,
+            name = excluded.name,
+            redirect_uris = excluded.redirect_uris,
+            grant_types = excluded.grant_types,
+            response_types = excluded.response_types,
+            token_endpoint_auth_method = excluded.token_endpoint_auth_method,
+            registration_token_hash = excluded.registration_token_hash`
     )
     const readClient = sql.statement<ClientRow, [string]>(
         `select ${clientColumns} from oauth_clients where client_id = ?1`
+    )
+    const readClients = sql.statement<ClientRow, []>(
+        `select ${clientColumns} from oauth_clients order by created_at desc`
     )
     const revokeGrantsOfClient = sql.statement(
         `update oauth_grants set revoked_at = ?2 where client_id = ?1 and revoked_at is null`
@@ -550,11 +572,22 @@ export function createOAuthStore(database: DatabaseHandle): OAuthStore {
          (access_expires_at <= ?1 and (refresh_expires_at is null or refresh_expires_at <= ?1))
          or (revoked_at is not null and revoked_at <= ?2)`
     )
+    // A client row only goes once every trace of its use is old: its own creation,
+    // the last recorded use of any grant it holds, and any authorization request it
+    // started. A client identified by a metadata document is re-read on each use and
+    // leaves no recent trace once it is uninstalled, so its row goes the same way.
+    // A client with a live access or refresh token always survives.
     const sweepClients = sql.statement(
         `delete from oauth_clients where created_at <= ?1
-         and not exists (select 1 from oauth_grants g where g.client_id = oauth_clients.client_id)
+         and not exists (select 1 from oauth_grants g
+                         where g.client_id = oauth_clients.client_id
+                           and coalesce(g.last_used_at, g.created_at) > ?1)
          and not exists (select 1 from oauth_authorization_requests r
-                         where r.client_id = oauth_clients.client_id and r.expires_at > ?2)`
+                         where r.client_id = oauth_clients.client_id and r.created_at > ?1)
+         and not exists (select 1 from oauth_grants g join oauth_tokens t on t.grant_id = g.id
+                         where g.client_id = oauth_clients.client_id and t.revoked_at is null
+                           and (t.access_expires_at > ?2
+                                or (t.refresh_expires_at is not null and t.refresh_expires_at > ?2)))`
     )
     const insertDeviceRequest = sql.statement(
         `insert into oauth_device_requests (device_code_hash, user_code_hash, client_id, client_name,
@@ -605,6 +638,10 @@ export function createOAuthStore(database: DatabaseHandle): OAuthStore {
         async getClient(clientId) {
             const row = await readClient.get(clientId)
             return row === null ? null : toClient(row)
+        },
+        async listClients() {
+            const rows = await readClients.all()
+            return rows.map(toClient)
         },
         async deleteClient(clientId, now) {
             await database.sql.transaction(async () => {

@@ -10,7 +10,7 @@ import { useChannelVariant, useChannelImage } from '@/lib/channel-identity-conte
 import { channelIcons } from '@/providers/identity-logos'
 
 type ChannelIdentity = Pick<Channel, 'id' | 'name' | 'profileId' | 'imageUrl'>
-type ChannelAvatarSize = 'xs' | 'sm' | 'md' | 'lg'
+type ChannelAvatarSize = '2xs' | 'xs' | 'sm' | 'md' | 'lg'
 
 export function ResourceAvatar({
     imageUrl,
@@ -18,12 +18,15 @@ export function ResourceAvatar({
     name,
     seed = name,
     size = 'sm',
+    tone = 'identity',
 }: {
     readonly imageUrl?: string | null
     readonly kind: 'workspace' | 'project'
     readonly name: string
     readonly seed?: string
     readonly size?: 'sm' | 'lg'
+    /** `quiet` is a plain initial mark for chrome outside a list, such as the header scope. */
+    readonly tone?: MonogramTone
 }) {
     return (
         <MonogramAvatar
@@ -36,6 +39,30 @@ export function ResourceAvatar({
             imageUrl={imageUrl}
             name={name}
             seed={`${kind}:${seed}`}
+            tone={tone}
+        />
+    )
+}
+
+/** A workspace client's mark: its initials on its chosen hue, or the derived one. */
+export function ClientAvatar({
+    color,
+    name,
+    seed,
+    size = 'sm',
+}: {
+    readonly color?: number | null
+    readonly name: string
+    readonly seed: string
+    readonly size?: 'sm' | 'lg'
+}) {
+    return (
+        <MonogramAvatar
+            data-client-avatar="true"
+            className={cn(size === 'lg' ? 'size-10 text-sm' : 'size-6 text-[10px]', 'rounded-full')}
+            colorHue={color}
+            name={name}
+            seed={`client:${seed}`}
         />
     )
 }
@@ -44,31 +71,43 @@ export function ResourceAvatar({
  * Identity that helps tell objects apart: an uploaded image when there is one,
  * otherwise the object's initials on a colour derived from its identity.
  */
+type MonogramTone = 'identity' | 'quiet'
+
 export function MonogramAvatar({
     className,
+    colorHue,
     imageUrl,
     name,
     seed = name,
+    tone = 'identity',
     ...props
 }: {
     readonly className?: string
+    /** An explicit palette hue; null or omitted derives it from the seed. */
+    readonly colorHue?: number | null
     readonly imageUrl?: string | null
     readonly name: string
     readonly seed?: string
+    readonly tone?: MonogramTone
 } & Omit<HTMLAttributes<HTMLSpanElement>, 'children'>) {
-    const hue = identityHue(seed)
+    const hue = colorHue ?? identityHue(seed)
     const initials = imageUrl ? undefined : identityInitials(name)
+    const quiet = tone === 'quiet' && !imageUrl
     return (
         <span
             aria-hidden="true"
             data-initials={initials}
             className={cn(
-                'inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold leading-none tracking-tight text-white select-none',
-                imageUrl ? 'bg-white dark:bg-neutral-200' : 'before:content-[attr(data-initials)]',
+                'inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold leading-none tracking-tight select-none',
+                imageUrl
+                    ? 'bg-white dark:bg-neutral-200'
+                    : quiet
+                      ? 'bg-foreground/10 text-foreground before:content-[attr(data-initials)]'
+                      : 'text-white before:content-[attr(data-initials)]',
                 className
             )}
             style={
-                imageUrl
+                imageUrl || quiet
                     ? undefined
                     : {
                           backgroundImage: `linear-gradient(135deg, oklch(0.64 0.13 ${hue}), oklch(0.5 0.14 ${(hue + 35) % 360}))`,
@@ -191,10 +230,10 @@ export function ChannelAvatar({
             ) : (
                 <PenIcon aria-hidden="true" className={channelLogoSizeClass[size]} />
             )}
-            {icon !== undefined && variant !== undefined && size !== 'xs' ? (
+            {icon !== undefined && variant !== undefined && size !== 'xs' && size !== '2xs' ? (
                 <span
                     data-channel-variant={variant}
-                    className="absolute bottom-0 right-0 rounded-tl-sm bg-[#171717] px-1 text-[9px] font-semibold leading-3 text-white">
+                    className="absolute bottom-0 end-0 rounded-ss-sm bg-[#171717] px-1 text-[9px] font-semibold leading-3 text-white">
                     {variant}
                 </span>
             ) : null}
@@ -213,6 +252,9 @@ function getChannelIcon(profileId: string) {
 }
 
 const channelAvatarSizeClass: Record<ChannelAvatarSize, string> = {
+    // A month chip stacks its marks over its title, so it takes the step under xs: two rows
+    // fit one lane instead of costing a day another visible entry.
+    '2xs': 'size-3.5 rounded-[0.25rem]',
     xs: 'size-4 rounded-[0.25rem]',
     sm: 'size-6',
     md: 'size-8',
@@ -220,6 +262,7 @@ const channelAvatarSizeClass: Record<ChannelAvatarSize, string> = {
 }
 
 const channelLogoSizeClass: Record<ChannelAvatarSize, string> = {
+    '2xs': 'size-2.5',
     xs: 'size-3',
     sm: 'size-4',
     md: 'size-5',

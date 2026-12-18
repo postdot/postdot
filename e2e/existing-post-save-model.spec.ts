@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
-import { composerText } from './support/post-editor'
+import { composerText, openAllChannels, replaceComposerText } from './support/post-editor'
 import { authenticateAsAdmin } from './support/session'
 // The viewer reads Europe/Berlin while the project below runs UTC, so scheduled
 // times must carry their project zone label (PUB-05); with both UTC the label
@@ -68,7 +68,8 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
     const url = `/dashboard/projects/${project.id}/posts/${post.id}`
     await page.goto(url)
     await expect(composerText(page)).toHaveText(text)
-    await expect(page.getByRole('button', { name: 'Apply', exact: true })).toHaveCount(0)
+    // ADR-103 §1: the pending changes are saved with "Save changes", never "Apply".
+    await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toHaveCount(0)
 
     await page
         .getByRole('button', { name: 'Product announcements: When and how', exact: true })
@@ -83,25 +84,64 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
     await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
     const toast = page.locator('[data-slot="toast"]').filter({ hasText: /Scheduled for/ })
-    await expect(toast).toContainText('· UTC')
+    await expect(toast).toContainText(', UTC time')
     await toast.getByRole('button', { name: 'Undo', exact: true }).click()
     await expect.poll(async () => (await editor(0)).publication.scheduledAt).toBe(at)
 
     const draft = page.getByRole('button', { name: names[2], exact: true })
     await draft.click()
     const draftText = 'Field teams get an early preview on Friday.'
-    await composerText(page).fill(draftText)
+    await replaceComposerText(page, draftText)
     await expect.poll(async () => (await editor(2)).draft.content.body).toBe(draftText)
-    await expect(page.getByRole('button', { name: 'Apply', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toHaveCount(0)
+
+    // D2: a scheduled post that saves itself says so instead of saving in silence.
+    // Its channel has its own text, so the post text is the only thing that changes
+    // and no pending-changes bar is involved.
+    const scheduledResponse = await page.request.post(`${api}/posts`, {
+        data: {
+            sourceContent: { body: { format: 'plain_text', text }, media: [] },
+            publications: [
+                {
+                    channelId: channels[1],
+                    deliveryMode: 'manual',
+                    targetContent: { body: 'Field notes go out by hand.', media: [] },
+                    scheduledAt: at,
+                },
+            ],
+        },
+    })
+    expect(scheduledResponse.ok()).toBe(true)
+    const scheduled = await scheduledResponse.json()
+    const scheduledPublicationId = scheduled.publications[0].id as string
+    await page.goto(`/dashboard/projects/${project.id}/posts/${scheduled.post.id}`)
+    await expect(composerText(page)).toHaveText(text)
+    const editedText = 'A later paragraph lands with the same post text.'
+    await openAllChannels(page)
+    await replaceComposerText(page, editedText)
+    await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toHaveCount(0)
+    await expect(
+        page.locator('main p[role="status"]').filter({ hasText: en.editor_saved })
+    ).toHaveCount(1)
+    await expect
+        .poll(async () => {
+            const response = await page.request.get(
+                `${api}/publications/${scheduledPublicationId}/editor`
+            )
+            return (await response.json()).editor.post.sourceContent.body.text
+        })
+        .toBe(editedText)
+    await page.goto(url)
+    await expect(composerText(page)).toHaveText(text)
 
     await page.getByRole('button', { name: 'All channels', exact: true }).click()
     const pending =
         'Join us on Tuesday for the launch briefing and a live walkthrough. Bring your questions for the product team.'
-    await composerText(page).fill(pending)
+    await replaceComposerText(page, pending)
     const bar = page
         .locator('[data-unsaved-changes-bar]')
-        .filter({ has: page.getByText(/changed, not applied/i) })
-    await expect(bar.getByRole('button', { name: 'Apply', exact: true })).toBeInViewport()
+        .filter({ has: page.getByText(/2 channels changed/i) })
+    await expect(bar.getByRole('button', { name: 'Save changes', exact: true })).toBeInViewport()
     await expect(page.locator('[data-channel-pending]')).toHaveCount(2)
     expect((await editor(0)).draft.content.body).toBe(text)
     expect((await editor(0)).selectedTarget.content.body).toBe(text)
@@ -110,7 +150,7 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
     await page
         .getByRole('button', { name: 'Product announcements: When and how', exact: true })
         .click()
-    await page.getByRole('combobox', { name: 'Channel delivery', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Publishing', exact: true }).click()
     await page.getByRole('option', { name: 'Publish automatically', exact: true }).click()
     await expect.poll(async () => (await editor(0)).publication.deliveryMode).toBe('automatic')
     await expect.poll(async () => (await editor(0)).selectedTarget.deliveryMode).toBe('automatic')
@@ -124,7 +164,7 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
 
     // The unsaved-changes bar stays reachable on a phone viewport too.
     await page.setViewportSize({ width: 390, height: 820 })
-    await expect(bar.getByRole('button', { name: 'Apply', exact: true })).toBeInViewport()
+    await expect(bar.getByRole('button', { name: 'Save changes', exact: true })).toBeInViewport()
 
     page.once('dialog', dialog => void dialog.accept())
     await page.reload()
@@ -136,8 +176,8 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
     await expect(composerText(page)).toHaveText(text)
     await expect(bar).toHaveCount(0)
 
-    await composerText(page).fill(pending)
-    await bar.getByRole('button', { name: 'Apply', exact: true }).click()
+    await replaceComposerText(page, pending)
+    await bar.getByRole('button', { name: 'Save changes', exact: true }).click()
     await expect.poll(async () => (await editor(0)).selectedTarget.content.body).toBe(pending)
     await expect.poll(async () => (await editor(1)).selectedTarget.content.body).toBe(pending)
     await expect(bar).toHaveCount(0)
@@ -169,7 +209,7 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
                 })
             ).ok()
         ).toBe(true)
-        await composerText(page).fill('Local edits for the briefing')
+        await replaceComposerText(page, 'Local edits for the briefing')
         const before = await editor(0)
         const change = await other.request.patch(
             `${api}/publications/${publications[0].id}/draft`,

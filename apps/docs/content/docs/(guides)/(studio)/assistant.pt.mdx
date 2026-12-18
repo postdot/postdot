@@ -1,0 +1,202 @@
+---
+title: Assistente
+description: Use o Assistente para encontrar trabalho, preparar rascunhos e revisar mudanças antes que afetem uma publicação.
+---
+
+Abra **Assistente** no Studio para perguntar o que está agendado, transformar notas em rascunhos
+ou encontrar um post. Ele usa seu acesso e papel no projeto. Um administrador da
+instalação precisa habilitá-lo e conectar um modelo primeiro. Veja
+[Configure o Assistente](/pt/docs/assistant-setup).
+
+## Iniciar uma conversa
+
+Escolha **Assistente** na barra lateral, ou use o botão Assistente perto do topo do Studio em um
+celular. Uma nova conversa começa no projeto que você tem aberto. Escreva uma mensagem e pressione Enter
+ou use Shift+Enter para adicionar uma linha. O Postdot transmite a resposta e lista as ações acima dela.
+Cada conversa executa uma resposta por vez e mostra a mesma transcrição em cada guia.
+**Parar** encerra a resposta atual, e o texto não enviado fica no compositor quando você sai e
+volta.
+
+Após a configuração, o botão redondo **Abrir o assistente** fica no canto inferior direito. Em uma
+tela maior, ele abre a conversa ao lado da sua página; em um celular, abre o Assistente.
+**Recolher assistente** devolve a conversa ao botão, que aparece quando o Assistente está
+trabalhando ou aguardando uma aprovação.
+
+Quando uma conversa vincula a uma página do Studio, escolha **Abrir ao lado** para manter os dois à vista. Arraste
+o divisor ou foque nele e use as setas para redimensionar a página. Use **Trocar lados** para mover
+a página, ou **Fechar página do Studio** para voltar à conversa. Em um celular, escolha **Abrir**
+e depois **Voltar à conversa**.
+
+## Compartilhar uma conversa do Assistente [#share-an-assistant-conversation]
+
+Um administrador da instalação pode ativar **Conversas compartilhadas do Assistente** em
+**Configurações → Instalação → Geral → Labs**. Abra **Assistente**, escolha **Nova conversa**
+e selecione quem pode lê-la antes de enviar a primeira mensagem.
+
+| Escopo          | Quem pode ler o histórico retido                             |
+| --------------- | ------------------------------------------------------------ |
+| Privada         | Você. Novas conversas começam aqui.                          |
+| Projeto         | Pessoas com acesso de leitura a esse projeto.                |
+| Canal           | Pessoas com acesso de leitura ao projeto que contém o canal. |
+| Vários projetos | Pessoas com acesso de leitura a cada projeto selecionado.    |
+
+Uma mudança posterior de escopo adiciona um requisito de acesso. Leitores ainda precisam atender a todos os requisitos
+anteriores, mesmo depois que você remove um projeto do escopo
+atual. Conversas privadas continuam privadas; inicie uma nova conversa sem histórico para trabalhar com outros. As pessoas precisam de acesso de
+edição em pelo menos um projeto para enviar uma mensagem, e em cada projeto atual para renomear,
+mudar o modelo ou o escopo, arquivar ou restaurar. Proprietários do projeto podem excluir permanentemente conversas
+arquivadas.
+
+Use **Mencionar uma pessoa** para avisar alguém que pode ler a conversa. A pessoa recebe um aviso
+no app que abre a mensagem. O Assistente nomeia cada autor e coloca as respostas embaixo da
+mensagem que elas respondem. Só a pessoa que inicia um turno pode aprovar suas ações. Para clientes
+automatizados, veja as [permissões de chave API](/pt/docs/reference/authentication#use-an-api-key),
+a [referência da CLI](/pt/docs/cli-reference#shared-assistant-conversations) e as
+[ferramentas MCP](/pt/docs/mcp#work-with-shared-conversations).
+
+Quando você pede ao Assistente para lembrar uma regra de projeto ou canal, ele pode registrar essa regra em
+**Configurações do projeto → Diretrizes**. A regra mostra quem a adicionou ou mudou e quando, com um
+link para a conversa que a adicionou. Gestores do projeto podem editá-la ou removê-la.
+
+## Peça trabalho e revise mudanças
+
+O Assistente pode ler em todos os seus projetos. Mudanças fora do projeto aberto ou de um que você referenciou
+com **@** aguardam sua aprovação, incluindo a criação de rascunhos.
+
+| Sem aprovação                                           | Após sua aprovação                                               |
+| ------------------------------------------------------- | ---------------------------------------------------------------- |
+| Listar projetos, canais, publicações, posts e mídia     | Agendar rascunhos ou mover uma publicação agendada               |
+| Ler texto de publicações e versões de canal             | Cancelar uma publicação agendada ou tentar uma com falha de novo |
+| Criar rascunhos não agendados em canais que você nomeia | Marcar uma publicação manual como publicada                      |
+| Anexar mídia a um novo rascunho                         | Excluir um rascunho ou anexar mídia a um post existente          |
+
+Cartões de aprovação nomeiam o projeto e mostram posts e canais afetados. Confira o horário
+agendado, a mídia ou a URL publicada e escolha **Aprovar** ou **Recusar**. Uma mudança em um post,
+publicação ou canal entre a solicitação e sua aprovação interrompe a ação e pede para você
+revisá-la de novo. Os cartões permanecem até você decidir, inclusive após uma reinicialização.
+
+Horários usam o fuso horário do projeto. Se um horário agendado excede o limite de publicação de um canal,
+o Assistente pergunta antes de continuar.
+
+## Leia resultados no Studio
+
+Peça uma pré-visualização de canal, uma lista filtrada da Fila, uma semana ou mês do
+calendário, ou um gráfico para uma métrica de engajamento salva em Desempenho. Escolha **Abrir ao lado** para abrir a página correspondente, ou
+**Abrir** em um celular. Uma lista com mais de dez publicações tem um link **Mostrar tudo na Fila**.
+As visualizações ficam na conversa enquanto você tem acesso aos dados delas.
+
+Quando o Assistente oferece escolhas, selecione uma para enviá-la como sua resposta. Sua escolha fica marcada na
+conversa.
+
+## Encontre uma conversa
+
+Escolha **Nova conversa** na barra lateral do Assistente. O modelo a nomeia após a primeira
+troca. Pesquise por título ou por uma palavra que você lembra; correspondências de título aparecem primeiro, e um resultado com
+um trecho pula para aquela mensagem. Após uma atualização, o Postdot adiciona conversas antigas à pesquisa de mensagens
+enquanto as indexa. Use o menu de uma conversa para renomeá-la, fixá-la ou excluí-la. Abra
+**Configurações → Pessoal → Conta** e escolha **Excluir todas as conversas** para remover todas as suas
+conversas.
+
+Pesquise suas conversas pela CLI com `postdot assistant search "spring newsletter"`,
+pela [API de pesquisa do Assistente](/pt/docs/reference/assistant/searchAssistantConversations), ou
+com a ferramenta MCP `search_assistant_conversations`.
+
+Escolha um modelo ao lado do compositor. Se vários provedores estão conectados, filtre por provedor ou
+pesquise por nome do modelo. Quando disponível, escolha um nível de raciocínio. Sua escolha é salva por
+conversa; novas conversas usam o padrão da instalação. Se um provedor ou modelo for depois
+desabilitado, escolha outro modelo disponível ou **Continuar com [modelo]** para mudar para o padrão.
+IDs de modelo do OpenRouter que terminam em `:free` carregam um selo **Livre**. No seletor, um administrador da
+instalação pode escolher **Gerenciar modelos** ou **Adicionar uma conexão**, ou [conectar provedores e
+modelos em Configurações](/pt/docs/assistant-setup#set-it-up).
+
+Abra **Uso de tokens** no cabeçalho da conversa para ver os tokens de entrada, saída e total
+informados pelo modelo. Se o limite de contexto é conhecido, o painel mostra quanto a última resposta
+usou e quando o Postdot resumiu mensagens antigas pela última vez. A transcrição mantém as mensagens
+originais.
+
+## Anexar mídia
+
+Escolha **Adicionar mídia** ao lado do compositor para escolher arquivos da biblioteca de mídia do projeto ou
+enviar novos. Você também pode soltar ou colar imagens no compositor. O Postdot as envia para a
+biblioteca e adiciona chips inline no cursor. Colar texto copiado mantém o texto mesmo quando
+o app também oferece uma imagem.
+
+Para um modelo que aceita imagens, o Postdot envia uma pré-visualização de até 768 pixels no lado mais longo
+com cada referência nas suas duas mensagens mais recentes. Se uma pré-visualização está indisponível ou é grande demais,
+o modelo recebe o nome do arquivo. Outros modelos recebem o nome e a descrição. Peça ao Assistente para
+criar um rascunho com mídia ou anexar mídia a um post existente. Versões de canal existentes mantêm
+seu conteúdo até você aplicar a mudança na página do post, para o trabalho
+agendado não mudar.
+
+## Ditar uma mensagem
+
+Escolha **Ditar** ao lado do compositor e permita o acesso ao microfone quando o navegador pedir. Enquanto
+você fala, o compositor mostra **Gravando** e o tempo restante. Escolha **Parar de gravar** para
+transcrever o áudio, ou **Cancelar** ou Escape para descartá-lo. O Postdot insere o texto onde o
+cursor estava para você poder editá-lo antes de enviar. A gravação para no limite definido por um
+administrador.
+
+Se o ditado não estiver configurado, o diálogo de configuração explica o que pedir. Um administrador da
+instalação pode [configurar o ditado](/pt/docs/assistant-setup#set-up-dictation). O Postdot envia
+a gravação para esse serviço de transcrição e mantém o áudio só em memória durante a solicitação.
+Ele nunca grava áudio em disco, na conversa ou em logs. O provedor de transcrição o recebe
+sob seus próprios termos. O Studio não usa reconhecimento de voz do navegador.
+
+## Publique no seu blog com o navegador (Labs)
+
+Um administrador da instalação precisa ativar **Navegador do Assistente** em
+**Configurações → Instalação → Geral → Labs**, implantar seu
+[serviço de navegador](/pt/docs/browser-service) e confirmar que o serviço conecta na mesma
+visualização de configurações. Leia o [guia do Navegador](/pt/docs/browser) para acesso ao projeto, acesso, guias salvas,
+comportamento de restauração e controles.
+
+Para agendar uma publicação manual por um site, abra **Instrução do Assistente** no
+menu do canal. Defina o nome da sessão do navegador, a instrução e o modo de publicação e depois agende uma
+publicação. A execução aparece no histórico do Assistente da pessoa que salvou a instrução.
+**Confirmar antes de publicar** pausa antes do envio final para sua aprovação. A pausa
+cobre um clique de envio, um Enter que enviaria um formulário e atalhos padrão de post,
+mas preencher campos nunca pausa. **Publicar autonomamente** envia sem pausar e pode
+restringir a execução a domínios permitidos. Confira o site se uma execução parar antes de você tentar de novo; a
+publicação fica na sua Fila até você registrá-la como publicada ou reagendá-la. Limpe a
+instrução para publicar manualmente de novo.
+
+A CLI oferece `postdot channels assistant-instruction` e
+`postdot channels set-assistant-instruction`. O MCP oferece
+`get_channel_assistant_instruction` e `set_channel_assistant_instruction`. A API usa
+`GET` e `PUT /api/projects/{projectId}/channels/{channelId}/assistant-instruction`.
+
+## Lembre suas preferências [#remember-your-preferences]
+
+O Assistente pode lembrar seu idioma, tom, extensão do post, formato, público ou hábitos de
+agendamento. A memória precisa estar habilitada para a instalação e para você. O primeiro cartão oferece ativar
+sua configuração; um administrador da instalação pode habilitar a memória para todos. Quando você pede
+ao Assistente para lembrar algo, ou corrige a mesma preferência duas vezes em uma conversa, ele
+propõe uma entrada curta em um cartão. Revise ou edite-a, escolha **Todos os meus projetos** ou **Só em** o projeto atual
+e depois escolha **Salvar** ou **Agora não**. Uma preferência de projeto anula uma preferência de todos os projetos
+no mesmo tema, enquanto sua solicitação atual anula as duas.
+
+Escolha **Desfazer** para remover uma preferência salva e restaurar o que ela substituiu. Uma preferência salva
+fica até você excluí-la, mesmo depois de excluir a conversa de onde ela veio. Abra
+**Configurações → Pessoal → Memória do Assistente** para revisar, adicionar, editar, baixar ou excluir suas
+preferências. Desativar a memória mantém entradas salvas, mas para de aplicá-las. Preferências de
+um projeto são excluídas quando você sai dele. O Assistente salva só o que você confirma das suas próprias
+mensagens, nunca de posts ou resultados de ferramentas. Preferências moldam conteúdo e estilo; elas não
+autorizam ações nem acesso a outro projeto, e não podem conter senhas, chaves ou
+tokens. Um administrador pode [habilitar a memória e definir seus limites](/pt/docs/assistant-setup#turn-on-memory).
+
+## Mantenha ações e dados à vista
+
+O Assistente trata texto de posts, nomes de canais e resultados de ferramentas como material de referência. Um modelo ainda pode
+lê-los mal, então revise uma ação e seus detalhes antes de aprová-la. Criar um
+rascunho não agendado no projeto em que você está trabalhando não precisa de aprovação. Links externos mostram
+seu host de destino e abrem em uma nova guia.
+
+Após sua primeira mensagem, o Postdot cria uma chave API **Studio assistant** em
+**Configurações → Pessoal → Chaves API**. O Assistente usa essa chave, então suas ações aparecem no seu histórico como
+suas. A chave pode ler projetos e gerenciar e entregar publicações; ela não pode mudar acesso,
+outras chaves API nem configurações da instalação. Excluir a chave interrompe as ações do Assistente até sua
+próxima mensagem criar uma chave nova. Excluir todas as conversas também a exclui.
+
+Suas mensagens, as respostas do Assistente e os resultados das ações vão para o provedor de modelo que seu
+administrador configurou. Escolha um provedor cujos termos de dados combinam com seu conteúdo, ou pergunte sobre um
+modelo que roda no seu próprio servidor.

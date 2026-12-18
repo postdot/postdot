@@ -309,6 +309,7 @@ const mediaUsageLocationSchema = Type.Union([
 
 const publicationStateSchema = Type.Union([
     Type.Literal('draft'),
+    Type.Literal('planned'),
     Type.Literal('scheduled'),
     Type.Literal('ready'),
     Type.Literal('publishing'),

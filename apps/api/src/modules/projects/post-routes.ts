@@ -5,9 +5,19 @@ import { Type } from 'typebox'
 import type { createQuoteValidation } from '../../providers/quote-validation'
 import { apiKeyHasCapability } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
+import { postImportTemplateDocument } from './csv-export'
+import {
+    csvImportTextPreview,
+    importRowErrorMessage,
+    MAX_CSV_BYTES,
+    validateCsvImport,
+    type ValidatedCsvImportRow,
+} from './csv-import'
 import { copyFirstComments } from './duplicate-first-comments'
 import {
     createPostBody,
+    importPostsCsvBody,
+    importPostsCsvResponseSchema,
     contentErrorResponse,
     errorResponse,
     postSchema,
@@ -29,6 +39,7 @@ import type { AuthenticatedElysia, ManualStore } from './types'
 export interface PostRouteOptions {
     readonly projectChanges?: ProjectRealtimeHub
     readonly onWorkScheduled?: () => void
+    readonly now?: () => number
     readonly quotes?: ReturnType<typeof createQuoteValidation>
     readonly firstComments?: Pick<PublicationFirstCommentService, 'get' | 'save'>
 }
@@ -375,6 +386,22 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                                 Type.Literal('es'),
                                 Type.Literal('de'),
                                 Type.Literal('it'),
+                                Type.Literal('pt'),
+                                Type.Literal('nl'),
+                                Type.Literal('pl'),
+                                Type.Literal('ja'),
+                                Type.Literal('zh'),
+                                Type.Literal('ko'),
+                                Type.Literal('id'),
+                                Type.Literal('ru'),
+                                Type.Literal('tr'),
+                                Type.Literal('vi'),
+                                Type.Literal('th'),
+                                Type.Literal('hi'),
+                                Type.Literal('pt-pt'),
+                                Type.Literal('ar'),
+                                Type.Literal('fa'),
+                                Type.Literal('ur'),
                             ])
                         ),
                     })
@@ -503,6 +530,192 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
             }
         )
         .post(
+            '/api/projects/:projectId/posts/import-csv',
+            {
+                auth: true,
+                body: importPostsCsvBody,
+                params: projectParams,
+                response: {
+                    200: importPostsCsvResponseSchema,
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                    413: errorResponse,
+                },
+                detail: {
+                    operationId: 'importProjectPostsCsv',
+                    summary: 'Import posts from CSV content as drafts or scheduled posts',
+                    tags: ['Posts'],
+                    description:
+                        'Creates one post per valid row through the normal creation rules. The CSV needs a text header. The optional channels header names channels by name or ID, separated by commas or semicolons. Rows without a channels value use defaultChannelIds. The optional scheduled_at header holds an ISO 8601 date and time, read as UTC when it has no offset. A row with scheduled_at is scheduled; without it the post is a draft. Channels that publish automatically deliver at the scheduled time; channels published by hand stay manual. Every row needs at least one channel. At most 100 rows and 512 KiB per import. API keys need publication:manage; creating scheduled rows also requires publication:dispatch. With dryRun true, every row is validated and nothing is created. A failed row never stops the other rows, and the response reports each row.',
+                },
+            },
+            async ({ apiKeyPermissions, authMethod, body, params, status, user }) => {
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'editor',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                ) {
+                    return status(403, forbiddenProjectMutation())
+                }
+                if (body.expectedUserId !== undefined && body.expectedUserId !== user.id) {
+                    return status(409, accountChanged())
+                }
+                if (new TextEncoder().encode(body.csv).length > MAX_CSV_BYTES) {
+                    return status(413, {
+                        error: {
+                            code: 'payload_too_large',
+                            message: 'The CSV exceeds the 512 KiB limit for one import.',
+                        },
+                    })
+                }
+                const channels = await manualStore.listChannels(params.projectId, user.id)
+                if (channels === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Project not found' },
+                    })
+                }
+                const validated = validateCsvImport({
+                    csv: body.csv,
+                    channels,
+                    defaultChannelIds: body.defaultChannelIds,
+                    now: (options.now ?? Date.now)(),
+                })
+                if (!validated.ok) {
+                    return status(400, {
+                        error: { code: 'invalid_input', message: validated.error },
+                    })
+                }
+                const dryRun = body.dryRun ?? false
+                const scheduledRows = validated.rows.filter(
+                    row => 'prepared' in row && row.prepared.scheduledAt !== null
+                )
+                if (
+                    !dryRun &&
+                    authMethod === 'user_api_key' &&
+                    scheduledRows.length > 0 &&
+                    !apiKeyHasCapability(
+                        apiKeyPermissions === undefined ? {} : apiKeyPermissions,
+                        'publication:dispatch'
+                    )
+                ) {
+                    return status(403, {
+                        error: {
+                            code: 'insufficient_api_key_permissions',
+                            message: 'Scheduling a publication requires publication:dispatch',
+                        },
+                    })
+                }
+
+                const rows: {
+                    rowNumber: number
+                    status: 'valid' | 'created' | 'error'
+                    error?: string
+                    resolvedChannels: { id: string; name: string }[]
+                    scheduledAt: number | null
+                    textPreview: string
+                    postId?: string
+                }[] = []
+                let createdCount = 0
+                let failedCount = 0
+
+                for (const row of validated.rows as readonly ValidatedCsvImportRow[]) {
+                    if (!('prepared' in row)) {
+                        failedCount++
+                        rows.push({
+                            ...row,
+                            resolvedChannels: row.resolvedChannels.map(channel => ({
+                                ...channel,
+                            })),
+                            status: 'error',
+                        })
+                        continue
+                    }
+                    const { prepared } = row
+                    const base = {
+                        rowNumber: prepared.rowNumber,
+                        resolvedChannels: prepared.channels.map(({ id, name }) => ({ id, name })),
+                        scheduledAt: prepared.scheduledAt,
+                        textPreview: csvImportTextPreview(prepared.text),
+                    }
+                    if (dryRun) {
+                        rows.push({ ...base, status: 'valid' })
+                        continue
+                    }
+                    try {
+                        const created = await manualStore.createPost({
+                            projectId: params.projectId,
+                            subjectId: user.id,
+                            title: prepared.title,
+                            sourceContent: {
+                                body: { text: prepared.text, format: 'plain_text' },
+                                media: [],
+                            },
+                            publications: prepared.channels.map(channel => ({
+                                channelId: channel.id,
+                                deliveryMode:
+                                    channel.executionMode === 'manual' ? 'manual' : 'automatic',
+                                scheduledAt: prepared.scheduledAt,
+                            })),
+                        })
+                        if (created === null) throw new Error('Project not found')
+                        createdCount++
+                        rows.push({ ...base, status: 'created', postId: created.post.id })
+                    } catch (error) {
+                        failedCount++
+                        rows.push({
+                            ...base,
+                            status: 'error',
+                            error: importRowErrorMessage(error),
+                        })
+                    }
+                }
+                if (createdCount > 0) options.onWorkScheduled?.()
+                return { dryRun, createdCount, failedCount, rows }
+            }
+        )
+        .get(
+            '/api/projects/:projectId/posts/import/template.csv',
+            {
+                auth: true,
+                params: projectParams,
+                response: {
+                    200: Type.String(),
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'downloadPostImportTemplateCsv',
+                    summary: 'Download the Bulk CSV import template for this project',
+                    tags: ['Posts'],
+                    description:
+                        'Returns the canonical CSV a person edits before importing posts: the text, channels, scheduled_at and title headers the import reads, then one example row. The example is a draft with no scheduled time, and it names the first active channel of the project so the file passes validation as it stands. The file is UTF-8, sent as text/csv; charset=utf-8, and is never cached. Reading needs project:read access.',
+                },
+            },
+            async ({ params, set, status, user }) => {
+                const channels = await manualStore.listChannels(params.projectId, user.id)
+                if (channels === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Project not found' },
+                    })
+                }
+                set.headers['content-type'] = 'text/csv; charset=utf-8'
+                set.headers['content-disposition'] =
+                    'attachment; filename="postdot-import-template.csv"'
+                set.headers['cache-control'] = 'no-store'
+                return postImportTemplateDocument(
+                    channels.find(channel => channel.state === 'active')?.name
+                )
+            }
+        )
+        .post(
             '/api/projects/:projectId/posts',
             {
                 auth: true,
@@ -527,7 +740,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     summary: 'Create a source post and its publications',
                     tags: ['Posts'],
                     description:
-                        'Omitting scheduledAt creates unscheduled destination drafts. API keys need publication:manage; supplying scheduledAt also requires publication:dispatch. Target content must match the chosen channel profile. The examples use placeholder channel IDs that must be replaced. Never write a thread as one text with markers such as [Post 1/3], [Reply] or [Quote ...]: put the first message in the text, the next ones in targetContent.thread, a reply in the first comment, and a quote from another account in a separate post on that account’s channel. When the text has such markers on a channel with threads, the response carries structureWarnings with the proposed split; strict callers receive a 422 before the write and can acknowledge the warnings to keep intentional single-post text.',
+                        'Omitting scheduledAt creates unscheduled destination drafts. Setting planned with scheduledAt creates a Planned publication instead of a Scheduled one: dated and visible, but it never publishes and never counts against cadence until somebody confirms it, and it needs no dispatch capability. API keys need publication:manage; supplying scheduledAt without planned also requires publication:dispatch. Target content must match the chosen channel profile. The examples use placeholder channel IDs that must be replaced. Never write a thread as one text with markers such as [Post 1/3], [Reply] or [Quote ...]: put the first message in the text, the next ones in targetContent.thread, a reply in the first comment, and a quote from another account in a separate post on that account’s channel. When the text has such markers on a channel with threads, the response carries structureWarnings with the proposed split; strict callers receive a 422 before the write and can acknowledge the warnings to keep intentional single-post text.',
                 },
             },
             async ({ apiKeyPermissions, authMethod, body, params, request, status, user }) => {
@@ -548,7 +761,10 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
 
                 if (
                     authMethod === 'user_api_key' &&
-                    body.publications.some(publication => publication.scheduledAt != null) &&
+                    body.publications.some(
+                        publication =>
+                            publication.scheduledAt != null && publication.planned !== true
+                    ) &&
                     !apiKeyHasCapability(
                         apiKeyPermissions === undefined ? {} : apiKeyPermissions,
                         'publication:dispatch'

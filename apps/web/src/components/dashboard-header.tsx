@@ -18,7 +18,7 @@ import { PaletteIcon } from '@solar-icons/react/linear/palette'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { TranslateIcon } from '@solar-icons/react/linear/translate'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useLocation } from '@tanstack/react-router'
+import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
 
 import { useAgentConnect } from '@/components/agent-connect'
@@ -29,7 +29,7 @@ import {
     reopenFirstRunChecklist,
 } from '@/components/first-run-checklist'
 import { UserAvatar } from '@/components/identity-visuals'
-import { isLocale, languageLabels } from '@/components/language-switcher'
+import { isLocale, LanguageLabel } from '@/components/language-switcher'
 import { NotificationInbox } from '@/components/notification-inbox'
 import { selectedThemeOption, themeLabel, themeOptions } from '@/components/theme-toggle'
 import { UpdateNotice } from '@/components/update-notice'
@@ -71,6 +71,12 @@ interface DashboardHeaderProps {
     readonly workspaces: readonly WorkspaceListItem[]
 }
 
+/**
+ * The header carries the current project, search and notifications; language, theme and
+ * the account live in the account menu, workspace switching lives in the project picker,
+ * the settings sidebar and the phone drawer, and the drawer holds the rest on a phone
+ * (ADR-103 §4, audit S3 and S16).
+ */
 export function DashboardHeader({
     canCreateWorkspace,
     isInstanceAdmin,
@@ -98,6 +104,7 @@ export function DashboardHeader({
     const { locale, setLocale } = useLanguage()
     const { openAgentConnect } = useAgentConnect()
     const queryClient = useQueryClient()
+    const navigate = useNavigate()
     const { pathname } = useLocation()
     // On the Projects page the inline guide card is the guide; the header
     // launcher stays mounted in hosted-inline mode so the palette and
@@ -112,8 +119,8 @@ export function DashboardHeader({
     return (
         <header
             data-dashboard-header="true"
-            className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 bg-surface-canvas px-4 pl-2 sm:px-6 sm:pl-2 lg:px-8 lg:pl-2">
-            <div className="flex min-w-0 items-center gap-2">
+            className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 bg-surface-canvas px-4 ps-2 sm:gap-4 sm:px-6 sm:ps-2 lg:px-8 lg:ps-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
                 <SidebarTrigger label={menuLabel} size="icon" />
                 <DashboardProjectContext
                     canCreateWorkspace={canCreateWorkspace}
@@ -137,18 +144,26 @@ export function DashboardHeader({
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
-                <FirstRunChecklistLauncher
-                    hostedInline={hostedInline}
-                    interactive={canUseGuide}
-                    selectedProjectId={projectId}
-                    workspaceId={workspaceId}
-                />
+                {/* A phone header drops the guide, whose card reopens from the account menu.
+                    The update notice keeps its own phone form: its panel opens from the
+                    header, not from the drawer, and it is an admin's only sight of a
+                    release (audit S16). */}
+                {isMobile ? null : (
+                    <FirstRunChecklistLauncher
+                        hostedInline={hostedInline}
+                        interactive={canUseGuide}
+                        selectedProjectId={projectId}
+                        workspaceId={workspaceId}
+                    />
+                )}
                 <UpdateNotice isInstanceAdmin={isInstanceAdmin} />
                 <DashboardSearch
                     projectId={projectId}
                     projectRole={projectRole}
                     workspaceId={workspaceId}
                 />
+                {/* Notifications stay in the header at every width: their panel is dismissed
+                    on arrival when it is opened from inside the modal drawer. */}
                 <NotificationInbox
                     projectId={isUserPreferences ? null : projectId}
                     projects={projects}
@@ -168,7 +183,7 @@ export function DashboardHeader({
                             name={session.user.name}
                             seed={session.user.id}
                         />
-                        <span className="hidden max-w-44 min-w-0 truncate text-left text-sm font-medium sm:block">
+                        <span className="hidden max-w-44 min-w-0 truncate text-start text-sm font-medium sm:block">
                             {session.user.name}
                         </span>
                     </DropdownMenuTrigger>
@@ -192,9 +207,25 @@ export function DashboardHeader({
                         </DropdownMenuItem>
                         {canUseGuide ? (
                             <DropdownMenuItem
-                                onClick={() =>
-                                    void reopenFirstRunChecklist(queryClient, workspaceId)
-                                }>
+                                onClick={() => {
+                                    void (async () => {
+                                        await reopenFirstRunChecklist(queryClient, workspaceId)
+                                        // The header launcher is not mounted on
+                                        // phones, so the reopen event has no
+                                        // listener there and the tap did nothing
+                                        // (QA1B-25). Go to the Projects page,
+                                        // whose inline card is the checklist.
+                                        if (isMobile) {
+                                            void navigate({
+                                                to: '/dashboard',
+                                                search: {
+                                                    workspaceId: workspaceId ?? undefined,
+                                                    projectId: 'none',
+                                                },
+                                            })
+                                        }
+                                    })()
+                                }}>
                                 <ListIcon aria-hidden="true" />
                                 {m.checklist_title()}
                             </DropdownMenuItem>
@@ -217,7 +248,7 @@ export function DashboardHeader({
                                         onClick={() => setTheme(theme)}>
                                         {themeLabel(theme)}
                                         {selectedTheme === theme ? (
-                                            <CheckIcon aria-hidden="true" className="ml-auto" />
+                                            <CheckIcon aria-hidden="true" className="ms-auto" />
                                         ) : null}
                                     </DropdownMenuItem>
                                 ))}
@@ -238,9 +269,9 @@ export function DashboardHeader({
                                             if (locale !== language && isLocale(language))
                                                 void setLocale(language)
                                         }}>
-                                        {languageLabels[language]()}
+                                        <LanguageLabel locale={language} />
                                         {locale === language ? (
-                                            <CheckIcon aria-hidden="true" className="ml-auto" />
+                                            <CheckIcon aria-hidden="true" className="ms-auto" />
                                         ) : null}
                                     </DropdownMenuItem>
                                 ))}

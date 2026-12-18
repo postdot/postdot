@@ -20,7 +20,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-PREVIOUS = "ghcr.io/postdot/postdot@sha256:706619a949e0f2229da46fe9d88af86263cdc214642e3d31b7b6aff1c55839d2"
+PREVIOUS = "ghcr.io/postdot/postdot@sha256:0b57f311b92b625fde09a70422017467e1b203879aa2632cb97dba4048171510"
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--image", required=True)
 parser.add_argument("--previous-image", default=PREVIOUS)
@@ -57,6 +57,9 @@ def comparable(editor, shared=False):
     publication = editor_copy.get("publication", {})
     if "remoteRemoval" in publication and publication["remoteRemoval"] is None:
         publication.pop("remoteRemoval")
+    # Evergreen recycling (0.7.0) reports null for publications without a recurrence schedule.
+    if "recurrence" in publication and publication["recurrence"] is None:
+        publication.pop("recurrence")
     # Channel identity and thread messages are only ignored at their neutral value.
     added = [(editor_copy, "threadMessages")]
     if isinstance(editor_copy.get("channel"), dict):
@@ -444,6 +447,8 @@ with tempfile.TemporaryDirectory(prefix="postdot-upgrade-") as directory:
                     state = response["editor"]
                     if state["publication"]["remoteRemoval"] is not None:
                         raise RuntimeError("Migrated pending work has platform removal history")
+                    if state["publication"].get("recurrence") is not None:
+                        raise RuntimeError("Migrated pending work has recurrence metadata")
                     # The fixtures are unpublished and use no native quote provider.
                     if "remoteEditContent" in state or "quoteUnavailable" in state:
                         raise RuntimeError("Migrated pending work has remote edit or quote metadata")
@@ -650,6 +655,10 @@ with tempfile.TemporaryDirectory(prefix="postdot-upgrade-") as directory:
             raise RuntimeError("Deleting the manager silently promoted another project")
         verify_foreign_keys()
         print("PASS: native candidate retains cadence and move receipts after restart; stale writes are atomic; incompatible content stays reviewable; manager deletion preserves the shared connection and foreign keys.", flush=True)
+        # Client labels (0.8.0) start empty on migrated projects.
+        for item in request("GET", "/api/projects")["projects"]:
+            if item["clientId"] is not None:
+                raise RuntimeError("Migrated project unexpectedly carries a client label")
         request("POST", "/api/projects", {"name": "Candidate-only project"})
         print(
             "PASS: previous-image data upgraded; login, project, channel, draft, media, recorded connection and queued automatic work preserved; sharing and new-work lifecycle work on migrated data; candidate accepts writes.",

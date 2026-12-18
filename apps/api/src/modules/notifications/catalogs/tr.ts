@@ -1,0 +1,36 @@
+import type { LocaleText } from '../messages'
+
+export const catalogTr: LocaleText = {
+    approval_waiting: {
+        title: 'Onay istendi',
+        body: '{post}, {channel} üzerinde onayını bekliyor.',
+        genericBody: 'Bir yayın onayını bekliyor.',
+    },
+    publication_failed: {
+        title: 'Yayın başarısız',
+        body: '{post}, {channel} üzerinde yayımlanamadı.',
+        genericBody: 'Bir yayın yayımlanamadı.',
+    },
+    manual_due: {
+        title: 'Yayın zamanı geldi',
+        body: '{post}, {channel} üzerinde zamanı geldi. Şimdi elle yayımlayın.',
+        genericBody: 'Manuel bir yayının zamanı geldi. Şimdi elle yayımlayın.',
+    },
+    client_review_decided: {
+        approved: {
+            title: 'Müşteri onayladı',
+            body: '{reviewer}, {post} yayınını onayladı.',
+            genericBody: 'Bir müşteri bir yayını onayladı.',
+        },
+        changesRequested: {
+            title: 'Değişiklik istendi',
+            body: '{reviewer}, {post} için değişiklik istedi.',
+            genericBody: 'Bir müşteri bir yayın için değişiklik istedi.',
+        },
+    },
+    actionLabel: 'Yayını aç',
+    test: {
+        title: 'Postdot test uyarısı',
+        body: 'Bu, Postdot test uyarısıdır.',
+    },
+}

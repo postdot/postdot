@@ -1,0 +1,106 @@
+diff --git a/build/src/start/server/metro/metroWatchTypeScriptFiles.js b/build/src/start/server/metro/metroWatchTypeScriptFiles.js
+index 3c4e29a3518d0600ab4f9b280aa3d196aa4468a6..c4d372699fe4ab33b969abdffbf32bade29b0953 100644
+--- a/build/src/start/server/metro/metroWatchTypeScriptFiles.js
++++ b/build/src/start/server/metro/metroWatchTypeScriptFiles.js
+@@ -21,6 +21,32 @@ function _interop_require_default(obj) {
+     };
+ }
+ const debug = require('debug')('expo:start:server:metro:metroWatchTypeScriptFiles');
++
++// metro-file-map 0.83.8 emits one aggregated `change` event whose
++// `changes` maps added/modified/removed files, where older watchers
++// emitted a flat `eventsQueue` list. Normalize both shapes for the
++// listeners in this file, which still read the flat queue.
++function watcherEvents(event) {
++    if (Array.isArray(event?.eventsQueue)) return event.eventsQueue;
++    const events = [];
++    const pushAll = (entries, type) => {
++        for (const entry of entries ?? []) {
++            const [filePath, metadata] = entry;
++            events.push({
++                type,
++                filePath,
++                metadata: {
++                    ...metadata,
++                    type: metadata?.isSymlink ? 'l' : 'f'
++                }
++            });
++        }
++    };
++    pushAll(event?.changes?.addedFiles, 'add');
++    pushAll(event?.changes?.modifiedFiles, 'change');
++    pushAll(event?.changes?.removedFiles, 'delete');
++    return events;
++}
+ function metroWatchTypeScriptFiles({ metro, server, projectRoot, callback, tsconfig = false, throttle = false, eventTypes = [
+     'add',
+     'change',
+@@ -28,7 +54,7 @@ function metroWatchTypeScriptFiles({ metro, server, projectRoot, callback, tscon
+ ] }) {
+     const watcher = metro.getBundler().getBundler().getWatcher();
+     const tsconfigPath = _path().default.join(projectRoot, 'tsconfig.json');
+-    const listener = ({ eventsQueue })=>{
++    const listener = (event)=>{ const eventsQueue = watcherEvents(event);
+         for (const event of eventsQueue){
+             var _event_metadata;
+             if (eventTypes.includes(event.type) && ((_event_metadata = event.metadata) == null ? void 0 : _event_metadata.type) !== 'd' && // We need to ignore node_modules because Metro will add all of the files in node_modules to the watcher.
+diff --git a/build/src/start/server/metro/waitForMetroToObserveTypeScriptFile.js b/build/src/start/server/metro/waitForMetroToObserveTypeScriptFile.js
+index 87cdf53ef15d6f4d72f4e310aea0a90bfaeda3c4..2562b354a50685abe4c520271449424d6db8b52d 100644
+--- a/build/src/start/server/metro/waitForMetroToObserveTypeScriptFile.js
++++ b/build/src/start/server/metro/waitForMetroToObserveTypeScriptFile.js
+@@ -32,10 +32,36 @@ function _interop_require_default(obj) {
+     };
+ }
+ const debug = require('debug')('expo:start:server:metro:waitForTypescript');
++
++// metro-file-map 0.83.8 emits one aggregated `change` event whose
++// `changes` maps added/modified/removed files, where older watchers
++// emitted a flat `eventsQueue` list. Normalize both shapes for the
++// listeners in this file, which still read the flat queue.
++function watcherEvents(event) {
++    if (Array.isArray(event?.eventsQueue)) return event.eventsQueue;
++    const events = [];
++    const pushAll = (entries, type) => {
++        for (const entry of entries ?? []) {
++            const [filePath, metadata] = entry;
++            events.push({
++                type,
++                filePath,
++                metadata: {
++                    ...metadata,
++                    type: metadata?.isSymlink ? 'l' : 'f'
++                }
++            });
++        }
++    };
++    pushAll(event?.changes?.addedFiles, 'add');
++    pushAll(event?.changes?.modifiedFiles, 'change');
++    pushAll(event?.changes?.removedFiles, 'delete');
++    return events;
++}
+ function waitForMetroToObserveTypeScriptFile(projectRoot, runner, callback) {
+     const watcher = runner.metro.getBundler().getBundler().getWatcher();
+     const tsconfigPath = _path().default.join(projectRoot, 'tsconfig.json');
+-    const listener = ({ eventsQueue })=>{
++    const listener = (event)=>{ const eventsQueue = watcherEvents(event);
+         for (const event of eventsQueue){
+             var _event_metadata;
+             if (event.type === 'add' && ((_event_metadata = event.metadata) == null ? void 0 : _event_metadata.type) !== 'd' && // We need to ignore node_modules because Metro will add all of the files in node_modules to the watcher.
+@@ -63,7 +89,7 @@ function waitForMetroToObserveTypeScriptFile(projectRoot, runner, callback) {
+ }
+ function observeFileChanges(runner, files, callback) {
+     const watcher = runner.metro.getBundler().getBundler().getWatcher();
+-    const listener = ({ eventsQueue })=>{
++    const listener = (event)=>{ const eventsQueue = watcherEvents(event);
+         for (const event of eventsQueue){
+             var // event.type === 'add' &&
+             _event_metadata;
+@@ -89,7 +115,7 @@ function observeFileChanges(runner, files, callback) {
+ }
+ function observeAnyFileChanges(runner, callback) {
+     const watcher = runner.metro.getBundler().getBundler().getWatcher();
+-    const listener = ({ eventsQueue })=>{
++    const listener = (event)=>{ const eventsQueue = watcherEvents(event);
+         callback(eventsQueue);
+     };
+     watcher.addListener('change', listener);

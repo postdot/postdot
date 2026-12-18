@@ -15,11 +15,14 @@ RUN ./configure --disable-everything --disable-autodetect --disable-doc --disabl
     && make -j4 \
     && ./ffmpeg -buildconf > /src/FFmpeg-build.txt 2>&1
 
-FROM oven/bun:1.4.5 AS build
+# Package manifests only, so the catalog stage and the target build start from
+# the same workspace layout without copying the sources twice.
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5 AS manifests
 
 WORKDIR /app
 
 COPY package.json bun.lock turbo.json tsconfig.json bunfig.toml ./
+COPY patches patches
 COPY apps/api/package.json apps/api/package.json
 COPY apps/docs/package.json apps/docs/package.json
 COPY apps/mobile/package.json apps/mobile/package.json
@@ -32,19 +35,66 @@ COPY packages/core/package.json packages/core/package.json
 COPY packages/custom-http/package.json packages/custom-http/package.json
 COPY packages/db/package.json packages/db/package.json
 COPY packages/devto/package.json packages/devto/package.json
+COPY packages/ghost/package.json packages/ghost/package.json
+COPY packages/hashnode/package.json packages/hashnode/package.json
+COPY packages/wordpress/package.json packages/wordpress/package.json
+COPY packages/misskey/package.json packages/misskey/package.json
+COPY packages/nostr/package.json packages/nostr/package.json
+COPY packages/pixelfed/package.json packages/pixelfed/package.json
+COPY packages/slack/package.json packages/slack/package.json
+COPY packages/matrix/package.json packages/matrix/package.json
+COPY packages/discourse/package.json packages/discourse/package.json
+COPY packages/lemmy/package.json packages/lemmy/package.json
+COPY packages/pinterest/package.json packages/pinterest/package.json
+COPY packages/micropub/package.json packages/micropub/package.json
 COPY packages/discord/package.json packages/discord/package.json
 COPY packages/telegram/package.json packages/telegram/package.json
+COPY packages/threads/package.json packages/threads/package.json
 COPY packages/facebook/package.json packages/facebook/package.json
 COPY packages/instagram/package.json packages/instagram/package.json
 COPY packages/youtube/package.json packages/youtube/package.json
+COPY packages/tiktok/package.json packages/tiktok/package.json
 COPY packages/email/package.json packages/email/package.json
 COPY packages/bluesky/package.json packages/bluesky/package.json
 COPY packages/linkedin/package.json packages/linkedin/package.json
 COPY packages/mastodon/package.json packages/mastodon/package.json
 COPY packages/media/package.json packages/media/package.json
 COPY packages/oauth/package.json packages/oauth/package.json
+COPY packages/medium/package.json packages/medium/package.json
+COPY packages/reddit/package.json packages/reddit/package.json
 COPY packages/ui/package.json packages/ui/package.json
 COPY packages/x/package.json packages/x/package.json
+
+# Compiling the message catalog is generated-code work, not target work: the
+# output depends on the message files, not on the platform the image runs on.
+# It is also expensive, because paraglide loads the project through inlang's
+# lix repository, and lix's worker enforces fixed per-operation deadlines (30s
+# to open, 60s to commit). Under QEMU a linux/arm64 build is slow enough that a
+# single repository commit crosses its deadline, which lix reports as "the
+# repository operation may have committed before its acknowledgement was lost"
+# and fails. Compile once on the build platform and hand the catalog to every
+# target platform.
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5 AS catalog
+
+WORKDIR /app
+
+COPY --from=manifests /app ./
+RUN HUSKY=0 bun install --frozen-lockfile --filter @postdot/web
+# Only what `i18n:compile` reads: the message catalogs, the inlang project
+# settings and the two scripts. Copying all of apps/web here would make every
+# React or CSS edit invalidate the layer and pay for the Paraglide compile
+# again, for output that cannot depend on them.
+COPY apps/web/messages apps/web/messages
+COPY apps/web/project.inlang apps/web/project.inlang
+COPY scripts/i18n-compile.ts scripts/i18n-compile.ts
+COPY scripts/i18n-split-locales.ts scripts/i18n-split-locales.ts
+RUN bun run --cwd apps/web i18n:compile
+
+FROM oven/bun:1.4.5 AS build
+
+WORKDIR /app
+
+COPY --from=manifests /app ./
 
 # Install only the root tools and the api and web workspaces the builder
 # compiles. The mobile workspace stays out of the server image entirely:
@@ -53,6 +103,14 @@ COPY packages/x/package.json packages/x/package.json
 RUN HUSKY=0 bun install --frozen-lockfile --filter postdot --filter @postdot/api --filter @postdot/web
 
 COPY . .
+
+# Turbo's prebuild still runs i18n:compile. The copied stamp carries the digest
+# the script recomputes here, so a matching catalog costs nothing; a missing or
+# stale one recompiles on the spot, which fails the build rather than shipping
+# output that disagrees with the message files.
+COPY --from=catalog /app/apps/web/src/paraglide apps/web/src/paraglide
+COPY --from=catalog /app/apps/web/src/locales apps/web/src/locales
+COPY --from=catalog /app/apps/web/.i18n apps/web/.i18n
 
 ARG POSTDOT_VERSION=
 ARG POSTDOT_REVISION=

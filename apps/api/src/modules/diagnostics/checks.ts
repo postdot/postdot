@@ -334,11 +334,13 @@ function isFileBackedSqlitePath(fileName: string | undefined): fileName is strin
 
 function parseInstanceTarget(endpointUrl: string): PlatformHostTarget | null {
     try {
-        const parsed = new URL(endpointUrl)
+        // A Nostr connection stores its relay set in one column, so the check
+        // probes the first relay: any of them failing DNS or TLS is the signal.
+        const parsed = new URL(endpointUrl.trim().split(/\s+/u)[0] ?? '')
         if (!parsed.hostname) return null
         const port = parsed.port
             ? Number.parseInt(parsed.port, 10)
-            : parsed.protocol === 'http:'
+            : parsed.protocol === 'http:' || parsed.protocol === 'ws:'
               ? 80
               : 443
         if (!Number.isInteger(port) || port < 1 || port > 65_535) return null

@@ -1,82 +1,82 @@
+// cspell:words Cześć
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { PaperclipIcon } from '@solar-icons/react/linear/paperclip'
 import { SmileCircleIcon } from '@solar-icons/react/linear/smile-circle'
-import { motion, useReducedMotion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
+
+import type { SiteCopy } from '@/lib/site-copy/types'
 
 import { ChannelsScene, MediaScene, ProjectsScene } from './capability-scenes'
 import { PublicEntrance } from './public-entrance'
 
 import './public-capabilities.css'
 
-export function PublicCapabilities() {
-    const reduced = useReducedMotion()
+export function PublicCapabilities({ copy }: { copy: SiteCopy['capabilities'] }) {
+    const expressionRef = useRef<HTMLElement>(null)
+    const [expressionOpen, setExpressionOpen] = useState(false)
+    useEffect(() => {
+        const node = expressionRef.current
+        if (node === null) return
+        const observer = new IntersectionObserver(
+            entries => {
+                if (entries.some(entry => entry.isIntersecting)) {
+                    setExpressionOpen(true)
+                    observer.disconnect()
+                }
+            },
+            { threshold: 0.5 }
+        )
+        observer.observe(node)
+        return () => observer.disconnect()
+    }, [])
     return (
         <section className="home-capabilities" aria-labelledby="capabilities-title">
             <PublicEntrance kind="copy" className="capabilities-heading">
-                <h2 id="capabilities-title">Room for every project.</h2>
-                <p>Your content, media and collaborators, with a place for each.</p>
+                <h2 id="capabilities-title">{copy.heading}</h2>
+                <p>{copy.intro}</p>
             </PublicEntrance>
             <div className="capabilities-grid">
                 <article className="capability-projects">
                     <div className="capability-copy">
                         <h3>
-                            Separate projects.
+                            {copy.projects.titleFirst}
                             <br />
-                            Bring people together.
+                            {copy.projects.titleSecond}
                         </h3>
-                        <p>
-                            A workspace groups your people and projects. Each project keeps its own
-                            posts, channels and media, with access you control.
-                        </p>
+                        <p>{copy.projects.text}</p>
                     </div>
                     <ProjectsScene />
                 </article>
                 <article className="capability-media">
                     <div className="capability-copy">
                         <h3>
-                            Your media.
+                            {copy.media.titleFirst}
                             <br />
-                            Ready for the next post.
+                            {copy.media.titleSecond}
                         </h3>
-                        <p>
-                            Keep images and videos in your library. Use local storage or connect
-                            your S3-compatible bucket.
-                        </p>
+                        <p>{copy.media.text}</p>
                     </div>
                     <MediaScene />
                 </article>
                 <article className="capability-detail capability-channels">
                     <h3>
-                        Built-in channels.
+                        {copy.channels.titleFirst}
                         <br />
-                        Custom options, too.
+                        {copy.channels.titleSecond}
                     </h3>
                     <ChannelsScene />
-                    <p className="capability-small-caption">Connected, manual or custom.</p>
+                    <p className="capability-small-caption">{copy.channels.caption}</p>
                 </article>
-                <motion.article
+                <article
+                    ref={expressionRef}
                     className="capability-detail capability-expression"
-                    initial="rest"
-                    whileInView="open"
-                    whileHover={reduced ? undefined : 'active'}
-                    viewport={{ once: true, amount: 0.5 }}>
-                    <h3>Make it yours.</h3>
+                    data-open={expressionOpen ? 'true' : undefined}>
+                    <h3>{copy.expression.title}</h3>
                     <div className="capability-typesetting" aria-hidden="true">
-                        <strong>Your words,</strong>
+                        <strong>{copy.expression.yourWords}</strong>
                         <em>
-                            your way.
-                            <motion.span
-                                className="capability-word-underline"
-                                variants={{
-                                    rest: { scaleX: reduced ? 1 : 0 },
-                                    open: { scaleX: 1 },
-                                    active: { scaleX: [0, 1] },
-                                }}
-                                transition={{
-                                    duration: reduced ? 0 : 0.65,
-                                    ease: [0.16, 1, 0.3, 1],
-                                }}
-                            />
+                            {copy.expression.yourWay}
+                            <span className="capability-word-underline" />
                         </em>
                         <div className="capability-writing-tools">
                             <SmileCircleIcon size={26} />
@@ -84,23 +84,22 @@ export function PublicCapabilities() {
                             <GalleryIcon size={25} />
                         </div>
                     </div>
-                    <p className="capability-small-caption">
-                        Text, emoji & media. Tools adapt to the network.
-                    </p>
-                </motion.article>
+                    <p className="capability-small-caption">{copy.expression.caption}</p>
+                </article>
                 <article className="capability-detail capability-languages">
                     <div
                         className="capability-greetings"
-                        aria-label="Hello, Bonjour, Hola, Hallo and Ciao">
+                        aria-label="Hello, Bonjour, Hola, Hallo, Ciao, Olá, Hoi and Cześć">
                         <span lang="en">Hello.</span>
                         <span lang="fr">Bonjour.</span>
                         <span lang="es">Hola.</span>
                         <span lang="de">Hallo.</span>
                         <span lang="it">Ciao.</span>
+                        <span lang="pt">Olá.</span>
+                        <span lang="nl">Hoi.</span>
+                        <span lang="pl">Cześć.</span>
                     </div>
-                    <div
-                        className="capability-flag-ribbon"
-                        aria-label="Available in English, French, Spanish, German and Italian">
+                    <div className="capability-flag-ribbon" aria-label={copy.languages.ariaLabel}>
                         {[
                             ['gb', 'English', true],
                             ['fr', 'French', true],
@@ -116,14 +115,12 @@ export function PublicCapabilities() {
                                 height="21"
                                 loading="lazy"
                                 data-future={!current || undefined}
-                                title={`${name}${current ? ' — available' : ' — future language example'}`}
+                                title={`${name}${current ? ': available' : ': future language example'}`}
                             />
                         ))}
                     </div>
                     <h3 className="sr-only">A multilingual interface</h3>
-                    <p className="capability-small-caption">
-                        English, French, Spanish, German and Italian.
-                    </p>
+                    <p className="capability-small-caption">{copy.languages.caption}</p>
                 </article>
             </div>
         </section>

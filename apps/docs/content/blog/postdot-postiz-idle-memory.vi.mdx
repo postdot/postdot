@@ -1,0 +1,72 @@
+---
+title: 'Postdot vs Postiz: 83 MiB so với 2,303 MiB khi không tải'
+description: 'Chúng tôi đo hai công cụ lên lịch mạng xã hội tự lưu trữ trên ba bản cài đặt mới cho mỗi công cụ. Đây là nơi bộ nhớ được dùng.'
+date: '2026-11-12'
+author: Hakim Saoudi
+---
+
+Ngày 12 tháng 11 năm 2026, chúng tôi đo bộ nhớ khi không tải của Postdot và Postiz trên ba bản cài đặt mới cho mỗi công cụ. Postdot dùng **83 MiB**. Bản triển khai Docker Compose chính thức của Postiz dùng **2,303 MiB** trên cùng máy, trước khi cả hai có tài khoản hay bài đăng nào.
+
+Chúng tôi xây Postdot để nằm gọn bên cạnh những công cụ tự vận hành. Ứng dụng web, API, bộ lên lịch và trình xử lý bản đăng dùng chung một container. Với bài thử này, chúng tôi chọn SQLite cho cơ sở dữ liệu và tệp cục bộ cho media, nên bản cài đặt không cần dịch vụ nào khác.
+
+Nếu chạy nhiều ứng dụng trên cùng một máy chủ, hẳn đã biết bộ nhớ của chúng cộng lại ra sao. Một bộ lên lịch dành phần lớn thời gian chờ bản đăng tiếp theo, và dấu chân bộ nhớ khi không tải vẫn chiếm dung lượng suốt thời gian chờ đó.
+
+## Một container so với tám
+
+Cả hai bản cài đặt đều bao gồm phần lưu trữ và các dịch vụ hỗ trợ của chúng. Với Postdot, đó là một container với một volume lâu dài. Với Postiz, chúng tôi dùng các dịch vụ do cấu hình Compose chính thức của nó cung cấp.
+
+![Bộ nhớ container khi không tải: Postdot 83 MiB; Postiz 2,303 MiB, gồm ứng dụng, PostgreSQL và Redis, cùng các dịch vụ Temporal.](/blog/media/idle-memory-comparison.png)
+
+| Bản cài đặt                                   | Số container đang chạy | Bộ nhớ trung bình khi không tải | Khoảng trung bình các lần chạy |
+| --------------------------------------------- | ---------------------: | ------------------------------: | -----------------------------: |
+| Postdot 0.1.0-alpha.7, SQLite và tệp cục bộ   |                      1 |                      **83 MiB** |              82.9 đến 83.9 MiB |
+| Postiz v2.25.3, triển khai Compose chính thức |                      8 |                   **2,303 MiB** |            2,296 đến 2,308 MiB |
+
+Bản triển khai đầy đủ của Postiz giữ bộ nhớ khi không tải lớn hơn khoảng **28 lần**. Trước khi kết nối một tài khoản đăng bài, nó đã chiếm thêm hơn 2,200 MiB RAM của máy chủ.
+
+## Bộ nhớ đi đâu
+
+[Cấu hình Compose của Postiz](https://github.com/gitroomhq/postiz-docker-compose) mà chúng tôi thử chạy ứng dụng bên cạnh PostgreSQL, Redis và Temporal. Temporal mang theo cơ sở dữ liệu PostgreSQL riêng, Elasticsearch, một giao diện web và các công cụ quản trị, thành tổng cộng tám container đang chạy.
+
+| Thành phần của Postiz                                              | Bộ nhớ trung bình khi không tải |
+| ------------------------------------------------------------------ | ------------------------------: |
+| Container ứng dụng                                                 |                       1,303 MiB |
+| PostgreSQL và Redis của ứng dụng                                   |                          45 MiB |
+| Các dịch vụ Temporal, gồm cơ sở dữ liệu và Elasticsearch của chúng |                         955 MiB |
+| **Bản triển khai đầy đủ**                                          |                   **2,303 MiB** |
+
+Ứng dụng chiếm hơn một nửa tổng số. Temporal và các dịch vụ hỗ trợ của nó chiếm phần lớn số còn lại. Các instance PostgreSQL và Redis của ứng dụng dùng tổng cộng 45 MiB.
+
+Chỉ riêng các container ứng dụng đã dùng **1,303 MiB so với 83 MiB**, chênh khoảng 16 lần. Phần lớn khoảng cách đó nằm ngay trong bản thân ứng dụng.
+
+Nếu chạy PostgreSQL, Redis và Temporal, Postiz cho phép [kết nối tới các dịch vụ đó](https://docs.postiz.com/self-host/installation/system-requirements) thay vì triển khai các instance đi kèm. Bảng phân tích trên cho thấy phần nào của bản cài đặt đã đo sẽ được dùng chung.
+
+## Một ngăn xếp nhỏ hơn thay đổi những gì phải vận hành
+
+Với cấu hình chúng tôi đã đo, bạn triển khai Postdot, mount một volume và sao lưu cơ sở dữ liệu cùng media lưu ở đó. Bạn có một dịch vụ ứng dụng để cập nhật và kiểm tra khi có sự cố. Có thể đặt nó bên cạnh những công cụ khác mà không phải dựng bộ nhớ đệm hay nền tảng quy trình cho nó.
+
+Hãy chọn **SQLite hoặc PostgreSQL** cho dữ liệu ứng dụng, và **tệp cục bộ hoặc lưu trữ tương thích S3** cho media. Hai lựa chọn độc lập: có thể dùng SQLite với S3, hoặc PostgreSQL với media cục bộ, qua cùng một image Postdot. [Công cụ chuyển đổi](https://postdot.app/docs/transfer) cho phép chuyển cơ sở dữ liệu hoặc media khi thay đổi cách thiết lập. Với bài thử này, chúng tôi giữ cả hai trên máy chủ với SQLite và tệp cục bộ.
+
+## Những gì có trong container Postdot đó
+
+Trong Studio, ứng dụng web của Postdot, bạn viết một bản đăng và điều chỉnh văn bản, media cùng lịch cho từng nơi đăng. Kênh tự động và kênh thủ công dùng chung lịch, nên có thể giữ một bài đăng bạn sẽ tự đăng bên cạnh những bài Postdot gửi thay bạn.
+
+CLI, HTTP API và giao diện MCP cho script và agent truy cập cùng quy trình đăng bài đó. Có thể chuẩn bị bài đăng bằng agent rồi duyệt trong Studio, hoặc làm việc hoàn toàn trên ứng dụng web. Bộ lên lịch và trình xử lý bản đăng chạy trong cùng dịch vụ ở cả hai cách.
+
+## Chúng tôi đo như thế nào
+
+Chúng tôi chạy các bài thử vào ngày 12 tháng 11 năm 2026, trên một máy trạm AMD Ryzen 7 5800X với 32 GB RAM và Docker 29.9.3. Không có container nào khác chạy trong các lần thử lặp lại. Cả hai ứng dụng đều dùng image đã phát hành, ghim bằng digest.
+
+Với mỗi sản phẩm, chúng tôi chạy ba lần, mỗi lần bắt đầu với volume dữ liệu mới. Chúng tôi chờ dịch vụ sẵn sàng, rồi để Postiz ổn định trong 240 giây và Postdot trong 60 giây. Chúng tôi thu 16 mẫu `docker stats --no-stream` cho mỗi container, với 15 giây nghỉ giữa các lệnh lấy mẫu. Chúng tôi tính trung bình của từng lần chạy, rồi lấy trung bình của ba lần. Bảng làm tròn các giá trị trung bình chung thành số MiB nguyên.
+
+Với Postiz, chúng tôi dùng cấu hình Compose chính thức với image ứng dụng ghim ở v2.25.3 và một JWT secret được tạo tự động. Với Postdot, chúng tôi dùng 0.1.0-alpha.7 với SQLite, media cục bộ và mức log lỗi. Không có người dùng, kênh đã kết nối hay bản đăng nào trong cả hai bản cài đặt.
+
+Các con số mô tả bộ nhớ working set của container khi không tải, với những phiên bản và cấu hình này.
+
+Dữ liệu và script: [báo cáo đo và digest của image](/research/idle-memory-2026-11-12/report.md), [script lấy mẫu](/research/idle-memory-2026-11-12/sample.sh), [script chạy](/research/idle-memory-2026-11-12/repeat.sh) và [dữ liệu thô cùng ghi chú triển khai](/research/idle-memory-2026-11-12/README.md).
+
+## Thử Postdot trên máy chủ
+
+Để chạy Postdot bên cạnh những công cụ khác, hãy làm theo [hướng dẫn cài bằng Docker Compose](https://postdot.app/docs/installation), kết nối các kênh và chuẩn bị bản đăng đầu tiên trong Studio.
+
+Để xem so sánh sản phẩm rộng hơn, hãy đọc [Postdot so với Postiz](/alternatives/postiz).

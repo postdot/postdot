@@ -5,6 +5,7 @@ import type { PostPublishCheckFactory } from '../../modules/workflow/post-publis
 import type { ProviderWorkerContext } from '../worker-context'
 import { youtubeApplicationPolicy } from './application-policy'
 import { createYouTubeProcessingTracker } from './processing'
+import { youtubeSetup } from './setup'
 import { createYouTubeProviderAdapter } from './worker'
 
 const connection: PublisherConnectionPolicy = {
@@ -24,6 +25,7 @@ export const youtubeModule = {
     connection,
     application: youtubeApplicationPolicy,
     profile: youtubeChannelProfile,
+    setup: youtubeSetup,
 } as const
 
 export const createYouTubeAdapters = ({ publisher }: ProviderWorkerContext) => [

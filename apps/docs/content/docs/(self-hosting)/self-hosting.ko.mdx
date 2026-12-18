@@ -1,0 +1,52 @@
+---
+title: 자체 호스팅
+description: Postdot을 설치하고 스토리지를 선택해 설치를 관리하세요.
+---
+
+Docker 이미지 하나로 Studio, API, 스케줄러, 발행 워커를 실행하려면 SQLite와 로컬 미디어로 시작하세요. PostgreSQL과 S3 호환 스토리지 연결이나 [기존 설치 이전](/ko/docs/transfer)으로 스토리지 옵션을 오갈 수도 있습니다.
+
+## Postdot 설치하기
+
+[Docker Compose 가이드](/ko/docs/installation)로 시작하세요. 발행된 이미지, 비밀 정보, 영속 스토리지, 첫 계정을 다룹니다. 소스 빌드도 가능합니다. 각 버전의 약속은 [안정성](/ko/docs/stability)을, 변경과 업그레이드 단계는 [릴리스 노트](/ko/docs/releases)를 읽으세요.
+
+계정을 연결하기 전에 [플랫폼 설정 요건](/ko/docs/providers/setup-effort)을 확인하세요. 일부 플랫폼은 개발자 애플리케이션이나 유료 API 접근이 필요합니다.
+
+## 구성 선택하기
+
+<Cards>
+    <Card title="SQLite와 로컬 미디어" href="/ko/docs/installation#first-installation">
+        별도 데이터베이스나 큐 서비스 없이 영속 볼륨에 데이터베이스와 미디어를 보관하세요.
+    </Card>
+    <Card title="PostgreSQL과 S3" href="/ko/docs/postgresql">
+        기존 데이터베이스와 객체 스토리지를 사용하거나 조정된 Postdot 서버를 실행하세요.
+    </Card>
+    <Card title="HTTPS와 리버스 프록시" href="/ko/docs/reverse-proxy">
+        Caddy, Nginx, Traefik로 공개 origin, 스트리밍, 업로드 제한을 구성하세요.
+    </Card>
+</Cards>
+
+오케스트레이션 배포는 [Kubernetes](/ko/docs/kubernetes)와 [Docker Swarm](/ko/docs/docker-swarm)을 확인하세요. 스토리지와 복제본 요건을 포함합니다.
+
+## 설치 유지하기
+
+데이터베이스, 미디어, 배포 비밀 정보를 보존하세요. 백업은 Postdot이 실행되는 기계 밖에 보관하세요. [백업 및 복구](/ko/docs/operations)에서 SQLite와 PostgreSQL을 다룹니다.
+
+- [운영](/ko/docs/operations): 일상 유지보수와 복구입니다.
+- [스토리지 이전](/ko/docs/transfer): 백엔드 간 데이터베이스와 미디어를 옮깁니다.
+- [릴리스 노트](/ko/docs/releases): 변경과 업그레이드 근거입니다.
+
+## 운영하기
+
+<Cards>
+    <Card title="Postdot 업그레이드" href="/ko/docs/upgrade">
+        백업하고 릴리스를 배포한 뒤 토폴로지 준비 상태를 확인하세요.
+    </Card>
+    <Card title="문제 해결" href="/ko/docs/troubleshooting">
+        로그인, 업로드, 프록시 스트림, 브라우저 서비스, 이메일 전달을 확인하세요.
+    </Card>
+    <Card title="브라우저 서비스" href="/ko/docs/browser-service">
+        선택적 Assistant 브라우저 서비스를 배포하고 보안하세요.
+    </Card>
+</Cards>
+
+Studio가 실행되면 [첫 발행](/ko/docs/first-publication)을 따르세요.

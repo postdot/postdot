@@ -59,6 +59,7 @@ import {
     type BrowserActionEvent,
     type BrowserPhase,
 } from '@/lib/browser-panel'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 
@@ -1678,7 +1679,7 @@ export function BrowserPanel({
 
     const phaseText: Record<BrowserPhase, string> = {
         starting: m.browser_state_starting(),
-        queued: m.browser_state_queued({ position: queuePosition }),
+        queued: m.browser_state_queued({ position: formatMessageNumber(queuePosition) }),
         'queue-cancelled': m.browser_state_queue_cancelled(),
         'live-agent': agentActing ? m.assistant_browser_state_assistant() : m.browser_state_ready(),
         'live-acting': m.assistant_browser_state_assistant(),
@@ -1801,7 +1802,7 @@ export function BrowserPanel({
                                 ) : (
                                     <GlobalIcon aria-hidden="true" className="size-4 shrink-0" />
                                 )}
-                                <span className="min-w-0 flex-1 truncate text-left">
+                                <span className="min-w-0 flex-1 truncate text-start">
                                     {activeTab
                                         ? tabTitle(activeTab.url, activeTab.title)
                                         : m.browser_new_tab()}
@@ -1870,7 +1871,7 @@ export function BrowserPanel({
                                         type="button"
                                         aria-current="true"
                                         aria-label={m.browser_new_tab()}
-                                        className="flex h-full items-center gap-1.5 rounded-t-md pr-2 pl-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="flex h-full items-center gap-1.5 rounded-t-md pe-2 ps-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         onClick={() => addressRef.current?.focus()}>
                                         <GlobalIcon
                                             aria-hidden="true"
@@ -1907,7 +1908,7 @@ export function BrowserPanel({
                                             ref={element => {
                                                 tabButtonRefs.current[index] = element
                                             }}
-                                            className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-t-md pr-1 pl-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                            className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-t-md pe-1 ps-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                             onClick={() => void activateTab(tab)}>
                                             <TabFavicon
                                                 favicon={
@@ -1916,7 +1917,7 @@ export function BrowserPanel({
                                                         : undefined
                                                 }
                                             />
-                                            <span className="min-w-0 flex-1 truncate text-left">
+                                            <span className="min-w-0 flex-1 truncate text-start">
                                                 {title}
                                             </span>
                                             {backgroundTabOrdinals.has(tab.ordinal) &&
@@ -1931,7 +1932,7 @@ export function BrowserPanel({
                                             type="button"
                                             aria-label={m.browser_close_tab({ title })}
                                             className={cn(
-                                                'mr-1 flex size-5 shrink-0 items-center justify-center rounded-sm outline-none hover:bg-surface-hover focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring',
+                                                'me-1 flex size-5 shrink-0 items-center justify-center rounded-sm outline-none hover:bg-surface-hover focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring',
                                                 selected
                                                     ? 'opacity-70 hover:opacity-100'
                                                     : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
@@ -1958,7 +1959,7 @@ export function BrowserPanel({
                     <div
                         role="group"
                         aria-label={m.browser_tabs_label()}
-                        className="ml-1 flex shrink-0 rounded-lg bg-surface-raised/70 p-0.5">
+                        className="ms-1 flex shrink-0 rounded-lg bg-surface-raised/70 p-0.5">
                         <Button
                             type="button"
                             size="sm"
@@ -1979,7 +1980,7 @@ export function BrowserPanel({
                         </Button>
                     </div>
                 ) : null}
-                <div className="ml-auto flex shrink-0 items-center gap-0.5">
+                <div className="ms-auto flex shrink-0 items-center gap-0.5">
                     {!isPhone && !workspace.tablet && !workspace.browserPreferences.maximized ? (
                         <IconButton
                             type="button"
@@ -2115,7 +2116,7 @@ export function BrowserPanel({
                     )}
                 </IconButton>
                 <div className="relative min-w-0 flex-1">
-                    <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2">
+                    <span className="pointer-events-none absolute top-1/2 start-2.5 -translate-y-1/2">
                         {secureIcon}
                     </span>
                     <Input
@@ -2126,7 +2127,7 @@ export function BrowserPanel({
                         spellCheck={false}
                         aria-label={m.browser_address()}
                         placeholder={m.browser_address_placeholder()}
-                        className="h-8 pl-8 text-sm"
+                        className="h-8 ps-8 text-sm"
                         value={addressDraft}
                         disabled={phase === 'access-lost' || phase === 'labs-off'}
                         onFocus={event => {
@@ -2148,12 +2149,6 @@ export function BrowserPanel({
                 ref={viewportBoxRef}
                 aria-busy={loading || phase === 'starting'}
                 className="relative min-h-0 flex-1 overflow-hidden bg-surface-raised">
-                {loading && !showEmpty ? (
-                    <div
-                        aria-hidden="true"
-                        className="absolute inset-x-0 top-0 z-10 h-0.5 animate-pulse bg-primary/60"
-                    />
-                ) : null}
                 {showEmpty ? (
                     <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
                         <p className="text-sm text-foreground">{m.browser_empty_host_line()}</p>
@@ -2396,7 +2391,7 @@ export function BrowserPanel({
                                     <svg
                                         aria-hidden="true"
                                         viewBox="0 0 12 20"
-                                        className="absolute top-0 left-0 size-5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">
+                                        className="absolute top-0 start-0 size-5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">
                                         <path
                                             d="M1 1 L1 15.5 L4.6 12.3 L7 18.6 L9.2 17.6 L6.8 11.4 L10.8 11.4 Z"
                                             className="fill-neutral-900 stroke-white dark:fill-neutral-100 dark:stroke-neutral-900"

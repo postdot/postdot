@@ -1,0 +1,8 @@
+{
+    "title": "توسعه",
+    "description": "ساخت کارخواه‌ها، یکپارچه‌سازی‌ها و مشارکت‌ها.",
+    "root": true,
+    "pages": ["development", "(clients)", "(architecture)"],
+    "pagesIndex": "development",
+    "icon": "code"
+}

@@ -18,6 +18,20 @@ type ResponseHeaders = Record<string, string | number | string[]>
  */
 export type ServerFailureReporter = (route: string | undefined, status: number) => void
 
+/**
+ * A refused approval decision is about the caller's authority, not about the
+ * shape of the request: the person who submitted a request cannot decide it,
+ * a member without approval rights cannot decide another person's, and a
+ * member whose publications need approval cannot schedule them alone.
+ */
+function approvalAuthorityRefusal(code: string): boolean {
+    return (
+        code === 'self_approval_forbidden' ||
+        code === 'approval_not_allowed' ||
+        code === 'approval_required'
+    )
+}
+
 export function createErrorHandler(logger?: Logger, reportServerFailure?: ServerFailureReporter) {
     const loggedRequests = new WeakSet<Request>()
     const requestIds = new WeakMap<Request, string>()
@@ -65,12 +79,16 @@ export function createErrorHandler(logger?: Logger, reportServerFailure?: Server
         }
 
         if (error instanceof DomainInvariantError) {
-            set.status =
-                error.code === 'invalid_transition' || error.code === 'write_conflict' ? 409 : 400
+            set.status = approvalAuthorityRefusal(error.code)
+                ? 403
+                : error.code === 'invalid_transition' || error.code === 'write_conflict'
+                  ? 409
+                  : 400
             return {
                 error: {
                     code: error.code,
                     message: error.message,
+                    ...(error.field === null ? {} : { field: error.field }),
                 },
             }
         }

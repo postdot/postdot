@@ -16,7 +16,7 @@ import {
 } from './e2e-affected'
 
 const KNOWN_SPECS = [
-    'e2e/access-134-project-access.spec.ts',
+    'e2e/project-access-roles.spec.ts',
     'e2e/access-219-password-reset.spec.ts',
     'e2e/editor-composer-pilot.spec.ts',
     'e2e/publication-concurrent-editing.spec.ts',
@@ -31,14 +31,11 @@ test('profile feedback helpers select the registered validation journey', () => 
         'apps/api/src/modules/projects/profile-validation-feedback.ts',
         'apps/web/src/lib/profile-validation-feedback.ts',
     ]) {
-        const result = resolveAffectedScenarios(
-            [path],
-            ['e2e/profile-definition-validation.spec.ts']
-        )
+        const result = resolveAffectedScenarios([path], ['e2e/profile-definitions.spec.ts'])
         expect(result.mode).toBe('targeted')
         if (result.mode === 'targeted')
             expect(result.scenarios.map(scenario => scenario.spec)).toContain(
-                'e2e/profile-definition-validation.spec.ts'
+                'e2e/profile-definitions.spec.ts'
             )
     }
 })
@@ -550,14 +547,14 @@ describe('known story fixtures', () => {
             [
                 'apps/web/src/components/publication-target-list.tsx',
                 'apps/web/src/stories/publication-composer.stories.tsx',
-                'e2e/publisher-connection-recovery.spec.ts',
+                'e2e/channel-provider-connections.spec.ts',
             ],
             inventory
         )
         expect(resolution.mode).toBe('targeted')
         if (resolution.mode !== 'targeted') throw new Error('expected targeted selection')
         expect(resolution.scenarios.map(scenario => scenario.spec)).toContain(
-            'e2e/publisher-connection-recovery.spec.ts'
+            'e2e/channel-provider-connections.spec.ts'
         )
         expect(resolution.scenarios.map(scenario => scenario.spec)).toContain(
             'e2e/new-publication-recovery.spec.ts'

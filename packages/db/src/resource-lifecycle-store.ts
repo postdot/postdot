@@ -5,7 +5,7 @@ import type { MediaStore } from '@postdot/media'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
 import { deferForeignKeysSql } from './sql/dialect'
-import { everySequential, mapSequential } from './sql/sequential'
+import { chunksOf, everySequential } from './sql/sequential'
 
 export type ResourceKind = 'project' | 'workspace'
 export type ResourceState = 'active' | 'archiving' | 'archived' | 'deleting' | 'deleted'
@@ -29,6 +29,30 @@ type LifecycleRow = {
     updated_at: number
 }
 const activity = new WeakMap<object, { requests: Map<string, number>; writes: number }>()
+
+/** Tables whose row count a retirement impact reports per project. */
+const countedTables = [
+    'posts',
+    'publication_composer_drafts',
+    'publications',
+    'media_assets',
+    'audit_events',
+    'project_user_grants',
+    'project_team_grants',
+] as const
+
+/** One `metric, projectId, n` row of a grouped impact read. */
+type MetricRow = { readonly metric: string; readonly projectId: string; readonly n: number }
+
+/** The per-project numbers a retirement impact reports, read for a whole set. */
+type ProjectMetrics = {
+    readonly counts: Map<string, number>
+    readonly states: { state: string; n: number }[]
+    maxPublicationUpdatedAt: number
+    pending: number
+    uncertain: number
+    running: number
+}
 
 export interface ResourceLifecycleStoreOptions {
     /**
@@ -74,164 +98,430 @@ export function createResourceLifecycleStore(
             id
         )
     }
-    async function impact(kind: ResourceKind, id: string) {
-        const resource = (
-            await rows<{ name: string; image_url: string | null; is_default?: number }>(
-                `select name, image_url${kind === 'workspace' ? ', is_default' : ''} from ${kind === 'project' ? 'projects' : 'workspaces'} where id = ?`,
-                id
-            )
-        )[0]
-        const receipt = await record(kind, id)
-        if (!resource && !receipt) return null
-        const items = await projects(kind, id)
-        const totals: Record<string, number> = {}
-        const states: Record<string, number> = {}
-        let changedAt = 0
-        for (const project of items) {
-            for (const table of [
-                'posts',
-                'publication_composer_drafts',
-                'publications',
-                'media_assets',
-                'audit_events',
-                'project_user_grants',
-                'project_team_grants',
-            ]) {
-                totals[table] =
-                    (totals[table] ?? 0) +
-                    (await count(
-                        `select count(*) as n from ${table} where project_id = ?`,
-                        project.id
-                    ))
+    /**
+     * Batch form of `record` for a whole set of ids of one kind. Ids without a
+     * row are absent, exactly as `record` reports them as undefined.
+     */
+    async function receipts(kind: ResourceKind, ids: readonly string[]) {
+        const found = new Map<string, LifecycleRow>()
+        for (const chunk of chunksOf([...new Set(ids)])) {
+            const placeholders = chunk.map((_, index) => `?${index + 2}`).join(', ')
+            for (const row of await rows<LifecycleRow>(
+                `select * from resource_lifecycles where kind = ?1 and resource_id in (${placeholders})`,
+                kind,
+                ...chunk
+            ))
+                found.set(row.resource_id, row)
+        }
+        return found
+    }
+    /**
+     * Batch form of `state` for list surfaces. One query answers a whole page, so
+     * a project list never pays a round trip per project; larger id sets are read
+     * in bounded chunks, so no caller can build an `IN` list past an engine's
+     * bind-parameter ceiling. Ids without a row are absent from the map, exactly
+     * as `state` would report them as active.
+     */
+    async function readStates(kind: ResourceKind, ids: readonly string[]) {
+        const found = new Map<string, ResourceState>()
+        for (const chunk of chunksOf([...new Set(ids.filter(id => id.length > 0))])) {
+            const placeholders = chunk.map((_, index) => `?${index + 2}`).join(', ')
+            for (const row of await rows<{ id: string; state: ResourceState }>(
+                `select resource_id as id, state from resource_lifecycles
+                 where kind = ?1 and resource_id in (${placeholders})`,
+                kind,
+                ...chunk
+            ))
+                found.set(row.id, row.state)
+        }
+        return found
+    }
+    /**
+     * Every per-project number `impact` reports, for a whole set of projects at
+     * once. `impact` used to run a count per table per project, so a workspace
+     * impact and the archives list both grew with the number of projects they
+     * described. Each metric group is now one grouped read over a bounded `IN`
+     * list, and the ten per-project totals of one chunk share a statement, so the
+     * cost is flat however many projects a retired resource owns.
+     */
+    async function readProjectMetrics(projectIds: readonly string[]) {
+        const metrics = new Map<string, ProjectMetrics>()
+        for (const projectId of new Set(projectIds)) {
+            metrics.set(projectId, {
+                counts: new Map(),
+                states: [],
+                maxPublicationUpdatedAt: 0,
+                pending: 0,
+                uncertain: 0,
+                running: 0,
+            })
+        }
+        if (metrics.size === 0) return metrics
+        const countsFor = (projectId: string) => metrics.get(projectId)?.counts
+        const addCounts = (found: readonly MetricRow[]) => {
+            for (const row of found) {
+                const counts = countsFor(row.projectId)
+                if (counts === undefined) continue
+                counts.set(row.metric, (counts.get(row.metric) ?? 0) + Number(row.n))
             }
-            // Channel resources are workspace-owned; a project uses them through active attachments.
-            totals.channels =
-                (totals.channels ?? 0) +
-                (await count(
-                    "select count(*) as n from project_channel_attachments where project_id = ? and state = 'active'",
-                    project.id
-                ))
-            totals.publishers =
-                (totals.publishers ?? 0) +
-                (await count(
-                    'select count(*) as n from project_channel_publishers where project_id = ?',
-                    project.id
-                ))
-            totals.mediaBytes =
-                (totals.mediaBytes ?? 0) +
-                (await count(
-                    'select cast(coalesce(sum(byte_size), 0) as bigint) as n from media_representations where project_id = ?',
-                    project.id
-                ))
-            for (const row of await rows<{ state: string; n: number }>(
-                'select state, count(*) as n from publications where project_id = ? group by state',
-                project.id
+        }
+        const addTotals = (
+            found: readonly MetricRow[],
+            field: 'pending' | 'uncertain' | 'running'
+        ) => {
+            for (const row of found) {
+                const entry = metrics.get(row.projectId)
+                if (entry !== undefined) entry[field] += Number(row.n)
+            }
+        }
+        for (const chunk of chunksOf([...metrics.keys()])) {
+            const inList = chunk.map((_, index) => `?${index + 1}`).join(', ')
+            const branch = (metric: string, from: string, condition = '') =>
+                `select '${metric}' as metric, project_id as "projectId", count(*) as n
+                   from ${from} where project_id in (${inList})${condition} group by project_id`
+            addCounts(
+                await rows<MetricRow>(
+                    [
+                        ...countedTables.map(table => branch(table, table)),
+                        branch('channels', 'project_channel_attachments', " and state = 'active'"),
+                        branch('publishers', 'project_channel_publishers'),
+                        `select 'mediaBytes' as metric, project_id as "projectId",
+                                cast(coalesce(sum(byte_size), 0) as bigint) as n
+                           from media_representations where project_id in (${inList})
+                          group by project_id`,
+                    ].join(' union all '),
+                    ...chunk
+                )
+            )
+            for (const row of await rows<{ projectId: string; state: string; n: number }>(
+                `select project_id as "projectId", state, count(*) as n from publications
+                  where project_id in (${inList}) group by project_id, state
+                  order by project_id, state`,
+                ...chunk
             ))
-                states[row.state] = (states[row.state] ?? 0) + row.n
-            changedAt +=
-                project.updated_at +
-                (await count(
-                    'select coalesce(max(updated_at), 0) as n from publications where project_id = ?',
-                    project.id
-                ))
-        }
-        let pending = 0
-        let uncertain = 0
-        let active = 0
-        for (const project of items) {
-            pending += await pendingCount(project.id)
-            uncertain +=
-                (await count(
-                    "select count(*) as n from publications where project_id = ? and state = 'ambiguous'",
-                    project.id
-                )) +
-                (await count(
-                    "select count(*) as n from publication_comment_replies where project_id = ? and state = 'ambiguous'",
-                    project.id
-                )) +
-                (await count(
-                    "select count(*) as n from publication_first_comments where project_id = ? and state = 'ambiguous'",
-                    project.id
-                ))
-            active += await running(project.id)
-        }
-        const members =
-            kind === 'workspace'
-                ? await count(
-                      'select count(*) as n from member where organization_id = (select organization_id from workspaces where id = ?)',
-                      id
-                  )
-                : 0
-        if (kind === 'workspace') {
-            // Shared channels are one resource, not one per attached project.
-            totals.channels = await count(
-                'select count(*) as n from channels where workspace_id = ?',
-                id
+                metrics.get(row.projectId)?.states.push({ state: row.state, n: Number(row.n) })
+            for (const row of await rows<{ projectId: string; n: number }>(
+                `select project_id as "projectId", coalesce(max(updated_at), 0) as n from publications
+                  where project_id in (${inList}) group by project_id`,
+                ...chunk
+            )) {
+                const entry = metrics.get(row.projectId)
+                if (entry !== undefined) entry.maxPublicationUpdatedAt = Number(row.n)
+            }
+            addTotals(
+                await rows<MetricRow>(
+                    [
+                        branch(
+                            'pendingPublications',
+                            'publications',
+                            " and state in ('scheduled', 'ready')"
+                        ),
+                        branch(
+                            'pendingReplies',
+                            'publication_comment_replies',
+                            " and (state = 'pending' or (state = 'running' and effect_started_at is null))"
+                        ),
+                        branch(
+                            'pendingFirstComments',
+                            'publication_first_comments',
+                            " and state in ('waiting', 'pending')"
+                        ),
+                    ].join(' union all '),
+                    ...chunk
+                ),
+                'pending'
             )
-            totals.publishers = await count(
-                'select count(*) as n from publishers where workspace_id = ?',
-                id
+            addTotals(
+                await rows<MetricRow>(
+                    [
+                        branch('uncertainPublications', 'publications', " and state = 'ambiguous'"),
+                        branch(
+                            'uncertainReplies',
+                            'publication_comment_replies',
+                            " and state = 'ambiguous'"
+                        ),
+                        branch(
+                            'uncertainFirstComments',
+                            'publication_first_comments',
+                            " and state = 'ambiguous'"
+                        ),
+                    ].join(' union all '),
+                    ...chunk
+                ),
+                'uncertain'
             )
-            totals.workspaceMembers = members
-            totals.workspaceGroups = await count(
-                'select count(*) as n from team where organization_id = (select organization_id from workspaces where id = ?)',
-                id
+            addTotals(
+                await rows<MetricRow>(
+                    [
+                        branch('runningJobs', 'jobs', " and state = 'running'"),
+                        branch(
+                            'runningDeliveries',
+                            'notification_deliveries',
+                            " and state = 'running'"
+                        ),
+                        branch(
+                            'runningReplies',
+                            'publication_comment_replies',
+                            " and state = 'running'"
+                        ),
+                        branch(
+                            'runningFirstComments',
+                            'publication_first_comments',
+                            " and state = 'running'"
+                        ),
+                        branch('runningPublications', 'publications', " and state = 'publishing'"),
+                    ].join(' union all '),
+                    ...chunk
+                ),
+                'running'
             )
         }
-        const snapshot = {
-            kind,
-            id,
-            name: resource?.name ?? receipt!.name,
-            imageUrl: resource?.image_url ?? null,
-            state: await state(kind, id),
-            revision: receipt?.revision ?? 0,
-            isDefault: resource?.is_default === 1,
-            projects: await mapSequential(items, async item => ({
-                id: item.id,
-                name: item.name,
-                state: await state('project', item.id),
-            })),
-            counts: totals,
-            publications: states,
-            pending,
-            uncertain,
-            active,
-            members,
-            changedAt,
-        }
-        return {
-            ...snapshot,
-            fingerprint: createHash('sha256').update(JSON.stringify(snapshot)).digest('hex'),
-            cleanupPending:
-                (await count(
-                    'select count(*) as n from resource_cleanup_objects where workspace_id = ? or project_id = ?',
-                    id,
-                    kind === 'project' ? id : ''
-                )) +
-                (kind === 'project'
-                    ? await count(
-                          'select count(*) as n from browser_archive_purges where project_id = ? and failed_at is null',
-                          id
-                      )
-                    : 0),
-        }
+        return metrics
     }
-    async function pendingCount(id: string) {
-        return (
-            (await count(
-                "select count(*) as n from publications where project_id = ? and state in ('scheduled', 'ready')",
-                id
-            )) +
-            (await count(
-                "select count(*) as n from publication_comment_replies where project_id = ? and (state = 'pending' or (state = 'running' and effect_started_at is null))",
-                id
-            )) +
-            (await count(
-                "select count(*) as n from publication_first_comments where project_id = ? and state in ('waiting', 'pending')",
-                id
+    /**
+     * Impact snapshots for several resources at once. The archives page lists
+     * every retired resource, so reading them one by one paid the whole cost of a
+     * snapshot per row; this answers a page with a constant number of statements
+     * and keeps each row's snapshot identical to what `impact` reports alone.
+     */
+    async function impacts(requests: readonly { kind: ResourceKind; id: string }[]) {
+        const unique = new Map<string, { kind: ResourceKind; id: string }>()
+        for (const request of requests)
+            unique.set(`${request.kind}:${request.id}`, { kind: request.kind, id: request.id })
+        const wanted = [...unique.values()]
+        if (wanted.length === 0) return []
+        const idsOf = (kind: ResourceKind) =>
+            wanted.filter(request => request.kind === kind).map(request => request.id)
+        const projectResourceIds = idsOf('project')
+        const workspaceResourceIds = idsOf('workspace')
+
+        interface ResourceRow {
+            readonly id: string
+            readonly name: string
+            readonly image_url: string | null
+            readonly is_default?: number
+        }
+        const resources = new Map<string, ResourceRow>()
+        for (const chunk of chunksOf(projectResourceIds)) {
+            const inList = chunk.map((_, index) => `?${index + 1}`).join(', ')
+            for (const row of await rows<ResourceRow>(
+                `select id, name, image_url from projects where id in (${inList})`,
+                ...chunk
             ))
+                resources.set(`project:${row.id}`, row)
+        }
+        for (const chunk of chunksOf(workspaceResourceIds)) {
+            const inList = chunk.map((_, index) => `?${index + 1}`).join(', ')
+            for (const row of await rows<ResourceRow>(
+                `select id, name, image_url, is_default from workspaces where id in (${inList})`,
+                ...chunk
+            ))
+                resources.set(`workspace:${row.id}`, row)
+        }
+
+        const projectReceipts = await receipts('project', projectResourceIds)
+        const workspaceReceipts = await receipts('workspace', workspaceResourceIds)
+        const receiptOf = (request: { kind: ResourceKind; id: string }) =>
+            (request.kind === 'project' ? projectReceipts : workspaceReceipts).get(request.id)
+
+        // One read answers every resource: a project resource owns its own row, a
+        // workspace resource owns the rows pointing at it.
+        interface ProjectRow {
+            readonly id: string
+            readonly name: string
+            readonly updated_at: number
+            readonly workspaceId: string | null
+        }
+        const projectIds = new Set(projectResourceIds)
+        const workspaceIds = new Set(workspaceResourceIds)
+        const itemsByResource = new Map<string, ProjectRow[]>()
+        for (const chunk of chunksOf([...unique.values()].map(request => request.id))) {
+            const inList = chunk.map((_, index) => `?${index + 1}`).join(', ')
+            for (const row of await rows<ProjectRow>(
+                `select id, name, updated_at, workspace_id as "workspaceId" from projects
+                  where id in (${inList}) or workspace_id in (${inList}) order by id`,
+                ...chunk
+            )) {
+                if (projectIds.has(row.id)) itemsByResource.set(`project:${row.id}`, [row])
+                if (row.workspaceId !== null && workspaceIds.has(row.workspaceId)) {
+                    const bucket = itemsByResource.get(`workspace:${row.workspaceId}`) ?? []
+                    if (bucket.length === 0)
+                        itemsByResource.set(`workspace:${row.workspaceId}`, bucket)
+                    bucket.push(row)
+                }
+            }
+        }
+        // A project asked for on its own and through its workspace arrives twice when
+        // the two ids land in different chunks, and each chunk is only ordered
+        // within itself. Keep one row per id and order every bucket by id, so the
+        // totals, `projects` and fingerprint never depend on where a chunk broke.
+        for (const [key, bucket] of itemsByResource) {
+            if (!key.startsWith('workspace:')) continue
+            const byId = new Map<string, ProjectRow>()
+            for (const row of bucket) byId.set(row.id, row)
+            itemsByResource.set(
+                key,
+                [...byId.values()].sort((left, right) =>
+                    left.id < right.id ? -1 : left.id > right.id ? 1 : 0
+                )
+            )
+        }
+        const itemsOf = (kind: ResourceKind, id: string) =>
+            itemsByResource.get(`${kind}:${id}`) ?? []
+        const metrics = await readProjectMetrics([
+            ...new Set(
+                wanted.flatMap(request => itemsOf(request.kind, request.id).map(item => item.id))
+            ),
+        ])
+        const projectStates = await readStates(
+            'project',
+            wanted.flatMap(request => itemsOf(request.kind, request.id).map(item => item.id))
         )
+        // Keyed by kind as well as id, so a project and a workspace that happen to
+        // share an id still report their own state.
+        const resourceStates = new Map<string, ResourceState>()
+        for (const [kind, ids] of [
+            ['project', projectResourceIds],
+            ['workspace', workspaceResourceIds],
+        ] as const)
+            for (const [id, state] of await readStates(kind, ids))
+                resourceStates.set(`${kind}:${id}`, state)
+
+        // Cleanup rows are counted per (workspace, project) pair, so one grouped
+        // read still answers every resource in the request.
+        const cleanupByResource = new Map<string, number>()
+        for (const chunk of chunksOf([...new Set(wanted.map(request => request.id))])) {
+            const inList = chunk.map((_, index) => `?${index + 1}`).join(', ')
+            for (const row of await rows<{
+                workspaceId: string | null
+                projectId: string | null
+                n: number
+            }>(
+                `select workspace_id as "workspaceId", project_id as "projectId", count(*) as n
+                   from resource_cleanup_objects
+                  where workspace_id in (${inList}) or project_id in (${inList})
+                  group by workspace_id, project_id`,
+                ...chunk
+            )) {
+                for (const resourceId of chunk) {
+                    const matches =
+                        row.workspaceId === resourceId ||
+                        (row.projectId === resourceId && projectIds.has(resourceId))
+                    if (!matches) continue
+                    const key = `${workspaceIds.has(resourceId) ? 'workspace' : 'project'}:${resourceId}`
+                    cleanupByResource.set(key, (cleanupByResource.get(key) ?? 0) + Number(row.n))
+                }
+            }
+        }
+        const purgeCounts = new Map<string, number>()
+        for (const chunk of chunksOf(projectResourceIds)) {
+            const inList = chunk.map((_, index) => `?${index + 1}`).join(', ')
+            for (const row of await rows<{ projectId: string; n: number }>(
+                `select project_id as "projectId", count(*) as n from browser_archive_purges
+                  where project_id in (${inList}) and failed_at is null group by project_id`,
+                ...chunk
+            ))
+                purgeCounts.set(row.projectId, Number(row.n))
+        }
+
+        // A workspace counts its own channels and publishers, not one set per
+        // attached project, and reports its member and group totals once.
+        interface WorkspaceTotalsRow {
+            readonly id: string
+            readonly channels: number
+            readonly publishers: number
+            readonly workspaceMembers: number
+            readonly workspaceGroups: number
+        }
+        const workspaceTotals = new Map<string, WorkspaceTotalsRow>()
+        for (const chunk of chunksOf(workspaceResourceIds)) {
+            const inList = chunk.map((_, index) => `?${index + 1}`).join(', ')
+            for (const row of await rows<WorkspaceTotalsRow>(
+                `select id,
+                        (select count(*) from channels where channels.workspace_id = workspaces.id) as channels,
+                        (select count(*) from publishers where publishers.workspace_id = workspaces.id) as publishers,
+                        (select count(*) from member where member.organization_id = workspaces.organization_id) as "workspaceMembers",
+                        (select count(*) from team where team.organization_id = workspaces.organization_id) as "workspaceGroups"
+                   from workspaces where id in (${inList})`,
+                ...chunk
+            ))
+                workspaceTotals.set(row.id, row)
+        }
+
+        return wanted.map(request => {
+            const key = `${request.kind}:${request.id}`
+            const resource = resources.get(key)
+            const receipt = receiptOf(request)
+            if (resource === undefined && receipt === undefined) return null
+            const items = itemsOf(request.kind, request.id)
+            const totals: Record<string, number> = {}
+            const states: Record<string, number> = {}
+            let changedAt = 0
+            let pending = 0
+            let uncertain = 0
+            let active = 0
+            for (const project of items) {
+                const metric = metrics.get(project.id)
+                for (const table of countedTables)
+                    totals[table] = (totals[table] ?? 0) + (metric?.counts.get(table) ?? 0)
+                // Channel resources are workspace-owned; a project uses them through active attachments.
+                totals.channels = (totals.channels ?? 0) + (metric?.counts.get('channels') ?? 0)
+                totals.publishers =
+                    (totals.publishers ?? 0) + (metric?.counts.get('publishers') ?? 0)
+                totals.mediaBytes =
+                    (totals.mediaBytes ?? 0) + (metric?.counts.get('mediaBytes') ?? 0)
+                for (const row of metric?.states ?? [])
+                    states[row.state] = (states[row.state] ?? 0) + row.n
+                changedAt += project.updated_at + (metric?.maxPublicationUpdatedAt ?? 0)
+                pending += metric?.pending ?? 0
+                uncertain += metric?.uncertain ?? 0
+                active +=
+                    (metric?.running ?? 0) + (live.requests.get(project.id) ?? 0) + live.writes
+            }
+            if (request.kind === 'workspace') {
+                const own = workspaceTotals.get(request.id)
+                // Shared channels are one resource, not one per attached project.
+                totals.channels = Number(own?.channels ?? 0)
+                totals.publishers = Number(own?.publishers ?? 0)
+                totals.workspaceMembers = Number(own?.workspaceMembers ?? 0)
+                totals.workspaceGroups = Number(own?.workspaceGroups ?? 0)
+            }
+            const snapshot = {
+                kind: request.kind,
+                id: request.id,
+                name: resource?.name ?? receipt!.name,
+                imageUrl: resource?.image_url ?? null,
+                state: resourceStates.get(key) ?? 'active',
+                revision: receipt?.revision ?? 0,
+                isDefault: resource?.is_default === 1,
+                projects: items.map(item => ({
+                    id: item.id,
+                    name: item.name,
+                    state: projectStates.get(item.id) ?? 'active',
+                })),
+                counts: totals,
+                publications: states,
+                pending,
+                uncertain,
+                active,
+                members:
+                    request.kind === 'workspace'
+                        ? Number(workspaceTotals.get(request.id)?.workspaceMembers ?? 0)
+                        : 0,
+                changedAt,
+            }
+            return {
+                ...snapshot,
+                fingerprint: createHash('sha256').update(JSON.stringify(snapshot)).digest('hex'),
+                cleanupPending:
+                    (cleanupByResource.get(key) ?? 0) +
+                    (request.kind === 'project' ? (purgeCounts.get(request.id) ?? 0) : 0),
+            }
+        })
     }
+    const impact = async (kind: ResourceKind, id: string) =>
+        (await impacts([{ kind, id }]))[0] ?? null
+
     async function running(id: string) {
         let total = 0
         for (const table of [
@@ -286,7 +576,7 @@ export function createResourceLifecycleStore(
             id
         )
         await run(
-            "update publications set state = 'cancelled', error_message = null, updated_at = ? where project_id = ? and state in ('scheduled', 'ready') and not exists (select 1 from jobs where jobs.project_id = publications.project_id and jobs.publication_id = publications.id and jobs.state = 'running')",
+            "update publications set state = 'cancelled', error_message = null, updated_at = ? where project_id = ? and state in ('planned', 'scheduled', 'ready') and not exists (select 1 from jobs where jobs.project_id = publications.project_id and jobs.publication_id = publications.id and jobs.state = 'running')",
             now,
             id
         )
@@ -642,6 +932,9 @@ export function createResourceLifecycleStore(
     return {
         state,
         impact,
+        async impacts(requests: readonly { kind: ResourceKind; id: string }[]) {
+            return await impacts(requests)
+        },
         async retired() {
             return (
                 await rows<LifecycleRow>(
@@ -661,6 +954,61 @@ export function createResourceLifecycleStore(
                     ).length
                 )
             }, 'deferred')
+        },
+        /**
+         * Batch form of `canReadReceipt` for list surfaces: the retired resources
+         * whose removal this actor started and whose live row is already gone. One
+         * receipts read and one existence read answer a whole page, keyed
+         * `project:<id>` or `workspace:<id>`.
+         */
+        async readableReceipts(
+            requests: readonly { readonly kind: ResourceKind; readonly id: string }[],
+            actorId: string
+        ): Promise<Set<string>> {
+            const readable = new Set<string>()
+            for (const kind of ['project', 'workspace'] as const) {
+                const ids = [
+                    ...new Set(requests.filter(item => item.kind === kind).map(item => item.id)),
+                ]
+                if (ids.length === 0) continue
+                const started = new Set<string>()
+                for (const chunk of chunksOf(ids)) {
+                    const placeholders = chunk.map((_, index) => `?${index + 3}`).join(', ')
+                    for (const row of await rows<{ id: string }>(
+                        `select resource_id as id from resource_lifecycles
+                          where kind = ?1 and actor_id = ?2 and resource_id in (${placeholders})`,
+                        kind,
+                        actorId,
+                        ...chunk
+                    ))
+                        started.add(row.id)
+                }
+                if (started.size === 0) continue
+                const present = new Set<string>()
+                for (const chunk of chunksOf([...started])) {
+                    const placeholders = chunk.map((_, index) => `?${index + 1}`).join(', ')
+                    for (const row of await rows<{ id: string }>(
+                        `select id from ${kind === 'project' ? 'projects' : 'workspaces'} where id in (${placeholders})`,
+                        ...chunk
+                    ))
+                        present.add(row.id)
+                }
+                for (const id of started) if (!present.has(id)) readable.add(`${kind}:${id}`)
+            }
+            return readable
+        },
+        /**
+         * Batch form of `state` for list surfaces. One query answers a whole
+         * page, so a project list never pays a round trip per project; larger
+         * id sets are read in bounded chunks, so no caller can build an `IN`
+         * list past an engine's bind-parameter ceiling. Ids without a row are
+         * absent from the map, exactly as `state` would report them as active.
+         */
+        async states(
+            kind: ResourceKind,
+            ids: readonly string[]
+        ): Promise<Map<string, ResourceState>> {
+            return await readStates(kind, ids)
         },
         async projectState(id: string): Promise<ResourceState> {
             return database.sql.transaction(async () => {

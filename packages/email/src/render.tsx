@@ -20,6 +20,10 @@ import {
     PublicationOutcomeEmail,
     type PostdotPublicationOutcomeEmailInput,
 } from './templates/PublicationOutcomeEmail'
+import {
+    WeeklyDigestEmail,
+    type PostdotWeeklyDigestEmailInput,
+} from './templates/WeeklyDigestEmail'
 
 export interface PostdotRenderedEmail {
     readonly to: string
@@ -67,6 +71,21 @@ export async function renderPostdotPasswordResetEmail(
         subject: passwordResetSubject,
         text,
         html,
+    }
+}
+
+/**
+ * The weekly digest: a simple HTML version plus the plain text a reader can scan. The words
+ * arrive already rendered in the recipient's language, so this function only lays them out.
+ */
+export async function renderPostdotWeeklyDigestEmail(
+    input: PostdotWeeklyDigestEmailInput
+): Promise<PostdotRenderedEmail> {
+    return {
+        to: input.email,
+        subject: input.heading,
+        html: await render(<WeeklyDigestEmail {...input} />),
+        text: await render(<WeeklyDigestEmail {...input} />, { plainText: true }),
     }
 }
 

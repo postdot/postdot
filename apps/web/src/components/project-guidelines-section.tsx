@@ -5,6 +5,7 @@ import {
 } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { Checkbox } from '@postdot/ui/components/checkbox'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import {
     Select,
     SelectContent,
@@ -13,18 +14,26 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 import { Textarea } from '@postdot/ui/components/textarea'
+import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
-import { SettingsCard, SettingsErrorState, SettingsSection } from '@/components/settings-layout'
+import {
+    SettingsCard,
+    SettingsErrorState,
+    SettingsLoadingState,
+    SettingsSection,
+} from '@/components/settings-layout'
 import type { Channel } from '@/lib/api'
 import { ApiError, client, unwrap } from '@/lib/api-transport'
 import { guidelineTopicLabel } from '@/lib/assistant-memory'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export const projectGuidelinesKey = (projectId: string) =>
@@ -121,12 +130,18 @@ export function GuidelineForm({
                 />
             </div>
             {options.length > 0 ? (
-                <details className="text-sm">
-                    <summary className="cursor-pointer">
-                        {selected.length
-                            ? m.guideline_selected_channels({ count: selected.length })
-                            : m.guideline_all_channels()}
-                    </summary>
+                <Disclosure
+                    className="text-sm"
+                    summary={
+                        <>
+                            {selected.length
+                                ? m.guideline_selected_channels({
+                                      count: formatMessageNumber(selected.length),
+                                  })
+                                : m.guideline_all_channels()}
+                        </>
+                    }
+                    summaryClassName="cursor-pointer">
                     <ul className="mt-2 space-y-1">
                         {options.map(channel => (
                             <li key={channel.id}>
@@ -152,7 +167,7 @@ export function GuidelineForm({
                             </li>
                         ))}
                     </ul>
-                </details>
+                </Disclosure>
             ) : null}
             <div className="flex flex-wrap gap-2">
                 <Button type="submit" size="sm" disabled={pending || !statement.trim()}>
@@ -257,11 +272,7 @@ export function ProjectGuidelinesSection() {
                     </Button>
                 ) : undefined
             }>
-            {query.isPending ? (
-                <p role="status" className="text-sm text-muted-foreground">
-                    {m.common_loading()}
-                </p>
-            ) : null}
+            {query.isPending ? <SettingsLoadingState label={m.common_loading()} /> : null}
             {query.isError ? (
                 <SettingsErrorState
                     message={m.guideline_load_error()}
@@ -270,7 +281,11 @@ export function ProjectGuidelinesSection() {
                 />
             ) : null}
             {query.isSuccess && entries.length === 0 && editing !== 'new' ? (
-                <p className="text-sm text-muted-foreground">{m.guideline_empty()}</p>
+                <EmptyState
+                    icon={<DocumentTextIcon aria-hidden="true" />}
+                    layout="compact"
+                    title={m.guideline_empty()}
+                />
             ) : null}
             {editing === 'new' && canManage ? (
                 <SettingsCard>

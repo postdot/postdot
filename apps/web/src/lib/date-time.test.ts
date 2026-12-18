@@ -1,13 +1,15 @@
 import { describe, expect, it, test } from 'bun:test'
 
+import * as m from '../paraglide/messages.js'
 import {
+    dateTimeLocalErrorMessage,
     detectDefaultProjectTimeZone,
     formatClockTime,
+    formatProjectDateTime,
+    formatProjectDateTimeParts,
     parseClockTime,
-    usesTwelveHourClock,
     moveProjectSchedule,
     formatCivilSchedule,
-    formatProjectDateTime,
     formatProjectTime,
     futureScheduleSeed,
     listSupportedProjectTimeZones,
@@ -15,6 +17,9 @@ import {
     parseDateTimeLocal,
     toDateTimeLocal,
 } from './date-time'
+import { usesTwelveHourClock } from './format'
+
+/* cspell:disable — the zone and count words this file asserts are French and Arabic. */
 
 describe('local date-time helpers', () => {
     it('round-trips a timestamp through the datetime-local representation', () => {
@@ -45,45 +50,45 @@ describe('local date-time helpers', () => {
 
         // The viewer zone is injected, so both directions run on every machine timezone.
         expect(formatProjectDateTime(timestamp, 'UTC', 'en', undefined, 'Europe/Paris')).toContain(
-            '· UTC'
+            ', UTC time'
         )
         expect(
             formatProjectDateTime(timestamp, 'Europe/Paris', 'en', undefined, 'Europe/Paris')
-        ).not.toContain('· Europe/Paris')
+        ).not.toContain('Paris time')
         expect(
             formatProjectDateTime(timestamp, 'America/New_York', 'en', undefined, 'UTC')
-        ).toContain('· America/New_York')
+        ).toContain('New York time')
         expect(
             formatProjectTime(timestamp, 'America/New_York', 'en', { viewerTimeZone: 'UTC' })
-        ).toContain('· America/New_York')
+        ).toContain('New York time')
         expect(
             formatProjectTime(timestamp, 'America/New_York', 'en', {
                 viewerTimeZone: 'America/New_York',
             })
-        ).not.toContain('· America/New_York')
-        expect(projectZoneSuffix('UTC', 'Europe/Paris')).toBe(' · UTC')
+        ).not.toContain('New York time')
+        expect(projectZoneSuffix('UTC', 'Europe/Paris')).toBe(', UTC time')
         expect(projectZoneSuffix('UTC', 'UTC')).toBe('')
         // By offset, not by name: two names for one offset read the same wall time.
         expect(
             formatProjectTime(timestamp, 'Asia/Kolkata', 'en', {
                 viewerTimeZone: 'Asia/Calcutta',
             })
-        ).not.toContain('· Asia/Kolkata')
+        ).not.toContain('Kolkata time')
         expect(
             formatProjectDateTime(timestamp, 'Europe/Berlin', 'en', undefined, 'Europe/Paris')
-        ).not.toContain('· Europe/Berlin')
+        ).not.toContain('Berlin time')
         expect(projectZoneSuffix('Asia/Kolkata', 'Asia/Calcutta', timestamp)).toBe('')
         // The offset is compared at the instant shown: London matches UTC in winter
         // and differs in summer, so the label follows the instant, not the date today.
         const winter = Date.UTC(2026, 0, 15, 12)
         const summer = Date.UTC(2026, 6, 15, 12)
         expect(projectZoneSuffix('Europe/London', 'UTC', winter)).toBe('')
-        expect(projectZoneSuffix('Europe/London', 'UTC', summer)).toBe(' · Europe/London')
+        expect(projectZoneSuffix('Europe/London', 'UTC', summer)).toBe(', London time')
         expect(
             formatProjectDateTime(winter, 'Europe/London', 'en', undefined, 'UTC')
-        ).not.toContain('· Europe/London')
+        ).not.toContain('London time')
         expect(formatProjectDateTime(summer, 'Europe/London', 'en', undefined, 'UTC')).toContain(
-            '· Europe/London'
+            'London time'
         )
     })
 
@@ -194,5 +199,42 @@ describe('clock time in the reader’s format', () => {
         expect(parseClockTime('9:5')).toBeNull()
         expect(parseClockTime('13 pm')).toBeNull()
         expect(parseClockTime('24:00')).toBeNull()
+    })
+
+    test('splits a schedule where the zone words begin', () => {
+        // Wednesday 14 March 2035, 09:30 in Paris; the reader stands in UTC.
+        const planned = Date.UTC(2035, 2, 14, 8, 30)
+        const parts = formatProjectDateTimeParts(planned, 'Europe/Paris', 'fr', undefined, 'UTC')
+
+        // P10: the date column shows these on two lines, so neither half is cut mid-word.
+        expect(parts.label).toBe('14 mars 2035, 09:30')
+        expect(parts.zone).toBe('heure d’Europe centrale')
+        // Together they say exactly what the one-line schedule says.
+        expect(`${parts.label}, ${parts.zone}`).toBe(
+            formatProjectDateTime(planned, 'Europe/Paris', 'fr', undefined, 'UTC')
+        )
+        // An Arabic comma separates there, so the split follows the locale, not a literal.
+        const arabic = formatProjectDateTimeParts(planned, 'Europe/Paris', 'ar', undefined, 'UTC')
+        expect(arabic.zone.startsWith('،')).toBe(false)
+        expect(arabic.zone).toBe('توقيت وسط أوروبا')
+        // Same offset on both sides: nothing to name, so the zone line stays empty.
+        expect(formatProjectDateTimeParts(planned, 'UTC', 'en', undefined, 'UTC')).toEqual({
+            label: 'Mar 14, 2035, 8:30 AM',
+            zone: '',
+        })
+        // Work with no moment yet says so on the first line, with no zone line under it.
+        expect(formatProjectDateTimeParts(null, 'UTC', 'en')).toEqual({
+            label: m.publication_unscheduled(undefined, { locale: 'en' }),
+            zone: '',
+        })
+    })
+
+    test('names the zone once in the past-time message', () => {
+        const message = dateTimeLocalErrorMessage('past', {
+            now: Date.UTC(2026, 11, 16, 11, 31),
+            timeZone: 'UTC',
+            locale: 'en',
+        })
+        expect(message.match(/UTC/g)).toHaveLength(1)
     })
 })

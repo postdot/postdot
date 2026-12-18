@@ -116,7 +116,7 @@ export function createChannelLifecycleStore(
         select 1 as found
         from publications
         where channel_id = ?1
-          and state in ('scheduled', 'ready', 'publishing', 'ambiguous')
+          and state in ('planned', 'scheduled', 'ready', 'publishing', 'ambiguous')
         union all
         select 1 as found
         from jobs

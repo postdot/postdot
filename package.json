@@ -37,6 +37,7 @@
         "test:coverage": "bun test --coverage --path-ignore-patterns='e2e/**'",
         "measure:footprint": "bun run build && bun run scripts/measure-footprint.ts",
         "benchmark:analytics": "bun run scripts/benchmark-analytics.ts",
+        "benchmark:baseline": "bun run scripts/benchmark-baseline.ts",
         "i18n:coverage": "bun run --cwd apps/web i18n:coverage",
         "i18n:vocabulary": "bun run --cwd apps/web i18n:vocabulary",
         "i18n:copy-length": "bun run --cwd apps/web i18n:copy-length",
@@ -58,11 +59,11 @@
     "devDependencies": {
         "@autonomos/cli": "^0.9.0",
         "@axe-core/playwright": "4.14.1",
-        "@cloudflare/workers-types": "5.20261210.1",
+        "@cloudflare/workers-types": "5.20261217.1",
         "@commitlint/cli": "21.3.0",
         "@commitlint/config-conventional": "21.3.0",
-        "@playwright/test": "1.66.0",
-        "@tala-tools/oxfmt": "0.1.0",
+        "@playwright/test": "1.66.1",
+        "@tala-tools/oxfmt": "0.1.1",
         "@tala-tools/oxlint": "0.1.0",
         "@tala-tools/tsconfig": "0.2.0",
         "@types/bun": "1.4.5",
@@ -70,28 +71,33 @@
         "@types/ws": "8.18.2",
         "cspell": "^10.7.0",
         "husky": "9.1.7",
-        "oxc-parser": "0.162.0",
-        "oxfmt": "^0.82.0",
-        "oxlint": "^1.97.0",
-        "oxlint-tsgolint": "^7.0.2009",
-        "rimraf": "^6.1.4",
-        "turbo": "^2.11.14",
+        "oxc-parser": "0.163.0",
+        "oxfmt": "^0.83.0",
+        "oxlint": "^1.98.0",
+        "oxlint-tsgolint": "^7.1.2000",
+        "rimraf": "^6.1.5",
+        "turbo": "^2.11.17",
         "typescript": "7.0.2",
-        "wrangler": "4.173.1",
-        "ws": "8.23.2"
+        "wrangler": "4.176.0",
+        "ws": "8.23.3"
     },
     "overrides": {
         "cross-spawn": "^7.1.0",
         "glob": "^14.0.9",
         "image-size": "^2.3.0",
         "js-yaml": "^4.3.3",
+        "metro@0.83.3": "0.83.8",
         "minimatch": "^11.0.12",
         "postcss": "^8.5.34",
-        "tar": "^8.1.7",
+        "semver@^7.0.0": "^7.8.6",
+        "tar": "^7.5.24",
         "ws": "^8.23.0"
     },
     "engines": {
         "bun": ">=1.4.5"
     },
-    "packageManager": "bun@1.4.5"
+    "packageManager": "bun@1.4.5",
+    "patchedDependencies": {
+        "@expo/cli@54.0.28": "patches/@expo%2Fcli@54.0.28.patch"
+    }
 }

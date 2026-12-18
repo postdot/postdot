@@ -1,48 +1,41 @@
 import type { Project } from '@postdot/client'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
+import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { PostdotLogo } from '../components/brand/PostdotLogo'
 import { SolarIcon } from '../components/Icon'
-import {
-    AppButton,
-    ErrorBanner,
-    LoadingRow,
-    MutedText,
-    ScrollScreen,
-    Segmented,
-    TextField,
-    TitleRow,
-} from '../components/ui'
+import { AppearanceOptions, LanguageOptions, ProjectOptions } from '../components/pickers'
+import { ActionButton } from '../components/primitives/ActionButton'
+import { BottomSheet } from '../components/primitives/BottomSheet'
+import { SegmentedControl } from '../components/primitives/SegmentedControl'
+import { TextField } from '../components/primitives/TextField'
+import { serverHostLabel } from '../components/tabs/tabs-logic'
+import { ErrorBanner } from '../components/ui'
 import {
     checkServer,
     createMobileClient,
+    isAuthenticationError,
+    isTimeoutError,
     listProjects,
     MobileApiError,
     signInWithEmail,
     type MobileCredentials,
 } from '../lib/api'
-import type { MobileLocale } from '../lib/i18n'
+import { peekPendingTarget } from '../lib/push'
 import { isPublicHttpServerUrl, normalizeServerUrl } from '../lib/server-url'
 import { useApp } from '../lib/state'
-import { isWebTarget } from '../lib/storage'
-import { fontFor } from '../lib/theme'
+import { isWebTarget, tokenStorage } from '../lib/storage'
+import { fontFor, RADIUS_SM } from '../lib/theme'
 
 type AuthMethod = 'email' | 'apiKey'
 type Step = 'server' | 'auth' | 'project'
 
 export function ConnectScreen() {
-    const {
-        t,
-        locale,
-        setLocale,
-        themePreference,
-        setThemePreference,
-        theme,
-        connect,
-        sessionExpired,
-        expiredServerUrl,
-    } = useApp()
+    const { locale, t, theme, connect, sessionExpired, expiredServerUrl } = useApp()
     const [step, setStep] = useState<Step>('server')
+    const [prefsOpen, setPrefsOpen] = useState(false)
     const [serverInput, setServerInput] = useState(() => expiredServerUrl ?? '')
     const [serverUrl, setServerUrl] = useState<string | null>(null)
     const [serverVersion, setServerVersion] = useState<string | null>(null)
@@ -53,6 +46,10 @@ export function ConnectScreen() {
     const [password, setPassword] = useState('')
     const [apiKey, setApiKey] = useState('')
     const [authError, setAuthError] = useState<string | null>(null)
+    // A credential refusal marks the sign-in fields themselves, as Studio
+    // marks both fields (UX-958); a timeout or an unreachable server is not
+    // a refusal and keeps the standalone line. Editing any field clears it.
+    const [refused, setRefused] = useState(false)
     const [cookieNote, setCookieNote] = useState(false)
     const [signingIn, setSigningIn] = useState(false)
     const [credentials, setCredentials] = useState<MobileCredentials | null>(null)
@@ -90,10 +87,16 @@ export function ConnectScreen() {
         setStep('auth')
     }
 
+    function clearRefusal() {
+        setRefused(false)
+        setAuthError(null)
+    }
+
     async function finishSignIn(creds: MobileCredentials, label: string) {
         if (serverUrl === null) return
         setSigningIn(true)
         setAuthError(null)
+        setRefused(false)
         try {
             const client = createMobileClient(serverUrl, creds)
             const loaded = await listProjects(client)
@@ -105,11 +108,26 @@ export function ConnectScreen() {
             setUserLabel(label)
             setProjects(loaded)
             setStep('project')
-            if (loaded.length === 1) {
-                await connect({ serverUrl, credentials: creds, userLabel: label }, loaded[0]!.id)
+            // A push tap that arrived signed out kept its target in secure
+            // storage. When this account can see that project, land on it
+            // directly instead of asking for a project first; the app
+            // provider opens the publication once the session is in.
+            const pending = await peekPendingTarget(tokenStorage).catch(() => null)
+            const pendingProjectId =
+                pending?.name === 'publication' && loaded.some(p => p.id === pending.projectId)
+                    ? pending.projectId
+                    : null
+            if (loaded.length === 1 || pendingProjectId !== null) {
+                await connect(
+                    { serverUrl, credentials: creds, userLabel: label },
+                    pendingProjectId ?? loaded[0]!.id
+                )
             }
-        } catch {
-            setAuthError(t('sign_in_failed'))
+        } catch (error) {
+            // A slow server is not a rejected password: saying "sign in failed"
+            // sends the person to retype a password that was never the problem.
+            setAuthError(t(isTimeoutError(error) ? 'request_timeout' : 'sign_in_failed'))
+            setRefused(isAuthenticationError(error))
         } finally {
             setSigningIn(false)
         }
@@ -119,6 +137,7 @@ export function ConnectScreen() {
         if (serverUrl === null) return
         setSigningIn(true)
         setAuthError(null)
+        setRefused(false)
         setCookieNote(false)
         try {
             const result = await signInWithEmail(serverUrl, email, password)
@@ -133,6 +152,7 @@ export function ConnectScreen() {
                 setAuthError(t('request_timeout'))
             } else {
                 setAuthError(t('sign_in_failed'))
+                setRefused(isAuthenticationError(error))
             }
             setSigningIn(false)
         }
@@ -149,210 +169,331 @@ export function ConnectScreen() {
     const showInsecureNote = serverUrl !== null && serverUrl.startsWith('http://')
 
     return (
-        <ScrollScreen>
-            <View style={{ alignItems: 'center', gap: 6, paddingTop: 8 }}>
-                <SolarIcon name="layers" color={theme.foreground} size={36} />
-                <Text
-                    style={{
-                        color: theme.foreground,
-                        fontFamily: fontFor(600),
-                        fontSize: 20,
-                    }}>
-                    {t('app_title')}
-                </Text>
-            </View>
+        <SafeAreaView
+            style={{ flex: 1, backgroundColor: theme.background }}
+            edges={['top', 'left', 'right']}>
+            <KeyboardAwareScrollView
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{
+                    paddingHorizontal: 24,
+                    paddingTop: 8,
+                    paddingBottom: 40,
+                    gap: 28,
+                }}>
+                <View style={{ alignItems: 'flex-end' }}>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('connect_preferences')}
+                        onPress={() => setPrefsOpen(true)}
+                        hitSlop={6}
+                        style={({ pressed }) => ({
+                            width: 48,
+                            height: 48,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: RADIUS_SM,
+                            opacity: pressed ? 0.6 : 1,
+                        })}>
+                        <SolarIcon name="settings" color={theme.ink} size={22} />
+                    </Pressable>
+                </View>
 
-            <View style={{ gap: 8 }}>
-                <Text
-                    style={{
-                        color: theme.foreground,
-                        fontFamily: fontFor(500),
-                        fontSize: 13,
-                    }}>
-                    {t('language_label')}
-                </Text>
-                <Segmented<MobileLocale>
-                    label={t('language_label')}
-                    value={locale}
-                    onChange={setLocale}
-                    options={[
-                        { value: 'en', label: 'English' },
-                        { value: 'fr', label: 'Français' },
-                        { value: 'de', label: 'Deutsch' },
-                        { value: 'es', label: 'Español' },
-                        { value: 'it', label: 'Italiano' },
-                    ]}
-                />
-                <Text
-                    style={{
-                        color: theme.foreground,
-                        fontFamily: fontFor(500),
-                        fontSize: 13,
-                        marginTop: 4,
-                    }}>
-                    {t('theme_label')}
-                </Text>
-                <Segmented
-                    label={t('theme_label')}
-                    value={themePreference}
-                    onChange={setThemePreference}
-                    options={[
-                        { value: 'system', label: t('theme_system') },
-                        { value: 'light', label: t('theme_light') },
-                        { value: 'dark', label: t('theme_dark') },
-                    ]}
-                />
-            </View>
-
-            {step === 'server' ? (
-                <>
-                    {sessionExpired ? (
-                        <ErrorBanner
-                            message={
-                                expiredServerUrl !== null && isPublicHttpServerUrl(expiredServerUrl)
-                                    ? t('server_http_public_error')
-                                    : t('session_expired')
-                            }
-                        />
-                    ) : null}
-                    <TitleRow title={t('connect_title')} />
-                    <MutedText>{t('connect_intro')}</MutedText>
-                    <TextField
-                        label={t('server_url_label')}
-                        value={serverInput}
-                        onChangeText={setServerInput}
-                        hint={serverError ?? t('server_url_hint')}
-                        error={
-                            serverError !== null &&
-                            (serverError === t('server_url_error') ||
-                                serverError === t('server_http_public_error'))
-                                ? serverError
-                                : undefined
-                        }
-                        placeholder="https://postdot.example.com"
-                        keyboardType="url"
-                        testID="server-url"
-                    />
-                    {checking ? <LoadingRow label={t('server_checking')} /> : null}
-                    <AppButton
-                        label={t('continue_button')}
-                        icon="link"
-                        disabled={checking}
-                        onPress={() => void checkEnteredServer()}
-                        accessibilityLabel={t('continue_button')}
-                    />
-                </>
-            ) : null}
-
-            {step === 'auth' && serverUrl !== null ? (
-                <>
-                    <TitleRow
-                        title={t('auth_sign_in_title')}
-                        subtitle={`${t('server_ok')}: ${serverUrl}${
-                            serverVersion !== null
-                                ? ` (${t('server_version')} ${serverVersion})`
-                                : ''
-                        }`}
-                    />
-                    {showInsecureNote ? <MutedText>{t('server_insecure_note')}</MutedText> : null}
-                    <Segmented<AuthMethod>
-                        label={t('auth_method_email')}
-                        value={method}
-                        onChange={setMethod}
-                        options={[
-                            { value: 'email', label: t('auth_method_email') },
-                            { value: 'apiKey', label: t('auth_method_key') },
-                        ]}
-                    />
-                    {method === 'email' ? (
-                        <>
-                            <TextField
-                                label={t('email_label')}
-                                value={email}
-                                onChangeText={setEmail}
-                                keyboardType="email-address"
-                                testID="email"
-                            />
-                            <TextField
-                                label={t('password_label')}
-                                value={password}
-                                onChangeText={setPassword}
-                                secureTextEntry
-                                testID="password"
-                            />
-                            {authError !== null ? <ErrorBanner message={authError} /> : null}
-                            {signingIn ? <LoadingRow label={t('signing_in')} /> : null}
-                            <AppButton
-                                label={t('sign_in_button')}
-                                disabled={
-                                    signingIn || email.trim().length === 0 || password.length === 0
-                                }
-                                onPress={() => void submitEmail()}
-                            />
-                        </>
-                    ) : (
-                        <>
-                            <TextField
-                                label={t('api_key_label')}
-                                value={apiKey}
-                                onChangeText={setApiKey}
-                                hint={t('api_key_hint')}
-                                secureTextEntry
-                                testID="api-key"
-                            />
-                            {cookieNote ? <MutedText>{t('cookie_unavailable')}</MutedText> : null}
-                            {authError !== null ? <ErrorBanner message={authError} /> : null}
-                            {signingIn ? <LoadingRow label={t('signing_in')} /> : null}
-                            <AppButton
-                                label={t('sign_in_button')}
-                                disabled={signingIn || apiKey.trim().length === 0}
-                                onPress={() => void submitApiKey()}
-                            />
-                        </>
-                    )}
-                    {isWebTarget ? <MutedText>{t('web_memory_note')}</MutedText> : null}
-                    <AppButton
-                        label={t('switch_server')}
-                        variant="quiet"
-                        onPress={() => {
-                            setStep('server')
-                            setAuthError(null)
-                        }}
-                    />
-                </>
-            ) : null}
-
-            {step === 'project' && serverUrl !== null && credentials !== null ? (
-                <>
-                    <TitleRow title={t('project_label')} subtitle={userLabel} />
-                    {projects.map(project => (
-                        <Pressable
-                            key={project.id}
-                            accessibilityRole="button"
-                            accessibilityLabel={project.name}
-                            onPress={() =>
-                                void connect({ serverUrl, credentials, userLabel }, project.id)
-                            }
-                            style={({ pressed }) => ({
-                                backgroundColor: theme.raised,
-                                borderWidth: 1,
-                                borderColor: theme.border,
-                                borderRadius: 3,
-                                padding: 14,
-                                opacity: pressed ? 0.8 : 1,
-                            })}>
+                <View style={{ alignItems: 'center', gap: 16 }}>
+                    <PostdotLogo size={48} color={theme.ink} />
+                    <Text
+                        style={{
+                            color: theme.ink,
+                            fontFamily: fontFor(600, locale),
+                            fontSize: 30,
+                        }}>
+                        {t('app_title')}
+                    </Text>
+                    {step === 'server' ? (
+                        <View style={{ alignItems: 'center', gap: 8 }}>
+                            <Text
+                                accessibilityRole="header"
+                                style={{
+                                    color: theme.ink,
+                                    fontFamily: fontFor(600, locale),
+                                    fontSize: 20,
+                                    textAlign: 'center',
+                                }}>
+                                {t('connect_title')}
+                            </Text>
                             <Text
                                 style={{
-                                    color: theme.foreground,
-                                    fontFamily: fontFor(500),
-                                    fontSize: 15,
+                                    color: theme.muted,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 14,
+                                    lineHeight: 20,
+                                    textAlign: 'center',
                                 }}>
-                                {project.name}
+                                {t('connect_intro')}
                             </Text>
-                        </Pressable>
-                    ))}
-                </>
-            ) : null}
-        </ScrollScreen>
+                        </View>
+                    ) : null}
+                </View>
+
+                {step === 'server' ? (
+                    <View style={{ gap: 16 }}>
+                        {sessionExpired ? (
+                            <ErrorBanner
+                                message={
+                                    expiredServerUrl !== null &&
+                                    isPublicHttpServerUrl(expiredServerUrl)
+                                        ? t('server_http_public_error')
+                                        : t('session_expired')
+                                }
+                            />
+                        ) : null}
+                        <TextField
+                            label={t('server_url_label')}
+                            value={serverInput}
+                            onChangeText={setServerInput}
+                            hint={t('server_url_hint')}
+                            error={serverError ?? undefined}
+                            placeholder="https://postdot.example.com"
+                            keyboardType="url"
+                            autoComplete="url"
+                            ltr
+                            testID="server-url"
+                        />
+                        <ActionButton
+                            label={t('continue_button')}
+                            loading={checking}
+                            disabled={checking || normalizeServerUrl(serverInput) === null}
+                            onPress={() => void checkEnteredServer()}
+                        />
+                    </View>
+                ) : null}
+
+                {step === 'auth' && serverUrl !== null ? (
+                    <View style={{ gap: 20 }}>
+                        <View
+                            style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 8,
+                                minHeight: 52,
+                                paddingStart: 16,
+                                paddingEnd: 8,
+                                borderRadius: RADIUS_SM,
+                                borderCurve: 'continuous',
+                                backgroundColor: theme.recessed,
+                            }}>
+                            <SolarIcon name="link" color={theme.muted} size={16} />
+                            <Text
+                                numberOfLines={1}
+                                style={{
+                                    flex: 1,
+                                    color: theme.ink,
+                                    fontFamily: fontFor(500, locale),
+                                    fontSize: 14,
+                                }}>
+                                {serverHostLabel(serverUrl)}
+                                {serverVersion !== null
+                                    ? ` (${t('server_version')} ${serverVersion})`
+                                    : ''}
+                            </Text>
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={t('switch_server')}
+                                onPress={() => {
+                                    setStep('server')
+                                    clearRefusal()
+                                }}
+                                hitSlop={8}
+                                style={({ pressed }) => ({
+                                    minHeight: 44,
+                                    justifyContent: 'center',
+                                    paddingHorizontal: 12,
+                                    borderRadius: RADIUS_SM,
+                                    opacity: pressed ? 0.6 : 1,
+                                })}>
+                                <Text
+                                    style={{
+                                        color: theme.accent,
+                                        fontFamily: fontFor(500, locale),
+                                        fontSize: 14,
+                                    }}>
+                                    {t('change_action')}
+                                </Text>
+                            </Pressable>
+                        </View>
+
+                        <View style={{ gap: 6 }}>
+                            <Text
+                                accessibilityRole="header"
+                                style={{
+                                    color: theme.ink,
+                                    fontFamily: fontFor(600, locale),
+                                    fontSize: 22,
+                                }}>
+                                {t('auth_sign_in_title')}
+                            </Text>
+                            {showInsecureNote ? (
+                                <Text
+                                    style={{
+                                        color: theme.muted,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 13,
+                                        lineHeight: 18,
+                                    }}>
+                                    {t('server_insecure_note')}
+                                </Text>
+                            ) : null}
+                        </View>
+
+                        <SegmentedControl<AuthMethod>
+                            label={t('auth_sign_in_title')}
+                            value={method}
+                            onChange={nextMethod => {
+                                setMethod(nextMethod)
+                                clearRefusal()
+                            }}
+                            options={[
+                                { value: 'email', label: t('auth_method_email') },
+                                { value: 'apiKey', label: t('auth_method_key') },
+                            ]}
+                        />
+
+                        {method === 'email' ? (
+                            <View style={{ gap: 16 }}>
+                                <TextField
+                                    label={t('email_label')}
+                                    value={email}
+                                    onChangeText={value => {
+                                        setEmail(value)
+                                        if (refused) clearRefusal()
+                                    }}
+                                    invalid={refused}
+                                    keyboardType="email-address"
+                                    autoComplete="email"
+                                    ltr
+                                    testID="email"
+                                />
+                                <TextField
+                                    label={t('password_label')}
+                                    value={password}
+                                    onChangeText={value => {
+                                        setPassword(value)
+                                        if (refused) clearRefusal()
+                                    }}
+                                    error={refused ? (authError ?? undefined) : undefined}
+                                    secureTextEntry
+                                    autoComplete="password"
+                                    ltr
+                                    testID="password"
+                                />
+                            </View>
+                        ) : (
+                            <View style={{ gap: 16 }}>
+                                <TextField
+                                    label={t('api_key_label')}
+                                    value={apiKey}
+                                    onChangeText={value => {
+                                        setApiKey(value)
+                                        if (refused) clearRefusal()
+                                    }}
+                                    error={refused ? (authError ?? undefined) : undefined}
+                                    hint={t('api_key_hint')}
+                                    secureTextEntry
+                                    autoComplete="off"
+                                    ltr
+                                    testID="api-key"
+                                />
+                                {cookieNote ? (
+                                    <Text
+                                        style={{
+                                            color: theme.muted,
+                                            fontFamily: fontFor(400, locale),
+                                            fontSize: 13,
+                                            lineHeight: 18,
+                                        }}>
+                                        {t('cookie_unavailable')}
+                                    </Text>
+                                ) : null}
+                            </View>
+                        )}
+
+                        {authError !== null && !refused ? (
+                            <Text
+                                accessibilityLiveRegion="polite"
+                                style={{
+                                    color: theme.danger,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 14,
+                                    lineHeight: 19,
+                                }}>
+                                {authError}
+                            </Text>
+                        ) : null}
+
+                        <ActionButton
+                            label={t('sign_in_button')}
+                            loading={signingIn}
+                            disabled={
+                                method === 'email'
+                                    ? email.trim().length === 0 || password.length === 0
+                                    : apiKey.trim().length === 0
+                            }
+                            onPress={() =>
+                                void (method === 'email' ? submitEmail() : submitApiKey())
+                            }
+                        />
+                        {isWebTarget ? (
+                            <Text
+                                style={{
+                                    color: theme.muted,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 13,
+                                    textAlign: 'center',
+                                }}>
+                                {t('web_memory_note')}
+                            </Text>
+                        ) : null}
+                    </View>
+                ) : null}
+
+                {step === 'project' && serverUrl !== null && credentials !== null ? (
+                    <View style={{ gap: 16 }}>
+                        <View style={{ gap: 4 }}>
+                            <Text
+                                accessibilityRole="header"
+                                style={{
+                                    color: theme.ink,
+                                    fontFamily: fontFor(600, locale),
+                                    fontSize: 22,
+                                }}>
+                                {t('project_label')}
+                            </Text>
+                            <Text
+                                style={{
+                                    color: theme.muted,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 14,
+                                }}>
+                                {userLabel}
+                            </Text>
+                        </View>
+                        <ProjectOptions
+                            projects={projects}
+                            projectId={null}
+                            onSelect={projectId => {
+                                void connect({ serverUrl, credentials, userLabel }, projectId)
+                            }}
+                        />
+                    </View>
+                ) : null}
+            </KeyboardAwareScrollView>
+
+            <BottomSheet
+                visible={prefsOpen}
+                onClose={() => setPrefsOpen(false)}
+                title={t('connect_preferences')}>
+                <LanguageOptions />
+                <AppearanceOptions />
+            </BottomSheet>
+        </SafeAreaView>
     )
 }

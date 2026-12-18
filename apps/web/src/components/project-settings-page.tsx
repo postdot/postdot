@@ -1,5 +1,7 @@
 import { IdentityImageSection } from '@/components/identity-image-section'
+import { ProjectClientSection } from '@/components/project-client-section'
 import { ProjectGuidelinesSection } from '@/components/project-guidelines-section'
+import { ProjectPostPolicySection } from '@/components/project-post-policy-section'
 import { ProjectTimeZoneSection } from '@/components/project-time-zone-section'
 import { ProjectVideoRetentionSection } from '@/components/project-video-retention-section'
 import { ProjectWebhooksSection } from '@/components/project-webhooks-section'
@@ -25,6 +27,7 @@ export function ProjectSettingsPage() {
                     disabled={!['owner', 'editor'].includes(projectRole) || !access.canWrite()}
                     onRefusal={access.reportRefusal}
                 />
+                <ProjectClientSection />
                 <ProjectTimeZoneSection />
                 <ProjectGuidelinesSection key={`guidelines:${project.id}`} />
                 <ProjectVideoRetentionSection
@@ -37,6 +40,7 @@ export function ProjectSettingsPage() {
                     timeZone={project.timeZone}
                     canManage={projectRole === 'owner' && access.canWrite()}
                 />
+                <ProjectPostPolicySection key={`policy:${project.id}`} projectId={project.id} />
                 <ResourceLifecycleSection kind="project" id={project.id} />
             </UnsavedChangesGroup>
         </SettingsPage>

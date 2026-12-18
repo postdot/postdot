@@ -1,0 +1,88 @@
+---
+title: Misskey
+description: Connect a self-hosted Misskey account with an access token.
+---
+
+To publish notes to Misskey, add a Misskey channel to your Postdot project and
+connect it with an access token from your account on your Misskey server. Postdot
+uses that token without an OAuth redirect. There is no developer app to register
+and no callback to configure. The same connection works for servers running
+Misskey forks such as Sharkey or Firefish, as long as they expose the Misskey
+API described below. A server's own limits can differ from the shipped profile.
+
+## Create the access token
+
+On your Misskey server, open **Misskey settings → API → Create a token** for the
+account that should publish. Name the token, for example `Postdot`, and grant
+exactly these scopes:
+
+- `read:account`
+- `write:notes`
+
+Copy the token and store it privately. This Misskey token is different from a
+Postdot API key: one authorizes the Misskey account, while the other authorizes
+clients of your Postdot installation. Revoke the token on the server to
+disconnect Postdot.
+
+## Connect in Studio
+
+1. Open your Misskey channel in **Channels** and start its connection with
+   **Connect Misskey**.
+2. Enter the **Misskey server URL**, for example `https://misskey.io`. Use the
+   server origin: a scheme and host, with no path, user name, query string or
+   embedded credentials.
+3. Enter the **Misskey access token** and save.
+4. Check the Misskey account shown after verification.
+
+Postdot verifies the token by reading your account with `POST /api/i`, with the
+token sent as the `i` field in the JSON body, before storing the connection. The
+server URL must use HTTPS. Plain HTTP is accepted only for `localhost`,
+`127.0.0.1` and `[::1]`, for local development. Credentials remain on the server
+after submission.
+
+Postdot resolves the server host name, checks the destination, and connects to a
+checked address. Infrastructure metadata endpoints and other non-public
+destinations stay blocked unless your operator allows them in the outbound
+destination policy. Postdot does not follow redirects from the Misskey server,
+so use the final HTTPS origin of the server.
+
+## Publish a note
+
+Use the Misskey note profile and review its fields in Studio. The note text is
+required, plain text of at most 3,000 characters. Postdot publishes it with
+`POST /api/notes/create`.
+
+- **Visibility** (`visibility`): who can see the note. Choose `public` (the
+  default when unset), `home` or `followers`.
+- **Content warning** (`cw`): optional short warning, at most 100 characters,
+  shown instead of the note text until a reader expands it. Leave it unset to
+  omit it.
+- **Local only** (`localOnly`): when true, the note stays on this server only,
+  without federation to other servers.
+
+This profile does not send media attachments. A publication that carries media
+fails instead of creating the note. Publish text only, or add media on the
+Misskey server after publishing.
+
+## If the connection fails
+
+An insufficient-permissions error (HTTP 403 from the server) means the token
+lacks one of the required scopes. Recreate the token with `read:account` and
+`write:notes`, or reconnect the channel with a token that has both. An invalid
+or expired token is rejected as well; generate a replacement on the server and
+reconnect.
+
+An unreachable-API error (HTTP 404 from the server, reported as an API that
+could not be reached at that server URL) usually means the server URL does not
+name a Misskey server, or its API is not served at that origin. Check the server
+URL and enter the final HTTPS origin.
+
+A provider-unavailable error can mean the server redirected the request, timed
+out, or failed without confirming the account. Postdot does not follow the
+redirect: enter the server's final HTTPS origin, then try again. Replacing a
+valid token repeatedly will not resolve a network or remote service failure.
+
+If a publish attempt fails after Misskey may have accepted the note, Postdot
+marks the outcome uncertain. Check the note on the server before you retry, so
+you do not create a duplicate. Saving a connection does not itself create or
+publish a note.

@@ -1,0 +1,97 @@
+---
+title: Hồ sơ kênh
+description: Đặt quy tắc nội dung cho một kênh và xem thay đổi ảnh hưởng thế nào tới những bản đăng đang chờ.
+---
+
+Quy tắc nội dung của một kênh mô tả nơi đăng chấp nhận những gì. Quy tắc hợp lệ không kết nối tài khoản và cũng không chứng minh một lần gửi: với việc đăng tự động, hãy kiểm tra riêng kết nối tài khoản và từng kết quả gửi. Những kênh bạn tự đăng không cần publisher.
+
+Để dùng lại một nơi đăng qua nhiều dự án, hãy làm theo [Chia sẻ một kênh](/vi/docs/shared-channels). Hướng dẫn đó cũng trình bày nhịp đăng, chuyển giao quyền quản lý và việc di chuyển công việc đang chờ.
+
+## Đăng một nền tảng bằng tay
+
+Cách một kênh được đăng và nền tảng mà kênh theo là hai lựa chọn riêng. Khi thêm một kênh, hãy chọn nền tảng, rồi chọn **Cách đăng**:
+**Tự động** kết nối tài khoản để Postdot đăng thay bạn, **Thủ công** giữ giới hạn của nền tảng, các tin nhắn trong chuỗi và bản xem trước trong khi tự đăng. Postdot nhắc bạn khi đến hạn một bài đăng. Hãy sao chép lần lượt từng tin nhắn từ bản xem trước, đăng nó trên nền tảng và đánh dấu đã đăng kèm liên kết.
+
+**Khác (đăng thủ công)** vẫn có sẵn cho những nơi mà không nền tảng tích hợp nào bao phủ. Để gán nền tảng cho kênh đó sau này, hãy mở menu của kênh trong **Kênh** và chọn **Chọn nền tảng**. Kênh vẫn được đăng thủ công. Bản nháp và bài đăng đã lên lịch giữ văn bản của chúng như tin nhắn đầu tiên; bài đăng không còn vừa giới hạn của nền tảng sẽ được đánh dấu để duyệt thay vì bị rút ngắn.
+
+Khóa API, ứng dụng MCP và CLI dùng cùng hai lựa chọn đó: `executionMode: "manual"` khi tạo kênh (`postdot channels create --execution-mode manual`), và `profile` trên `POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
+
+## Sửa các yêu cầu được biểu diễn
+
+Mở **Kênh** để tạo hoặc sửa một nơi đăng. Mỗi nhà cung cấp tích hợp đặt giới hạn riêng. Với kênh tùy chỉnh, hãy dùng các điều khiển văn bản, tiêu đề và tệp đính kèm hiện có rồi kiểm tra kết quả trong bản xem trước của trình soạn thảo cục bộ. Xem trước không động tới những bản đăng sẵn có và không gửi đi gì.
+
+Hãy đọc trạng thái bắt buộc/tùy chọn, đơn vị và phần giải thích giới hạn trước khi lưu. Thiếu tiêu đề khác với tiêu đề bắt buộc nhưng để trống. Một con số được hiển thị mà không có mức tối đa xác định không phải lời hứa về nội dung không giới hạn của nhà cung cấp.
+
+Một biểu mẫu chỉ biểu diễn một phần của hồ sơ; nó không phải trình soạn lược đồ tùy ý. Các điều khiển được giữ nguyên hoặc chỉ đọc và phần kiểm tra hợp lệ giải thích những yêu cầu mà biểu mẫu hiện tại không thể thay đổi an toàn. Đừng cho rằng một lần lưu thành công đã chuyển đổi hoặc gỡ bỏ các quy tắc không được biểu diễn. Kiểm tra hợp lệ trên máy chủ vẫn là căn cứ quyết định.
+
+## Duyệt, đánh giá và kích hoạt
+
+Với một kênh sẵn có, hãy lưu một bản nháp của quy tắc và so sánh với quy tắc đang áp dụng. Kiểm tra những bản đăng nào bị ảnh hưởng trước khi kích hoạt. Nếu sửa bản nháp quy tắc, hãy kiểm tra lại các bản đăng bị ảnh hưởng và kết quả kiểm tra hợp lệ. Việc kích hoạt giữ nguyên các bản kênh đã được chọn để gửi. Một bản đăng chỉ áp dụng quy tắc đã thay đổi khi chọn nó.
+
+Nếu trang không làm mới được sau khi kích hoạt quy tắc, hãy kiểm tra quy tắc nào đang có hiệu lực trước khi gửi lại thay đổi.
+
+## Cập nhật yêu cầu của nền tảng có sẵn
+
+Khi một bản nâng cấp Postdot mang quy tắc mới hơn cho một nền tảng, **Kênh** hiển thị "Đã có quy tắc mới hơn cho kênh này" dưới từng kênh liên quan. Chọn **Duyệt quy tắc mới** (hoặc **Quy tắc nội dung** trong menu của kênh), rồi chọn **Cập nhật lên quy tắc mới nhất**. Thao tác này thay thế những quy tắc sửa cho kênh đó. Hãy lưu, xem ảnh hưởng tới những bản đăng đang chờ và áp dụng. Postdot không bao giờ tự thay quy tắc của một kênh. **Khôi phục quy tắc mặc định** xuất hiện thay vào đó khi quy tắc của kênh chỉ mới được sửa, chưa có phiên bản mới hơn.
+
+Khóa API có `channel:manage`, ứng dụng MCP và CLI cũng làm được điều tương tự: `GET /api/projects/{projectId}/channels/{channelId}/profile` báo `upgradeAvailable`, và `POST …/profile/upgrade` (MCP `upgrade_channel_profile`, CLI `postdot channels upgrade-profile --confirm`) áp dụng thay đổi.
+
+Postdot dùng quy tắc nội dung mới cho công việc mới. Nó giữ nguyên các bản nháp sẵn có và những bản kênh đã được chọn để gửi. Nếu bạn rút ngắn một giới hạn, bài đăng vẫn vừa có thể tiếp tục trong khi bài dài hơn cần được duyệt. Postdot giữ toàn bộ văn bản của cả hai.
+
+Postdot kiểm tra công việc đang chờ theo quy tắc đang áp dụng trước khi bắt đầu một thao tác ra bên ngoài, kể cả công việc vừa được nhận ngay trước khi quy tắc thay đổi. Những lần thử lại tự động và thủ công cũng phải đáp ứng các quy tắc đó. Một bản kênh được giữ lại mà vẫn vừa giới hạn có thể tiếp tục khi cách Postdot gửi nó không đổi và vẫn được hỗ trợ. Công việc không tương thích cần được duyệt; hãy dùng **Điều chỉnh theo quy tắc hiện tại**, giữ nguyên hoặc sửa nội dung, rồi lên lịch hay phê duyệt rõ ràng. Chỉ thử lại không vượt qua được một lần đánh giá thất bại.
+
+Một thao tác đã gửi tới nhà cung cấp có thể hoàn tất dưới revision thực thi đã ghim của nó. Kết quả và nội dung lịch sử của thao tác vẫn gắn với revision đó. Nếu thao tác thất bại, một lần thử mới phải đáp ứng các yêu cầu hiện hành. Việc kích hoạt không viết lại lịch sử và cũng không chứng minh nhà cung cấp từ xa sẽ chấp nhận một yêu cầu.
+
+## Điều chỉnh một bản nháp đã lưu
+
+Mở **Điều chỉnh theo quy tắc hiện tại** từ bản đăng. Duyệt các giá trị trước đó bên cạnh các thao tác dùng lại. Một liên kết khớp có thể chuyển sang đường dẫn mới; chọn **Dùng lại giá trị trước** cho từng giá trị bạn muốn giữ. Postdot đánh dấu các trường bị gỡ và các trường đổi kiểu. Hãy nhập giá trị đã thay đổi vào nội dung đã điều chỉnh thay vì dựa vào việc chuyển đổi kiểu.
+
+Nếu còn sửa đổi chưa lưu cho nơi đăng, hãy chọn xem có dùng chúng làm bản trước hay không. **Bổ sung bản nháp trước** bao gồm cả nội dung có cấu trúc nâng cao cho những trường mà biểu mẫu không biểu diễn được. Hủy sẽ để công việc đã lưu và công việc cục bộ nguyên vẹn.
+
+Hãy kiểm tra hợp lệ nội dung đã điều chỉnh, rồi chọn **Lưu bản nháp đã điều chỉnh**. Sửa bản ứng viên sẽ làm mất hiệu lực kết quả kiểm tra trước đó. Nếu một lần sửa khác hoặc thay đổi hồ sơ gây xung đột, hãy xem bản nháp và hồ sơ mới nhất rồi kiểm tra lại; bản ứng viên vẫn còn. Việc lưu giữ bản nháp bị thay thế và tạo một revision đang làm việc đã điều chỉnh. Nó không chọn đích đã lên lịch, không phê duyệt và không gửi bản đăng.
+
+## Xác nhận một nơi đăng đã thay đổi
+
+Kết nối lại cùng một tài khoản hoặc làm mới thông tin xác thực của tài khoản đó không cần xác nhận mới. Đổi tài khoản đã kết nối, đích đã chọn hoặc điểm cuối HTTP tùy chỉnh sẽ giữ công việc tự động hiện có cho đến khi duyệt thay đổi.
+
+Mở bản đăng và đối chiếu **Nơi đăng hiện tại** với nội dung đã chọn. Chọn **Xác nhận nơi đăng hiện tại** để chấp nhận. Nội dung và lịch đã yêu cầu giữ nguyên; việc gửi đã lên lịch có thể tiếp tục, kể cả công việc quá hạn. Bản nháp vẫn là bản nháp. Một bản đăng thất bại vẫn cần thao tác thử lại riêng. Việc xác nhận không phê duyệt một đề xuất đang chờ và cũng không thay nội dung đã chọn của đề xuất đó.
+
+Nếu nơi đăng hoặc đích đã chọn thay đổi trong lúc duyệt, hãy làm mới và xác nhận trạng thái mới. Lưu bản nháp, đổi thời gian của bản nháp hoặc bấm Thử lại không ngầm chấp nhận một tài khoản khác.
+
+**Nơi đăng được ghi tại thời điểm thực thi** giữ lại tài khoản hoặc đích đã ghi cho một lần thực thi. Những lần thực thi cũ không có bản ghi đó hiển thị **Không ghi nhận nơi đăng**; Postdot không suy ra nơi đăng của chúng từ kết nối hiện tại. Không có token truy cập hay bí mật kết nối nào được sao chép vào lịch sử này.
+
+## Nơi đăng HTTP tùy chỉnh
+
+Quy tắc nội dung, ánh xạ yêu cầu và xác thực kết nối là những việc khác nhau. Các điều khiển yêu cầu có cấu trúc xuất hiện với những hợp đồng ánh xạ được hỗ trợ. Hãy giữ nguyên các trường động và trường bí mật bị khóa, đồng thời xem kỹ phần so sánh giữa đang áp dụng và đề xuất; sự hiện diện của một biểu mẫu không có nghĩa mọi biểu thức đều được biểu diễn.
+
+Thông tin xác thực của kết nối thuộc về kết nối, không thuộc JSON hồ sơ. Hãy nhập chúng qua giao diện kết nối và giữ chúng ngoài log cùng ví dụ. Bản xem trước cục bộ hoặc kiểm tra hợp lệ lược đồ không thực hiện yêu cầu thử nào và không chứng minh một điểm cuối bên ngoài chấp nhận ánh xạ. Một lần gửi thật có tác động ra bên ngoài và cần việc lên lịch có chủ đích cùng việc duyệt kết quả như mọi kênh tự động khác.
+
+### Thu hồi một bản đã đăng [#retract-a-published-version]
+
+Việc thu hồi là tùy chọn. Hãy lưu và kích hoạt một hồ sơ tùy chỉnh có giá trị `execution.retraction` bằng [các lệnh hồ sơ](/vi/docs/cli-reference). Bản kênh đã đăng dùng hồ sơ đã ghi của nó. Để thu hồi một bản đã gửi trước khi bật tùy chọn này, hãy dùng các điều khiển của chính bên nhận.
+
+- Ở chế độ `postdot_webhook`, đặt `retraction` thành `true`. Postdot gửi một yêu cầu POST `publication.retraction` có chữ ký tới điểm cuối đã kết nối. Phần bao gồm
+  `publication.id`, `publication.projectId`, `publication.externalId` có thể rỗng
+  và `channel.id`. Hãy giữ nguyên ID bản đăng gốc khi xử lý việc gửi để
+  bên nhận tìm được bài đăng kể cả khi bài đăng không trả về ID nền tảng.
+- Ở chế độ `mapped_http`, đặt `retraction` thành một ánh xạ yêu cầu. Dùng các trường yêu cầu
+  và xác thực kết nối hiện có. Việc thu hồi cũng hỗ trợ `DELETE`. Ánh xạ `/externalId` từ nội dung
+  để trỏ tới bài đăng đã ghi trên nền tảng, và dùng ngữ cảnh chuẩn cho ID bản đăng và ID kênh.
+  Ánh xạ không nhận nội dung bài đăng hay media.
+
+Cả hai chế độ gửi `x-postdot-event: publication.retraction` và một
+`x-postdot-delivery-id` ổn định dạng `{publicationId}:retraction`. Hãy loại trùng các lần thử lại theo
+ID đó. Ở chế độ ánh xạ, `idempotencyHeader` đã cấu hình mang cùng giá trị.
+Hãy xác nhận thành công bằng phản hồi 2xx sau khi việc thu hồi hoàn tất. Chế độ ánh xạ
+yêu cầu mã trạng thái nằm trong danh sách thành công của nó. Chỉ trả 404 hoặc 410 khi
+đích đã không còn. Postdot ghi nhận thời gian chờ, chuyển hướng và phản hồi 5xx là
+không chắc chắn. Chính sách mạng ra ngoài thông thường vẫn áp dụng, gồm quy tắc cho
+đích riêng, ghim địa chỉ và không chuyển hướng.
+
+Trong Studio, mở bản kênh đã đăng và chọn **Thu hồi khỏi Custom HTTP**. Postdot từ chối yêu cầu nếu kênh trỏ tới một nơi đăng khác với nơi đã đăng bài.
+
+## Hình ảnh và website của kênh
+
+Với kênh tùy chỉnh, hãy mở menu của dòng kênh và chọn **Đổi tên**. Phần **Hình ảnh** cho phép đặt một **Website** hoặc chọn **Đổi hình ảnh** để tải lên, nhập URL hình ảnh, dùng biểu tượng của website hoặc gỡ hình ảnh. Lưu hộp thoại để áp dụng thay đổi về tên và hình ảnh. Các kênh nền tảng tích hợp giữ logo thương hiệu của họ.
+
+Hình ảnh đi theo kênh thuộc sở hữu không gian làm việc qua các dự án đã gắn kênh. Chỉ người quản lý kênh mới đổi được; quyền biên tập viên trên một dự án đã gắn khác là không đủ. [Định dạng hình ảnh, giới hạn và lưu trữ](/vi/docs/projects#identity-images) giống như với hình ảnh dự án và không gian làm việc.

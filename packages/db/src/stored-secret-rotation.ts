@@ -153,11 +153,21 @@ export const storedSecretGroups: readonly StoredSecretGroup[] = [
         recordId: 'id',
         columns: [column('', '$transport_id', '$version')],
     },
+    {
+        table: 'user_notification_channel_secrets',
+        domain: 'postdot.personal-notification',
+        key: 'encryption_key_id',
+        version: 'encryption_version',
+        identity: ['id'],
+        recordId: 'id',
+        columns: [column('', '$channel', '$version')],
+    },
     settings('email', 'smtp-configuration'),
     settings('oidc', 'oidc-configuration'),
     settings('assistant', 'assistant-configuration'),
     settings('transcription', 'transcription-configuration'),
     settings('web_search', 'web-search-configuration', 'web-search'),
+    settings('gif', 'gif-configuration'),
     {
         table: 'assistant_provider_connections',
         domain: 'postdot.installation-assistant',
@@ -196,6 +206,17 @@ export const storedSecretGroups: readonly StoredSecretGroup[] = [
         identity: ['user_id', 'profile_name'],
         recordId: 'archive_id',
         columns: [column('', '$user_id', '$profile_name', 'browser-profile-key')],
+    },
+    // Installation push signing identity (ADR-115): same purpose parts the
+    // push device store encrypts with.
+    {
+        table: 'installation_push_identity',
+        domain: 'postdot.push',
+        key: 'encryption_key_id',
+        version: 'encryption_version',
+        identity: ['id'],
+        recordId: 'id',
+        columns: [column('private_key_', 'installation-push-key')],
     },
     // browser_archive_purges is deliberately absent: it holds no key
     // material (sign-out destroys the wrapped key row first), so there is

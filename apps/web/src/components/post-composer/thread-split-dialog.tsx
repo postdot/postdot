@@ -12,6 +12,7 @@ import {
 import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
 import { useRef } from 'react'
 
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 /**
@@ -51,9 +52,11 @@ export default function ThreadSplitDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
+                size="form"
+                padding="none"
                 initialFocus={applyButton}
                 data-thread-split-dialog
-                className="flex max-h-[min(44rem,calc(100dvh-2rem))] min-w-0 max-w-lg flex-col gap-0 overflow-hidden p-0">
+                className="flex max-h-[min(44rem,calc(100dvh-2rem))] min-w-0 flex-col gap-0 overflow-hidden">
                 <DialogHeader className="min-w-0 px-5 pb-2 pt-4">
                     <DialogTitle>{m.thread_split_action()}</DialogTitle>
                     <DialogDescription>{m.thread_split_description()}</DialogDescription>
@@ -72,7 +75,9 @@ export default function ThreadSplitDialog({
                                 </span>
                                 <div className="min-w-0">
                                     <p className="sr-only">
-                                        {m.thread_message({ number: index + 1 })}
+                                        {m.thread_message({
+                                            number: formatMessageNumber(index + 1),
+                                        })}
                                     </p>
                                     <p className="whitespace-pre-wrap break-words text-sm leading-6">
                                         {message.text}

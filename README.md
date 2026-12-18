@@ -54,7 +54,7 @@ with a key limited to drafting ([setup guide](https://postdot.app/docs/mcp)).
   projects. Prepare and review posts with the media library and publication queue.
 - **Sign-in:** two-factor authentication, passkeys and single sign-on with your own
   identity provider, [configured in Studio](https://postdot.app/docs/sign-in-and-security).
-- **Languages:** English, French, Spanish, German and Italian in Studio.
+- **Languages:** English, French, Spanish, German, Italian, Portuguese, Dutch, Polish, Japanese, Simplified Chinese, Korean, Indonesian, Russian, Turkish, Vietnamese, Thai, Hindi, European Portuguese, Arabic, Persian and Urdu in Studio.
 
 ## Self-hosting
 

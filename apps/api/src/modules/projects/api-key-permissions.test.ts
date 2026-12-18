@@ -70,6 +70,9 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/projects/project-1/channels', 'project:read'],
         ['PUT', '/api/projects/project-1/publication-composer-draft', 'publication:manage'],
         ['POST', '/api/projects/project-1/posts', 'publication:manage'],
+        ['POST', '/api/projects/project-1/posts/import-csv', 'publication:manage'],
+        ['GET', '/api/projects/project-1/posts/import/template.csv', 'project:read'],
+        ['GET', '/api/projects/project-1/publications/export.csv', 'project:read'],
         ['PATCH', '/api/projects/project-1/posts/post-1', 'publication:manage'],
         ['PUT', '/api/projects/project-1/posts/post-1/composition', 'publication:manage'],
         ['POST', '/api/projects/project-1/posts/post-1/cancel', 'publication:dispatch'],
@@ -97,6 +100,7 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/access/key', 'project:read'],
         ['GET', '/api/settings/updates', 'instance:admin'],
         ['PUT', '/api/settings/updates', 'instance:admin'],
+        ['GET', '/api/settings/updates/latest', 'instance:admin'],
         [
             'POST',
             '/api/projects/project-1/publications/publication-1/draft/promote',
@@ -110,6 +114,7 @@ describe('user API-key capability policy', () => {
             'publication:dispatch',
         ],
         ['POST', '/api/projects/project-1/channels', 'channel:manage'],
+        ['GET', '/api/projects/project-1/audit-events', 'project:read'],
         ['GET', '/api/projects/project-1/channel-occupancy', 'project:read'],
         ['POST', '/api/projects/project-1/publications/publication-1/move', 'publication:manage'],
         ['GET', '/api/workspaces/workspace-1/channels', 'project:read'],
@@ -121,6 +126,11 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/projects/project-1/channels/channel-1/cadence', 'project:read'],
         ['PUT', '/api/projects/project-1/channels/channel-1/cadence', 'channel:manage'],
         ['GET', '/api/projects/project-1/publications/publication-1/cadence', 'project:read'],
+        [
+            'PUT',
+            '/api/projects/project-1/publications/publication-1/recurrence',
+            'publication:manage',
+        ],
         [
             'POST',
             '/api/projects/project-1/publications/publication-1/cadence-override',
@@ -232,6 +242,7 @@ describe('user API-key capability policy', () => {
         ['DELETE', '/api/workspaces/workspace-1/members/member-1', 'workspace:manage'],
         ['POST', '/api/workspaces/workspace-1/teams', 'workspace:manage'],
         ['PATCH', '/api/workspaces/workspace-1/teams/team-1', 'workspace:manage'],
+        ['DELETE', '/api/workspaces/workspace-1/teams/team-1', 'workspace:manage'],
         ['GET', '/api/workspaces/workspace-1/teams/team-1/members', 'project:read'],
         ['POST', '/api/workspaces/workspace-1/teams/team-1/members', 'workspace:manage'],
         ['DELETE', '/api/workspaces/workspace-1/teams/team-1/members/user-1', 'workspace:manage'],
@@ -270,6 +281,17 @@ describe('user API-key capability policy', () => {
             'webhook:manage',
         ],
         ['GET', '/api/projects/project-1/publications/approval-requests', 'project:read'],
+        ['GET', '/api/projects/project-1/publications/publication-1/review-links', 'project:read'],
+        [
+            'POST',
+            '/api/projects/project-1/publications/publication-1/review-links',
+            'publication:manage',
+        ],
+        [
+            'DELETE',
+            '/api/projects/project-1/publications/publication-1/review-links/link-1',
+            'publication:manage',
+        ],
         [
             'POST',
             '/api/projects/project-1/publications/publication-1/approval-request/approve',
@@ -346,6 +368,37 @@ describe('user API-key capability policy', () => {
         ['DELETE', '/api/assistant/memories', 'memory:write'],
         ['GET', '/api/assistant/memory-settings', 'memory:read'],
         ['PUT', '/api/assistant/memory-settings', 'memory:write'],
+        ['GET', '/api/user/notification-settings', 'notifications:read'],
+        ['PATCH', '/api/user/notification-settings/preferences', 'notifications:write'],
+        ['PUT', '/api/user/notification-settings/channels/ntfy', 'notifications:write'],
+        ['DELETE', '/api/user/notification-settings/channels/telegram', 'notifications:write'],
+        ['POST', '/api/user/notification-settings/channels/email/test', 'notifications:write'],
+        ['GET', '/api/notifications', 'notifications:read'],
+        ['POST', '/api/notifications/notification-1/read', 'notifications:write'],
+        ['POST', '/api/notifications/notification-1/archive', 'notifications:write'],
+        ['GET', '/api/notification-preferences', 'notifications:read'],
+        ['PATCH', '/api/notification-preferences/publication_failed', 'notifications:write'],
+        ['GET', '/api/projects/project-1/notifications', 'notifications:read'],
+        [
+            'POST',
+            '/api/projects/project-1/notifications/notification-1/read',
+            'notifications:write',
+        ],
+        [
+            'POST',
+            '/api/projects/project-1/notifications/notification-1/archive',
+            'notifications:write',
+        ],
+        ['GET', '/api/projects/project-1/notification-preferences', 'notifications:read'],
+        [
+            'PATCH',
+            '/api/projects/project-1/notification-preferences/publication_failed',
+            'notifications:write',
+        ],
+        ['GET', '/api/user/push-devices', 'notifications:read'],
+        ['POST', '/api/user/push-devices', 'notifications:write'],
+        ['DELETE', '/api/user/push-devices/device-1', 'notifications:write'],
+        ['POST', '/api/instance/push-identity/rotate', 'instance:admin'],
         ['GET', '/api/settings/assistant/memories', 'instance:admin'],
         ['DELETE', '/api/settings/assistant/memories', 'instance:admin'],
     ] as const)('maps %s %s to %s', (method, path, expected) => {
@@ -366,9 +419,8 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/projects/project-1/browser/stream'],
         ['POST', '/api/projects/project-1/browser/control'],
         ['GET', '/api/projects/project-1/browser/audit'],
-        ['GET', '/api/projects/project-1/notifications'],
+        ['GET', '/api/notifications/events'],
         ['GET', '/api/projects/project-1/events'],
-        ['GET', '/api/projects/project-1/audit-events'],
         ['POST', '/api/projects/project-1/channels/channel-1/publisher/x/connect'],
         ['POST', '/api/projects/project-1/channels/channel-1/publisher/bluesky/connect'],
         ['POST', '/api/projects/project-1/channels/channel-1/publisher/linkedin/connect'],
@@ -437,6 +489,16 @@ describe('user API-key capability policy', () => {
         expect(
             canApiKeyAccessRequest('GET', '/api/workspaces/ws-1/channels', null, projectScoped)
         ).toBe(true)
+        // A limited key reads the inbox of the projects it holds, never the personal one.
+        expect(
+            canApiKeyAccessRequest(
+                'GET',
+                '/api/projects/project-1/notifications',
+                null,
+                projectScoped
+            )
+        ).toBe(true)
+        expect(canApiKeyAccessRequest('GET', '/api/notifications', null, projectScoped)).toBe(false)
 
         expect(canApiKeyAccessRequest('GET', '/api/access/members', null, projectScoped)).toBe(
             false

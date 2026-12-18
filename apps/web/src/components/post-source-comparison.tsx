@@ -60,7 +60,9 @@ export function SourceComparisonContent({
             {compareWith && (content.media.length > 0 || compareWith.media.length > 0) ? (
                 <p className="text-xs text-muted-foreground">
                     <span className={differences?.media ? changedClass : undefined}>
-                        {m.source_review_media({ count: content.media.length })}
+                        {m.source_review_media({
+                            count: content.media.length,
+                        })}
                     </span>
                 </p>
             ) : null}

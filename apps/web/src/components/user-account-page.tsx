@@ -320,7 +320,7 @@ function PasswordChangeDialog() {
     }
 
     return (
-        <div className="text-right">
+        <div className="text-end">
             <Dialog
                 onOpenChange={next => {
                     if (pending) return
@@ -343,7 +343,6 @@ function PasswordChangeDialog() {
                     <Pen2Icon aria-hidden="true" />
                 </DialogTrigger>
                 <DialogContent
-                    className="bg-surface-raised"
                     aria-describedby="account-password-consequence"
                     showCloseButton={false}>
                     {!pending ? (
@@ -354,7 +353,7 @@ function PasswordChangeDialog() {
                                     variant="ghost"
                                     size="icon-sm"
                                     label={m.common_close()}
-                                    className="absolute top-2 right-2"
+                                    className="absolute top-2 end-2"
                                 />
                             }>
                             <CloseIcon aria-hidden="true" />
@@ -450,7 +449,7 @@ function AccountPasswordField({
                     onChange={event => onChange(event.target.value)}
                     type={visible ? 'text' : 'password'}
                     disabled={disabled}
-                    className="pr-10"
+                    className="pe-10"
                 />
                 <IconButton
                     type="button"
@@ -460,7 +459,7 @@ function AccountPasswordField({
                     aria-controls={id}
                     aria-pressed={visible}
                     label={`${visible ? m.auth_hide_password() : m.auth_show_password()}: ${label}`}
-                    className="absolute top-1 right-1 z-10 text-muted-foreground"
+                    className="absolute top-1 end-1 z-10 text-muted-foreground"
                     onClick={() => setVisible(current => !current)}>
                     {visible ? (
                         <EyeClosedIcon aria-hidden="true" />

@@ -14,6 +14,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { toast } from '@postdot/ui/components/toast'
 import { cn } from '@postdot/ui/lib/utils'
 import { CheckIcon } from '@solar-icons/react/linear/check'
@@ -30,7 +31,7 @@ import { RestartIcon } from '@solar-icons/react/linear/restart'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { PublicationStatus, formatSchedule } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
@@ -98,9 +99,15 @@ export function PublicationCalendarPreview({
 }) {
     useLanguage()
     const leading = group[0] ?? null
-    const [selectedId, setSelectedId] = useState<string | null>(leading?.id ?? null)
-    // A new entry opens on its leading channel.
-    useEffect(() => setSelectedId(leading?.id ?? null), [leading?.id])
+    // The reader's own channel choice outlives a background refresh of the entry. Keying the
+    // selection off the leading channel alone changed the editor query key whenever a refresh
+    // re-sorted the entry, which dropped already-drawn content back to the loading state; the
+    // pick now falls back to the lead only when it leaves the entry (QA2 Batch E follow-up).
+    const [pickedId, setPickedId] = useState<string | null>(null)
+    const selectedId =
+        pickedId !== null && group.some(item => item.id === pickedId)
+            ? pickedId
+            : (leading?.id ?? null)
     const publication = group.find(item => item.id === selectedId) ?? leading
     const publicationId = publication?.id ?? null
     const editorQuery = useQuery({
@@ -146,14 +153,18 @@ export function PublicationCalendarPreview({
                 if (!open) onOpenChange(null)
             }}>
             <DialogContent
-                className="flex max-h-[min(46rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
+                size="form"
+                padding="none"
+                className="flex max-h-[min(46rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden"
                 data-calendar-preview="true"
                 showCloseButton={false}>
                 <header className="flex items-start gap-2 px-5 pt-4 pb-2">
-                    <DialogTitle className="line-clamp-2 min-w-0 flex-1 text-base font-semibold leading-snug break-words">
+                    <DialogTitle
+                        className="line-clamp-2 min-w-0 flex-1 text-base font-semibold leading-snug break-words"
+                        dir="auto">
                         {title}
                     </DialogTitle>
-                    <div className="-mt-1 -mr-2 flex shrink-0 items-center">
+                    <div className="-mt-1 -me-2 flex shrink-0 items-center">
                         {publication !== null ? (
                             readOnly ? (
                                 <ViewerMenu publication={publication} />
@@ -195,7 +206,9 @@ export function PublicationCalendarPreview({
                                 const row = (
                                     <>
                                         <ChannelAvatar channel={channelOf(item)} size="sm" />
-                                        <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                                        <span
+                                            className="min-w-0 flex-1 truncate text-sm font-medium"
+                                            dir="auto">
                                             {item.channelName}
                                         </span>
                                         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
@@ -217,9 +230,9 @@ export function PublicationCalendarPreview({
                                             <button
                                                 type="button"
                                                 aria-pressed={selected}
-                                                onClick={() => setSelectedId(item.id)}
+                                                onClick={() => setPickedId(item.id)}
                                                 className={cn(
-                                                    'flex w-full min-w-0 items-center gap-2.5 rounded-md px-2 py-1.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
+                                                    'flex w-full min-w-0 items-center gap-2.5 rounded-md px-2 py-1.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
                                                     selected
                                                         ? 'bg-surface-control'
                                                         : 'hover:bg-surface-hover'
@@ -249,15 +262,19 @@ export function PublicationCalendarPreview({
                                 />
                             ) : null}
                             <section aria-label={m.calendar_preview_content()}>
-                                {editorQuery.isPending ? (
-                                    <div
-                                        aria-busy="true"
-                                        className="h-40 animate-pulse rounded-lg bg-surface-raised"
-                                    />
-                                ) : editorQuery.isError || editor === undefined ? (
-                                    <p className="rounded-md bg-state-attention/10 p-3 text-sm text-muted-foreground">
-                                        {m.calendar_preview_load_error()}
-                                    </p>
+                                {/* Drawn content is never replaced by a loading state: the
+                                    skeleton is only for a read that has nothing to show yet,
+                                    and a refetch keeps what is already on screen. */}
+                                {editor === undefined ? (
+                                    editorQuery.isError ? (
+                                        <p className="rounded-md bg-state-attention/10 p-3 text-sm text-muted-foreground">
+                                            {m.calendar_preview_load_error()}
+                                        </p>
+                                    ) : (
+                                        <SkeletonRegion label={m.calendar_loading()}>
+                                            <Skeleton className="h-40 rounded-lg bg-surface-raised" />
+                                        </SkeletonRegion>
+                                    )
                                 ) : (
                                     <QuickViewPreview editor={editor} />
                                 )}

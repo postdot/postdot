@@ -15,20 +15,26 @@ import { PenIcon } from '@solar-icons/react/linear/pen'
 import { useState } from 'react'
 
 import { AddPostDestination } from '@/components/add-post-destination'
-import { PublicationStatus, formatSchedule } from '@/components/dashboard-publication-parts'
+import {
+    PublicationStatus,
+    formatSchedule,
+    publicationMoment,
+} from '@/components/dashboard-publication-parts'
 import { DateTimePicker } from '@/components/date-time-picker'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
 import { PublicationMoveDialog } from '@/components/publication-move-dialog'
+import { PublicationReviewNotice } from '@/components/publication-review-notice'
 import { StatusText } from '@/components/status-text'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { isManualPublicationDue } from '@/lib/publication-lifecycle'
+import { confirmedChannelProgress, showsConfirmProgress } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
 
 import { ChannelMenu } from './channel-menu'
-import { compositionChannelContent } from './existing-post-composition'
+import { compositionChannelContent, isCompositionChannelLocked } from './existing-post-composition'
 import type { useExistingPostComposition } from './use-existing-post-composition'
 
 export function ExistingPostChannels({
@@ -51,6 +57,16 @@ export function ExistingPostChannels({
     const [moveId, setMoveId] = useState<string | null>(null)
     const { composition, data } = session
     const moveEditor = data.editors.find(editor => editor.publication.id === moveId)
+    // One post, one state: a post is Planned while any channel waits, and the count says how
+    // much is left instead of a second state word beside the first (QA N3).
+    const progress = confirmedChannelProgress(data.publications)
+    const waiting = progress.total - progress.confirmed
+    const confirmAllDisabled =
+        blocked ||
+        session.changingSettings ||
+        session.saving ||
+        session.applying ||
+        data.editors.some(editor => isCompositionChannelLocked(editor))
     const disabled =
         blocked ||
         session.dirty ||
@@ -90,11 +106,16 @@ export function ExistingPostChannels({
                     const settingsDisabled =
                         blocked ||
                         target.locked ||
-                        !['draft', 'scheduled'].includes(editor.publication.state) ||
+                        !['draft', 'planned', 'scheduled'].includes(editor.publication.state) ||
                         session.saving ||
                         session.changingSettings ||
                         session.applying ||
                         session.applyResults[target.id]?.state === 'unconfirmed'
+                    // A finished channel version keeps its schedule controls on screen only as
+                    // a record; the popover says why they cannot move (QA2A-4).
+                    const scheduleFinished =
+                        target.locked ||
+                        !['draft', 'planned', 'scheduled'].includes(editor.publication.state)
                     const automaticAvailable =
                         editor.channel.executionMode === 'automatic' &&
                         connections.some(
@@ -109,7 +130,10 @@ export function ExistingPostChannels({
                     // A draft's next step is scheduling it, so its pill names that action in
                     // words even on the shared scope: after Save as draft the controls must
                     // not shrink to a bare calendar glyph (PUB-11).
-                    const scheduleLabelled = active || editor.publication.state === 'draft'
+                    const scheduleLabelled =
+                        active ||
+                        editor.publication.state === 'draft' ||
+                        editor.publication.state === 'planned'
                     return (
                         <div
                             key={target.id}
@@ -124,33 +148,51 @@ export function ExistingPostChannels({
                                 className="min-w-0 max-w-56 shrink gap-2 rounded-full ps-1"
                                 data-channel-selected-button
                                 data-channel-id={target.channelId}
-                                aria-description={
-                                    session.pendingIds.has(target.id)
-                                        ? m.editor_pending_channels({ count: 1 })
-                                        : undefined
-                                }
                                 aria-pressed={composition.activeContentScopeId === target.id}
                                 onClick={() => onSelect(target.id)}>
                                 <ChannelAvatar channel={editor.channel} size="sm" />
-                                <span className="truncate">{editor.channel.name}</span>
-                                {session.pendingIds.has(target.id) ? (
-                                    <span
-                                        className="size-1.5 shrink-0 rounded-full bg-primary"
-                                        data-channel-pending
-                                        aria-hidden="true"
-                                    />
-                                ) : null}
+                                <span className="truncate" dir="auto">
+                                    {editor.channel.name}
+                                </span>
                             </Button>
                             {/* The chip keeps the channel's state (Scheduled, Cancelled...): a
-                                successful save is told under the editor, a failed one here. */}
+                                successful save is told under the editor, a failed one here.
+                                The mark is the state vocabulary, not a page-error sentence:
+                                the sentence belongs to the notice under the editor, and a
+                                sentence this long pushed the chip past a phone's width
+                                (audit D2). */}
                             {result && result.state !== 'applied' ? (
-                                <StatusText tone="attention">{m.common_error_title()}</StatusText>
+                                <StatusText tone="attention">
+                                    {m.publication_state_needs_review()}
+                                </StatusText>
                             ) : (
                                 <PublicationStatus
                                     due={isManualPublicationDue(editor.publication)}
                                     state={editor.publication.state}
                                 />
                             )}
+                            {/* Audit D5: a mark on the chip says what it is, here "not saved yet",
+                                on hover and focus as well as to a screen reader. It sits after
+                                the state it qualifies, beside the chip's other marks. */}
+                            {session.pendingIds.has(target.id) ? (
+                                <Tooltip>
+                                    <TooltipTrigger
+                                        render={
+                                            <span
+                                                role="img"
+                                                tabIndex={0}
+                                                aria-label={m.editor_channel_unsaved_tip()}
+                                                className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                                                data-channel-pending>
+                                                <span className="size-2 rounded-full bg-primary" />
+                                            </span>
+                                        }
+                                    />
+                                    <TooltipContent>
+                                        {m.editor_channel_unsaved_tip()}
+                                    </TooltipContent>
+                                </Tooltip>
+                            ) : null}
                             {target.customized && !target.locked ? (
                                 // A state, not a sentence: the reset lives in the channel menu.
                                 <Tooltip>
@@ -169,17 +211,12 @@ export function ExistingPostChannels({
                                     <TooltipContent>{m.editor_channel_customized()}</TooltipContent>
                                 </Tooltip>
                             ) : null}
-                            {active &&
-                            (editor.publication.scheduledAt !== null ||
-                                editor.publication.publishedAt !== null) ? (
+                            {active && publicationMoment(editor.publication) !== null ? (
                                 <span
                                     data-channel-time
                                     className="hidden shrink-0 ps-1 text-xs tabular-nums text-muted-foreground page-sm:inline">
                                     {formatSchedule(
-                                        editor.publication.state === 'published'
-                                            ? (editor.publication.publishedAt ??
-                                                  editor.publication.scheduledAt)
-                                            : editor.publication.scheduledAt,
+                                        publicationMoment(editor.publication),
                                         project.timeZone,
                                         locale
                                     )}
@@ -214,6 +251,11 @@ export function ExistingPostChannels({
                                     className="w-80 max-w-[calc(100vw-2rem)]">
                                     <div className="space-y-4">
                                         <p className="text-sm font-medium">{editor.channel.name}</p>
+                                        {scheduleFinished ? (
+                                            <p className="text-sm text-muted-foreground">
+                                                {m.post_channel_schedule_finished_message()}
+                                            </p>
+                                        ) : null}
                                         <Field>
                                             <FieldLabel htmlFor={`delivery-mode-${target.id}`}>
                                                 {m.publication_new_delivery_mode()}
@@ -273,6 +315,22 @@ export function ExistingPostChannels({
                                                 placeholder={m.date_time_picker_placeholder()}
                                             />
                                         </Field>
+                                        {editor.publication.state === 'planned' ? (
+                                            <div className="flex flex-col gap-2">
+                                                <p className="text-xs text-muted-foreground">
+                                                    {m.publication_planned_hint()}
+                                                </p>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    disabled={settingsDisabled}
+                                                    onClick={() =>
+                                                        session.confirmPlanned(target.id)
+                                                    }>
+                                                    {m.publication_confirm_schedule()}
+                                                </Button>
+                                            </div>
+                                        ) : null}
                                     </div>
                                 </PopoverContent>
                             </Popover>
@@ -324,6 +382,31 @@ export function ExistingPostChannels({
                         </div>
                     )
                 })}
+                <PublicationReviewNotice editors={data.editors} projectId={project.id} />
+                {waiting > 0 ? (
+                    <div
+                        className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
+                        data-confirm-progress={waiting}>
+                        {showsConfirmProgress(progress) ? (
+                            <span className="text-xs tabular-nums text-muted-foreground">
+                                {m.publication_confirm_progress({
+                                    confirmed: progress.confirmed,
+                                    total: progress.total,
+                                })}
+                            </span>
+                        ) : null}
+                        {/* One channel or all of them: the same choice, said once beside the
+                            chips it applies to (QA N3). */}
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={confirmAllDisabled}
+                            onClick={() => void session.confirmAllPlanned()}>
+                            {m.publication_confirm_all()}
+                        </Button>
+                    </div>
+                ) : null}
                 {!blocked ? (
                     <span inert={disabled}>
                         <AddPostDestination
@@ -359,6 +442,7 @@ export function ExistingPostChannels({
                 <PublicationMoveDialog
                     editor={moveEditor}
                     channels={channels}
+                    takenChannelIds={data.publications.map(publication => publication.channelId)}
                     disabled={disabled}
                     onError={onAccessRefused}
                     onClose={() => setMoveId(null)}

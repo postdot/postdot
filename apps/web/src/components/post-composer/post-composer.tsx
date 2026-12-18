@@ -6,16 +6,17 @@ import {
     DialogFooter,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { cn } from '@postdot/ui/lib/utils'
-import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { RestartIcon } from '@solar-icons/react/linear/restart'
 import { useQuery } from '@tanstack/react-query'
 import {
     lazy,
     Suspense,
+    useDeferredValue,
     useEffect,
     useMemo,
     useState,
@@ -27,23 +28,33 @@ import { DashboardFormField } from '@/components/dashboard-form-field'
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { PublicationComposer } from '@/components/publication-composer'
 import { PublicationDraftPreview } from '@/components/publication-draft-preview'
+import { PublicationGifPicker } from '@/components/publication-gif-picker'
 import { PublicationTagPicker } from '@/components/publication-tag-picker'
 import {
     PublicationChannelSettings,
     PublicationChannelTabs,
     publicationSharedTabId,
+    type ComposerChannelSet,
 } from '@/components/publication-target-list'
 import { PublicationTextCount } from '@/components/publication-text-count'
 import { PublicationTextEditor } from '@/components/publication-text-editor'
 import { api, type ChannelListItem, type MediaReference, type PublisherConnection } from '@/lib/api'
+import {
+    type ComposerBodyConstraint,
+    strictestTextMeasure,
+    useComposerChannelProfiles,
+} from '@/lib/composer-content-limits'
 import { countComposerText, getComposerTextFields } from '@/lib/composer-text-constraints'
 import { formatCivilSchedule, parseDateTimeLocal, projectZoneSuffix } from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { getNativeEditorProfile } from '@/lib/native-presentation'
+import { isMentionChannel, useChannelComposerEmoji } from '@/lib/use-channel-composer-emoji'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
 
+import { useThreadPreviewMedia } from './thread-preview-media'
 import type { PostComposition, PostCompositionTarget } from './use-post-composition'
 
 const ConfiguredPublicationEditor = lazy(() =>
@@ -57,6 +68,12 @@ export interface PostComposerProps {
     readonly composition: PostComposition
     readonly project: { readonly id: string; readonly timeZone: string }
     readonly activeChannels: readonly ChannelListItem[]
+    /** Named channel sets offered first in the picker; one click selects their channels. */
+    readonly channelSets?: readonly ComposerChannelSet[]
+    /** Reusable text blocks offered in the editor toolbar, inserted at the caret. */
+    readonly signatures?: readonly string[]
+    /** The default signature prefill, so picking another one replaces it. */
+    readonly defaultSignature?: string
     readonly connections: readonly PublisherConnection[]
     readonly pending: boolean
     readonly disabled?: boolean
@@ -113,6 +130,9 @@ export function PostComposer({
     composition,
     project,
     activeChannels,
+    channelSets,
+    signatures,
+    defaultSignature,
     connections,
     pending,
     disabled = false,
@@ -179,6 +199,18 @@ export function PostComposer({
         publicationTargets.filter(target => target.locked).map(target => target.id)
     )
     const [mediaToolbar, setMediaToolbar] = useState<HTMLDivElement | null>(null)
+    // The GIF tab appears only where an administrator saved a Klipy key and turned the picker
+    // on. When it is off, nothing renders and the availability read is all that happens.
+    const gifAvailability = useQuery({
+        queryKey: ['gif-picker-availability'],
+        queryFn: () => api.getGifAvailability(),
+        staleTime: 60_000,
+    })
+    const gifPickerEnabled = gifAvailability.data?.enabled === true
+    function insertGifLink(gif: { readonly url: string }) {
+        const separator = activeText.trim() === '' ? '' : ' '
+        editActiveText(`${activeText}${separator}${gif.url}`)
+    }
     const [availableMedia, setAvailableMedia] = useState<MediaReference[]>([])
     const [scheduleDetailsOpen, setScheduleDetailsOpen] = useState(() =>
         publicationTargets.some(
@@ -207,47 +239,129 @@ export function PostComposer({
     const activePreviewChannel = activeChannels.find(
         channel => channel.id === activePreviewTarget?.channelId
     )
-    const profileQuery = useQuery({
-        queryKey: [
-            'project',
-            project.id,
-            'composer-channel-profile',
-            activePreviewChannel?.id,
-            activePreviewChannel?.profileVersionId,
-        ],
-        queryFn: () => api.getChannelProfileState(project.id, activePreviewChannel!.id),
-        enabled: activePreviewChannel !== undefined,
-        staleTime: Number.POSITIVE_INFINITY,
-        retry: false,
-        refetchOnMount: false,
-        refetchOnWindowFocus: false,
-        refetchOnReconnect: false,
-    })
+    // Only the channels this composition publishes to matter here: their rules are what the
+    // text has to satisfy, and reading every channel would cost a request per channel.
+    const selectedChannels = useMemo(() => {
+        const channelIds = new Set(publicationTargets.map(target => target.channelId))
+        channelIds.delete('')
+        return activeChannels.filter(channel => channelIds.has(channel.id))
+    }, [activeChannels, publicationTargets])
+    // Custom emoji and mention suggestions come from the selected channels' own
+    // connections; the active channel's server answers first when it supports them.
+    const customEmojiSets = useChannelComposerEmoji(project.id, selectedChannels)
+    const mentionChannel = useMemo(() => {
+        const ordered =
+            activePreviewChannel !== undefined && isMentionChannel(activePreviewChannel)
+                ? [activePreviewChannel, ...selectedChannels]
+                : selectedChannels
+        return ordered.find(isMentionChannel) ?? null
+    }, [activePreviewChannel, selectedChannels])
+    const mentionTarget = useMemo(
+        () =>
+            mentionChannel === null
+                ? null
+                : { projectId: project.id, channelId: mentionChannel.id },
+        [mentionChannel, project.id]
+    )
+    const channelProfiles = useComposerChannelProfiles(project.id, selectedChannels)
+    const activeProfile =
+        activePreviewChannel === undefined
+            ? undefined
+            : channelProfiles.get(activePreviewChannel.id)
     const textFields = useMemo(
         () =>
-            !profileQuery.isError && profileQuery.data
-                ? getComposerTextFields(profileQuery.data.active.profile, { media: sourceMedia })
-                : null,
-        [profileQuery.data, profileQuery.isError, sourceMedia]
+            activeProfile === undefined ||
+            activeProfile.failed ||
+            activeProfile.profile === undefined
+                ? null
+                : getComposerTextFields(activeProfile.profile, { media: sourceMedia }),
+        [activeProfile, sourceMedia]
     )
+    // A channel's field limits describe that channel's copy. The shared text on "All channels" has
+    // no destination of its own, so it carries no single channel's validation (audit).
+    const channelSelected = activeContentTarget !== undefined
     const showHeadline =
-        headlineVisible ?? (textFields?.headline !== undefined && textFields?.headline !== null)
-    const headlineCount = textFields?.headline
-        ? countComposerText(postTitle, textFields.headline)
-        : null
+        headlineVisible ??
+        // The post's own title always has a home on "All channels": without it a long
+        // paragraph becomes the only name the post ever gets (QA1A-24).
+        (channelSelected
+            ? textFields?.headline !== undefined && textFields?.headline !== null
+            : true)
+    // The shared text is checked against the narrowest limit of the channels that receive it,
+    // so a warning appears while writing instead of the server's refusal afterwards (QA1A-17).
+    const headlineCount =
+        channelSelected && textFields?.headline
+            ? countComposerText(postTitle, textFields.headline)
+            : null
     const textRule = providerRegistry.forExecution(activePreviewChannel?.execution)?.text
     const TextCount = textRule?.Count
     const usesWeightedTextRules = textRule !== undefined
-    const activeTextValidation = usesWeightedTextRules ? textRule!.parse(activeText) : null
-    const bodyCount = textFields?.body ? countComposerText(activeText, textFields.body) : null
+    // The counters and the validity line are derived from the text, and a keystroke is the one
+    // moment they may lag a frame behind: reading a stale copy during the urgent render keeps the
+    // keystroke below a frame, and React re-runs this tree at low priority straight after.
+    const measuredText = useDeferredValue(activeText)
+    const activeTextValidation = usesWeightedTextRules ? textRule!.parse(measuredText) : null
+    const bodyCount =
+        channelSelected && textFields?.body
+            ? countComposerText(measuredText, textFields.body)
+            : null
+    const sharedBodyCounter = useMemo(() => {
+        if (channelSelected) return null
+        let narrowest: {
+            readonly constraint: ComposerBodyConstraint
+            readonly channelName: string
+            readonly ratio: number
+        } | null = null
+        for (const channel of selectedChannels) {
+            const sharesText = !publicationTargets.some(
+                target =>
+                    target.channelId === channel.id && customizedContentTargetIds.has(target.id)
+            )
+            const profile = channelProfiles.get(channel.id)
+            if (!sharesText || profile?.failed !== false || profile.profile === undefined) continue
+            const constraint = getComposerTextFields(profile.profile, { media: sourceMedia }).body
+            if (constraint === null) continue
+            const measure = strictestTextMeasure(
+                countComposerText(measuredText, constraint),
+                constraint
+            )
+            if (measure === null) continue
+            const ratio = measure.count / measure.limit
+            if (narrowest === null || ratio > narrowest.ratio) {
+                narrowest = { constraint, channelName: channel.name, ratio }
+            }
+        }
+        return narrowest === null
+            ? null
+            : {
+                  constraint: narrowest.constraint,
+                  channelName: narrowest.channelName,
+                  result: countComposerText(measuredText, narrowest.constraint),
+              }
+    }, [
+        measuredText,
+        channelProfiles,
+        channelSelected,
+        customizedContentTargetIds,
+        publicationTargets,
+        selectedChannels,
+        sourceMedia,
+    ])
     const activeTextInvalid =
         bodyCount?.invalid === true ||
+        sharedBodyCounter?.result.invalid === true ||
         (activeTextValidation !== null &&
-            activeText.trim().length > 0 &&
+            measuredText.trim().length > 0 &&
             !activeTextValidation.valid)
     const previewMedia = sourceMedia
         .map(selection => availableMedia.find(asset => asset.asset.id === selection.assetId))
         .filter((asset): asset is MediaReference => asset !== undefined)
+    // Each message of a thread publishes its own attachments, so the preview draws them under
+    // the message that carries them.
+    const previewThreadMedia = useThreadPreviewMedia(
+        project.id,
+        activePreviewTarget?.contentDocument?.thread
+    )
     const [pendingRemovalId, setPendingRemovalId] = useState<string | null>(null)
     const readView =
         activeContentTarget && channelReadView ? channelReadView(activeContentTarget) : null
@@ -264,6 +378,12 @@ export function PostComposer({
                   undefined,
                   typeof defaultScheduleInstant === 'number' ? defaultScheduleInstant : undefined
               )
+    // QA1B-23: a channel that can only be published by hand never publishes itself, so the
+    // time beside it is a reminder, not a promise. Naming it as a schedule would read as two
+    // competing actions on one screen.
+    const publishesByHand =
+        defaultDeliveryMode === 'manual' ||
+        selectedChannels.some(channel => channel.executionMode === 'manual')
 
     function requestTargetRemoval(targetId: string) {
         const target = publicationTargets.find(item => item.id === targetId)
@@ -303,6 +423,7 @@ export function PostComposer({
                             createChannel={createChannel}
                             activeTabId={resolvedActiveContentScopeId}
                             channels={activeChannels}
+                            channelSets={channelSets}
                             defaultDeliveryMode={defaultDeliveryMode}
                             defaultScheduledAt={defaultScheduledAt}
                             disabled={pending}
@@ -377,11 +498,11 @@ export function PostComposer({
                                     ) : null}
                                 </DashboardFormField>
                             ) : null}
-                            {activePreviewChannel && profileQuery.isPending ? (
+                            {activePreviewChannel && activeProfile?.pending ? (
                                 <p role="status" className="mb-2 text-xs text-muted-foreground">
                                     {m.composer_constraints_loading()}
                                 </p>
-                            ) : profileQuery.isError ? (
+                            ) : activeProfile?.failed ? (
                                 <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
                                     <span role="status">
                                         {m.composer_constraints_unavailable()}
@@ -390,8 +511,8 @@ export function PostComposer({
                                         type="button"
                                         variant="ghost"
                                         size="sm"
-                                        disabled={profileQuery.isFetching}
-                                        onClick={() => void profileQuery.refetch()}>
+                                        disabled={activeProfile.fetching}
+                                        onClick={activeProfile.refetch}>
                                         {m.common_retry()}
                                     </Button>
                                 </div>
@@ -479,6 +600,11 @@ export function PostComposer({
                                                                             ? setMediaToolbar
                                                                             : undefined
                                                                     }
+                                                                    signatures={signatures}
+                                                                    customEmojiSets={
+                                                                        customEmojiSets
+                                                                    }
+                                                                    mentionTarget={mentionTarget}
                                                                     id={
                                                                         visible
                                                                             ? 'new-post-content'
@@ -504,7 +630,9 @@ export function PostComposer({
                                                                     describedBy={
                                                                         visible &&
                                                                         (usesWeightedTextRules ||
-                                                                            bodyCount !== null)
+                                                                            bodyCount !== null ||
+                                                                            sharedBodyCounter !==
+                                                                                null)
                                                                             ? 'new-post-content-weighted-count'
                                                                             : undefined
                                                                     }
@@ -528,13 +656,19 @@ export function PostComposer({
                                             appearance="composer"
                                             onToolbarMount={setMediaToolbar}
                                             id="new-post-content"
+                                            signatures={signatures}
+                                            customEmojiSets={customEmojiSets}
+                                            mentionTarget={mentionTarget}
+                                            defaultSignature={defaultSignature}
                                             aria-label={
                                                 activeContentTarget === undefined
                                                     ? m.publication_new_source_content()
                                                     : m.publication_new_channel_copy()
                                             }
                                             aria-describedby={
-                                                usesWeightedTextRules || bodyCount !== null
+                                                usesWeightedTextRules ||
+                                                bodyCount !== null ||
+                                                sharedBodyCounter !== null
                                                     ? 'new-post-content-weighted-count'
                                                     : undefined
                                             }
@@ -560,6 +694,13 @@ export function PostComposer({
                                             result={bodyCount}
                                             constraint={textFields.body}
                                         />
+                                    ) : sharedBodyCounter !== null ? (
+                                        <PublicationTextCount
+                                            id="new-post-content-weighted-count"
+                                            result={sharedBodyCounter.result}
+                                            constraint={sharedBodyCounter.constraint}
+                                            channelName={sharedBodyCounter.channelName}
+                                        />
                                     ) : null}
                                 </div>
 
@@ -574,6 +715,12 @@ export function PostComposer({
                                     onError={onError}
                                     disabled={mediaDisabled || contentReadOnly}
                                     readOnly={mediaReadOnly || contentReadOnly}
+                                />
+                                <PublicationGifPicker
+                                    disabled={mediaDisabled || contentReadOnly}
+                                    enabled={gifPickerEnabled}
+                                    triggerContainer={mediaToolbar}
+                                    onInsert={insertGifLink}
                                 />
                                 {activeContentTarget && channelContinuation
                                     ? channelContinuation(activeContentTarget)
@@ -601,7 +748,11 @@ export function PostComposer({
                                     onChange={onPublicationTagIdsChange}
                                     onCreateTag={onCreateProjectTag}
                                     selectedTagIds={publicationTagIds}
-                                    selectedLabel={count => m.taxonomy_selected_tags({ count })}
+                                    selectedLabel={count =>
+                                        m.taxonomy_selected_tags({
+                                            count: formatMessageNumber(count),
+                                        })
+                                    }
                                     showSelectedTags
                                     tags={pickerTags}
                                 />
@@ -617,7 +768,9 @@ export function PostComposer({
                         <PublicationDraftPreview
                             channel={activePreviewChannel}
                             execution={activePreviewChannel.execution}
+                            profile={activeProfile?.profile}
                             media={previewMedia}
+                            threadMedia={previewThreadMedia}
                             mediaSelections={sourceMedia}
                             postContent={postContent}
                             postTitle={postTitle}
@@ -633,32 +786,38 @@ export function PostComposer({
                     settings !== undefined ? (
                         settings
                     ) : selectedPublicationCount > 0 ? (
-                        <details
+                        <Disclosure
                             data-publication-schedule-disclosure="true"
                             className="group min-w-0 rounded-md bg-surface-inset/35 px-3 shadow-surface"
                             open={scheduleDetailsOpen}
-                            onToggle={event => setScheduleDetailsOpen(event.currentTarget.open)}>
-                            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 text-sm marker:hidden [&::-webkit-details-marker]:hidden">
-                                <CalendarMinimalisticIcon
-                                    aria-hidden="true"
-                                    className="size-4 shrink-0 text-muted-foreground"
-                                />
-                                <span className="sr-only">
-                                    {m.publication_new_schedule_settings()}
-                                </span>
-                                <span className="min-w-0 flex-1 truncate font-medium">
-                                    {defaultScheduleLabel}
-                                </span>
-                                <span className="hidden shrink-0 text-muted-foreground page-sm:inline">
-                                    {defaultDeliveryMode === 'automatic'
-                                        ? m.publication_new_automatic_publication()
-                                        : m.publication_new_manual_publication()}
-                                </span>
-                                <AltArrowDownIcon
-                                    aria-hidden="true"
-                                    className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
-                                />
-                            </summary>
+                            onToggle={event => setScheduleDetailsOpen(event.currentTarget.open)}
+                            summary={
+                                <>
+                                    <CalendarMinimalisticIcon
+                                        aria-hidden="true"
+                                        className="size-4 shrink-0 text-muted-foreground"
+                                    />
+                                    {scheduleDetailsOpen ? null : (
+                                        <span className="sr-only">
+                                            {m.publication_new_schedule_settings()}
+                                        </span>
+                                    )}
+                                    <span className="min-w-0 flex-1 truncate font-medium">
+                                        {/* Open, the fields below carry the time: the summary names
+                                            the section instead of repeating the same date in a
+                                            second format (audit P7). */}
+                                        {scheduleDetailsOpen
+                                            ? m.publication_new_schedule_settings()
+                                            : defaultScheduleLabel}
+                                    </span>
+                                    <span className="hidden shrink-0 text-muted-foreground page-sm:inline">
+                                        {publishesByHand
+                                            ? m.publication_new_manual_publication()
+                                            : m.publication_new_automatic_publication()}
+                                    </span>
+                                </>
+                            }
+                            summaryClassName="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 text-sm marker:hidden [&::-webkit-details-marker]:hidden">
                             <div className="pb-4 pt-1">
                                 <PublicationChannelSettings
                                     activeTargetId={activePublicationTabId}
@@ -666,6 +825,7 @@ export function PostComposer({
                                     connections={connections}
                                     customizedTargetIds={customizedTargetIds}
                                     defaultDeliveryMode={defaultDeliveryMode}
+                                    defaultPublishesByHand={publishesByHand}
                                     defaultScheduledAt={defaultScheduledAt}
                                     disabled={pending || contentReadOnly}
                                     onDefaultDeliveryModeChange={handleDefaultDeliveryModeChange}
@@ -677,7 +837,7 @@ export function PostComposer({
                                     timeZone={project.timeZone}
                                 />
                             </div>
-                        </details>
+                        </Disclosure>
                     ) : undefined
                 }
             />

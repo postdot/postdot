@@ -2,6 +2,14 @@ import { TZDate } from '@date-fns/tz'
 
 import type { PublicationSummary } from '@/lib/api'
 import { getZonedDateTimeParts, parseDateTimeLocal } from '@/lib/date-time'
+import {
+    addCivilMonths,
+    calendarForLocale,
+    civilMonthStart,
+    formatDateRange,
+    formatDayTitle,
+    formatMonthTitle,
+} from '@/lib/format'
 
 interface CalendarTimestampRange {
     readonly from: number
@@ -24,8 +32,26 @@ function shiftCalendarMonth(cursor: Date, offset: number) {
  */
 export function getCalendarViewportTimestampRange(
     cursor: Date,
-    timeZone = 'UTC'
+    timeZone = 'UTC',
+    locale?: string
 ): CalendarTimestampRange {
+    const calendar = locale === undefined ? 'gregory' : calendarForLocale(locale)
+    if (calendar !== 'gregory') {
+        // The read window follows the locale's months, so the Persian month
+        // in view and its neighbors load whole, leading days included.
+        const from = civilMonthStart(
+            addCivilMonths(cursor, -1, timeZone, calendar),
+            timeZone,
+            calendar
+        ).getTime()
+        const to = civilMonthStart(
+            addCivilMonths(cursor, 2, timeZone, calendar),
+            timeZone,
+            calendar
+        ).getTime()
+        if (to <= from) throw new Error('Calendar viewport range is invalid')
+        return { from, to }
+    }
     const from = calendarBoundary(shiftCalendarMonth(cursor, -1), timeZone)
     const to = calendarBoundary(shiftCalendarMonth(cursor, 2), timeZone)
     if (to <= from) throw new Error('Calendar viewport range is invalid')
@@ -107,7 +133,11 @@ function calendarBoundary(date: Date, timeZone: string) {
     return timestamp
 }
 
-/** Format the visible calendar period without changing its project civil dates. */
+/**
+ * Format the visible calendar period without changing its project civil dates. A period
+ * title is not an instant: its fields come from the shared formatters in `lib/format`, so a
+ * calendar can never spell a month or a day differently from the queue beside it.
+ */
 export function formatCalendarTitle(
     view: string,
     date: Date,
@@ -115,25 +145,8 @@ export function formatCalendarTitle(
     locale: string,
     timeZone: string
 ) {
-    if (view === 'month') {
-        return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone }).format(
-            date
-        )
-    }
-    if (view === 'day' || view === 'resource') {
-        return new Intl.DateTimeFormat(locale, {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-            timeZone,
-        }).format(date)
-    }
+    if (view === 'month') return formatMonthTitle(date, timeZone, locale)
+    if (view === 'day' || view === 'resource') return formatDayTitle(date, timeZone, locale)
     const lastDay = new Date(Math.max(activeRange.start.getTime(), activeRange.end.getTime() - 1))
-    return new Intl.DateTimeFormat(locale, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone,
-    }).formatRange(activeRange.start, lastDay)
+    return formatDateRange(activeRange.start, lastDay, timeZone, locale)
 }

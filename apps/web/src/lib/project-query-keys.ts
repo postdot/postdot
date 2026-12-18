@@ -26,6 +26,8 @@ export const projectQueryKeys = {
     postPolicy: (projectId: string) => ['project', projectId, 'post-policy'] as const,
     publicationApprovals: (projectId: string) =>
         ['project', projectId, 'publication-approval-requests'] as const,
+    publicationReviewLinks: (projectId: string, publicationId: string) =>
+        ['project', projectId, 'publication-review-links', publicationId] as const,
     deliveryAnalytics: (projectId: string) => ['project', projectId, 'delivery-analytics'] as const,
     providerAnalytics: (projectId: string, provider: string) =>
         ['project', projectId, 'provider-analytics', provider] as const,
@@ -33,7 +35,29 @@ export const projectQueryKeys = {
         [...projectQueryKeys.publicationEditors(projectId), publicationId] as const,
     publicationEditorInstance: (projectId: string, publicationId: string, instanceId: string) =>
         [...projectQueryKeys.publicationEditor(projectId, publicationId), instanceId] as const,
+    /**
+     * The post page's own read of every channel version. A confirmation changes a version, so
+     * the page writes its acknowledged state back here: reopening the post reads the version
+     * as it is now, never as it was when the page first loaded (QA N4).
+     */
+    postEditor: (projectId: string, postId: string) =>
+        [...projectQueryKeys.publicationEditors(projectId), 'post', postId] as const,
     notifications: (projectId: string) => ['project', projectId, 'notifications'] as const,
     notificationPreferences: (projectId: string) =>
         ['project', projectId, 'notification-preferences'] as const,
+} as const
+
+/**
+ * One key per notification dataset. The inbox is user-scoped rather than project-scoped
+ * (`/api/notifications` answers for a person), so it lives outside the project key root and
+ * needs its own namespace. Every reader and every invalidation goes through these helpers:
+ * three spellings of the same query (`['notifications']`, `['notifications', projectId]` and
+ * `['project', projectId, 'notifications']`) previously made one dataset fetch several times
+ * per page load, because invalidating one spelling missed the others.
+ */
+export const notificationQueryKeys = {
+    /** The person's inbox, optionally narrowed to one project. */
+    inbox: (projectId: string | null) => ['notifications', projectId ?? 'all'] as const,
+    /** Prefix for every inbox variant; invalidates all of them at once. */
+    inboxAll: () => ['notifications'] as const,
 } as const

@@ -1,0 +1,226 @@
+---
+title: Asystent
+description: Użyj Asystenta, aby znaleźć pracę, przygotować szkice i przejrzeć zmiany, zanim wpłyną na publikację.
+---
+
+Otwórz **Asystent** w Studio, aby zapytać, co jest zaplanowane, zamienić notatki
+w szkice albo znaleźć post. Używa on Twojego dostępu do projektu i roli.
+Administrator instalacji musi najpierw go włączyć i połączyć model. Zobacz
+[Konfigurowanie Asystenta](/pl/docs/assistant-setup).
+
+## Rozpocznij rozmowę
+
+Wybierz **Asystent** na pasku bocznym albo użyj przycisku Asystenta u góry
+Studio na telefonie. Nowa rozmowa rozpoczyna się w otwartym projekcie. Napisz
+wiadomość i naciśnij Enter albo użyj Shift+Enter, aby dodać wiersz. Postdot
+strumieniuje odpowiedź i wymienia wszelkie akcje nad nią. Każda rozmowa wykonuje
+jednocześnie jedną odpowiedź i pokazuje ten sam zapis w każdej karcie.
+**Zatrzymaj** kończy bieżącą odpowiedź, a niewysłany tekst pozostaje w kompozycji,
+gdy odejdziesz i wrócisz.
+
+Po skonfigurowaniu okrągły przycisk **Otwórz asystenta** znajduje się w prawym
+dolnym rogu. Na większym ekranie otwiera rozmowę obok strony; na telefonie otwiera
+Asystenta. **Zwiń asystenta** zwraca rozmowę do przycisku, który pokazuje, gdy
+Asystent pracuje albo czeka na zatwierdzenie.
+
+Gdy rozmowa łączy się ze stroną Studio, wybierz **Otwórz obok**, aby obie były
+widoczne. Przeciągnij rozdzielacz albo skup na nim uwagę i użyj klawiszy strzałek,
+aby zmienić rozmiar strony. Użyj **Zamień strony**, aby przenieść stronę, albo
+**Zamknij stronę Studio**, aby wrócić do rozmowy. Na telefonie wybierz **Otwórz**,
+a następnie **Wróć do rozmowy**.
+
+## Udostępnianie rozmowy z Asystentem [#share-an-assistant-conversation]
+
+Administrator instalacji może włączyć **Udostępnione rozmowy z Asystentem**
+w **Ustawienia → Instalacja → Ogólne → Laboratorium**. Otwórz **Asystent**,
+wybierz **Nowa rozmowa** i określ, kto może ją czytać, zanim wyślesz pierwszą
+wiadomość.
+
+| Zakres            | Kto może czytać zachowaną historię                        |
+| ----------------- | --------------------------------------------------------- |
+| Prywatny          | Ty. Nowe rozmowy tu się rozpoczynają.                     |
+| Projekt           | Osoby z dostępem do odczytu tego projektu.                |
+| Kanał             | Osoby z dostępem do odczytu projektu zawierającego kanał. |
+| Między projektami | Osoby z dostępem do odczytu każdego wybranego projektu.   |
+
+Późniejsza zmiana zakresu dodaje wymóg dostępu. Czytelnicy nadal muszą spełniać
+wszystkie wcześniejsze wymagania, nawet po usunięciu projektu z bieżącego zakresu.
+Prywatne rozmowy pozostają prywatne; rozpocznij nową rozmowę bez historii, aby
+pracować z innymi. Osoby potrzebują dostępu edycyjnego w co najmniej jednym
+projekcie, aby wysłać wiadomość, oraz w każdym bieżącym projekcie, aby zmieniać
+nazwę, model albo zakres, archiwizować lub przywracać. Właściciele projektów mogą
+trwale usuwać zarchiwizowane rozmowy.
+
+Użyj **Wzmiankuj osobę**, aby powiadomić kogoś, kto może czytać rozmowę. Otrzymuje
+on powiadomienie w aplikacji, które otwiera wiadomość. Asystent nazywa każdego
+autora i umieszcza odpowiedzi pod wiadomością, na którą odpowiadają. Tylko osoba,
+która rozpoczyna turę, może zatwierdzać jej akcje. Automatycznych klientów opisują
+[uprawnienia klucza API](/pl/docs/reference/authentication#use-an-api-key),
+[referencja CLI](/pl/docs/cli-reference#shared-assistant-conversations)
+i [narzędzia MCP](/pl/docs/mcp#work-with-shared-conversations).
+
+Gdy poprosisz Asystenta o zapamiętanie zasady projektu albo kanału, może zapisać
+tę zasadę w **Ustawienia projektu → Wytyczne**. Zasada pokazuje, kto ją dodał albo
+zmienił i kiedy, z linkiem do rozmowy, która ją dodała. Zarządcy projektu mogą ją
+edytować albo usuwać.
+
+## Proszenie o pracę i przeglądanie zmian
+
+Asystent może czytać w kilku Twoich projektach. Zmiany poza otwartym projektem albo
+projektem, do którego odwołałeś się za pomocą **@**, czekają na Twoje zatwierdzenie,
+w tym utworzenie szkicu.
+
+| Bez zatwierdzenia                                               | Po Twoim zatwierdzeniu                               |
+| --------------------------------------------------------------- | ---------------------------------------------------- |
+| Wymienia projekty, kanały, publikacje, posty i media            | Planuje szkice albo przenosi zaplanowaną publikację  |
+| Czyta tekst publikacji i wersje kanałów                         | Anuluje zaplanowaną publikację albo ponawia nieudaną |
+| Tworzy niezaplanowane szkice na nazwanych przez Ciebie kanałach | Oznacza publikację ręczną jako opublikowaną          |
+| Dołącza media do nowego szkicu                                  | Usuwa szkic albo dołącza media do istniejącego posta |
+
+Karty zatwierdzeń nazywają projekt i pokazują objęte posty oraz kanały. Sprawdź
+zaplanowany czas, media albo opublikowany URL, a następnie wybierz **Zatwierdź**
+albo **Odrzuć**. Zmiana posta, publikacji albo kanału między żądaniem
+a zatwierdzeniem zatrzymuje akcję i prosi o ponowne przejrzenie. Karty pozostają
+do decyzji, także po restarcie.
+
+Czasy używają strefy czasowej projektu. Jeśli zaplanowany czas przekracza limit
+publikowania kanału, Asystent pyta przed kontynuacją.
+
+## Czytanie wyników w Studio
+
+Poproś o podgląd kanału, przefiltrowaną listę Kolejki, tydzień albo miesiąc
+kalendarza lub wykres dla jednej miary zaangażowania zapisanej w Wydajności.
+Wybierz **Otwórz obok**, aby otworzyć pasującą stronę, albo **Otwórz** na telefonie.
+Lista ponad dziesięciu publikacji ma link **Pokaż wszystkie w Kolejce**. Widoki
+pozostają w rozmowie, dopóki masz dostęp do ich danych.
+
+Gdy Asystent oferuje wybory, wybierz jeden, aby wysłać go jako swoją odpowiedź.
+Twój wybór pozostaje oznaczony w rozmowie.
+
+## Znajdowanie rozmowy
+
+Wybierz **Nowa rozmowa** na pasku bocznym Asystenta. Model nazywa ją po pierwszej
+wymianie. Szukaj po tytule albo zapamiętanym słowie; dopasowania tytułu pojawiają
+się pierwsze, a wynik z fragmentem przechodzi do tej wiadomości. Po aktualizacji
+Postdot dodaje starsze rozmowy do wyszukiwania wiadomości podczas ich indeksowania.
+Użyj menu rozmowy, aby zmienić jej nazwę, przypiąć ją albo usunąć. Otwórz
+**Ustawienia → Osobiste → Konto** i wybierz **Usuń wszystkie rozmowy**, aby usunąć
+wszystkie swoje rozmowy.
+
+Szukaj swoich rozmów z CLI poleceniem `postdot assistant search "spring newsletter"`,
+przez [API wyszukiwania Asystenta](/pl/docs/reference/assistant/searchAssistantConversations)
+albo narzędziem MCP `search_assistant_conversations`.
+
+Wybierz model obok kompozycji. Jeśli połączonych jest kilku dostawców, filtruj po
+dostawcy albo szukaj po nazwie modelu. Gdy jest dostępny, wybierz poziom rozumowania.
+Twój wybór jest zapisywany dla każdej rozmowy; nowe rozmowy używają domyślnego
+w instalacji. Jeśli dostawca albo model zostanie później wyłączony, wybierz inny
+dostępny model albo **Kontynuuj z [modelem]**, aby przełączyć się na domyślny.
+Identyfikatory modeli OpenRouter kończące się na `:free` noszą odznakę **Bezpłatny**.
+W selektorze administrator instalacji może wybrać **Zarządzaj modelami** albo
+**Dodaj połączenie**, albo [połączyć dostawców i modele w Ustawieniach](/pl/docs/assistant-setup#set-it-up).
+
+Otwórz **Użycie tokenów** w nagłówku rozmowy, aby zobaczyć tokeny wejściowe,
+wyjściowe i łączne zgłoszone przez model. Jeśli limit kontekstu jest znany, panel
+pokazuje, ile zużyła ostatnia odpowiedź i kiedy Postdot ostatnio podsumował
+starsze wiadomości. Zapis zachowuje oryginalne wiadomości.
+
+## Dołączanie mediów
+
+Wybierz **Dodaj media** obok kompozycji, aby wybrać pliki z biblioteki mediów
+projektu albo przesłać nowe. Możesz także upuścić albo wkleić obrazy do kompozycji.
+Postdot przesyła je do biblioteki i dodaje inline chipsy w miejscu kursora.
+Wklejenie skopiowanego tekstu zachowuje tekst, nawet gdy aplikacja oferuje też
+obraz.
+
+W przypadku modelu akceptującego obrazy Postdot wysyła podgląd do 768 pikseli po
+najdłuższej stronie z każdym odniesieniem w najnowszych dwóch wiadomościach. Jeśli
+podgląd jest niedostępny albo zbyt duży, model otrzymuje nazwę pliku. Inne modele
+otrzymują nazwę i opis. Poproś Asystenta o utworzenie szkicu z mediami albo
+dołączenie mediów do istniejącego posta. Istniejące wersje kanałów zachowują swoją
+treść do zastosowania zmiany na stronie posta, więc zaplanowana praca się nie zmienia.
+
+## Dyktowanie wiadomości
+
+Wybierz **Dyktuj** obok kompozycji i zezwól na dostęp do mikrofonu, gdy przeglądarka
+o to poprosi. Podczas mówienia kompozycja pokazuje **Nagrywanie** i pozostały
+czas. Wybierz **Zatrzymaj nagrywanie**, aby przetranskrybować dźwięk, albo
+**Anuluj** lub Escape, aby go odrzucić. Postdot wstawia tekst tam, gdzie był
+kursor, abyś mógł go edytować przed wysłaniem. Nagrywanie zatrzymuje się przy
+limicie ustawionym przez administratora.
+
+Jeśli dyktowanie nie jest skonfigurowane, okno konfiguracji wyjaśnia, o co
+poprosić. Administrator instalacji może
+[skonfigurować dyktowanie](/pl/docs/assistant-setup#set-up-dictation). Postdot
+wysyła nagranie do tej usługi transkrypcji i przechowuje dźwięk w pamięci tylko
+na czas żądania. Nigdy nie zapisuje dźwięku na dysk, do rozmowy ani do logów.
+Dostawca transkrypcji otrzymuje go na własnych warunkach. Studio nie używa
+przeglądarkowego rozpoznawania mowy.
+
+## Publikowanie na blogu za pomocą przeglądarki (Labs)
+
+Administrator instalacji musi włączyć **Przeglądarka Asystenta**
+w **Ustawienia → Instalacja → Ogólne → Laboratorium**, wdrożyć jej
+[usługę przeglądarki](/pl/docs/browser-service) i potwierdzić, że usługa łączy
+się w tym samym widoku ustawień. Dostęp do projektu, logowanie, zapisane karty,
+zachowanie przywracania i kontrolki opisuje [przewodnik Przeglądarka](/pl/docs/browser).
+
+Aby zaplanować publikację ręczną przez witrynę, otwórz **Instrukcja asystenta**
+z menu kanału. Ustaw jej nazwę sesji przeglądarki, instrukcję i tryb publikowania,
+a następnie zaplanuj publikację. Wykonanie pojawia się w historii Asystenta osoby,
+która zapisała instrukcję. **Potwierdź przed opublikowaniem** pauzuje przed
+ostatecznym wysłaniem na Twoje zatwierdzenie. Pauza obejmuje kliknięcie wysyłania,
+naciśnięcie Enter, które wysłałoby formularz, i standardowe skróty publikowania,
+ale wypełnianie pól nigdy nie pauzuje. **Publikuj autonomicznie** wysyła bez pauzy
+i może ograniczyć wykonanie do dozwolonych domen. Jeśli wykonanie zatrzyma się,
+przed ponowną próbą sprawdź witrynę; publikacja pozostaje w Twojej Kolejce do
+zapisania jej jako opublikowanej albo przeplanowania. Wyczyść instrukcję, aby
+znów publikować ręcznie.
+
+CLI oferuje `postdot channels assistant-instruction`
+i `postdot channels set-assistant-instruction`. MCP oferuje
+`get_channel_assistant_instruction` i `set_channel_assistant_instruction`. API
+używa `GET` i `PUT /api/projects/{projectId}/channels/{channelId}/assistant-instruction`.
+
+## Zapamiętywanie preferencji [#remember-your-preferences]
+
+Asystent może zapamiętać Twój język, ton, długość posta, format, odbiorców albo
+nawyki planowania. Pamięć musi być włączona dla instalacji i dla Ciebie. Pierwsza
+karta oferuje włączenie Twojego ustawienia; administrator instalacji może włączyć
+pamięć dla wszystkich. Gdy poprosisz Asystenta o zapamiętanie czegoś albo dwukrotnie
+poprawisz tę samą preferencję w jednej rozmowie, proponuje krótką pozycję na karcie.
+Przejrzyj ją albo edytuj, wybierz **Wszystkie moje projekty** albo **Tylko w**
+bieżącym projekcie, a następnie wybierz **Zapisz** albo **Nie teraz**.
+Preferencja projektu nadpisuje preferencję wszystkich projektów na ten sam temat,
+a Twoje bieżące żądanie nadpisuje obie.
+
+Wybierz **Cofnij**, aby usunąć zapisaną preferencję i przywrócić to, co
+zastąpiła. Zapisana preferencja pozostaje do jej usunięcia, nawet po usunięciu
+rozmowy, z której pochodzi. Otwórz **Ustawienia → Osobiste → Pamięć Asystenta**,
+aby przejrzeć, dodać, edytować, pobrać albo usunąć swoje preferencje. Wyłączenie
+pamięci zachowuje zapisane pozycje, ale przestaje je stosować. Preferencje
+projektu są usuwane, gdy go opuścisz. Asystent zapisuje tylko to, co potwierdzisz
+z własnych wiadomości, nigdy z postów ani wyników narzędzi. Preferencje
+kształtują treść i styl; nie upoważniają do akcji ani dostępu do innego projektu
+i nie mogą zawierać haseł, kluczy ani tokenów. Administrator może
+[włączyć pamięć i ustawić jej limity](/pl/docs/assistant-setup#turn-on-memory).
+
+## Akcje i dane w zasięgu wzroku
+
+Asystent traktuje tekst posta, nazwy kanałów i wyniki narzędzi jako materiał
+odniesienia. Model nadal może je błędnie odczytać, więc przed zatwierdzeniem
+przejrzyj akcję i jej szczegóły. Utworzenie niezaplanowanego szkicu w projekcie,
+w którym pracujesz, nie wymaga zatwierdzenia. Linki zewnętrzne pokazują hosta
+miejsca docelowego i otwierają się w nowej karcie.
+
+Po pierwszej wiadomości Postdot tworzy klucz API **Studio assistant**
+w **Ustawienia → Osobiste → Klucze API**. Asystent używa tego klucza, więc jego akcje
+pojawiają się w Twojej historii jako Twoje. Klucz może czytać projekty oraz
+zarządzać publikacjami i dostarczać je; nie może zmieniać dostępu, innych kluczy
+API ani ustawień instalacji. Usunięcie klucza zatrzymuje akcje Asystenta do
+następnej wiadomości, która utworzy nowy klucz. Usunięcie wszystkich rozmów także
+je usuwa.
+
+Twoje wiadomości, odpowiedzi Asystenta i wyniki akcji trafiają do dostawcy modelu
+skonfigurowanego przez administratora. Wybierz dostawcę, którego warunki danych
+pasują do Twojej treści, albo zapytaj o model działający na Twoim własnym serwerze.

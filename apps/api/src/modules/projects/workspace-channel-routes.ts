@@ -60,6 +60,12 @@ const cadenceSchema = Type.Object({
     dailyMax: Type.Union([Type.Integer(), Type.Null()]),
     weeklyMax: Type.Union([Type.Integer(), Type.Null()]),
     minimumIntervalMs: Type.Union([Type.Integer(), Type.Null()]),
+    slots: Type.Array(
+        Type.Object({
+            weekday: Type.Integer({ minimum: 0, maximum: 6 }),
+            minuteOfDay: Type.Integer({ minimum: 0, maximum: 1439 }),
+        })
+    ),
 })
 
 export function registerWorkspaceChannelRoutes<const Routes extends Record<string, unknown>>(
@@ -131,6 +137,7 @@ export function registerWorkspaceChannelRoutes<const Routes extends Record<strin
                                 id: Type.String(),
                                 name: Type.String(),
                                 timeZone: Type.String(),
+                                clientId: Type.Union([Type.String(), Type.Null()]),
                                 canCreate: Type.Boolean(),
                                 canAttach: Type.Boolean(),
                             })
@@ -180,38 +187,40 @@ export function registerWorkspaceChannelRoutes<const Routes extends Record<strin
                     id: p.id,
                     name: p.name,
                     timeZone: p.timeZone,
+                    clientId: p.clientId,
                     canCreate: await authorization.authorizeProject(p.id, 'create_channels'),
                     canAttach: await authorization.authorizeProject(p.id, 'attach_channels'),
                 }))
                 if (authMethod === 'user_api_key' && !ctx) return status(404, notFound)
+                // One batched read for the page, then one batched decision for
+                // every project it mentions: the listing costs the same number
+                // of reads whether the workspace owns one channel or many.
+                const channels = ctx
+                    ? await manual.sharedChannels.listWorkspace(
+                          ctx,
+                          params.workspaceId,
+                          query.includeArchived
+                      )
+                    : []
+                const accepted = await authorization.authorizeProjects(
+                    [
+                        ...new Set(
+                            channels.flatMap(channel =>
+                                channel.usages.map(usage => usage.projectId)
+                            )
+                        ),
+                    ],
+                    'accept_channel_management'
+                )
                 return {
                     projects,
-                    channels: ctx
-                        ? await mapSequential(
-                              await manual.sharedChannels.listWorkspace(
-                                  ctx,
-                                  params.workspaceId,
-                                  query.includeArchived
-                              ),
-                              async channel => ({
-                                  ...channel,
-                                  usages: await mapSequential(
-                                      (await manual.sharedChannels.listProjectUsages(
-                                          ctx,
-                                          channel.id,
-                                          true
-                                      )) ?? [],
-                                      async usage => ({
-                                          ...usage,
-                                          canAcceptManagement: await authorization.authorizeProject(
-                                              usage.projectId,
-                                              'accept_channel_management'
-                                          ),
-                                      })
-                                  ),
-                              })
-                          )
-                        : [],
+                    channels: channels.map(channel => ({
+                        ...channel,
+                        usages: channel.usages.map(usage => ({
+                            ...usage,
+                            canAcceptManagement: accepted.get(usage.projectId) === true,
+                        })),
+                    })),
                 }
             }
         )
@@ -417,6 +426,14 @@ export function registerWorkspaceChannelRoutes<const Routes extends Record<strin
                     dailyMax: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
                     weeklyMax: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
                     minimumIntervalMs: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
+                    slots: Type.Optional(
+                        Type.Array(
+                            Type.Object({
+                                weekday: Type.Integer({ minimum: 0, maximum: 6 }),
+                                minuteOfDay: Type.Integer({ minimum: 0, maximum: 1439 }),
+                            })
+                        )
+                    ),
                 }),
                 response: {
                     200: cadenceSchema,

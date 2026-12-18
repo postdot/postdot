@@ -26,6 +26,10 @@ export function collectDocsSlugs(
             )
         } else if (entry.name.endsWith('.mdx')) {
             const name = entry.name.slice(0, -'.mdx'.length)
+            // `page.<locale>.mdx` is a localized file of `page.mdx`, not a slug of its own.
+            // A locale tag is two letters, plus an optional two-letter region: `pt-pt` is
+            // the hyphenated one, and it must not become a page of its own.
+            if (/\.[a-z]{2}(-[a-z]{2})?$/.test(name)) continue
             slugs.push([...prefix, ...(name === 'index' ? [] : [name])].join('/'))
         }
     }
@@ -33,9 +37,72 @@ export function collectDocsSlugs(
 }
 
 /** Where the markdown of a page is served, matching `getPageMarkdownUrl`. */
-export function markdownOutputPath(slug: string) {
+export function markdownOutputPath(slug: string, locale = 'en') {
     const segments = slug ? slug.split('/').map(encodeURIComponent) : []
-    return `/llms.mdx/docs/${[...segments, 'content.md'].join('/')}`
+    const base = locale === 'en' ? '/llms.mdx/docs' : `/llms.mdx/${locale}/docs`
+    return `${base}/${[...segments, 'content.md'].join('/')}`
+}
+
+/** A localized page: the slug it serves and the file that holds it. */
+export interface LocalizedDocFile {
+    slug: string
+    file: string
+}
+
+/** Localized files of a locale (`page.<locale>.mdx` serves the slug of `page.mdx`). */
+export function collectLocalizedDocsFiles(
+    locale: string,
+    dir: string = path.join(appRoot, 'content', 'docs'),
+    prefix: string[] = []
+): LocalizedDocFile[] {
+    const pages: LocalizedDocFile[] = []
+    const suffix = `.${locale}.mdx`
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.isDirectory()) {
+            const grouped = /^\((.+)\)$/.test(entry.name)
+            pages.push(
+                ...collectLocalizedDocsFiles(
+                    locale,
+                    path.join(dir, entry.name),
+                    grouped ? prefix : [...prefix, entry.name]
+                )
+            )
+        } else if (entry.name.endsWith(suffix)) {
+            const name = entry.name.slice(0, -suffix.length)
+            pages.push({
+                slug: [...prefix, ...(name === 'index' ? [] : [name])].join('/'),
+                file: path.join(dir, entry.name),
+            })
+        }
+    }
+    return pages.sort((a, b) => a.slug.localeCompare(b.slug))
+}
+
+/** Slugs that have a localized file (`page.<locale>.mdx` serves the slug of `page.mdx`). */
+export function collectLocalizedDocsSlugs(locale: string): string[] {
+    return collectLocalizedDocsFiles(locale).map(page => page.slug)
+}
+
+/** A localized editorial page: the slug it serves and the file that holds it. */
+export interface LocalizedEditorialPage {
+    section: 'blog' | 'alternatives' | 'features'
+    slug: string
+    url: string
+    file: string
+    locale: string
+}
+
+/** Localized files of a locale in an editorial collection (`page.<locale>.mdx`). */
+export function collectLocalizedEditorialPages(locale: string): LocalizedEditorialPage[] {
+    return (['blog', 'alternatives', 'features'] as const).flatMap(section =>
+        collectLocalizedDocsFiles(locale, path.join(appRoot, 'content', section)).map(page => ({
+            section,
+            slug: page.slug,
+            url: `/${locale}/${section}/${page.slug}`,
+            file: page.file,
+            locale,
+        }))
+    )
 }
 
 /** Editorial collections share flat, descriptive slugs outside the documentation tree. */

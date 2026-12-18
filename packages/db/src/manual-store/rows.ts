@@ -8,6 +8,7 @@ import type {
     Publication,
     PublicationRemoteRemovalState,
     PublicationReviewState,
+    PublicationState,
     MediaRepresentation,
     TargetMediaReference,
 } from '@postdot/core'
@@ -18,6 +19,7 @@ export interface ProjectRow {
     readonly timeZone: string
     readonly workspaceId: string | null
     readonly primaryCategoryId: string | null
+    readonly clientId?: string | null
     readonly websiteUrl?: string | null
     readonly imageUrl?: string | null
     readonly imageSource?: IdentityImageSource | null
@@ -88,6 +90,10 @@ export interface PublicationRow {
     readonly remoteRemovalRequiresReconnect?: number | boolean | null
     readonly remoteRemovalRequestedAt?: number | null
     readonly remoteRemovalLeaseExpiresAt?: number | null
+    readonly recurrenceIntervalDays?: number | null
+    readonly recurrenceMaxRuns?: number | null
+    readonly recurrenceRunCount?: number | null
+    readonly recurrenceActive?: number | boolean | null
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -170,6 +176,8 @@ export interface TargetRevisionMediaRow {
     readonly contentPath: string
     readonly role: string | null
     readonly accessibilityText: string | null
+    /** The continuation message it belongs to; null is the channel's first message. */
+    readonly threadPosition: number | null
 }
 
 export interface TargetRevisionRow {
@@ -211,6 +219,22 @@ export interface PublicationSummaryRow extends PublicationRow {
     readonly targetSourceRevision: number | null
     readonly targetContentJson: string | null
     readonly tagIdsJson: string
+}
+
+export interface PublicationCsvRow {
+    readonly id: string
+    readonly state: PublicationState
+    readonly scheduledAt: number | null
+    readonly publishedAt: number | null
+    readonly externalUrl: string | null
+    readonly channelName: string
+    readonly postTitle: string | null
+    readonly sourceContentJson: string
+    readonly draftContentJson: string | null
+    readonly draftProfileJson: string | null
+    readonly targetContentJson: string | null
+    readonly targetProfileJson: string | null
+    readonly tagNamesJson: string
 }
 
 export interface ResolvedTargetMedia {

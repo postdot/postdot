@@ -98,9 +98,11 @@ export function MediaBulkDeletionDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
+                size="form"
+                padding="none"
                 data-media-bulk-delete-dialog="true"
                 showCloseButton={false}
-                className="min-w-0 max-w-md gap-0 overflow-hidden p-0 sm:max-w-lg">
+                className="min-w-0 gap-0 overflow-hidden">
                 <DialogHeader className="min-w-0 border-b border-border/60 px-5 py-4">
                     <DialogTitle>{m.media_bulk_delete_title({ count: assets.length })}</DialogTitle>
                 </DialogHeader>
@@ -147,26 +149,36 @@ export function MediaBulkDeletionDialog({
                                   count: assets.length,
                                   duration: formatMediaRetentionDuration(retentionMs),
                               })
-                            : m.media_bulk_delete_immediate({ count: assets.length })}
+                            : m.media_bulk_delete_immediate({
+                                  count: assets.length,
+                              })}
                     </DialogDescription>
 
                     {usageLoading ? (
                         <p
                             data-media-bulk-delete-usage="checking"
                             className="text-sm text-muted-foreground">
-                            {m.media_bulk_usage_checking({ count: assets.length })}
+                            {m.media_bulk_usage_checking({
+                                count: assets.length,
+                            })}
                         </p>
                     ) : usageErrorIds.size > 0 ? (
                         <div
                             data-media-bulk-delete-usage="unavailable"
                             className="rounded-md bg-state-attention/10 px-3 py-2 text-sm text-state-attention">
-                            {m.media_bulk_delete_unavailable({ count: usageErrorIds.size })}
+                            {m.media_bulk_delete_unavailable({
+                                count: usageErrorIds.size,
+                            })}
                         </div>
                     ) : blockedAssets.length > 0 ? (
                         <div
                             data-media-bulk-delete-usage="blocked"
                             className="rounded-md bg-state-attention/10 px-3 py-2 text-sm text-state-attention">
-                            <p>{m.media_bulk_delete_blocked({ count: blockedAssets.length })}</p>
+                            <p>
+                                {m.media_bulk_delete_blocked({
+                                    count: blockedAssets.length,
+                                })}
+                            </p>
                             <ul className="mt-2 space-y-1 text-xs">
                                 {blockedAssets.slice(0, 4).map(asset => (
                                     <li key={asset.asset.id} className="truncate">

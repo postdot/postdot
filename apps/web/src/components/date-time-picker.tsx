@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/
 import { cn } from '@postdot/ui/lib/utils'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
+import { format, type Locale as DateFnsLocale } from 'date-fns'
 import { useEffect, useMemo, useState } from 'react'
 
 import {
@@ -14,11 +15,56 @@ import {
     parseClockTime,
     parseDateTimeLocal,
     projectZoneSuffix,
-    usesTwelveHourClock,
 } from '@/lib/date-time'
-import { formatDateTime } from '@/lib/format'
+import {
+    calendarForLocale,
+    formatCivilCalendarDate,
+    formatDateTime,
+    localizeDigits,
+    usesTwelveHourClock,
+    WEEKDAY_LABEL_FORMAT,
+} from '@/lib/format'
 import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
+
+/**
+ * One weekday's name in the picker's weekday row: the same name the project
+ * calendar's month header prints, from the shared constant, so one week is never
+ * spelled two ways on two grids a click apart (QA1A-16).
+ */
+export function pickerWeekdayLabel(weekday: Date, options?: { locale?: DateFnsLocale }): string {
+    return format(weekday, WEEKDAY_LABEL_FORMAT, { locale: options?.locale })
+}
+
+/**
+ * One date label in the picker's grid or in its month and year dropdowns, in the
+ * locale's own calendar and digits. date-fns renders Latin digits in every locale
+ * and knows only the Gregorian calendar, so the Gregorian path writes date-fns'
+ * label in the locale's pinned digits and every other calendar comes from Intl —
+ * the same rule the project calendar follows (#479).
+ */
+export function pickerCalendarLabel(
+    date: Date,
+    pattern: string,
+    civilOptions: Intl.DateTimeFormatOptions,
+    options: {
+        readonly calendarLocale?: DateFnsLocale
+        readonly locale: string
+        readonly timeZone: string
+    }
+): string {
+    const calendarSystem = calendarForLocale(options.locale)
+    if (calendarSystem !== 'gregory') {
+        return formatCivilCalendarDate(
+            date,
+            options.timeZone,
+            options.locale,
+            calendarSystem,
+            civilOptions
+        )
+    }
+    return localizeDigits(format(date, pattern, { locale: options.calendarLocale }), options.locale)
+}
 
 interface CivilDateTime {
     readonly year: number
@@ -29,6 +75,8 @@ interface CivilDateTime {
 }
 
 export interface DateTimePickerProps {
+    /** Ids of the messages that explain this field's state, such as a past time. */
+    readonly ariaDescribedBy?: string
     readonly ariaInvalid?: boolean
     readonly autoFocus?: boolean
     readonly clearLabel?: string
@@ -49,6 +97,7 @@ export interface DateTimePickerProps {
 }
 
 export function DateTimePicker({
+    ariaDescribedBy,
     ariaInvalid = false,
     autoFocus = false,
     clearLabel,
@@ -96,6 +145,18 @@ export function DateTimePicker({
 
     const formattedValue = formatDisplayValue(value, parsedValue, displayLocale ?? locale, timeZone)
     const calendarLocale = calendarLocales[locale]
+
+    function pickerDateLabel(
+        date: Date,
+        pattern: string,
+        civilOptions: Intl.DateTimeFormatOptions
+    ) {
+        return pickerCalendarLabel(date, pattern, civilOptions, {
+            calendarLocale,
+            locale,
+            timeZone,
+        })
+    }
 
     function handleOpenChange(nextOpen: boolean) {
         setOpen(nextOpen)
@@ -152,11 +213,12 @@ export function DateTimePicker({
                         disabled={disabled}
                         autoFocus={autoFocus}
                         aria-expanded={open}
+                        aria-describedby={ariaDescribedBy}
                         aria-haspopup="dialog"
                         aria-invalid={ariaInvalid || undefined}
                         aria-required={required || undefined}
                         className={cn(
-                            'h-10 w-full justify-between bg-surface-field px-3 text-left font-normal text-foreground shadow-none hover:bg-surface-field-hover aria-expanded:bg-surface-field-hover',
+                            'h-10 w-full justify-between bg-surface-field px-3 text-start font-normal text-foreground shadow-none hover:bg-surface-field-hover aria-expanded:bg-surface-field-hover',
                             !formattedValue && 'text-muted-foreground',
                             ariaInvalid && 'bg-destructive/5 text-destructive'
                         )}>
@@ -184,6 +246,18 @@ export function DateTimePicker({
                     month={visibleMonth}
                     onMonthChange={setVisibleMonth}
                     locale={calendarLocale}
+                    // One weekday name for the picker and the month grid beside it
+                    // (QA1A-16); the picker's own default is the narrow form, which
+                    // shortens Persian weekdays to a letter and a digit, and a reader
+                    // takes that row for day numbers instead of weekday names.
+                    formatters={{
+                        formatDay: date => pickerDateLabel(date, 'd', { day: 'numeric' }),
+                        formatMonthDropdown: date =>
+                            pickerDateLabel(date, 'MMM', { month: 'short' }),
+                        formatWeekdayName: pickerWeekdayLabel,
+                        formatYearDropdown: date =>
+                            pickerDateLabel(date, 'yyyy', { year: 'numeric' }),
+                    }}
                     // One week start everywhere, like the project calendar (ADR-103 §7).
                     weekStartsOn={1}
                     timeZone={timeZone}

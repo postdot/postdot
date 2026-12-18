@@ -23,6 +23,7 @@ import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
 import { api, ApiError } from '@/lib/api'
 import { assistantProviderDisplayName, type AssistantProviderKind } from '@/lib/assistant-history'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export type AssistantSettings = Awaited<ReturnType<typeof api.getAssistantSettings>>
@@ -35,6 +36,12 @@ const providers: readonly AssistantProviderKind[] = [
     'google',
     'openrouter',
 ]
+
+/** Local servers people already run, so the address field is one click away. */
+const localServerPresets = [
+    { name: 'Ollama', url: 'http://localhost:11434/v1' },
+    { name: 'LM Studio', url: 'http://localhost:1234/v1' },
+] as const
 
 function sameOrigin(left: string, right: string): boolean {
     try {
@@ -236,7 +243,10 @@ export function AssistantConnectionDialog({
             if (result.ok) {
                 setNotice(
                     m.assistant_settings_test_ok({
-                        seconds: (result.latencyMs / 1000).toFixed(1),
+                        seconds: formatMessageNumber(result.latencyMs / 1000, undefined, {
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                        }),
                     })
                 )
             } else {
@@ -253,7 +263,10 @@ export function AssistantConnectionDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
+            <DialogContent
+                size="form"
+                padding="none"
+                className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden">
                 <DialogHeader className="shrink-0 border-b border-border px-5 py-4">
                     <DialogTitle>
                         {editing === null
@@ -327,6 +340,24 @@ export function AssistantConnectionDialog({
                                     />
                                     <FieldDescription>
                                         {m.assistant_settings_base_url_hint()}
+                                    </FieldDescription>
+                                    <div className="flex flex-wrap items-center gap-1 pt-1">
+                                        <span className="text-muted-foreground text-xs pe-1">
+                                            {m.assistant_settings_local_preset_label()}
+                                        </span>
+                                        {localServerPresets.map(preset => (
+                                            <Button
+                                                key={preset.name}
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => update({ baseUrl: preset.url })}>
+                                                {preset.name}
+                                            </Button>
+                                        ))}
+                                    </div>
+                                    <FieldDescription>
+                                        {m.assistant_settings_local_preset_hint()}
                                     </FieldDescription>
                                 </Field>
                             ) : null}
@@ -406,7 +437,7 @@ export function AssistantConnectionDialog({
                                                                 {model.id}
                                                             </span>
                                                             {model.name !== model.id ? (
-                                                                <span className="ml-1.5 text-muted-foreground">
+                                                                <span className="ms-1.5 text-muted-foreground">
                                                                     {model.name}
                                                                 </span>
                                                             ) : null}

@@ -80,7 +80,7 @@ const GUIDANCE_PATTERNS = [
 
 /**
  * Files whose change can affect every workspace or the gates themselves. They get the same
- * static and unit proof as CI's static job instead of a guessed subset.
+ * static and unit proof as CI's static and unit jobs instead of a guessed subset.
  */
 const BROAD_PATTERNS = [
     'package.json',
@@ -148,6 +148,14 @@ const REPOSITORY_GUARDS: readonly {
             'apps/web/messages/*.json',
             'scripts/i18n-copy-length.ts',
             'scripts/i18n-copy-length-baseline.json',
+        ],
+    },
+    {
+        test: 'scripts/api-parity.test.ts',
+        patterns: [
+            'apps/api/src/**/*.ts',
+            'packages/cli/src/**/*.ts',
+            'scripts/api-parity.test.ts',
         ],
     },
 ]

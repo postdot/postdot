@@ -55,6 +55,8 @@ export type SharedRouteOptions = {
     readonly conversations?: SharedAssistantConversationStore
     readonly turns?: SharedAssistantTurnStore
     readonly approvals?: SharedAssistantApprovalStore
+    /** Asks the shared Assistant worker to poll now, after a turn or approval lands. */
+    readonly wake?: () => void
 }
 
 export function registerSharedAssistantRoutes<const Routes extends Record<string, unknown>>(
@@ -355,6 +357,7 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                 )
                 switch (result.kind) {
                     case 'accepted':
+                        options.wake?.()
                         return status(201, { messageId: result.id, position: result.position })
                     case 'disabled':
                         return status(403, labsFeatureDisabledError(feature))
@@ -826,8 +829,10 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                     params.callId,
                     allow
                 )
-                if (decided.kind === 'decided')
+                if (decided.kind === 'decided') {
+                    options.wake?.()
                     return { state: allow ? ('allowed' as const) : ('declined' as const) }
+                }
                 if (decided.kind === 'gone') return status(404, sharedNotFound)
                 const refusal = {
                     not_author: 403,

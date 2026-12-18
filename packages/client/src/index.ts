@@ -1,4 +1,4 @@
-import { edenFetch, treaty, type Treaty } from '@elysia/eden'
+import { treaty, type Treaty } from '@elysia/eden'
 import type { PostdotApp } from '@postdot/api'
 import type {
     AuditEventResponse,
@@ -52,6 +52,7 @@ import type {
     ProviderAnalyticsObservation,
     ProjectCategoryResponse,
     ProjectTagResponse,
+    WorkspaceClientResponse,
 } from '@postdot/api'
 
 type PostdotFetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
@@ -105,6 +106,19 @@ export type ProviderApplicationUsage = NonNullable<
     Awaited<ReturnType<ReturnType<ProviderApplicationsRoute>['usage']['get']>>['data']
 >['usage']
 
+type ProviderSetupRoute = PostdotClient['api']['settings']['provider-setup']
+export type ProviderSetupChecklist = NonNullable<
+    Awaited<ReturnType<ProviderSetupRoute['get']>>['data']
+>
+export type ProviderSetupRow = ProviderSetupChecklist['providers'][number]
+export type ProviderSetupProvider = ProviderSetupRow['providerId']
+export type ProviderSetupState = ProviderSetupRow['state']
+export type ProviderSetupTest = NonNullable<
+    Awaited<ReturnType<ReturnType<ProviderSetupRoute>['test']['post']>>['data']
+>
+export type ProviderSetupTestStep = ProviderSetupTest['step']
+export type ProviderSetupTestCheck = ProviderSetupTest['checked']
+
 export type UserApiKey = NonNullable<
     Awaited<ReturnType<PostdotClient['api']['api-keys']['get']>>['data']
 >['keys'][number]
@@ -153,22 +167,35 @@ export function createAccessInvitationClient(baseURL: string): {
         invitationId: string
     ): Promise<InvitationResult<InvitationRoutes[':invitationId']['delete']['response']>>
 } {
-    const request = edenFetch<PostdotApp>(baseURL)
+    // A plain fetch: instantiating edenFetch over the whole app type exceeds the
+    // compiler's depth limit (TS2589) as the route table grows.
+    async function request<Result>(path: string, init: RequestInit): Promise<Result> {
+        const response = await fetch(new URL(path, baseURL), {
+            ...init,
+            credentials: 'same-origin',
+        })
+        const text = await response.text()
+        let value: unknown = text
+        if (response.headers.get('content-type')?.includes('application/json')) {
+            value = text === '' ? null : (JSON.parse(text) as unknown)
+        }
+        return (
+            response.ok
+                ? { data: value, error: null, status: response.status }
+                : { data: null, error: { status: response.status, value }, status: response.status }
+        ) as Result
+    }
     return {
         preview(token: string) {
-            return request('/api/access/invitations/:token', {
+            return request(`/api/access/invitations/${encodeURIComponent(token)}`, {
                 method: 'GET',
-                credentials: 'same-origin',
-                params: { token: encodeURIComponent(token) },
             })
         },
         revoke(invitationId: string) {
-            return request('/api/access/invitations/:invitationId', {
+            return request(`/api/access/invitations/${encodeURIComponent(invitationId)}`, {
                 method: 'DELETE',
-                headers: {},
-                body: {},
-                credentials: 'same-origin',
-                params: { invitationId: encodeURIComponent(invitationId) },
+                headers: { 'content-type': 'application/json' },
+                body: '{}',
             })
         },
     }
@@ -278,7 +305,22 @@ export type WebApiRequests = {
     reserveMediaUpload: RequestBody<ProjectRoute['media']['uploads']['post']>
     selectFacebookPage: RequestBody<ChannelRoute['publisher']['facebook']['select']['post']>
     connectDiscordPublisher: RequestBody<ChannelRoute['publisher']['discord']['connect']['post']>
+    connectSlackPublisher: RequestBody<ChannelRoute['publisher']['slack']['connect']['post']>
+    connectRedditPublisher: RequestBody<ChannelRoute['publisher']['reddit']['connect']['post']>
+    connectMediumPublisher: RequestBody<ChannelRoute['publisher']['medium']['connect']['post']>
+    connectMatrixPublisher: RequestBody<ChannelRoute['publisher']['matrix']['connect']['post']>
+    connectDiscoursePublisher: RequestBody<
+        ChannelRoute['publisher']['discourse']['connect']['post']
+    >
+    connectPinterestPublisher: RequestBody<
+        ChannelRoute['publisher']['pinterest']['connect']['post']
+    >
+    connectMicropubPublisher: RequestBody<ChannelRoute['publisher']['micropub']['connect']['post']>
     connectTelegramPublisher: RequestBody<ChannelRoute['publisher']['telegram']['connect']['post']>
+    connectPixelfedPublisher: RequestBody<ChannelRoute['publisher']['pixelfed']['connect']['post']>
+    connectThreadsPublisher: RequestBody<ChannelRoute['publisher']['threads']['connect']['post']>
+    connectLemmyPublisher: RequestBody<ChannelRoute['publisher']['lemmy']['connect']['post']>
+    connectNostrPublisher: RequestBody<ChannelRoute['publisher']['nostr']['connect']['post']>
     connectCustomHttpPublisher: RequestBody<
         ChannelRoute['publisher']['custom-http']['connect']['post']
     >
@@ -292,12 +334,15 @@ export type WebApiRequests = {
     approvePublicationApprovalRequest: Readonly<
         RequestBody<PublicationRoute['approval-request']['approve']['post']>
     >
+    createPublicationReviewLink: Readonly<RequestBody<PublicationRoute['review-links']['post']>>
     savePublicationDraft: RequestBody<PublicationRoute['draft']['patch']>
     resolvePlatformAction: RequestBody<PublicationRoute['platform-review']['post']>
     reconcileAmbiguousPublication: RequestBody<PublicationRoute['reconcile']['post']>
+    setPublicationRecurrence: RequestBody<PublicationRoute['recurrence']['put']>
     listCategories: Pick<RequestQuery<PostdotClient['api']['categories']['get']>, 'includeArchived'>
     listProjectTags: Pick<RequestQuery<ProjectRoute['tags']['get']>, 'includeArchived'>
     listPublicationTags: Pick<RequestQuery<PublicationRoute['tags']['get']>, 'includeArchived'>
+    listProjectInboxComments: Readonly<RequestQuery<ProjectRoute['inbox']['get']>>
     getProjectAnalytics: Readonly<RequestQuery<ProjectRoute['analytics']['get']>>
     listBlueskyProviderAnalytics: Pick<
         RequestQuery<ProjectRoute['analytics']['provider']['bluesky']['get']>,
@@ -358,6 +403,7 @@ export type WebApiRequests = {
             | 'state'
             | 'from'
             | 'to'
+            | 'includeSummary'
         >,
         'tagIds'
     > & {
@@ -385,6 +431,7 @@ export type Project = ProjectResponse
 export type ProjectListItem = ProjectListItemResponse
 export type ProjectCategory = ProjectCategoryResponse
 export type ProjectTag = ProjectTagResponse
+export type WorkspaceClient = WorkspaceClientResponse
 export type ChannelListItem = ChannelListItemResponse
 export type Channel = ChannelResponse
 export type ChannelProfileVersion = ChannelProfileVersionResponse
@@ -449,3 +496,99 @@ export type {
     WebhookDeliveryResponse,
     WebhookSubscriptionResponse,
 } from '@postdot/api'
+
+/** The publication CSV export contract, as the route declares it. */
+type PublicationCsvExportRoute = ProjectRoute['publications']['export.csv']
+
+/** The filters the publication CSV export accepts. */
+export type PublicationCsvExportQuery = Readonly<
+    NonNullable<NonNullable<Parameters<PublicationCsvExportRoute['get']>[0]>['query']>
+>
+export type PublicationCsvExportStatus = NonNullable<PublicationCsvExportQuery['status']>
+
+/** One downloaded spreadsheet document and the filename the server named it. */
+export interface CsvDownload {
+    /** The document exactly as the server sent it. */
+    readonly csv: string
+    /** The filename from `Content-Disposition`. */
+    readonly filename: string
+}
+
+/**
+ * A CSV download, shaped like a Treaty response so `result()`-style callers can
+ * read the refusal body with the same code they use for other routes.
+ */
+export interface CsvDownloadResponse {
+    readonly data: CsvDownload | null
+    readonly error: unknown
+    readonly status: number
+    readonly response: Response | undefined
+}
+
+/** The filename the server proposed, with a stable fallback. */
+function csvFilename(response: Response | undefined): string {
+    const disposition = response?.headers.get('content-disposition') ?? ''
+    return /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'postdot.csv'
+}
+
+/**
+ * Turn a route response into a document, keeping a refusal readable.
+ *
+ * A `text/csv` body arrives as text, so no re-read of the consumed stream is
+ * needed and the caller still gets the response to inspect.
+ */
+async function readCsvDownload(
+    request: Promise<{
+        readonly data: string | null
+        readonly error: unknown
+        readonly response?: Response
+        readonly status: number
+    }>
+): Promise<CsvDownloadResponse> {
+    const result = await request
+    const response = result.response
+    if (result.error !== null && result.error !== undefined) {
+        return { data: null, error: result.error, status: result.status, response }
+    }
+    if (result.data === null || response === undefined) {
+        return { data: null, error: null, status: result.status, response }
+    }
+    return {
+        data: { csv: result.data, filename: csvFilename(response) },
+        error: null,
+        status: result.status,
+        response,
+    }
+}
+
+/**
+ * Download the publications of one project as a spreadsheet-ready CSV file.
+ *
+ * The export includes every stored publication state, so failed and ambiguous
+ * work stays visible. Timestamps are ISO 8601 in UTC, and a cell a spreadsheet
+ * could read as a formula is delivered as plain text.
+ */
+export async function exportProjectPublicationsCsv(
+    client: PostdotClient,
+    projectId: string,
+    query: PublicationCsvExportQuery = {}
+): Promise<CsvDownloadResponse> {
+    return await readCsvDownload(
+        client.api.projects({ projectId }).publications['export.csv'].get({ query })
+    )
+}
+
+/**
+ * Download the canonical Bulk CSV import template for one project.
+ *
+ * The file carries the headers the import reads and one example row naming an
+ * active channel, so it can be edited and imported without changes.
+ */
+export async function downloadPostImportTemplateCsv(
+    client: PostdotClient,
+    projectId: string
+): Promise<CsvDownloadResponse> {
+    return await readCsvDownload(
+        client.api.projects({ projectId }).posts.import['template.csv'].get()
+    )
+}

@@ -1,0 +1,72 @@
+---
+title: 'Postdot 与 Postiz 对比：空闲时 83 MiB 与 2,303 MiB'
+description: '我们对两款自托管社交媒体调度工具各进行了三次全新安装测量，以下是内存的去向。'
+date: '2026-11-12'
+author: Hakim Saoudi
+---
+
+2026年11月12日，我们测量了 Postdot 和 Postiz 在各自三次全新安装下的空闲内存。Postdot 使用了 **83 MiB**。在同一台机器上，Postiz 官方 Docker Compose 部署在没有任何账号或帖子时使用了 **2,303 MiB**。
+
+我们构建 Postdot 时，希望它能与你已经托管的工具并行运行。它的 Web 应用、API、调度器和发布工作进程共享一个容器。本次测试中，我们选择 SQLite 作为数据库，使用本地文件存放媒体，因此这套安装不需要其他服务。
+
+如果你在同一台服务器上运行多个应用，就知道它们的内存会如何累积。调度器大部分时间都在等待下一次发布，而它的空闲占用在这段等待期间一直占据容量。
+
+## 一个容器与八个容器
+
+两种安装都包含各自的存储和配套服务。对 Postdot 而言，这意味着一个带持久卷的容器。对 Postiz 而言，我们使用其官方 Compose 配置提供的服务。
+
+![空闲容器内存：Postdot 83 MiB；Postiz 2,303 MiB，包括其应用、PostgreSQL 和 Redis，以及 Temporal 服务。](/blog/media/idle-memory-comparison.png)
+
+| 安装方式                                 | 运行容器数 |  平均空闲内存 | 各次运行均值的范围 |
+| ---------------------------------------- | ---------: | ------------: | -----------------: |
+| Postdot 0.1.0-alpha.7，SQLite 和本地文件 |          1 |    **83 MiB** |      82.9-83.9 MiB |
+| Postiz v2.25.3，官方 Compose 部署        |          8 | **2,303 MiB** |    2,296-2,308 MiB |
+
+Postiz 的完整部署在空闲时占用的内存约为 **28 倍**。在尚未连接任何发布账号之前，它就多占用了服务器 2,200 MiB 以上的内存。
+
+## 内存去了哪里
+
+我们测试的 [Postiz Compose 配置](https://github.com/gitroomhq/postiz-docker-compose) 同时运行了应用本身，以及 PostgreSQL、Redis 和 Temporal。Temporal 还带来了自己的 PostgreSQL 数据库、Elasticsearch、一个 Web 界面和运维工具，总计有八个正在运行的容器。
+
+| Postiz 组件                                 |  平均空闲内存 |
+| ------------------------------------------- | ------------: |
+| 应用容器                                    |     1,303 MiB |
+| 应用的 PostgreSQL 和 Redis                  |        45 MiB |
+| Temporal 服务，包括其数据库和 Elasticsearch |       955 MiB |
+| **完整部署**                                | **2,303 MiB** |
+
+应用本身占了总内存的一半以上。Temporal 及其配套服务占了其余的大部分。应用的 PostgreSQL 和 Redis 实例加起来使用了 45 MiB。
+
+单独看应用容器，就使用了 **1,303 MiB，而 Postdot 为 83 MiB**，差距约为 16 比 1。差距的很大一部分存在于应用本身内部。
+
+如果你已经在运行 PostgreSQL、Redis 和 Temporal，Postiz 允许你[连接这些服务](https://docs.postiz.com/self-host/installation/system-requirements)，而不用部署捆绑的实例。这份拆分结果能让你看清，在这次测量的安装中，你会共享哪些部分。
+
+## 更小的技术栈意味着更少要运维的东西
+
+在我们测量的配置下，你部署 Postdot，挂载一个卷，然后备份其中存储的数据库和媒体即可。你只需更新和检查一个应用服务，出问题时也很容易定位。你可以把它和其他工具放在一起，无需为它单独搭建缓存或工作流平台。
+
+应用数据可选择 **SQLite 或 PostgreSQL**，媒体可选择**本地文件或兼容 S3 的存储**。这两个选择相互独立：你可以通过同一个 Postdot 镜像使用 SQLite 加 S3，也可以 PostgreSQL 加本地媒体。[迁移工具](https://postdot.app/docs/transfer)可让你在更换配置时移动数据库或媒体。本次测试中，我们在这台服务器上同时使用 SQLite 和本地文件。
+
+## 这个 Postdot 容器里有什么
+
+在 Studio（Postdot 的 Web 应用）中，你可以撰写一篇发布，并为每个目标分别调整文本、媒体和时间表。自动渠道和手动渠道共享同一个日历，因此你可以把需要自己发布的内容与由 Postdot 代为发送的内容放在一起管理。
+
+CLI、HTTP API 和 MCP 接口让脚本和智能体可以使用同一套发布工作流。你可以用智能体准备帖子，然后在 Studio 中审阅，也可以全程通过 Web 应用操作。无论哪种方式，调度器和发布工作进程都运行在同一个服务中。
+
+## 我们如何测量
+
+测试于 2026年11月12日进行，机器为 AMD Ryzen 7 5800X 工作站，配置 32 GB 内存和 Docker 29.9.3。重复测试期间没有运行其他容器。两个应用都使用按摘要固定的已发布镜像。
+
+每款产品运行三次，每次都从全新的数据卷开始。我们等待服务就绪，然后为 Postiz 预留 240 秒稳定时间，为 Postdot 预留 60 秒。每个容器我们采集 16 次 `docker stats --no-stream` 采样，采样命令之间间隔 15 秒。我们先计算每次运行的均值，再将三次运行的均值取平均。表中将总体均值四舍五入为整数 MiB。
+
+Postiz 使用官方 Compose 配置，应用镜像固定为 v2.25.3，并使用随机生成的 JWT 密钥。Postdot 使用 0.1.0-alpha.7，配合 SQLite、本地媒体和 error 级别日志。两个安装中都没有用户、已连接渠道或已发布内容。
+
+这些数字反映的是上述版本和配置下的空闲容器工作集内存。
+
+数据和脚本：[测量报告和镜像摘要](/research/idle-memory-2026-11-12/report.md)、[采样脚本](/research/idle-memory-2026-11-12/sample.sh)、[运行脚本](/research/idle-memory-2026-11-12/repeat.sh)，以及[原始数据和部署说明](/research/idle-memory-2026-11-12/README.md)。
+
+## 在你自己的服务器上试用 Postdot
+
+若要在你的其他工具旁运行 Postdot，请遵循 [Docker Compose 安装指南](https://postdot.app/docs/installation)，连接你的渠道，并在 Studio 中准备第一篇发布。
+
+如需更全面的产品对比，请阅读 [Postdot 与 Postiz 对比](/alternatives/postiz)。

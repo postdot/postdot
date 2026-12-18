@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import type { PublicationSummary } from '@/lib/api'
-import { agendaSections } from '@/lib/publication-queue'
+import { agendaSections, queueRowState } from '@/lib/publication-queue'
 
 const DAY = 86_400_000
 // Wednesday 2 December 2026, 10:00 UTC.
@@ -91,5 +91,96 @@ describe('queue agenda', () => {
         expect(ids(agendaSections([failed], 'queue', 'queue', new Set(), 'UTC', now))).toEqual([
             ['all', ['f']],
         ])
+    })
+})
+
+// Audit Q2: a row leads with one state word, so a post fanned out to several channels does
+// not hide the channel that failed behind the ones that are fine.
+describe('queue row state', () => {
+    test('leads with the work that needs a hand, whatever its position', () => {
+        expect(
+            queueRowState(
+                [
+                    publication('s1', 'p', 'scheduled', now + DAY),
+                    publication('s2', 'p', 'scheduled', now + DAY),
+                    publication('f', 'p', 'failed', now + DAY),
+                ],
+                new Set()
+            )
+        ).toBe('failed')
+        expect(
+            queueRowState(
+                [
+                    publication('s', 'p', 'scheduled', now + DAY),
+                    publication('d', 'p', 'draft', null),
+                ],
+                new Set()
+            )
+        ).toBe('scheduled')
+    })
+
+    // QA N3: confirming one channel of four used to move the whole post to Scheduled while the
+    // other three still said Planned, and would never publish.
+    test('keeps a post planned while one of its channels still waits for a confirmation', () => {
+        const planned = (id: string) => publication(id, 'p', 'planned', now + DAY)
+
+        expect(
+            queueRowState(
+                [
+                    publication('confirmed', 'p', 'scheduled', now + DAY),
+                    planned('a'),
+                    planned('b'),
+                    planned('c'),
+                ],
+                new Set()
+            )
+        ).toBe('planned')
+        expect(queueRowState([planned('a'), planned('b')], new Set())).toBe('planned')
+        expect(
+            queueRowState(
+                [
+                    publication('a', 'p', 'scheduled', now + DAY),
+                    publication('b', 'p', 'scheduled', now + DAY),
+                ],
+                new Set()
+            )
+        ).toBe('scheduled')
+    })
+
+    test('reads a by-hand publication due now before its scheduled state', () => {
+        expect(
+            queueRowState(
+                [
+                    publication('due', 'p', 'scheduled', now - 60_000, { deliveryMode: 'manual' }),
+                    publication('later', 'p', 'scheduled', now + DAY),
+                ],
+                new Set(['due'])
+            )
+        ).toBe('due')
+    })
+
+    test('names a review as its own state, and history when nothing is open', () => {
+        expect(
+            queueRowState(
+                [publication('r', 'p', 'draft', null, { draftReviewState: 'review_required' })],
+                new Set()
+            )
+        ).toBe('review_required')
+        expect(
+            queueRowState(
+                [
+                    publication('a', 'p', 'published', now - DAY),
+                    publication('b', 'p', 'cancelled', now - DAY),
+                ],
+                new Set()
+            )
+        ).toBe('published')
+        expect(queueRowState([publication('c', 'p', 'cancelled', now - DAY)], new Set())).toBe(
+            'cancelled'
+        )
+    })
+
+    test('answers nothing for an empty row', () => {
+        expect(queueRowState([], new Set())).toBeNull()
     })
 })

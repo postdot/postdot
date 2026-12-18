@@ -180,10 +180,19 @@ for (const [locale, copy, theme] of [
         await restoredNotice
             .getByRole('button', { name: copy.publication_new_recovery_start_over, exact: true })
             .click()
-        await expect(restoredNotice.getByRole('alert')).toBeVisible()
+        const discardConfirmation = page.getByRole('dialog')
+        await expect(discardConfirmation).toBeVisible()
+        await discardConfirmation
+            .getByRole('button', { name: copy.editor_discard_changes, exact: true })
+            .click()
+        await expect(discardConfirmation.getByRole('alert')).toBeVisible()
         expect((await (await page.request.get(endpoint)).json()).draft).toEqual(before)
         await capture(page, 'discard-refused')
         await page.unroute(matcher)
+        await discardConfirmation
+            .getByRole('button', { name: copy.editor_keep_changes, exact: true })
+            .click()
+        await expect(discardConfirmation).toHaveCount(0)
 
         const other = await context.newPage()
         await other.goto(path)

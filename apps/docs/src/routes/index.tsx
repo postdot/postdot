@@ -1,19 +1,30 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { PublicHome } from '@/components/public-home'
+import { landingAlternates } from '@/lib/i18n'
+import { preloadLocale } from '@/lib/locale-data'
 import { withMaterial } from '@/lib/material'
 import { seo } from '@/lib/social-metadata'
 
 export const Route = createFileRoute('/')({
-    head: () =>
+    loader: async () => {
+        const bundle = await preloadLocale('en')
+        return { title: bundle.site.meta.title, description: bundle.site.meta.description }
+    },
+    head: ({ loaderData }) =>
         withMaterial(
             seo({
-                title: 'Postdot: self-hosted social media scheduler',
-                description:
-                    'Write, adapt and schedule posts per channel in one open-source, self-hosted app. One Docker image, SQLite or PostgreSQL, and a CLI, API and MCP for agents.',
+                title: loaderData?.title ?? '',
+                description: loaderData?.description ?? '',
                 image: '/og/home.png',
                 path: '/',
+                locale: 'en',
+                alternates: landingAlternates(),
             })
         ),
-    component: PublicHome,
+    component: Home,
 })
+
+function Home() {
+    return <PublicHome locale="en" />
+}

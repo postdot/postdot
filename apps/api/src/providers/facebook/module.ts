@@ -8,6 +8,7 @@ import type { ProviderWorkerContext } from '../worker-context'
 import { facebookApplicationPolicy } from './application-policy'
 import { facebookCommentPolicy } from './comment-policy'
 import { facebookPublisherConnectionPolicy } from './connection-policy'
+import { facebookSetup } from './setup'
 import { createFacebookProviderAdapter } from './worker'
 export const facebookModule = {
     id: 'facebook',
@@ -15,6 +16,7 @@ export const facebookModule = {
     profile: facebookChannelProfile,
     application: facebookApplicationPolicy,
     comments: facebookCommentPolicy,
+    setup: facebookSetup,
 } as const
 export const createFacebookAdapters = (_context: ProviderWorkerContext) =>
     ([FACEBOOK_IMAGE_EXECUTION_REVISION, FACEBOOK_EXECUTION_REVISION] as const).map(revision =>

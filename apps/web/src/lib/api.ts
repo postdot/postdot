@@ -47,6 +47,8 @@ export {
 } from '@postdot/core'
 import type { RemoteEditContent, WebhookEventType } from '@postdot/core'
 export type PublicationSummary = PublicationSummaryPage['publications'][number]
+/** The last decision of a reviewer outside the project: feedback on the post, never an approval. */
+export type PublicationClientReview = NonNullable<PublicationSummary['clientReview']>
 export type ProviderAnalyticsItem = ProviderAnalyticsItemContract
 
 export type { PublicationFirstCommentItem, PublicationFirstCommentResponse } from '@postdot/client'
@@ -90,6 +92,17 @@ export interface SecuritySettings {
 
 export interface UpdateSettings {
     readonly checkForUpdates: boolean
+}
+
+/** The newest stable release the server checked for, or null when it has no answer. */
+export interface LatestRelease {
+    readonly version: string
+    readonly notesUrl: string
+    readonly summary: string
+}
+
+export interface UpdateStatus {
+    readonly latest: LatestRelease | null
 }
 
 export interface UsagePulsePreview {
@@ -241,6 +254,10 @@ export const api = {
     },
     async saveUpdateSettings(input: UpdateSettings): Promise<UpdateSettings> {
         return unwrap(await client.api.settings.updates.put(input))
+    },
+    /** The newest release this server checked for; cached there for half a day. */
+    async getUpdateStatus(): Promise<UpdateStatus> {
+        return unwrap(await client.api.settings.updates.latest.get())
     },
     async getUsageTelemetrySettings(): Promise<UsageTelemetrySettings> {
         return unwrap(await client.api.settings['usage-telemetry'].get())
@@ -638,6 +655,16 @@ export const api = {
         return unwrap(await client.api.settings['provider-applications'].get())
     },
 
+    async getProviderSetupChecklist() {
+        return unwrap(await client.api.settings['provider-setup'].get())
+    },
+
+    async testProviderSetup(provider: string) {
+        return unwrap(
+            await client.api.settings['provider-setup']({ provider: provider }).test.post()
+        )
+    },
+
     async listChannelProfilePresets() {
         return unwrap(await client.api['channel-profile-presets'].get())
     },
@@ -761,6 +788,37 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).category.patch({ categoryId }))
     },
 
+    async listWorkspaceClients(workspaceId: string) {
+        return unwrap(await client.api.workspaces({ workspaceId }).clients.get())
+    },
+
+    async createWorkspaceClient(workspaceId: string, name: string, color?: number | null) {
+        return unwrap(
+            await client.api.workspaces({ workspaceId }).clients.post({
+                name,
+                ...(color === undefined ? {} : { color }),
+            })
+        )
+    },
+
+    async updateWorkspaceClient(
+        workspaceId: string,
+        clientId: string,
+        values: { name?: string; color?: number | null }
+    ) {
+        return unwrap(
+            await client.api.workspaces({ workspaceId }).clients({ clientId }).patch(values)
+        )
+    },
+
+    async deleteWorkspaceClient(workspaceId: string, clientId: string) {
+        return unwrap(await client.api.workspaces({ workspaceId }).clients({ clientId }).delete())
+    },
+
+    async setProjectClient(projectId: string, clientId: string | null) {
+        return unwrap(await client.api.projects({ projectId }).client.patch({ clientId }))
+    },
+
     async listProjectTags(projectId: string, options: WebApiRequests['listProjectTags'] = {}) {
         return unwrap(await client.api.projects({ projectId }).tags.get({ query: options }))
     },
@@ -806,6 +864,7 @@ export const api = {
             await client.api.projects({ projectId }).publications({ publicationId }).comments.get()
         )
     },
+
     async refreshPublicationComments(projectId: string, publicationId: string) {
         return unwrap(
             await client.api
@@ -813,6 +872,14 @@ export const api = {
                 .publications({ publicationId })
                 .comments.refresh.post({})
         )
+    },
+
+    /** Every comment of a project, newest first, with reply state and counts. */
+    async listProjectInbox(
+        projectId: string,
+        query: WebApiRequests['listProjectInboxComments'] = {}
+    ) {
+        return unwrap(await client.api.projects({ projectId }).inbox.get({ query }))
     },
 
     /**
@@ -1105,10 +1172,22 @@ export const api = {
     async updateProjectUserGrant(
         projectId: string,
         userId: string,
-        role: Exclude<ProjectMemberRole, 'owner'>
+        role: Exclude<ProjectMemberRole, 'owner'>,
+        approval: { readonly canApprove?: boolean; readonly requiresApproval?: boolean } = {}
     ) {
         return unwrap(
-            await client.api.projects({ projectId })['user-grants']({ userId }).patch({ role })
+            await client.api
+                .projects({ projectId })
+                ['user-grants']({ userId })
+                .patch({
+                    role,
+                    ...(approval.canApprove === undefined
+                        ? {}
+                        : { canApprove: approval.canApprove }),
+                    ...(approval.requiresApproval === undefined
+                        ? {}
+                        : { requiresApproval: approval.requiresApproval }),
+                })
         )
     },
 
@@ -1498,6 +1577,74 @@ export const api = {
         )
     },
 
+    async getPersonalNotificationSettings() {
+        return unwrap(await client.api.user['notification-settings'].get())
+    },
+
+    async setAccountLanguage(language: string | null) {
+        return unwrap(await client.api.user['notification-settings'].language.patch({ language }))
+    },
+
+    async setPersonalNotificationPreference(input: {
+        eventKind:
+            | 'approval_waiting'
+            | 'publication_failed'
+            | 'manual_due'
+            | 'client_review_decided'
+            | 'weekly_digest'
+        channel: string
+        enabled: boolean
+    }) {
+        return unwrap(await client.api.user['notification-settings'].preferences.patch(input))
+    },
+
+    async setPersonalNotificationChannel(
+        channel: string,
+        configuration: Record<string, string>,
+        secret?: string
+    ) {
+        return unwrap(
+            await client.api.user['notification-settings']
+                .channels({ channel })
+                .put({ configuration, ...(secret === undefined ? {} : { secret }) })
+        )
+    },
+
+    async setWeeklyDigestSchedule(input: { weekday: number; hour: number; timeZone: string }) {
+        return unwrap(
+            await client.api.user['notification-settings'].digest.patch({
+                weekday: input.weekday,
+                hour: input.hour,
+                timeZone: input.timeZone,
+            })
+        )
+    },
+
+    async previewWeeklyDigest(channel: string, projectId?: string) {
+        return unwrap(
+            await client.api.user['notification-settings']
+                .channels({ channel })
+                ['digest-preview'].post(projectId === undefined ? {} : { projectId })
+        )
+    },
+
+    async clearPersonalNotificationChannel(channel: string) {
+        return unwrap(await client.api.user['notification-settings'].channels({ channel }).delete())
+    },
+
+    async testPersonalNotificationChannel(
+        channel: string,
+        configuration?: Record<string, string>,
+        secret?: string
+    ) {
+        return unwrap(
+            await client.api.user['notification-settings'].channels({ channel }).test.post({
+                ...(configuration === undefined ? {} : { configuration }),
+                ...(secret === undefined ? {} : { secret }),
+            })
+        )
+    },
+
     async disconnectPublisher(projectId: string, channelId: string) {
         return unwrap(
             await client.api.projects({ projectId }).channels({ channelId }).publisher.delete()
@@ -1652,6 +1799,7 @@ export const api = {
             dailyMax: number | null
             weeklyMax: number | null
             minimumIntervalMs: number | null
+            slots?: { weekday: number; minuteOfDay: number }[]
         }
     ) {
         return unwrap(
@@ -1764,6 +1912,22 @@ export const api = {
         )
     },
 
+    async importPostsCsv(
+        projectId: string,
+        input: { csv: string; dryRun: boolean; defaultChannelIds?: readonly string[] }
+    ) {
+        return unwrap(
+            await client.api.projects({ projectId }).posts['import-csv'].post({
+                csv: input.csv,
+                dryRun: input.dryRun,
+                defaultChannelIds:
+                    input.defaultChannelIds === undefined
+                        ? undefined
+                        : [...input.defaultChannelIds],
+            })
+        )
+    },
+
     async createPost(projectId: string, input: WebApiRequests['createPost']) {
         return withCadenceConfirmation(async cadenceConfirmation =>
             unwrap(
@@ -1833,6 +1997,9 @@ export const api = {
             ...(options.state === undefined ? {} : { state: options.state }),
             ...(options.from === undefined ? {} : { from: options.from }),
             ...(options.to === undefined ? {} : { to: options.to }),
+            ...(options.includeSummary === undefined
+                ? {}
+                : { includeSummary: options.includeSummary }),
         }
         return unwrap(
             await client.api.projects({ projectId }).publications.get({
@@ -1863,6 +2030,42 @@ export const api = {
                     .publications({ publicationId })
                     ['approval-request'].approve.post({ ...body, cadenceConfirmation })
             )
+        )
+    },
+
+    async listPublicationReviewLinks(projectId: string, publicationId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['review-links'].get()
+        )
+    },
+
+    async createPublicationReviewLink(
+        projectId: string,
+        publicationId: string,
+        body: WebApiRequests['createPublicationReviewLink']
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['review-links'].post(body)
+        )
+    },
+
+    async revokePublicationReviewLink(
+        projectId: string,
+        publicationId: string,
+        reviewLinkId: string
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['review-links']({ reviewLinkId })
+                .delete()
         )
     },
 
@@ -1972,8 +2175,9 @@ export const api = {
         scheduledAt?: number | null,
         expectedUserId?: string,
         settings?: {
-            readonly expectedPublicationUpdatedAt: number
+            readonly expectedPublicationUpdatedAt?: number
             readonly deliveryMode?: 'manual' | 'automatic'
+            readonly planned?: boolean
         }
     ) {
         return withCadenceConfirmation(async cadenceConfirmation =>
@@ -1997,7 +2201,8 @@ export const api = {
         scheduledAt: number,
         scheduledTimes?: Record<string, number>,
         expectedUserId?: string,
-        expectedPublicationUpdatedAt?: number
+        expectedPublicationUpdatedAt?: number,
+        recurrenceScope?: 'occurrence' | 'following'
     ) {
         return withCadenceConfirmation(async cadenceConfirmation =>
             unwrap(
@@ -2008,8 +2213,34 @@ export const api = {
                     expectedUserId,
                     expectedPublicationUpdatedAt,
                     cadenceConfirmation,
+                    recurrenceScope,
                 })
             )
+        )
+    },
+    async bulkEditPublications(
+        projectId: string,
+        input: {
+            readonly postIds: readonly string[]
+            readonly addTagIds?: readonly string[]
+            readonly removeTagIds?: readonly string[]
+            readonly addChannelIds?: readonly string[]
+            readonly removeChannelIds?: readonly string[]
+            readonly shift?: { readonly amount: number; readonly unit: 'hours' | 'days' }
+        }
+    ) {
+        return unwrap(
+            await client.api.projects({ projectId }).publications['bulk-edit'].patch({
+                postIds: [...input.postIds],
+                addTagIds: input.addTagIds === undefined ? undefined : [...input.addTagIds],
+                removeTagIds:
+                    input.removeTagIds === undefined ? undefined : [...input.removeTagIds],
+                addChannelIds:
+                    input.addChannelIds === undefined ? undefined : [...input.addChannelIds],
+                removeChannelIds:
+                    input.removeChannelIds === undefined ? undefined : [...input.removeChannelIds],
+                shift: input.shift,
+            })
         )
     },
     async getChannelAssistantInstruction(projectId: string, channelId: string) {
@@ -2042,6 +2273,18 @@ export const api = {
             await client.api.projects({ projectId }).channels({ channelId }).cadence.get()
         )
     },
+    async findFreeChannelSlots(projectId: string, channelIds: readonly string[]) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels['find-slots'].post({ channelIds: [...channelIds], count: 1 })
+        )
+    },
+    async getChannelBestTime(projectId: string, channelId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).channels({ channelId })['best-time'].get()
+        )
+    },
     async configureChannelCadence(
         projectId: string,
         channelId: string,
@@ -2051,6 +2294,7 @@ export const api = {
             dailyMax: number | null
             weeklyMax: number | null
             minimumIntervalMs: number | null
+            slots?: { weekday: number; minuteOfDay: number }[]
         }
     ) {
         return unwrap(
@@ -2316,6 +2560,36 @@ export const api = {
         )
     },
 
+    async getGifSettings() {
+        return unwrap(await client.api.settings.gif.get())
+    },
+
+    async saveGifSettings(input: { enabled: boolean; apiKey?: string | null }) {
+        return unwrap(await client.api.settings.gif.put(input))
+    },
+
+    async getGifAvailability() {
+        return unwrap(await client.api.gif.availability.get())
+    },
+
+    async searchGifs(input: { query?: string; page?: number }, signal?: AbortSignal) {
+        return unwrap(
+            await client.api.gif.search.get({
+                query: input.query === undefined ? {} : { query: input.query },
+                fetch: { signal },
+            })
+        )
+    },
+
+    async listTrendingGifs(input: { page?: number }, signal?: AbortSignal) {
+        return unwrap(
+            await client.api.gif.trending.get({
+                query: input.page === undefined ? {} : { page: input.page },
+                fetch: { signal },
+            })
+        )
+    },
+
     async deleteDraftPublication(projectId: string, publicationId: string) {
         return unwrap(
             await client.api.projects({ projectId }).publications({ publicationId }).delete()
@@ -2387,6 +2661,19 @@ export const api = {
         )
     },
 
+    async setPublicationRecurrence(
+        projectId: string,
+        publicationId: string,
+        input: WebApiRequests['setPublicationRecurrence']
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                .recurrence.put(input)
+        )
+    },
+
     async listAuditEvents(projectId: string) {
         return unwrap(await client.api.projects({ projectId })['audit-events'].get())
     },
@@ -2414,6 +2701,13 @@ export type {
     ProviderApplicationInput,
     ProviderApplicationUpdateInput,
     ProviderApplicationUsage,
+    ProviderSetupChecklist,
+    ProviderSetupProvider,
+    ProviderSetupRow,
+    ProviderSetupState,
+    ProviderSetupTest,
+    ProviderSetupTestCheck,
+    ProviderSetupTestStep,
     UserApiKey,
     UserApiKeyCapability,
     InstanceSetupStatus,
@@ -2448,6 +2742,7 @@ export type {
     ProjectListItem,
     ProjectCategory,
     ProjectTag,
+    WorkspaceClient,
     Publication,
     PublicationSummaryPage,
     ProviderAnalyticsPage,
@@ -2476,22 +2771,58 @@ export type {
     OnboardingChecklistSteps,
 } from '@postdot/client'
 
-export function formatApiError(error: unknown): string {
+/** What a person reads about a failed request, and the server's own words for a disclosure. */
+export interface ApiErrorDescription {
+    /** The result in the reader's language: no server sentence and no machine code (ADR-103 §1). */
+    readonly message: string
+    /**
+     * The server's own explanation, shown only behind a details disclosure. It is technical
+     * text in the server's language, so it never joins the sentence a person reads first.
+     */
+    readonly detail: string | null
+    /** The form input this refusal belongs to, when the server named one. */
+    readonly field: string | null
+}
+
+/**
+ * One mapping for every surface (QA2A-15). A code Studio has a sentence for is read in the
+ * catalog; anything else becomes an outcome and a next step in the reader's language, and the
+ * raw server text waits behind a disclosure instead of being spliced into the frame.
+ */
+export function describeApiError(error: unknown): ApiErrorDescription {
     if (!(error instanceof ApiError)) {
         // fetch rejects with a TypeError only when the server could not be reached.
-        return error instanceof TypeError ? m.api_request_failed() : m.api_action_unfinished()
+        return {
+            message:
+                error instanceof TypeError ? m.api_request_failed() : m.api_action_unfinished(),
+            detail: null,
+            field: null,
+        }
     }
+    const detail = error.message.trim()
+    return {
+        message: apiErrorDescription(error),
+        detail: detail.length > 0 ? detail : null,
+        field: error.field,
+    }
+}
+
+function apiErrorDescription(error: ApiError): string {
     if (error.code === 'cadence_conflict')
         return error.warnings?.length === 0
             ? m.cadence_timing_changed()
             : m.cadence_conflict_description()
     if (error.code === 'channel_lifecycle_conflict')
         return formatChannelLifecycleConflict(error.blockers)
-    const message = apiErrorMessage(error.code) ?? unknownApiErrorMessage(error)
+    const message = apiErrorMessage(error.code) ?? unexpectedApiErrorMessage(error)
     if (error.blockers.length === 0) return message
 
     const labels = error.blockers.map(channelLifecycleBlockerLabel).join(', ')
     return m.api_blockers({ message, blockers: labels })
+}
+
+export function formatApiError(error: unknown): string {
+    return describeApiError(error).message
 }
 
 function channelLifecycleBlockerLabel(blocker: string): string {
@@ -2501,7 +2832,11 @@ function channelLifecycleBlockerLabel(blocker: string): string {
     if (blocker === 'publisher') return m.api_blocker_publisher()
     if (blocker === 'must_be_archived') return m.api_blocker_must_be_archived()
     if (blocker === 'shared') return m.api_blocker_shared()
-    return m.api_validation_issue({ code: blocker })
+    // An unrecognized blocker becomes a neutral phrase that fits the sentence
+    // `api_blockers` builds; the slug stays in the API so Diagnostics can report it
+    // (ADR-103 §1). A full sentence here would end the line with two periods and blame
+    // a channel the error may not be about.
+    return m.api_blocker_unknown()
 }
 
 function apiErrorMessage(code: string): string | null {
@@ -2537,6 +2872,12 @@ function apiErrorMessage(code: string): string | null {
             return m.api_authentication_required()
         case 'forbidden':
             return m.api_forbidden()
+        case 'self_approval_forbidden':
+            return m.api_self_approval_forbidden()
+        case 'approval_not_allowed':
+            return m.api_approval_not_allowed()
+        case 'approval_required':
+            return m.api_approval_required()
         case 'not_found':
             return m.api_not_found()
         case 'validation_error':
@@ -2557,6 +2898,8 @@ function apiErrorMessage(code: string): string | null {
             return m.post_delete_refused_published()
         case 'account_changed':
             return m.api_account_changed()
+        case 'avatar_metadata':
+            return m.account_photo_metadata()
         case 'provider_unavailable':
             return m.api_provider_unavailable()
         case 'media_capacity_exhausted':
@@ -2630,26 +2973,22 @@ function apiErrorMessage(code: string): string | null {
             return m.api_rate_limited()
         case 'internal_error':
             return m.api_server_failed({ code: 'internal_error' })
+        case 'notification_test_failed':
+            return m.personal_notifications_test_failed()
         default:
             return null
     }
 }
 
 /**
- * An error code Studio has no sentence for. The server's own explanation beats a guess, and a
- * failure on the server side says where an administrator can look.
+ * An error code Studio has no sentence for. The person still gets an outcome and a next step
+ * in their language; the server's own words are offered separately, behind a disclosure, and
+ * never as the sentence itself.
  */
-function unknownApiErrorMessage(error: ApiError): string {
-    const detail = error.message.trim()
-    if (error.status >= 500) {
-        // Only unexpected failures are recorded for Diagnostics; a declared outage has its reason.
-        return detail
-            ? m.api_unavailable_with_detail({ detail, code: error.code })
-            : m.api_server_failed({ code: error.code })
-    }
-    return detail
-        ? m.api_refused_with_detail({ detail, code: error.code })
-        : m.api_refused({ code: error.code })
+function unexpectedApiErrorMessage(error: ApiError): string {
+    // Only a declared outage has its reason in the catalog; an unexpected failure on the
+    // server side is recorded for Diagnostics, which the sentence points at.
+    return error.status >= 500 ? m.api_error_unavailable() : m.api_error_unexpected_message()
 }
 
 export type { EmailSettings, EmailSettingsInput }

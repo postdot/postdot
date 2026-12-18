@@ -1,0 +1,7 @@
+{
+    "title": "指南",
+    "description": "使用 Postdot 并管理你的发布。",
+    "root": true,
+    "pages": ["index", "(getting-started)", "(studio)"],
+    "icon": "book"
+}

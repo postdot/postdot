@@ -34,6 +34,37 @@ These requirements do not mean that every provider needs a public HTTPS
 endpoint. They only become mandatory when the provider's authorization model
 requires a public web client or callback.
 
+## Setup checklist and connection test
+
+Every platform that needs an application of your own has one checklist, in
+**Settings → Installation → Platforms → Setup checklist**. It shows the exact
+callback this installation must register, each scope the provider package
+requests, where the platform's review stands, and one state word: **Not set up**,
+**Needs callback**, **Ready** or **Needs review**. The callback is built from
+`BETTER_AUTH_URL`, so set that variable to the address people actually open,
+including a reverse proxy subpath. An installation that answers on
+`localhost`, or on plain HTTP on a public host, is told so on the checklist:
+platforms refuse those redirects.
+
+The same checklist is available without a browser:
+
+```bash
+postdot providers setup            # every platform, in the order Studio lists
+postdot providers setup linkedin   # one platform
+postdot providers test linkedin    # the cheapest real check the platform allows
+```
+
+`GET /api/settings/provider-setup` and the MCP tool `get_provider_setup_checklist`
+return the same answer for agents and scripts, and
+`POST /api/settings/provider-setup/<provider>/test` backs the test command.
+
+**Test this setup** asks the platform one question about the saved application
+and names the step to correct: unreachable, wrong client id, wrong secret,
+callback mismatch, missing scope, or not reviewed. Where the platform offers a
+client-only grant the test proves the credentials; where it does not, it proves
+that this installation can reach the platform at all, and the answer says which.
+A test never publishes, never connects an account, and never returns a secret.
+
 ## Assistant deployment settings
 
 Manage models, limits and dictation in Studio, the API, MCP or the CLI.
@@ -94,6 +125,62 @@ For local development, `docker-compose.dev.yml` starts a Mailpit relay on
 `127.0.0.1:1025` and its inspection UI on `127.0.0.1:8025`. The React Email
 templates are owned by the `@postdot/email` workspace package; the API owns only
 the SMTP transport and deployment configuration.
+
+## Optional GIF picker
+
+The composer can offer a GIF tab backed by your own Klipy account. It ships off
+and Postdot bundles no key, so each installation registers its own.
+
+<Steps>
+<Step>
+
+### Register a Klipy key
+
+Create a Klipy account and take its API key. Whoever registers the key accepts
+the Klipy terms, so the account that owns it is the party bound by them, not the
+people who publish.
+
+</Step>
+<Step>
+
+### Store the key
+
+Open **Settings**, **General** and fill in the **GIF picker** section, or use the
+same setting elsewhere: `PUT /api/settings/gif` on the API, `saveGifSettings` in
+MCP, `postdot settings gif key` in the CLI. The key is stored encrypted beside
+the other installation secrets, and no surface returns it.
+
+</Step>
+<Step>
+
+### Turn it on
+
+Save the key, then turn the switch on. The tab appears in the composer for
+everyone who can write a post. `postdot settings gif disable` turns it off and
+keeps the key.
+
+</Step>
+</Steps>
+
+What Postdot does with it: search and trending requests go from your server to
+Klipy with your key, and results are provider addresses only. The browser loads
+the images from Klipy. Postdot stores no search results and no media. Choosing a
+GIF writes its link into the post text, which is what Klipy's terms allow and
+what Bluesky and Discord animate.
+
+What Postdot does not do: it never downloads a Klipy GIF, never re-hosts one, and
+never keeps a copy beyond the request that produced it. Klipy's terms do not
+cover re-hosting under a standard integration, so the upload path that other
+clients take on platforms needing a file is deliberately absent. On X, Telegram,
+Mastodon, LinkedIn and Threads the link shows as a preview card, not an
+animation.
+
+**The risk is yours, as the key holder.** Klipy can revoke a key it believes
+breaks its terms. Keep the key to yourself, do not share it across installations,
+and turn the picker off if you would rather not carry that.
+
+Supply a key before you turn the setting on; the API refuses the pair the other
+way round. Unless an administrator saves settings, nothing reaches Klipy.
 
 ## Bluesky / AT Protocol
 

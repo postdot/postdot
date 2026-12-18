@@ -1,5 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@postdot/ui/components/field'
 import {
     Select,
@@ -16,6 +17,7 @@ import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, ApiError, type Publication } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import {
     firstCommentAccepted,
@@ -243,12 +245,12 @@ export function PublicationFirstCommentPanel({
     const delayLabel = (option: FirstCommentDelayOption) => {
         if (option.unit === 'immediate') return m.first_comment_delay_immediate()
         if (option.unit === 'seconds')
-            return m.first_comment_delay_seconds({ count: String(option.amount) })
+            return m.first_comment_delay_seconds({ count: formatMessageNumber(option.amount) })
         if (option.unit === 'minutes')
-            return m.first_comment_delay_minutes({ count: String(option.amount) })
+            return m.first_comment_delay_minutes({ count: formatMessageNumber(option.amount) })
         if (option.unit === 'hours')
-            return m.first_comment_delay_hours({ count: String(option.amount) })
-        return m.first_comment_delay_days({ count: String(option.amount) })
+            return m.first_comment_delay_hours({ count: formatMessageNumber(option.amount) })
+        return m.first_comment_delay_days({ count: formatMessageNumber(option.amount) })
     }
     const text = edit.draftText ?? edit.baseline?.text ?? live.text
     const delaySeconds = edit.draftDelaySeconds ?? edit.baseline?.delaySeconds ?? live.delaySeconds
@@ -273,20 +275,21 @@ export function PublicationFirstCommentPanel({
     }
 
     return (
-        <details
+        <Disclosure
             className="mt-5 min-w-0 rounded-lg border border-border bg-surface-raised px-4 py-3"
             open={open}
-            onToggle={event => setOpen(event.currentTarget.open)}>
-            <summary className="cursor-pointer text-sm font-medium">
-                <span className="flex flex-wrap items-center gap-2">
+            onToggle={event => setOpen(event.currentTarget.open)}
+            summaryClassName="cursor-pointer text-sm font-medium"
+            summary={
+                <>
                     {m.first_comment_title()}
                     {item ? (
                         <StatusText tone={firstCommentStateTone(item.state)}>
                             {firstCommentStateLabel(item.state)}
                         </StatusText>
                     ) : null}
-                </span>
-            </summary>
+                </>
+            }>
             <div className="mt-4 space-y-4">
                 {item ? (
                     <div className="space-y-2">
@@ -320,12 +323,12 @@ export function PublicationFirstCommentPanel({
                             )
                         ) : null}
                         {item.lastError ? (
-                            <details className="text-xs text-muted-foreground">
-                                <summary className="cursor-pointer">
-                                    {m.first_comment_delivery_details()}
-                                </summary>
+                            <Disclosure
+                                className="text-xs text-muted-foreground"
+                                summary={m.first_comment_delivery_details()}
+                                summaryClassName="cursor-pointer">
                                 <p className="mt-1 break-words">{item.lastError}</p>
-                            </details>
+                            </Disclosure>
                         ) : null}
                         {firstCommentExternalLinkAllowed(
                             item.externalUrl,
@@ -422,10 +425,10 @@ export function PublicationFirstCommentPanel({
                                         ? m.first_comment_text_empty()
                                         : textProblem === 'too_long'
                                           ? m.first_comment_text_too_long({
-                                                limit: String(response.textLimit),
+                                                limit: formatMessageNumber(response.textLimit),
                                             })
                                           : m.first_comment_text_too_long_units({
-                                                limit: String(
+                                                limit: formatMessageNumber(
                                                     providerRegistry.get(response.providerId)
                                                         ?.comments?.maxLength ?? response.textLimit
                                                 ),
@@ -514,7 +517,7 @@ export function PublicationFirstCommentPanel({
                     </p>
                 ) : null}
             </div>
-        </details>
+        </Disclosure>
     )
 }
 

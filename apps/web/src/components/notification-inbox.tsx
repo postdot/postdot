@@ -10,6 +10,7 @@ import {
     PopoverTrigger,
 } from '@postdot/ui/components/popover'
 import { ScrollArea } from '@postdot/ui/components/scroll-area'
+import { Skeleton } from '@postdot/ui/components/skeleton'
 import { Switch } from '@postdot/ui/components/switch'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@postdot/ui/components/tooltip'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
@@ -17,8 +18,6 @@ import { ArrowLeftIcon } from '@solar-icons/react/linear/arrow-left'
 import { BellIcon } from '@solar-icons/react/linear/bell'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
-import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
-import { QuestionMarkIcon } from '@solar-icons/react/linear/question-mark'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -39,6 +38,7 @@ import {
 import { unwrap } from '@/lib/api-transport'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import {
     notificationChannelSummary,
     notificationContent,
@@ -52,6 +52,8 @@ import {
     notificationTime,
     type NotificationGroup,
 } from '@/lib/notification-groups'
+import { notificationQueryKeys } from '@/lib/project-query-keys'
+import { subscribeUserRealtimeStatus } from '@/lib/project-realtime'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
 import { sharedAssistant, sharedAssistantKey } from '@/lib/shared-assistant'
 import * as m from '@/paraglide/messages.js'
@@ -75,20 +77,52 @@ export function closePanelOnEscape(event: { readonly key: string }, onClose: () 
     if (event.key === 'Escape') onClose()
 }
 
+export const MENTIONS_FALLBACK_INTERVAL_MS = 30_000
+
+/**
+ * Mentions refresh by realtime first. Polling is only a gentle fallback
+ * while realtime is disconnected and the tab is visible, and it never
+ * runs in the background.
+ */
+export function mentionsRefetchInterval(args: {
+    readonly sseConnected: boolean
+    readonly tabVisible: boolean
+}): number | false {
+    return !args.sseConnected && args.tabVisible ? MENTIONS_FALLBACK_INTERVAL_MS : false
+}
+
 export function NotificationInbox({ projectId, projects }: NotificationInboxProps) {
     const { locale } = useLanguage()
     const workspace = useAssistantWorkspace()
+    const [sseConnected, setSseConnected] = useState(false)
+    const [tabVisible, setTabVisible] = useState(
+        () => typeof document === 'undefined' || document.visibilityState !== 'hidden'
+    )
     const mentions = useQuery({
         queryKey: [...sharedAssistantKey, 'inbox', workspace.userId],
         enabled: workspace.sharedEnabled,
         queryFn: ({ signal }) => sharedAssistant.inbox.get({ fetch: { signal } }).then(unwrap),
         retry: false,
-        refetchInterval: 5_000,
-        refetchIntervalInBackground: true,
+        refetchInterval: () => mentionsRefetchInterval({ sseConnected, tabVisible }),
+        refetchIntervalInBackground: false,
     })
     const mentionInbox = workspace.sharedEnabled && !mentions.isError ? mentions.data : undefined
     const queryClient = useQueryClient()
     const navigate = useNavigate()
+
+    useEffect(() => {
+        const onVisibility = () => setTabVisible(document.visibilityState !== 'hidden')
+        document.addEventListener('visibilitychange', onVisibility)
+        return () => document.removeEventListener('visibilitychange', onVisibility)
+    }, [])
+
+    // Realtime drives mention refresh through the bridge's single user
+    // connection, which invalidates the shared-assistant inbox directly.
+    // This panel only tracks that connection's status for its fallback.
+    useEffect(
+        () => subscribeUserRealtimeStatus(status => setSseConnected(status === 'connected')),
+        []
+    )
     const [now, setNow] = useState(Date.now)
     const [openingId, setOpeningId] = useState<string | null>(null)
     const [subjectError, setSubjectError] = useState<{ id: string; message: string } | null>(null)
@@ -103,7 +137,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
     // The bell badge must be informed before the popover opens. The user
     // realtime bridge invalidates this active query when a notification lands.
     const inboxQuery = useQuery<NotificationInboxState>({
-        queryKey: ['notifications', projectId ?? 'all'],
+        queryKey: notificationQueryKeys.inbox(projectId),
         queryFn: () => api.listUserNotifications(projectId, { limit: 25 }),
         staleTime: Number.POSITIVE_INFINITY,
         retry: false,
@@ -230,7 +264,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                     ? api.markUserNotificationRead(member.id)
                     : api.archiveUserNotification(member.id))
                 queryClient.setQueryData<NotificationInboxState>(
-                    ['notifications', projectId ?? 'all'],
+                    notificationQueryKeys.inbox(projectId),
                     current => {
                         if (current === undefined) return current
                         const previous = current.notifications.find(item => item.id === member.id)
@@ -325,7 +359,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                                 unreadCount === 0
                                     ? m.notifications_open()
                                     : m.notifications_open_unread({
-                                          count: unreadCount,
+                                          count: formatMessageNumber(unreadCount),
                                       })
                             }
                             className="relative"
@@ -335,7 +369,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                     }>
                     <BellIcon aria-hidden="true" />
                     {unreadCount > 0 ? (
-                        <span className="absolute top-0.5 right-0.5 flex min-w-3.5 translate-x-1/4 -translate-y-1/4 items-center justify-center rounded-full bg-primary px-1 text-[0.6rem] leading-3.5 font-semibold text-primary-foreground tabular-nums">
+                        <span className="absolute top-0.5 end-0.5 flex min-w-3.5 translate-x-1/4 -translate-y-1/4 items-center justify-center rounded-full bg-primary px-1 text-[0.6rem] leading-3.5 font-semibold text-primary-foreground tabular-nums rtl:-translate-x-1/4">
                             {unreadCount > 99 ? '99+' : unreadCount}
                         </span>
                     ) : null}
@@ -355,7 +389,9 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                             </PopoverTitle>
                             {panel === 'inbox' && unreadCount > 0 ? (
                                 <Badge variant="secondary">
-                                    {m.notifications_unread({ count: unreadCount })}
+                                    {m.notifications_unread({
+                                        count: unreadCount,
+                                    })}
                                 </Badge>
                             ) : null}
                         </div>
@@ -428,7 +464,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                                             <li key={notice.messageId}>
                                                 <button
                                                     type="button"
-                                                    className={`w-full rounded-md p-2 text-left text-sm hover:bg-surface-hover ${notice.readAt === null ? 'font-medium' : ''}`}
+                                                    className={`w-full rounded-md p-2 text-start text-sm hover:bg-surface-hover ${notice.readAt === null ? 'font-medium' : ''}`}
                                                     onClick={() => {
                                                         setOpen(false)
                                                         workspace.selectSharedConversation(
@@ -578,12 +614,6 @@ function NotificationItem({
         notification.projectId !== null &&
         (notification.subject.type === 'publication' ||
             notification.subject.type === 'webhook_subscription')
-    const StatusIcon =
-        notification.severity === 'error'
-            ? DangerTriangleIcon
-            : notification.severity === 'warning'
-              ? QuestionMarkIcon
-              : CheckIcon
     const sectionLabels = {
         today: m.notifications_today,
         yesterday: m.notifications_yesterday,
@@ -643,23 +673,17 @@ function NotificationItem({
                     className={`mt-3 size-1.5 shrink-0 rounded-full ${unread ? 'bg-primary' : 'bg-transparent'}`}
                 />
                 <div className="pointer-events-none mt-0.5 w-14 shrink-0" aria-hidden="true">
-                    <div className="flex w-fit items-center gap-1.5">
-                        {channels.length === 0 ? (
-                            <span className="flex size-6 items-center justify-center rounded-md bg-muted">
-                                <BellIcon className="size-4 text-muted-foreground" />
-                            </span>
-                        ) : (
-                            <ChannelAvatar channel={{ ...channels[0]!, profileId: '' }} size="sm" />
-                        )}
-                        <span
-                            className={`flex size-4 items-center justify-center rounded-full bg-popover ring-1 ring-border ${severityClass(notification)}`}>
-                            <StatusIcon className="size-2.5" />
+                    {channels.length === 0 ? (
+                        <span className="flex size-6 items-center justify-center rounded-md bg-muted">
+                            <BellIcon className="size-4 text-muted-foreground" />
                         </span>
-                    </div>
+                    ) : (
+                        <ChannelAvatar channel={{ ...channels[0]!, profileId: '' }} size="sm" />
+                    )}
                 </div>
-                <div className="pointer-events-none min-w-0 flex-1 pl-1">
+                <div className="pointer-events-none min-w-0 flex-1 ps-1">
                     <p
-                        className={`truncate text-sm font-medium ${unread ? 'pr-24 text-foreground sm:pr-18' : 'pr-12 text-muted-foreground sm:pr-9'}`}>
+                        className={`truncate text-sm font-medium ${unread ? 'pe-24 text-foreground sm:pe-18' : 'pe-12 text-muted-foreground sm:pe-9'}`}>
                         {title}
                     </p>
                     <div className="mt-1 text-xs leading-5 break-words text-muted-foreground">
@@ -675,13 +699,13 @@ function NotificationItem({
                                         locale
                                     )}
                                 </span>
-                                <span aria-hidden="true"> · </span>
+                                <span aria-hidden="true">, </span>
                             </>
                         ) : null}
                         {webhookPausedCopy !== null ? (
                             <>
                                 <span className="min-w-0 break-words">{webhookPausedCopy}</span>
-                                <span aria-hidden="true"> · </span>
+                                <span aria-hidden="true">, </span>
                             </>
                         ) : null}
                         <Tooltip>
@@ -703,7 +727,7 @@ function NotificationItem({
                         {notification.kind === 'publication_failed' &&
                         group.members.some(item => item.context?.canRetry) ? (
                             <Button
-                                className="pointer-events-auto relative z-10 ml-2"
+                                className="pointer-events-auto relative z-10 ms-2"
                                 size="xs"
                                 variant="secondary"
                                 disabled={disabled}
@@ -718,7 +742,7 @@ function NotificationItem({
                         </p>
                     ) : null}
                 </div>
-                <div className="absolute top-2 right-2 z-10 flex items-center gap-1 opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+                <div className="absolute top-2 end-2 z-10 flex items-center gap-1 opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
                     {unread ? (
                         <IconButton
                             label={m.notifications_mark_as_read({ title })}
@@ -747,21 +771,26 @@ function NotificationItem({
 }
 
 function NotificationLoadingState() {
+    // The read is announced by this container's own label, so the panel keeps one
+    // status element a person or a locator can name; a second, hidden live region
+    // would only repeat it. The rows inside are the shared skeleton.
     return (
-        <div className="grid gap-2" aria-label={m.notifications_loading()} role="status">
+        <div aria-label={m.notifications_loading()} className="grid gap-2" role="status">
             {[0, 1, 2].map(item => (
                 <div className="rounded-md bg-muted px-3.5 py-3" key={item}>
                     <div className="flex gap-3">
-                        <div className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground/25" />
+                        <div
+                            aria-hidden="true"
+                            className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground/25"
+                        />
                         <div className="grid flex-1 gap-2">
-                            <div className="h-4 w-2/3 animate-pulse rounded bg-muted-foreground/15" />
-                            <div className="h-3 w-full animate-pulse rounded bg-muted-foreground/10" />
-                            <div className="h-3 w-1/3 animate-pulse rounded bg-muted-foreground/10" />
+                            <Skeleton className="h-4 w-2/3 bg-muted-foreground/15" />
+                            <Skeleton className="h-3 w-full bg-muted-foreground/10" />
+                            <Skeleton className="h-3 w-1/3 bg-muted-foreground/10" />
                         </div>
                     </div>
                 </div>
             ))}
-            <span className="sr-only">{m.notifications_loading()}</span>
         </div>
     )
 }
@@ -780,13 +809,12 @@ function NotificationPreferencesPanel({
     if (loading && preferences === null) {
         return (
             <div
-                className="grid gap-2 px-3 pb-3"
                 aria-label={m.notifications_loading_preferences()}
+                className="grid gap-2 px-3 pb-3"
                 role="status">
                 {[0, 1, 2].map(item => (
-                    <div className="h-[4.75rem] animate-pulse rounded-md bg-muted" key={item} />
+                    <Skeleton className="h-[4.75rem] rounded-md" key={item} />
                 ))}
-                <span className="sr-only">{m.notifications_loading_preferences()}</span>
             </div>
         )
     }
@@ -823,12 +851,6 @@ function NotificationPreferencesPanel({
     )
 }
 
-function severityClass(notification: Notification) {
-    if (notification.severity === 'error') return 'text-state-failed'
-    if (notification.severity === 'warning') return 'text-state-attention'
-    return 'text-state-published'
-}
-
 function preferenceCopy(kind: NotificationPreference['kind']) {
     if (kind === 'publication_published') {
         return {
@@ -846,6 +868,24 @@ function preferenceCopy(kind: NotificationPreference['kind']) {
         return {
             label: m.notification_webhook_paused_preference(),
             description: m.notification_webhook_paused_preference_description(),
+        }
+    }
+    if (kind === 'approval_waiting') {
+        return {
+            label: m.notification_approval_preference(),
+            description: m.notification_approval_preference_description(),
+        }
+    }
+    if (kind === 'manual_due') {
+        return {
+            label: m.notification_manual_due_preference(),
+            description: m.notification_manual_due_preference_description(),
+        }
+    }
+    if (kind === 'client_review_decided') {
+        return {
+            label: m.notification_client_review_preference(),
+            description: m.notification_client_review_preference_description(),
         }
     }
     return {

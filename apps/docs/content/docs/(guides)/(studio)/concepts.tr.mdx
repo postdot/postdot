@@ -1,0 +1,112 @@
+---
+title: Gönderiler ve hedefler
+description: Paylaşılan içeriğin, hedefe özel uyarlamaların ve gönderimin nasıl bir araya geldiği.
+---
+
+Bir koleksiyon duyurusu için kısa bir Bluesky mesajı ve daha uzun bir LinkedIn gönderisi
+gerekebilir. Postdot’ta duyuruyu bir kez paylaşılan metin olarak yazın, sonra her yayına kendi
+içeriğini ve tarihini verin.
+
+## Tek gönderi, birkaç yayın
+
+**Gönderi** paylaşılan kaynağı tutar: başlığını, metnini ve medyasını. Her hedef, kendi
+uyarlaması, zamanlaması ve yürütme geçmişi olan bir **yayın** alır.
+
+| Öğe             | Koleksiyon duyurusu örneği                              |
+| --------------- | ------------------------------------------------------- |
+| Gönderi         | Duyurunun paylaşılan metni ve görselleri                |
+| Bluesky yayını  | Cuma sabahı için zamanlanmış kısa mesaj                 |
+| LinkedIn yayını | Cuma öğleden sonrası için zamanlanmış daha uzun tanıtım |
+
+Birleşik düzenleyicide **Tüm kanallar** sekmesi paylaşılan metni tutar. Paylaşılan metni izlemeye
+devam eden kanallar onunla birlikte güncellenir; bir kanal sekmesini düzenlemek, diğerlerini ve
+geçmiş yayınları değiştirmeden o kanala kendi metnini verir. Kaynağı kaydetmek hiçbir şey
+göndermez.
+
+## Yeni gönderi taslakları
+
+Studio, her projede yazar başına bir tamamlanmamış çalışmayı otomatik kaydeder ve
+**Kuyruk → Taslaklar** altında listeler. Yazmaya devam etmek için açın. Kaydedilmiş taslağı silmek
+için **Baştan başla** seçeneğini seçip onaylayın.
+
+Siz düzenlerken başka bir sekme kaydederse Studio iki sürümü de saklar ve hangisini tutacağınızı
+seçmeden önce onları karşılaştırmanızı ister. Kaydedilmiş çalışmadan tek bir gönderi oluşturmak
+için **Zamanla** seçeneğini seçin; ardından Studio otomatik kaydedilen satırı **Taslaklar**
+listesinden kaldırır. **Taslak olarak kaydet** ise zamanlanmamış yayınları olan bir gönderi
+oluşturur.
+
+Var olan bir gönderiye hedef de ekleyebilirsiniz. Yeni hedef, kaydedilmiş kaynaktan bir taslak
+olarak başlar; var olan yayınlar değişmez. Gönderi zaten bir kanal kullanıyorsa ek hedefi açıkça
+onaylayın. Kaydedilmemiş yerel metin bu işlemin kaynağı değildir.
+
+## Yayınlanmış bir kanal sürümünü sabitleyin veya sabitlemeyi kaldırın
+
+1. Yayınlanmış bir gönderiyi açın ve kanalını seçin.
+2. **Kanal işlemleri** menüsünü açın ve **Platformda sabitle** veya **Platformdaki sabitlemeyi kaldır** seçeneğini seçin.
+3. Değişikliği onaylayın. Sabitleme onaylandığında Studio **Platformda sabitlendi** ifadesini gösterir.
+
+**Kanal işlemleri** menüsünü açmak, platform sabitlemeyi bildirebildiğinde platformu da denetler.
+Telegram yalnızca en son sabitlenen mesajı bildirir. Telegram farklı bir mesaj belirtirse Studio bu
+gönderi için son onaylanmış durumu korur. Sonuç belirsizse tekrar denemeden önce gönderiyi
+platformda kontrol edin.
+
+Desteklenen kanallar ve yeniden bağlanma adımları için
+[sabitleme gereksinimlerine](/tr/docs/providers/provider-capabilities#pin-a-published-post) bakın.
+
+## Var olan bir gönderiyi düzenleyin
+
+Taslaklardaki metin düzenlemeleri siz yazarken kaydedilir. Zamanlanmış bir yayının metnini
+güncellemek için alt çubukta **Uygula** seçeneğini, bekleyen düzenlemeleri atmak için
+**Değişiklikleri at** seçeneğini seçin. Zamanlama veya gönderim modundaki değişiklikler hemen
+uygulanır ve **Geri al** seçeneği sunulur.
+
+## Kanallar ve yayıncılar nereye oturur
+
+**Kanal**, hedefi ve o hedefin içerik gereksinimlerini tanımlar. Bağlı bir **yayıncı**, otomatik
+gönderim için bağlantıyı sağlar. Elle yönetilen kanalın yayıncısı yoktur: içeriği kendiniz
+gönderir ve sonucu Postdot’a kaydedersiniz.
+
+Çalışma alanı kanalların, profillerin ve bağlantıların sahibidir. Bir proje bir kanalı açık bir
+ekleme yoluyla kullanır. Kanalı yöneten proje ortak yapılandırmayı denetler; her proje kendi
+gönderilerini, medyasını ve yayın geçmişini tutar. Bağlantılar, onları kuran kişi ayrıldığında da
+kullanılabilir kalır. Erişim ve takvim görünürlüğü için
+[kanal paylaşımına](/tr/docs/shared-channels) bakın.
+
+`0.1.0-alpha.3` öncesindeki imajlar projeye ait kanalları ve bağlantıları kullanır ve paylaşılan
+kanal iş akışlarını içermez.
+
+## Kaydedilmiş taslak, teslim sonucu değildir
+
+Bir yayın taslak olabilir, gönderim için zamanlanmış olabilir ya da yayınlanmış veya başarısız bir
+sonuca sahip olabilir. İçeriği kaydetmenin veya zamanlanan saate ulaşmanın hedefin onu aldığı
+anlamına geldiğini varsaymak yerine gönderim durumunu kontrol edin.
+
+Belirsiz sonuç, sağlayıcı sonucunun kesin olmadığı anlamına gelir. Yeni bir deneme içeriği iki kez
+gönderebileceği için tekrar denemeden önce ne olduğunu kontrol edin.
+
+Bu iş akışını Studio’da denemek için [ilk yayınınızı](/tr/docs/first-publication) izleyin ya da bir
+hedef kurmak için [bir sağlayıcı bağlayın](/tr/docs/providers).
+
+## Yayınlanmış bir kanal sürümünü düzenleyin
+
+Studio’da yayınlanmış kanal sürümünü açın ve **Kanal işlemleri** menüsünde **Şurada düzenle**
+seçeneğinin ardından platform adını seçin. Değişiklikleri gözden geçirin, sonra
+**Düzenlemeyi uygula** seçeneğini seçin. Değişiklik, platformdaki o kanala uygulanır. Paylaşılan
+gönderi ve diğer kanal sürümleri kendi içeriklerini korur.
+
+| Platform      | Düzenlenebilir içerik                                                                                                             |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Mastodon      | Gönderi metni. Görünürlük, ekler, içerik uyarısı ve anket yayınlandığı gibi kalır. Kapanmış anket düzenlemeyi engeller.           |
+| DEV Community | Başlık, Markdown gövdesi, etiketler, kapak görseli URL’si, canonical URL ve seri.                                                 |
+| Discord       | Bağlı botun gönderdiği bir mesajın metni.                                                                                         |
+| Telegram      | Bağlı botun gönderdiği bir mesajın metni ya da o mesajın medyasının veya albümünün açıklaması. Yayınlanmış anketler düzenlenemez. |
+| LinkedIn      | Yorum metni. Yayınlanmış medya sabit kalır.                                                                                       |
+| Facebook Page | Sayfa gönderisi mesajı.                                                                                                           |
+
+Bir gönderi dizisinde yalnızca ilk mesaj değişir; sonraki mesajlar yayınlandığı gibi kalır.
+Platform, geçerli içerik sınırlarını uygular. Bluesky, X ve Instagram yayınlanmış gönderilerin
+düzenlenmesini API’leri üzerinden sunmaz. Elle yönetilen kanallar ve elle yayınlanan sürümler için
+değişiklikleri doğrudan platformda yapın.
+
+Kanal, sürümü yayınlayan hesaba hâlâ bağlı olmalıdır. Postdot sonucu doğrulayamazsa yeniden
+düzenlemeden önce yayınlanmış gönderiyi platformda kontrol edin.

@@ -1,0 +1,69 @@
+---
+title: Postdot aktualisieren
+description: Lesen Sie die Release-Hinweise, sichern Sie Ihre Installation, stellen Sie eine Version bereit und stellen Sie sie wieder her, falls etwas fehlschlägt.
+---
+
+Lesen Sie die [Release-Hinweise](/de/docs/releases) vor jedem Upgrade. Prüfen Sie die
+unterstützte Ausgangsversion, Migrations-Hinweise und topologiespezifische Änderungen.
+Verwenden Sie genau den dort aufgeführten Image-Tag oder Digest. Überschreiben Sie keinen
+unveränderlichen Versions-Tag. Bewahren Sie das bisherige Image und die
+Bereitstellungs-Konfiguration auf.
+
+## Vorbereiten
+
+Erstellen und prüfen Sie einen Wiederherstellungs-Satz, bevor Sie das Image wechseln.
+Schließen Sie Datenbank und Medien ein, Assistant-Transkripte, falls Sie sie benötigen,
+die Bereitstellungs-Konfiguration und erforderliche Geheimnisse. Folgen Sie
+[Sicherungen und Wiederherstellung](/de/docs/operations) für die Schritte zum Sichern und
+Wiederherstellen.
+
+Postdot wendet Migrationen beim Start an. Ein Image-Rollback kehrt eine Migration nicht um
+und stellt geänderte Daten nicht wieder her. Die Release-Hinweise sagen, welche älteren
+Images mit dem neuen Schema kompatibel bleiben. Für einen vollständigen Rollback stellen
+Sie die Sicherung vor dem Upgrade wieder her, bevor Sie das vorherige Image starten.
+
+## Die Version bereitstellen
+
+Verwenden Sie die Bereitstellungs-Anleitung für Ihre Topologie. Bewahren Sie den
+Wiederherstellungs-Satz auf, bis Sie die neue Version geprüft haben.
+
+| Topologie                     | Wenden Sie das Image an                                                                                                                                                                               |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker Compose                | Setzen Sie `POSTDOT_IMAGE` in `.env` auf den Release-Tag oder Digest. Führen Sie `docker compose pull` aus und dann `docker compose up -d --no-build --wait`.                                         |
+| Docker Swarm mit SQLite       | Ändern Sie das Image in `stack.yaml` und stellen Sie den Stack mit seiner Stop-First-Update-Richtlinie erneut bereit. Folgen Sie [Docker Swarm](/de/docs/docker-swarm).                               |
+| Kubernetes mit SQLite         | Ändern Sie das Image in `postdot.yaml` und wenden Sie es an. Die Bereitstellung nutzt `Recreate`, sodass der alte Pod zuerst das Daten-Volume freigibt. Folgen Sie [Kubernetes](/de/docs/kubernetes). |
+| PostgreSQL mit lokalen Medien | Stoppen Sie den einzelnen Server, ersetzen Sie sein Image und starten Sie ihn erneut. Siehe [PostgreSQL-Betrieb](/de/docs/postgresql).                                                                |
+| PostgreSQL mit S3-Medien      | Aktualisieren Sie jeweils nur einen Postdot-Server. Warten Sie, bis jeder Server bereit ist, bevor Sie den nächsten aktualisieren. Siehe [PostgreSQL-Betrieb](/de/docs/postgresql).                   |
+
+Für eine aus Quellen gebaute Compose-Installation lassen Sie `POSTDOT_IMAGE` ungesetzt und
+bewahren Sie das aktuelle Image und die Quell-Revision auf, bevor Sie neu bauen:
+
+```sh
+git rev-parse HEAD
+docker image tag postdot:local postdot:before-update
+# Update the source checkout to the intended commit, then:
+docker compose build
+docker compose up -d --wait
+```
+
+## Die Version prüfen
+
+Warten Sie, bis `GET /ready` HTTP `200` mit `"status":"ready"` zurückgibt. Prüfen Sie jeden
+Server in einer Bereitstellung mit mehreren Servern. Melden Sie sich dann an, öffnen Sie ein
+Projekt und führen Sie die Prüfungen unter **Einstellungen → Installation → Diagnose** aus.
+Prüfen Sie jüngste Probleme, bevor Sie die normale Arbeit fortsetzen. Prüfen Sie nach einer
+Wiederherstellung auch, ob die Wiederherstellungs-Sperre aktiv ist.
+
+## Zurückrollen
+
+Stoppen oder skalieren Sie jeden Postdot-Server herunter, bevor Sie Daten wiederherstellen.
+Folgen Sie der [Wiederherstellungs-Prozedur](/de/docs/operations#verify-a-restore)
+mit der Datenbank und den Medien vor dem Upgrade. Stellen Sie auch die Kopie des
+Assistant-Transkripts wieder her, falls Sie sie separat gesichert haben. Stellen Sie die
+passende Bereitstellungs-Konfiguration und die Geheimnisse wieder her und setzen Sie dann
+den vorherigen Image-Tag oder Digest. Starten Sie Postdot und warten Sie auf `/ready`,
+bevor Sie Arbeit dorthin leiten. Prüfen Sie den Wiederherstellungs-Status, bevor Sie die
+Auslieferung fortsetzen.
+
+Für eine aus Quellen gebaute Compose-Installation setzen Sie `POSTDOT_IMAGE=postdot:before-update`,
+um das gespeicherte Image zu nutzen, oder bauen Sie die aufgezeichnete Quell-Revision neu.

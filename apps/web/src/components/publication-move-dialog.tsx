@@ -31,6 +31,7 @@ import * as m from '@/paraglide/messages.js'
 export function PublicationMoveDialog({
     editor,
     channels,
+    takenChannelIds,
     onClose,
     onMoved,
     onError,
@@ -38,6 +39,8 @@ export function PublicationMoveDialog({
 }: {
     editor: PublicationEditorState
     channels: readonly (Channel & { execution?: ChannelListItem['execution'] })[]
+    /** Channels this post already publishes to: moving onto one would duplicate it (QA1A-8). */
+    takenChannelIds: readonly string[]
     onClose: () => void
     onMoved: (publicationId: string) => Promise<void>
     onError: (error: unknown) => void
@@ -50,7 +53,10 @@ export function PublicationMoveDialog({
     const [mode, setMode] = useState<'manual' | 'automatic'>(snapshot.publication.deliveryMode)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const targets = channels.filter(c => c.id !== snapshot.channel.id && c.state === 'active')
+    // One publication per channel: the ones the post already has are not offered, so a move
+    // can never produce a second publication on the same channel.
+    const taken = new Set([...takenChannelIds, snapshot.channel.id])
+    const targets = channels.filter(c => !taken.has(c.id) && c.state === 'active')
     const selected = targets.find(c => c.id === target?.id)
     const automatic = selected !== undefined && selected.executionMode !== 'manual'
     return (
@@ -136,7 +142,6 @@ export function PublicationMoveDialog({
                             {m.publication_move_no_channels()}
                         </p>
                     ) : null}
-                    <p className="text-sm text-muted-foreground">{m.publication_move_review()}</p>
                     {error ? (
                         <Alert variant="destructive" role="alert">
                             <AlertDescription>{error}</AlertDescription>

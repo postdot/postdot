@@ -5,6 +5,18 @@
 @source '../../../packages/ui/src';
 
 /*
+ * Arabic, Persian and Urdu read right to left, but machine text does not: a shell
+ * command, an endpoint URL, a hostname or a key keeps its left to right glyph order
+ * and its isolate so neighboring punctuation cannot reorder it. The direction is
+ * pinned only under an RTL document, so the LTR catalogs render exactly as before.
+ */
+[dir='rtl'] :is(pre, code, kbd, samp, [data-ltr-text]) {
+    direction: ltr;
+    text-align: left;
+    unicode-bidi: isolate;
+}
+
+/*
  * Page-width variants (UX-760). Studio pages respond to the width they are given, not to the
  * viewport: beside the Assistant a page lays out as it does on a narrow screen. The thresholds
  * mirror Tailwind's viewport breakpoints. The dashboard page column is the nearest `page`
@@ -136,10 +148,10 @@ html:has([data-dashboard-header]) {
     overflow-x: clip;
 }
 
-/* C5: days outside the month only mute their number; no texture competes with the work. */
-[data-calendar='reui'] [data-slot='event-calendar-month-cell'][data-outside] {
-    background-color: color-mix(in oklch, var(--background) 60%, var(--muted));
-}
+/* C5/C6: a day outside the month and a day already behind us are two different facts, so they
+   do not share one grey. The neighbour month only mutes its number (event-calendar-month-view)
+   over the same hairline grid; a past day takes the recessed surface, set by the calendar's
+   own `dayClassName`. */
 
 @keyframes postdot-search-scan {
     0%,
@@ -192,6 +204,42 @@ html:has([data-dashboard-header]) {
         animation: none;
         background-image: none;
         -webkit-text-fill-color: currentColor;
+    }
+}
+
+/* Router-level navigation signal: a thin indeterminate line. It travels from
+   the inline-start edge in LTR and mirrors in RTL; under reduced motion it is
+   a static full-width line. */
+@keyframes postdot-route-pending {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(250%);
+    }
+}
+
+@keyframes postdot-route-pending-rtl {
+    from {
+        transform: translateX(100%);
+    }
+    to {
+        transform: translateX(-250%);
+    }
+}
+
+[data-route-pending-bar] {
+    animation: postdot-route-pending 1.1s ease-in-out infinite;
+}
+
+:dir(rtl) [data-route-pending-bar] {
+    animation-name: postdot-route-pending-rtl;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-route-pending-bar] {
+        animation: none;
+        width: 100%;
     }
 }
 
@@ -251,7 +299,7 @@ details > summary:not(.list-none)::after {
     opacity: 0.6;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m19 9-7 6-7-6'/%3E%3C/svg%3E")
         center / contain no-repeat;
-    transition: transform 150ms ease;
+    transition: transform var(--duration-fast) var(--ease-standard);
 }
 
 details[open] > summary:not(.list-none)::after {
@@ -309,4 +357,158 @@ body:has(
     [data-slot='toast']:is([data-starting-style], [data-ending-style]:not([data-swipe-direction])) {
     opacity: 0;
     transform: translateY(-0.25rem);
+}
+
+/* A channel chip pops in when it joins the selected or available list
+   (replaces the previous shared-layout animation). */
+@keyframes postdot-channel-chip-in {
+    from {
+        opacity: 0;
+        transform: scale(0.94);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+.publication-channel-chip {
+    animation: postdot-channel-chip-in var(--duration-normal) var(--ease-out-quart);
+}
+@media (prefers-reduced-motion: reduce) {
+    .publication-channel-chip {
+        animation: none;
+    }
+}
+
+/* A dragged media attachment lifts slightly (replaces the previous whileDrag scale). */
+[data-media-selection-preview][data-dragging='true'] {
+    transform: scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-media-selection-preview][data-dragging='true'] {
+        transform: none;
+    }
+}
+
+/* The media viewer stage slides assets in and out together. A full-width
+   travel keeps the 280ms the old spring took to settle, with the shared
+   ease-out-quart curve; a drag release shortens it inline to the distance
+   left, so the slide continues from the pointer instead of restarting. */
+[data-media-viewer-slide],
+[data-media-viewer-exit] {
+    --media-viewer-slide-duration: 280ms;
+}
+@keyframes postdot-media-viewer-slide-in {
+    from {
+        opacity: 0;
+        transform: translateX(var(--media-viewer-slide-from, 100%)) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+[data-media-viewer-slide] {
+    animation: postdot-media-viewer-slide-in var(--media-viewer-slide-duration)
+        var(--ease-out-quart);
+}
+@keyframes postdot-media-viewer-slide-out {
+    from {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(var(--media-viewer-exit-to, -100%)) scale(0.96);
+    }
+}
+[data-media-viewer-exit] {
+    animation: postdot-media-viewer-slide-out var(--media-viewer-slide-duration)
+        var(--ease-out-quart) both;
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-media-viewer-slide],
+    [data-media-viewer-exit] {
+        animation: none;
+    }
+}
+
+/* Pan-edge gradients fade in when they appear (replaces AnimatePresence spans). */
+@keyframes postdot-media-viewer-edge-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+[data-media-viewer-pan-edge] {
+    animation: postdot-media-viewer-edge-in var(--duration-fast) var(--ease-out-quart);
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-media-viewer-pan-edge] {
+        animation: none;
+    }
+}
+
+/* The thumbnail dock fades in when the viewer gains navigation. */
+@keyframes postdot-media-viewer-dock-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+[data-media-viewer-thumbnails] {
+    animation: postdot-media-viewer-dock-in var(--duration-normal) var(--ease-out-quart);
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-media-viewer-thumbnails] {
+        animation: none;
+    }
+}
+
+/* Thumbnails grow towards the pointer (replaces the motion spring sizing). */
+[data-media-viewer-thumbnail] {
+    transition:
+        width var(--duration-normal) var(--ease-standard),
+        height var(--duration-normal) var(--ease-standard);
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-media-viewer-thumbnail],
+    [data-media-viewer-follower] {
+        transition: none;
+    }
+}
+
+/* The save bar and the floating selection bars rise in when they appear:
+   @starting-style supplies the from-state on mount and the transition settles
+   it. They unmount with their state, so exit stays instant. The selection
+   bars keep their Tailwind translate centering on the separate translate
+   property, which composes with this transform. */
+[data-unsaved-changes-bar] > div,
+[data-calendar-selection-bar],
+[data-queue-selection-bar],
+[data-media-selection-bar] {
+    transition:
+        opacity var(--duration-normal) var(--ease-out-quart),
+        transform var(--duration-normal) var(--ease-out-quart);
+}
+
+@starting-style {
+    [data-unsaved-changes-bar] > div,
+    [data-calendar-selection-bar],
+    [data-queue-selection-bar],
+    [data-media-selection-bar] {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+/* Switching the calendar between month and week or day fades the incoming
+   view in instead of swapping it abruptly. */
+[data-slot='event-calendar-month-body'],
+[data-slot='event-calendar-time-grid'] {
+    animation: postdot-panel-in var(--duration-normal) var(--ease-out-quart) both;
 }

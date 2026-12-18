@@ -115,7 +115,7 @@ there.
 
 ## Verified compatibility
 
-The latest published package is `@postdot/cli@0.4.0`, released with Postdot server `0.5.0`.
+The latest published package is `@postdot/cli@0.8.0`, released with Postdot server `0.8.0`.
 Pair each CLI release with the server from the same release window. Commands that need a
 later server list the required version. On Linux AMD64, our released-container acceptance
 installs that CLI and runs it against the released server image, and a second run keeps CLI
@@ -593,7 +593,10 @@ postdot publications cancel --project "$PROJECT_ID" --publications "$PUBLICATION
 `promote` requires the inspected draft revision and creates the execution target.
 `schedule` changes queued publications; it does not substitute for draft promotion.
 `cancel` and `schedule` accept comma-separated publication IDs under the existing
-server batch limit. `publications save --input draft.json` forwards the draft PATCH
+server batch limit. `schedule --planned` gives a publication a planned time instead
+of scheduling it, and `--recurrence-scope occurrence|following` chooses whether
+moving a recurring publication moves only that occurrence or the following ones
+with it. `publications save --input draft.json` forwards the draft PATCH
 contract, including `expectedRevision`, optional `sourceContent`, and optional
 `targetContent`. A stale revision is refused rather than overwritten.
 
@@ -605,6 +608,95 @@ reads the history. `publications undo-publish`
 withdraws a mistaken record so the publication is due by hand again; nothing
 changes at the destination. Existing reconciliation commands
 remain available for ambiguous outcomes.
+
+### Download the CSV import template
+
+```sh
+postdot posts import-template --project "$PROJECT_ID" --output posts.csv
+```
+
+The file carries the `text`, `channels`, `scheduled_at` and `title` headers the
+import reads, then one draft example row naming the project's first active
+channel. Edit the rows, check them with `posts import-csv --file posts.csv
+--dry-run`, then import with `--confirm`. The command writes the document to
+stdout unless `--output` names a file, and `--json` returns the filename and the
+document together.
+
+### Export publications as CSV
+
+```sh
+postdot publications export-csv --project "$PROJECT_ID" --output publications.csv
+postdot publications export-csv --project "$PROJECT_ID" --status published --from 2026-01-01 --limit 500
+```
+
+The command writes the document to stdout unless `--output` names a file. The
+columns are `id`, `channel`, `status`, `scheduled_at`, `published_at`, `title`,
+`body`, `tags` and `platform_url`. `--from` and `--to` take ISO 8601 dates or
+date-times and bound the time a publication is due: its scheduled time, or its
+publish time when it has no schedule. `--limit` defaults to 1000 and accepts at
+most 5000. A cell a spreadsheet could read as a formula is delivered as plain
+text. `--json` returns the filename and the document together. For the import
+side, see [Bulk CSV import and export](/docs/bulk-csv).
+
+### Repeat a publication
+
+```sh
+postdot publications recurrence set --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --every-days 30 --confirm
+postdot publications recurrence set --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --disable --confirm
+```
+
+`--every-days` takes 7 to 365 and makes the publication schedule its next
+occurrence when this one publishes; `--max-runs` caps the chain and is unset by
+default. Changing a
+recurrence requires `--confirm`. Disabling stops future occurrences; the current
+one still publishes.
+
+### Read the project inbox
+
+```sh
+postdot inbox list --project "$PROJECT_ID" --status unreplied --limit 50
+postdot inbox list --project "$PROJECT_ID" --channel "$CHANNEL_ID" --search podcast --json
+```
+
+`inbox list` reads the comments on published posts across every channel, newest
+first. `--status` keeps `all`, `unreplied` or `replied`; `--limit` accepts 1 to
+100 and `--offset` skips that many. The reply itself goes through
+`publications comments reply`, like any other comment.
+
+### Read your notifications
+
+```sh
+postdot notifications list --project "$PROJECT_ID" --limit 20
+postdot notifications unread
+postdot notifications read "$NOTIFICATION_ID"
+postdot notifications archive "$NOTIFICATION_ID" --project "$PROJECT_ID"
+postdot notifications preferences --project "$PROJECT_ID"
+postdot notifications set-preference publication_failed off
+```
+
+`notifications list` reads the inbox newest first and `unread` keeps only what is still
+unread. `--all` includes archived notices, `--limit` takes 1 to 100 and the cursor a page
+returns goes back in `--before`. `--project` reads that project's inbox, which is also the
+only inbox a key limited to some projects may read. `read` and `archive` take the notice id,
+and `--project` sends them through the project route. `preferences` lists the in-app toggles
+per kind of notice and `set-preference <kind> <on|off>` changes one, for your own inbox or,
+with `--project`, for that project. The kinds are `publication_published`,
+`publication_failed`, `webhook_paused`, `publication_ambiguous`, `approval_waiting`,
+`manual_due` and `client_review_decided`. API keys need `notifications:read`, and
+`notifications:write` to mark a notice read or archive it.
+
+### Read the audit history
+
+```sh
+postdot projects audit --project "$PROJECT_ID"
+postdot projects audit --project "$PROJECT_ID" --limit 20 --json
+```
+
+One line per event, newest first: when it happened, who acted, what they did and
+which entity it touched. `--limit` takes 1 to 100 and defaults to 100, so one
+call never pulls the whole history. The read is also the `list_project_audit_events`
+MCP tool. Both ask for `project:read`, and a key limited to some projects reads
+the history of those projects only.
 
 ## Output and failures
 
@@ -909,7 +1001,8 @@ and live roles:
 | `settings trash get \| set`                                                                                                  | Read or change how many days deleted posts stay in the trash (`--post-retention-days`, 1 to 3650, `instance:admin`)                                                                                                                                                                            |
 | `settings media get \| set`                                                                                                  | Read or change the media budget (`--max-source-bytes`, `--no-budget`) and how long temporary videos stay after delivery (`--video-retention-days`, 1 to 3650, `instance:admin`)                                                                                                                |
 | `settings security get \| set`                                                                                               | Require two-factor authentication for everyone (`--require-two-factor`) or keep it optional (`instance:admin`)                                                                                                                                                                                 |
-| `settings updates get \| set`                                                                                                | Turn the Studio update notice on (`--check-for-updates`) or off (`--no-check-for-updates`); it decides whether an administrator's browser asks GitHub for the latest release (`instance:admin`)                                                                                                |
+| `settings updates get \| set`                                                                                                | Turn the Studio update notice on (`--check-for-updates`) or off (`--no-check-for-updates`); it decides whether this server asks GitHub for the latest release (`instance:admin`)                                                                                                               |
+| `settings updates latest`                                                                                                    | Show the newest release this server checked for, or that it has no answer because the check is off or GitHub was unreachable (`instance:admin`)                                                                                                                                                |
 | `settings single-sign-on get \| set`                                                                                         | Configure the identity provider (OIDC): `--issuer`, `--client-id`, `--label`, `--client-secret-file` / `--client-secret-stdin`, `--auto-create`, `--enable` / `--disable`; omitted options keep their value (`instance:admin`)                                                                 |
 | `settings assistant get \| set \| models`                                                                                    | Configure the Studio assistant: `--enable` / `--disable`, `--default-connection`, `--default-model`, and limits (`--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`), and memory (`--memory on` or `off` with its four limits) (`instance:admin`)                          |
 | `settings assistant memory counts \| erase`                                                                                  | Count members' saved Assistant preferences, or erase one member's (`--user`) or everyone's with `--confirm`; administrators never see the text (`instance:admin`)                                                                                                                              |
@@ -962,16 +1055,16 @@ CLI; see [Operations](/docs/operations#reset-two-factor-authentication-for-an-ac
 
 ## Project and publication operations
 
-| Command group                  | Available actions                                                                                                                                       |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `instance`                     | Check `health`, `readiness`, `recovery-status`, and `version`. Inspect pending `retirements` with an API key.                                           |
-| `search`, `categories`, `tags` | Find project content and visible people (`--kind person` or `content`), manage installation categories, and manage project tags.                        |
-| `projects`                     | Create projects, set time zones or categories, and manage members, invitations, user grants, and team grants.                                           |
-| `workspaces`                   | Manage workspace members, teams, invitations, and shared channels.                                                                                      |
-| `publishers`                   | Connect DEV Community, Discord, Telegram, or a custom HTTP endpoint. Supply credentials through the command's `-file` or `-stdin` options.              |
-| `posts`                        | Inspect sources, save source content, and add destination drafts.                                                                                       |
-| `publications`                 | Manage approvals, tags and first comments, inspect adoption options, rebase drafts, and confirm destinations.                                           |
-| `analytics`                    | Read project metrics, read current or historical Bluesky, DEV Community, Mastodon, Facebook, Instagram, X and LinkedIn metrics, and request collection. |
+| Command group                  | Available actions                                                                                                                                                                                                                      |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `instance`                     | Check `health`, `readiness`, `recovery-status`, and `version`. Inspect pending `retirements` with an API key.                                                                                                                          |
+| `search`, `categories`, `tags` | Find project content and visible people (`--kind person` or `content`), manage installation categories, and manage project tags.                                                                                                       |
+| `projects`                     | Create projects, set time zones or categories, and manage members, invitations, user grants, and team grants.                                                                                                                          |
+| `workspaces`                   | Manage workspace members, teams, invitations, and shared channels.                                                                                                                                                                     |
+| `publishers`                   | Connect DEV Community, Discord, Telegram, a custom HTTP endpoint, Discourse, Ghost, Hashnode, Matrix, Micropub, Misskey, Pixelfed, Slack, Threads, or WordPress. Supply credentials through the command's `-file` or `-stdin` options. |
+| `posts`                        | Inspect sources, save source content, and add destination drafts.                                                                                                                                                                      |
+| `publications`                 | Manage approvals, tags and first comments, inspect adoption options, rebase drafts, and confirm destinations.                                                                                                                          |
+| `analytics`                    | Read project metrics, read current or historical Bluesky, DEV Community, Mastodon, Facebook, Instagram, X and LinkedIn metrics, and request collection.                                                                                |
 
 Use `--help` after the command for its flags and required confirmation. The
 server validates permissions, revision checks, and delivery timing. After

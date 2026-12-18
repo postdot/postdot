@@ -1,5 +1,6 @@
 import { TELEGRAM_POLL_LIMITS, readTelegramPoll, telegramPollError } from '@postdot/telegram/poll'
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import { Input } from '@postdot/ui/components/input'
 import {
     Select,
@@ -9,6 +10,7 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 import {
     TELEGRAM_POLL_DURATIONS,
@@ -57,12 +59,12 @@ export function TelegramPollControl({
             <label
                 className="flex items-center gap-2 text-sm font-medium"
                 htmlFor={`${fieldId}-enabled`}>
-                <input
+                <Checkbox
                     id={`${fieldId}-enabled`}
-                    type="checkbox"
                     checked={enabled}
-                    onChange={event =>
-                        onChange(event.target.checked ? { options: ['', ''] } : undefined)
+                    disabled={disabled}
+                    onCheckedChange={checked =>
+                        onChange(checked ? { options: ['', ''] } : undefined)
                     }
                 />
                 {m.poll_add()}
@@ -77,7 +79,7 @@ export function TelegramPollControl({
                         {options.map((option, index) => (
                             <div key={index} className="space-y-1">
                                 <label htmlFor={`${fieldId}-option-${index}`} className="text-xs">
-                                    {m.poll_option({ number: index + 1 })}
+                                    {m.poll_option({ number: formatMessageNumber(index + 1) })}
                                 </label>
                                 <div className="flex items-center gap-2">
                                     <Input
@@ -104,7 +106,9 @@ export function TelegramPollControl({
                                             type="button"
                                             size="sm"
                                             variant="ghost"
-                                            aria-label={m.poll_remove_option({ number: index + 1 })}
+                                            aria-label={m.poll_remove_option({
+                                                number: formatMessageNumber(index + 1),
+                                            })}
                                             onClick={() =>
                                                 update({
                                                     options: options.filter(
@@ -178,13 +182,13 @@ export function TelegramPollControl({
                         </Select>
                     </div>
                     <label className="flex items-center gap-2 text-sm">
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             checked={multiple}
-                            onChange={event =>
+                            disabled={disabled}
+                            onCheckedChange={checked =>
                                 update({
                                     options,
-                                    multiple: event.target.checked,
+                                    multiple: checked,
                                     openPeriod,
                                 })
                             }

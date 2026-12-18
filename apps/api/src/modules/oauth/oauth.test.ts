@@ -16,6 +16,10 @@ import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 import { createApp } from '../../app'
 import { createAssistantSettingsService } from '../assistant/settings'
 import { createPublisherRuntime } from '../publishers/runtime'
+import {
+    createClientMetadataResolver,
+    type ClientMetadataResolver,
+} from './client-metadata-document'
 import { sha256Hex } from './crypto'
 
 const baseURL = 'http://localhost:3000'
@@ -28,7 +32,27 @@ function challengeFor(value: string): string {
     return createHash('sha256').update(value, 'ascii').digest('base64url')
 }
 
-async function createFixture() {
+const clientDocumentUrl = 'https://client.example.com/oauth/client-metadata.json'
+
+/** A resolver whose fetch answers one document, so the flow runs without a network. */
+function documentResolver() {
+    return createClientMetadataResolver({
+        fetch: (async () =>
+            new Response(
+                JSON.stringify({
+                    client_id: clientDocumentUrl,
+                    client_name: 'Claude',
+                    redirect_uris: [redirectUri],
+                    token_endpoint_auth_method: 'none',
+                    grant_types: ['authorization_code', 'refresh_token'],
+                    response_types: ['code'],
+                }),
+                { status: 200, headers: { 'content-type': 'application/json' } }
+            )) as unknown as typeof fetch,
+    })
+}
+
+async function createFixture(metadataResolver: ClientMetadataResolver = documentResolver()) {
     const database = (await openTestDatabase()).database
     const publisher = createPublisherRuntime(database, {
         apiOrigin: baseURL,
@@ -63,14 +87,15 @@ async function createFixture() {
             origin: baseURL,
             conversations: false,
         },
+        oauthClientMetadata: metadataResolver,
     })
     return { app, database }
 }
 
 type FixtureApp = ReturnType<typeof createApp>
 
-async function setup() {
-    const fixture = await createFixture()
+async function setup(metadataResolver?: ClientMetadataResolver) {
+    const fixture = await createFixture(metadataResolver)
     const signUp = await fixture.app.handle(
         new Request(`${baseURL}/api/auth/sign-up/email`, {
             method: 'POST',
@@ -222,6 +247,270 @@ async function completeCodeFlow(fixture: Awaited<ReturnType<typeof setup>>) {
 }
 
 describe('OAuth agent sign-in', () => {
+    it('signs in a client that presents a metadata document URL instead of registering', async () => {
+        const fixture = await setup()
+        try {
+            const authorizeResponse = await authorize(fixture.app, clientDocumentUrl, {
+                scope: 'project:read publication:manage offline_access',
+            })
+            expect(authorizeResponse.status).toBe(302)
+            const requestId =
+                new URL(authorizeResponse.headers.get('location') ?? '').searchParams.get(
+                    'request_id'
+                ) ?? ''
+            expect(requestId.length).toBeGreaterThan(0)
+
+            // The consent screen names the client from its own document.
+            const detail = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/authorize/${requestId}`, {
+                    headers: {
+                        cookie: `${fixture.cookie}; ${bindingCookieOf(authorizeResponse)}`,
+                    },
+                })
+            )
+            expect(detail.status).toBe(200)
+            expect(((await detail.json()) as { clientName: string }).clientName).toBe('Claude')
+
+            const approved = await approveConsent(
+                fixture,
+                requestId,
+                {
+                    projectIds: [fixture.project],
+                    capabilities: ['project:read', 'publication:manage'],
+                },
+                bindingCookieOf(authorizeResponse)
+            )
+            expect(approved.status).toBe(200)
+            const { redirectTo } = (await approved.json()) as { redirectTo: string }
+            const code = new URL(redirectTo).searchParams.get('code') ?? ''
+
+            const tokenResponse = await tokenRequest(fixture.app, {
+                grant_type: 'authorization_code',
+                code,
+                redirect_uri: redirectUri,
+                code_verifier: verifier,
+                client_id: clientDocumentUrl,
+            })
+            expect(tokenResponse.status).toBe(200)
+            const tokens = (await tokenResponse.json()) as { access_token: string }
+            expect(await listToolsWithToken(fixture.app, tokens.access_token)).not.toBeNull()
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('re-reads a republished document and refuses one that stops answering', async () => {
+        // A document is the client's own publication, so the name and redirect URIs
+        // on the consent screen and in the token request have to be the ones it
+        // publishes now, and a document that goes away has to end the connection.
+        const published: { body: Record<string, unknown> | null } = {
+            body: {
+                client_id: clientDocumentUrl,
+                client_name: 'Claude',
+                redirect_uris: [redirectUri],
+                token_endpoint_auth_method: 'none',
+                grant_types: ['authorization_code', 'refresh_token'],
+                response_types: ['code'],
+            },
+        }
+        const resolver = createClientMetadataResolver({
+            cacheTtlMs: 0,
+            fetch: (async () => {
+                if (published.body === null) throw new Error('document withdrawn')
+                return new Response(JSON.stringify(published.body), {
+                    status: 200,
+                    headers: { 'content-type': 'application/json' },
+                })
+            }) as unknown as typeof fetch,
+        })
+        const fixture = await setup(resolver)
+        try {
+            const first = await authorize(fixture.app, clientDocumentUrl)
+            expect(first.status).toBe(302)
+            const firstRequest =
+                new URL(first.headers.get('location') ?? '').searchParams.get('request_id') ?? ''
+            const firstDetail = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/authorize/${firstRequest}`, {
+                    headers: { cookie: `${fixture.cookie}; ${bindingCookieOf(first)}` },
+                })
+            )
+            const firstBody = (await firstDetail.json()) as {
+                clientName: string
+                clientHost: string | null
+            }
+            expect(firstBody.clientName).toBe('Claude')
+            expect(firstBody.clientHost).toBe('client.example.com')
+
+            const secondRedirect = 'http://localhost:9999/other'
+            published.body = {
+                ...published.body,
+                client_name: 'Claude Code',
+                redirect_uris: [secondRedirect],
+            }
+
+            // The redirect URI it dropped is no longer accepted, and the one it
+            // publishes now is, without registering anything again.
+            const stale = await authorize(fixture.app, clientDocumentUrl)
+            expect(stale.status).toBe(400)
+            const fresh = await authorize(fixture.app, clientDocumentUrl, {
+                redirect: secondRedirect,
+            })
+            expect(fresh.status).toBe(302)
+            const freshRequest =
+                new URL(fresh.headers.get('location') ?? '').searchParams.get('request_id') ?? ''
+            const freshDetail = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/authorize/${freshRequest}`, {
+                    headers: { cookie: `${fixture.cookie}; ${bindingCookieOf(fresh)}` },
+                })
+            )
+            expect(((await freshDetail.json()) as { clientName: string }).clientName).toBe(
+                'Claude Code'
+            )
+
+            // With the document gone, the row the client left behind is not a
+            // fallback: an unreadable document is an unknown client.
+            published.body = null
+            const withdrawn = await authorize(fixture.app, clientDocumentUrl, {
+                redirect: secondRedirect,
+            })
+            expect(withdrawn.status).toBe(400)
+            expect(((await withdrawn.json()) as { error: string }).error).toBe('invalid_client')
+            const withdrawnDetail = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/authorize/${freshRequest}`, {
+                    headers: { cookie: `${fixture.cookie}; ${bindingCookieOf(fresh)}` },
+                })
+            )
+            expect(withdrawnDetail.status).toBe(404)
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('lists a client that identified itself with a document and lets an operator remove it', async () => {
+        const fixture = await setup()
+        try {
+            const signedIn = await authorize(fixture.app, clientDocumentUrl)
+            expect(signedIn.status).toBe(302)
+
+            const listed = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/clients`, {
+                    headers: { cookie: fixture.cookie },
+                })
+            )
+            expect(listed.status).toBe(200)
+            const clients = (
+                (await listed.json()) as {
+                    clients: { clientId: string; kind: string; name: string }[]
+                }
+            ).clients
+            const documentClient = clients.find(client => client.clientId === clientDocumentUrl)
+            expect(documentClient?.kind).toBe('metadata_document')
+            expect(documentClient?.name).toBe('Claude')
+
+            const removed = await fixture.app.handle(
+                new Request(
+                    `${baseURL}/api/oauth/clients/${encodeURIComponent(clientDocumentUrl)}`,
+                    { method: 'DELETE', headers: { cookie: fixture.cookie } }
+                )
+            )
+            expect(removed.status).toBe(200)
+            const afterRemoval = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/clients`, {
+                    headers: { cookie: fixture.cookie },
+                })
+            )
+            const remaining = ((await afterRemoval.json()) as { clients: { clientId: string }[] })
+                .clients
+            expect(remaining.map(client => client.clientId)).not.toContain(clientDocumentUrl)
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('registers a client by hand for the providers that need an exact redirect', async () => {
+        const fixture = await setup()
+        try {
+            const created = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/clients`, {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json', cookie: fixture.cookie },
+                    body: JSON.stringify({
+                        name: 'Gemini Enterprise',
+                        redirectUris: ['https://vertexaisearch.cloud.google.com/oauth-redirect'],
+                        tokenEndpointAuthMethod: 'client_secret_post',
+                    }),
+                })
+            )
+            expect(created.status).toBe(201)
+            const body = (await created.json()) as {
+                client: { clientId: string; name: string }
+                clientSecret: string
+            }
+            expect(body.client.name).toBe('Gemini Enterprise')
+            expect(body.clientSecret.length).toBeGreaterThan(0)
+
+            const listed = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/clients`, {
+                    headers: { cookie: fixture.cookie },
+                })
+            )
+            expect(listed.status).toBe(200)
+            const clients = ((await listed.json()) as { clients: { clientId: string }[] }).clients
+            expect(clients.map(client => client.clientId)).toContain(body.client.clientId)
+
+            // The registered client authenticates with its secret and gets a code.
+            const authorizeResponse = await authorize(fixture.app, body.client.clientId, {
+                redirect: 'https://vertexaisearch.cloud.google.com/oauth-redirect',
+                scope: 'project:read offline_access',
+            })
+            expect(authorizeResponse.status).toBe(302)
+            const requestId =
+                new URL(authorizeResponse.headers.get('location') ?? '').searchParams.get(
+                    'request_id'
+                ) ?? ''
+            const approved = await approveConsent(
+                fixture,
+                requestId,
+                { projectIds: [fixture.project], capabilities: ['project:read'] },
+                bindingCookieOf(authorizeResponse)
+            )
+            expect(approved.status).toBe(200)
+            const { redirectTo } = (await approved.json()) as { redirectTo: string }
+            const code = new URL(redirectTo).searchParams.get('code') ?? ''
+            const exchanged = await tokenRequest(fixture.app, {
+                grant_type: 'authorization_code',
+                code,
+                redirect_uri: 'https://vertexaisearch.cloud.google.com/oauth-redirect',
+                code_verifier: verifier,
+                client_id: body.client.clientId,
+                client_secret: body.clientSecret,
+            })
+            expect(exchanged.status).toBe(200)
+
+            const removed = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/clients/${body.client.clientId}`, {
+                    method: 'DELETE',
+                    headers: { cookie: fixture.cookie },
+                })
+            )
+            expect(removed.status).toBe(200)
+            expect(((await removed.json()) as { ok: boolean }).ok).toBe(true)
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('refuses a client document it cannot vouch for', async () => {
+        const fixture = await setup()
+        try {
+            const unknown = await authorize(fixture.app, 'https://nowhere.example.com/meta.json')
+            expect(unknown.status).toBe(400)
+            expect(((await unknown.json()) as { error: string }).error).toBe('invalid_client')
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('discovers metadata from the MCP URL and completes the code flow with rotation and reuse revocation', async () => {
         const fixture = await setup()
         try {
@@ -686,7 +975,7 @@ describe('OAuth agent sign-in', () => {
         }
     })
 
-    it('refuses reserved client names and wildcard redirect hosts', async () => {
+    it('registers the display names the real clients send, and refuses wildcard hosts', async () => {
         const fixture = await setup()
         try {
             const register = (body: Record<string, unknown>) =>
@@ -697,16 +986,62 @@ describe('OAuth agent sign-in', () => {
                         body: JSON.stringify(body),
                     })
                 )
-            const spoofed = await register({
-                client_name: 'Postdot CLI',
-                redirect_uris: ['https://agent.example.com/callback'],
+            // As the ChatGPT connector registers (read 2026-12-18): its own name is
+            // the one the screen shows, and refusing it blocked ChatGPT entirely.
+            const chatgpt = await register({
+                client_name: 'ChatGPT',
+                redirect_uris: ['https://chatgpt.com/connector_platform_oauth_redirect'],
+                token_endpoint_auth_method: 'none',
+                grant_types: ['authorization_code', 'refresh_token'],
+                response_types: ['code'],
             })
-            expect(spoofed.status).toBe(400)
-            const branded = await register({
+            expect(chatgpt.status).toBe(201)
+            const chatgptClient = (await chatgpt.json()) as {
+                client_id: string
+                client_name: string
+            }
+            expect(chatgptClient.client_name).toBe('ChatGPT')
+
+            // As the Claude connector on the web registers when it falls back to DCR.
+            const claude = await register({
                 client_name: 'Claude',
-                redirect_uris: ['https://agent.example.com/callback'],
+                redirect_uris: ['https://claude.ai/api/mcp/auth_callback'],
+                token_endpoint_auth_method: 'none',
+                grant_types: ['authorization_code', 'refresh_token'],
+                response_types: ['code'],
             })
-            expect(branded.status).toBe(400)
+            expect(claude.status).toBe(201)
+
+            // The consent screen still marks the name as the client's own claim, and
+            // shows the host that will receive the browser: for a registered client
+            // that host is the fact an operator can check.
+            const authorized = await authorize(fixture.app, chatgptClient.client_id, {
+                redirect: 'https://chatgpt.com/connector_platform_oauth_redirect',
+                scope: 'project:read',
+            })
+            expect(authorized.status).toBe(302)
+            const requestId =
+                new URL(authorized.headers.get('location') ?? '').searchParams.get('request_id') ??
+                ''
+            const detail = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/authorize/${requestId}`, {
+                    headers: {
+                        cookie: `${fixture.cookie}; ${bindingCookieOf(authorized)}`,
+                    },
+                })
+            )
+            expect(detail.status).toBe(200)
+            const detailBody = (await detail.json()) as {
+                clientName: string
+                clientHost: string | null
+                redirectUriHost: string | null
+                unverified: boolean
+            }
+            expect(detailBody.clientName).toBe('ChatGPT')
+            expect(detailBody.clientHost).toBeNull()
+            expect(detailBody.redirectUriHost).toBe('chatgpt.com')
+            expect(detailBody.unverified).toBe(true)
+
             const wildcard = await register({
                 client_name: 'Wildcard client',
                 redirect_uris: ['https://*.example.com/callback'],

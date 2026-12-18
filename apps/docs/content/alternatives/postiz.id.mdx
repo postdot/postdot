@@ -1,0 +1,109 @@
+---
+title: Postdot vs Postiz
+description: Bandingkan proyek, channel bersama, publikasi manual, akses tim, bahasa, n8n, dan workflow agent pada dua alat publikasi open-source.
+date: '2026-11-12'
+---
+
+## Proyek dan orang
+
+Peluncuran produk dan acara komunitas dapat membutuhkan postingan, media, dan kolaborator terpisah
+sementara menerbitkan ke akun perusahaan yang sama. Di Postdot, tempatkan kampanye itu dalam
+proyek terpisah dan lampirkan channel milik workspace yang sama ke keduanya. Proyek
+menggunakan kembali koneksi dan aturan kontennya. Proyek pengelola mengontrol pengaturan channel
+bersama. Tiap proyek menyimpan konten dan aksesnya sendiri.
+
+Kadans bersama dan slot waktu yang terpakai membantu proyek merencanakan seputar satu sama lain.
+Orang yang tidak dapat membaca konten proyek lain melihat waktu terpakainya tanpa teks postingan
+atau nama proyeknya. Anda dapat berkolaborasi pada tujuan tanpa membuka
+tiap kampanye untuk semua orang yang menggunakannya. [Panduan channel bersama](/docs/shared-channels)
+menunjukkan workflow-nya.
+
+Postiz mengorganisasikan channel ke dalam [grup pelanggan](https://docs.postiz.com/general/channels/customers),
+yang menyaring kalender dan memilih akun klien bersama-sama. Sebuah channel hanya milik
+paling banyak satu grup pelanggan. Itu cocok untuk agency yang mengorganisasikan daftar akun klien.
+Lampiran channel Postdot cocok untuk beberapa proyek yang dikelola terpisah menggunakan satu tujuan.
+
+Postdot juga membedakan keanggotaan workspace dari peran proyek. Gunakan grup workspace
+dan undangan untuk mengorganisasikan orang, lalu tetapkan akses pemilik, editor, atau viewer
+ke proyek. [Peran organisasi](https://docs.postiz.com/general/settings/team) Postiz
+adalah User, Admin, dan Super Admin. Keduanya memiliki pengelolaan tim; model aksesnya bekerja
+pada tingkat berbeda.
+
+Orang bergabung ke instalasi Postdot melalui undangan. Mereka dapat melindungi masuk mereka dengan aplikasi authenticator atau passkey, dan administrator dapat mewajibkan autentikasi dua faktor atau menghubungkan penyedia identitas tim (OpenID Connect) dari Studio, tanpa mengubah deployment. Lihat [masuk dan keamanan](/docs/sign-in-and-security).
+
+## Publikasi manual dan peninjauan
+
+Rencana publikasi sering menyertakan pekerjaan yang akan dikirimkan seseorang. Tambahkan channel manual
+untuk postingan komunitas, penyebutan newsletter, atau tujuan di mana Anda ingin menyelesaikan
+di editor platform. Siapkan teks, media, dan waktunya di Postdot. Ketika Anda
+menerbitkannya sendiri, catat hasilnya di antrean yang sama dengan publikasi otomatis.
+
+Itu berguna ketika satu pengumuman membutuhkan postingan LinkedIn otomatis dan versi komunitas yang dikirimkan manual. Kiriman komunitas tetap menjadi bagian kampanye
+alih-alih menjadi pengingat terpisah. Baca tentang [publikasi manual](/features/manual-publishing).
+
+Postiz memiliki alternatif berguna untuk peninjauan eksternal: [tautan pratinjau publik](https://docs.postiz.com/general/approvals)
+memungkinkan klien membaca postingan dan meninggalkan komentar tanpa akun Postiz. Panduannya
+menjelaskan bahwa ini adalah workflow umpan balik; seseorang lalu memindahkan draf ke terjadwal.
+Pilih itu ketika persetujuan klien ringan penting. Workflow Postdot menjaga peninjauan draf
+dan penjadwalan di Studio, dengan tindakan publikasi dikontrol oleh akses proyek.
+
+## Otomasi dan n8n
+
+Postdot memberi Anda CLI, HTTP API, MCP, dan skill yang dapat diinstal. Agent dapat memeriksa
+proyek dan channel, menyiapkan postingan sumber, dan menyesuaikan publikasi tujuannya.
+Anda dapat meninjau draf tersimpan di Studio sebelum menjadwalkannya. Agent bekerja
+dengan konten yang sama yang Anda edit di aplikasi web.
+
+Postdot juga menawarkan [Assistant di dalam Studio](/docs/assistant) dengan
+model yang Anda konfigurasikan pada satu atau beberapa provider. Ia dapat mencari pekerjaan terjadwal atau membuat draf
+dan meminta izin sebelum membuat perubahan pengiriman.
+
+Ubah peristiwa rilis dari sistem lain menjadi draf yang dapat Anda tinjau di Studio.
+Gunakan [node n8n Postdot](/docs/n8n) pada n8n self-hosted untuk menemukan proyek dan channel,
+membuat draf teks tanpa jadwal, dan membaca publikasi tersimpan. Untuk workflow kustom yang lebih luas, gunakan HTTP API.
+
+Postiz juga memiliki [akses CLI dan MCP](https://docs.postiz.com/mcp/introduction), dan
+[node komunitas n8n](https://postiz.com/blog/use-postiz-with-n-8-n) mendukung penjadwalan.
+Akses agent adalah titik temu. Bandingkan operasi mana yang ingin Anda otomatiskan, cara
+Anda memberi akses, dan di mana orang yang meninjau hasilnya akan bekerja.
+
+## Platform, format, dan bahasa
+
+Koneksi provider Postdot yang terdokumentasi mencakup Bluesky, Mastodon, DEV.to, Discord,
+X, LinkedIn, Telegram, Facebook, Instagram, dan YouTube. Ia juga mendukung channel manual dan
+publisher HTTP kustom. [Profil konten](/docs/providers/provider-capabilities) sebuah koneksi
+mendefinisikan formatnya: Instagram menerima gambar JPEG atau carousel, dan Facebook mendukung
+teks Page, tautan, atau foto. Telegram mendukung beberapa bentuk pesan dan media.
+
+[Referensi platform](https://docs.postiz.com/general/platforms/overview) Postiz
+mencakup katalog yang lebih luas, termasuk TikTok, Pinterest, dan Threads. Jika kampanye Anda
+bergantung pada tujuan itu atau format video yang lebih kaya, itu adalah alasan substantif
+untuk memilih Postiz.
+
+Di Studio, pengguna Postdot dapat memilih Inggris, Prancis, Spanyol, Jerman, Italia, Portugis, Belanda, atau Polandia. [Konfigurasi bahasa aktif](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts) Postiz
+juga menyertakan Inggris, Prancis, Spanyol, Jerman, dan lainnya. Kedua alat dapat melayani tim multibahasa.
+
+Untuk pelaporan, Postiz mendokumentasikan [analitik tingkat akun dan per postingan](https://docs.postiz.com/general/analytics)
+pada beberapa jaringan. Postdot menyimpan observasi tersimpan untuk Bluesky, Mastodon,
+DEV.to, Facebook Pages, Instagram, X, dan LinkedIn, dengan snapshot komentar dari ketujuhnya. Pembacaan X dan
+LinkedIn bergantung pada akses yang dimiliki aplikasi provider Anda. Pilih berdasarkan
+akun dan hasil spesifik yang perlu Anda ikuti.
+
+## Biaya dan operasi
+
+Kedua aplikasi menawarkan self-hosting open-source. Postiz juga menjual langganan Cloud;
+[panduan paketnya](https://docs.postiz.com/cloud/plans) menjelaskan kuota akun
+dan fitur tim. Aplikasi Postdot menyertakan model proyek, peran, bahasa,
+dan integrasinya bersama-sama, tanpa edisi fitur berbayar.
+
+Postdot menjalankan satu layanan aplikasi dengan pilihan database dan media independen:
+SQLite atau PostgreSQL, dan file lokal atau penyimpanan kompatibel S3. Stack self-hosted Postiz
+menggunakan PostgreSQL, Redis, dan Temporal. [Eksperimen memori idle](/blog/postdot-postiz-idle-memory)
+memeriksa perbedaan deployment itu secara detail.
+
+## Coba workflow publikasi Anda
+
+[Instal Postdot](/docs/installation), buat workspace dan proyek, lalu lampirkan
+channel di mana Anda membutuhkannya. Tambahkan tujuan manual dan siapkan pengumuman berikutnya
+dalam kedua bentuk. [Panduan publikasi pertama](/docs/first-publication) membawa Anda dari
+proyek kosong ke konten yang ditinjau dan terjadwal.

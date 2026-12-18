@@ -1,3 +1,5 @@
+import { LINKEDIN_FEED_FOLD_GRAPHEMES, countLinkedInText } from '@postdot/linkedin/text'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -35,6 +37,7 @@ export const linkedinProvider = {
                   account: connection.externalAccountName ?? connection.externalAccountId,
               }),
     analytics: {
+        assistantHistory: true,
         disabledHelp: () => m.performance_linkedin_approval_required(),
         listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
             const read = reader.listLinkedInProviderAnalytics
@@ -107,6 +110,13 @@ export const linkedinProvider = {
         layout: 'professional',
         accountDriven: true,
         Footer,
+        text: {
+            count: countLinkedInText,
+            unit: 'graphemes',
+            foldAt: LINKEDIN_FEED_FOLD_GRAPHEMES,
+        },
         footerClassName: 'gap-1 px-3 pb-2 pt-2 text-[11px] text-muted-foreground',
+        gallery: { maxVisible: 4, countOverlay: true },
+        linkCard: 'card',
     },
 } as const satisfies ProviderDefinition

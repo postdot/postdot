@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -69,16 +70,12 @@ export function RecoverySettings() {
                     title={m.recovery_confirmation()}
                     htmlFor="recovery-confirmation"
                     control={
-                        <label className="flex items-start gap-3 text-sm">
-                            <input
-                                id="recovery-confirmation"
-                                type="checkbox"
-                                className="mt-1 size-4 accent-primary"
-                                checked={confirmed}
-                                onChange={event => setConfirmed(event.target.checked)}
-                                disabled={pending}
-                            />
-                        </label>
+                        <Checkbox
+                            id="recovery-confirmation"
+                            checked={confirmed}
+                            disabled={pending}
+                            onCheckedChange={setConfirmed}
+                        />
                     }
                 />
                 <SettingsRow

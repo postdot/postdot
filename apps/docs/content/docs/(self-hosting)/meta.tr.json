@@ -1,0 +1,8 @@
+{
+    "title": "Kendi sunucunuzda barındırma",
+    "description": "Kendi Postdot kurulumunuzu kurun ve çalıştırın.",
+    "root": true,
+    "pages": ["self-hosting", "(deployment)", "(operations)"],
+    "pagesIndex": "self-hosting",
+    "icon": "server"
+}

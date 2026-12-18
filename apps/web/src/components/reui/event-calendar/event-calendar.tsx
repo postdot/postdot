@@ -60,6 +60,7 @@ import type {
     EventCalendarUpdateResult,
     EventCalendarViewSettings,
 } from '@/components/reui/event-calendar/event-calendar-types'
+import { calendarForLocale } from '@/lib/format'
 
 const BASE_VIEWS: CalendarView[] = ['month', 'week', 'day', 'days', 'agenda']
 const ALL_VIEWS: CalendarView[] = [...BASE_VIEWS, 'resource']
@@ -156,6 +157,11 @@ interface UseEventCalendarStateOptions<TData = unknown> extends EventCalendarCal
     views?: CalendarView[]
     timeZone?: string
     locale?: Locale
+    /**
+     * Intl calendar system the month grid follows (for example `persian`).
+     * Defaults to the calendar Intl assigns to `locale`.
+     */
+    calendarSystem?: string
     weekStartsOn?: WeekStartsOn
     dayStartHour?: number
     dayEndHour?: number
@@ -200,6 +206,7 @@ interface EventCalendarActivationConfig {
 interface EventCalendarSettings<TData = unknown> extends EventCalendarCallbacks<TData> {
     timeZone: string
     locale?: Locale
+    calendarSystem: string
     weekStartsOn: WeekStartsOn
     views: CalendarView[]
     dayStartHour: number
@@ -308,6 +315,8 @@ function resolveSettings<TData>(
         ...rest,
         timeZone: options.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
         locale: options.locale,
+        calendarSystem:
+            options.calendarSystem ?? calendarForLocale(options.locale?.code ?? 'en-US'),
         // locale-first default: a de/fr locale gets Monday weeks without also
         // having to set weekStartsOn; an explicit weekStartsOn always wins
         weekStartsOn: options.weekStartsOn ?? options.locale?.options?.weekStartsOn ?? 0,
@@ -447,6 +456,7 @@ function createEventCalendarStore<TData>(
             dayCount,
             agendaDayCount: settings.agendaDayCount,
             fixedWeeks: settings.fixedWeeks,
+            calendar: settings.calendarSystem,
         })
         snapshot = {
             view,
@@ -607,6 +617,7 @@ function createEventCalendarStore<TData>(
                     timeZone: settings.timeZone,
                     dayCount: state.dayCount,
                     agendaDayCount: settings.agendaDayCount,
+                    calendar: settings.calendarSystem,
                 })
             )
         },
@@ -618,6 +629,7 @@ function createEventCalendarStore<TData>(
                     timeZone: settings.timeZone,
                     dayCount: state.dayCount,
                     agendaDayCount: settings.agendaDayCount,
+                    calendar: settings.calendarSystem,
                 })
             )
         },
@@ -832,6 +844,7 @@ function createEventCalendarStore<TData>(
     const SETTINGS_KEYS = [
         'timeZone',
         'locale',
+        'calendarSystem',
         'weekStartsOn',
         'views',
         'dayStartHour',
@@ -1670,6 +1683,7 @@ const OPTION_KEYS: Array<keyof UseEventCalendarStateOptions> = [
     'views',
     'timeZone',
     'locale',
+    'calendarSystem',
     'weekStartsOn',
     'dayStartHour',
     'dayEndHour',

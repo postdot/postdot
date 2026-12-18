@@ -1,6 +1,7 @@
 import { createFileRoute, Navigate } from '@tanstack/react-router'
 
 import { NewPublicationPage } from '@/components/new-publication-page'
+import { PageLoadingSkeleton } from '@/components/page-loading-skeleton'
 import { useProjectLifecycle } from '@/components/resource-lifecycle-section'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { parseCalendarDate, parseCalendarTime } from '@/lib/publication-authoring'
@@ -30,7 +31,14 @@ function NewPublicationRoute() {
     const { date, time, editor } = Route.useSearch()
     const { project, projectRole, access } = useProjectDashboard()
     const lifecycle = useProjectLifecycle(project.id)
-    if (!lifecycle.data) return null
+    // While the lifecycle read is open the composer shows its skeleton, never a
+    // blank screen that silently swallows clicks (the post page does the same).
+    if (!lifecycle.data)
+        return (
+            <div className="px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
+                <PageLoadingSkeleton rows={4} />
+            </div>
+        )
     if (
         (access.status === 'confirmed' && projectRole === 'viewer') ||
         lifecycle.data.state !== 'active'

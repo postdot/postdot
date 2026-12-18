@@ -1,13 +1,17 @@
 import {
     createPublicationTagFilter,
     DomainInvariantError,
+    readPrimaryTargetText,
     requireNonBlank,
     type Publication,
+    type PublicationReviewLinkDecision,
+    type PublicationState,
     type PublicationTagFilter,
 } from '@postdot/core'
 
 import type { DatabaseHandle } from '../client'
 import type {
+    PublicationClientReview,
     PublicationEditorState,
     PublicationSummary,
     PublicationWorkingDraft,
@@ -16,6 +20,12 @@ import { readPublicationMovement } from '../publication-move-state'
 import { createPublicationRemoteEditStore } from '../publication-remote-edit-store'
 import { createPublicationThreadStore } from '../publication-thread-store'
 import { jsonEachTextFromSql, jsonGroupArrayTextSql, scalarMaxSql } from '../sql/dialect'
+import {
+    parseJsonObject,
+    parseJsonStringArray,
+    parseProfile,
+    parseSourceContent,
+} from './content-codec'
 import {
     toPost,
     toProfileVersion,
@@ -30,6 +40,7 @@ import type {
     PostRow,
     ProfileRow,
     PublicationChannelRow,
+    PublicationCsvRow,
     PublicationRow,
     PublicationSummaryRow,
     TargetRevisionRow,
@@ -79,6 +90,11 @@ export interface PublicationReadStoreApi {
         subjectId: string,
         options?: PublicationSummaryPageOptions
     ) => Promise<PublicationSummaryPage | null>
+    readonly listPublicationCsvExportRows: (
+        projectId: string,
+        subjectId: string,
+        options?: PublicationCsvExportOptions
+    ) => Promise<PublicationCsvExportRow[] | null>
 }
 
 export interface PublicationSummaryPageOptions {
@@ -93,12 +109,21 @@ export interface PublicationSummaryPageOptions {
     readonly from?: number | null
     /** Exclusive UTC timestamp upper bound for scheduled publications. */
     readonly to?: number | null
+    /**
+     * Whether the page carries the summary counts of the whole filtered set.
+     * Default true. Cursor pages of a traversal read the same filtered set as
+     * the first page, so a client that already holds the first page's summary
+     * (queue Load more, calendar month traversal) passes false and skips the
+     * counts read, which scans the whole filtered set on every page.
+     */
+    readonly includeSummary?: boolean
 }
 
 export type PublicationListState = Extract<
     Publication['state'],
-    'draft' | 'scheduled' | 'published' | 'cancelled'
+    'draft' | 'planned' | 'scheduled' | 'published' | 'cancelled'
 >
+
 export type PublicationListSort =
     | 'queue'
     | 'updated_desc'
@@ -107,6 +132,71 @@ export type PublicationListSort =
     | 'created_asc'
     | 'scheduled_desc'
     | 'scheduled_asc'
+
+/**
+ * What one CSV export row needs, and nothing else.
+ *
+ * `body` is the full text the channel sends, not the queue excerpt: an export a
+ * person reuses elsewhere must not stop mid-sentence. A channel version a
+ * person tailored for this channel wins over the shared post source, so the
+ * file reports what the channel sends rather than what the post says. `tagNames`
+ * holds the human names, ordered the way the queue orders tags.
+ */
+export interface PublicationCsvExportRow {
+    readonly id: string
+    readonly channelName: string
+    readonly state: PublicationState
+    readonly scheduledAt: number | null
+    readonly publishedAt: number | null
+    readonly title: string | null
+    readonly body: string | null
+    readonly tagNames: readonly string[]
+    readonly platformUrl: string | null
+}
+
+export interface PublicationCsvExportOptions {
+    readonly channelId?: string | null
+    readonly state?: PublicationState | null
+    /**
+     * Inclusive UTC lower bound on the time the publication is due: its
+     * scheduled time, or its publish time when it has no schedule.
+     */
+    readonly from?: number | null
+    /** Exclusive UTC upper bound, in the same unit as `from`. */
+    readonly to?: number | null
+    readonly limit?: number
+}
+
+/**
+ * The body cell of one export row: the text the channel sends, not the text
+ * being prepared.
+ *
+ * The committed target revision is the version a publish sends, so it wins
+ * whenever one exists — including over a working draft edited after the
+ * revision was committed. Before any revision is committed, the working
+ * draft carries the channel version being prepared and follows the post
+ * source while nobody tailors it, so it is the fallback. Blank tailored
+ * text counts as absent, so a channel that clears its own copy exports the
+ * post rather than an empty cell.
+ */
+function csvExportBody(row: PublicationCsvRow): string | null {
+    return (
+        channelVersionText(row.targetContentJson, row.targetProfileJson) ??
+        channelVersionText(row.draftContentJson, row.draftProfileJson) ??
+        parseSourceContent(row.sourceContentJson).body?.text ??
+        null
+    )
+}
+
+/** One stored channel version's main text, read through its own profile. */
+function channelVersionText(contentJson: string | null, profileJson: string | null): string | null {
+    if (contentJson === null || profileJson === null) return null
+    const text = readPrimaryTargetText(
+        parseProfile(profileJson),
+        parseJsonObject(contentJson, 'publication channel version')
+    )
+    return text === null || text.trim().length === 0 ? null : text
+}
 
 /**
  * Queue summary counts in two units. The top-level fields count
@@ -122,6 +212,7 @@ export interface PublicationSummaryCounts {
     readonly manual: number
     readonly automatic: number
     readonly scheduled: number
+    readonly planned: number
     readonly draft: number
     readonly published: number
     readonly cancelled: number
@@ -131,6 +222,7 @@ export interface PublicationSummaryCounts {
         readonly manual: number
         readonly automatic: number
         readonly scheduled: number
+        readonly planned: number
         readonly draft: number
         readonly published: number
         readonly cancelled: number
@@ -142,6 +234,7 @@ interface PublicationSummaryCountsRow {
     readonly manual: number
     readonly automatic: number
     readonly scheduled: number
+    readonly planned: number
     readonly draft: number
     readonly published: number
     readonly cancelled: number
@@ -150,6 +243,7 @@ interface PublicationSummaryCountsRow {
     readonly postsManual: number
     readonly postsAutomatic: number
     readonly postsScheduled: number
+    readonly postsPlanned: number
     readonly postsDraft: number
     readonly postsPublished: number
     readonly postsCancelled: number
@@ -158,7 +252,8 @@ interface PublicationSummaryCountsRow {
 export interface PublicationSummaryPage {
     readonly publications: PublicationSummary[]
     readonly nextCursor: string | null
-    readonly summary: PublicationSummaryCounts
+    /** Null when the read skipped the counts (includeSummary false). */
+    readonly summary: PublicationSummaryCounts | null
 }
 
 export interface PublicationReadStoreHandle {
@@ -167,6 +262,11 @@ export interface PublicationReadStoreHandle {
         projectId: string,
         publicationId: string
     ) => Promise<WorkingDraftRow | null>
+    /** The same editor state, without a member to authorize first (review links). */
+    readonly loadPublicationEditorState: (
+        projectId: string,
+        publicationId: string
+    ) => Promise<PublicationEditorState | null>
 }
 
 export function createPublicationReadStore(
@@ -241,8 +341,13 @@ export function createPublicationReadStore(
           and id = ?2
           and publication_id = ?3
     `)
+    // Page reads run in two phases: these statements select only the page's
+    // publication ids under the same filters, cursor and order as before, then
+    // publicationPageDetailStatement loads the detail rows for those ids alone.
+    // The detail joins and the per-row tag aggregate stay out of the phase that
+    // scans and sorts the whole project.
     const listPublicationSummaryPageStatement = sql.statement<
-        PublicationSummaryRow,
+        { readonly id: string },
         [
             projectId: string,
             tagIdsJson: string,
@@ -262,7 +367,9 @@ export function createPublicationReadStore(
             select selected_tag.value as tagId
             from ${jsonEachTextFromSql(sql.dialect, '?2', 'selected_tag')}
         ),
-        matching_publications as (
+        -- Materialized: as a plain CTE PostgreSQL re-evaluates the matching set
+        -- for every publication row the EXISTS probe visits.
+        matching_publications as materialized (
             select assignments.publication_id as publicationId
             from publication_tags as assignments
             inner join selected_tag_ids
@@ -271,32 +378,7 @@ export function createPublicationReadStore(
             group by assignments.publication_id
             having count(distinct assignments.tag_id) = (select count(*) from selected_tag_ids)
         )
-        select ${publicationColumns},
-               posts.title as postTitle,
-               posts.source_content as sourceContentJson,
-               posts.updated_at as postUpdatedAt,
-               channels.name as channelName,
-               channel_profiles.profile_id as channelProfileId,
-               working_drafts.revision as draftRevision,
-               working_drafts.review_state as draftReviewState,
-               working_drafts.source_revision as draftSourceRevision,
-               working_drafts.content_json as draftContentJson,
-               working_drafts.updated_at as draftUpdatedAt,
-               target_revisions.source_revision as targetSourceRevision,
-               target_revisions.content_json as targetContentJson,
-               coalesce((
-                   select ${jsonGroupArrayTextSql(sql.dialect, 'ordered_tags.tagId')}
-                   from (
-                       select assignments.tag_id as tagId
-                       from publication_tags as assignments
-                       inner join project_tags as tags
-                           on tags.project_id = assignments.project_id
-                          and tags.id = assignments.tag_id
-                       where assignments.project_id = publications.project_id
-                         and assignments.publication_id = publications.id
-                       order by tags.normalized_name, tags.id
-                   ) as ordered_tags
-               ), '[]') as tagIdsJson
+        select publications.id
         from publications
         inner join posts
             on posts.project_id = publications.project_id
@@ -311,10 +393,6 @@ export function createPublicationReadStore(
         inner join publication_working_drafts as working_drafts
             on working_drafts.project_id = publications.project_id
            and working_drafts.publication_id = publications.id
-        left join publication_target_revisions as target_revisions
-            on target_revisions.project_id = publications.project_id
-           and target_revisions.id = publications.target_revision_id
-           and target_revisions.publication_id = publications.id
         where publications.project_id = ?1
           and posts.deleted_at is null
           and (
@@ -374,7 +452,7 @@ export function createPublicationReadStore(
             select selected_tag.value as tagId
             from ${jsonEachTextFromSql(sql.dialect, '?2', 'selected_tag')}
         ),
-        matching_publications as (
+        matching_publications as materialized (
             select assignments.publication_id as publicationId
             from publication_tags as assignments
             inner join selected_tag_ids
@@ -384,7 +462,7 @@ export function createPublicationReadStore(
             having count(distinct assignments.tag_id) = (select count(*) from selected_tag_ids)
         )
     `
-    const publicationSummaryCommonSelect = `
+    const publicationDetailSelect = `
         select ${publicationColumns},
                posts.title as postTitle,
                posts.source_content as sourceContentJson,
@@ -412,7 +490,7 @@ export function createPublicationReadStore(
                    ) as ordered_tags
                ), '[]') as tagIdsJson
     `
-    const publicationSummaryCommonJoins = `
+    const publicationDetailJoins = `
         from publications
         inner join posts
             on posts.project_id = publications.project_id
@@ -432,6 +510,28 @@ export function createPublicationReadStore(
            and target_revisions.id = publications.target_revision_id
            and target_revisions.publication_id = publications.id
     `
+    // Phase-one page fragments: ids only, under the same visibility joins as the
+    // detail read (posts not trashed, channel and profile present, draft exists)
+    // so both phases select the same publications in the same order.
+    const publicationSummaryCommonSelect = `
+        select publications.id
+    `
+    const publicationSummaryCommonJoins = `
+        from publications
+        inner join posts
+            on posts.project_id = publications.project_id
+           and posts.id = publications.post_id
+        inner join project_channel_contexts as channels
+            on channels.project_id = publications.project_id
+           and channels.id = publications.channel_id
+        inner join project_channel_profile_contexts as channel_profiles
+            on channel_profiles.project_id = channels.project_id
+           and channel_profiles.channel_id = channels.id
+           and channel_profiles.id = channels.profile_version_id
+        inner join publication_working_drafts as working_drafts
+            on working_drafts.project_id = publications.project_id
+           and working_drafts.publication_id = publications.id
+    `
     const publicationSummaryCommonFilter = `
         where publications.project_id = ?1
           and posts.deleted_at is null
@@ -448,19 +548,19 @@ export function createPublicationReadStore(
         PublicationSummaryRow & { readonly replaced: number },
         [projectId: string, postId: string]
     >(`
-        ${publicationSummaryCommonSelect},
+        ${publicationDetailSelect},
                case when exists (
                    select 1 from publication_moves
                    where project_id = publications.project_id
                      and source_publication_id = publications.id
                ) then 1 else 0 end as replaced
-        ${publicationSummaryCommonJoins}
+        ${publicationDetailJoins}
         where publications.project_id = ?1 and publications.post_id = ?2
           and posts.deleted_at is null
         order by publications.created_at, publications.id
     `)
     const listPublicationSummaryUpdatedDescStatement = sql.statement<
-        PublicationSummaryRow,
+        { readonly id: string },
         [
             projectId: string,
             tagIdsJson: string,
@@ -496,7 +596,7 @@ export function createPublicationReadStore(
         limit ?8
     `)
     const listPublicationSummaryUpdatedAscStatement = sql.statement<
-        PublicationSummaryRow,
+        { readonly id: string },
         [
             projectId: string,
             tagIdsJson: string,
@@ -532,7 +632,7 @@ export function createPublicationReadStore(
         limit ?8
     `)
     const listPublicationSummaryCreatedDescStatement = sql.statement<
-        PublicationSummaryRow,
+        { readonly id: string },
         [
             projectId: string,
             tagIdsJson: string,
@@ -564,7 +664,7 @@ export function createPublicationReadStore(
         limit ?8
     `)
     const listPublicationSummaryCreatedAscStatement = sql.statement<
-        PublicationSummaryRow,
+        { readonly id: string },
         [
             projectId: string,
             tagIdsJson: string,
@@ -596,7 +696,7 @@ export function createPublicationReadStore(
         limit ?8
     `)
     const listPublicationSummaryScheduledAscStatement = sql.statement<
-        PublicationSummaryRow,
+        { readonly id: string },
         [
             projectId: string,
             tagIdsJson: string,
@@ -659,7 +759,7 @@ export function createPublicationReadStore(
         limit ?10
     `)
     const listPublicationSummaryScheduledDescStatement = sql.statement<
-        PublicationSummaryRow,
+        { readonly id: string },
         [
             projectId: string,
             tagIdsJson: string,
@@ -721,6 +821,21 @@ export function createPublicationReadStore(
                  publications.id
         limit ?10
     `)
+    // Phase two: detail rows for the ids phase one selected, in no particular
+    // order; the caller restores phase-one order from the id list.
+    const publicationPageDetailStatement = sql.statement<
+        PublicationSummaryRow,
+        [projectId: string, publicationIdsJson: string]
+    >(`
+        ${publicationDetailSelect}
+        ${publicationDetailJoins}
+        where publications.project_id = ?1
+          and posts.deleted_at is null
+          and publications.id in (
+              select page_ids.value
+              from ${jsonEachTextFromSql(sql.dialect, '?2', 'page_ids')}
+          )
+    `)
     const listPublicationSummaryCountsStatement = sql.statement<
         PublicationSummaryCountsRow,
         [
@@ -736,7 +851,7 @@ export function createPublicationReadStore(
             select selected_tag.value as tagId
             from ${jsonEachTextFromSql(sql.dialect, '?2', 'selected_tag')}
         ),
-        matching_publications as (
+        matching_publications as materialized (
             select assignments.publication_id as publicationId
             from publication_tags as assignments
             inner join selected_tag_ids
@@ -755,9 +870,9 @@ export function createPublicationReadStore(
             inner join posts
                 on posts.project_id = publications.project_id
                and posts.id = publications.post_id
-            inner join project_channel_contexts as channels
-                on channels.project_id = publications.project_id
-               and channels.id = publications.channel_id
+            -- No channel join: publications.channel_id references the attachment
+            -- and the attachment references the channel, so the context join
+            -- matched exactly one row per publication under the foreign keys.
             inner join publication_working_drafts as working_drafts
                 on working_drafts.project_id = publications.project_id
                and working_drafts.publication_id = publications.id
@@ -780,6 +895,7 @@ export function createPublicationReadStore(
                coalesce(sum(case when delivery_mode = 'manual' then 1 else 0 end), 0) as manual,
                coalesce(sum(case when delivery_mode = 'automatic' then 1 else 0 end), 0) as automatic,
                coalesce(sum(case when state = 'scheduled' then 1 else 0 end), 0) as scheduled,
+               coalesce(sum(case when state = 'planned' then 1 else 0 end), 0) as planned,
                coalesce(sum(case when state = 'draft' then 1 else 0 end), 0) as draft,
                coalesce(sum(case when state = 'published' then 1 else 0 end), 0) as published,
                coalesce(sum(case when state = 'cancelled' then 1 else 0 end), 0) as cancelled,
@@ -788,14 +904,150 @@ export function createPublicationReadStore(
                count(distinct case when delivery_mode = 'manual' then postId end) as postsManual,
                count(distinct case when delivery_mode = 'automatic' then postId end) as postsAutomatic,
                count(distinct case when state = 'scheduled' then postId end) as postsScheduled,
+               count(distinct case when state = 'planned' then postId end) as postsPlanned,
                count(distinct case when state = 'draft' then postId end) as postsDraft,
                count(distinct case when state = 'published' then postId end) as postsPublished,
                count(distinct case when state = 'cancelled' then postId end) as postsCancelled
         from visible_publications
     `)
 
+    const listPublicationCsvStatement = sql.statement<
+        PublicationCsvRow,
+        [
+            projectId: string,
+            state: PublicationState | null,
+            channelId: string | null,
+            from: number | null,
+            to: number | null,
+            limit: number,
+        ]
+    >(`
+        select publications.id,
+               publications.state,
+               publications.scheduled_at as scheduledAt,
+               publications.published_at as publishedAt,
+               publications.external_url as externalUrl,
+               channels.name as channelName,
+               posts.title as postTitle,
+               posts.source_content as sourceContentJson,
+               working_drafts.content_json as draftContentJson,
+               draft_profiles.profile_json as draftProfileJson,
+               target_revisions.content_json as targetContentJson,
+               target_profiles.profile_json as targetProfileJson,
+               coalesce((
+                   select ${jsonGroupArrayTextSql(sql.dialect, 'ordered_tags.name')}
+                   from (
+                       select tags.name as name
+                       from publication_tags as assignments
+                       inner join project_tags as tags
+                           on tags.project_id = assignments.project_id
+                          and tags.id = assignments.tag_id
+                       where assignments.project_id = publications.project_id
+                         and assignments.publication_id = publications.id
+                       order by tags.normalized_name, tags.id
+                   ) as ordered_tags
+               ), '[]') as tagNamesJson
+        from publications
+        inner join posts
+            on posts.project_id = publications.project_id
+           and posts.id = publications.post_id
+        inner join project_channel_contexts as channels
+            on channels.project_id = publications.project_id
+           and channels.id = publications.channel_id
+        left join publication_working_drafts as working_drafts
+            on working_drafts.project_id = publications.project_id
+           and working_drafts.publication_id = publications.id
+        left join project_channel_profile_contexts as draft_profiles
+            on draft_profiles.project_id = working_drafts.project_id
+           and draft_profiles.id = working_drafts.profile_version_id
+        left join publication_target_revisions as target_revisions
+            on target_revisions.project_id = publications.project_id
+           and target_revisions.publication_id = publications.id
+           and target_revisions.id = publications.target_revision_id
+        left join project_channel_profile_contexts as target_profiles
+            on target_profiles.project_id = target_revisions.project_id
+           and target_profiles.id = target_revisions.profile_version_id
+        where publications.project_id = ?1
+          and posts.deleted_at is null
+          and (cast(?2 as text) is null or publications.state = ?2)
+          and (cast(?3 as text) is null or publications.channel_id = ?3)
+          and (
+              cast(?4 as bigint) is null
+              or coalesce(publications.scheduled_at, publications.published_at) >= ?4
+          )
+          and (
+              cast(?5 as bigint) is null
+              or coalesce(publications.scheduled_at, publications.published_at) < ?5
+          )
+        order by
+            case
+                when coalesce(publications.scheduled_at, publications.published_at) is null then 1
+                else 0
+            end,
+            coalesce(publications.scheduled_at, publications.published_at),
+            publications.id
+        limit ?6
+    `)
+
     const loadWorkingDraft = async (projectId: string, publicationId: string) =>
         await loadWorkingDraftStatement.get(projectId, publicationId)
+
+    /**
+     * The latest client review of each page's publications, in one read.
+     *
+     * The decisions live on the review links, which can be many per post, so the
+     * newest decided link per publication is taken here and carried on the
+     * summary. The ids come from the page, so the read stays bounded whatever the
+     * project holds.
+     */
+    const listClientReviewStatement = sql.statement<
+        {
+            readonly publicationId: string
+            readonly decision: PublicationReviewLinkDecision
+            readonly reviewerName: string
+            readonly comment: string | null
+            readonly decidedAt: number
+        },
+        [projectId: string, publicationIdsJson: string]
+    >(`
+        select publication_id as publicationId,
+               decision,
+               reviewer_name as reviewerName,
+               comment,
+               decided_at as decidedAt
+        from publication_approval_review_links
+        where project_id = ?1
+          and decision is not null
+          and decided_at is not null
+          and publication_id in (
+              select client_review_ids.value
+              from ${jsonEachTextFromSql(sql.dialect, '?2', 'client_review_ids')}
+          )
+        order by decided_at desc, id
+    `)
+
+    const attachClientReviews = async <Summary extends PublicationSummary>(
+        projectId: string,
+        publications: readonly Summary[]
+    ): Promise<Summary[]> => {
+        if (publications.length === 0) return []
+        const publicationIdsJson = JSON.stringify(publications.map(publication => publication.id))
+        const reviews = new Map<string, PublicationClientReview>()
+        for (const review of await listClientReviewStatement.all(projectId, publicationIdsJson)) {
+            // Ordered newest first: the first row of a publication is its latest decision.
+            if (reviews.has(review.publicationId)) continue
+            reviews.set(review.publicationId, {
+                decision: review.decision,
+                reviewerName: review.reviewerName,
+                comment: review.comment,
+                decidedAt: review.decidedAt,
+            })
+        }
+        return publications.map(publication => ({
+            ...publication,
+            clientReview: reviews.get(publication.id) ?? null,
+        }))
+    }
 
     const listPublicationSummaryPage = async (
         projectId: string,
@@ -838,10 +1090,10 @@ export function createPublicationReadStore(
             const tagIdsJson = JSON.stringify(normalizedFilter.tagIds)
             const channelId = pageOptions.channelId ?? null
             const postId = pageOptions.postId ?? null
-            let rows: PublicationSummaryRow[]
+            let pageIdRows: { readonly id: string }[]
             if (sort === 'queue') {
                 const queueCursor = cursor?.sort === 'queue' ? cursor : null
-                rows = await listPublicationSummaryPageStatement.all(
+                pageIdRows = await listPublicationSummaryPageStatement.all(
                     normalizedProjectId,
                     tagIdsJson,
                     queueCursor?.scheduledAt === null ? 1 : queueCursor === null ? null : 0,
@@ -857,7 +1109,7 @@ export function createPublicationReadStore(
                 )
             } else if (sort === 'updated_desc') {
                 const sortedCursor = cursor?.sort === sort ? cursor : null
-                rows = await listPublicationSummaryUpdatedDescStatement.all(
+                pageIdRows = await listPublicationSummaryUpdatedDescStatement.all(
                     normalizedProjectId,
                     tagIdsJson,
                     sortedCursor?.primary ?? null,
@@ -871,7 +1123,7 @@ export function createPublicationReadStore(
                 )
             } else if (sort === 'updated_asc') {
                 const sortedCursor = cursor?.sort === sort ? cursor : null
-                rows = await listPublicationSummaryUpdatedAscStatement.all(
+                pageIdRows = await listPublicationSummaryUpdatedAscStatement.all(
                     normalizedProjectId,
                     tagIdsJson,
                     sortedCursor?.primary ?? null,
@@ -885,7 +1137,7 @@ export function createPublicationReadStore(
                 )
             } else if (sort === 'created_desc') {
                 const sortedCursor = cursor?.sort === sort ? cursor : null
-                rows = await listPublicationSummaryCreatedDescStatement.all(
+                pageIdRows = await listPublicationSummaryCreatedDescStatement.all(
                     normalizedProjectId,
                     tagIdsJson,
                     sortedCursor?.primary ?? null,
@@ -899,7 +1151,7 @@ export function createPublicationReadStore(
                 )
             } else if (sort === 'created_asc') {
                 const sortedCursor = cursor?.sort === sort ? cursor : null
-                rows = await listPublicationSummaryCreatedAscStatement.all(
+                pageIdRows = await listPublicationSummaryCreatedAscStatement.all(
                     normalizedProjectId,
                     tagIdsJson,
                     sortedCursor?.primary ?? null,
@@ -913,7 +1165,7 @@ export function createPublicationReadStore(
                 )
             } else if (sort === 'scheduled_asc') {
                 const scheduledCursor = cursor?.sort === sort ? cursor : null
-                rows = await listPublicationSummaryScheduledAscStatement.all(
+                pageIdRows = await listPublicationSummaryScheduledAscStatement.all(
                     normalizedProjectId,
                     tagIdsJson,
                     scheduledCursor === null ? null : scheduledCursor.bucket,
@@ -929,7 +1181,7 @@ export function createPublicationReadStore(
                 )
             } else {
                 const scheduledCursor = cursor?.sort === sort ? cursor : null
-                rows = await listPublicationSummaryScheduledDescStatement.all(
+                pageIdRows = await listPublicationSummaryScheduledDescStatement.all(
                     normalizedProjectId,
                     tagIdsJson,
                     scheduledCursor === null ? null : scheduledCursor.bucket,
@@ -944,43 +1196,78 @@ export function createPublicationReadStore(
                     postId
                 )
             }
-            const countsRow = await listPublicationSummaryCountsStatement.get(
-                normalizedProjectId,
-                tagIdsJson,
-                from,
-                to,
-                channelId,
-                postId
+            // Phase two (see the phase-one statements above): detail rows for
+            // the selected ids, restored to phase-one order. Both phases join
+            // the same visibility relations, so the sets match by construction;
+            // a mismatch means the phases diverged and is an internal error,
+            // not a short page.
+            const pageIds = pageIdRows.map(row => row.id)
+            const detailRowsById = new Map(
+                (pageIds.length === 0
+                    ? []
+                    : await publicationPageDetailStatement.all(
+                          normalizedProjectId,
+                          JSON.stringify(pageIds)
+                      )
+                ).map(row => [row.id, row] as const)
             )
-            if (countsRow === null) {
+            if (detailRowsById.size !== pageIds.length) {
+                throw new Error(
+                    `Publication page detail read returned ${detailRowsById.size} rows for ${pageIds.length} page ids in project ${normalizedProjectId}`
+                )
+            }
+            const rows: PublicationSummaryRow[] = pageIds.flatMap(id => {
+                const row = detailRowsById.get(id)
+                return row === undefined ? [] : [row]
+            })
+            const includeSummary = pageOptions.includeSummary !== false
+            const countsRow = includeSummary
+                ? await listPublicationSummaryCountsStatement.get(
+                      normalizedProjectId,
+                      tagIdsJson,
+                      from,
+                      to,
+                      channelId,
+                      postId
+                  )
+                : null
+            if (includeSummary && countsRow === null) {
                 throw new DomainInvariantError(
                     'invalid_input',
                     `Publication summary counts are unavailable for project ${normalizedProjectId}`
                 )
             }
-            const summary: PublicationSummaryCounts = {
-                total: countsRow.total,
-                manual: countsRow.manual,
-                automatic: countsRow.automatic,
-                scheduled: countsRow.scheduled,
-                draft: countsRow.draft,
-                published: countsRow.published,
-                cancelled: countsRow.cancelled,
-                posts: {
-                    total: countsRow.postsTotal,
-                    active: countsRow.postsActive,
-                    manual: countsRow.postsManual,
-                    automatic: countsRow.postsAutomatic,
-                    scheduled: countsRow.postsScheduled,
-                    draft: countsRow.postsDraft,
-                    published: countsRow.postsPublished,
-                    cancelled: countsRow.postsCancelled,
-                },
-            }
+            const summary: PublicationSummaryCounts | null =
+                countsRow === null
+                    ? null
+                    : {
+                          total: countsRow.total,
+                          manual: countsRow.manual,
+                          automatic: countsRow.automatic,
+                          scheduled: countsRow.scheduled,
+                          planned: countsRow.planned,
+                          draft: countsRow.draft,
+                          published: countsRow.published,
+                          cancelled: countsRow.cancelled,
+                          posts: {
+                              total: countsRow.postsTotal,
+                              active: countsRow.postsActive,
+                              manual: countsRow.postsManual,
+                              automatic: countsRow.postsAutomatic,
+                              scheduled: countsRow.postsScheduled,
+                              planned: countsRow.postsPlanned,
+                              draft: countsRow.postsDraft,
+                              published: countsRow.postsPublished,
+                              cancelled: countsRow.postsCancelled,
+                          },
+                      }
             const hasMore = rows.length > limit
             const pageRows = rows.slice(0, limit)
             const lastRow = hasMore ? pageRows.at(-1) : undefined
-            const publications = pageRows.map(toPublicationSummary)
+            const publications = await attachClientReviews(
+                normalizedProjectId,
+                pageRows.map(toPublicationSummary)
+            )
             const lastPublication = publications.at(-1)
 
             return {
@@ -1017,8 +1304,165 @@ export function createPublicationReadStore(
         }, 'deferred')
     }
 
+    const listPublicationCsvExportRows = async (
+        projectId: string,
+        subjectId: string,
+        exportOptions: PublicationCsvExportOptions = {}
+    ): Promise<PublicationCsvExportRow[] | null> =>
+        await database.sql.transaction(async () => {
+            const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+            const normalizedSubjectId = requireNonBlank(subjectId, 'subjectId')
+            if ((await options.loadActor(normalizedProjectId, normalizedSubjectId)) === null)
+                return null
+
+            const limit = exportOptions.limit ?? 1000
+            if (!Number.isSafeInteger(limit) || limit < 1 || limit > 5000) {
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'publication export limit must be between 1 and 5000'
+                )
+            }
+            const from = normalizeOptionalTimestamp(exportOptions.from, 'from')
+            const to = normalizeOptionalTimestamp(exportOptions.to, 'to')
+            if (from !== null && to !== null && to <= from) {
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'publication export range must have a to timestamp after from'
+                )
+            }
+
+            const rows = await listPublicationCsvStatement.all(
+                normalizedProjectId,
+                exportOptions.state ?? null,
+                exportOptions.channelId ?? null,
+                from,
+                to,
+                limit
+            )
+            return rows.map(row => ({
+                id: row.id,
+                channelName: row.channelName,
+                state: row.state,
+                scheduledAt: row.scheduledAt,
+                publishedAt: row.publishedAt,
+                title: row.postTitle,
+                body: csvExportBody(row),
+                tagNames: parseJsonStringArray(row.tagNamesJson, 'publication tag names'),
+                platformUrl: row.externalUrl,
+            }))
+        }, 'deferred')
+
+    /**
+     * The publication state a preview renders, without asking who is looking.
+     *
+     * Editors read it through `getPublicationEditorState`, which proves the reader is a
+     * member first. A shared review link renders the same state for one publication, so
+     * the reviewer and the editor describe the same content.
+     */
+    const loadEditorState = async (
+        projectId: string,
+        publicationId: string
+    ): Promise<PublicationEditorState | null> =>
+        database.sql.transaction(async () => {
+            const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+            const normalizedPublicationId = requireNonBlank(publicationId, 'publicationId')
+            const publicationRow = await options.loadPublication(
+                normalizedProjectId,
+                normalizedPublicationId
+            )
+            const draftRow = await loadWorkingDraft(normalizedProjectId, normalizedPublicationId)
+            if (publicationRow === null || draftRow === null) return null
+
+            const postRow = await loadPostStatement.get(normalizedProjectId, publicationRow.postId)
+            const channelRow = await options.loadChannel(
+                normalizedProjectId,
+                publicationRow.channelId
+            )
+            const profileRow = await options.loadProfile(
+                normalizedProjectId,
+                draftRow.profileVersionId
+            )
+            if (
+                postRow === null ||
+                channelRow === null ||
+                profileRow === null ||
+                profileRow.channelId !== channelRow.id
+            ) {
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    `Publication ${normalizedPublicationId} has incomplete editor state`
+                )
+            }
+
+            const selectedTarget =
+                publicationRow.targetRevisionId === null
+                    ? null
+                    : await loadTargetRevisionStatement.get(
+                          normalizedProjectId,
+                          publicationRow.targetRevisionId,
+                          normalizedPublicationId
+                      )
+            if (publicationRow.targetRevisionId !== null && selectedTarget === null) {
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    `Publication ${normalizedPublicationId} points to a missing target revision`
+                )
+            }
+
+            return {
+                remoteEditContent:
+                    publicationRow.state === 'published'
+                        ? (
+                              await createPublicationRemoteEditStore(database).readLatest(
+                                  normalizedProjectId,
+                                  normalizedPublicationId
+                              )
+                          )?.content
+                        : undefined,
+                threadMessages: await createPublicationThreadStore(database).listPublication(
+                    normalizedProjectId,
+                    normalizedPublicationId
+                ),
+                publication: toPublication(publicationRow),
+                post: toPost(postRow),
+                channel: toChannel(channelRow),
+                profile: toProfileVersion(profileRow),
+                draft: toWorkingDraft(draftRow),
+                movement: await readPublicationMovement(
+                    database,
+                    toPublication(publicationRow),
+                    (options.now ?? Date.now)()
+                ),
+                adoptionCount:
+                    (
+                        await sql
+                            .statement<{ count: number }, [string, string]>(
+                                'select count(*) as count from publication_draft_adoptions where project_id = ?1 and publication_id = ?2'
+                            )
+                            .get(normalizedProjectId, normalizedPublicationId)
+                    )?.count ?? 0,
+                selectedTargetProfile:
+                    selectedTarget === null
+                        ? null
+                        : await (async () => {
+                              const owned = await options.loadProfile(
+                                  normalizedProjectId,
+                                  selectedTarget.profileVersionId
+                              )
+                              if (owned === null)
+                                  throw new DomainInvariantError(
+                                      'invalid_input',
+                                      'Selected target profile unavailable'
+                                  )
+                              return toProfileVersion(owned)
+                          })(),
+                selectedTarget: selectedTarget === null ? null : toTargetRevision(selectedTarget),
+            }
+        }, 'deferred')
+
     return {
         loadWorkingDraft,
+        loadPublicationEditorState: loadEditorState,
         api: {
             async getPublicationWorkingDraft(
                 projectId: string,
@@ -1056,116 +1500,22 @@ export function createPublicationReadStore(
                     ) {
                         return null
                     }
-
-                    const publicationRow = await options.loadPublication(
-                        normalizedProjectId,
-                        normalizedPublicationId
-                    )
-                    const draftRow = await loadWorkingDraft(
-                        normalizedProjectId,
-                        normalizedPublicationId
-                    )
-                    if (publicationRow === null || draftRow === null) return null
-
-                    const postRow = await loadPostStatement.get(
-                        normalizedProjectId,
-                        publicationRow.postId
-                    )
-                    const channelRow = await options.loadChannel(
-                        normalizedProjectId,
-                        publicationRow.channelId
-                    )
-                    const profileRow = await options.loadProfile(
-                        normalizedProjectId,
-                        draftRow.profileVersionId
-                    )
-                    if (
-                        postRow === null ||
-                        channelRow === null ||
-                        profileRow === null ||
-                        profileRow.channelId !== channelRow.id
-                    ) {
-                        throw new DomainInvariantError(
-                            'invalid_input',
-                            `Publication ${normalizedPublicationId} has incomplete editor state`
-                        )
-                    }
-
-                    const selectedTarget =
-                        publicationRow.targetRevisionId === null
-                            ? null
-                            : await loadTargetRevisionStatement.get(
-                                  normalizedProjectId,
-                                  publicationRow.targetRevisionId,
-                                  normalizedPublicationId
-                              )
-                    if (publicationRow.targetRevisionId !== null && selectedTarget === null) {
-                        throw new DomainInvariantError(
-                            'invalid_input',
-                            `Publication ${normalizedPublicationId} points to a missing target revision`
-                        )
-                    }
-
-                    return {
-                        remoteEditContent:
-                            publicationRow.state === 'published'
-                                ? (
-                                      await createPublicationRemoteEditStore(database).readLatest(
-                                          normalizedProjectId,
-                                          normalizedPublicationId
-                                      )
-                                  )?.content
-                                : undefined,
-                        threadMessages: await createPublicationThreadStore(
-                            database
-                        ).listPublication(normalizedProjectId, normalizedPublicationId),
-                        publication: toPublication(publicationRow),
-                        post: toPost(postRow),
-                        channel: toChannel(channelRow),
-                        profile: toProfileVersion(profileRow),
-                        draft: toWorkingDraft(draftRow),
-                        movement: await readPublicationMovement(
-                            database,
-                            toPublication(publicationRow),
-                            (options.now ?? Date.now)()
-                        ),
-                        adoptionCount:
-                            (
-                                await sql
-                                    .statement<{ count: number }, [string, string]>(
-                                        'select count(*) as count from publication_draft_adoptions where project_id = ?1 and publication_id = ?2'
-                                    )
-                                    .get(normalizedProjectId, normalizedPublicationId)
-                            )?.count ?? 0,
-                        selectedTargetProfile:
-                            selectedTarget === null
-                                ? null
-                                : await (async () => {
-                                      const owned = await options.loadProfile(
-                                          normalizedProjectId,
-                                          selectedTarget.profileVersionId
-                                      )
-                                      if (owned === null)
-                                          throw new DomainInvariantError(
-                                              'invalid_input',
-                                              'Selected target profile unavailable'
-                                          )
-                                      return toProfileVersion(owned)
-                                  })(),
-                        selectedTarget:
-                            selectedTarget === null ? null : toTargetRevision(selectedTarget),
-                    }
+                    return await loadEditorState(normalizedProjectId, normalizedPublicationId)
                 }, 'deferred')
             },
 
             async listPostPublicationSummaries(projectId, postId, subjectId) {
                 if ((await options.loadActor(projectId, subjectId)) === null) return null
-                return (await listPostPublicationSummariesStatement.all(projectId, postId)).map(
-                    row => ({ ...toPublicationSummary(row), replaced: row.replaced === 1 })
+                return await attachClientReviews(
+                    projectId,
+                    (await listPostPublicationSummariesStatement.all(projectId, postId)).map(
+                        row => ({ ...toPublicationSummary(row), replaced: row.replaced === 1 })
+                    )
                 )
             },
             listPublicationSummaries,
             listPublicationSummaryPage,
+            listPublicationCsvExportRows,
         },
     }
 }

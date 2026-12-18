@@ -1,0 +1,117 @@
+---
+title: Bulk CSV import and export
+description: Create many posts from a spreadsheet file and take project publications out as a CSV document.
+---
+
+A spreadsheet is the quickest way to create many posts at once, and the easiest
+way to read a queue outside Studio. Postdot imports posts from a CSV file and
+exports stored publications as one.
+
+## Import posts from a CSV file
+
+Open the queue and choose **Import CSV**. The dialog only appears once the project
+has a channel. Pick a file, choose default channels for rows whose `channels` cell
+is empty, then read the preview. Nothing is created until you confirm.
+
+The file needs a `text` header. Three headers are optional.
+
+| Header         | Value                                                                      |
+| -------------- | -------------------------------------------------------------------------- |
+| `text`         | The post text. Required, and every row needs a value.                      |
+| `channels`     | Channel names or IDs, separated by commas or semicolons.                   |
+| `scheduled_at` | ISO 8601 date and time. Postdot reads it as UTC when it carries no offset. |
+| `title`        | The internal post title, which Studio shows above the text.                |
+
+A row without `scheduled_at` becomes a draft. A row with one becomes scheduled,
+and a channel that publishes automatically delivers it at that time. Name at least
+one channel per row, or set default channels for the whole file.
+
+One import reads at most 100 rows and 512 KiB. A failed row does not stop the
+other rows, and the preview reports every row with its own reason.
+
+**Download template** gives you the headers above plus one example row naming a
+channel of this project. Edit it, then import it unchanged or replace the example.
+
+Two clients offer the same import outside Studio. The API takes `csv`,
+`dryRun`, `defaultChannelIds` and returns a per-row report at
+`POST /api/projects/{projectId}/posts/import-csv`. The CLI reads the file for you:
+
+```sh
+postdot posts import-csv --project "$PROJECT_ID" --file posts.csv --dry-run
+postdot posts import-csv --project "$PROJECT_ID" --file posts.csv --confirm
+```
+
+`--dry-run` validates every row and creates nothing. Creating rows needs
+`--confirm`.
+
+## Export publications
+
+The export returns one row per publication, including drafts, cancelled work and
+failed sends. It is the whole record, not a queue page. Each row reports the text
+its channel sends, so a channel version a person tailored for that channel appears
+instead of the shared post text.
+
+```sh
+postdot publications export-csv --project "$PROJECT_ID" --output publications.csv
+```
+
+Without `--output` the command writes the document to standard output, so a shell
+can pipe it. `--json` returns the filename and the document in one object.
+
+| Column         | Value                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------- |
+| `id`           | The publication identifier.                                                                     |
+| `channel`      | The channel name this publication targets.                                                      |
+| `status`       | `draft`, `scheduled`, `ready`, `publishing`, `published`, `failed`, `ambiguous` or `cancelled`. |
+| `scheduled_at` | ISO 8601 UTC time the publication is due, or empty.                                             |
+| `published_at` | ISO 8601 UTC time the platform accepted it, or empty.                                           |
+| `title`        | The post title, or empty when the post has none.                                                |
+| `body`         | The text this channel sends: its own channel version when tailored, otherwise the post text.    |
+| `tags`         | Tag names separated by semicolons.                                                              |
+| `platform_url` | The published URL, or empty.                                                                    |
+
+Rows arrive in due order: the earliest scheduled or published time first, and rows
+without a due time last. Rows are separated by CRLF and every value that holds a
+comma, a quote or a line break is quoted, so a spreadsheet opens the file as a
+table and the import parser reads the same cells back.
+
+Export at most 5000 rows at a time. The default is 1000.
+
+### Filter the export
+
+```sh
+postdot publications export-csv \
+  --project "$PROJECT_ID" \
+  --status published \
+  --channel "$CHANNEL_ID" \
+  --from 2026-01-01 \
+  --to 2026-02-01T00:00:00Z \
+  --limit 500
+```
+
+`--from` and `--to` take an ISO 8601 date or date-time. They bound the time a
+publication is due: its scheduled time, or its publish time when it has no
+schedule. `--from` is inclusive and `--to` is exclusive. `--status` accepts every
+stored state, so an export can include failed and ambiguous work.
+
+The same filters exist on `GET /api/projects/{projectId}/publications/export.csv`
+as `status`, `channelId`, `from`, `to` and `limit`. The response is UTF-8
+`text/csv`, named `postdot-publications.csv`, and never cached. Reading it needs
+project read access: a viewer can download it, and a key without `project:read`
+cannot.
+
+### Formulas stay text
+
+A spreadsheet evaluates a cell that starts with `=`, `+`, `-` or `@`, and some
+versions do the same after a leading tab or carriage return. Postdot writes such a
+value with a leading apostrophe. The cell then shows the original text, and a
+title like `=1+1` cannot run as a formula.
+
+## Reuse an export
+
+The export has its own columns, so import it elsewhere only after renaming `body`
+to `text` and `channel` to `channels`. A publication export describes what Postdot
+already holds. Use the import template to start new work.
+
+Keep the tags, state and URL columns when you audit a release: they are the part
+the queue page cannot show in one table.

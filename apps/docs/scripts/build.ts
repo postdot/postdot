@@ -8,6 +8,8 @@ import { appendFile, readFile, rm, writeFile } from 'node:fs/promises'
 import { parseErrorReportingDsn } from '@postdot/browser-errors/dsn'
 import { loadEnv } from 'vite'
 
+import { defaultLocale, translatedLocales } from '../src/lib/i18n'
+
 const env = loadEnv('production', process.cwd(), '')
 const docsDsn = env.VITE_SENTRY_DSN
 const reporting = docsDsn ? parseErrorReportingDsn(docsDsn) : null
@@ -40,9 +42,37 @@ await writeFile(
         '/docs/reference/search/searchPostbot/ /docs/reference/search/searchPostdot 301',
         '/docs/reference/configuration/testAssistantSettings /docs/reference/configuration/testAssistantConnection 301',
         '/docs/reference/configuration/testAssistantSettings/ /docs/reference/configuration/testAssistantConnection 301',
+        // Localized compare redirects stay inside their locale.
+        ...translatedLocales.flatMap(locale => [
+            `/${locale}/compare /${locale}/alternatives 301`,
+            `/${locale}/compare/ /${locale}/alternatives 301`,
+            `/${locale}/compare/:slug /${locale}/alternatives/:slug 301`,
+            `/${locale}/compare/:slug/ /${locale}/alternatives/:slug 301`,
+        ]),
+        // English is served without a prefix, so its prefix is only an alias.
+        `/${defaultLocale} / 301`,
+        `/${defaultLocale}/ / 301`,
+        `/${defaultLocale}/docs /docs 301`,
+        `/${defaultLocale}/legal /legal 301`,
+        `/${defaultLocale}/privacy /privacy 301`,
+        `/${defaultLocale}/blog /blog 301`,
+        `/${defaultLocale}/features /features 301`,
+        `/${defaultLocale}/alternatives /alternatives 301`,
+        `/${defaultLocale}/compare /alternatives 301`,
+        // A bare locale is the localized landing page now, so it is prerendered
+        // (see vite.config.ts) instead of redirecting to the documentation.
+        // The rules with a splat stay last: Cloudflare matches in order.
+        `/${defaultLocale}/blog/* /blog/:splat 301`,
+        `/${defaultLocale}/features/* /features/:splat 301`,
+        `/${defaultLocale}/alternatives/* /alternatives/:splat 301`,
+        `/${defaultLocale}/compare/* /alternatives/:splat 301`,
+        `/${defaultLocale}/docs/* /docs/:splat 301`,
         '',
     ].join('\n')
 )
+// Translations and catalogs are checked before anything is built, so a missing
+// string fails in seconds instead of after a full prerender.
+await run(['bun', 'run', 'check:i18n'])
 await run(['bun', 'run', 'sync:content'])
 await run(['bun', 'run', 'sync:umami'])
 await run(['bun', 'scripts/generate-icons.ts'])

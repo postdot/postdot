@@ -5,7 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { switchTheme } from './locale'
-import AxeBuilder from './support/accessibility'
+import { expectNoAccessibilityViolations } from './support/accessibility'
 import { createAuthenticatedProject } from './support/session'
 test('creates and edits user-owned API keys with bounded project and action access', async ({
     page,
@@ -162,9 +162,9 @@ test('creates and edits user-owned API keys with bounded project and action acce
         })
     ).toBeVisible()
 
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await expectNoAccessibilityViolations(page)
     await switchTheme(page, 'dark')
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await expectNoAccessibilityViolations(page)
     await page.setViewportSize({ width: 1280, height: 844 })
     await page.route('**/api/api-keys', route =>
         route.fulfill({ status: 503, json: { error: 'internal_error' } })
@@ -320,6 +320,73 @@ test('phone tap right after drawer navigation reaches the new page', async ({ pa
     await expect(
         page.getByRole('dialog').getByRole('heading', { name: fr.api_keys_create, exact: true })
     ).toBeVisible({ timeout: 15_000 })
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+// rc-settings-08: after drawer navigation at phone width, the connect
+// wizard must answer raw centre taps all the way to the waiting step, and
+// the waiting footer controls must not overlap each other.
+test('phone raw taps advance the connect wizard after drawer navigation', async ({ page }) => {
+    test.setTimeout(180_000)
+
+    const suffix = randomUUID().slice(0, 8)
+    await createAccountAndProject(page, suffix, `Wizard tap project ${suffix}`)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'fr'))
+    await page.goto('/')
+    await expect(page.locator('[data-slot="sidebar-trigger"]').first()).toBeVisible()
+
+    const trigger = page.locator('[data-slot="sidebar-trigger"]').first()
+    await rawTap(page, trigger)
+    const settingsLink = page.getByRole('link', { name: fr.nav_settings, exact: true })
+    await expect(settingsLink).toBeVisible({ timeout: 15_000 })
+    await rawTap(page, settingsLink)
+    await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCount(0)
+    await expect(page).toHaveURL(/\/dashboard\/preferences(?:\?|$)/)
+
+    await rawTap(page, trigger)
+    const apiKeysLink = page.getByRole('link', { name: fr.api_keys_title, exact: true })
+    await expect(apiKeysLink).toBeVisible({ timeout: 15_000 })
+    await rawTap(page, apiKeysLink)
+    await expect(page.getByRole('heading', { name: fr.api_keys_title, exact: true })).toBeVisible()
+
+    await rawTap(page, page.getByRole('button', { name: fr.agent_connect_title, exact: true }))
+    const wizard = page.getByRole('dialog')
+    await expect(wizard.getByText(fr.agent_connect_pick_agent, { exact: true })).toBeVisible()
+
+    await rawTap(page, wizard.getByRole('radio', { name: 'Claude Code', exact: true }))
+    const continueButton = wizard.getByRole('button', { name: fr.common_continue, exact: true })
+    await expect(continueButton).toBeEnabled()
+    await rawTap(page, continueButton)
+    await expect(
+        wizard.getByRole('button', { name: fr.agent_connect_change, exact: true })
+    ).toBeVisible()
+
+    const wizardBox = await wizard.boundingBox()
+    if (wizardBox === null) throw new Error('The wizard dialog has no bounding box')
+    expect(wizardBox.y).toBeGreaterThanOrEqual(0)
+    expect(wizardBox.y + wizardBox.height).toBeLessThanOrEqual(844)
+
+    await rawTap(page, continueButton)
+    await expect(
+        wizard.getByRole('button', { name: fr.agent_connect_check_now, exact: true })
+    ).toBeVisible()
+
+    const footerOverlap = await wizard.evaluate(dialog => {
+        const link = [...dialog.querySelectorAll('a')].find(element =>
+            (element.textContent ?? '').includes('guide')
+        )
+        const button = [...dialog.querySelectorAll('button')].find(element =>
+            (element.textContent ?? '').includes('vérifier')
+        )
+        if (!link || !button) throw new Error('Waiting footer controls are missing')
+        const a = link.getBoundingClientRect()
+        const b = button.getBoundingClientRect()
+        return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+    })
+    expect(footerOverlap).toBe(false)
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
 })

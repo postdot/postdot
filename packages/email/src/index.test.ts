@@ -6,12 +6,30 @@ import {
     renderPostdotEmailVerificationEmail,
     renderPostdotOrganizationInvitationEmail,
     renderPostdotPasswordResetEmail,
+    renderPostdotPublicationOutcomeEmail,
 } from './index'
 import EmailVerificationEmailPreview from './templates/EmailVerificationEmail'
 import OrganizationInvitationEmailPreview from './templates/OrganizationInvitationEmail'
 import PasswordResetEmailPreview from './templates/PasswordResetEmail'
 
 describe('Postdot email templates', () => {
+    it('lays an Arabic alert out right to left in its own faces', async () => {
+        const result = await renderPostdotPublicationOutcomeEmail({
+            email: 'recipient@example.test',
+            title: 'موافقة العميل',
+            body: 'موافقة على صباح المرفأ من كاميل رو.',
+            url: 'https://app.example.test/dashboard/projects/p1/publications/pub1',
+            lang: 'ar',
+            dir: 'rtl',
+        })
+
+        expect(result.html).toContain('<html dir="rtl" lang="ar">')
+        expect(result.html).toContain('Noto Sans Arabic')
+        // A right-to-left reader gets faces their mail client already has, never a Latin webfont.
+        expect(result.html).not.toContain('recursive-latin')
+        expect(result.html).toContain('موافقة على صباح المرفأ من كاميل رو.')
+    })
+
     it('renders a safe invitation with HTML and plain-text alternatives', async () => {
         const result = await renderPostdotOrganizationInvitationEmail({
             email: 'member@example.test',

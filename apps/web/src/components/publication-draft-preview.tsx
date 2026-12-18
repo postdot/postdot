@@ -1,21 +1,29 @@
 import { parseQuoteUrl, QUOTE_URL_PATH } from '@postdot/core'
+import { Button } from '@postdot/ui/components/button'
 import { cn } from '@postdot/ui/lib/utils'
 import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { HeartIcon } from '@solar-icons/react/linear/heart'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
+import { MonitorSmartphoneIcon } from '@solar-icons/react/linear/monitor-smartphone'
 import { RepeatIcon } from '@solar-icons/react/linear/repeat'
 import { ShareIcon } from '@solar-icons/react/linear/share'
-import { Suspense, type ReactNode } from 'react'
+import { Suspense, useState, type ReactNode } from 'react'
 
+import { CustomEmojiText } from '@/components/custom-emoji-text'
+import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { CopyableText, MediaCopyTools } from '@/components/preview-copy'
+import { PreviewLeftOut } from '@/components/preview-left-out'
 import { PublicationArticleBody } from '@/components/publication-article-body'
 import type { Channel, ChannelListItem, MediaReference } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
+import { formatMessageNumber } from '@/lib/message-number'
 import { getNativePlatform } from '@/lib/native-presentation'
+import { previewFidelity } from '@/lib/preview-fidelity'
+import { firstPreviewLink } from '@/lib/preview-link'
 import { getDraftPreviewModel } from '@/lib/publication-preview'
 import type { MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
@@ -26,12 +34,19 @@ interface PublicationDraftPreviewProps {
     readonly execution: ChannelListItem['execution']
     readonly className?: string
     readonly media: readonly MediaReference[]
+    /**
+     * The media of each reply, by reply index: a thread message publishes its own attachments,
+     * so the preview shows them under its own text.
+     */
+    readonly threadMedia?: readonly (readonly MediaReference[])[]
     readonly mediaSelections?: readonly MediaSelection[]
     readonly postContent: string
     readonly postTitle: string
     readonly poll?: unknown
     readonly target?: Readonly<Record<string, unknown>>
     readonly targetContent?: string
+    /** The channel's own profile: it carries the limits the publish validation compiles. */
+    readonly profile?: unknown
     /**
      * The channel is published by hand: every text block and media item offers its copy
      * action, so the preview is also what the person copies from (ISSUE-208).
@@ -44,15 +59,17 @@ export function PublicationDraftPreview({
     execution,
     className,
     media,
+    threadMedia,
     mediaSelections,
     postContent,
     postTitle,
     targetContent,
     target,
+    profile,
     poll: pollValue,
     copyable = false,
 }: PublicationDraftPreviewProps) {
-    useLanguage()
+    const { locale } = useLanguage()
 
     if (channel === undefined) return null
 
@@ -65,6 +82,35 @@ export function PublicationDraftPreview({
     })
 
     const definition = providerRegistry.forExecution(execution)
+    // Fidelity is read from the channel's own profile and the provider's own counting, so the
+    // cut and the "will not publish" line cannot drift from what publishing does.
+    const fidelity = previewFidelity({
+        definition,
+        profile,
+        content: target,
+        text: preview.body,
+        media,
+    })
+    const [narrow, setNarrow] = useState(false)
+    // The first link is the one the feed unfurls; a platform without cards keeps it as text.
+    const link = definition?.preview.linkCard === 'card' ? firstPreviewLink(preview.body) : null
+    const gallery = definition?.preview.gallery
+    const maxVisible = gallery?.maxVisible ?? 4
+    const visibleMedia = media.slice(0, maxVisible)
+    const hiddenMedia = media.length - visibleMedia.length
+    // Text is cut where the platform's own feed stops showing it; everything publishes, the
+    // feed just hides the rest behind its expansion control.
+    const foldedText = (text: string) => {
+        const fold = fidelity.fold === null ? null : fidelity.fold(text)
+        if (fold === null || !fold.folded) return <CustomEmojiText text={text} />
+        return (
+            <>
+                <CustomEmojiText text={fold.shown} />
+                <span aria-hidden="true">…</span>
+                <span className="sr-only"> {m.preview_text_continues()}</span>
+            </>
+        )
+    }
     const thread =
         target &&
         definition?.fields?.some(field => field.path === '/thread' && field.supports({ execution }))
@@ -107,8 +153,10 @@ export function PublicationDraftPreview({
     const showActions = social && definition?.preview.actions !== false
     const menu = definition?.preview.menu ?? 'horizontal'
     const spacedMosaic =
-        definition?.preview.mosaic === 'spaced' && media.length >= 2 && media.length <= 4
-    const tightMosaic = wideContent && media.length >= 2 && media.length <= 4
+        definition?.preview.mosaic === 'spaced' &&
+        visibleMedia.length >= 2 &&
+        visibleMedia.length <= 4
+    const tightMosaic = wideContent && visibleMedia.length >= 2 && visibleMedia.length <= 4
     const fittedMosaic = spacedMosaic || tightMosaic
 
     const accessibilityText = (asset: MediaReference) =>
@@ -125,10 +173,13 @@ export function PublicationDraftPreview({
         if (media.length === 0) return null
         const spaced =
             !bleedMedia && (preview.hasText || (preview.showTitle && preview.title !== ''))
-        if (media.length === 1) {
+        // The feed shows a fixed number of images; the rest become a count or wait behind a
+        // swipe, exactly as the platform draws them.
+        const overlay = gallery?.countOverlay === true && hiddenMedia > 0
+        if (visibleMedia.length === 1 || gallery?.carousel === true) {
             // One image keeps its own shape, as every platform draws it: across the card on
             // card platforms, in the platform's frame under the text elsewhere.
-            const asset = media[0]!
+            const asset = visibleMedia[0]!
             return (
                 <div
                     data-publication-preview-media="true"
@@ -157,6 +208,19 @@ export function PublicationDraftPreview({
                                     : 'h-auto max-h-[510px] w-full object-cover'
                         )}
                     />
+                    {gallery?.carousel === true && media.length > 1 ? (
+                        <span
+                            data-preview-gallery-position="true"
+                            className="absolute end-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[0.6875rem] font-medium text-white tabular-nums">
+                            {m.preview_gallery_position(
+                                {
+                                    position: formatMessageNumber(1),
+                                    count: formatMessageNumber(media.length),
+                                },
+                                { locale }
+                            )}
+                        </span>
+                    ) : null}
                     {copyable ? (
                         <MediaCopyTools
                             asset={asset}
@@ -169,14 +233,16 @@ export function PublicationDraftPreview({
         return (
             <div
                 data-publication-preview-media="true"
-                className={`${spaced && !mediaFirst ? 'mt-3' : ''} grid min-w-0 ${tightMosaic ? 'gap-0.5' : spacedMosaic ? 'gap-1' : bleedMedia ? 'gap-0.5' : 'gap-2'} ${tightMosaic ? 'aspect-[3/2]' : spacedMosaic && media.length < 4 ? 'aspect-[2/1]' : ''} ${(fittedMosaic && media.length === 3) || (tightMosaic && media.length === 4) ? 'grid-rows-2' : ''} grid-cols-2`}>
-                {media.map((asset, index) => (
+                className={`${spaced && !mediaFirst ? 'mt-3' : ''} grid min-w-0 ${tightMosaic ? 'gap-0.5' : spacedMosaic ? 'gap-1' : bleedMedia ? 'gap-0.5' : 'gap-2'} ${tightMosaic ? 'aspect-[3/2]' : spacedMosaic && visibleMedia.length < 4 ? 'aspect-[2/1]' : ''} ${(fittedMosaic && visibleMedia.length === 3) || (tightMosaic && visibleMedia.length === 4) ? 'grid-rows-2' : ''} grid-cols-2`}>
+                {visibleMedia.map((asset, index) => (
                     <div
                         key={`${asset.asset.id}-${index}`}
                         className={cn(
                             'group/copy relative min-h-0 min-w-0 overflow-hidden bg-surface-inset',
-                            fittedMosaic && media.length === 3 && index === 0 ? 'row-span-2' : '',
-                            spacedMosaic && media.length === 4 ? 'aspect-[3/2]' : '',
+                            fittedMosaic && visibleMedia.length === 3 && index === 0
+                                ? 'row-span-2'
+                                : '',
+                            spacedMosaic && visibleMedia.length === 4 ? 'aspect-[3/2]' : '',
                             bleedMedia ? '' : 'rounded-md'
                         )}>
                         <MediaPreview
@@ -196,6 +262,13 @@ export function PublicationDraftPreview({
                                       : 'aspect-[4/3] object-cover'
                             )}
                         />
+                        {overlay && index === visibleMedia.length - 1 ? (
+                            <span
+                                data-preview-gallery-overlay="true"
+                                className="pointer-events-none absolute inset-0 grid place-items-center bg-black/45 text-lg font-semibold text-white tabular-nums">
+                                +{formatMessageNumber(hiddenMedia)}
+                            </span>
+                        ) : null}
                         {copyable ? (
                             <MediaCopyTools
                                 asset={asset}
@@ -245,7 +318,7 @@ export function PublicationDraftPreview({
                     action={threadLayout ? 'copy-message-1' : 'copy-text'}
                     label={
                         threadLayout
-                            ? m.preview_copy_message({ number: 1 })
+                            ? m.preview_copy_message({ number: formatMessageNumber(1) })
                             : m.manual_kit_copy_text()
                     }
                     text={copyable ? preview.body : undefined}>
@@ -256,14 +329,39 @@ export function PublicationDraftPreview({
                     ) : (
                         <p
                             data-publication-preview-content="true"
+                            dir="auto"
                             className={`${preview.showTitle && preview.title !== '' ? 'mt-3' : ''} whitespace-pre-wrap break-words text-sm ${professional ? 'leading-5' : 'leading-6'}`}>
                             {definition?.preview.captionAuthor ? (
                                 <span className="me-1.5 font-semibold">{authorName}</span>
                             ) : null}
-                            {preview.body}
+                            {foldedText(preview.body)}
                         </p>
                     )}
                 </CopyableText>
+            ) : null}
+
+            {link ? (
+                // The feed's own card, named by the address it comes from: Postdot reads no
+                // site metadata, so the card never invents a title or an image.
+                <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    data-link-card
+                    className={cn(
+                        'mt-3 block min-w-0 overflow-hidden border border-border transition-colors hover:bg-muted/40',
+                        professional ? 'rounded-sm' : 'rounded-xl'
+                    )}>
+                    <span className="block px-3 py-2.5">
+                        <span className="block text-xs text-muted-foreground">
+                            {m.preview_link_card()}
+                        </span>
+                        <span className="block truncate text-sm font-semibold">{link.host}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                            {link.path}
+                        </span>
+                    </span>
+                </a>
             ) : null}
 
             {Poll ? <Poll poll={pollValue} /> : null}
@@ -293,11 +391,11 @@ export function PublicationDraftPreview({
             ) : null}
 
             {!preview.hasText && media.length === 0 ? (
-                <p
+                <EmptyState
                     data-publication-preview-empty="true"
-                    className="py-4 text-sm text-muted-foreground">
-                    {m.publication_new_preview_empty()}
-                </p>
+                    layout="compact"
+                    title={m.publication_new_preview_empty()}
+                />
             ) : null}
         </>
     )
@@ -328,15 +426,29 @@ export function PublicationDraftPreview({
             data-publication-draft-preview="true"
             aria-label={m.publication_new_preview()}
             className={cn('min-w-0', className)}>
+            <div className="flex justify-end pb-1.5">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-pressed={narrow}
+                    data-preview-mobile-toggle="true"
+                    onClick={() => setNarrow(current => !current)}>
+                    <MonitorSmartphoneIcon aria-hidden="true" className="size-4" />
+                    {m.preview_mobile_toggle()}
+                </Button>
+            </div>
             <article
                 data-preview-platform={platform}
                 className={cn(
                     'min-w-0 overflow-hidden bg-surface-raised shadow-surface',
+                    // A narrow frame shows the post as a phone draws it (ADR-103 §8).
+                    narrow ? 'mx-auto w-[22.5rem] max-w-full' : '',
                     // The platform's own fonts are never loaded: the system stack reads close
-                    // enough to every platform without weight or licenses (GH #146).
-                    definition
-                        ? "font-[system-ui,-apple-system,'Segoe_UI',Roboto,'Helvetica_Neue',Arial,sans-serif]"
-                        : undefined,
+                    // enough to every platform without weight or licenses (GH #146). The stack
+                    // is a token because it still has to reach Arabic-script glyphs, which the
+                    // system faces do not carry.
+                    definition ? '[font-family:var(--font-preview)]' : undefined,
                     professional
                         ? 'rounded-lg border border-[#e8e8e8] bg-white text-[#1f2328] dark:border-[#38434f] dark:bg-[#1b1f23] dark:text-[#e9e9e9] [&_.text-muted-foreground]:text-[#60666f] dark:[&_.text-muted-foreground]:text-[#b0b7bf]'
                         : message
@@ -367,12 +479,17 @@ export function PublicationDraftPreview({
                                     <ThreadAuthor name={authorName} menu={headerMenu} />
                                     <CopyableText
                                         action={`copy-message-${index + 2}`}
-                                        label={m.preview_copy_message({ number: index + 2 })}
+                                        label={m.preview_copy_message({
+                                            number: formatMessageNumber(index + 2),
+                                        })}
                                         text={copyable ? reply.text : undefined}>
-                                        <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-6">
-                                            {reply.text}
+                                        <p
+                                            dir="auto"
+                                            className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-6">
+                                            {foldedText(reply.text)}
                                         </p>
                                     </CopyableText>
+                                    <ThreadMedia media={threadMedia?.[index]} />
                                     <ThreadActions>{socialActions}</ThreadActions>
                                 </div>
                             </li>
@@ -416,7 +533,7 @@ export function PublicationDraftPreview({
                             className={cn(
                                 'min-w-0',
                                 (social && !professional && !wideContent && !card) || message
-                                    ? 'pl-16 pr-4 pb-4 pt-2'
+                                    ? 'ps-16 pe-4 pb-4 pt-2'
                                     : professional
                                       ? 'px-3 pb-2 pt-1'
                                       : card
@@ -437,7 +554,7 @@ export function PublicationDraftPreview({
                                     definition?.preview.footerClassName ??
                                         (card
                                             ? 'max-w-sm px-4 py-3 [&_svg]:size-5'
-                                            : 'max-w-sm px-5 pb-4 pl-16 [&_svg]:size-5')
+                                            : 'max-w-sm px-5 pb-4 ps-16 [&_svg]:size-5')
                                 )}>
                                 {socialActions}
                             </div>
@@ -445,6 +562,7 @@ export function PublicationDraftPreview({
                     </>
                 )}
             </article>
+            <PreviewLeftOut exclusions={fidelity.exclusions} />
         </section>
     )
 }
@@ -504,6 +622,30 @@ function ThreadAuthor({ name, menu }: { readonly name: string; readonly menu: Re
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</p>
             {menu}
         </div>
+    )
+}
+
+/**
+ * What one reply attaches. Each message of a thread is a post of its own, so its media sits
+ * under its own text rather than in the first message's gallery.
+ */
+function ThreadMedia({ media }: { readonly media: readonly MediaReference[] | undefined }) {
+    if (media === undefined || media.length === 0) return null
+    return (
+        <ul data-thread-message-media="true" className="mt-2 flex flex-wrap gap-1.5">
+            {media.map(asset => (
+                <li key={asset.asset.id} className="min-w-0 overflow-hidden rounded-md">
+                    <MediaPreview
+                        sizes={mediaPreviewSizes}
+                        alt={asset.asset.defaultAccessibilityText ?? ''}
+                        projectId={asset.asset.projectId}
+                        asset={asset}
+                        representation={readyRepresentation(asset)}
+                        className="h-28 w-auto max-w-full object-cover"
+                    />
+                </li>
+            ))}
+        </ul>
     )
 }
 

@@ -19,6 +19,7 @@ export const facebookProvider = {
     Glyph,
     loadConnection: () => import('./connection'),
     analytics: {
+        assistantHistory: true,
         listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
             const read = reader.listFacebookProviderAnalytics
             if (!read) throw new Error('Provider analytics history reader is unavailable')

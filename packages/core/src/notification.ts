@@ -6,8 +6,38 @@ export const notificationKinds = [
     'publication_failed',
     'publication_ambiguous',
     'webhook_paused',
+    'approval_waiting',
+    'manual_due',
+    'client_review_decided',
 ] as const
 export type NotificationKind = (typeof notificationKinds)[number]
+
+/**
+ * A channel a person can choose for their own alerts. Channel ids are opaque
+ * here: adapters registered by id in the API composition own each provider's
+ * setup and sending, and this package only stores and routes the id.
+ */
+export type PersonalNotificationChannel = string
+
+/**
+ * The events a person can route to a personal channel. `weekly_digest` is the only scheduled one:
+ * it is planned per member, project and week by the digest runtime rather than projected from a
+ * project fact, and it is off until the member turns it on.
+ */
+export const personalNotificationEventKinds = [
+    'approval_waiting',
+    'publication_failed',
+    'manual_due',
+    'client_review_decided',
+    'weekly_digest',
+] as const
+export type PersonalNotificationEventKind = (typeof personalNotificationEventKinds)[number]
+
+export function isPersonalNotificationEventKind(
+    value: string
+): value is PersonalNotificationEventKind {
+    return (personalNotificationEventKinds as readonly string[]).includes(value)
+}
 
 export const notificationSeverities = ['success', 'warning', 'error'] as const
 export type NotificationSeverity = (typeof notificationSeverities)[number]
@@ -140,6 +170,16 @@ export function createUserNotification(input: CreateUserNotificationInput): User
 
 export const WEBHOOK_PAUSED_NOTIFICATION_TITLE = 'Webhook paused after delivery failures'
 
+/**
+ * A client review decision reaches the member who shared the link and the post's author. The
+ * stored title names the decision alone: the reviewer's name travels in the delivery context, so
+ * the inbox can localize the line without parsing a person's name out of it.
+ */
+export const CLIENT_APPROVED_NOTIFICATION_TITLE = 'Client approved the post'
+export const CLIENT_CHANGES_NOTIFICATION_TITLE = 'Client requested changes'
+const clientApprovedBody = 'A client reviewer approved the post before publication.'
+const clientChangesBody = 'A client reviewer asked for changes on the post.'
+
 /** The stored English body names the webhook by the host of its URL. */
 export function webhookPausedNotificationBody(host: string): string {
     return `Webhook ${host} was paused after 3 days of failed deliveries.`
@@ -195,9 +235,49 @@ export function projectNotificationTemplate(
             }
         case 'publication.reconciled':
             return projectReconciliationTemplate(event.payload.toState)
+        case 'publication.approval_requested':
+            return {
+                kind: 'approval_waiting',
+                severity: 'warning',
+                title: 'Approval requested',
+                body: 'A publication is waiting for your approval.',
+            }
+        case 'publication.review_link_decided':
+            return clientReviewTemplate(event.payload.decision)
+        case 'publication.due':
+            return {
+                kind: 'manual_due',
+                severity: 'warning',
+                title: 'Publication due',
+                body: 'A manual publication is due now. Publish it by hand.',
+            }
         default:
             return null
     }
+}
+
+/**
+ * The decision an external reviewer recorded on a review link, or null for a payload that is not
+ * one of the two decisions the page offers.
+ */
+export function clientReviewTemplate(decision: unknown): ProjectNotificationTemplate | null {
+    if (decision === 'approved') {
+        return {
+            kind: 'client_review_decided',
+            severity: 'success',
+            title: CLIENT_APPROVED_NOTIFICATION_TITLE,
+            body: clientApprovedBody,
+        }
+    }
+    if (decision === 'changes_requested') {
+        return {
+            kind: 'client_review_decided',
+            severity: 'warning',
+            title: CLIENT_CHANGES_NOTIFICATION_TITLE,
+            body: clientChangesBody,
+        }
+    }
+    return null
 }
 
 function projectReconciliationTemplate(toState: unknown): ProjectNotificationTemplate | null {

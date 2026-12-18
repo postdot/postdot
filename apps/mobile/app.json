@@ -5,6 +5,9 @@
         "scheme": "postdot",
         "version": "0.1.0",
         "orientation": "portrait",
+        "experiments": {
+            "typedRoutes": true
+        },
         "userInterfaceStyle": "automatic",
         "newArchEnabled": true,
         "icon": "./assets/icon.png",
@@ -15,7 +18,7 @@
         },
         "ios": {
             "supportsTablet": true,
-            "bundleIdentifier": "org.postdot.mobile",
+            "bundleIdentifier": "app.postdot.mobile",
             "infoPlist": {
                 "NSAppTransportSecurity": {
                     "NSAllowsArbitraryLoads": false,
@@ -24,19 +27,27 @@
             }
         },
         "android": {
-            "package": "org.postdot.mobile",
+            "package": "app.postdot.mobile",
             "adaptiveIcon": {
                 "foregroundImage": "./assets/adaptive-icon.png",
                 "backgroundColor": "#f4f4f4"
             }
         },
         "plugins": [
+            "expo-dev-client",
             "expo-secure-store",
             [
                 "expo-image-picker",
                 {
                     "photosPermission": "Postdot uses photos you pick to attach to a post.",
                     "microphonePermission": false
+                }
+            ],
+            "expo-router",
+            [
+                "./plugins/withPostdotPush",
+                {
+                    "accessGroup": "app.postdot.mobile.shared"
                 }
             ]
         ]

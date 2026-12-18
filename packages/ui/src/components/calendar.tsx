@@ -12,7 +12,27 @@ import {
     type RootProps,
     type WeekNumberProps,
 } from 'react-day-picker'
-import { de, enUS, es, fr, it } from 'react-day-picker/locale'
+import {
+    ar,
+    de,
+    enUS,
+    es,
+    faIR,
+    fr,
+    hi,
+    id as idID,
+    it,
+    ja,
+    ko,
+    nl,
+    pl,
+    pt,
+    ru,
+    th,
+    tr,
+    vi,
+    zhCN,
+} from 'react-day-picker/locale'
 
 import { cn } from '../lib/utils'
 import { Button, buttonVariants } from './button'
@@ -110,19 +130,19 @@ function Calendar({
                     defaultClassNames.week_number
                 ),
                 day: cn(
-                    'group/day relative aspect-square h-full w-full rounded-(--cell-radius) p-0 text-center select-none [&:last-child[data-selected=true]_button]:rounded-r-(--cell-radius)',
+                    'group/day relative aspect-square h-full w-full rounded-(--cell-radius) p-0 text-center select-none [&:last-child[data-selected=true]_button]:rounded-e-(--cell-radius)',
                     props.showWeekNumber
-                        ? '[&:nth-child(2)[data-selected=true]_button]:rounded-l-(--cell-radius)'
-                        : '[&:first-child[data-selected=true]_button]:rounded-l-(--cell-radius)',
+                        ? '[&:nth-child(2)[data-selected=true]_button]:rounded-s-(--cell-radius)'
+                        : '[&:first-child[data-selected=true]_button]:rounded-s-(--cell-radius)',
                     defaultClassNames.day
                 ),
                 range_start: cn(
-                    'relative isolate z-0 rounded-l-(--cell-radius) bg-muted after:absolute after:inset-y-0 after:right-0 after:w-4 after:bg-muted',
+                    'relative isolate z-0 rounded-s-(--cell-radius) bg-muted after:absolute after:inset-y-0 after:end-0 after:w-4 after:bg-muted',
                     defaultClassNames.range_start
                 ),
                 range_middle: cn('rounded-none', defaultClassNames.range_middle),
                 range_end: cn(
-                    'relative isolate z-0 rounded-r-(--cell-radius) bg-muted after:absolute after:inset-y-0 after:left-0 after:w-4 after:bg-muted',
+                    'relative isolate z-0 rounded-e-(--cell-radius) bg-muted after:absolute after:inset-y-0 after:start-0 after:w-4 after:bg-muted',
                     defaultClassNames.range_end
                 ),
                 today: cn(
@@ -188,7 +208,7 @@ function CalendarDayButton({ className, day, modifiers, ...props }: DayButtonPro
             data-range-end={modifiers.range_end}
             data-range-middle={modifiers.range_middle}
             className={cn(
-                'relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 text-[0.82rem] leading-none font-medium group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground dark:hover:text-foreground [&>span]:text-xs [&>span]:opacity-70',
+                'relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 text-[0.82rem] leading-none font-medium group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-e-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-s-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground dark:hover:text-foreground [&>span]:text-xs [&>span]:opacity-70',
                 defaultClassNames.day,
                 className
             )}
@@ -208,6 +228,32 @@ function CalendarWeekNumber({ children, ...props }: WeekNumberProps) {
     )
 }
 
-const calendarLocales = { en: enUS, fr, es, de, it }
+const calendarLocales = {
+    en: enUS,
+    fr,
+    es,
+    de,
+    hi,
+    id: idID,
+    it,
+    ja,
+    ko,
+    nl,
+    pl,
+    pt,
+    'pt-pt': pt,
+    ar,
+    fa: faIR,
+    ru,
+    th,
+    tr,
+    // react-day-picker and date-fns ship no Urdu locale, and a DayPickerLocale has to
+    // carry date-fns' whole format and localize surface. The grid therefore keeps its
+    // Latin-digit day numbers and Gregorian month names while the Studio copy around it
+    // stays Urdu. Replace this with a real ur locale once one ships.
+    ur: enUS,
+    vi,
+    zh: zhCN,
+}
 
 export { Calendar, CalendarDayButton, calendarLocales }

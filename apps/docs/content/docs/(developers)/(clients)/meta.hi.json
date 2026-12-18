@@ -1,0 +1,6 @@
+{
+    "title": "क्लाइंट और इंटीग्रेशन",
+    "defaultOpen": true,
+    "pages": ["automation", "webhooks", "n8n", "mcp", "grok-bot", "cli-reference"],
+    "icon": "code"
+}

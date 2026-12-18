@@ -29,7 +29,7 @@ code and definition licenses must be considered separately.
 
 Full available notice texts are retained in [distribution notices](licenses/README.md)
 and copied into the runtime image. The conservative production dependency closure
-contains 671 installed package versions. 648 ship notice files.
+contains 666 installed package versions. 643 ship notice files.
 The distribution notes list packages whose installed archives lack notice files.
 Use the inventory with the release bundle verification.
 
@@ -137,11 +137,9 @@ also cover installed transitive and optional dependencies.
 | `fumadocs-openapi`                         | 12.6.11           | MIT                       |
 | `fumadocs-ui`                              | 16.19.11          | MIT                       |
 | `json-schema-typed`                        | 9.0.0             | BSD-3-Clause              |
-| `lenis`                                    | 1.3.30            | MIT                       |
 | `marked`                                   | 17.0.6            | MIT                       |
 | `mdast-util-gfm-strikethrough`             | 2.0.1             | MIT                       |
 | `micromark-extension-gfm-strikethrough`    | 2.1.0             | MIT                       |
-| `motion`                                   | 13.4.6            | MIT                       |
 | `mp4box`                                   | 2.6.0             | BSD-3-Clause              |
 | `nodemailer`                               | 10.6.3            | MIT-0                     |
 | `oauth4webapi`                             | 3.8.9             | MIT                       |

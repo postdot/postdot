@@ -5,31 +5,44 @@ import { api, formatApiError } from '@/lib/api'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { useActionError } from '@/lib/use-action-error'
 
+/**
+ * How long a project read stays fresh. A screen that suspends and re-mounts its subtree — the
+ * calendar does, on every data change — otherwise re-reads the whole resource set each time, so
+ * one Overview load asked for the publication list five times. Invalidation from the realtime
+ * bridge still marks these stale and refetches them, which is how a change reaches the page.
+ */
+const projectResourceStaleTime = 30_000
+
 export const projectResourceQueries = {
     channels: (projectId: string) =>
         queryOptions({
             queryKey: projectQueryKeys.channels(projectId),
             queryFn: () => api.listChannels(projectId),
+            staleTime: projectResourceStaleTime,
         }),
     connections: (projectId: string) =>
         queryOptions({
             queryKey: projectQueryKeys.connections(projectId),
             queryFn: () => api.listPublisherConnections(projectId),
+            staleTime: projectResourceStaleTime,
         }),
     membership: (projectId: string) =>
         queryOptions({
             queryKey: projectQueryKeys.membership(projectId),
             queryFn: () => api.getProjectMembership(projectId),
+            staleTime: projectResourceStaleTime,
         }),
     due: (projectId: string) =>
         queryOptions({
             queryKey: projectQueryKeys.duePublications(projectId),
             queryFn: () => api.listDuePublications(projectId),
+            staleTime: projectResourceStaleTime,
         }),
     publications: (projectId: string) =>
         queryOptions({
             queryKey: projectQueryKeys.publications(projectId),
             queryFn: () => api.listPublications(projectId),
+            staleTime: projectResourceStaleTime,
         }),
 }
 
@@ -60,6 +73,12 @@ export function useProjectPublicationData(projectId: string) {
             projectResourceQueries.publications(projectId),
         ],
     })
+    // The project publications query never passes includeSummary=false, so its
+    // first page always carries the counts; a null here means the contract
+    // broke, not that the project is empty.
+    if (page.summary === null) {
+        throw new Error('The project publications read returned no summary counts')
+    }
     return {
         due: due.publications,
         publications: page.publications,
@@ -81,8 +100,11 @@ export function useProjectPublicationPagination(projectId: string) {
         if (current?.nextCursor == null) return
         setLoadingMorePublications(true)
         try {
+            // The merged page keeps the first page's summary, so the cursor
+            // page skips the counts read over the whole filtered set.
             const response = await api.listPublications(projectId, {
                 cursor: current.nextCursor,
+                includeSummary: false,
                 limit: 100,
             })
             queryClient.setQueryData(key, (page: typeof current) => {

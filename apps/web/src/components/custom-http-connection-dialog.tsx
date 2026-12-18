@@ -145,7 +145,7 @@ export function CustomHttpConnectionDialog({
                     setOpen(nextOpen)
                     if (!nextOpen) reset()
                 }}>
-                <DialogContent className="max-h-[min(42rem,calc(100dvh-2rem))] w-[calc(100%-2rem)] max-w-sm flex min-h-0 flex-col overflow-hidden bg-background sm:max-w-sm">
+                <DialogContent className="max-h-[min(42rem,calc(100dvh-2rem))] flex min-h-0 flex-col overflow-hidden bg-background">
                     <form
                         noValidate
                         className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-4 overflow-hidden"
@@ -166,12 +166,13 @@ export function CustomHttpConnectionDialog({
                         </DialogHeader>
                         <div
                             data-channel-dialog-body
-                            className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain pr-1">
+                            className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain pe-1">
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`custom-http-endpoint-${channel.id}`}>
                                     {m.provider_endpoint_url()}
                                 </FieldLabel>
                                 <Input
+                                    dir="ltr"
                                     disabled={disabled || submitting}
                                     id={`custom-http-endpoint-${channel.id}`}
                                     type="url"

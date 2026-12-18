@@ -6,6 +6,7 @@ import { formatSchedule } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import type { Channel, PublicationSummary } from '@/lib/api'
 import { formatNumber } from '@/lib/format'
+import { isRtlLocale } from '@/lib/locale-direction'
 import type { PublicationCalendarView } from '@/lib/publication-calendar-events'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
 import * as m from '@/paraglide/messages.js'
@@ -18,7 +19,6 @@ export function PublicationSummaryBar({
     ariaLabel,
     calendarDate,
     calendarView,
-    dueCount,
     failedCount,
     locale,
     nextChannel,
@@ -32,7 +32,6 @@ export function PublicationSummaryBar({
     /** Where "back" should return to: this overview, at this date and view (PUB-14). */
     readonly calendarDate?: string
     readonly calendarView?: PublicationCalendarView
-    readonly dueCount: number
     readonly failedCount: number
     readonly locale: string
     readonly nextChannel: Pick<Channel, 'id' | 'name' | 'profileId'> | null
@@ -68,6 +67,7 @@ export function PublicationSummaryBar({
                                 <span
                                     className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
                                     data-summary-item
+                                    dir="auto"
                                 />
                             }>
                             {nextLabel}
@@ -90,7 +90,7 @@ export function PublicationSummaryBar({
                     <StatusFigure
                         count={scheduledCount}
                         filter="scheduled"
-                        label={m.overview_status_scheduled()}
+                        label={m.overview_status_scheduled({ count: scheduledCount })}
                         locale={locale}
                         projectId={projectId}
                     />
@@ -99,26 +99,16 @@ export function PublicationSummaryBar({
                     <StatusFigure
                         count={unscheduledCount}
                         filter="draft"
-                        label={m.overview_status_unscheduled()}
+                        label={m.overview_status_unscheduled({ count: unscheduledCount })}
                         locale={locale}
                         projectId={projectId}
-                    />
-                ) : null}
-                {dueCount > 0 ? (
-                    <StatusFigure
-                        count={dueCount}
-                        filter="attention"
-                        label={m.overview_widget_manual_due()}
-                        locale={locale}
-                        projectId={projectId}
-                        tone="text-state-attention"
                     />
                 ) : null}
                 {failedCount > 0 ? (
                     <StatusFigure
                         count={failedCount}
                         filter="attention"
-                        label={m.overview_status_failed()}
+                        label={m.overview_status_failed({ count: failedCount })}
                         locale={locale}
                         projectId={projectId}
                         tone="text-state-failed"
@@ -151,11 +141,25 @@ function StatusFigure({
             params={{ projectId }}
             search={{ filter, sort: undefined, tagIds: undefined }}
             to="/dashboard/projects/$projectId/queue">
-            {label}
-            <strong
-                className={`font-heading text-sm font-semibold tabular-nums ${tone ?? 'text-foreground'}`}>
-                {formatNumber(count, locale)}
-            </strong>
+            {/* Arabic, Persian and Urdu read a count before the state it counts, so the figure
+                leads there and the agreeing words follow it (QA 0.8.0 P6). */}
+            {isRtlLocale(locale) ? (
+                <>
+                    <strong
+                        className={`font-heading text-sm font-semibold tabular-nums ${tone ?? 'text-foreground'}`}>
+                        {formatNumber(count, locale)}
+                    </strong>
+                    {label}
+                </>
+            ) : (
+                <>
+                    {label}
+                    <strong
+                        className={`font-heading text-sm font-semibold tabular-nums ${tone ?? 'text-foreground'}`}>
+                        {formatNumber(count, locale)}
+                    </strong>
+                </>
+            )}
         </Link>
     )
 }

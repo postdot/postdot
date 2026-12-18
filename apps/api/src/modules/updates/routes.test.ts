@@ -3,12 +3,17 @@ import { describe, expect, it } from 'bun:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { createAuth } from '@postdot/auth'
-import { createAccessStore, createTaxonomyStore } from '@postdot/db'
+import {
+    createAccessStore,
+    createInstallationUpdateSettingsStore,
+    createTaxonomyStore,
+} from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
 import { createApp } from '../../app'
 import { buildMcpTools } from '../mcp/openapi-tools'
 import { createPublisherRuntime } from '../publishers/runtime'
+import { createUpdateStatusReader, latestReleaseUrl, type ReleaseFetcher } from './release-check'
 
 const baseURL = 'http://localhost:3000'
 const secret = 'postdot-test-secret-with-at-least-32-characters'
@@ -42,7 +47,12 @@ function mergeCookies(existing: string, response: Response): string {
     return [...jar.entries()].map(([key, value]) => `${key}=${value}`).join('; ')
 }
 
-async function createFixture() {
+async function createFixture(
+    updateCheck: {
+        readonly checkForUpdates?: boolean
+        readonly fetcher?: ReleaseFetcher
+    } = {}
+) {
     const database = (await openTestDatabase()).database
     const access = createAccessStore(database, { now: () => now })
     const auth = createAuth(database, { baseURL, secret, access })
@@ -52,6 +62,11 @@ async function createFixture() {
         publisherEncryptionKey: new Uint8Array(32).fill(9),
         publisherEncryptionKeyId: 'test-v1',
     })
+    // No fixture reaches GitHub: the reader answers from the fetcher this test gave it.
+    const updateSettings = createInstallationUpdateSettingsStore(database, {
+        now: () => now,
+        initialCheckForUpdates: updateCheck.checkForUpdates ?? true,
+    })
     const app = createApp({
         auth,
         access,
@@ -59,6 +74,12 @@ async function createFixture() {
         publisher,
         manualStore: { now: () => now },
         taxonomy: createTaxonomyStore(database, { now: () => now }),
+        updateSettings,
+        updateStatus: createUpdateStatusReader({
+            settings: updateSettings,
+            fetcher: updateCheck.fetcher ?? (async () => new Response(null, { status: 503 })),
+            now: () => now,
+        }),
     })
     return { app, database }
 }
@@ -157,6 +178,78 @@ describe('update notice setting', () => {
                 })
             )
             expect(await afterSave.json()).toEqual({ checkForUpdates: false })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('serves the newest release the server checked for to an administrator only', async () => {
+        const requested: string[] = []
+        const { app, database } = await createFixture({
+            fetcher: async url => {
+                requested.push(url)
+                return Response.json({
+                    tag_name: 'v0.8.0',
+                    html_url: 'https://github.com/postdot/postdot/releases/tag/v0.8.0',
+                    body: 'A calmer top bar.',
+                })
+            },
+        })
+        try {
+            const { cookie: adminCookie } = await signUp(app, 'admin@postdot.local')
+            const memberCookie = await createMember(app, adminCookie, 'member@postdot.local')
+
+            const anonymous = await app.handle(
+                new Request(`${baseURL}/api/settings/updates/latest`)
+            )
+            expect(anonymous.status).toBe(401)
+
+            const memberRead = await app.handle(
+                new Request(`${baseURL}/api/settings/updates/latest`, {
+                    headers: { cookie: memberCookie },
+                })
+            )
+            expect(memberRead.status).toBe(403)
+            expect(requested).toEqual([])
+
+            const read = await app.handle(
+                new Request(`${baseURL}/api/settings/updates/latest`, {
+                    headers: { cookie: adminCookie },
+                })
+            )
+            expect(read.status).toBe(200)
+            expect(await read.json()).toEqual({
+                latest: {
+                    version: '0.8.0',
+                    notesUrl: 'https://github.com/postdot/postdot/releases/tag/v0.8.0',
+                    summary: 'A calmer top bar.',
+                },
+            })
+            expect(requested).toEqual([latestReleaseUrl])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('answers with no release while the check is off', async () => {
+        const requested: string[] = []
+        const { app, database } = await createFixture({
+            checkForUpdates: false,
+            fetcher: async url => {
+                requested.push(url)
+                return Response.json({ tag_name: 'v0.8.0' })
+            },
+        })
+        try {
+            const { cookie: adminCookie } = await signUp(app, 'admin@postdot.local')
+            const read = await app.handle(
+                new Request(`${baseURL}/api/settings/updates/latest`, {
+                    headers: { cookie: adminCookie },
+                })
+            )
+            expect(read.status).toBe(200)
+            expect(await read.json()).toEqual({ latest: null })
+            expect(requested).toEqual([])
         } finally {
             await closeTestDatabase(database)
         }

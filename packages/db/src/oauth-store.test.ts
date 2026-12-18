@@ -333,4 +333,104 @@ describe('oauth store', () => {
             await closeTestDatabase(opened.database)
         }
     })
+
+    it('lists a document client and prunes one whose use is over', async () => {
+        const opened = await createFixture()
+        try {
+            const store = createOAuthStore(opened.database)
+            const longAgo = now - 60 * 86_400_000
+            const documentClientId = 'https://client.example.com/oauth/client-metadata.json'
+            const documentClient = {
+                clientSecretHash: null,
+                name: 'Claude',
+                redirectUris: ['http://localhost:9999/callback'],
+                grantTypes: ['authorization_code', 'refresh_token'],
+                responseTypes: ['code'],
+                tokenEndpointAuthMethod: 'none',
+                registrationTokenHash: null,
+                createdAt: longAgo,
+            }
+            await store.registerClient({ clientId: documentClientId, ...documentClient })
+            // Listing is not limited to the ids an operator minted.
+            expect((await store.listClients()).map(client => client.clientId)).toContain(
+                documentClientId
+            )
+
+            await store.createAuthorizationRequest({
+                id: 'document-request',
+                clientId: documentClientId,
+                userId: null,
+                redirectUri: 'http://localhost:9999/callback',
+                state: null,
+                codeChallenge: 'challenge',
+                scope: 'project:read offline_access',
+                resource: null,
+                status: 'pending',
+                grantId: null,
+                expiresAt: longAgo + 600_000,
+                createdAt: longAgo,
+                decidedAt: null,
+            })
+            await store.approveAuthorizationRequest({
+                requestId: 'document-request',
+                userId: 'user-1',
+                grant: grant({
+                    id: 'document-grant',
+                    clientId: documentClientId,
+                    clientName: 'Claude',
+                    createdAt: longAgo,
+                }),
+                codeHash: 'document-code',
+                codeExpiresAt: longAgo + 600_000,
+                now: longAgo,
+            })
+
+            // A client whose grant is over goes; one holding a live refresh token stays.
+            await store.registerClient({ clientId: 'live-token-client', ...documentClient })
+            await store.createAuthorizationRequest({
+                id: 'live-request',
+                clientId: 'live-token-client',
+                userId: null,
+                redirectUri: 'http://localhost:9999/callback',
+                state: null,
+                codeChallenge: 'challenge',
+                scope: 'project:read offline_access',
+                resource: null,
+                status: 'pending',
+                grantId: null,
+                expiresAt: longAgo + 600_000,
+                createdAt: longAgo,
+                decidedAt: null,
+            })
+            await store.approveAuthorizationRequest({
+                requestId: 'live-request',
+                userId: 'user-1',
+                grant: grant({
+                    id: 'live-grant',
+                    clientId: 'live-token-client',
+                    createdAt: longAgo,
+                }),
+                codeHash: 'live-code',
+                codeExpiresAt: longAgo + 600_000,
+                now: longAgo,
+            })
+            await store.issueTokenPair({
+                id: 'live-token',
+                grantId: 'live-grant',
+                familyId: 'live-family',
+                accessHash: 'live-access',
+                refreshHash: 'live-refresh',
+                accessExpiresAt: now - 1_000,
+                refreshExpiresAt: now + 30 * 86_400_000,
+                now,
+            })
+
+            await store.sweepExpired(now)
+
+            expect(await store.getClient(documentClientId)).toBeNull()
+            expect(await store.getClient('live-token-client')).not.toBeNull()
+        } finally {
+            await closeTestDatabase(opened.database)
+        }
+    })
 })

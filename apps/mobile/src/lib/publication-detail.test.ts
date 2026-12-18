@@ -4,7 +4,9 @@ import type { PublicationEditorState } from '@postdot/client'
 
 import {
     channelMediaAssetIds,
+    channelTextBlocks,
     channelVersionText,
+    editorDraftRevision,
     platformLabel,
     platformMark,
     publicationActionFlags,
@@ -57,6 +59,18 @@ function editor(overrides: {
     }
 }
 
+describe('editorDraftRevision', () => {
+    it('reads the revision the payload carries and ignores anything else', () => {
+        const withRevision = editor({ draftContent: { body: 'Text' } }) as unknown as {
+            draft: { content: Readonly<Record<string, unknown>> }
+        }
+        withRevision.draft = { content: { body: 'Text' }, revision: 7 } as never
+        expect(editorDraftRevision(withRevision as never)).toBe(7)
+        expect(editorDraftRevision(editor({ draftContent: {} }))).toBeUndefined()
+        expect(editorDraftRevision(null)).toBeUndefined()
+    })
+})
+
 describe('channelVersionText', () => {
     it('reads the bound draft body and headline while editable', () => {
         const value = editor({
@@ -88,6 +102,26 @@ describe('channelVersionText', () => {
     })
 })
 
+describe('channelTextBlocks', () => {
+    it('copies the headline and the body as separate blocks, headline first', () => {
+        expect(channelTextBlocks({ headline: 'Hello', body: 'Channel version' })).toEqual([
+            { kind: 'headline', text: 'Hello' },
+            { kind: 'body', text: 'Channel version' },
+        ])
+    })
+    it('offers the headline alone when the channel binds no body', () => {
+        expect(channelTextBlocks({ headline: 'Only headline', body: '' })).toEqual([
+            { kind: 'headline', text: 'Only headline' },
+        ])
+    })
+    it('drops blank blocks and trims what it keeps, never offering an empty copy', () => {
+        expect(channelTextBlocks({ headline: '   ', body: ' Body text ' })).toEqual([
+            { kind: 'body', text: 'Body text' },
+        ])
+        expect(channelTextBlocks({ headline: '', body: '' })).toEqual([])
+    })
+})
+
 describe('channelMediaAssetIds', () => {
     it('reads ordered media through the binding item path, deduplicated', () => {
         const value = editor({
@@ -98,6 +132,22 @@ describe('channelMediaAssetIds', () => {
             sourceMedia: ['source-1'],
         })
         expect(channelMediaAssetIds(value)).toEqual(['a-1', 'a-2'])
+    })
+    it("reads each thread reply's own media after the first message's", () => {
+        const value = editor({
+            draftContent: {
+                body: 'First',
+                media: [{ assetId: 'a-1' }],
+                thread: [
+                    { text: 'Second', media: [{ assetId: 'a-2' }, { assetId: 'a-3' }] },
+                    { text: 'Third' },
+                    { text: 'Fourth', media: [{ assetId: 'a-1' }, { assetId: 'a-4' }] },
+                    'not a reply',
+                    { media: [{ assetId: 'a-5' }] },
+                ],
+            },
+        })
+        expect(channelMediaAssetIds(value)).toEqual(['a-1', 'a-2', 'a-3', 'a-4'])
     })
     it('shows no media when the channel binds none, never the post source media', () => {
         const unbound = editor({
@@ -240,6 +290,23 @@ describe('publicationActionFlags', () => {
         )
         expect(compatible.needsReview).toBe(false)
         expect(compatible.canMarkPublished).toBe(true)
+    })
+    it('offers confirm and cancel for planned work, never mark published', () => {
+        const flags = publicationActionFlags(
+            {
+                state: 'planned',
+                deliveryMode: 'manual',
+                scheduledAt: now + 60_000,
+                reviewState: 'compatible',
+            },
+            true,
+            now
+        )
+        expect(flags.canConfirmPlanned).toBe(true)
+        expect(flags.canCancel).toBe(true)
+        expect(flags.canMarkPublished).toBe(false)
+        expect(flags.canReschedule).toBe(false)
+        expect(flags.canUndoPublish).toBe(false)
     })
     it('offers no lifecycle action for drafts or cancelled work', () => {
         for (const state of ['draft', 'cancelled'] as const) {

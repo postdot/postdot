@@ -1,5 +1,6 @@
 import { useId } from 'react'
 
+import { EmptyState } from '@/components/empty-state'
 import type { ProviderAnalyticsItem } from '@/lib/api'
 import { engagementHistoryModel } from '@/lib/engagement-history'
 import { formatDateTime, formatNumber } from '@/lib/format'
@@ -22,9 +23,9 @@ export function EngagementHistoryChart({
     const id = useId()
     const model = engagementHistoryModel(observations)
     if (!model.compatible)
-        return <p className="text-sm text-muted-foreground">{m.engagement_history_changed()}</p>
+        return <EmptyState layout="compact" title={m.engagement_history_changed()} />
     if (!model.measured.length)
-        return <p className="text-sm text-muted-foreground">{m.engagement_history_empty()}</p>
+        return <EmptyState layout="compact" title={m.engagement_history_empty()} />
     const date = (at: number) => formatDateTime(at, timeZone, locale)
     const first = model.ascending[0]
     const last = model.ascending.at(-1)
@@ -42,7 +43,9 @@ export function EngagementHistoryChart({
                     count: observations.length,
                 })}
             </figcaption>
-            <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-2">
+            {/* Time reads left to right in every catalog, so the axis column stays on the physical
+                left of the plot and the labels hug it from there. */}
+            <div dir="ltr" className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-2">
                 <div
                     aria-hidden="true"
                     className="flex flex-col justify-between py-2 text-right text-xs tabular-nums text-muted-foreground">

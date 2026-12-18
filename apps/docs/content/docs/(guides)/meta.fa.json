@@ -1,0 +1,7 @@
+{
+    "title": "راهنماها",
+    "description": "از Postdot استفاده کنید و انتشارهایتان را مدیریت کنید.",
+    "root": true,
+    "pages": ["index", "(getting-started)", "(studio)"],
+    "icon": "book"
+}

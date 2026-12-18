@@ -1,0 +1,117 @@
+---
+title: Posty i miejsca docelowe
+description: Jak współdzielona treść, dostosowania dla miejsc docelowych i dostarczanie działają razem.
+---
+
+Zapowiedź kolekcji może wymagać krótkiej wiadomości na Bluesky i dłuższego posta
+na LinkedIn. W Postdot napisz jedną współdzieloną zapowiedź, a następnie nadaj
+każdej publikacji własną treść i datę.
+
+## Jeden post, kilka publikacji
+
+**Post** przechowuje wspólne źródło: tytuł, tekst i media. Każde miejsce
+docelowe dostaje **publikację** z własnym dostosowaniem, harmonogramem i historią
+wykonania.
+
+| Element                | Przykład zapowiedzi kolekcji                            |
+| ---------------------- | ------------------------------------------------------- |
+| Post                   | Wspólny tekst i obrazy zapowiedzi                       |
+| Publikacja na Bluesky  | Krótka wiadomość zaplanowana na piątkowy poranek        |
+| Publikacja na LinkedIn | Dłuższe wprowadzenie zaplanowane na piątkowe popołudnie |
+
+W ujednoliconym komponowaniu karta **Wszystkie kanały** przechowuje wspólny tekst.
+Każdy kanał, który nadal stosuje wspólny tekst, aktualizuje się wraz z nim;
+edytowanie karty kanału nadaje temu kanałowi własny tekst bez zmieniania innych
+ani wcześniejszych publikacji. Zapisanie źródła nic nie wysyła.
+
+## Szkice nowych postów
+
+Studio automatycznie zapisuje jedną niedokończoną kompozycję na autora w każdym
+projekcie i umieszcza ją w **Kolejka → Szkice**. Otwórz ją, aby dalej pisać.
+Wybierz **Zacznij od nowa** i potwierdź, aby usunąć zapisany szkic.
+
+Jeśli inna karta zapisze podczas edycji, Studio zachowuje obie wersje i prosi o
+ich porównanie przed wyborem tej do zachowania. Wybierz **Zaplanuj**, aby utworzyć
+jeden post z zapisanej kompozycji, a Studio usunie automatycznie zapisany wiersz
+z sekcji **Szkice**. **Zapisz jako szkic** tworzy post z niezaplanowanymi publikacjami.
+
+Możesz także dodać miejsce docelowe do istniejącego posta. Nowe miejsce docelowe
+zaczyna jako szkic z zapisanego źródła; istniejące publikacje pozostają bez zmian.
+Jeśli post używa już kanału, potwierdź dodatkowe miejsce docelowe wprost.
+Niezapisany lokalny tekst nie jest źródłem dla tej operacji.
+
+## Przypinanie i odpinanie opublikowanej wersji kanału
+
+1. Otwórz opublikowany post i wybierz jego kanał.
+2. Otwórz **Akcje kanału** i wybierz **Przypnij na platformie** albo **Odepnij na platformie**.
+3. Potwierdź zmianę. Studio pokazuje **Przypięto na platformie**, gdy przypięcie zostanie potwierdzone.
+
+Otwarcie menu **Akcje kanału** sprawdza też platformę, gdy może ona zgłosić przypięcie.
+Telegram zgłasza tylko najnowszą przypiętą wiadomość. Gdy Telegram wskaże inną
+wiadomość, Studio zachowuje ostatni potwierdzony stan dla tego posta. Jeśli wynik
+jest niepewny, przed ponowną próbą sprawdź post na platformie.
+
+Wymagania dotyczące przypinania dla obsługiwanych kanałów i kroki ponownego
+połączenia opisuje [przypinanie opublikowanego posta](/pl/docs/providers/provider-capabilities#pin-a-published-post).
+
+## Edytowanie istniejącego posta
+
+Edycje tekstu szkiców zapisują się podczas pisania. W przypadku zaplanowanej
+publikacji wybierz **Zastosuj** na dolnym pasku, aby zaktualizować jej tekst, albo
+**Odrzuć zmiany**, aby porzucić oczekujące edycje. Zmiany harmonogramu lub trybu
+dostarczania stosują się natychmiast i oferują **Cofnij**.
+
+## Gdzie pasują kanały i wydawcy
+
+**Kanał** opisuje miejsce docelowe i jego wymagania dotyczące treści. Połączony
+**wydawca** dostarcza połączenie do automatycznego dostarczania. Kanał ręczny nie
+ma wydawcy: samodzielnie dostarczasz treść i zapisujesz wynik w Postdot.
+
+Obszar roboczy jest właścicielem kanałów, profili i połączeń. Projekt używa kanału
+przez jawne dołączenie. Projekt zarządzający kontroluje jego wspólną konfigurację;
+każdy projekt zachowuje własne posty, media i historię publikacji. Połączenia
+pozostają dostępne, gdy osoba, która je połączyła, odejdzie. Dostęp i widoczność
+w kalendarzu opisuje [udostępnianie kanału](/pl/docs/shared-channels).
+
+Obrazy sprzed `0.1.0-alpha.3` używają kanałów i połączeń należących do projektu
+i nie obejmują przepływów pracy ze współdzielonymi kanałami.
+
+## Zapisany szkic nie jest wynikiem dostarczenia
+
+Publikacja może być szkicem, być zaplanowana do dostarczenia albo mieć
+opublikowany lub nieudany wynik. Sprawdź jej stan dostarczenia, zamiast zakładać,
+że zapisanie treści albo nadejście zaplanowanego czasu oznacza, że miejsce
+docelowe ją otrzymało.
+
+Niejednoznaczny wynik oznacza, że wynik dostawcy jest niepewny. Przed ponowną
+próbą sprawdź, co się stało, ponieważ kolejna próba mogłaby wysłać treść dwukrotnie.
+
+Aby wypróbować ten przepływ pracy w Studio, zastosuj procedurę
+[z Twojej pierwszej publikacji](/pl/docs/first-publication), albo
+[połącz dostawcę](/pl/docs/providers), aby skonfigurować miejsce docelowe.
+
+## Edytowanie opublikowanej wersji kanału
+
+Otwórz opublikowaną wersję kanału w Studio i wybierz **Edytuj na** oraz nazwę
+platformy z menu **Akcje kanału**. Przejrzyj zmiany, a następnie wybierz **Zastosuj
+edycję**. Zmiana stosuje się do tego kanału na platformie. Wspólny post i jego
+inne wersje kanałów zachowują własną treść.
+
+| Platforma     | Edytowalna treść                                                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Mastodon      | Tekst posta. Widoczność, załączniki, ostrzeżenie o treści i ankieta pozostają tak, jak opublikowano. Zamknięta ankieta blokuje edycję. |
+| DEV Community | Tytuł, treść Markdown, tagi, URL obrazu tytułowego, URL kanoniczny i seria.                                                            |
+| Discord       | Tekst wiadomości wysłanej przez połączonego bota.                                                                                      |
+| Telegram      | Tekst wiadomości wysłanej przez połączonego bota albo podpis jej mediów lub albumu. Opublikowanych ankiet nie można edytować.          |
+| LinkedIn      | Komentarz. Opublikowane media pozostają niezmienione.                                                                                  |
+| Facebook Page | Wiadomość posta na stronie.                                                                                                            |
+
+W wątku zmienia się tylko pierwsza wiadomość; późniejsze wiadomości pozostają
+tak, jak opublikowano. Platforma stosuje swoje bieżące limity treści. Bluesky, X
+i Instagram nie udostępniają edytowania opublikowanych postów przez swoje API.
+W przypadku kanałów ręcznych i wersji publikowanych ręcznie zmiany wprowadzaj
+bezpośrednio na platformie.
+
+Kanał musi nadal być połączony z kontem, które opublikowało wersję. Jeśli Postdot
+nie może potwierdzić wyniku, przed ponowną edycją sprawdź opublikowany post na
+platformie.

@@ -8,6 +8,7 @@ import type { ProviderWorkerContext } from '../worker-context'
 import { instagramApplicationPolicy } from './application-policy'
 import { instagramCommentPolicy } from './comment-policy'
 import { instagramPublisherConnectionPolicy } from './connection-policy'
+import { instagramSetup } from './setup'
 import { createInstagramProviderAdapter } from './worker'
 export const instagramModule = {
     id: 'instagram',
@@ -15,6 +16,7 @@ export const instagramModule = {
     profile: instagramChannelProfile,
     application: instagramApplicationPolicy,
     comments: instagramCommentPolicy,
+    setup: instagramSetup,
 } as const
 export const createInstagramAdapters = ({
     publisher,

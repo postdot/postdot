@@ -1,0 +1,279 @@
+---
+title: MCP کے ساتھ ایجنٹ جوڑیں
+description: ایک MCP کے موافق اسسٹنٹ کو OAuth یا محدود دائرے والی API کلید سے سائن اِن کر کے اپنا Postdot کام پڑھنے اور تیار کرنے دیں۔
+---
+
+اپنے ایجنٹ کو اپنی Postdot تنصیب پر `/mcp` سے جوڑیں۔ Postdot Model Context Protocol کا اینڈ
+پوائنٹ خود پیش کرتا ہے۔ جب آپ کا کلائنٹ OAuth معاونت کرے تو براؤزر سائن اِن استعمال کریں۔ جب اُسے
+Bearer اسناد درکار ہوں تو محدود دائرے والی API کلید استعمال کریں۔
+[اپنے ایجنٹ کو جوڑنے کا رہنما](/ur/docs/connect-your-agent) دونوں راستے بتاتا ہے۔
+
+ایجنٹ آپ کے اکاؤنٹ کے طور پر اُنہی پروجیکٹ اور عمل کی حدوں میں کام کرتا ہے جو منظور شدہ کنکشن یا
+[API](/ur/docs/automation) میں کلید پر لاگو ہوتی ہیں۔
+
+## کنکشن
+
+### Postdot سے سائن اِن کریں (OAuth)
+
+OAuth معاونت کرنے والے کلائنٹ صرف MCP پتے سے سائن اِن کرتے ہیں۔ Postdot آپ کی تنصیب کے اصل پر
+دریافت دستاویزات شائع کرتا ہے، چنانچہ کلائنٹ خود سائن اِن کا بہاؤ ڈھونڈ لیتا ہے:
+
+1. `https://postdot.example.com/mcp` پتے کے ساتھ حسب ضرورت MCP سرور شامل کریں۔
+2. جب کلائنٹ پوچھے کہ تصدیق کیسے کریں تو OAuth کے ساتھ سائن اِن چنیں۔
+3. کھلنے والی براؤزر ونڈو میں Postdot میں سائن اِن کریں اور دکھائے گئے پروجیکٹس اور عمل منظور
+   کریں۔ طے شدہ طور پر کنکشن پروجیکٹس پڑھ اور مسودے تیار کر سکتا ہے۔ اشاعت بند رہتی ہے الا یہ کہ
+   آپ منظوری کی اسکرین پر اجازت دیں۔
+4. ایجنٹ پر واپس جائیں۔ یہ میعاد ختم ہونے سے پہلے کنکشن تجدید کرتا ہے۔
+
+آپ اِن کنکشنز کو Studio میں **ترتیبات > API کیز > جڑے ہوئے ایجنٹ** کے تحت سنبھالتے ہیں۔ ایک کو
+باطل کرنا اگلی کال پر اُس کی رسائی ختم کر دیتا ہے۔
+
+### API کلید استعمال کریں
+
+Studio میں **ترتیبات**، پھر **API کیز** کے تحت کلید بنائیں۔ اُسے اُن پروجیکٹس تک محدود کریں جن
+کی ایجنٹ کو ضرورت ہے، اور صرف وہی عمل دیں جو اُسے رکھنے چاہئیں۔ `project:read` اور
+`publication:manage` تک محدود کلید مسودے پڑھ اور تیار کر سکتی ہے مگر شیڈول یا شائع نہیں کر سکتی۔
+ہر عمل کے لیے [تصدیق](/ur/docs/reference/authentication) دیکھیں۔
+
+سرور HTTP پر شامل کریں اور کلید Bearer ہیڈر میں دیں۔
+`https://postdot.example.com` کو اپنے پتے سے بدلیں۔ کلید کلائنٹ کی خفیہ ترتیبات میں رکھیں، مشترکہ
+پیکربندی فائل میں نہیں۔ جب ایجنٹ کو مزید ضرورت نہ رہے تو Studio میں اُسے باطل کریں۔
+
+<Tabs
+    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'دیگر']}
+    className="agent-tabs">
+    <Tab value="Claude Code">
+        OAuth کے لیے Postdot شامل کریں اور پھر سائن اِن کرنے کو Claude Code میں `/mcp` چلائیں:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp
+        ```
+
+        API کلید کے لیے اُسے سرور کے Bearer ہیڈر میں دیں:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp \
+          --header "Authorization: Bearer $POSTDOT_API_KEY"
+        ```
+
+        یہ Claude Code میں چسپاں کریں:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot to Claude Code with `claude mcp add --transport http postdot https://postdot.example.com/mcp`, run `/mcp`, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Codex">
+        OAuth کے لیے سرور کو
+        `codex mcp add postdot --url https://postdot.example.com/mcp` سے شامل کریں، پھر سائن اِن
+        کرنے کو `codex mcp login postdot` چلائیں۔
+
+        API کلید کے لیے سرور کو `~/.codex/config.toml` میں شامل کریں اور ماحولی متغیر اپنی محفوظ
+        ترتیب سے رکھیں:
+
+        ```toml
+        [mcp_servers.postdot]
+        url = "https://postdot.example.com/mcp"
+        bearer_token_env_var = "POSTDOT_API_KEY"
+        ```
+
+        Codex نامزد ماحولی متغیر کو `Authorization` ہیڈر کے طور پر بھیجتا ہے، چنانچہ کلید آپ کے شیل
+        میں رہتی ہے۔ `codex mcp list` ترتیب شدہ سرور فہرست کرتا ہے۔
+
+        یہ Codex میں چسپاں کریں:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot with `codex mcp add postdot --url https://postdot.example.com/mcp`, then run `codex mcp login postdot` and approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="ChatGPT">
+        ویب پر ChatGPT حسب ضرورت MCP سرور
+        [پلگ انز](https://chatgpt.com/plugins) سے شامل کرتا ہے: پلس بٹن منتخب کریں،
+        **حسب ضرورت MCP سرور شامل کریں** چنیں، اُس کا نام Postdot رکھیں،
+        **کنکشن** کے تحت `https://postdot.example.com/mcp` درج کریں، اور OAuth تصدیق چنیں۔ پھر
+        **پلگ ان کے طور پر بنائیں** چنیں اور کھلنے والی براؤزر ونڈو میں کنکشن منظور کریں۔ نقل کرنے
+        کے لیے کوئی کلید نہیں۔
+
+        یہ ChatGPT میں چسپاں کریں:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with OAuth, then approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Claude">
+        Claude Anthropic کے نیٹ ورک سے دور دراز MCP سرورز تک پہنچتا ہے، چنانچہ اینڈ پوائنٹ کو پورٹ 443
+        پر عوامی HTTPS پتہ درکار ہے۔ نجی نیٹ ورک کو Anthropic کے پتوں کے لیے اجازت فہرست درکار ہے۔
+        Claude ایپ میں:
+
+        1. **حسب ضرورت**، پھر **کنیکٹرز** کھولیں اور **حسب ضرورت کنیکٹر شامل کریں** چنیں۔
+           مالکان اُسے **ادارے کی ترتیبات**، پھر **کنیکٹرز** کے تحت شامل کرتے ہیں۔
+        2. `https://postdot.example.com/mcp` درج کریں۔
+        3. **سائن اِن کا طریقہ** کے لیے **OAuth** چنیں۔ Claude براؤزر ونڈو کھولتا ہے:
+           Postdot میں سائن اِن کریں اور دکھائے گئے پروجیکٹس اور عمل منظور کریں۔ پرانی ترتیبیں پھر
+           بھی **API کلید** چن سکتی ہیں، کلید چسپاں کر سکتی ہیں، اور **بطور بھیجیں** کو
+           **Authorization: Bearer** پر رکھ سکتی ہیں۔
+        4. **شامل کریں** چنیں، پھر گفتگو میں **+** سے، پھر **کنیکٹرز** سے کنیکٹر جوڑیں۔
+
+        یہ Claude میں چسپاں کریں:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Grok">
+        Grok سرور کے اندراجات اپنی `mcp.json` ترتیب سے پڑھتا ہے۔ دور دراز سرور `url` لیتا ہے، اور
+        تصدیق کے ہیڈرز `headers` کے تحت جاتے ہیں:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer [REDACTED]…" }
+                }
+            }
+        }
+        ```
+
+        یہ Grok میں چسپاں کریں:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with an API key in the Authorization Bearer header. Keep the key in this connector. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="n8n">
+        n8n MCP سرورز تک MCP Client Tool نوڈ سے پہنچتا ہے۔ اپنی Postdot کلید کے ساتھ Bearer اسناد
+        شامل کریں، پھر اینڈ پوائنٹ کو `https://postdot.example.com/mcp` پر رکھیں۔
+
+        اُن ورک فلو کے لیے جو صرف مسودے تیار کرتے ہیں، [Postdot نوڈ](/ur/docs/n8n) وہی عمل بغیر MCP
+        کلائنٹ کے پورے کرتا ہے۔
+
+        یہ اُس AI Agent کے سسٹم پیغام میں چسپاں کریں جو نوڈ استعمال کرتا ہے:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Prepare drafts in Postdot and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="دیگر">
+        OAuth کے لیے اِس پتے کے ساتھ دور دراز MCP سرور شامل کریں اور Postdot سے سائن اِن کریں:
+
+        ```text
+        https://postdot.example.com/mcp
+        ```
+
+        اگر کلائنٹ کو API کلید درکار ہو تو Bearer ہیڈر استعمال کریں:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }
+                }
+            }
+        }
+        ```
+
+        OAuth معاونت کرنے والے کلائنٹ کے لیے یہ ایجنٹ میں چسپاں کریں:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add a remote MCP server named postdot at https://postdot.example.com/mcp, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+
+</Tabs>
+
+## ایجنٹ کیا کر سکتا ہے
+
+Postdot صرف وہی اوزار پیش کرتا ہے جن کی کنکشن کی صلاحیتیں اور آپ کے موجودہ اکاؤنٹ کردار اجازت
+دیں۔ پروجیکٹ تک محدود کیز ورک اسپیس یا تنصیب کی ترتیبات نہیں سنبھال سکتیں۔
+
+| شعبہ                   | مثالیں                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| ورک اسپیسز اور رسائی   | ورک اسپیسز، پروجیکٹس، اراکین، ٹیمیں اور دعوتیں سنبھالنا                                     |
+| چینلز اور کنکشنز       | چینلز اور کنکشنز پڑھنا، غیر OAuth اسناد اور چینل پروفائلز سنبھالنا                          |
+| پوسٹیں اور اشاعتیں     | مسودے بنانا، کام ترمیم اور شیڈول کرنا، شائع کرنا، دوبارہ آزمانا یا غیر یقینی نتیجہ طے کرنا  |
+| ٹیگز، میڈیا اور تجزیات | ٹیگز اور میڈیا سنبھالنا، محفوظ پیمانے پڑھنا، یا معاون تازہ کاریوں کی درخواست کرنا           |
+| تنصیب                  | API کیز، اراکین، ای میل، بحالی اور فراہم کنندہ ایپلیکیشنز کو مطلوبہ اختیار کے ساتھ سنبھالنا |
+
+ہر عمل کے عین آرگیومنٹ، اجازتوں، بیرونی اثرات اور تصدیقی تقاضے کے لیے اوزار کے اسکیما استعمال
+کریں۔
+
+### تصدیق اور راز کی سنبھال
+
+شائع شدہ کام، شیڈولز، رسائی، API کیز، ورک اسپیس رکنیت، فراہم کنندہ کنکشنز، منظوریوں اور تنصیب کی
+ترتیبات میں تبدیلی کو `confirm: true` درکار ہے۔ غیر شیڈول مسودہ بنانے کو نہیں۔ اسناد اور دعوت کے
+اوزار اپنا نیا راز گفتگو میں ایک بار لوٹاتے ہیں۔ `api_key:manage` یا `instance:admin` صرف قابل
+اعتماد آپریٹرز کو دیں، اور اگر کوئی اُس کا ٹرانسکرپٹ شیئر کرے تو اسناد باطل کر دیں۔
+
+## پروجیکٹ، ورک اسپیس اور چینل کی تصاویر
+
+پروجیکٹس، ورک اسپیسز اور پروجیکٹ چینلز کے لیے `set_*_website`، `upload_*_image`،
+`import_*_image_url`، `use_*_website_icon` اور `remove_*_image` استعمال کریں۔ اپ لوڈز base64 بغیر
+data URL سابقے کے قبول کرتے ہیں اور 2 MB تک محدود ہیں۔ PNG، JPEG، WebP، GIF اور ICO فائلیں 256
+پکسل سے زیادہ چوڑی نہ ہونے والی مربع WebP تصاویر بنتی ہیں۔ سرور دور دراز تصویر درآمد کرتے وقت
+ہر ری ڈائریکٹ پر اپنی آؤٹ باؤنڈ نیٹ ورک پالیسی دیکھتا ہے۔ پروجیکٹ، ورک اسپیس اور چینل کے کردار
+پھر بھی لاگو ہیں؛ ورک اسپیس کی تصویر بدلنے کو تصدیق درکار ہے۔
+
+## مشترکہ گفتگو کے ساتھ کام [#work-with-shared-conversations]
+
+**مشترکہ اسسٹنٹ گفتگوئیں** کو **ترتیبات → تنصیب → عمومی → لیبز** میں روشن کریں۔ ایجنٹ کو مطلوبہ
+`conversation:read`، `conversation:write`، `conversation:manage` یا `conversation:approve` عمل اور
+متعلقہ پروجیکٹس تک رسائی دیں۔ ہر کال موجودہ رسائی دیکھتی ہے۔ کسی باری کا صرف مصنف اُس کے عمل
+منظور کر سکتا ہے، اور لکھنا یا سنبھالنا منظوری نہیں دیتا۔
+
+| کام                | MCP اوزار                                                                                                                                                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| پڑھنا اور پول کرنا | `list_shared_assistant_conversations`, `get_shared_assistant_conversation`, `get_shared_assistant_conversation_history`, `get_shared_assistant_conversation_status`                                                                                                             |
+| تلاش               | `search_shared_assistant_conversations`؛ پروجیکٹ تک محدود کیز `list_project_shared_assistant_conversations` اور `search_project_shared_assistant_conversations` بھی استعمال کرتی ہیں                                                                                            |
+| لوگوں کا ذکر       | `list_shared_assistant_mention_candidates`, `list_shared_assistant_mentions`, `read_shared_assistant_mentions`                                                                                                                                                                  |
+| لکھنا اور سنبھالنا | `create_shared_assistant_conversation`, `send_shared_assistant_message`, `join_shared_assistant_conversation`, `leave_shared_assistant_conversation`, `update_shared_assistant_conversation`, `set_shared_assistant_conversation_state`, `delete_shared_assistant_conversation` |
+| فیصلہ یا توقف      | `decide_shared_assistant_effect`, `stop_shared_assistant_turn`                                                                                                                                                                                                                  |
+
+گفتگو کا دائرہ بناتے وقت مقرر ہوتا ہے اور صرف سکڑ سکتا ہے۔ تلاش دائرے کو درجہ بندی، صفحہ بندی،
+خلاصوں اور شمار سے پہلے فلٹر کرتی ہے۔ گفتگو حذف کرنے کو اُس کا محفوظ شدہ ہونا لازم ہے۔
+[Studio رہنما](/ur/docs/assistant#share-an-assistant-conversation) بتاتا ہے کون مشترکہ تاریخ پڑھ
+سکتا ہے۔
+
+## کیا پیش نہیں ہوتا
+
+- Studio یا CLI سے اشاعتی میڈیا اپ لوڈ کرنا۔ MCP عوامی URL سے میڈیا درآمد کر سکتا ہے اور شناختی
+  تصاویر اپ لوڈ کر سکتا ہے۔
+- LinkedIn، Bluesky، X، Facebook، Instagram یا Mastodon جیسے فریق ثالث ناشر اکاؤنٹس جوڑنا۔ اُنہیں
+  Studio میں جوڑیں؛ MCP فراہم کنندہ ایپلیکیشن اسناد اور غیر OAuth چینلز سنبھال سکتا ہے۔
+- آڈٹ لاگ پڑھنا یا پاس ورڈ تبدیلی، دعوت قبول کرنے یا ایونٹ اسٹریمز کے لیے صرف سیشن والے براؤزر
+  راستے استعمال کرنا۔
+- کسی کال کی تصدیق براؤزر سیشن کوکی سے کرنا۔ میزبانی شدہ کلائنٹ OAuth یا API کلید استعمال کرتے
+  ہیں۔
+
+## اُسے چلانا
+
+`/mcp` اینڈ پوائنٹ طے شدہ طور پر روشن ہے۔ اُسے بند کرنے کو `POSTDOT_MCP_ENABLED=false` رکھیں۔ یہ
+کوئی سیشن حالت نہیں رکھتا اور کسی بھی Postdot سرور پر پروکسی کے پیچھے چل سکتا ہے۔ درخواستیں اور
+جوابات محدود ہیں؛ جوابات 100,000 حروف سے زیادہ نہیں ہو سکتے۔
+
+## Studio کے اسسٹنٹ ماڈلز ترتیب دیں
+
+تشکیل کے مراحل اور ماحولی متغیرات کے لیے [اسسٹنٹ کی تشکیل](/ur/docs/assistant-setup) استعمال کریں۔
+تنصیب کے منتظم کو `instance:admin` درکار ہے؛ لکھنے اور ہٹانے کو `confirm: true`۔
+
+| کام                     | MCP اوزار                                                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| فراہم کنندہ کنکشنز      | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection` |
+| ماڈلز اور تنصیب ترتیبات | `list_assistant_models`, `get_assistant_settings`, `save_assistant_settings`                                                                           |
+| ڈکٹیشن                  | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings`                                                             |
+
+گفتگو کے جائزے کے لیے Studio استعمال کریں۔ تشکیل کے اوزار فراہم کنندہ کنکشنز اور تنصیب ترتیبات
+بدلتے ہیں؛ وہ گفتگو کی تاریخ نہیں پڑھتے۔
+
+## صارف کی محفوظ ترجیحات لاگو کریں
+
+پیش‌نویس سے پہلے پروجیکٹ آئی ڈی کے ساتھ `list_assistant_memories` کال کریں۔ انداز کے لیے فرد کی
+تمام پروجیکٹ اور پروجیکٹ ترجیحات استعمال کریں، اور اگر اُس کی موجودہ درخواست مختلف ہو تو اُس پر
+عمل کریں۔ ترجیحات عمل مجاز نہیں کرتیں۔
+
+فرد کی رضامندی سے ترجیحات بدلنے کو `save_assistant_memory`، `update_assistant_memory`،
+`delete_assistant_memory` یا `clear_assistant_memories` استعمال کریں۔ فرد کے اپنے حافظہ سوئچ کے
+لیے `get_assistant_memory_settings` اور `save_assistant_memory_settings` استعمال کریں۔ API کیز کو
+`memory:read` یا `memory:write` درکار ہے الا یہ کہ وہ ہر عمل کی اجازت دیں۔
+[اپنی ترجیحات یاد رکھیں](/ur/docs/assistant#remember-your-preferences) اور
+[اسسٹنٹ کی تشکیل](/ur/docs/assistant-setup#turn-on-memory) دیکھیں۔

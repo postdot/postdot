@@ -1,0 +1,6 @@
+{
+    "title": "시작하기",
+    "defaultOpen": true,
+    "pages": ["[Postdot 설치하기](/ko/docs/installation)", "first-publication", "help"],
+    "icon": "book"
+}

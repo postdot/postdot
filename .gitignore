@@ -67,3 +67,6 @@ apps/docs/.og/
 apps/docs/public/p.js
 apps/docs/public/r.js
 apps/docs/public/s.js
+
+# TypeScript build info kept by CI for the root project
+*.tsbuildinfo

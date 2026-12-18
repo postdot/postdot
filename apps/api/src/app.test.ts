@@ -15,6 +15,9 @@ import {
     createEventJournalStore,
     createNotificationStore,
     createNotificationEmailStore,
+    createPersonalNotificationStore,
+    createWeeklyDigestStore,
+    createPushDeviceStore,
     type AssistantPeopleStore,
 } from '@postdot/db'
 import { closeTestDatabase, fromDbRow, openTestDatabase, type TestRow } from '@postdot/db/testing'
@@ -39,9 +42,15 @@ import { createWebPageFetcher } from './modules/assistant/web-fetch'
 import { createWebSearcher, createWebSearchSettingsService } from './modules/assistant/web-search'
 import { createEmailSettingsService, type EmailSettingsService } from './modules/email/settings'
 import { createPostdotMetrics } from './modules/metrics/metrics'
+import { createNtfyChannelAdapter } from './modules/notifications/channels/ntfy-adapter'
+import {
+    PersonalNotificationTestError,
+    type PersonalNotificationSender,
+} from './modules/notifications/personal-sender'
 import { createNotificationProjectionRuntime } from './modules/notifications/runtime'
 import type { ChannelListItemResponse } from './modules/projects/models'
 import { createPublisherRuntime, type PublisherRuntimeOptions } from './modules/publishers/runtime'
+import { createTelegramPersonalAlertAdapter } from './providers/telegram/personal-alert-adapter'
 import type { RecoveryService } from './recovery'
 import { apiRequestBodyMaxBytes, mcpRequestBodyMaxBytes } from './request-body'
 
@@ -141,6 +150,8 @@ async function createFixture(
         readonly recovery?: RecoveryService
         readonly emailSettings?: EmailSettingsService
         readonly emailAlerts?: boolean
+        readonly personalNotifications?: boolean
+        readonly mobilePush?: boolean
         readonly linkedin?: PublisherRuntimeOptions['linkedin']
         readonly x?: PublisherRuntimeOptions['x']
         readonly youtube?: PublisherRuntimeOptions['youtube']
@@ -158,6 +169,8 @@ async function createFixture(
     } = {}
 ) {
     const database = (await openTestDatabase()).database
+    const personalTestCalls: string[] = []
+    const personalTestState = { fail: false, pushAdmin: true, pushRotateRefused: false }
     const publisher = createPublisherRuntime(database, {
         apiOrigin: options.apiOrigin ?? baseURL,
         webOrigin: options.webOrigin ?? 'http://localhost:5173',
@@ -179,6 +192,22 @@ async function createFixture(
         allowAdditionalSignups: options.allowAdditionalSignups,
     })
     const notifications = createNotificationStore(database, { now: () => now + 1_000 })
+    const personalTestSender: PersonalNotificationSender = {
+        deliver: async () => ({ type: 'published' }),
+        sendDigestPreview: async () => ({
+            projectId: 'project-digest',
+            projectName: 'Digest project',
+        }),
+        rotateMobileInstallationIdentity: async () => !personalTestState.pushRotateRefused,
+        sendTest: async (_userId, channel) => {
+            personalTestCalls.push(channel)
+            if (personalTestState.fail) {
+                throw new PersonalNotificationTestError(
+                    'ntfy test failed. The notification server answered with status 401. Check the server URL, topic and access token.'
+                )
+            }
+        },
+    }
     const app = createApp({
         auth,
         access,
@@ -194,6 +223,48 @@ async function createFixture(
             options.emailAlerts === undefined
                 ? undefined
                 : { store: createNotificationEmailStore(database), available: options.emailAlerts },
+        personalNotifications:
+            options.personalNotifications === undefined
+                ? undefined
+                : {
+                      store: createPersonalNotificationStore(database, {
+                          cipher: createSecretCipher({
+                              domain: 'postdot.personal-notification',
+                              keyId: 'test-v1',
+                              key: new Uint8Array(32).fill(7),
+                          }),
+                          channelIds:
+                              options.mobilePush === true
+                                  ? ['email', 'ntfy', 'telegram', 'mobile']
+                                  : ['email', 'ntfy', 'telegram'],
+                          emailChannelId: 'email',
+                      }),
+                      digest: createWeeklyDigestStore(database, {
+                          channelIds:
+                              options.mobilePush === true
+                                  ? ['email', 'ntfy', 'telegram', 'mobile']
+                                  : ['email', 'ntfy', 'telegram'],
+                          emailChannelId: 'email',
+                      }),
+                      isInstanceAdmin: async () => personalTestState.pushAdmin,
+                      pushDevices:
+                          options.mobilePush === true
+                              ? createPushDeviceStore(database, {
+                                    cipher: createSecretCipher({
+                                        domain: 'postdot.push',
+                                        keyId: 'test-v1',
+                                        key: new Uint8Array(32).fill(7),
+                                    }),
+                                })
+                              : undefined,
+                      sender: personalTestSender,
+                      adapters: new Map([
+                          ['ntfy', createNtfyChannelAdapter()],
+                          ['telegram', createTelegramPersonalAlertAdapter()],
+                      ]),
+                      emailChannelId: 'email',
+                      emailAvailable: true,
+                  },
         ...(options.assistant === undefined ? {} : { assistant: options.assistant }),
         ...(options.transcription === undefined
             ? {}
@@ -220,7 +291,16 @@ async function createFixture(
               }),
     })
 
-    return { access, app, auth, database, notifications, publisher }
+    return {
+        access,
+        app,
+        auth,
+        database,
+        notifications,
+        publisher,
+        personalTestCalls,
+        personalTestState,
+    }
 }
 
 function memoryStore() {
@@ -1034,6 +1114,201 @@ describe('Postdot API', () => {
         })
     }
 
+    it('reads one platform setup checklist per provider that needs an application', async () => {
+        const { app, database } = await createFixture()
+        try {
+            const cookie = await signUp(app, 'provider-setup@postdot.local')
+            const first = await jsonRequest(app, '/api/settings/provider-setup', cookie)
+            expect(first.status).toBe(200)
+            const local = (await first.json()) as {
+                publicUrl: { value: string | null; problem: string | null }
+                providers: {
+                    providerId: string
+                    state: string
+                    callbackUrl: string | null
+                    scopes: string[]
+                    review: string
+                    guide: string
+                }[]
+            }
+            // The test deployment's own origin is loopback, so the checklist says
+            // plainly that no platform would accept the redirect.
+            expect(local.publicUrl).toEqual({ value: baseURL, problem: 'localhost' })
+            expect(local.providers.map(provider => provider.providerId)).toEqual([
+                'linkedin',
+                'x',
+                'facebook',
+                'instagram',
+                'youtube',
+                'threads',
+                'tiktok',
+                'pinterest',
+                'reddit',
+            ])
+            const x = local.providers.find(provider => provider.providerId === 'x')
+            expect(x).toMatchObject({
+                state: 'not_set_up',
+                callbackUrl: `${baseURL}/api/oauth/x/callback`,
+                guide: 'x',
+                review: 'none',
+            })
+            expect(x?.scopes).toContain('tweet.write')
+            // The token flow serves no redirect here.
+            const threads = local.providers.find(provider => provider.providerId === 'threads')
+            expect(threads).toMatchObject({ callbackUrl: null, state: 'not_set_up' })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('tests a saved setup and names the step that failed', async () => {
+        const originalFetch = globalThis.fetch
+        const { app, database } = await createFixture({ apiOrigin: 'https://postdot.example' })
+
+        try {
+            const cookie = await signUp(app, 'provider-setup-test@postdot.local')
+            const created = await jsonRequest(app, '/api/settings/provider-applications', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    providerId: 'x',
+                    name: 'Postdot X',
+                    clientId: 'test-x-client-id',
+                    clientSecret: 'test-x-client-secret',
+                }),
+            })
+            expect(created.status).toBe(201)
+
+            const asked: string[] = []
+            globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+                asked.push(`${init?.method ?? 'GET'} ${String(input)}`)
+                return new Response(
+                    JSON.stringify({
+                        error: 'invalid_client',
+                        error_description: 'Client authentication failed',
+                    }),
+                    { status: 401 }
+                )
+            }) as typeof fetch
+
+            const rejected = await jsonRequest(app, '/api/settings/provider-setup/x/test', cookie, {
+                method: 'POST',
+            })
+            expect(rejected.status).toBe(200)
+            expect(await rejected.json()).toMatchObject({
+                providerId: 'x',
+                step: 'wrong_client_id',
+                checked: 'credentials',
+            })
+            // One question to the platform, and the secret stays out of the body.
+            expect(asked).toEqual(['POST https://api.x.com/2/oauth2/token'])
+
+            globalThis.fetch = (async () =>
+                new Response(JSON.stringify({ access_token: 'token' }), {
+                    status: 200,
+                })) as unknown as typeof fetch
+            const accepted = await jsonRequest(app, '/api/settings/provider-setup/x/test', cookie, {
+                method: 'POST',
+            })
+            expect(await accepted.json()).toMatchObject({ step: 'ready' })
+
+            const unknown = await jsonRequest(
+                app,
+                '/api/settings/provider-setup/unknown/test',
+                cookie,
+                { method: 'POST' }
+            )
+            expect(unknown.status).toBe(404)
+
+            // An installation on a loopback address cannot be redirected to.
+            globalThis.fetch = originalFetch
+            const loopback = await createFixture()
+            try {
+                const loopbackCookie = await signUp(
+                    loopback.app,
+                    'provider-setup-loopback@postdot.local'
+                )
+                await jsonRequest(
+                    loopback.app,
+                    '/api/settings/provider-applications',
+                    loopbackCookie,
+                    {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            providerId: 'x',
+                            name: 'Postdot X',
+                            clientId: 'test-x-client-id',
+                            clientSecret: 'test-x-client-secret',
+                        }),
+                    }
+                )
+                const mismatch = await jsonRequest(
+                    loopback.app,
+                    '/api/settings/provider-setup/x/test',
+                    loopbackCookie,
+                    { method: 'POST' }
+                )
+                expect(await mismatch.json()).toMatchObject({
+                    step: 'callback_mismatch',
+                    checked: 'configuration',
+                    detail: 'http://localhost:3000',
+                })
+            } finally {
+                await closeTestDatabase(loopback.database)
+            }
+        } finally {
+            globalThis.fetch = originalFetch
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('builds the callback from a subdirectory deployment and reports a ready platform', async () => {
+        const { app, database } = await createFixture({
+            apiOrigin: 'https://postdot.example/postdot/',
+        })
+        try {
+            const cookie = await signUp(app, 'provider-setup-subpath@postdot.local')
+            const created = await jsonRequest(app, '/api/settings/provider-applications', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    providerId: 'x',
+                    name: 'X production',
+                    clientId: 'x-client',
+                    clientSecret: 'x-secret',
+                }),
+            })
+            expect(created.status).toBe(201)
+            const response = await jsonRequest(app, '/api/settings/provider-setup', cookie)
+            expect(response.status).toBe(200)
+            const checklist = (await response.json()) as {
+                publicUrl: { value: string | null; problem: string | null }
+                providers: {
+                    providerId: string
+                    state: string
+                    callbackUrl: string | null
+                    application: { name: string; hasClientSecret: boolean } | null
+                }[]
+            }
+            expect(checklist.publicUrl).toEqual({
+                value: 'https://postdot.example/postdot',
+                problem: null,
+            })
+            expect(checklist.providers.find(provider => provider.providerId === 'x')).toMatchObject(
+                {
+                    state: 'ready',
+                    callbackUrl: 'https://postdot.example/postdot/api/oauth/x/callback',
+                    application: { name: 'X production', hasClientSecret: true },
+                }
+            )
+            // A configured platform whose approval is not recorded yet asks for
+            // the review before an organization connection.
+            expect(
+                checklist.providers.find(provider => provider.providerId === 'linkedin')
+            ).toMatchObject({ state: 'not_set_up' })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('connects a YouTube channel through OAuth and protects its identity during reconnection', async () => {
         const originalChannelId = 'UC1111111111111111111111'
         let googleChannelId = originalChannelId
@@ -1201,13 +1476,29 @@ describe('Postdot API', () => {
                 'linkedin',
                 'bluesky',
                 'mastodon',
+                'misskey',
+                'pixelfed',
+                'reddit',
+                'medium',
+                'slack',
+                'matrix',
+                'discourse',
+                'pinterest',
+                'micropub',
                 'discord',
                 'telegram',
                 'facebook',
                 'instagram',
                 'devto',
+                'ghost',
+                'hashnode',
+                'wordpress',
+                'threads',
                 'x',
                 'youtube',
+                'tiktok',
+                'lemmy',
+                'nostr',
             ])
             for (const preset of body.presets) {
                 expect(preset.profile).toMatchObject({
@@ -1488,6 +1779,7 @@ describe('Postdot API', () => {
                 '/api/settings/email/test',
                 '/api/settings/security',
                 '/api/settings/updates',
+                '/api/settings/updates/latest',
                 '/api/update-notice',
                 '/api/settings/single-sign-on',
                 '/api/diagnostics/checks',
@@ -1535,6 +1827,10 @@ describe('Postdot API', () => {
                 '/api/access/invitations/accept',
                 '/api/settings/labs',
                 '/api/settings/error-reporting',
+                '/api/settings/gif',
+                '/api/gif/availability',
+                '/api/gif/search',
+                '/api/gif/trending',
                 '/api/settings/usage-telemetry',
                 '/api/api-keys',
                 '/api/api-keys/{keyId}',
@@ -1547,6 +1843,8 @@ describe('Postdot API', () => {
                 '/api/oauth/device/{userCode}/deny',
                 '/api/oauth/grants',
                 '/api/oauth/grants/{grantId}',
+                '/api/oauth/clients',
+                '/api/oauth/clients/{clientId}',
                 '/api/workspaces',
                 '/api/workspaces/{workspaceId}',
                 '/api/workspaces/{workspaceId}/members/{memberId}',
@@ -1562,6 +1860,8 @@ describe('Postdot API', () => {
                 '/api/workspaces/{workspaceId}/channels/{channelId}/withdraw',
                 '/api/workspaces/{workspaceId}/channels/{channelId}/management',
                 '/api/workspaces/{workspaceId}/channels/{channelId}/cadence',
+                '/api/settings/provider-setup',
+                '/api/settings/provider-setup/{provider}/test',
                 '/api/settings/provider-applications',
                 '/api/settings/provider-applications/{applicationId}',
                 '/api/settings/provider-applications/{applicationId}/usage',
@@ -1581,6 +1881,10 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/guidelines',
                 '/api/projects/{projectId}/guidelines/{guidelineId}',
                 '/api/settings/assistant/guideline-limits',
+                '/api/projects/{projectId}/channel-sets',
+                '/api/projects/{projectId}/channel-sets/{setId}',
+                '/api/projects/{projectId}/signatures',
+                '/api/projects/{projectId}/signatures/{signatureId}',
                 '/api/search',
                 '/api/projects/{projectId}/membership',
                 '/api/projects/{projectId}/members',
@@ -1602,8 +1906,12 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/tags/{tagId}/archive',
                 '/api/projects/{projectId}/tags/{tagId}/restore',
                 '/api/projects/{projectId}/publications/{publicationId}/tags',
+                '/api/workspaces/{workspaceId}/clients',
+                '/api/workspaces/{workspaceId}/clients/{clientId}',
+                '/api/projects/{projectId}/client',
                 '/api/projects/{projectId}/channels/{channelId}/assistant-instruction',
                 '/api/projects/{projectId}/channels/{channelId}/cadence',
+                '/api/projects/{projectId}/channels/find-slots',
                 '/api/projects/{projectId}/channels',
                 '/api/projects/{projectId}/channels/{channelId}',
                 '/api/projects/{projectId}/channels/{channelId}/archive',
@@ -1652,14 +1960,34 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/channels/{channelId}/publisher/discord/connect',
                 '/api/projects/{projectId}/channels/{channelId}/publisher/mastodon/connect',
                 '/api/oauth/mastodon/callback',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/ghost/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/hashnode/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/wordpress/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/misskey/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/slack/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/matrix/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/discourse/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/micropub/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/pinterest/connect',
                 '/api/projects/{projectId}/channels/{channelId}/publisher/x/connect',
                 '/api/oauth/x/callback',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/tiktok/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/threads/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/reddit/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/medium/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/pixelfed/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/lemmy/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/nostr/connect',
                 '/api/projects/{projectId}/channels/{channelId}/publisher',
+                '/api/projects/{projectId}/channels/{channelId}/composer/emoji',
+                '/api/projects/{projectId}/channels/{channelId}/composer/mentions',
                 '/api/projects/{projectId}/posts/{postId}',
                 '/api/projects/{projectId}/posts/{postId}/composition',
                 '/api/projects/{projectId}/posts/{postId}/cancel',
                 '/api/projects/{projectId}/posts/{postId}/duplicate',
                 '/api/projects/{projectId}/posts/{postId}/destinations',
+                '/api/projects/{projectId}/posts/import-csv',
+                '/api/projects/{projectId}/posts/import/template.csv',
                 '/api/projects/{projectId}/posts',
                 '/api/projects/{projectId}/posts/{postId}/pending-quotes',
                 '/api/projects/{projectId}/posts/{postId}/pending-quotes/{quoteId}',
@@ -1671,13 +1999,16 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/{publicationId}/move',
                 '/api/projects/{projectId}/publications/{publicationId}/cadence',
                 '/api/projects/{projectId}/publications/{publicationId}/cadence-override',
+                '/api/projects/{projectId}/publications/{publicationId}/recurrence',
                 '/api/projects/{projectId}/publications/{publicationId}/destination',
                 '/api/projects/{projectId}/publications/{publicationId}/confirm-destination',
                 '/api/projects/{projectId}/publication-composer-draft',
                 '/api/projects/{projectId}/publications',
+                '/api/projects/{projectId}/publications/export.csv',
                 '/api/projects/{projectId}/publications/due',
                 '/api/projects/{projectId}/publications/approval-requests',
                 '/api/projects/{projectId}/publications/schedule',
+                '/api/projects/{projectId}/publications/bulk-edit',
                 '/api/projects/{projectId}/publications/cancel',
                 '/api/projects/{projectId}/publications/{publicationId}',
                 '/api/projects/{projectId}/publications/{publicationId}/duplicate',
@@ -1696,6 +2027,8 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/{publicationId}/retry',
                 '/api/projects/{projectId}/publications/{publicationId}/reconcile',
                 '/api/projects/{projectId}/publications/{publicationId}/remove-remote',
+                '/api/projects/{projectId}/publications/{publicationId}/review-links',
+                '/api/projects/{projectId}/publications/{publicationId}/review-links/{reviewLinkId}',
                 '/api/projects/{projectId}/publications/{publicationId}/edit-remote',
                 '/api/projects/{projectId}/publications/{publicationId}/pin-remote',
                 '/api/projects/{projectId}/publications/{publicationId}/engagement-remote',
@@ -1740,7 +2073,18 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/notifications/{notificationId}/archive',
                 '/api/projects/{projectId}/notification-preferences',
                 '/api/projects/{projectId}/notification-preferences/{kind}',
+                '/api/user/notification-settings',
+                '/api/user/notification-settings/preferences',
+                '/api/user/notification-settings/digest',
+                '/api/user/notification-settings/channels/{channel}/digest-preview',
+                '/api/user/notification-settings/language',
+                '/api/user/notification-settings/channels/{channel}',
+                '/api/user/notification-settings/channels/{channel}/test',
+                '/api/user/push-devices',
+                '/api/user/push-devices/{deviceId}',
+                '/api/instance/push-identity/rotate',
                 '/api/projects/{projectId}/analytics',
+                '/api/projects/{projectId}/channels/{channelId}/best-time',
                 '/api/projects/{projectId}/analytics/provider/bluesky',
                 '/api/projects/{projectId}/analytics/provider/bluesky/latest',
                 '/api/projects/{projectId}/analytics/provider/bluesky/collect',
@@ -1765,6 +2109,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/{publicationId}/comments',
                 '/api/projects/{projectId}/publications/{publicationId}/comments/refresh',
                 '/api/projects/{projectId}/publications/{publicationId}/comments/replies',
+                '/api/projects/{projectId}/inbox',
                 '/api/projects/{projectId}/publications/{publicationId}/first-comment',
                 '/api/projects/{projectId}/publications/{publicationId}/first-comment/cancel',
                 '/api/projects/{projectId}/audit-events',
@@ -1854,6 +2199,14 @@ describe('Postdot API', () => {
                 specification.paths['/api/projects/{projectId}/invitations/{invitationId}/resend']
                     ?.post?.operationId
             ).toBe('resendProjectInvitation')
+            expect(
+                specification.paths['/api/projects/{projectId}/publications/export.csv']?.get
+                    ?.operationId
+            ).toBe('exportProjectPublicationsCsv')
+            expect(
+                specification.paths['/api/projects/{projectId}/posts/import/template.csv']?.get
+                    ?.operationId
+            ).toBe('downloadPostImportTemplateCsv')
             expect(
                 specification.paths['/api/projects/{projectId}/publications/schedule']?.patch
                     ?.operationId
@@ -2106,6 +2459,21 @@ describe('Postdot API', () => {
                 tags: [expect.objectContaining({ id: tag.tag.id })],
             })
 
+            // The tag list carries the count, so a manager sees the impact of archiving
+            // a tag before the choice is taken.
+            const tagListResponse = await jsonRequest(
+                app,
+                `/api/projects/${firstProject.project.id}/tags`,
+                cookie
+            )
+            expect(tagListResponse.status).toBe(200)
+            const tagList = (await tagListResponse.json()) as {
+                tags: Array<{ id: string; postCount: number }>
+            }
+            expect(tagList.tags).toEqual(
+                expect.arrayContaining([expect.objectContaining({ id: tag.tag.id, postCount: 1 })])
+            )
+
             const reviewTagResponse = await jsonRequest(
                 app,
                 `/api/projects/${firstProject.project.id}/tags`,
@@ -2187,6 +2555,7 @@ describe('Postdot API', () => {
                     manual: 1,
                     automatic: 0,
                     scheduled: 0,
+                    planned: 0,
                     draft: 1,
                     published: 0,
                     cancelled: 0,
@@ -2196,6 +2565,7 @@ describe('Postdot API', () => {
                         manual: 1,
                         automatic: 0,
                         scheduled: 0,
+                        planned: 0,
                         draft: 1,
                         published: 0,
                         cancelled: 0,
@@ -2258,6 +2628,7 @@ describe('Postdot API', () => {
                     manual: 0,
                     automatic: 0,
                     scheduled: 0,
+                    planned: 0,
                     draft: 0,
                     published: 0,
                     cancelled: 0,
@@ -2267,6 +2638,7 @@ describe('Postdot API', () => {
                         manual: 0,
                         automatic: 0,
                         scheduled: 0,
+                        planned: 0,
                         draft: 0,
                         published: 0,
                         cancelled: 0,
@@ -2518,6 +2890,360 @@ describe('Postdot API', () => {
         }
     })
 
+    it('stores the weekly digest schedule in the member own time zone', async () => {
+        const { app, database } = await createFixture({ personalNotifications: true })
+        try {
+            const cookie = await signUp(app)
+            const path = '/api/user/notification-settings/digest'
+            const saved = await jsonRequest(app, path, cookie, {
+                method: 'PATCH',
+                body: JSON.stringify({ weekday: 3, hour: 7, timeZone: 'Asia/Tokyo' }),
+            })
+            expect(saved.status).toBe(200)
+            const body = (await saved.json()) as {
+                schedule: { weekday: number; hour: number; timeZone: string }
+                chosen: boolean
+                nextRunAt: number
+            }
+            expect(body.schedule).toEqual({ weekday: 3, hour: 7, timeZone: 'Asia/Tokyo' })
+            expect(body.chosen).toBe(true)
+            // The instant reads 07:00 on a Wednesday in the zone the member chose.
+            const local = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Tokyo',
+                hour: '2-digit',
+                minute: '2-digit',
+                hourCycle: 'h23',
+                weekday: 'short',
+            }).formatToParts(body.nextRunAt)
+            const part = (type: string) => local.find(entry => entry.type === type)?.value
+            expect(`${part('weekday')} ${part('hour')}:${part('minute')}`).toBe('Wed 07:00')
+            expect(body.nextRunAt).toBeGreaterThan(Date.now())
+
+            const settings = (await (
+                await jsonRequest(app, '/api/user/notification-settings', cookie)
+            ).json()) as { digest?: { schedule: { timeZone: string } } }
+            expect(settings.digest?.schedule.timeZone).toBe('Asia/Tokyo')
+
+            // An hour that cannot exist is refused by the request contract, never stored.
+            const refused = await jsonRequest(app, path, cookie, {
+                method: 'PATCH',
+                body: JSON.stringify({ weekday: 1, hour: 24, timeZone: 'UTC' }),
+            })
+            expect(refused.status).toBe(422)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('keeps personal notification settings owner-scoped and secret-free', async () => {
+        const { app, database, personalTestCalls, personalTestState } = await createFixture({
+            personalNotifications: true,
+        })
+        try {
+            const cookie = await signUp(app)
+            const settingsPath = '/api/user/notification-settings'
+            const initial = await jsonRequest(app, settingsPath, cookie)
+            expect(initial.status).toBe(200)
+            const initialBody = (await initial.json()) as {
+                preferences: { eventKind: string; channel: string; enabled: boolean }[]
+                channels: { channel: string; configured: boolean; secretSet: boolean }[]
+                email: { address: string | null; verified: boolean; available: boolean }
+            }
+            // Five events (the weekly digest is the last), one column per channel.
+            expect(initialBody.preferences).toHaveLength(15)
+            expect(initialBody.preferences.every(preference => !preference.enabled)).toBe(true)
+            expect(initialBody.channels.map(channel => channel.channel)).toEqual([
+                'email',
+                'ntfy',
+                'telegram',
+            ])
+            expect(initialBody.email.available).toBe(true)
+
+            const patch = await jsonRequest(app, `${settingsPath}/preferences`, cookie, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    eventKind: 'manual_due',
+                    channel: 'telegram',
+                    enabled: true,
+                }),
+            })
+            expect(patch.status).toBe(200)
+            expect(await patch.json()).toEqual({
+                eventKind: 'manual_due',
+                channel: 'telegram',
+                enabled: true,
+            })
+
+            const putNtfy = await jsonRequest(app, `${settingsPath}/channels/ntfy`, cookie, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    configuration: { serverUrl: 'https://ntfy.sh', topic: 'postdot-alerts' },
+                    secret: 'tk_route_secret',
+                }),
+            })
+            expect(putNtfy.status).toBe(200)
+            const putNtfyBody = await putNtfy.json()
+            expect(JSON.stringify(putNtfyBody)).not.toContain('tk_route_secret')
+            expect(putNtfyBody).toMatchObject({
+                channel: 'ntfy',
+                configured: true,
+                secretSet: true,
+                configuration: { serverUrl: 'https://ntfy.sh', topic: 'postdot-alerts' },
+            })
+
+            const putTelegram = await jsonRequest(
+                app,
+                `${settingsPath}/channels/telegram`,
+                cookie,
+                {
+                    method: 'PUT',
+                    body: JSON.stringify({ configuration: { chatId: '42' } }),
+                }
+            )
+            expect(putTelegram.status).toBe(400)
+
+            const testOk = await jsonRequest(app, `${settingsPath}/channels/ntfy/test`, cookie, {
+                method: 'POST',
+                body: JSON.stringify({}),
+            })
+            expect(testOk.status).toBe(200)
+            expect(personalTestCalls).toEqual(['ntfy'])
+
+            personalTestState.fail = true
+            const testFailed = await jsonRequest(
+                app,
+                `${settingsPath}/channels/ntfy/test`,
+                cookie,
+                { method: 'POST', body: JSON.stringify({}) }
+            )
+            expect(testFailed.status).toBe(400)
+            const failureBody = (await testFailed.json()) as { error: { message: string } }
+            expect(failureBody.error.message).toContain('ntfy test failed')
+            expect(failureBody.error.message).not.toContain('tk_route_secret')
+            personalTestState.fail = false
+
+            const removed = await jsonRequest(app, `${settingsPath}/channels/ntfy`, cookie, {
+                method: 'DELETE',
+            })
+            expect(removed.status).toBe(200)
+            const after = (await (await jsonRequest(app, settingsPath, cookie)).json()) as {
+                channels: { channel: string; configured: boolean }[]
+            }
+            expect(after.channels.find(channel => channel.channel === 'ntfy')?.configured).toBe(
+                false
+            )
+
+            // Moving the server origin without a new token clears the stored secret.
+            await jsonRequest(app, `${settingsPath}/channels/ntfy`, cookie, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    configuration: { serverUrl: 'https://ntfy.sh', topic: 'postdot-alerts' },
+                    secret: 'tk_route_secret',
+                }),
+            })
+            const moved = await jsonRequest(app, `${settingsPath}/channels/ntfy`, cookie, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    configuration: {
+                        serverUrl: 'https://ntfy.example.test',
+                        topic: 'postdot-alerts',
+                    },
+                }),
+            })
+            expect(moved.status).toBe(200)
+            expect(await moved.json()).toMatchObject({ secretSet: false })
+
+            // A project-restricted API key is refused even with the capability.
+            const projectResponse = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Alert scope' }),
+            })
+            const { project } = (await projectResponse.json()) as { project: { id: string } }
+            const keyResponse = await jsonRequest(app, '/api/api-keys', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    name: 'Scoped alerts key',
+                    projectIds: [project.id],
+                    actionAccess: ['notifications:read', 'notifications:write'],
+                }),
+            })
+            expect(keyResponse.status).toBe(201)
+            const { token } = (await keyResponse.json()) as { token: string }
+            const restricted = await bearerRequest(app, settingsPath, token)
+            expect(restricted.status).toBe(403)
+            const restrictedPatch = await bearerRequest(app, `${settingsPath}/preferences`, token, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    eventKind: 'manual_due',
+                    channel: 'ntfy',
+                    enabled: true,
+                }),
+            })
+            expect(restrictedPatch.status).toBe(403)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('registers mobile push devices and shows the mobile column only with a device', async () => {
+        const { app, database, personalTestState } = await createFixture({
+            personalNotifications: true,
+            mobilePush: true,
+            allowAdditionalSignups: true,
+        })
+        try {
+            const cookie = await signUp(app)
+            const settingsPath = '/api/user/notification-settings'
+            const channelIds = async () =>
+                (
+                    (await (await jsonRequest(app, settingsPath, cookie)).json()) as {
+                        channels: { channel: string; configured: boolean }[]
+                    }
+                ).channels
+
+            // No device yet: the mobile column stays hidden.
+            expect((await channelIds()).map(channel => channel.channel)).toEqual([
+                'email',
+                'ntfy',
+                'telegram',
+            ])
+
+            const invalid = await jsonRequest(app, '/api/user/push-devices', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    platform: 'web',
+                    deviceToken: 'token-1',
+                    publicKey: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtest-a',
+                }),
+            })
+            expect(invalid.status).toBe(422)
+
+            const created = await jsonRequest(app, '/api/user/push-devices', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    platform: 'android',
+                    deviceToken: 'token-1',
+                    publicKey: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtest-a',
+                }),
+            })
+            expect(created.status).toBe(201)
+            const createdBody = (await created.json()) as {
+                id: string
+                platform: string
+                publicKey: string
+            }
+            expect(createdBody.platform).toBe('android')
+            expect(JSON.stringify(createdBody)).not.toContain('token-1')
+
+            const listed = await jsonRequest(app, '/api/user/push-devices', cookie)
+            expect(listed.status).toBe(200)
+            const listedBody = (await listed.json()) as { devices: { id: string }[] }
+            expect(listedBody.devices.map(device => device.id)).toEqual([createdBody.id])
+
+            const withDevice = await channelIds()
+            expect(withDevice.find(channel => channel.channel === 'mobile')?.configured).toBe(true)
+
+            const removed = await jsonRequest(
+                app,
+                `/api/user/push-devices/${createdBody.id}`,
+                cookie,
+                { method: 'DELETE' }
+            )
+            expect(removed.status).toBe(200)
+            expect((await channelIds()).map(channel => channel.channel)).toEqual([
+                'email',
+                'ntfy',
+                'telegram',
+            ])
+
+            const removedAgain = await jsonRequest(
+                app,
+                `/api/user/push-devices/${createdBody.id}`,
+                cookie,
+                { method: 'DELETE' }
+            )
+            expect(removedAgain.status).toBe(404)
+
+            // Another account cannot list or delete someone else's device,
+            // and a project-restricted API key is refused at the route.
+            const reRegistered = await jsonRequest(app, '/api/user/push-devices', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    platform: 'ios',
+                    deviceToken: 'token-2',
+                    publicKey: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtest-b',
+                }),
+            })
+            expect(reRegistered.status).toBe(201)
+            const second = (await reRegistered.json()) as { id: string }
+            const otherCookie = await signUp(app, 'second@postdot.local')
+            const foreignDelete = await jsonRequest(
+                app,
+                `/api/user/push-devices/${second.id}`,
+                otherCookie,
+                { method: 'DELETE' }
+            )
+            expect(foreignDelete.status).toBe(404)
+            const foreignList = await jsonRequest(app, '/api/user/push-devices', otherCookie)
+            expect(((await foreignList.json()) as { devices: unknown[] }).devices).toHaveLength(0)
+
+            const projectResponse = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Push scope' }),
+            })
+            const { project } = (await projectResponse.json()) as { project: { id: string } }
+            const keyResponse = await jsonRequest(app, '/api/api-keys', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    name: 'Scoped push key',
+                    projectIds: [project.id],
+                    actionAccess: ['notifications:read', 'notifications:write'],
+                }),
+            })
+            expect(keyResponse.status).toBe(201)
+            const { token } = (await keyResponse.json()) as { token: string }
+            const restrictedList = await bearerRequest(app, '/api/user/push-devices', token)
+            expect(restrictedList.status).toBe(403)
+            const restrictedPost = await bearerRequest(app, '/api/user/push-devices', token, {
+                method: 'POST',
+                body: JSON.stringify({
+                    platform: 'android',
+                    deviceToken: 'token-3',
+                    publicKey: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtest-c',
+                }),
+            })
+            expect(restrictedPost.status).toBe(403)
+
+            // Rotation is an instance-admin action: refused for non-admins,
+            // refused when the relay rejects, and works for admins.
+            personalTestState.pushAdmin = false
+            const forbiddenRotate = await jsonRequest(
+                app,
+                '/api/instance/push-identity/rotate',
+                cookie,
+                { method: 'POST' }
+            )
+            expect(forbiddenRotate.status).toBe(403)
+            personalTestState.pushAdmin = true
+            personalTestState.pushRotateRefused = true
+            const refusedRotate = await jsonRequest(
+                app,
+                '/api/instance/push-identity/rotate',
+                cookie,
+                { method: 'POST' }
+            )
+            expect(refusedRotate.status).toBe(502)
+            personalTestState.pushRotateRefused = false
+            const rotated = await jsonRequest(app, '/api/instance/push-identity/rotate', cookie, {
+                method: 'POST',
+            })
+            expect(rotated.status).toBe(200)
+            expect(await rotated.json()).toEqual({ rotated: true })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('resolves live notification context in batches without disclosing revoked project content', async () => {
         const { app, database, notifications, access } = await createFixture()
         try {
@@ -2718,7 +3444,7 @@ describe('Postdot API', () => {
             expect(userPreferencesResponse.status).toBe(200)
             expect(
                 ((await userPreferencesResponse.json()) as { preferences: unknown[] }).preferences
-            ).toHaveLength(4)
+            ).toHaveLength(7)
 
             const userPreferenceUpdate = await jsonRequest(
                 app,
@@ -2838,7 +3564,7 @@ describe('Postdot API', () => {
                     refreshToken: 'provider-refresh-token-must-not-leak',
                     providerResponse: 'provider-response-must-not-leak',
                 },
-                occurredAt: now,
+                occurredAt: Date.now() - 120_000,
             })
 
             const unauthenticatedResponse = await app.handle(
@@ -2846,6 +3572,14 @@ describe('Postdot API', () => {
             )
             expect(unauthenticatedResponse.status).toBe(401)
 
+            // A connection without a resume cursor opens with the comment frame
+            // at once. The window rule itself is proven where a chunk can prove
+            // it: the cursor-less window test below connects with one event
+            // inside the window and one outside it in the journal, and asserts
+            // the chunk carries only the recent one. An open stream with
+            // nothing to send can only be asserted by waiting on wall time, and
+            // two of those waits per stream left this test without headroom
+            // once PostgreSQL slowed the setup down.
             const firstResponse = await jsonRequest(
                 app,
                 `/api/projects/${projectId}/events`,
@@ -2853,25 +3587,22 @@ describe('Postdot API', () => {
             )
             expect(firstResponse.status).toBe(200)
             expect(firstResponse.headers.get('content-type')).toContain('text/event-stream')
-            const firstChunk = await readStreamChunk(firstResponse)
-            expect(firstChunk.text).toContain(`id: ${first.cursor}`)
-            expect(firstChunk.text).toContain(`"projectId":"${projectId}"`)
-            expect(firstChunk.text).toContain('"type":"publication.execution.failed"')
-            expect(firstChunk.text).toContain('"payload":{}')
-            expect(firstChunk.text).not.toContain('provider-access-token-must-not-leak')
-            expect(firstChunk.text).not.toContain('provider-refresh-token-must-not-leak')
-            expect(firstChunk.text).not.toContain('provider-response-must-not-leak')
-            expect(firstChunk.text).not.toContain(actor.id)
+            const firstReader = firstResponse.body?.getReader()
+            expect(firstReader).toBeDefined()
+            if (firstReader === undefined) throw new Error('The response body is not readable')
+            const opening = await firstReader.read()
+            expect(new TextDecoder().decode(opening.value)).toBe(': connected\n\n')
+            await firstReader.cancel()
 
             const globalResponse = await jsonRequest(app, '/api/notifications/events', cookie)
             expect(globalResponse.status).toBe(200)
             expect(globalResponse.headers.get('content-type')).toContain('text/event-stream')
-            const globalChunk = await readStreamChunk(globalResponse)
-            expect(globalChunk.text).toContain(`event: user.update`)
-            expect(globalChunk.text).toContain(`id: ${first.cursor}`)
-            expect(globalChunk.text).toContain(`"projectId":"${projectId}"`)
-            expect(globalChunk.text).not.toContain('provider-access-token-must-not-leak')
-            expect(globalChunk.text).not.toContain(actor.id)
+            const globalReader = globalResponse.body?.getReader()
+            expect(globalReader).toBeDefined()
+            if (globalReader === undefined) throw new Error('The response body is not readable')
+            const globalOpening = await globalReader.read()
+            expect(new TextDecoder().decode(globalOpening.value)).toBe(': connected\n\n')
+            await globalReader.cancel()
 
             const second = await journal.append({
                 id: 'realtime-api-event-2',
@@ -2880,7 +3611,11 @@ describe('Postdot API', () => {
                 name: 'publication.execution.succeeded',
                 version: 1,
                 subject: { type: 'publication', id: 'publication-2' },
-                payload: { providerResponse: 'another-sensitive-response' },
+                payload: {
+                    accessToken: 'provider-access-token-must-not-leak',
+                    refreshToken: 'provider-refresh-token-must-not-leak',
+                    providerResponse: 'another-sensitive-response',
+                },
                 occurredAt: now + 1,
             })
             const replayResponse = await jsonRequest(
@@ -2893,7 +3628,11 @@ describe('Postdot API', () => {
             const replayChunk = await readStreamChunk(replayResponse)
             expect(replayChunk.text).toContain(`id: ${second.cursor}`)
             expect(replayChunk.text).not.toContain(`id: ${first.cursor}`)
+            expect(replayChunk.text).toContain('"payload":{}')
+            expect(replayChunk.text).not.toContain('provider-access-token-must-not-leak')
+            expect(replayChunk.text).not.toContain('provider-refresh-token-must-not-leak')
             expect(replayChunk.text).not.toContain('another-sensitive-response')
+            expect(replayChunk.text).not.toContain(actor.id)
 
             const invalidCursorResponse = await jsonRequest(
                 app,
@@ -2954,6 +3693,66 @@ describe('Postdot API', () => {
                 tokenBody.token
             )
             expect(bearerResponse.status).toBe(403)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('delivers events written just before a cursor-less connect and skips events older than the replay window', async () => {
+        const { app, database } = await createFixture()
+
+        try {
+            const cookie = await signUp(app, 'realtime-window@postdot.local')
+            const projectResponse = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Realtime window project' }),
+            })
+            expect(projectResponse.status).toBe(201)
+            const project = (await projectResponse.json()) as { project: { id: string } }
+            const projectId = project.project.id
+            const actor = await database.sql
+                .statement<{ id: string }, [string]>(
+                    `select id from actors where project_id = ?1 and kind = 'human'`
+                )
+                .get(projectId)
+            if (actor === null) throw new Error('The test human actor is missing')
+
+            const journal = createEventJournalStore(database)
+            const oldEvent = await journal.append({
+                id: 'realtime-window-old',
+                projectId,
+                actorId: actor.id,
+                name: 'publication.execution.failed',
+                version: 1,
+                subject: { type: 'publication', id: 'publication-old' },
+                payload: {},
+                occurredAt: Date.now() - 120_000,
+            })
+            const recentEvent = await journal.append({
+                id: 'realtime-window-recent',
+                projectId,
+                actorId: actor.id,
+                name: 'publication.execution.failed',
+                version: 1,
+                subject: { type: 'publication', id: 'publication-recent' },
+                payload: {},
+                occurredAt: Date.now(),
+            })
+
+            // A cursor-less connect replays the recent window on both streams:
+            // the event written just before the connect is delivered, the event
+            // older than the window is not.
+            const projectChunk = await readStreamChunk(
+                await jsonRequest(app, `/api/projects/${projectId}/events`, cookie)
+            )
+            expect(projectChunk.text).toContain(`id: ${recentEvent.cursor}`)
+            expect(projectChunk.text).not.toContain(`id: ${oldEvent.cursor}`)
+
+            const userChunk = await readStreamChunk(
+                await jsonRequest(app, '/api/notifications/events', cookie)
+            )
+            expect(userChunk.text).toContain(`id: ${recentEvent.cursor}`)
+            expect(userChunk.text).not.toContain(`id: ${oldEvent.cursor}`)
         } finally {
             await closeTestDatabase(database)
         }
@@ -3777,12 +4576,17 @@ describe('Postdot API', () => {
             )
             expect(channelResponse.status).toBe(201)
 
-            const deniedAuditResponse = await bearerRequest(
+            // The audit history is project data: a key that reads the project reads one
+            // bounded page of it, and can ask for a smaller page.
+            const keyAuditResponse = await bearerRequest(
                 app,
-                `/api/projects/${projectId}/audit-events`,
+                `/api/projects/${projectId}/audit-events?limit=1`,
                 createdBody.token
             )
-            expect(deniedAuditResponse.status).toBe(403)
+            expect(keyAuditResponse.status).toBe(200)
+            expect(((await keyAuditResponse.json()) as { events: unknown[] }).events).toHaveLength(
+                1
+            )
 
             const auditResponse = await jsonRequest(
                 app,
@@ -3803,6 +4607,24 @@ describe('Postdot API', () => {
                 auditBody.events.find(event => event.action === 'channel.created')?.actorId
             ).toBe(humanActor?.id)
 
+            const boundedAuditResponse = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/audit-events?limit=1`,
+                cookie
+            )
+            expect(boundedAuditResponse.status).toBe(200)
+            expect(
+                ((await boundedAuditResponse.json()) as { events: unknown[] }).events
+            ).toHaveLength(1)
+            for (const query of ['?limit=0', '?limit=101', '?limit=abc']) {
+                const refused = await jsonRequest(
+                    app,
+                    `/api/projects/${projectId}/audit-events${query}`,
+                    cookie
+                )
+                expect(refused.status).toBe(422)
+            }
+
             const keyListResponse = await bearerRequest(app, '/api/api-keys', createdBody.token)
             expect(keyListResponse.status).toBe(200)
 
@@ -3821,12 +4643,20 @@ describe('Postdot API', () => {
             )
             expect(escalateKeyResponse.status).toBe(403)
 
+            // A key limited to one project reads that project's inbox, while the personal
+            // inbox spans every project its owner can read and stays closed to it.
             const notificationResponse = await bearerRequest(
                 app,
                 `/api/projects/${projectId}/notifications`,
                 createdBody.token
             )
-            expect(notificationResponse.status).toBe(403)
+            expect(notificationResponse.status).toBe(200)
+            const personalNotificationResponse = await bearerRequest(
+                app,
+                '/api/notifications',
+                createdBody.token
+            )
+            expect(personalNotificationResponse.status).toBe(403)
 
             const projectCreationResponse = await bearerRequest(
                 app,
@@ -6646,6 +7476,93 @@ describe('Postdot API', () => {
                 publication: {
                     state: 'failed',
                     errorMessage: 'Operator verified that no remote post exists',
+                },
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('refuses a published link that is not a web address, on the API as in the field', async () => {
+        const { app, database } = await createFixture()
+
+        try {
+            const cookie = await signUp(app, 'link-checker@postdot.local')
+            const projectResponse = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Published link Project' }),
+            })
+            const projectBody = (await projectResponse.json()) as { project: { id: string } }
+            const channelResponse = await jsonRequest(
+                app,
+                `/api/projects/${projectBody.project.id}/channels`,
+                cookie,
+                { method: 'POST', body: JSON.stringify({ name: 'Manual Channel' }) }
+            )
+            const channelBody = (await channelResponse.json()) as { channel: { id: string } }
+            const postResponse = await jsonRequest(
+                app,
+                `/api/projects/${projectBody.project.id}/posts`,
+                cookie,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        sourceContent: {
+                            body: {
+                                text: 'A publication whose link is checked',
+                                format: 'plain_text',
+                            },
+                            media: [],
+                        },
+                        publications: [
+                            {
+                                channelId: channelBody.channel.id,
+                                deliveryMode: 'manual',
+                                scheduledAt: now,
+                            },
+                        ],
+                    }),
+                }
+            )
+            const postBody = (await postResponse.json()) as {
+                publications: Array<{ id: string }>
+            }
+            const publicationId = postBody.publications[0]?.id
+            if (publicationId === undefined) throw new Error('The test publication is missing')
+            await database.sql
+                .statement(
+                    'update "publications" set "state" = ?1, "error_message" = ?2 where "publications".' +
+                        '"id" = ?3'
+                )
+                .run('ambiguous', 'The external response was lost', publicationId)
+            const reconcile = (body: Record<string, unknown>) =>
+                jsonRequest(
+                    app,
+                    `/api/projects/${projectBody.project.id}/publications/${publicationId}/reconcile`,
+                    cookie,
+                    { method: 'POST', body: JSON.stringify(body) }
+                )
+
+            const refused = await reconcile({
+                resolution: 'published',
+                externalId: 'platform-42',
+                externalUrl: 'not-a-url',
+            })
+            expect(refused.status).toBe(400)
+            expect(await refused.json()).toMatchObject({
+                error: { code: 'invalid_input', field: 'externalUrl' },
+            })
+
+            const accepted = await reconcile({
+                resolution: 'published',
+                externalId: 'platform-42',
+                externalUrl: '  HTTPS://Example.Test/Post  ',
+            })
+            expect(accepted.status).toBe(200)
+            expect(await accepted.json()).toMatchObject({
+                publication: {
+                    state: 'published',
+                    externalUrl: 'https://example.test/Post',
                 },
             })
         } finally {

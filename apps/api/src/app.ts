@@ -10,6 +10,7 @@ import { ChannelProfileCompiler } from '@postdot/core'
 import {
     createCustomHttpTransport,
     type CustomHttpEgressOptions,
+    type CustomHttpFetcher,
     type PrivateDestinationRule,
 } from '@postdot/custom-http'
 import {
@@ -21,6 +22,8 @@ import {
     type AssistantSearchStore,
     createAssistantMemoryStore,
     createProjectGuidelineStore,
+    createProjectChannelSetStore,
+    createProjectSignatureStore,
     createResourceLifecycleStore,
     createSharedAssistantApprovalStore,
     createSharedAssistantConversationStore,
@@ -33,9 +36,11 @@ import type {
     InstallationUsageTelemetryStore,
     NotificationEmailStore,
 } from '@postdot/db'
+import { createPersonalNotificationStore } from '@postdot/db'
 import {
     createManualStore,
     createAnalyticsStore,
+    createBestTimeStore,
     createEventJournalStore,
     createIdentityImageStore,
     createInstallationErrorReportingStore,
@@ -54,6 +59,7 @@ import {
     createOAuthStore,
     createOnboardingChecklistStore,
     createProjectOverviewStore,
+    createClientGroupsStore,
     createTaxonomyStore,
     createWebhookStore,
     type AgentOnboardingStore,
@@ -76,6 +82,7 @@ import {
     type AnalyticsStore,
     type AccessStore,
     type ProviderAnalyticsStore,
+    type ClientGroupsStore,
     type TaxonomyStore,
     type UserAvatarStore,
     type WebhookStore,
@@ -84,27 +91,43 @@ import type { BrowserTabRecord, BrowserTabStore, ProjectBrowserSessionsStore } f
 import type { DevtoCommentsReader } from '@postdot/devto'
 import { devtoChannelProfileValidationAdapter, type DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
+import { discourseChannelProfileValidationAdapter, type DiscourseFetcher } from '@postdot/discourse'
 import {
     facebookChannelProfileValidationAdapter,
     type FacebookAnalyticsReader,
     type FacebookCommentsReader,
     type FacebookFetcher,
 } from '@postdot/facebook'
+import { ghostChannelProfileValidationAdapter, type GhostFetcher } from '@postdot/ghost'
+import { hashnodeChannelProfileValidationAdapter, type HashnodeFetcher } from '@postdot/hashnode'
 import {
     instagramChannelProfileValidationAdapter,
     type InstagramAnalyticsReader,
     type InstagramCommentsReader,
     type InstagramFetcher,
 } from '@postdot/instagram'
+import { lemmyChannelProfileValidationAdapter, type LemmyFetcher } from '@postdot/lemmy'
 import { linkedinChannelProfileValidationAdapter } from '@postdot/linkedin'
 import {
     mastodonChannelProfileValidationAdapter,
     type MastodonThreadReader,
     type MastodonAnalyticsReader,
 } from '@postdot/mastodon'
+import { matrixChannelProfileValidationAdapter, type MatrixFetcher } from '@postdot/matrix'
 import type { MediaStore } from '@postdot/media'
+import { mediumChannelProfileValidationAdapter, type MediumFetcher } from '@postdot/medium'
+import { micropubChannelProfileValidationAdapter, type MicropubFetcher } from '@postdot/micropub'
+import { misskeyChannelProfileValidationAdapter, type MisskeyFetcher } from '@postdot/misskey'
+import { nostrChannelProfileValidationAdapter, type NostrPublisherOptions } from '@postdot/nostr'
+import { pinterestChannelProfileValidationAdapter, type PinterestFetcher } from '@postdot/pinterest'
+import { pixelfedChannelProfileValidationAdapter, type PixelfedFetcher } from '@postdot/pixelfed'
+import { redditChannelProfileValidationAdapter, type RedditFetcher } from '@postdot/reddit'
+import { slackChannelProfileValidationAdapter, type SlackFetcher } from '@postdot/slack'
 import type { TelegramFetcher } from '@postdot/telegram'
 import { telegramChannelProfileValidationAdapter } from '@postdot/telegram'
+import { threadsChannelProfileValidationAdapter, type ThreadsFetcher } from '@postdot/threads'
+import { tiktokChannelProfileValidationAdapter, type TikTokFetcher } from '@postdot/tiktok'
+import { wordpressChannelProfileValidationAdapter, type WordPressFetcher } from '@postdot/wordpress'
 import { xChannelProfileValidationAdapter } from '@postdot/x'
 import { youtubeChannelProfileValidationAdapter } from '@postdot/youtube'
 import type { Registry } from '@prometheus-io/client'
@@ -160,6 +183,8 @@ import {
     type DiagnosticsReportService,
 } from './modules/diagnostics/report'
 import type { EmailSettingsService } from './modules/email/settings'
+import type { KlipyClient } from './modules/gif/klipy'
+import type { GifSettingsService } from './modules/gif/settings'
 import { createHealthRoutes, type HealthRoutesOptions } from './modules/health/routes'
 import {
     createIdentityImageResolver,
@@ -172,6 +197,10 @@ import { createPublicMediaRoutes } from './modules/media/public-routes'
 import type { MediaUrlImporter } from './modules/media/url-import'
 import { createMetricsRoutes } from './modules/metrics/routes'
 import { createAgentTokenAuthenticator } from './modules/oauth/authentication'
+import {
+    createClientMetadataResolver,
+    type ClientMetadataResolver,
+} from './modules/oauth/client-metadata-document'
 import { createOAuthRoutes } from './modules/oauth/routes'
 import { createProjectModule, type ProjectModuleOptions } from './modules/projects'
 import { createProjectBrowserAccessGate } from './modules/projects/browser-access'
@@ -179,9 +208,14 @@ import type { ProjectBrowserAccessGate } from './modules/projects/browser-access
 import { createBrowserSessionQueue } from './modules/projects/browser-queue'
 import type { BrowserSessionQueue } from './modules/projects/browser-queue'
 import {
+    createProjectChannelSetService,
+    type ProjectChannelSetService,
+} from './modules/projects/channel-sets'
+import {
     createProjectGuidelineService,
     type ProjectGuidelineService,
 } from './modules/projects/guidelines'
+import type { PersonalNotificationRoutesOptions } from './modules/projects/notification-routes'
 import {
     createPublicationFirstCommentService,
     type PublicationFirstCommentService,
@@ -203,8 +237,14 @@ import {
     type PublicationRepliesService,
 } from './modules/projects/publication-replies-service'
 import type { ProjectRealtimeHub, UserRealtimeHub } from './modules/projects/realtime-runtime'
+import {
+    createProjectSignatureService,
+    type ProjectSignatureService,
+} from './modules/projects/signatures'
 import type { PublisherRuntime } from './modules/publishers/runtime'
+import { createReviewPageRoutes } from './modules/review/routes'
 import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
+import { createUpdateStatusReader, type UpdateStatusReader } from './modules/updates/release-check'
 import type { UsagePulseService } from './modules/usage-telemetry/pulse'
 import type { WebhookEventSender } from './modules/webhooks/runtime'
 import { createAuthRoutes } from './plugins/auth'
@@ -311,6 +351,25 @@ export interface PostdotAppOptions {
     readonly discordFetcher?: DiscordFetcher
     readonly telegramFetcher?: TelegramFetcher
     readonly devtoFetcher?: DevtoFetcher
+    readonly tiktokFetcher?: TikTokFetcher
+    readonly ghostFetcher?: GhostFetcher
+    readonly hashnodeFetcher?: HashnodeFetcher
+    readonly misskeyFetcher?: MisskeyFetcher
+    /** Outbound reads the composer makes through a channel's own connection. */
+    readonly composerFetcher?: CustomHttpFetcher
+    readonly redditFetcher?: RedditFetcher
+    readonly mediumFetcher?: MediumFetcher
+    readonly slackFetcher?: SlackFetcher
+    readonly matrixFetcher?: MatrixFetcher
+    readonly discourseFetcher?: DiscourseFetcher
+    readonly pixelfedFetcher?: PixelfedFetcher
+    readonly lemmyFetcher?: LemmyFetcher
+    readonly nostrPublisherOptions?: NostrPublisherOptions
+    readonly threadsFetcher?: ThreadsFetcher
+    readonly pinterestFetcher?: PinterestFetcher
+
+    readonly micropubFetcher?: MicropubFetcher
+    readonly wordpressFetcher?: WordPressFetcher
     readonly runtime?: HealthRoutesOptions['runtime']
     /** The shared Postdot instance access store. */
     readonly access?: AccessStore
@@ -320,8 +379,14 @@ export interface PostdotAppOptions {
     /** Experimental Labs switches; environment variables only seed initial values. */
     readonly errorReporting?: InstallationErrorReportingStore
     readonly labsSettings?: InstallationLabsSettingsStore
-    /** Whether Studio asks GitHub for a newer release; seeded from the environment. */
+    /** The GIF picker's key and switch; absent in minimal test apps, which serve no GIF routes. */
+    readonly gifSettings?: GifSettingsService
+    /** Replaces the Klipy client in tests, so no request leaves the machine. */
+    readonly gifClient?: (apiKey: string) => KlipyClient
+    /** Whether this server asks GitHub for a newer release; seeded from the environment. */
     readonly updateSettings?: InstallationUpdateSettingsStore
+    /** The newest release this server checked for; built from `updateSettings` when absent. */
+    readonly updateStatus?: UpdateStatusReader
     /** Telemetry settings and sender (SPEC-024); built by the server entrypoint. */
     readonly usageTelemetry?: {
         readonly settings: InstallationUsageTelemetryStore
@@ -346,10 +411,12 @@ export interface PostdotAppOptions {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
     }
+    readonly personalNotifications?: PersonalNotificationRoutesOptions
     readonly notifications?: NotificationStore
     readonly analytics?: AnalyticsStore
     readonly providerAnalytics?: ProviderAnalyticsStore
     readonly taxonomy?: TaxonomyStore
+    readonly clientGroups?: ClientGroupsStore
     readonly webhooks?: WebhookStore
     readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
@@ -387,10 +454,14 @@ export interface PostdotAppOptions {
     readonly oauthIssuer?: string
     /** HMAC secret for the OAuth browser-binding cookie; defaults to the auth secret. */
     readonly oauthCookieSecret?: string
+    /** Resolves Client ID Metadata Documents; a real one is built when absent. */
+    readonly oauthClientMetadata?: ClientMetadataResolver
     /** Persists the first-run checklist dismissal and derives its steps. */
     readonly onboardingChecklist?: OnboardingChecklistStore
     /** Runs at a key's first authenticated call, for live connection confirmation. */
     readonly onApiKeyFirstUse?: (use: ApiKeyFirstUse) => void
+    /** Runs after a shared message commits, with the people its mentions notified. */
+    readonly onMentionsDelivered?: (userIds: readonly string[]) => void
 }
 
 function issuerOriginFromAuth(auth: PostdotAuth): string | undefined {
@@ -457,7 +528,10 @@ function createDomainApp({
     trashSettings,
     errorReporting,
     labsSettings,
+    gifSettings,
+    gifClient,
     updateSettings,
+    updateStatus,
     usageTelemetry,
     updateNotice,
     installationProblems,
@@ -470,6 +544,7 @@ function createDomainApp({
     assistantRelay,
     notifications,
     emailAlerts,
+    personalNotifications,
     emailSettings,
     oidcSettings,
     assistantSettings,
@@ -479,6 +554,7 @@ function createDomainApp({
     analytics,
     providerAnalytics,
     taxonomy,
+    clientGroups,
     webhooks,
     webhookPrivateDestinations,
     webhookResolveHostname,
@@ -512,19 +588,46 @@ function createDomainApp({
     projectOverviews,
     onboardingChecklist,
     onApiKeyFirstUse,
+    onMentionsDelivered,
     discordFetcher,
     telegramFetcher,
     devtoFetcher,
+    tiktokFetcher,
+    ghostFetcher,
+    hashnodeFetcher,
+    misskeyFetcher,
+    composerFetcher,
+    slackFetcher,
+    matrixFetcher,
+    discourseFetcher,
+    pixelfedFetcher,
+    lemmyFetcher,
+    nostrPublisherOptions,
+    threadsFetcher,
+    pinterestFetcher,
+
+    micropubFetcher,
+    wordpressFetcher,
+    redditFetcher,
+    mediumFetcher,
     assistantMemory,
     assistantSearch,
     guidelines,
+    channelSets,
+    signatures,
+    sharedAssistantWake,
+    oauthClientMetadata,
 }: PostdotAppOptions & {
     readonly browserReadiness: () => Promise<BrowserReadiness>
     assistantState?: () => Promise<AssistantDiagnosticsState>
     assistantRelay?: AssistantRelay
     guidelines: ProjectGuidelineService
+    channelSets: ProjectChannelSetService
+    signatures: ProjectSignatureService
     assistantMemory?: AssistantMemoryService
     assistantSearch?: AssistantSearchStore
+    /** Asks the shared Assistant worker to poll now; owned by the caller that starts it. */
+    sharedAssistantWake?: () => void
 }) {
     // Elysia compiles its routes at runtime and loads the TypeBox namespaces
     // through a dynamic require it cannot bundle. The production image carries
@@ -565,6 +668,12 @@ function createDomainApp({
         createInstallationProblemsStore(database, {
             now: manualStoreOptions?.now,
         })
+    const updateSettingsStore =
+        updateSettings ??
+        createInstallationUpdateSettingsStore(database, { now: manualStoreOptions?.now })
+    // One reader per process: its cache is what keeps GitHub down to a request per half day.
+    const updateStatusReader =
+        updateStatus ?? createUpdateStatusReader({ settings: updateSettingsStore })
     const telemetryStatus = telemetry?.status ?? readTelemetryStatus()
     const resolvedDiagnosticsChecks =
         diagnosticsChecks ??
@@ -618,11 +727,28 @@ function createDomainApp({
                 validationAdapters: [
                     blueskyChannelProfileValidationAdapter,
                     devtoChannelProfileValidationAdapter,
+                    ghostChannelProfileValidationAdapter,
+                    hashnodeChannelProfileValidationAdapter,
+                    wordpressChannelProfileValidationAdapter,
+                    misskeyChannelProfileValidationAdapter,
+                    pixelfedChannelProfileValidationAdapter,
+                    redditChannelProfileValidationAdapter,
+                    mediumChannelProfileValidationAdapter,
+                    slackChannelProfileValidationAdapter,
+                    matrixChannelProfileValidationAdapter,
+                    discourseChannelProfileValidationAdapter,
+                    lemmyChannelProfileValidationAdapter,
+                    nostrChannelProfileValidationAdapter,
+                    threadsChannelProfileValidationAdapter,
+                    pinterestChannelProfileValidationAdapter,
+
+                    micropubChannelProfileValidationAdapter,
                     xChannelProfileValidationAdapter,
                     telegramChannelProfileValidationAdapter,
                     facebookChannelProfileValidationAdapter,
                     instagramChannelProfileValidationAdapter,
                     youtubeChannelProfileValidationAdapter,
+                    tiktokChannelProfileValidationAdapter,
                     mastodonChannelProfileValidationAdapter,
                     linkedinChannelProfileValidationAdapter,
                 ],
@@ -639,11 +765,31 @@ function createDomainApp({
     const logger =
         logging?.enabled === true ? createPostdotLogger(logging, telemetry?.logger) : undefined
     const notificationStore = notifications ?? createNotificationStore(database)
+    const resolvedPersonalNotifications: PersonalNotificationRoutesOptions =
+        personalNotifications ?? {
+            store: createPersonalNotificationStore(database, {
+                channelIds: ['email', 'ntfy', 'telegram'],
+                emailChannelId: 'email',
+                ...(manualStoreOptions?.createId === undefined
+                    ? {}
+                    : { createId: manualStoreOptions.createId }),
+                ...(manualStoreOptions?.now === undefined ? {} : { now: manualStoreOptions.now }),
+            }),
+            emailChannelId: 'email',
+            emailAvailable: false,
+        }
     const analyticsStore = analytics ?? createAnalyticsStore(database)
+    const bestTimeStore = createBestTimeStore(database, { now: manualStoreOptions?.now })
     const providerAnalyticsStore = providerAnalytics ?? createProviderAnalyticsStore(database)
     const taxonomyStore =
         taxonomy ??
         createTaxonomyStore(database, {
+            now: manualStoreOptions?.now,
+            createId: manualStoreOptions?.createId,
+        })
+    const clientGroupsStore =
+        clientGroups ??
+        createClientGroupsStore(database, {
             now: manualStoreOptions?.now,
             createId: manualStoreOptions?.createId,
         })
@@ -657,12 +803,18 @@ function createDomainApp({
     const eventJournal = createEventJournalStore(database)
     // The shared Assistant conversation contract reads these stores directly: every route is a
     // database read or write with its own live authorization, never a relay to the leader.
+    // The worker starts with the assistant runtime (later, on the elected host), so routes wake
+    // it through the caller's holder; while no worker runs, wake is a no-op and the fallback
+    // timer and the next start cover any pending turn.
     const sharedAssistant = {
         conversations: createSharedAssistantConversationStore(database),
-        turns: createSharedAssistantTurnStore(database),
+        turns: createSharedAssistantTurnStore(database, {
+            onMentionsDelivered: userIds => onMentionsDelivered?.(userIds),
+        }),
         search: createSharedAssistantSearchStore(database),
         mentions: createSharedAssistantMentionStore(database),
         approvals: createSharedAssistantApprovalStore(database),
+        wake: sharedAssistantWake,
     }
 
     const app = new Elysia({ name: 'postdot-api' })
@@ -768,6 +920,17 @@ function createDomainApp({
                         },
                     ],
                 },
+                /*
+                 * The CSV downloads end in `.csv`, and the plugin treats every
+                 * dotted path as a static file. Enabling them is the only way
+                 * to publish those two contracts, so the other dotted routes
+                 * this instance also serves are listed instead: a page, an
+                 * asset and the provider callback document.
+                 */
+                exclude: {
+                    staticFile: false,
+                    paths: ['/robots.txt', '/index.html', '/oauth/bluesky/client-metadata.json'],
+                },
                 path: '/openapi',
                 specPath: '/openapi/json',
             })
@@ -802,11 +965,29 @@ function createDomainApp({
             })
         )
         .use(
+            createReviewPageRoutes({
+                manualStore,
+                ...(mediaPublicDelivery === undefined
+                    ? {}
+                    : { mediaDelivery: mediaPublicDelivery }),
+                ...(manualStoreOptions?.now === undefined ? {} : { now: manualStoreOptions.now }),
+            })
+        )
+        .use(
             createProjectModule({
+                ...(accountOrigins?.[0] === undefined
+                    ? {}
+                    : { reviewLinkOrigin: accountOrigins[0] }),
+                // Consent reads the client through the same resolver the authorize
+                // route uses, so a metadata document is re-read there too.
+                oauthClientMetadata,
                 resourceLifecycle: createResourceLifecycleStore(database),
                 guidelines,
+                channelSets,
+                signatures,
                 auth,
                 emailAlerts,
+                personalNotifications: resolvedPersonalNotifications,
                 emailSettings,
                 oidcSettings,
                 ...(assistantSettings === undefined ? {} : { assistantSettings }),
@@ -828,6 +1009,24 @@ function createDomainApp({
                 discordFetcher,
                 telegramFetcher,
                 devtoFetcher,
+                tiktokFetcher,
+                ghostFetcher,
+                hashnodeFetcher,
+                misskeyFetcher,
+                composerFetcher,
+                redditFetcher,
+                mediumFetcher,
+                slackFetcher,
+                matrixFetcher,
+                discourseFetcher,
+                pixelfedFetcher,
+                lemmyFetcher,
+                nostrPublisherOptions,
+                threadsFetcher,
+                pinterestFetcher,
+
+                micropubFetcher,
+                wordpressFetcher,
                 access: accessStore,
                 securitySettings: securitySettingsStore,
                 trashSettings:
@@ -841,11 +1040,10 @@ function createDomainApp({
                     createInstallationLabsSettingsStore(database, {
                         now: manualStoreOptions?.now,
                     }),
-                updateSettings:
-                    updateSettings ??
-                    createInstallationUpdateSettingsStore(database, {
-                        now: manualStoreOptions?.now,
-                    }),
+                ...(gifSettings === undefined ? {} : { gifSettings }),
+                ...(gifClient === undefined ? {} : { gifClient }),
+                updateSettings: updateSettingsStore,
+                updateStatus: updateStatusReader,
                 ...(usageTelemetry === undefined ? {} : { usageTelemetry }),
                 updateNotice:
                     updateNotice ??
@@ -867,10 +1065,12 @@ function createDomainApp({
                 diagnosticsReport: resolvedDiagnosticsReport,
                 notifications: notificationStore,
                 analytics: analyticsStore,
+                bestTime: bestTimeStore,
                 publicationComments: createPublicationCommentStore(database),
                 database,
                 providerAnalytics: providerAnalyticsStore,
                 taxonomy: taxonomyStore,
+                clients: clientGroupsStore,
                 webhooks: webhookStore,
                 webhookPrivateDestinations,
                 webhookResolveHostname,
@@ -988,7 +1188,10 @@ export function createApp({
     trashSettings,
     errorReporting,
     labsSettings,
+    gifSettings,
+    gifClient,
     updateSettings,
+    updateStatus,
     usageTelemetry,
     updateNotice,
     installationProblems,
@@ -999,12 +1202,14 @@ export function createApp({
     diagnosticsReport,
     notifications,
     emailAlerts,
+    personalNotifications,
     emailSettings,
     oidcSettings,
     recovery,
     analytics,
     providerAnalytics,
     taxonomy,
+    clientGroups,
     webhooks,
     webhookPrivateDestinations,
     webhookResolveHostname,
@@ -1035,15 +1240,36 @@ export function createApp({
     oauth,
     oauthIssuer,
     oauthCookieSecret,
+    oauthClientMetadata: injectedClientMetadata,
     projectOverviews,
     onboardingChecklist,
     onApiKeyFirstUse,
+    onMentionsDelivered,
     discordFetcher,
     telegramFetcher,
     devtoFetcher,
+    tiktokFetcher,
+    ghostFetcher,
+    hashnodeFetcher,
+    misskeyFetcher,
+    composerFetcher,
+    slackFetcher,
+    matrixFetcher,
+    discourseFetcher,
+    pixelfedFetcher,
+    lemmyFetcher,
+    nostrPublisherOptions,
+    threadsFetcher,
+    pinterestFetcher,
+
+    micropubFetcher,
+    wordpressFetcher,
+    redditFetcher,
+    mediumFetcher,
 }: PostdotAppOptions) {
     const resolvedOAuth = oauth ?? createOAuthStore(database)
     const oauthSecurity = resolveOAuthSecurity(auth, oauthIssuer, oauthCookieSecret)
+    const oauthClientMetadata = injectedClientMetadata ?? createClientMetadataResolver()
     const lifecycle = createResourceLifecycleStore(database)
     const assistantSettingsService = assistant?.settings
     const resolvedLabsSettings =
@@ -1086,6 +1312,18 @@ export function createApp({
         context: memoryStore,
         active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
         onChange: event => console.info(`[postdot-project-guidelines] ${JSON.stringify(event)}`),
+    })
+    const channelSets = createProjectChannelSetService({
+        store: createProjectChannelSetStore(database),
+        access: assistantAccess,
+        context: memoryStore,
+        active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+    })
+    const signatures = createProjectSignatureService({
+        store: createProjectSignatureStore(database),
+        access: assistantAccess,
+        context: memoryStore,
+        active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
     })
     const assistantSearch = createAssistantSearchStore(database)
     const assistantMemory = createAssistantMemoryService({
@@ -1134,7 +1372,11 @@ export function createApp({
             settings: settings.settings,
             labs: resolvedLabsSettings,
             onError: error => settings.onError?.(error),
+            // On a cluster this host is the elected leader: turns admitted
+            // on other nodes cannot wake it in-process, so it polls sooner.
+            clustered: settings.cluster !== undefined,
         })
+        wakeSharedAssistant = stopShared.wake
         return createAssistantRuntime({
             stopShared,
             conversations: createAssistantConversationStore(database),
@@ -1217,7 +1459,10 @@ export function createApp({
                       : undefined,
         }
     }
+    // Set by startAssistant while the shared worker runs; routes wake through it.
+    let wakeSharedAssistant: (() => void) | undefined
     const app = createDomainApp({
+        sharedAssistantWake: () => wakeSharedAssistant?.(),
         browserAccess: browserAccessGate,
         browserQueue,
         // Always the resolved store: omitting it would make a Labs save
@@ -1288,7 +1533,10 @@ export function createApp({
         trashSettings,
         errorReporting,
         labsSettings: resolvedLabsSettings,
+        ...(gifSettings === undefined ? {} : { gifSettings }),
+        ...(gifClient === undefined ? {} : { gifClient }),
         updateSettings,
+        ...(updateStatus === undefined ? {} : { updateStatus }),
         ...(usageTelemetry === undefined ? {} : { usageTelemetry }),
         updateNotice,
         browserReadiness,
@@ -1303,8 +1551,11 @@ export function createApp({
         assistantMemory,
         ...(assistant === undefined ? {} : { assistantSearch }),
         guidelines,
+        channelSets,
+        signatures,
         notifications,
         emailAlerts,
+        personalNotifications,
         emailSettings,
         oidcSettings,
         ...(assistant === undefined ? {} : { assistantSettings: assistant.settings }),
@@ -1316,6 +1567,7 @@ export function createApp({
         analytics,
         providerAnalytics,
         taxonomy,
+        clientGroups,
         webhooks,
         webhookPrivateDestinations,
         webhookResolveHostname,
@@ -1346,12 +1598,32 @@ export function createApp({
         oauth: resolvedOAuth,
         oauthIssuer: oauthSecurity.issuer,
         oauthCookieSecret: oauthSecurity.cookieSecret,
+        oauthClientMetadata,
         projectOverviews,
         onboardingChecklist,
         onApiKeyFirstUse,
+        onMentionsDelivered,
         discordFetcher,
         telegramFetcher,
         devtoFetcher,
+        tiktokFetcher,
+        ghostFetcher,
+        hashnodeFetcher,
+        misskeyFetcher,
+        composerFetcher,
+        redditFetcher,
+        mediumFetcher,
+        slackFetcher,
+        matrixFetcher,
+        discourseFetcher,
+        pixelfedFetcher,
+        lemmyFetcher,
+        nostrPublisherOptions,
+        threadsFetcher,
+        pinterestFetcher,
+
+        micropubFetcher,
+        wordpressFetcher,
     }).use(createAuthRoutes(auth))
     if (leadership !== undefined) cluster?.onLeadership(leadership)
     else if (assistant !== undefined && assistant.conversations !== false) {
@@ -1366,6 +1638,7 @@ export function createApp({
                 ...(oauthSecurity.issuer === undefined ? {} : { issuer: oauthSecurity.issuer }),
                 cookieSecret: oauthSecurity.cookieSecret,
                 ...(accountOrigins?.[0] === undefined ? {} : { webOrigin: accountOrigins[0] }),
+                clientMetadata: oauthClientMetadata,
             })
         )
         .use(
@@ -1410,6 +1683,8 @@ export function createApp({
                 // decides, and the Labs check above gates visibility.
                 enabled: () => assistant?.browser !== undefined,
                 labsSettings: resolvedLabsSettings,
+                ...(gifSettings === undefined ? {} : { gifSettings }),
+                ...(gifClient === undefined ? {} : { gifClient }),
                 browserAccess: browserAccessGate,
                 queue: browserQueue,
                 origins: accountOrigins ?? [],

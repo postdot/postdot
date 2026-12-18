@@ -1,0 +1,96 @@
+---
+title: Assistant
+description: Dùng Assistant để tìm công việc, chuẩn bị bản nháp và duyệt thay đổi trước khi chúng tác động tới một bản đăng.
+---
+
+Mở **Assistant** trong Studio để hỏi điều gì đã được lên lịch, biến ghi chú thành bản nháp hoặc tìm một bài đăng. Assistant dùng quyền truy cập dự án và vai trò của tài khoản đang đăng nhập. Quản trị viên của bản cài đặt phải bật tính năng và kết nối một model trước. Xem [Thiết lập Assistant](/vi/docs/assistant-setup).
+
+## Bắt đầu một cuộc trò chuyện
+
+Chọn **Assistant** ở thanh bên, hoặc dùng nút Assistant gần phía trên Studio trên điện thoại. Một cuộc trò chuyện mới bắt đầu trong dự án đang mở. Viết tin nhắn và nhấn Enter, hoặc dùng Shift+Enter để thêm dòng. Postdot phát trực tiếp câu trả lời và liệt kê các thao tác phía trên. Mỗi cuộc trò chuyện chạy một câu trả lời tại một thời điểm và hiển thị cùng bản ghi ở mọi thẻ. **Dừng** kết thúc câu trả lời hiện tại, và văn bản chưa gửi vẫn nằm trong ô soạn khi rời đi rồi quay lại.
+
+Sau khi thiết lập, nút tròn **Mở assistant** nằm ở góc dưới bên phải. Trên màn hình lớn, nút mở cuộc trò chuyện bên cạnh trang đang mở; trên điện thoại, nút mở Assistant. **Thu gọn assistant** đưa cuộc trò chuyện về nút, và nút hiển thị khi Assistant đang làm việc hoặc chờ phê duyệt.
+
+Khi một cuộc trò chuyện liên kết tới một trang Studio, chọn **Mở bên cạnh** để giữ cả hai trong tầm nhìn. Kéo vạch chia hoặc đưa tiêu điểm vào đó rồi dùng phím mũi tên để đổi kích thước trang. Dùng **Đổi bên** để chuyển trang, hoặc **Đóng trang Studio** để quay lại cuộc trò chuyện. Trên điện thoại, chọn **Mở** rồi **Quay lại cuộc trò chuyện**.
+
+## Chia sẻ một cuộc trò chuyện của Assistant [#share-an-assistant-conversation]
+
+Quản trị viên của bản cài đặt có thể bật **Cuộc trò chuyện Assistant dùng chung** trong **Cài đặt → Bản cài đặt → Chung → Labs**. Mở **Assistant**, chọn **Cuộc trò chuyện mới** và chọn ai được đọc cuộc trò chuyện trước khi gửi tin nhắn đầu tiên.
+
+| Phạm vi    | Ai được đọc lịch sử được giữ lại                |
+| ---------- | ----------------------------------------------- |
+| Riêng tư   | Bạn. Cuộc trò chuyện mới bắt đầu ở phạm vi này. |
+| Dự án      | Những người có quyền đọc dự án đó.              |
+| Kênh       | Những người có quyền đọc dự án chứa kênh đó.    |
+| Liên dự án | Những người có quyền đọc mọi dự án đã chọn.     |
+
+Việc đổi phạm vi về sau chỉ thêm yêu cầu truy cập. Người đọc vẫn phải đáp ứng mọi yêu cầu trước đó, kể cả sau khi một dự án đã bị gỡ khỏi phạm vi hiện tại. Cuộc trò chuyện riêng tư vẫn riêng tư; hãy bắt đầu một cuộc trò chuyện mới không có lịch sử để làm việc với người khác. Mọi người cần quyền sửa ở ít nhất một dự án để gửi tin nhắn, và ở mọi dự án hiện tại để đổi tên, đổi model hay phạm vi, lưu trữ hoặc khôi phục. Chủ sở hữu dự án xóa vĩnh viễn được những cuộc trò chuyện đã lưu trữ.
+
+Dùng **Nhắc tới một người** để thông báo cho người đọc được cuộc trò chuyện. Họ nhận một thông báo trong ứng dụng, mở đúng tin nhắn đó. Assistant nêu tên từng tác giả và đặt câu trả lời dưới tin nhắn mà nó phản hồi. Chỉ người bắt đầu một lượt mới phê duyệt được các thao tác của lượt đó. Với ứng dụng tự động, xem [quyền của khóa API](/vi/docs/reference/authentication#use-an-api-key), [tham chiếu CLI](/vi/docs/cli-reference#shared-assistant-conversations) và [công cụ MCP](/vi/docs/mcp#work-with-shared-conversations).
+
+Khi đề nghị Assistant ghi nhớ một quy tắc của dự án hoặc kênh, Assistant có thể ghi quy tắc đó vào **Cài đặt dự án → Nguyên tắc**. Quy tắc hiển thị ai đã thêm hoặc sửa nó và vào lúc nào, kèm liên kết tới cuộc trò chuyện đã thêm nó. Người quản lý dự án sửa hoặc gỡ được quy tắc.
+
+## Yêu cầu công việc và duyệt thay đổi
+
+Assistant đọc được xuyên các dự án. Những thay đổi ngoài dự án đang mở hoặc dự án đã được nhắc bằng **@** sẽ chờ phê duyệt, kể cả việc tạo bản nháp.
+
+| Không cần phê duyệt                                     | Sau khi được phê duyệt                                    |
+| ------------------------------------------------------- | --------------------------------------------------------- |
+| Liệt kê dự án, kênh, bản đăng, bài đăng và media        | Lên lịch bản nháp hoặc chuyển một bản đăng đã lên lịch    |
+| Đọc văn bản bản đăng và các bản kênh                    | Hủy một bản đăng đã lên lịch hoặc thử lại bản đã thất bại |
+| Tạo bản nháp chưa lên lịch trên những kênh được nêu tên | Đánh dấu một bản đăng thủ công là đã đăng                 |
+| Gắn media vào một bản nháp mới                          | Xóa một bản nháp hoặc gắn media vào bài đăng sẵn có       |
+
+Thẻ phê duyệt nêu tên dự án và hiển thị các bài đăng, kênh bị ảnh hưởng. Hãy kiểm tra thời gian đã lên lịch, media hoặc URL đã đăng, rồi chọn **Phê duyệt** hoặc **Từ chối**. Một thay đổi ở bài đăng, bản đăng hoặc kênh giữa lúc yêu cầu và lúc phê duyệt sẽ dừng thao tác và đề nghị duyệt lại. Thẻ vẫn còn cho đến khi có quyết định, kể cả khi dịch vụ khởi động lại.
+
+Thời gian dùng múi giờ của dự án. Nếu một thời điểm đã lên lịch vượt giới hạn đăng bài của kênh, Assistant hỏi trước khi tiếp tục.
+
+## Đọc kết quả trong Studio
+
+Hãy yêu cầu một bản xem trước của kênh, một danh sách Hàng đợi đã lọc, một tuần hoặc một tháng của lịch, hoặc một biểu đồ cho một chỉ số tương tác đã lưu trong Hiệu suất. Chọn **Mở bên cạnh** để mở trang tương ứng, hoặc **Mở** trên điện thoại. Danh sách hơn mười bản đăng có liên kết **Hiện tất cả trong Hàng đợi**. Các chế độ xem vẫn nằm trong cuộc trò chuyện chừng nào còn quyền truy cập dữ liệu của chúng.
+
+Khi Assistant đưa ra lựa chọn, hãy chọn một để gửi làm câu trả lời. Lựa chọn đã gửi vẫn được đánh dấu trong cuộc trò chuyện.
+
+## Tìm một cuộc trò chuyện
+
+Chọn **Cuộc trò chuyện mới** ở thanh bên của Assistant. Model đặt tên cho cuộc trò chuyện theo lần trao đổi đầu tiên. Hãy tìm theo tiêu đề hoặc một từ còn nhớ; kết quả khớp tiêu đề hiện trước, và kết quả có đoạn trích sẽ nhảy tới đúng tin nhắn đó. Sau một bản nâng cấp, Postdot thêm các cuộc trò chuyện cũ vào tìm kiếm tin nhắn trong lúc lập chỉ mục. Dùng menu của một cuộc trò chuyện để đổi tên, ghim hoặc xóa. Mở **Cài đặt → Cá nhân → Tài khoản** và chọn **Xóa toàn bộ cuộc trò chuyện** để gỡ mọi cuộc trò chuyện.
+
+Có thể tìm các cuộc trò chuyện từ CLI bằng `postdot assistant search "spring newsletter"`, qua [API tìm kiếm của Assistant](/vi/docs/reference/assistant/searchAssistantConversations), hoặc bằng công cụ MCP `search_assistant_conversations`.
+
+Chọn một model bên cạnh ô soạn. Nếu đã kết nối nhiều nhà cung cấp, hãy lọc theo nhà cung cấp hoặc tìm theo tên model. Khi có, hãy chọn mức suy luận. Lựa chọn được lưu theo từng cuộc trò chuyện; cuộc trò chuyện mới dùng mặc định của bản cài đặt. Nếu về sau một nhà cung cấp hoặc model bị tắt, hãy chọn model khác còn khả dụng hoặc **Tiếp tục với [model]** để chuyển sang mặc định. Các mã model OpenRouter kết thúc bằng `:free` có nhãn **Miễn phí**. Trong trình chọn, quản trị viên của bản cài đặt có thể chọn **Quản lý model** hoặc **Thêm kết nối**, hoặc [kết nối nhà cung cấp và model trong Cài đặt](/vi/docs/assistant-setup#set-it-up).
+
+Mở **Mức dùng token** ở đầu cuộc trò chuyện để xem token đầu vào, đầu ra và tổng số mà model báo cáo. Nếu biết giới hạn ngữ cảnh, bảng hiển thị câu trả lời cuối đã dùng bao nhiêu và lần gần nhất Postdot tóm tắt các tin nhắn cũ. Bản ghi vẫn giữ nguyên các tin nhắn gốc.
+
+## Gắn media
+
+Chọn **Thêm media** bên cạnh ô soạn để chọn tệp từ thư viện media của dự án hoặc tải tệp mới lên. Cũng có thể thả hoặc dán ảnh vào ô soạn. Postdot tải chúng lên thư viện và thêm chip nội tuyến tại vị trí con trỏ. Khi dán văn bản đã sao chép, văn bản vẫn được giữ kể cả khi ứng dụng cũng đề nghị dùng một hình ảnh.
+
+Với model chấp nhận hình ảnh, Postdot gửi một bản xem trước tối đa 768 pixel ở cạnh dài nhất cho mỗi tham chiếu trong hai tin nhắn gần nhất. Nếu không có bản xem trước hoặc bản xem trước quá lớn, model chỉ nhận tên tệp. Các model khác nhận tên và mô tả. Hãy đề nghị Assistant tạo một bản nháp kèm media hoặc gắn media vào một bài đăng sẵn có. Các bản kênh hiện có giữ nội dung của chúng cho đến khi bạn áp dụng thay đổi trên trang bài đăng, nên công việc đã lên lịch không bị đổi.
+
+## Đọc chính tả một tin nhắn
+
+Chọn **Đọc chính tả** bên cạnh ô soạn và cho phép truy cập micro khi trình duyệt hỏi. Trong lúc nói, ô soạn hiển thị **Đang ghi âm** và thời gian còn lại. Chọn **Dừng ghi âm** để chuyển âm thanh thành văn bản, hoặc **Hủy** hay Escape để bỏ. Postdot chèn văn bản vào đúng vị trí con trỏ để sửa trước khi gửi. Việc ghi âm dừng ở giới hạn do quản trị viên đặt.
+
+Nếu chưa cấu hình đọc chính tả, hộp thoại thiết lập giải thích cần đề nghị điều gì. Quản trị viên của bản cài đặt có thể [cấu hình đọc chính tả](/vi/docs/assistant-setup#set-up-dictation). Postdot gửi bản ghi âm tới dịch vụ chuyển văn bản đó và chỉ giữ âm thanh trong bộ nhớ cho một yêu cầu. Âm thanh không bao giờ được ghi xuống đĩa, vào cuộc trò chuyện hay vào log. Nhà cung cấp dịch vụ chuyển văn bản nhận âm thanh theo điều khoản riêng của họ. Studio không dùng tính năng nhận dạng giọng nói của trình duyệt.
+
+## Đăng lên blog bằng trình duyệt (Labs)
+
+Quản trị viên của bản cài đặt phải bật **Trình duyệt của Assistant** trong **Cài đặt → Bản cài đặt → Chung → Labs**, triển khai [dịch vụ trình duyệt](/vi/docs/browser-service) của nó, và xác nhận dịch vụ đã kết nối trong cùng màn hình cài đặt đó. Đọc [hướng dẫn Trình duyệt](/vi/docs/browser) để biết quyền truy cập dự án, đăng nhập, thẻ đã lưu, cách khôi phục và các điều khiển.
+
+Để lên lịch một bản đăng thủ công qua một website, hãy mở **Chỉ dẫn cho Assistant** từ menu của kênh. Đặt tên phiên trình duyệt, chỉ dẫn và chế độ đăng, rồi lên lịch một bản đăng. Lần chạy xuất hiện trong lịch sử Assistant của người đã lưu chỉ dẫn. **Xác nhận trước khi đăng** sẽ tạm dừng trước lần gửi cuối để bạn phê duyệt. Việc tạm dừng áp dụng cho một lần nhấp gửi, một lần nhấn Enter có thể gửi biểu mẫu và các phím tắt đăng bài thông thường, nhưng việc điền vào các trường không bao giờ bị tạm dừng. **Tự động đăng** gửi mà không tạm dừng và có thể giới hạn lần chạy trong các tên miền được phép. Nếu một lần chạy dừng trước khi thử lại, hãy kiểm tra website; bản đăng vẫn nằm trong Hàng đợi cho đến khi được ghi nhận là đã đăng hoặc được lên lịch lại. Hãy xóa chỉ dẫn để đăng thủ công trở lại.
+
+CLI cung cấp `postdot channels assistant-instruction` và `postdot channels set-assistant-instruction`. MCP cung cấp `get_channel_assistant_instruction` và `set_channel_assistant_instruction`. API dùng `GET` và `PUT /api/projects/{projectId}/channels/{channelId}/assistant-instruction`.
+
+## Ghi nhớ tùy chọn của bạn [#remember-your-preferences]
+
+Assistant ghi nhớ được ngôn ngữ, giọng điệu, độ dài bài đăng, định dạng, đối tượng độc giả hoặc thói quen lên lịch. Bộ nhớ phải được bật cho bản cài đặt và cho tài khoản. Thẻ đầu tiên đề nghị bật thiết lập cá nhân; quản trị viên của bản cài đặt có thể bật bộ nhớ cho mọi người. Khi có đề nghị Assistant ghi nhớ điều gì đó, hoặc cùng một tùy chọn được sửa hai lần trong một cuộc trò chuyện, Assistant đề xuất một mục ngắn trên thẻ. Hãy duyệt hoặc sửa mục đó, chọn **Tất cả dự án của tôi** hoặc **Chỉ trong** dự án hiện tại, rồi chọn **Lưu** hoặc **Để sau**. Tùy chọn của dự án ghi đè tùy chọn chung cho mọi dự án cùng chủ đề, trong khi yêu cầu hiện tại ghi đè cả hai.
+
+Chọn **Hoàn tác** để gỡ một tùy chọn đã lưu và khôi phục giá trị mà nó đã thay thế. Tùy chọn đã lưu vẫn còn cho đến khi bị xóa, kể cả sau khi xóa cuộc trò chuyện đã tạo ra nó. Mở **Cài đặt → Cá nhân → Bộ nhớ Assistant** để duyệt, thêm, sửa, tải xuống hoặc xóa các tùy chọn. Tắt bộ nhớ vẫn giữ các mục đã lưu nhưng ngừng áp dụng chúng. Tùy chọn gắn với một dự án bị xóa khi rời dự án đó. Assistant chỉ lưu những gì được xác nhận từ tin nhắn của chính người dùng, không bao giờ lưu từ bài đăng hay kết quả công cụ. Tùy chọn định hình nội dung và phong cách; chúng không cấp quyền cho thao tác hay quyền truy cập dự án khác, và không được chứa mật khẩu, khóa hay token. Quản trị viên có thể [bật bộ nhớ và đặt giới hạn](/vi/docs/assistant-setup#turn-on-memory).
+
+## Giữ thao tác và dữ liệu trong tầm nhìn
+
+Assistant coi văn bản bài đăng, tên kênh và kết quả công cụ là tài liệu tham khảo. Model vẫn có thể hiểu sai chúng, nên hãy duyệt một thao tác và chi tiết của nó trước khi phê duyệt. Việc tạo một bản nháp chưa lên lịch trong dự án đang làm không cần phê duyệt. Liên kết bên ngoài hiển thị máy chủ đích và mở trong thẻ mới.
+
+Sau tin nhắn đầu tiên, Postdot tạo một khóa API **Studio assistant** trong **Cài đặt → Cá nhân → Khóa API**. Assistant dùng khóa đó, nên các thao tác của nó xuất hiện trong lịch sử như thao tác của chính người dùng. Khóa đọc được dự án, quản lý và gửi được bản đăng; khóa không đổi được quyền truy cập, khóa API khác hay cài đặt của bản cài đặt. Xóa khóa sẽ dừng các thao tác của Assistant cho đến khi tin nhắn tiếp theo tạo một khóa mới. Xóa toàn bộ cuộc trò chuyện cũng xóa khóa đó.
+
+Tin nhắn, câu trả lời của Assistant và kết quả thao tác được gửi tới nhà cung cấp model mà quản trị viên đã cấu hình. Hãy chọn nhà cung cấp có điều khoản dữ liệu phù hợp với nội dung, hoặc hỏi về một model chạy trên máy chủ của bạn.

@@ -1,0 +1,64 @@
+---
+title: Plan handmatige en geautomatiseerde social posts samen
+description: Houd communityposts, nieuwsbrieven en andere handmatige bestemmingen in dezelfde Postdot-agenda als je geautomatiseerde socialpublicaties.
+---
+
+Sommige plekken waar je publiceert hebben een persoon nodig om de klus af te maken. Een
+community verwacht misschien dat je zelf een post indient, een nieuwsbrief heeft
+misschien een eigen editor, of je wilt de eindcomposer van een platform beoordelen
+voordat er iets uitgaat.
+
+Maak een handmatig kanaal voor die bestemmingen. De publicaties ervan krijgen inhoud,
+media, een planning en een voltooingsstatus in Postdot, naast de posts die Postdot via
+een API verstuurt.
+
+## Eén aankondiging, meerdere bestemmingen
+
+Stel je kondigt een release aan. Je wilt een LinkedIn-post, een communityinzending en
+een vermelding in een nieuwsbrief. Schrijf de post één keer en pas dan elke
+kanaalversie aan. Geef de communityversie haar eigen uitleg en link. Gebruik andere tekst
+en een latere datum voor de nieuwsbrief.
+
+Plan de geautomatiseerde bestemming en de handmatige in dezelfde agenda. Je ziet wat is
+gepland en welke publicaties nog je aandacht nodig hebben zonder een tweede spreadsheet
+bij te houden voor bestemmingen buiten je API-integraties.
+
+## Rond de publicatie zelf af
+
+Wanneer een handmatige publicatie verschuldigd is, open hem in Postdot en gebruik de
+voorbereide tekst en media in de eigen editor van de bestemming. Markeer hem na
+publicatie als voltooid in Postdot, ook als je vóór de geplande tijd publiceerde. De
+wachtrij weerspiegelt dan het werk dat je hebt gedaan.
+
+Een handmatig kanaal kan ook een platformprofiel volgen. Een kanaal waarop je met de
+hand naar X publiceert krijgt de X-preview, de limieten ervan, threadberichten en een
+kopieerknop voor elk bericht, zodat de geplakte tekst past voordat je het platform opent.
+
+Een handmatig kanaal stuurt zelf niets naar de bestemming. De geplande tijd organiseert
+het werk dat je zult uitvoeren. Dat maakt hem nuttig zowel voor bestemmingen zonder
+integratie als voor plekken waar je de laatste stap handmatig wilt houden.
+
+## Gebruik dezelfde planningstools
+
+Handmatige kanalen horen bij dezelfde projectflow als geautomatiseerde kanalen. Je kunt
+hun publicaties voorbereiden in Studio of een agent concepten laten maken via de CLI,
+API of MCP. Beoordeel de inhoud, pas elke bestemming aan en kies wanneer hij in je
+wachtrij verschijnt.
+
+Je beslist of een bestemming een geautomatiseerde verbinding nodig heeft. Hem aan je plan
+toevoegen vereist er geen.
+
+Een tool kan ook de laatste stap overnemen. Abonneer hem op de `publication.due`-
+[webhook](/docs/webhooks): wanneer een handmatige publicatie zijn tijd bereikt, leest de
+tool de voorbereide inhoud via de API, plaatst hem en registreert het gepubliceerde
+adres in Postdot.
+
+## Probeer een handmatig kanaal
+
+[Installeer Postdot](/docs/installation), maak een project en voeg een handmatig kanaal
+toe. De [gids voor je eerste publicatie](/docs/first-publication) leidt je door het
+voorbereiden, beoordelen en plannen van de inhoud. Voor kanaalinstellingen en
+projectbijlagen, zie de [kanaalgids](/docs/channels).
+
+Als je ook posts voorbereidt met een agent, lees over
+[agentpublicatieflows](/features/agent-workflows).

@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import AxeBuilder from './support/accessibility'
+import { renderCatalogMessage } from './support/catalog'
 const png = readFileSync(new URL('./fixtures/identity.png', import.meta.url))
 
 test('uploads a project image and uses a channel website favicon throughout Studio', async ({
@@ -86,7 +87,7 @@ test('uploads a project image and uses a channel website favicon throughout Stud
     const row = page.getByRole('article').filter({ hasText: `Site ${suffix}` })
     await row
         .getByRole('button', {
-            name: en.channel_manage.replace('{channel}', channel.name),
+            name: renderCatalogMessage(en.channel_manage, 'en', { channel: channel.name }),
             exact: true,
         })
         .click()
@@ -160,10 +161,9 @@ test('uploads a project image and uses a channel website favicon throughout Stud
     await saveImage.click()
     // Save shows only while something is unsaved.
     await expect(saveImage).toHaveCount(0)
-    await expect(page.locator('[data-context-kind="workspace"] img')).toHaveAttribute(
-        'src',
-        updated.imageUrl
-    )
+    await expect(
+        page.locator('[data-workspace-switcher="true"] [data-resource-avatar] img')
+    ).toHaveAttribute('src', updated.imageUrl)
     await workspaceSection
         .getByRole('button', { name: en.identity_change_image, exact: true })
         .click()
@@ -175,7 +175,9 @@ test('uploads a project image and uses a channel website favicon throughout Stud
     await expect(saveImage).toHaveCount(0)
     await expect(workspaceSection.locator('[data-resource-avatar] img')).toHaveCount(0)
     await expect(workspaceSection.locator('[data-resource-avatar]')).toBeVisible()
-    await expect(page.locator('[data-context-kind="workspace"] img')).toHaveCount(0)
+    await expect(
+        page.locator('[data-workspace-switcher="true"] [data-resource-avatar] img')
+    ).toHaveCount(0)
     await page.goto(`/dashboard/projects/${project.id}/channels`)
     await expect(row).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
@@ -249,9 +251,12 @@ test('favicon saves reuse a website image and failures show only icon guidance',
     await changeImage.click()
     await activateMenuItem(en.identity_use_icon)
     await expect(
-        section.getByText(en.identity_icon_host_selected.replace('{host}', '127.0.0.1'), {
-            exact: true,
-        })
+        section.getByText(
+            renderCatalogMessage(en.identity_icon_host_selected, 'en', { host: '127.0.0.1' }),
+            {
+                exact: true,
+            }
+        )
     ).toBeVisible()
     await save.click()
     await expect(save).toHaveCount(0)

@@ -24,16 +24,30 @@ import {
 } from '@/components/provider-application-form'
 import type { ProviderApplicationFormState } from '@/components/provider-application-form'
 import { ProviderApplicationRow } from '@/components/provider-application-row'
-import { SettingsPage, SettingsSection, SettingsCard } from '@/components/settings-layout'
+import {
+    ProviderSetupRows,
+    type ProviderSetupTestOutcome,
+} from '@/components/provider-setup-checklist'
+import {
+    SettingsCard,
+    SettingsLoadingState,
+    SettingsPage,
+    SettingsSection,
+} from '@/components/settings-layout'
 import {
     api,
     formatApiError,
     type ProviderApplication,
+    type ProviderApplicationProvider,
     type ProviderApplicationUsage,
+    type ProviderSetupChecklist,
+    type ProviderSetupRow,
 } from '@/lib/api'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 import { defaultHandleResolver, readApplicationCallbacks } from '@/providers/application-settings'
+import { providerRegistry } from '@/providers/registry'
 
 const MAX_PROJECT_LIST_LENGTH = 60
 
@@ -43,7 +57,7 @@ function formatDisableImpact(usage: ProviderApplicationUsage, locale: string): s
     if (usage.projectCount === 0) {
         return one
             ? m.provider_apps_disable_impact_one()
-            : m.provider_apps_disable_impact_other({ count: String(count) })
+            : m.provider_apps_disable_impact_other({ count: formatNumber(count, locale) })
     }
     const list =
         usage.projectCount <= 3 && usage.projectNames.length === usage.projectCount
@@ -55,22 +69,24 @@ function formatDisableImpact(usage: ProviderApplicationUsage, locale: string): s
         return one
             ? m.provider_apps_disable_impact_one_named({ projects: list })
             : m.provider_apps_disable_impact_other_named({
-                  count: String(count),
+                  count: formatNumber(count, locale),
                   projects: list,
               })
     }
     if (usage.projectCount === 1) {
         return one
             ? m.provider_apps_disable_impact_one_project_one()
-            : m.provider_apps_disable_impact_other_project_one({ count: String(count) })
+            : m.provider_apps_disable_impact_other_project_one({
+                  count: formatNumber(count, locale),
+              })
     }
     return one
         ? m.provider_apps_disable_impact_one_projects({
-              projectCount: String(usage.projectCount),
+              projectCount: formatNumber(usage.projectCount, locale),
           })
         : m.provider_apps_disable_impact_other_projects({
-              count: String(count),
-              projectCount: String(usage.projectCount),
+              count: formatNumber(count, locale),
+              projectCount: formatNumber(usage.projectCount, locale),
           })
 }
 
@@ -78,6 +94,9 @@ export function ProviderApplicationSettingsPage() {
     const { locale } = useLanguage()
     const queryClient = useQueryClient()
     const [applications, setApplications] = useState<ProviderApplication[] | null>(null)
+    const [setup, setSetup] = useState<ProviderSetupChecklist | null>(null)
+    const [setupTest, setSetupTest] = useState<ProviderSetupTestOutcome | null>(null)
+    const [testingProvider, setTestingProvider] = useState<string | null>(null)
     const [callbacks, setCallbacks] = useState<Readonly<Record<string, string>>>({})
     const [editingId, setEditingId] = useState<string | null>(null)
     const [form, setForm] = useState<ProviderApplicationFormState>(newProviderApplicationForm)
@@ -95,14 +114,15 @@ export function ProviderApplicationSettingsPage() {
     useEffect(() => {
         let cancelled = false
         setApplications(null)
+        setSetup(null)
         setError(null)
 
-        void api
-            .listProviderApplications()
-            .then(response => {
+        void Promise.all([api.listProviderApplications(), api.getProviderSetupChecklist()])
+            .then(([response, checklist]) => {
                 if (!cancelled) {
                     setApplications(response.applications)
                     setCallbacks(readApplicationCallbacks(response))
+                    setSetup(checklist)
                     setFormOpen(false)
                 }
             })
@@ -165,12 +185,27 @@ export function ProviderApplicationSettingsPage() {
         setNotice(null)
     }
 
-    function beginCreate() {
+    function beginCreate(providerId?: ProviderApplicationProvider) {
         setEditingId(null)
-        setForm(newProviderApplicationForm())
+        setForm(newProviderApplicationForm(providerId))
         setError(null)
         setNotice(null)
         setFormOpen(true)
+    }
+
+    /** The checklist hands over to the one credentials form, never its own copy. */
+    function configureFromChecklist(row: ProviderSetupRow) {
+        const saved =
+            row.application === null
+                ? undefined
+                : applications?.find(application => application.id === row.application?.id)
+        if (saved !== undefined) {
+            beginEdit(saved)
+            return
+        }
+        // A platform whose flow issues a token has no application form here.
+        const provider = providerRegistry.get(row.providerId)?.applicationProvider
+        if (provider !== undefined) beginCreate(provider)
     }
 
     function cancelEdit() {
@@ -256,11 +291,33 @@ export function ProviderApplicationSettingsPage() {
         }
     }
 
+    /**
+     * The test asks the platform one question about what is saved here. It
+     * restores nothing and changes no state, so the checklist keeps its word
+     * until the operator saves something.
+     */
+    async function testFromChecklist(row: ProviderSetupRow) {
+        setTestingProvider(row.providerId)
+        setSetupTest(null)
+        try {
+            const result = await api.testProviderSetup(row.providerId)
+            setSetupTest({ providerId: row.providerId, result, failed: false })
+        } catch {
+            setSetupTest({ providerId: row.providerId, result: null, failed: true })
+        } finally {
+            setTestingProvider(null)
+        }
+    }
+
     async function reloadApplications() {
         void queryClient.invalidateQueries({ queryKey: ['provider-applications'], exact: true })
-        const response = await api.listProviderApplications()
+        const [response, checklist] = await Promise.all([
+            api.listProviderApplications(),
+            api.getProviderSetupChecklist(),
+        ])
         setApplications(response.applications)
         setCallbacks(readApplicationCallbacks(response))
+        setSetup(checklist)
     }
 
     async function runAction(action: () => Promise<void>) {
@@ -285,7 +342,9 @@ export function ProviderApplicationSettingsPage() {
             <SettingsPage
                 title={m.provider_apps_title()}
                 action={
-                    <DialogTrigger onClick={beginCreate} render={<Button disabled={pending} />}>
+                    <DialogTrigger
+                        onClick={() => beginCreate()}
+                        render={<Button disabled={pending} />}>
                         <AddIcon aria-hidden="true" />
                         {m.provider_apps_new()}
                     </DialogTrigger>
@@ -316,6 +375,21 @@ export function ProviderApplicationSettingsPage() {
                     </div>
                 ) : null}
 
+                <SettingsSection id="platform-setup" title={m.provider_setup_title()}>
+                    {setup !== null ? (
+                        <ProviderSetupRows
+                            checklist={setup}
+                            disabled={pending}
+                            onConfigure={configureFromChecklist}
+                            onTest={testFromChecklist}
+                            testResult={setupTest}
+                            testingProvider={testingProvider}
+                        />
+                    ) : error === null ? (
+                        <SettingsLoadingState label={m.provider_setup_loading()} rows={4} />
+                    ) : null}
+                </SettingsSection>
+
                 <SettingsSection id="platforms" title={m.provider_apps_provider()}>
                     {applications === null && !error ? (
                         <p className="text-sm text-muted-foreground" role="status">
@@ -344,9 +418,10 @@ export function ProviderApplicationSettingsPage() {
                 </SettingsSection>
             </SettingsPage>
             <DialogContent
-                className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden bg-surface-raised sm:max-w-xl"
+                size="form"
+                className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden bg-surface-raised"
                 showCloseButton={!pending}>
-                <DialogTitle className="shrink-0 pr-6">
+                <DialogTitle className="shrink-0 pe-6">
                     {editingId === null ? m.provider_apps_new() : m.provider_apps_edit()}
                 </DialogTitle>
                 {error ? (
@@ -372,9 +447,9 @@ export function ProviderApplicationSettingsPage() {
                     if (!open && !pending) closeDisableDialog()
                 }}>
                 <DialogContent
-                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-md"
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised"
                     showCloseButton={!pending}>
-                    <DialogHeader className="shrink-0 pr-8">
+                    <DialogHeader className="shrink-0 pe-8">
                         <DialogTitle>
                             {disableTarget
                                 ? m.provider_apps_disable_confirm_title({

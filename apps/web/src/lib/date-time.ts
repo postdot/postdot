@@ -1,7 +1,22 @@
+// The zone labels below are quoted in the reader's own language.
+// cspell:ignore centrale heure
 import { defaultProjectTimeZone, isValidProjectTimeZone } from '@postdot/core'
 
 import * as m from '@/paraglide/messages.js'
-import { getLocale } from '@/paraglide/runtime.js'
+import { baseLocale, getLocale, locales } from '@/paraglide/runtime.js'
+
+import {
+    browserTimeZone,
+    createDateTimeFormatter,
+    formatDate,
+    formatDateTime,
+    formatInstant,
+    normalizeLocaleDigits,
+    usesTwelveHourClock,
+    zoneLabel,
+    zoneSuffix,
+    type ZoneName,
+} from './format'
 
 export type DateTimeLocalError = 'invalid' | 'nonexistent' | 'ambiguous' | 'past'
 export type DateTimeLocalResult = number | null | DateTimeLocalError
@@ -18,11 +33,29 @@ const minuteMilliseconds = 60_000
 const searchWindowMilliseconds = 36 * 60 * minuteMilliseconds
 const probeStepMilliseconds = 30 * minuteMilliseconds
 const partsFormatters = new Map<string, Intl.DateTimeFormat>()
-const displayFormatters = new Map<string, Intl.DateTimeFormat>()
+
+/**
+ * The candidate search below probes 145 instants, so it is the single most expensive pure call on
+ * the composer path: typing a character re-renders the composer and re-asks the same question.
+ */
+const parseCache = new Map<string, DateTimeLocalResult>()
+const parseCacheLimit = 256
 
 export function parseDateTimeLocal(value: string, timeZone = 'UTC'): DateTimeLocalResult {
     if (value === '') return null
+    const cacheKey = `${timeZone}|${value}`
+    const cached = parseCache.get(cacheKey)
+    if (cached !== undefined) return cached
+    const parsed = parseDateTimeLocalUncached(value, timeZone)
+    if (parseCache.size >= parseCacheLimit) {
+        const oldest = parseCache.keys().next()
+        if (!oldest.done) parseCache.delete(oldest.value)
+    }
+    parseCache.set(cacheKey, parsed)
+    return parsed
+}
 
+function parseDateTimeLocalUncached(value: string, timeZone: string): DateTimeLocalResult {
     const civil = parseCivilDateTime(value)
     if (civil === null) return 'invalid'
 
@@ -70,17 +103,67 @@ export function toDateTimeLocal(timestamp: number | null, timeZone = 'UTC'): str
     }
 }
 
+/**
+ * `formatToParts` costs about 10 µs and a composer render asks for the same instants again and
+ * again (the preview, the schedule row, each channel panel), so the answers are kept. The key is
+ * the instant and the zone: both are inputs, nothing else changes the result in a session.
+ */
+const zonedPartsCache = new Map<string, ZonedDateTimeParts>()
+const zonedPartsCacheLimit = 512
+
 export function getZonedDateTimeParts(timestamp: number, timeZone: string): ZonedDateTimeParts {
+    const cacheKey = `${timestamp}|${timeZone}`
+    const cached = zonedPartsCache.get(cacheKey)
+    if (cached !== undefined) return cached
+
     const parts = getPartsFormatter(timeZone).formatToParts(new Date(timestamp))
     const values = new Map(parts.map(part => [part.type, part.value]))
 
-    return {
+    const result: ZonedDateTimeParts = {
         year: parsePart(values, 'year'),
         month: parsePart(values, 'month'),
         day: parsePart(values, 'day'),
         hour: parsePart(values, 'hour'),
         minute: parsePart(values, 'minute'),
     }
+    if (zonedPartsCache.size >= zonedPartsCacheLimit) {
+        const oldest = zonedPartsCache.keys().next()
+        if (!oldest.done) zonedPartsCache.delete(oldest.value)
+    }
+    zonedPartsCache.set(cacheKey, result)
+    return result
+}
+
+type MessageLocale = (typeof locales)[number]
+
+/** A catalog locale, since a caller may pass any Intl tag for the date itself. */
+function catalogLocale(locale: string): MessageLocale {
+    return (locales as readonly string[]).includes(locale) ? (locale as MessageLocale) : baseLocale
+}
+
+/**
+ * The localized words that name a zone after a comma, in the catalog's locale.
+ * A city keeps its preposition and an abbreviation drops it, so the two shapes
+ * are two catalog keys: `date_time_zone_label` and its abbreviation twin. The
+ * locale's own name for the zone already reads as a sentence of its own, so it
+ * needs no words around it.
+ */
+const zoneWords: ZoneName = (label, locale) => {
+    const messageLocale = catalogLocale(locale)
+    if (label.kind === 'name') return label.text
+    return label.kind === 'abbreviation'
+        ? m.date_time_zone_abbreviation_label({ zone: label.text }, { locale: messageLocale })
+        : m.date_time_zone_label({ city: label.text }, { locale: messageLocale })
+}
+
+/**
+ * The reader's words for one zone, exactly as the comma form names it, for a
+ * sentence that names the zone itself: `Ora dell'Europa centrale`, `heure
+ * d'Europe centrale`, `Paris time`. A sentence that hands a reader an IANA id
+ * (`Europe/Paris`) hands them an English place name in a technical spelling.
+ */
+export function projectZoneName(timeZone: string, locale: string = getLocale()): string {
+    return zoneWords(zoneLabel(timeZone, locale), locale)
 }
 
 export function formatProjectDateTime(
@@ -93,28 +176,35 @@ export function formatProjectDateTime(
     if (timestamp === null || !Number.isFinite(timestamp)) return unscheduledLabel
     const date = new Date(timestamp)
     if (!Number.isFinite(date.getTime())) return unscheduledLabel
-    // ADR-103 §7: the current year goes without saying.
-    const sameYear =
-        getZonedDateTimeParts(timestamp, timeZone).year ===
-        getZonedDateTimeParts(Date.now(), timeZone).year
-    return (
-        getDisplayFormatter(timeZone, locale, sameYear).format(date) +
-        projectZoneSuffix(timeZone, viewerTimeZone, timestamp)
-    )
+    // One formatter for every surface (ADR-103 §7): the current year goes without saying.
+    return formatInstant(timestamp, { locale, timeZone, viewerTimeZone, zoneName: zoneWords })
 }
 
-const offsetFormatters = new Map<string, Intl.DateTimeFormat>()
-
-function zoneOffsetAt(timestamp: number, timeZone: string): string {
-    let formatter = offsetFormatters.get(timeZone)
-    if (formatter === undefined) {
-        formatter = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'shortOffset' })
-        offsetFormatters.set(timeZone, formatter)
+/**
+ * The same schedule where the zone word can sit on its own line: the date and clock
+ * time, and the zone words the shared shape appends after the locale's comma. A
+ * queue's date column is narrow in some languages, and a word cut inside "heure"
+ * is not a truncation anyone can read (QA 0.8.0 P10).
+ */
+export function formatProjectDateTimeParts(
+    timestamp: number | null,
+    timeZone: string,
+    locale: string = getLocale(),
+    unscheduledLabel = m.publication_unscheduled(),
+    viewerTimeZone?: string
+): { readonly label: string; readonly zone: string } {
+    if (timestamp === null || !Number.isFinite(timestamp)) {
+        return { label: unscheduledLabel, zone: '' }
     }
-    return (
-        formatter.formatToParts(new Date(timestamp)).find(part => part.type === 'timeZoneName')
-            ?.value ?? timeZone
-    )
+    const label = formatInstant(timestamp, { locale, timeZone, viewerTimeZone })
+    const withZone = formatInstant(timestamp, {
+        locale,
+        timeZone,
+        viewerTimeZone,
+        zoneName: zoneWords,
+    })
+    // The suffix is exactly what the shared shape added, so one rule keeps both lines.
+    return { label, zone: withZone.slice(label.length).replace(/^[\s,\u060c]+/, '') }
 }
 
 /**
@@ -122,18 +212,29 @@ function zoneOffsetAt(timestamp: number, timeZone: string): string {
  * instant differs from the viewer's, the wall time alone would silently change meaning
  * with the project zone, so it carries its zone (PUB-05) — compared by offset, not by
  * name, so two names for one offset (Asia/Kolkata and Asia/Calcutta) stay unlabelled.
- * The viewer zone is injectable so tests never depend on the machine timezone they run in.
+ * The words come from the catalog after the locale's own comma, never from a middle dot,
+ * and never twice. The viewer zone is injectable so tests never depend on the machine
+ * timezone they run in.
  */
 export function projectZoneSuffix(
     timeZone: string,
     viewerTimeZone?: string,
     timestamp: number = Date.now()
 ): string {
-    const viewer = viewerTimeZone ?? getBrowserTimeZone()
-    if (timeZone === viewer) return ''
-    return zoneOffsetAt(timestamp, timeZone) !== zoneOffsetAt(timestamp, viewer)
-        ? ` · ${timeZone}`
-        : ''
+    return zoneSuffix(timestamp, timeZone, getLocale(), viewerTimeZone, zoneWords)
+}
+
+/**
+ * An instant that belongs to the reader rather than to the project's schedule, such as
+ * when a media file was added: it prints in the reader's own zone and carries no zone
+ * label, because there is no second zone for it to differ from.
+ */
+export function formatViewerDateTime(
+    timestamp: number,
+    locale: string = getLocale(),
+    viewerTimeZone: string = browserTimeZone()
+): string {
+    return formatInstant(timestamp, { locale, timeZone: viewerTimeZone })
 }
 
 export function formatProjectDate(
@@ -141,10 +242,7 @@ export function formatProjectDate(
     timeZone: string,
     locale: string = getLocale()
 ): string {
-    const sameYear =
-        getZonedDateTimeParts(timestamp, timeZone).year ===
-        getZonedDateTimeParts(Date.now(), timeZone).year
-    return getDisplayFormatter(timeZone, locale, sameYear, true).format(new Date(timestamp))
+    return formatDate(timestamp, timeZone, locale)
 }
 
 export function dateTimeLocalErrorMessage(
@@ -163,8 +261,14 @@ export function dateTimeLocalErrorMessage(
     }
     if (error === 'past') {
         const timeZone = context?.timeZone ?? 'UTC'
+        // The message names the zone once in its own tail; the zone-less shape
+        // keeps the two from doubling into "UTC time (UTC)".
         return m.editor_schedule_past({
-            now: formatProjectDateTime(context?.now ?? Date.now(), timeZone, context?.locale),
+            now: formatDateTime(
+                context?.now ?? Date.now(),
+                timeZone,
+                context?.locale ?? getLocale()
+            ),
             timezone: timeZone,
         })
     }
@@ -172,7 +276,7 @@ export function dateTimeLocalErrorMessage(
 }
 
 export function getBrowserTimeZone(): string {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+    return browserTimeZone()
 }
 
 export function detectDefaultProjectTimeZone(): string {
@@ -215,29 +319,6 @@ function getPartsFormatter(timeZone: string) {
         year: 'numeric',
     })
     partsFormatters.set(timeZone, formatter)
-    return formatter
-}
-
-function getDisplayFormatter(timeZone: string, locale: string, omitYear = false, dateOnly = false) {
-    const key = `${locale}:${timeZone}:${omitYear ? 'short' : 'full'}:${dateOnly}`
-    const cached = displayFormatters.get(key)
-    if (cached !== undefined) return cached
-
-    const formatter = new Intl.DateTimeFormat(
-        locale,
-        dateOnly
-            ? { day: 'numeric', month: 'short', year: omitYear ? undefined : 'numeric', timeZone }
-            : omitYear
-              ? {
-                    day: 'numeric',
-                    hour: hourStyle(locale),
-                    minute: '2-digit',
-                    month: 'short',
-                    timeZone,
-                }
-              : { dateStyle: 'medium', timeStyle: 'short', timeZone }
-    )
-    displayFormatters.set(key, formatter)
     return formatter
 }
 
@@ -307,17 +388,9 @@ function parsePart(parts: Map<string, string>, name: string) {
 export function formatCivilSchedule(value: string, locale: string): string {
     const parts = parseCivilDateTime(value)
     if (parts === null) return ''
-    const date = toUtcTimestamp(parts)
-    // One time format per locale (ADR-103 §7): no leading-zero hour, and the
-    // current year is implied.
-    return new Intl.DateTimeFormat(locale, {
-        day: 'numeric',
-        month: 'short',
-        ...(parts.year === new Date().getUTCFullYear() ? {} : { year: 'numeric' as const }),
-        hour: hourStyle(locale),
-        minute: '2-digit',
-        timeZone: 'UTC',
-    }).format(date)
+    // Civil parts are project wall time held as UTC only so the formatter prints them
+    // verbatim; the shared formatter supplies the locale's date, hour and year rules.
+    return formatDateTime(toUtcTimestamp(parts), 'UTC', locale)
 }
 
 // Calendar days preserve civil time; the existing parser rejects DST gaps and overlaps.
@@ -337,7 +410,8 @@ export function moveProjectSchedule(
 
 /**
  * A time of day in the project zone ("1:41 PM", "13:41"), optionally with the short weekday
- * ("Thu 13:41"), for lists already grouped by day such as the Queue agenda.
+ * ("Thu 13:41"), for lists already grouped by day such as the Queue agenda. It is the clock
+ * part of the one instant shape, so it never builds its own field set.
  */
 export function formatProjectTime(
     timestamp: number,
@@ -348,14 +422,14 @@ export function formatProjectTime(
         viewerTimeZone,
     }: { readonly weekday?: boolean; readonly viewerTimeZone?: string } = {}
 ): string {
-    return (
-        new Intl.DateTimeFormat(locale, {
-            ...(weekday ? { weekday: 'short' as const } : {}),
-            hour: hourStyle(locale),
-            minute: '2-digit',
-            timeZone,
-        }).format(new Date(timestamp)) + projectZoneSuffix(timeZone, viewerTimeZone, timestamp)
-    )
+    return formatInstant(timestamp, {
+        locale,
+        timeZone,
+        parts: 'time',
+        weekday,
+        viewerTimeZone,
+        zoneName: zoneWords,
+    })
 }
 
 /**
@@ -374,22 +448,11 @@ export function futureScheduleSeed(
     return minuteSeed > now ? currentScheduledAt : fallback
 }
 
-/** "1:41 PM" on a 12-hour dial, "13:41" / "02:30" on a 24-hour one (the locale's own short time). */
-function hourStyle(locale: string): 'numeric' | '2-digit' {
-    return usesTwelveHourClock(locale) ? 'numeric' : '2-digit'
-}
-
-/** True when people in this locale read clock times on a 12-hour dial. */
-export function usesTwelveHourClock(locale: string): boolean {
-    const cycle = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle
-    return cycle === 'h11' || cycle === 'h12'
-}
-
 /** Shows a canonical `HH:mm` time the way the locale writes it ("1:41 PM" or "13:41"). */
 export function formatClockTime(time: string, locale: string): string {
     const match = /^(\d{2}):(\d{2})$/.exec(time)
     if (match === null || !usesTwelveHourClock(locale)) return time
-    return new Intl.DateTimeFormat(locale, {
+    return createDateTimeFormatter(locale, {
         hour: 'numeric',
         minute: '2-digit',
         timeZone: 'UTC',
@@ -401,7 +464,7 @@ export function formatClockTime(time: string, locale: string): string {
  * "1341") and 12-hour input with a day period ("1:41 pm", "1 PM", "12am").
  */
 export function parseClockTime(text: string): string | null {
-    const value = text.trim().toLowerCase().replace(/\s+/g, ' ')
+    const value = normalizeLocaleDigits(text.trim().toLowerCase()).replace(/\s+/g, ' ')
     const twelve = /^(\d{1,2})(?::?(\d{2}))? ?([ap])\.? ?m?\.?$/.exec(value)
     if (twelve !== null) {
         const hour = Number(twelve[1])

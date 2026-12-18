@@ -8,6 +8,12 @@
 - Versioning happens in the release pull request (`bun run release:version` at the repository root), never in a bot pull request. `.github/workflows/npm-publish.yml` holds publication while changesets are pending and publishes the versions missing from npm once a release pull request has consumed them. The workflow builds and checks n8n and the CLI before packing and publishing reviewed archives. Do not publish from a developer machine. Routine releases use OIDC only.
 - npm must trust owner `postdot`, repository `postdot`, workflow `npm-publish.yml`, with no environment. Configure this once in the package's npm Settings / Trusted Publisher section using interactive npm account authentication. GitHub grants `id-token: write`; npm exchanges that identity for publishing authorization and records provenance. Do not claim OIDC publication has passed until an actual CI release succeeds.
 - Changesets creates package-qualified release tags. Keep npm-package GitHub release creation disabled so these releases do not replace the application's latest GitHub release.
+- **Toolchain holds:** `n8n` keeps `@n8n/node-cli` 1.2.1 (latest stable 1.6.4), `n8n-workflow` 2.49.6 (latest 3.6.2)
+  and `typescript` 5.9.3 (latest 7.1.2) until the n8n node API major migration. Taking them today would
+  version a published package that ships nothing new, pull two more moderate advisories through the newer
+  ESLint plugin, and change the node API the package is built against. Tracked in
+  [postdot/postdot#78](https://github.com/postdot/postdot/issues/78). The root `.github/deferred-dependencies.json`
+  is checked against `bun outdated -r`, so it cannot record this npm workspace's holds.
 
 ## Development and release checks
 

@@ -1,3 +1,10 @@
+import { writeFileSync } from 'node:fs'
+
+import {
+    downloadPostImportTemplateCsv,
+    exportProjectPublicationsCsv,
+    type PublicationCsvExportStatus,
+} from '@postdot/client'
 import { Option, type Command } from 'commander'
 
 import {
@@ -8,18 +15,57 @@ import {
     result,
     type Options,
 } from './context'
-import { commaSeparatedIds, nonnegativeInteger, readJsonObject } from './input'
+import {
+    commaSeparatedIds,
+    nonnegativeInteger,
+    readCsvInput,
+    readJsonObject,
+    signedInteger,
+} from './input'
 
 type PublicationOptions = Options & { publication: string }
 
 const structuredTextHelp =
-    "Write a thread as its first message plus targetContent.thread, a reply as the first comment\n(publications first-comment set) and a quote from another account as a separate post on\nthat account's channel. Keep intentional lists and labels in single-post text."
+    "Write a thread as its first message plus targetContent.thread, a reply as the first comment\n(publications first-comment set) and a quote from another account as a separate post on\nthat account's channel. Each thread message may carry its own media in its own media list.\nKeep intentional lists and labels in single-post text."
 
 /** Human output names the channels whose text still holds thread markers. */
 function structureNotice(warnings: readonly { channelId: string }[] | undefined): string {
     if (!warnings?.length) return ''
     const channels = [...new Set(warnings.map(warning => warning.channelId))].join(', ')
     return `\nThe text may contain structure markers for channel ${channels}. Run with --json to read the proposed split in structureWarnings.`
+}
+
+/** Writes a CSV download to a file, as JSON, or to stdout, the same way every CSV command does. */
+function writeCsvDownload(
+    download: { readonly csv: string; readonly filename: string },
+    options: Options & { output?: string },
+    written: (path: string, bytes: number) => string
+) {
+    if (options.output !== undefined) {
+        const target = options.output.trim()
+        if (!target) {
+            throw new CliError('--output must not be empty.', 'invalid_input', 2)
+        }
+        try {
+            writeFileSync(target, download.csv, 'utf8')
+        } catch {
+            throw new CliError(`Could not write the CSV to ${target}.`, 'io_error', 1)
+        }
+        const bytes = Buffer.byteLength(download.csv, 'utf8')
+        output(
+            { path: target, bytes, filename: download.filename },
+            written(target, bytes),
+            options
+        )
+        return
+    }
+    if (options.json) {
+        process.stdout.write(
+            `${JSON.stringify({ filename: download.filename, csv: download.csv })}\n`
+        )
+        return
+    }
+    process.stdout.write(download.csv)
 }
 
 export function registerPublicationCommands(program: Command) {
@@ -45,6 +91,78 @@ export function registerPublicationCommands(program: Command) {
                 body,
                 `Post ${body.post.id} created with ${body.publications.length} publications.${structureNotice(body.structureWarnings)}`,
                 options
+            )
+        })
+
+    posts
+        .command('import-csv')
+        .description(
+            'Import many posts from a CSV file as drafts or scheduled posts. Use --dry-run to preview first.'
+        )
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--file <path>', 'CSV file or stdin (-), at most 512 KiB')
+        .option('--dry-run', 'Validate every row and create nothing')
+        .option('--confirm', 'Create the valid rows. Required without --dry-run')
+        .option(
+            '--default-channel <ids>',
+            'Comma-separated channel identifiers for rows without a channels value',
+            commaSeparatedIds
+        )
+        .addHelpText(
+            'after',
+            '\nExample:\n  postdot posts import-csv --file posts.csv --dry-run\n  postdot posts import-csv --file posts.csv --confirm\nThe CSV needs a text header. Optional headers: channels, scheduled_at and title. At most 100 rows. A failed row does not stop the other rows.'
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & {
+                    file: string
+                    dryRun?: boolean
+                    confirm?: boolean
+                    defaultChannel?: string[]
+                }
+            >()
+            const dryRun = options.dryRun ?? false
+            if (!dryRun && options.confirm !== true)
+                throw new CliError(
+                    'Importing creates posts. Preview with --dry-run, then pass --confirm.',
+                    'confirmation_required',
+                    2
+                )
+            const { client, projectId } = projectConnection(options)
+            const csv = await readCsvInput(options.file)
+            const body = await result(
+                client.api.projects({ projectId }).posts['import-csv'].post({
+                    csv,
+                    dryRun,
+                    defaultChannelIds: options.defaultChannel,
+                })
+            )
+            const failed = body.rows
+                .filter(row => row.status === 'error')
+                .map(row => `Row ${row.rowNumber}: ${row.error ?? 'invalid'}`)
+            const summary = dryRun
+                ? `${body.rows.length - body.failedCount} valid rows, ${body.failedCount} with errors. Nothing was created.`
+                : `${body.createdCount} posts imported, ${body.failedCount} rows failed.`
+            output(body, failed.length > 0 ? `${summary}\n${failed.join('\n')}` : summary, options)
+        })
+
+    posts
+        .command('import-template')
+        .description('Download the CSV template that posts import-csv reads.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .option('-o, --output <file>', 'Write the CSV to a file instead of stdout')
+        .addHelpText(
+            'after',
+            '\nExample:\n  postdot posts import-template --output posts.csv\nThe file carries the text, channels, scheduled_at and title headers and one draft example row. Edit the rows, then run posts import-csv --file posts.csv --dry-run.'
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { output?: string }>()
+            const { client, projectId } = projectConnection(options)
+            const download = await result(downloadPostImportTemplateCsv(client, projectId))
+            writeCsvDownload(
+                download,
+                options,
+                (target, bytes) => `Template written to ${target} (${bytes} bytes).`
             )
         })
 
@@ -298,6 +416,60 @@ export function registerPublicationCommands(program: Command) {
             )
             output(body, JSON.stringify(body, null, 2), options)
         })
+
+    scoped('export-csv', 'Download the publications of the project as a CSV file.')
+        .addOption(
+            new Option('--status <state>', 'Only publications in this state').choices([
+                'draft',
+                'scheduled',
+                'ready',
+                'publishing',
+                'published',
+                'failed',
+                'ambiguous',
+                'cancelled',
+            ])
+        )
+        .option('--channel <id>', 'Channel identifier')
+        .option('--from <date>', 'ISO 8601 start of the due range, inclusive')
+        .option('--to <date>', 'ISO 8601 end of the due range, exclusive')
+        .option('--limit <n>', 'Rows to export, at most 5000 (default 1000)', positiveInteger)
+        .option('-o, --output <file>', 'Write the CSV to a file instead of stdout')
+        .addHelpText(
+            'after',
+            '\nExample:\n  postdot publications export-csv --project "$PROJECT_ID" --status published --output published.csv\n  postdot publications export-csv --from 2026-01-01 --to 2026-02-01 --json\nThe range bounds the time a publication is due: its scheduled time, or its publish time when it has no schedule. Timestamps are UTC. A cell a spreadsheet could read as a formula arrives as plain text.'
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & {
+                    status?: string
+                    channel?: string
+                    from?: string
+                    to?: string
+                    limit?: number
+                    output?: string
+                }
+            >()
+            if (options.limit !== undefined && options.limit > 5000) {
+                throw new CliError('--limit must be between 1 and 5000.', 'invalid_input', 2)
+            }
+            const { client, projectId } = projectConnection(options)
+            const download = await result(
+                exportProjectPublicationsCsv(client, projectId, {
+                    // Commander validated the value against the choices above.
+                    status: options.status as PublicationCsvExportStatus | undefined,
+                    channelId: options.channel,
+                    from: options.from,
+                    to: options.to,
+                    limit: options.limit,
+                })
+            )
+            writeCsvDownload(
+                download,
+                options,
+                (target, bytes) => `Publications exported to ${target} (${bytes} bytes).`
+            )
+        })
     single('show', 'Inspect the publication, draft revision and source/destination context.')
         .option('--expected-user <id>', 'Require the current key owner identifier')
         .action(async (_options, command: Command) => {
@@ -367,6 +539,21 @@ export function registerPublicationCommands(program: Command) {
         .option('--at <epoch-ms>', 'Scheduled Unix time in milliseconds', nonnegativeInteger)
         .addOption(new Option('--unscheduled', 'Promote without setting a time').conflicts('at'))
         .addOption(
+            new Option(
+                '--planned',
+                'Give the publication a planned time instead of scheduling it'
+            ).conflicts('unscheduled')
+        )
+        .addOption(
+            new Option(
+                '--confirm-planned',
+                'Confirm a planned publication to Scheduled at its planned time'
+            )
+                .conflicts('at')
+                .conflicts('unscheduled')
+                .conflicts('planned')
+        )
+        .addOption(
             new Option('--delivery-mode <mode>', 'Delivery mode').choices(['manual', 'automatic'])
         )
         .option(
@@ -385,14 +572,20 @@ export function registerPublicationCommands(program: Command) {
                     expectedRevision: number
                     at?: number
                     unscheduled?: boolean
+                    planned?: boolean
+                    confirmPlanned?: boolean
                     deliveryMode?: 'manual' | 'automatic'
                     expectedPublicationUpdatedAt?: number
                     expectedUser?: string
                     cadenceConfirmation?: string
                 }
             >()
-            if (options.at === undefined && !options.unscheduled)
-                throw new CliError('Supply --at or --unscheduled.', 'invalid_input', 2)
+            if (options.at === undefined && !options.unscheduled && !options.confirmPlanned)
+                throw new CliError(
+                    'Supply --at, --unscheduled, or --confirm-planned.',
+                    'invalid_input',
+                    2
+                )
             const { client, projectId } = projectConnection(options)
             const body = await result(
                 client.api
@@ -400,7 +593,12 @@ export function registerPublicationCommands(program: Command) {
                     .publications({ publicationId: options.publication })
                     .draft.promote.post({
                         expectedRevision: options.expectedRevision,
-                        scheduledAt: options.unscheduled ? null : options.at,
+                        scheduledAt: options.unscheduled
+                            ? null
+                            : options.confirmPlanned
+                              ? undefined
+                              : options.at,
+                        planned: options.planned === true ? true : undefined,
                         deliveryMode: options.deliveryMode,
                         expectedPublicationUpdatedAt: options.expectedPublicationUpdatedAt,
                         expectedUserId: options.expectedUser,
@@ -411,7 +609,11 @@ export function registerPublicationCommands(program: Command) {
                 body,
                 options.unscheduled
                     ? 'Draft promoted without a scheduled time.'
-                    : 'Draft promoted and scheduled.',
+                    : options.confirmPlanned
+                      ? 'Planned publication confirmed and scheduled.'
+                      : options.planned
+                        ? 'Draft promoted and planned.'
+                        : 'Draft promoted and scheduled.',
                 options
             )
         })
@@ -443,6 +645,12 @@ export function registerPublicationCommands(program: Command) {
                     nonnegativeInteger
                 )
                 .option('--expected-user <id>', 'Require the current key owner identifier')
+                .addOption(
+                    new Option(
+                        '--recurrence-scope <scope>',
+                        'For a recurring publication: move only this occurrence, or this and the following ones'
+                    ).choices(['occurrence', 'following'])
+                )
                 .option(
                     '--cadence-confirmation <value>',
                     'Explicit confirmation returned by a cadence conflict'
@@ -456,6 +664,7 @@ export function registerPublicationCommands(program: Command) {
                     expectedUser?: string
                     expectedPublicationUpdatedAt?: number
                     timesFile?: string
+                    recurrenceScope?: 'occurrence' | 'following'
                 }
             >()
             const { client, projectId } = projectConnection(options)
@@ -473,6 +682,7 @@ export function registerPublicationCommands(program: Command) {
                                       ? undefined
                                       : await readJsonObject(options.timesFile),
                               cadenceConfirmation: options.cadenceConfirmation,
+                              recurrenceScope: options.recurrenceScope,
                           })
                       )
                     : await result(route.cancel.patch({ publicationIds: options.publications }))
@@ -483,6 +693,78 @@ export function registerPublicationCommands(program: Command) {
             )
         })
     }
+    scoped(
+        'bulk-edit',
+        'Edit tags, channels and times across posts; each post applies or is refused with its reason.'
+    )
+        .requiredOption('--posts <ids>', 'Comma-separated post identifiers', commaSeparatedIds)
+        .option('--add-tags <ids>', 'Comma-separated tag identifiers to add', commaSeparatedIds)
+        .option(
+            '--remove-tags <ids>',
+            'Comma-separated tag identifiers to remove',
+            commaSeparatedIds
+        )
+        .option(
+            '--add-channels <ids>',
+            'Comma-separated channel identifiers to add',
+            commaSeparatedIds
+        )
+        .option(
+            '--remove-channels <ids>',
+            'Comma-separated channel identifiers to remove',
+            commaSeparatedIds
+        )
+        .option(
+            '--shift-hours <n>',
+            'Shift every scheduled time by this many hours (signed, e.g. --shift-hours=-3)',
+            signedInteger
+        )
+        .option(
+            '--shift-days <n>',
+            'Shift every scheduled time by this many days in the project time zone (signed)',
+            signedInteger
+        )
+        .option('--expected-user <id>', 'Require the current key owner identifier')
+        .action(async (_options, current: Command) => {
+            const options = current.optsWithGlobals<
+                Options & {
+                    posts: string[]
+                    addTags?: string[]
+                    removeTags?: string[]
+                    addChannels?: string[]
+                    removeChannels?: string[]
+                    shiftHours?: number
+                    shiftDays?: number
+                    expectedUser?: string
+                }
+            >()
+            if (options.shiftHours !== undefined && options.shiftDays !== undefined)
+                throw new CliError(
+                    'Give only one of --shift-hours and --shift-days.',
+                    'invalid_input',
+                    2
+                )
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api.projects({ projectId }).publications['bulk-edit'].patch({
+                    postIds: options.posts,
+                    addTagIds: options.addTags,
+                    removeTagIds: options.removeTags,
+                    addChannelIds: options.addChannels,
+                    removeChannelIds: options.removeChannels,
+                    shift:
+                        options.shiftHours !== undefined
+                            ? { amount: options.shiftHours, unit: 'hours' }
+                            : options.shiftDays !== undefined
+                              ? { amount: options.shiftDays, unit: 'days' }
+                              : undefined,
+                    expectedUserId: options.expectedUser,
+                })
+            )
+            const applied = (body as { appliedPostIds?: string[] }).appliedPostIds?.length ?? 0
+            const refused = (body as { refused?: unknown[] }).refused?.length ?? 0
+            output(body, `Bulk edit applied to ${applied} post(s); ${refused} refused.`, options)
+        })
     single(
         'retry',
         'Request a retry when the server permits it; uncertain delivery requires reconciliation.'
@@ -594,6 +876,79 @@ export function registerPublicationCommands(program: Command) {
             output(body, JSON.stringify(body, null, 2), options)
         })
     }
+    const recurrence = publications
+        .command('recurrence')
+        .description('Control automatic evergreen repetition of a publication.')
+    recurrence
+        .command('set')
+        .description(
+            'Repeat a publication every N days after it publishes, up to an optional maximum number of total runs.'
+        )
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--publication <id>', 'Publication identifier')
+        .option('--every-days <n>', 'Repeat every N days (7 to 365)', positiveInteger)
+        .option('--max-runs <n>', 'Maximum total occurrences. Omit for unlimited.', positiveInteger)
+        .option('--disable', 'Disable automatic repetition for this publication')
+        .option('--confirm', 'Apply the change. Required.')
+        .addHelpText(
+            'after',
+            '\nExamples:\n  postdot publications recurrence set --publication <id> --every-days 30 --confirm\n  postdot publications recurrence set --publication <id> --every-days 14 --max-runs 5 --confirm\n  postdot publications recurrence set --publication <id> --disable --confirm\nEach published occurrence schedules the next one intervalDays later. Disabling stops future occurrences; the current one still publishes.'
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                PublicationOptions & {
+                    everyDays?: number
+                    maxRuns?: number
+                    disable?: boolean
+                    confirm?: boolean
+                }
+            >()
+            if (options.confirm !== true)
+                throw new CliError(
+                    'Changing recurrence requires confirmation. Pass --confirm.',
+                    'confirmation_required',
+                    2
+                )
+            const disable = options.disable === true
+            if (!disable && options.everyDays === undefined)
+                throw new CliError(
+                    'Pass --every-days <n> to enable repetition, or --disable to turn it off.',
+                    'invalid_input',
+                    2
+                )
+            if (disable && (options.everyDays !== undefined || options.maxRuns !== undefined))
+                throw new CliError(
+                    'Pass --disable without --every-days or --max-runs.',
+                    'invalid_input',
+                    2
+                )
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    .recurrence.put(
+                        disable
+                            ? { enabled: false }
+                            : {
+                                  enabled: true,
+                                  intervalDays: options.everyDays,
+                                  maxRuns: options.maxRuns ?? null,
+                              }
+                    )
+            )
+            const recurrenceSummary = body.publication.recurrence
+            output(
+                body,
+                disable || recurrenceSummary == null
+                    ? `Automatic repetition disabled for publication ${options.publication}.`
+                    : `Publication ${options.publication} repeats every ${recurrenceSummary.intervalDays} days` +
+                          (recurrenceSummary.maxRuns === null
+                              ? ' without a maximum.'
+                              : `, up to ${recurrenceSummary.maxRuns} total runs.`),
+                options
+            )
+        })
     single('reconcile', 'Record an explicitly verified outcome after uncertain delivery.')
         .addOption(
             new Option('--resolution <outcome>', 'Verified delivery outcome')

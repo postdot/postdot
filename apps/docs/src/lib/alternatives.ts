@@ -367,32 +367,51 @@ export function getAlternative(slug: string) {
     return alternatives.find(item => item.slug === slug)
 }
 
+export interface ComparisonMarkdownCopy {
+    workflowFitHeading: string
+    choosePostdot: string
+    chooseFor: (name: string) => string
+    compareHeading: string
+    capability: string
+    source: string
+    groups: { title: string; keys: ComparisonKey[] }[]
+    dimensions: Record<ComparisonKey, string>
+    postdot: Record<ComparisonKey, ComparisonValue>
+}
+
 /** Text exports use the same facts as the visible comparison table. */
-export function comparisonMarkdown(slug: string) {
-    const item = getAlternative(slug)
+export function comparisonMarkdown(
+    slug: string,
+    copy?: ComparisonMarkdownCopy,
+    localizedItem?: Alternative
+) {
+    const item = localizedItem ?? getAlternative(slug)
     if (!item) throw new Error(`Unknown alternative: ${slug}`)
+    const groups = copy?.groups ?? comparisonGroups
+    const dimensions = copy?.dimensions ?? comparisonDimensions
+    const postdot = copy?.postdot ?? postdotComparison
     const escape = (text: string) => text.replaceAll('|', '\\|').replaceAll('\n', ' ')
     const lines = [
-        '## Which tool fits your workflow?',
+        `## ${copy?.workflowFitHeading ?? 'Which tool fits your workflow?'}`,
         '',
-        '### Choose Postdot for',
+        `### ${copy?.choosePostdot ?? 'Choose Postdot for'}`,
         ...item.postdotFit.map(text => `- ${text}`),
         '',
-        `### Choose ${item.name} for`,
+        `### ${copy?.chooseFor ? copy.chooseFor(item.name) : `Choose ${item.name} for`}`,
         ...item.otherFit.map(text => `- ${text}`),
         '',
-        '## Compare the workflows',
+        `## ${copy?.compareHeading ?? 'Compare the workflows'}`,
         '',
-        `| Capability | Postdot | ${item.columns.join(' | ')} |`,
+        `| ${copy?.capability ?? 'Capability'} | Postdot | ${item.columns.join(' | ')} |`,
         `| ${Array(item.columns.length + 2)
             .fill('---')
             .join(' | ')} |`,
     ]
-    for (const group of comparisonGroups) {
+    for (const group of groups) {
         for (const key of group.keys) {
-            const cells = [postdotComparison[key], ...item.values[key]]
+            const cells = [postdot[key], ...item.values[key]]
             lines.push(
-                `| ${comparisonDimensions[key]} | ${cells.map(cell => `${escape(cell.text)} [Source](${cell.source})`).join(' | ')} |`
+                `| ${dimensions[key]} | ${cells.map(cell => `${escape(cell.text)} [${copy?.source ?? 'Source'}](${cell.source})`).join(' | ')} |`
             )
         }
     }

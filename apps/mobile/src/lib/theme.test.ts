@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import { fontFor } from './theme'
+import { darkTheme, fontFor, lightTheme, RADIUS_MD, RADIUS_SHEET, RADIUS_SM } from './theme'
 
 describe('fontFor', () => {
     it('defaults to the regular instance', () => {
@@ -13,5 +13,62 @@ describe('fontFor', () => {
         expect(fontFor(600)).toBe('HostGroteskSemiBold')
         expect(fontFor(700)).toBe('HostGroteskBold')
         expect(new Set([fontFor(400), fontFor(500), fontFor(600), fontFor(700)]).size).toBe(4)
+    })
+
+    it('selects the bundled Arabic-script faces by locale, Studio wording (#491)', () => {
+        expect(fontFor(400, 'ar')).toBe('NotoSansArabic')
+        expect(fontFor(600, 'ar')).toBe('NotoSansArabicSemiBold')
+        expect(fontFor(500, 'ur')).toBe('NotoSansArabicMedium')
+        expect(fontFor(700, 'ur')).toBe('NotoSansArabicBold')
+        expect(fontFor(400, 'fa')).toBe('Vazirmatn')
+        expect(fontFor(600, 'fa')).toBe('VazirmatnSemiBold')
+        expect(fontFor(700, 'fa')).toBe('VazirmatnBold')
+        for (const locale of ['en', 'fr', 'de'] as const) {
+            expect(fontFor(600, locale)).toBe('HostGroteskSemiBold')
+        }
+        expect(fontFor(600, undefined)).toBe('HostGroteskSemiBold')
+    })
+})
+
+describe('palette', () => {
+    // The Studio values, verbatim from packages/ui/src/styles/globals.css.
+    it('matches Studio role for role in the light theme', () => {
+        expect(lightTheme).toMatchObject({
+            background: '#f4f4f4',
+            surface: '#ffffff',
+            recessed: '#ededed',
+            selected: '#e4e4e4',
+            border: '#e2e2e2',
+            ink: '#1c1c1c',
+            muted: '#666666',
+            action: '#1c1c1c',
+            actionInk: '#ffffff',
+            accent: '#2457d6',
+        })
+    })
+
+    it('matches Studio role for role in the dark theme', () => {
+        expect(darkTheme).toMatchObject({
+            background: '#171717',
+            surface: '#202020',
+            recessed: '#252525',
+            selected: '#323232',
+            border: '#2e2e2e',
+            ink: '#f4f4f4',
+            muted: '#aaaaaa',
+            action: '#f4f4f4',
+            actionInk: '#1c1c1c',
+            accent: '#94b5ff',
+        })
+    })
+
+    it('keeps every token defined in both themes', () => {
+        expect(Object.keys(darkTheme).sort()).toEqual(Object.keys(lightTheme).sort())
+    })
+})
+
+describe('radius scale', () => {
+    it('keeps the three crisp steps the mobile surfaces use', () => {
+        expect([RADIUS_SM, RADIUS_MD, RADIUS_SHEET]).toEqual([4, 6, 12])
     })
 })

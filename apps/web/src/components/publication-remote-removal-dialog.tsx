@@ -74,7 +74,7 @@ export function PublicationRemoteRemovalDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md" data-publication-remote-removal-dialog="true">
+            <DialogContent data-publication-remote-removal-dialog="true">
                 <DialogHeader>
                     <DialogTitle>
                         {unpublish

@@ -1,0 +1,61 @@
+---
+title: Zelf hosten
+description: Installeer Postdot, kies je opslag en beheer je installatie.
+---
+
+Begin met SQLite en lokale media om Studio, de API, de scheduler en de publicatiewerker vanuit
+één Docker-image te draaien. Je kunt ook PostgreSQL en S3-compatibele opslag verbinden, of
+[een bestaande installatie overdragen](/nl/docs/transfer) tussen deze opslagopties.
+
+## Postdot installeren
+
+Begin met de [Docker Compose-handleiding](/nl/docs/installation). Die behandelt de gepubliceerde
+image, geheimen, permanente opslag en je eerste account. Een bronbuild is ook beschikbaar. Lees
+[stabiliteit](/nl/docs/stability) voor wat elke versie belooft en de [release notes](/nl/docs/releases)
+voor wijzigingen en upgradestappen.
+
+Controleer vóór je accounts verbindt de [vereisten voor platforminstellingen](/nl/docs/providers/setup-effort).
+Sommige platforms vereisen een ontwikkelaarsapp of betaalde API-toegang.
+
+## Kies je opstelling
+
+<Cards>
+    <Card title="SQLite en lokale media" href="/nl/docs/installation#first-installation">
+        Bewaar de database en media in een permanent volume, zonder aparte database- of
+        wachtrijservice.
+    </Card>
+    <Card title="PostgreSQL en S3" href="/nl/docs/postgresql">
+        Gebruik je bestaande database en objectopslag, of draai gecoördineerde Postdot-servers.
+    </Card>
+    <Card title="HTTPS en reverse proxy" href="/nl/docs/reverse-proxy">
+        Configureer een openbare origin, streaming en uploadlimieten met Caddy, Nginx of Traefik.
+    </Card>
+</Cards>
+
+Zie [Kubernetes](/nl/docs/kubernetes) en [Docker Swarm](/nl/docs/docker-swarm) voor
+georkestreerde implementaties, inclusief hun opslag- en replicavereisten.
+
+## Onderhoud je installatie
+
+Bewaar de database, media en implementatiegeheimen. Houd back-ups buiten de machine waarop
+Postdot draait. [Back-ups en herstel](/nl/docs/operations) behandelt SQLite en PostgreSQL.
+
+- [Beheer](/nl/docs/operations): routineonderhoud en herstel.
+- [Opslagoverdracht](/nl/docs/transfer): verplaats de database en media tussen backends.
+- [Release notes](/nl/docs/releases): wijzigingen en upgradebewijs.
+
+## Bedienen
+
+<Cards>
+    <Card title="Postdot upgraden" href="/nl/docs/upgrade">
+        Maak een back-up, rol een release uit en controleer de gereedheid voor je topologie.
+    </Card>
+    <Card title="Problemen oplossen" href="/nl/docs/troubleshooting">
+        Controleer inloggen, uploads, proxystreams, browserservice en e-maillevering.
+    </Card>
+    <Card title="Browserservice" href="/nl/docs/browser-service">
+        Implementeer en beveilig de optionele browserservice van Assistant.
+    </Card>
+</Cards>
+
+Volg [je eerste publicatie](/nl/docs/first-publication) zodra Studio draait.

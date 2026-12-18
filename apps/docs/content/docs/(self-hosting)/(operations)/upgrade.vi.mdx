@@ -1,0 +1,44 @@
+---
+title: Nâng cấp Postdot
+description: Đọc ghi chú phát hành, sao lưu bản cài đặt, triển khai một bản phát hành và phục hồi nếu việc nâng cấp thất bại.
+---
+
+Đọc [ghi chú phát hành](/vi/docs/releases) trước mỗi lần nâng cấp. Kiểm tra phiên bản khởi đầu được hỗ trợ, ghi chú về di trú và những thay đổi riêng cho từng cấu trúc triển khai. Dùng đúng tag hoặc digest của image được nêu trong đó. Không ghi đè lên một tag phiên bản bất biến. Hãy lưu image và cấu hình triển khai trước đó.
+
+## Chuẩn bị
+
+Hãy tạo và kiểm tra một bộ phục hồi trước khi đổi image. Bộ này gồm cơ sở dữ liệu và media, bản ghi Assistant nếu bạn cần, cấu hình triển khai và các bí mật bắt buộc. Làm theo [Sao lưu và phục hồi](/vi/docs/operations) để biết các bước thu thập và phục hồi.
+
+Postdot áp dụng di trú khi khởi động. Việc quay lại image cũ không đảo ngược một lần di trú và không khôi phục dữ liệu đã thay đổi. Ghi chú phát hành nêu những image cũ nào vẫn tương thích với lược đồ mới. Để quay lại hoàn toàn, hãy phục hồi bản sao lưu trước khi nâng cấp rồi mới khởi động image trước đó.
+
+## Triển khai bản phát hành
+
+Dùng hướng dẫn triển khai phù hợp với cấu trúc của bạn. Giữ bộ phục hồi cho đến khi đã kiểm tra bản phát hành mới.
+
+| Cấu trúc triển khai          | Áp dụng image                                                                                                                                             |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker Compose               | Đặt `POSTDOT_IMAGE` trong `.env` thành tag hoặc digest của bản phát hành. Chạy `docker compose pull`, rồi `docker compose up -d --no-build --wait`.       |
+| Docker Swarm với SQLite      | Đổi image trong `stack.yaml`, rồi triển khai lại stack với chính sách cập nhật dừng trước. Làm theo [Docker Swarm](/vi/docs/docker-swarm).                |
+| Kubernetes với SQLite        | Đổi image trong `postdot.yaml` và áp dụng. Bản triển khai dùng `Recreate` để pod cũ nhả volume dữ liệu trước. Làm theo [Kubernetes](/vi/docs/kubernetes). |
+| PostgreSQL với media cục bộ  | Dừng máy chủ duy nhất, thay image và khởi động lại. Xem [Vận hành PostgreSQL](/vi/docs/postgresql).                                                       |
+| PostgreSQL với media trên S3 | Cập nhật từng máy chủ Postdot một. Chờ mỗi máy chủ sẵn sàng trước khi cập nhật máy tiếp theo. Xem [Vận hành PostgreSQL](/vi/docs/postgresql).             |
+
+Với bản cài đặt Compose build từ mã nguồn, hãy để `POSTDOT_IMAGE` trống và lưu image cùng revision mã nguồn hiện tại trước khi build lại:
+
+```sh
+git rev-parse HEAD
+docker image tag postdot:local postdot:before-update
+# Update the source checkout to the intended commit, then:
+docker compose build
+docker compose up -d --wait
+```
+
+## Kiểm tra bản phát hành
+
+Chờ `GET /ready` trả về HTTP `200` với `"status":"ready"`. Kiểm tra từng máy chủ trong một lần triển khai nhiều máy chủ. Sau đó đăng nhập, mở một dự án và chạy các kiểm tra trong **Cài đặt → Bản cài đặt → Chẩn đoán**. Hãy xem các vấn đề gần đây trước khi tiếp tục công việc bình thường. Sau khi phục hồi, cũng nên kiểm tra xem chế độ tạm giữ phục hồi có đang bật không.
+
+## Quay lại bản trước
+
+Dừng hoặc giảm số máy chủ Postdot trước khi phục hồi dữ liệu. Làm theo [quy trình phục hồi](/vi/docs/operations#verify-a-restore) với cơ sở dữ liệu và media trước khi nâng cấp. Cũng phục hồi bản sao bản ghi Assistant nếu bạn đã sao lưu riêng. Phục hồi cấu hình triển khai và bí mật tương ứng, rồi đặt lại tag hoặc digest của image trước đó. Khởi động Postdot và chờ `/ready` trước khi đưa công việc tới đó. Kiểm tra trạng thái phục hồi trước khi tiếp tục gửi bài.
+
+Với bản cài đặt Compose build từ mã nguồn, hãy đặt `POSTDOT_IMAGE=postdot:before-update` để dùng image đã lưu, hoặc build lại revision mã nguồn đã ghi.

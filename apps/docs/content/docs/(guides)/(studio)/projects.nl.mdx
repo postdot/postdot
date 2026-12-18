@@ -1,0 +1,115 @@
+---
+title: Project- en werkruimte-instellingen
+description: Stel project- en werkruimteafbeeldingen en planningsvoorkeuren in, of archiveer en herstel werk.
+---
+
+Open **Projectinstellingen** om een project met pensioen te sturen. Open **Werkruimte-instellingen**
+om een hele werkruimte met pensioen te sturen. Een werkruimte met pensioen sturen stuurt ook haar
+projecten met pensioen. Postdot somt ze op voordat je bevestigt.
+
+De tijdzone, website en identiteit van het project delen één onderste balk wanneer je ze bewerkt in
+Projectinstellingen. Kies **Opslaan** om de wachtende wijzigingen toe te passen, of **Wijzigingen
+weggooien** om ze opnieuw in te stellen.
+
+## Archiveren en herstellen
+
+Archiveer een bron om haar uit de gewone selectie te verwijderen, terwijl de inhoud, concepten,
+media, publicatiegeschiedenis, verbindingen en toegangstoekenningen behouden blijven. Gearchiveerde
+projecten blijven leesbaar en weigeren nieuwe bewerkingen of publicatieverzoeken. Bestaande
+API-sleutels blijven eigendom van de gebruiker en houden toegang tot andere toegestane projecten.
+
+Het impactscherm toont de geraakte records en het wachtende werk. Als werk is gepland, bevestig je de
+annulering ervan in dit scherm. Postdot maakt wachtende OAuth-pogingen ongeldig en voorkomt nieuwe
+uitvoeringen. Het annuleert opgeëist werk dat de grens voor externe effecten nog niet is
+overschreden en wacht tot al gestarte bewerkingen zijn voltooid. Een onopgeloste publicatie-uitkomst
+blijft zichtbaar in de behouden geschiedenis.
+
+Open **Gearchiveerde bronnen** vanuit dezelfde instellingensectie om een bron te herstellen. Herstel
+eerst de werkruimte voordat je haar projecten herstelt. Een werkruimte herstellen herstelt haar
+projecten niet automatisch. Een project herstellen plant geannuleerd werk niet opnieuw in. Bekijk het
+project voordat je opnieuw publiceert.
+
+## Definitief verwijderen
+
+Kies **Definitief verwijderen**, bekijk de impact en typ de naam van de bron. Je kunt een actieve of
+gearchiveerde bron verwijderen. Bevestig de annulering van wachtend werk en erken onopgeloste externe
+uitkomsten wanneer het scherm daarom vraagt. Een resultaat kan onzeker zijn omdat een aanbieder een
+verzoek accepteerde zonder een doorslaggevend antwoord terug te geven.
+
+Verwijderen neemt lokale projectinhoud, concepten, publicatiegeschiedenis en media weg. Kanalen,
+verbindingen en inloggegevens van de werkruimte die overlevende projecten gebruiken, blijven
+beschikbaar, inclusief bronnen die hun behouden geschiedenis nodig heeft. Als het verwijderde project
+een overlevend kanaal beheerde, herstellen werkruimtebeheerders het beheer ervan. Bekijk de impact
+van de bron voordat je bevestigt. Een werkruimte verwijderen neemt ook haar gedeelde kanaalbronnen weg.
+
+Verwijderen wist geen accounts of inhoud die al op externe platforms is gepubliceerd. Verwijder die
+inhoud zo nodig via de eigen interface van de bestemming. Postdot bewaart een minimale
+verwijderingsbon met identificatoren, bronnamen, actor, tijd en impactaantallen, zonder
+publicatie-inhoud of aanbiedersgeheimen.
+
+Postdot legt de mediacleanup vast voordat ze haar SQL-eigendomsrijen verwijdert en probeert de
+objectverwijdering daarna op de achtergrond opnieuw. Een opslagfout of herstart bewaart de wachtrij.
+**Gearchiveerde bronnen** toont wachtende pensioneringen die je begon, inclusief de cleanupvoortgang.
+Houd de oorspronkelijke opslagbackend en opslagidentificator geconfigureerd totdat de cleanup is
+voltooid. Een andere backend is geen bewijs dat een object is verwijderd. Een volledige back-up
+hekst de fysieke cleanup tijdelijk af.
+
+Back-ups van vóór het verwijderen bevatten nog steeds de oude gegevens. Hun bewaring en kopieën buiten
+de machine blijven de verantwoordelijkheid van de beheerder. Zie [back-up en herstel](/nl/docs/operations).
+
+## Identiteitsafbeeldingen [#identity-images]
+
+Open **Projectinstellingen** of **Werkruimte-instellingen** en vind **Afbeelding**. Voer een
+**Website** in en sla op om haar pictogram automatisch te gebruiken. Een geüploadde afbeelding of een
+afbeelding die uit een URL is geïmporteerd, heeft voorrang wanneer je de website wijzigt.
+
+**Afbeelding wijzigen** biedt **Uploaden…**, **Vanaf een afbeeldings-URL…**, **Het pictogram van
+de website gebruiken** en **Verwijderen**. Wijzigingen gelden wanneer je opslaat. De afbeelding
+verwijderen herstelt het monogram en behoudt de website. Het pictogram ervan opnieuw kiezen is
+expliciet. Als er geen ondersteund pictogram wordt gevonden, wordt de website opgeslagen en kun je een
+afbeelding uploaden of haar URL geven.
+
+Gebruik PNG-, JPEG-, WebP-, GIF- of ICO-bestanden tot 2 MB. Postdot slaat een vierkante WebP-afbeelding
+op van hoogstens 256 pixels breed. Animatie en metagegevens worden weggegooid. Afbeeldingen die uit
+URL's zijn geïmporteerd en websitepictogrammen worden in Postdot gekopieerd. Studio hoeft ze nooit van
+de oorspronkelijke website te laden. Privénetwerkadressen worden geweigerd, tenzij het uitgaande beleid
+van de installatie die bestemming expliciet toestaat.
+
+Projecteigenaren en redacteuren kunnen projectafbeeldingen wijzigen. Werkruimte-eigenaren en beheerders
+kunnen werkruimteafbeeldingen wijzigen. Dezelfde bewerkingen zijn beschikbaar via de
+[CLI](/nl/docs/cli-reference#identity-images) en [MCP](/nl/docs/mcp).
+
+## Planningstijdzone
+
+Open **Projectinstellingen → Planningstijdzone** om de IANA-tijdzone van het project te bekijken of te
+wijzigen. Nieuwe projecten gebruiken standaard de tijdzone van je browser wanneer ze in Studio worden
+aangemaakt. Je kunt haar bij het aanmaken overschrijven of later vanuit projectinstellingen. De
+tijdzone wijzigen beïnvloedt hoe komende geplande tijden worden ingevoerd en weergegeven, zonder
+bestaande tijdstempels te verplaatsen.
+
+Studio toont geplande tijden in de projectzone. Wanneer de UTC-offset daarvan op dat tijdstip afwijkt
+van de jouwe, labelt Studio de tijd met de projectzone.
+
+Projecteigenaren en redacteuren kunnen de planningstijdzone van het project bijwerken in Studio of met
+een API-sleutel met beperkte machtigingen die `project:manage` omvat.
+
+## Werkruimten en machtigingen
+
+Projecteigenaren en werkruimte-eigenaren en beheerders kunnen projecten met pensioen sturen.
+Werkruimte-eigenaren en beheerders kunnen hun eigen werkruimte en haar projecten met pensioen
+sturen. Redacteuren en kijkers kunnen geen bronnen met pensioen sturen. Installatieadministratie geeft
+geen routine toegang tot de inhoud van een andere werkruimte.
+
+Selecteer voordat je de standaardwerkruimte met pensioen stuurt een actieve vervanging die je beheert
+in het bevestigingsscherm. Postdot werkt de standaardaanwijzer in dezelfde transactie bij. Een
+werkruimte verwijderen neemt ook haar lokale lidmaatschappen, groepen en uitnodigingen weg. De accounts
+van de mensen en andere werkruimten blijven.
+
+API-sleutels vereisen de actuele rol van de eigenaar, het toegestane projectbereik en de passende
+actiemogelijkheid: `project:manage` voor het aanmaken van projecten (met sleutelbereik Alle projecten),
+updates van de planningstijdzone en archiveren/herstellen; `project:permanently_delete` voor definitief
+verwijderen; `project:access_manage` voor projectlidmaatschap, gebruiker/teamtoekenningen en
+uitnodigingen; `project:read` voor impactvoorbeelden; en `workspace:manage` (met sleutelbereik Alle
+projecten) voor het aanmaken, configureren, archiveren, herstellen en beheren van werkruimten, teams en
+werkruimteuitnodigingen. Zie [authenticatie](/nl/docs/reference/authentication) voor de volledige
+mogelijkhedenmatrix.

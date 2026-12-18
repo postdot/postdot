@@ -404,13 +404,13 @@ function EnableTwoFactorDialog({ onEnabled }: { readonly onEnabled: () => void }
             <DialogTrigger render={<Button size="sm" variant="secondary" />}>
                 {m.two_factor_turn_on()}
             </DialogTrigger>
-            <DialogContent className="bg-surface-raised" showCloseButton={false}>
+            <DialogContent showCloseButton={false}>
                 {!pending ? (
                     <DialogClose
                         render={
                             <IconButton
                                 label={m.common_close()}
-                                className="absolute top-2 right-2"
+                                className="absolute top-2 end-2"
                                 size="icon-sm"
                                 type="button"
                                 variant="ghost"
@@ -496,13 +496,13 @@ function RegenerateBackupCodesDialog() {
             <DialogTrigger render={<Button size="sm" variant="outline" />}>
                 {m.two_factor_new_backup_codes()}
             </DialogTrigger>
-            <DialogContent className="bg-surface-raised" showCloseButton={false}>
+            <DialogContent showCloseButton={false}>
                 {!pending ? (
                     <DialogClose
                         render={
                             <IconButton
                                 label={m.common_close()}
-                                className="absolute top-2 right-2"
+                                className="absolute top-2 end-2"
                                 size="icon-sm"
                                 type="button"
                                 variant="ghost"
@@ -511,7 +511,7 @@ function RegenerateBackupCodesDialog() {
                         <CloseIcon aria-hidden="true" />
                     </DialogClose>
                 ) : null}
-                <DialogHeader className="pr-8">
+                <DialogHeader className="pe-8">
                     <DialogTitle>
                         {codes ? m.two_factor_backup_codes_title() : m.two_factor_new_codes_title()}
                     </DialogTitle>
@@ -607,14 +607,14 @@ function DisableTwoFactorDialog({
                 {m.two_factor_turn_off()}
             </DialogTrigger>
             <DialogContent
-                className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-md"
+                className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden"
                 showCloseButton={false}>
                 {!pending ? (
                     <DialogClose
                         render={
                             <IconButton
                                 label={m.common_close()}
-                                className="absolute top-2 right-2"
+                                className="absolute top-2 end-2"
                                 size="icon-sm"
                                 type="button"
                                 variant="ghost"
@@ -623,7 +623,7 @@ function DisableTwoFactorDialog({
                         <CloseIcon aria-hidden="true" />
                     </DialogClose>
                 ) : null}
-                <DialogHeader className="shrink-0 pr-8">
+                <DialogHeader className="shrink-0 pe-8">
                     <DialogTitle>{m.two_factor_disable_title()}</DialogTitle>
                     <DialogDescription>{m.two_factor_disable_description()}</DialogDescription>
                 </DialogHeader>
@@ -693,7 +693,7 @@ function SecretPasswordField({
             <div className="relative">
                 <Input
                     autoComplete={autoComplete}
-                    className="pr-10"
+                    className="pe-10"
                     disabled={disabled}
                     id={id}
                     onChange={event => onChange(event.target.value)}
@@ -704,7 +704,7 @@ function SecretPasswordField({
                 <IconButton
                     label={visible ? m.auth_hide_password() : m.auth_show_password()}
                     aria-pressed={visible}
-                    className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute top-1/2 end-1 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     disabled={disabled}
                     onClick={() => setVisible(current => !current)}
                     size="icon-sm"

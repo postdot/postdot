@@ -1,0 +1,6 @@
+{
+    "title": "Başlangıç",
+    "defaultOpen": true,
+    "pages": ["[Postdot’u kurun](/tr/docs/installation)", "first-publication", "help"],
+    "icon": "book"
+}

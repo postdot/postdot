@@ -23,12 +23,22 @@ for (const overBudget of [false, true]) {
                         file: 'login.js',
                         imports: ['shared'],
                     },
+                    'src/routes/dashboard/projects/$projectId/queue.tsx?tsr-split=component': {
+                        file: 'queue.js',
+                        imports: ['shared'],
+                    },
+                    'src/routes/dashboard/projects/$projectId/overview.tsx?tsr-split=component': {
+                        file: 'overview.js',
+                        imports: ['shared'],
+                    },
                     shared: { file: 'shared.js' },
                     dashboard: { file: 'dashboard.js' },
                 })
             )
             await writeFile(join(dist, 'entry.js'), overBudget ? randomBytes(200 * 1024) : 'entry')
             await writeFile(join(dist, 'login.js'), 'login')
+            await writeFile(join(dist, 'queue.js'), 'queue')
+            await writeFile(join(dist, 'overview.js'), 'overview')
             await writeFile(join(dist, 'shared.js'), 'shared')
             // No dashboard file: dynamic imports must not be counted or read.
             const child = Bun.spawn(

@@ -11,6 +11,7 @@ import {
 } from '@postdot/ui/components/dialog'
 import {
     DropdownMenu,
+    DropdownMenuCheckboxItem,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
@@ -26,6 +27,7 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
+import { ShieldCheckIcon } from '@solar-icons/react/linear/shield-check'
 import { UserCrossRoundedIcon } from '@solar-icons/react/linear/user-cross-rounded'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
@@ -35,7 +37,6 @@ import { AccessPageHeader } from '@/components/access-page-header'
 import { EmptyState } from '@/components/empty-state'
 import { UserAvatar } from '@/components/identity-visuals'
 import { PageColumn } from '@/components/page-column'
-import { ProjectPostPolicySection } from '@/components/project-post-policy-section'
 import { CopyButton, SecretBox } from '@/components/secret-box'
 import { StatusText } from '@/components/status-text'
 import {
@@ -254,6 +255,23 @@ export function ProjectMembersSection({
         })
     }
 
+    async function handleUpdateApprovalPolicy(
+        grant: ProjectUserGrant,
+        change: { readonly canApprove?: boolean; readonly requiresApproval?: boolean }
+    ) {
+        if (pendingAction !== null || !canManageAccess || grant.role !== 'editor') return
+        const role: EditableProjectRole = grant.role
+
+        await runAction(`approval-user:${grant.userId}`, async () => {
+            const response = await api.updateProjectUserGrant(projectId, grant.userId, role, {
+                canApprove: change.canApprove ?? grant.canApprove,
+                requiresApproval: change.requiresApproval ?? grant.requiresApproval,
+            })
+            setUserGrants(current => replaceUserGrant(current ?? [], response.grant))
+            setNotice(m.access_project_member_updated())
+        })
+    }
+
     async function handleUpdateTeamGrant(grant: ProjectTeamGrant, role: EditableProjectRole) {
         if (pendingAction !== null || !canManageAccess || grant.role === 'owner') return
 
@@ -450,6 +468,18 @@ export function ProjectMembersSection({
                                     <span className="text-sm text-muted-foreground">
                                         {projectRoleLabel(member.role)}
                                     </span>
+                                    {direct !== undefined &&
+                                    direct.role === 'editor' &&
+                                    canManageAccess ? (
+                                        <ApprovalPolicyMenu
+                                            disabled={pendingAction !== null}
+                                            grant={direct}
+                                            memberName={member.name}
+                                            onChange={change =>
+                                                void handleUpdateApprovalPolicy(direct, change)
+                                            }
+                                        />
+                                    ) : null}
                                     {editable ? (
                                         <DropdownMenu>
                                             <DropdownMenuTrigger
@@ -533,11 +563,13 @@ export function ProjectMembersSection({
                                             {projectRoleLabel(invitation.role)}
                                         </span>
                                     </div>
-                                    <StatusText tone="neutral">
-                                        {isProjectInvitationExpired(invitation)
-                                            ? m.access_project_invitation_expired()
-                                            : m.people_invited()}
-                                    </StatusText>
+                                    {/* The heading already says the invitation is pending; only
+                                        a lapsed one carries a word of its own. */}
+                                    {isProjectInvitationExpired(invitation) ? (
+                                        <StatusText tone="neutral">
+                                            {m.access_project_invitation_expired()}
+                                        </StatusText>
+                                    ) : null}
                                     <DropdownMenu>
                                         <DropdownMenuTrigger
                                             render={
@@ -613,14 +645,13 @@ export function ProjectMembersSection({
                         />
                     </div>
                 ) : null}
-                <ProjectPostPolicySection projectId={projectId} />
             </PageColumn>
             <Dialog
                 open={form !== null}
                 onOpenChange={open => {
                     if (!open && pendingAction === null) setForm(null)
                 }}>
-                <DialogContent className="sm:max-w-lg">
+                <DialogContent size="form">
                     <DialogHeader>
                         <DialogTitle>
                             {form === 'invite'
@@ -1008,6 +1039,66 @@ function replaceTeamGrant(grants: ProjectTeamGrant[], replacement: ProjectTeamGr
     const index = grants.findIndex(grant => grant.teamId === replacement.teamId)
     if (index === -1) return [...grants, replacement]
     return grants.map(grant => (grant.teamId === replacement.teamId ? replacement : grant))
+}
+
+/** One compact word pair for the member row; the menu holds the switches. */
+function approvalSummary(grant: ProjectUserGrant) {
+    const labels = [
+        ...(grant.canApprove ? [m.people_approval_can_approve()] : []),
+        ...(grant.requiresApproval ? [m.people_approval_needs_approval()] : []),
+    ]
+    return labels.length === 0 ? m.people_approval_none() : labels.join(', ')
+}
+
+/**
+ * A member's approval switches behind one row-level control (ADR-103 §5): the
+ * summary stays visible and the menu holds the two choices, so the row never
+ * grows a second column of switches.
+ */
+function ApprovalPolicyMenu({
+    disabled,
+    grant,
+    memberName,
+    onChange,
+}: {
+    readonly disabled: boolean
+    readonly grant: ProjectUserGrant
+    readonly memberName: string
+    readonly onChange: (change: {
+        readonly canApprove?: boolean
+        readonly requiresApproval?: boolean
+    }) => void
+}) {
+    const summary = approvalSummary(grant)
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger
+                render={
+                    <Button
+                        aria-label={`${m.people_approval_policy({ name: memberName })}: ${summary}`}
+                        className="text-muted-foreground"
+                        disabled={disabled}
+                        size="sm"
+                        variant="ghost"
+                    />
+                }>
+                <ShieldCheckIcon aria-hidden="true" />
+                <span className="whitespace-nowrap">{summary}</span>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuCheckboxItem
+                    checked={grant.canApprove}
+                    onCheckedChange={checked => onChange({ canApprove: checked === true })}>
+                    {m.people_approval_can_approve()}
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                    checked={grant.requiresApproval}
+                    onCheckedChange={checked => onChange({ requiresApproval: checked === true })}>
+                    {m.people_approval_needs_approval()}
+                </DropdownMenuCheckboxItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    )
 }
 
 function projectRoleLabel(role: ProjectMemberRole) {

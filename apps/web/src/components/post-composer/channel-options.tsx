@@ -19,6 +19,7 @@ import * as m from '@/paraglide/messages.js'
 import type { ProviderFieldContext } from '@/providers/contract'
 import { providerField } from '@/providers/registry'
 
+import { ThreadOverflowSplit } from './thread-overflow-split'
 import { ThreadSplitSuggestion, type ThreadSplitPost } from './thread-split'
 
 const SUMMARY_LENGTH = 28
@@ -223,8 +224,21 @@ export function ChannelContinuation({
                     onTargetChange={onTargetChange}
                 />
             ) : null}
+            {thread && primaryText ? (
+                <ThreadOverflowSplit
+                    target={target}
+                    textPath={primaryText.path}
+                    threadPath={thread.path}
+                    threadKind={thread.kind}
+                    disabled={disabled}
+                    onTargetChange={onTargetChange}
+                />
+            ) : null}
             {thread ? (
+                // The project goes with the field: each message attaches its own media, and the
+                // picker needs the project those attachments belong to.
                 <TargetFieldControl
+                    context={context}
                     field={thread}
                     fieldId={`thread-${publicationId}`}
                     value={readTargetField(target, thread.path)}

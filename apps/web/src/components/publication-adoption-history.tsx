@@ -1,3 +1,4 @@
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -20,10 +21,11 @@ export function PublicationAdoptionHistory({
         enabled: open,
     })
     return (
-        <details open={open} onToggle={event => setOpen(event.currentTarget.open)}>
-            <summary className="cursor-pointer text-sm text-muted-foreground">
-                {m.profile_adoption_history()}
-            </summary>
+        <Disclosure
+            open={open}
+            onToggle={event => setOpen(event.currentTarget.open)}
+            summary={<>{m.profile_adoption_history()}</>}
+            summaryClassName="cursor-pointer text-sm text-muted-foreground">
             {history.isPending ? (
                 <p role="status">{m.common_loading()}</p>
             ) : history.isError ? (
@@ -32,7 +34,7 @@ export function PublicationAdoptionHistory({
                 history.data.adoptions.map(entry => (
                     <div key={entry.id} className="mt-3 space-y-2">
                         <p className="text-sm">
-                            {m.profile_adoption_previous()} · {entry.draft.revision}
+                            {m.profile_adoption_previous()}: {entry.draft.revision}
                         </p>
                         <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all text-xs">
                             {JSON.stringify(entry.localContent ?? entry.draft.content, null, 2)}
@@ -45,6 +47,6 @@ export function PublicationAdoptionHistory({
                     </div>
                 ))
             )}
-        </details>
+        </Disclosure>
     )
 }

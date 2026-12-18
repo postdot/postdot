@@ -1,16 +1,29 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { EditorialIndex } from '@/components/editorial-page'
-import { editorialImage, getEditorialSection, sortedArticles } from '@/lib/editorial'
+import { editorialImage, sortedArticles } from '@/lib/editorial'
+import { localizedAlternates } from '@/lib/i18n'
+import { preloadLocale } from '@/lib/locale-data'
+import { preloadPublicCopy } from '@/lib/public-copy'
 import { seo } from '@/lib/social-metadata'
 
 export const Route = createFileRoute('/blog/')({
-    head: () => {
+    loader: async () => {
+        const pub = await preloadPublicCopy('en')
+        await preloadLocale('en')
+        return {
+            title: pub.editorial.sections.blog.title,
+            description: pub.editorial.sections.blog.description,
+        }
+    },
+    head: ({ loaderData }) => {
         const head = seo({
-            title: getEditorialSection('blog').title,
-            description: getEditorialSection('blog').description,
+            title: loaderData?.title ?? 'Blog',
+            description: loaderData?.description ?? '',
             image: editorialImage('/blog'),
             path: '/blog',
+            locale: 'en',
+            alternates: localizedAlternates('/blog'),
         })
         return {
             ...head,
@@ -25,5 +38,5 @@ export const Route = createFileRoute('/blog/')({
             ],
         }
     },
-    component: () => <EditorialIndex section="blog" pages={sortedArticles()} />,
+    component: () => <EditorialIndex section="blog" pages={sortedArticles('en')} locale="en" />,
 })

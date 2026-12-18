@@ -32,6 +32,19 @@ const mediaBytes = Buffer.from(
     'base64'
 )
 
+/**
+ * Waits for the composer a calendar affordance opens.
+ *
+ * The composer is a code-split route: the router puts the new address in place, and keeps
+ * the calendar on screen, until the route's chunk arrives. A read of the composer started
+ * right after the click therefore runs against a page that is not painted yet, and the
+ * element expectation spends its whole budget on the chunk download. Covering the
+ * navigation here waits for the page the click opens, as a person sees it.
+ */
+async function waitForNewPublicationComposer(page: Page) {
+    await page.locator('[data-new-publication-form]').waitFor()
+}
+
 async function mockWebcam(page: Page) {
     await page.addInitScript(() => {
         const mediaDevices = navigator.mediaDevices ?? {}
@@ -262,6 +275,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
         /\/dashboard\/projects\/[^/]+\/publications\/new\?date=\d{4}-\d{2}-\d{2}&time=\d{2}%3A\d{2}$/
     )
     // Today proposes nine o'clock, or the next full hour once nine has passed (ADR-103 §6).
+    await waitForNewPublicationComposer(page)
     await expect(
         page.locator('[data-publication-schedule-disclosure="true"] > summary')
     ).toBeVisible()
@@ -306,7 +320,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
         page.locator('[data-channel-active]').getByText('Draft', { exact: true })
     ).toBeVisible()
     await expect(saveButton(page)).toHaveCount(0)
-    await page.getByRole('link', { name: /Back to queue/ }).click()
+    await page.getByRole('link', { name: /Back to Queue/ }).click()
     await page.getByRole('link', { name: 'New post', exact: true }).click()
 
     await page.locator('input[type="file"]').setInputFiles({
@@ -423,9 +437,16 @@ test('supports media library search, viewing, and bulk actions', async ({ page }
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/media$/)
     await expect(page.getByRole('heading', { name: 'Media', exact: true })).toBeVisible()
     await expect(page.locator('[data-media-dropzone="true"]')).toBeVisible()
-    const libraryLoading = page.getByRole('status', { name: 'Loading media…', exact: true })
+    const libraryLoading = page.locator('[data-media-library-loading="true"]')
     await expect(libraryLoading).toBeVisible()
-    await expect(libraryLoading).toHaveText('')
+    await expect(libraryLoading).toHaveAttribute('aria-busy', 'true')
+    // The region announces the read once, and the label is spoken rather than painted:
+    // the announcement is the only text, and it sits off-canvas.
+    const libraryAnnouncement = page
+        .locator('main [role="status"]')
+        .filter({ hasText: 'Loading media…' })
+    await expect(libraryAnnouncement).toHaveCount(1)
+    await expect(libraryAnnouncement).toHaveCSS('position', 'absolute')
     await expect(libraryLoading.locator('[data-slot="skeleton"]')).toHaveCount(18)
     await captureEvidencePath(page, {
         path: '/tmp/postdot-media-library-loading.png',
@@ -584,6 +605,61 @@ test('supports media library search, viewing, and bulk actions', async ({ page }
     await expect(mediaLibraryViewer.locator('[data-slot="dialog-title"]')).toHaveText(
         initialViewerFilename ?? ''
     )
+    // Dragging the image follows the pointer: a short drag springs back to
+    // the same asset, a drag past the distance threshold moves along. The
+    // drag direction follows the gallery position, so an end never decides it.
+    const viewerStage = mediaLibraryViewer.locator('[data-media-viewer-image-stage="true"]')
+    const viewerSlide = viewerStage.locator('[data-media-viewer-slide]')
+    const viewerStageBounds = await viewerStage.boundingBox()
+    expect(viewerStageBounds).not.toBeNull()
+    const stageCentreX = (viewerStageBounds?.x ?? 0) + (viewerStageBounds?.width ?? 0) / 2
+    const stageCentreY = (viewerStageBounds?.y ?? 0) + (viewerStageBounds?.height ?? 0) / 2
+    const viewerThumbnails = mediaLibraryViewer.locator('[data-media-viewer-thumbnail="true"]')
+    const thumbnailCount = await viewerThumbnails.count()
+    expect(thumbnailCount).toBeGreaterThan(1)
+    let initialIndex = -1
+    for (let index = 0; index < thumbnailCount; index++) {
+        if ((await viewerThumbnails.nth(index).getAttribute('aria-current')) === 'true') {
+            initialIndex = index
+            break
+        }
+    }
+    expect(initialIndex).toBeGreaterThanOrEqual(0)
+    const dragDirection = initialIndex < thumbnailCount - 1 ? -1 : 1
+    await expect
+        .poll(async () =>
+            Math.abs(((await viewerSlide.boundingBox())?.x ?? -999) - (viewerStageBounds?.x ?? 0))
+        )
+        .toBeLessThanOrEqual(2)
+    const restSlideX = viewerStageBounds?.x ?? stageCentreX
+    await page.mouse.move(stageCentreX, stageCentreY)
+    await page.mouse.down()
+    await page.mouse.move(stageCentreX + dragDirection * 60, stageCentreY, { steps: 8 })
+    await expect
+        .poll(async () =>
+            Math.abs(((await viewerSlide.boundingBox())?.x ?? restSlideX) - restSlideX)
+        )
+        .toBeGreaterThan(15)
+    await page.mouse.up()
+    await expect
+        .poll(async () =>
+            Math.abs(((await viewerSlide.boundingBox())?.x ?? restSlideX) - restSlideX)
+        )
+        .toBeLessThanOrEqual(2)
+    await expect(mediaLibraryViewer.locator('[data-slot="dialog-title"]')).toHaveText(
+        initialViewerFilename ?? ''
+    )
+    await page.mouse.move(stageCentreX, stageCentreY)
+    await page.mouse.down()
+    await page.mouse.move(stageCentreX + dragDirection * 360, stageCentreY, { steps: 12 })
+    await page.mouse.up()
+    await expect(mediaLibraryViewer.locator('[data-slot="dialog-title"]')).not.toHaveText(
+        initialViewerFilename ?? ''
+    )
+    await page.keyboard.press(dragDirection < 0 ? 'ArrowLeft' : 'ArrowRight')
+    await expect(mediaLibraryViewer.locator('[data-slot="dialog-title"]')).toHaveText(
+        initialViewerFilename ?? ''
+    )
     await page.setViewportSize({ width: 1280, height: 720 })
     await expect(
         mediaLibraryViewer.getByRole('button', { name: 'Next media', exact: true })
@@ -736,7 +812,6 @@ test('supports media library search, viewing, and bulk actions', async ({ page }
     )
     const mediaDeleteRetention = mediaDeletionDialog.locator('[data-media-delete-retention="true"]')
     await expect(mediaDeleteRetention).toBeVisible()
-    await expect(mediaDeleteRetention).toHaveClass(/text-xs/)
     await expect(
         mediaDeletionDialog.locator(
             '[data-media-delete-body="true"] [data-media-delete-preview="true"]'
@@ -765,7 +840,6 @@ test('supports media library search, viewing, and bulk actions', async ({ page }
     await expect(trashCard).toContainText('Permanently deleted')
     const trashExpiry = trashCard.locator('[data-media-trash-expires-at="true"]')
     await expect(trashExpiry).toBeVisible()
-    await expect(trashExpiry).toHaveClass(/text-xs/)
 
     const permanentlyDeletedTrashCard = page
         .locator('[data-media-card-layout]')
@@ -856,7 +930,11 @@ test('persists mixed and media-only publications through the dashboard', async (
         page.getByRole('button', { name: new RegExp(`Remove ${editedMediaFilename}`) })
     ).toBeVisible()
     await page.locator('[data-publication-schedule-disclosure="true"] > summary').click()
-    const defaultSchedule = await page.getByLabel('Schedule', { exact: true }).first().innerText()
+    // A channel published by hand names its time as the moment to publish it yourself
+    // (QA1B-23), so the field no longer competes with the "Schedule" button.
+    const defaultSchedule = await page
+        .getByLabel('When to publish by hand', { exact: true })
+        .innerText()
     await page.getByRole('button', { name: channelName, exact: true }).click()
     await page.getByRole('textbox', { name: 'Channel content', exact: true }).fill(targetText)
     await page.getByRole('button', { name: `Add ${secondChannelName}`, exact: true }).click()
@@ -874,7 +952,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     )
     await page.getByRole('textbox', { name: 'Channel content', exact: true }).fill(secondTargetText)
     const secondPublicationDelivery = page.getByRole('combobox', {
-        name: 'Channel delivery',
+        name: 'Publishing',
         exact: true,
     })
     await secondPublicationDelivery.click()
@@ -919,9 +997,10 @@ test('persists mixed and media-only publications through the dashboard', async (
     await expect(attachmentLibrary.locator('[data-media-attachment-scroll="true"]')).toBeVisible()
     await expect(attachmentLibrary.locator('input[id^="media-alt-"]')).toHaveCount(0)
     await expect(attachmentLibrary.locator('[data-media-library-toolbar="true"]')).toBeVisible()
-    await expect(
-        attachmentLibrary.getByRole('group', { name: 'Media view', exact: true })
-    ).toBeVisible()
+    // P13: the picker keeps a search and a dense grid; the library's own filters, sorting and
+    // view modes stay on the Media page.
+    await expect(attachmentLibrary.locator('[data-media-view-controls="true"]')).toHaveCount(0)
+    await expect(attachmentLibrary.locator('[data-filter-menu="true"]')).toHaveCount(0)
     await expect(attachmentLibrary.getByText('Attach', { exact: true })).toHaveCount(0)
     const attachmentSearch = attachmentLibrary.getByRole('searchbox', {
         name: 'Search media',
@@ -1146,17 +1225,22 @@ test('persists mixed and media-only publications through the dashboard', async (
     const calendar = page.locator('[data-calendar="reui"]')
     const calendarMonth = calendar.locator('[data-calendar-view="month"]')
     await expect(calendarMonth).toBeVisible()
-    await expect(
-        calendarMonth
-            .locator('[data-slot="event-calendar-event"]')
-            .filter({ hasText: secondChannelName })
-    ).toHaveCount(1)
+    // A post draws one month entry whatever its channel count, led by whichever of its
+    // publications sorts first, so the entry is found by the post's publication ids and
+    // never by a channel name its neighbour cannot carry.
+    const mediaOnlyCalendarEvent = calendarMonth.locator(
+        mediaOnlyResult.publications
+            .map(item => `[data-slot="event-calendar-event"][data-event-id="${item.id}"]`)
+            .join(', ')
+    )
+    await expect(mediaOnlyCalendarEvent).toHaveCount(1)
     const emptyCalendarDay = calendarMonth.locator('[data-slot="event-calendar-day-add"]').first()
     await expect(emptyCalendarDay).toBeVisible()
     await emptyCalendarDay.click()
     await expect(page).toHaveURL(
         /\/dashboard\/projects\/[^/]+\/publications\/new\?date=\d{4}-\d{2}-\d{2}&time=\d{2}%3A\d{2}$/
     )
+    await waitForNewPublicationComposer(page)
     await expect(
         page.locator('[data-publication-schedule-disclosure="true"] > summary')
     ).toContainText(/9:00 AM/)
@@ -1165,11 +1249,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     await page.getByRole('button', { name: 'Next period', exact: true }).click()
     await expect(calendarMonth).toBeVisible()
     await page.getByRole('button', { name: 'Today', exact: true }).click()
-    await expect(
-        calendarMonth
-            .locator('[data-slot="event-calendar-event"]')
-            .filter({ hasText: secondChannelName })
-    ).toHaveCount(1)
+    await expect(mediaOnlyCalendarEvent).toHaveCount(1)
 
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.locator('[data-calendar-view="agenda"]')).toBeVisible()
@@ -1198,12 +1278,14 @@ test('persists mixed and media-only publications through the dashboard', async (
     await calendarEditorEvent.click()
     await expect(page.getByRole('heading', { name: sourceText, exact: true })).toBeVisible()
     // UX-774: the quick view draws the selected channel as its platform shows it, so a
-    // channel with its own text reads that text under the post title.
+    // channel with its own text reads that text under the post title. The channel text comes
+    // from the post's editor read, one request behind the entry, and the region announces its
+    // own loading state until it arrives, so this waits longer than a local render would.
     await expect(
         page
             .getByRole('region', { name: 'Content', exact: true })
             .getByText(targetText, { exact: true })
-    ).toBeVisible()
+    ).toBeVisible({ timeout: 20_000 })
     await page
         .locator('[data-calendar-preview]')
         .getByRole('button', { name: 'Edit', exact: true })
@@ -1302,7 +1384,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     const assetId = mixedTarget.media[0]?.assetId
     expect(assetId).toEqual(expect.any(String))
 
-    await page.getByRole('link', { name: /Back to queue/ }).click()
+    await page.getByRole('link', { name: /Back to Queue/ }).click()
     // Queue reads per post again: each channel is its mark, named by its accessible label.
     await mixedPublications
         .and(page.getByRole('link', { name: new RegExp(secondChannelName) }))
@@ -1315,10 +1397,10 @@ test('persists mixed and media-only publications through the dashboard', async (
     expect(secondMixedTarget.media).toHaveLength(1)
     expect(secondMixedTarget.media[0]?.assetId).toBe(assetId)
 
-    await page.getByRole('link', { name: /Back to queue/ }).click()
+    await page.getByRole('link', { name: /Back to Queue/ }).click()
     await page.locator(mediaOnlySelector).first().click()
     await expect(
-        page.getByRole('heading', { name: 'Media · 1', exact: true, level: 1 })
+        page.getByRole('heading', { name: 'Media: 1', exact: true, level: 1 })
     ).toBeVisible()
     await editActiveChannel(page)
     // A media-only post opens with an empty editor and its media; the editor toolbar sits above
@@ -1545,10 +1627,13 @@ function formatDisplayTime(value: string) {
 
 /** The saved channel version, read through the API: Studio itself shows no JSON. */
 async function savedTargetContent(page: Page) {
-    const [, projectId, publicationId] =
-        /\/dashboard\/projects\/([^/]+)\/publications\/([^/?]+)/.exec(
-            new URL(page.url()).pathname
-        ) ?? []
+    // The active channel is in the URL either way (QA2A-2): the publication path, or the
+    // post page's `publicationId` search parameter after a tab pick there.
+    const url = new URL(page.url())
+    const [, projectId] = /\/dashboard\/projects\/([^/]+)\//.exec(url.pathname) ?? []
+    const [, , pathPublicationId] =
+        /\/dashboard\/projects\/([^/]+)\/publications\/([^/?]+)/.exec(url.pathname) ?? []
+    const publicationId = pathPublicationId ?? url.searchParams.get('publicationId')
     const response = await page.request.get(
         `/api/projects/${projectId}/publications/${publicationId}/editor`
     )

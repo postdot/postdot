@@ -1,0 +1,121 @@
+---
+title: Tu primera publicación
+description: Crea un borrador en Studio, revísalo y elige cuándo se publica.
+---
+
+Crea una publicación de texto breve para un canal. Necesitas acceso a una instalación de
+Postdot en marcha y permiso para editar un proyecto. Para configurar tu propia instalación,
+[instala Postdot con Docker Compose](/es/docs/installation) primero.
+
+Esta guía usa Studio. Para preparar el borrador con un agente, usa el
+[recorrido por la CLI](/es/docs/automation#create-a-draft-for-review) o la [guía de MCP](/es/docs/mcp),
+y luego vuelve a [revisar tu borrador](#4-review-in-studio).
+
+<Steps>
+<Step>
+
+## Elige un proyecto [#1-create-your-project]
+
+Abre Studio y selecciona un proyecto, o crea uno para la cuenta o la marca para la que
+publicas. Mantenlo seleccionado durante toda esta guía.
+
+</Step>
+<Step>
+
+## Añade un canal [#2-connect-a-destination]
+
+Abre **Canales**, añade un canal integrado y selecciona tu red. Sigue su
+[guía de conexión](/es/docs/providers) y comprueba la cuenta conectada.
+
+Para probar Postdot sin conectar una cuenta social, añade un canal manual. Puedes
+preparar y programar la publicación en Postdot y luego publicarla tú.
+Para una conexión automática local sin aplicación de desarrollador ni túnel,
+consulta [Bluesky](/es/docs/providers/bluesky).
+
+</Step>
+<Step>
+
+## Guarda un borrador [#3-prepare-a-draft]
+
+Abre **Nueva publicación**, elige tu canal y escribe un mensaje breve. Por ejemplo:
+
+<Callout title="Ejemplo de publicación" icon={false}>
+    Nuestra nueva colección llega el viernes. Echa un vistazo a lo que hemos estado preparando.
+</Callout>
+
+Usa un canal que acepte texto sin multimedia para este primer intento. Revisa el
+contenido del destino y elige **Guardar como borrador** para guardar sin programar.
+
+</Step>
+<Step>
+
+## Revisa tu borrador [#4-review-in-studio]
+
+Abre **Cola** en el mismo proyecto y selecciona el borrador. Comprueba su texto, su canal,
+la cuenta conectada y que no tenga una hora programada. Edita lo que quieras cambiar.
+
+Si un agente creó el borrador, revísalo también aquí. Si su solicitud agotó el tiempo de espera, revisa
+la cola antes de pedirle que cree el borrador otra vez: Postdot puede haberlo guardado.
+
+</Step>
+<Step>
+
+## Prográmala [#5-choose-when-it-goes-live]
+
+Puedes dejar el borrador sin programar hasta que estés listo. Para programarlo, elige
+una hora futura, revisa el destino y confirma la programación en Studio. Para un
+canal automático, esto autoriza a Postdot a enviar el contenido en ese momento.
+
+Comprueba la publicación en **Cola** o encuéntrala en el calendario de **Vista general**.
+Después de la hora programada, inspecciona el resultado de la entrega. Si la entrega falló o el
+resultado no está claro, revisa el resultado registrado antes de reintentar.
+
+Para un canal manual, publica tú mismo en el destino y luego registra el resultado
+en Postdot.
+
+Para detener una publicación en todos los canales a la vez, ábrela y elige **Cancelar todo**. La
+confirmación nombra los canales programados; los borradores y los canales publicados no se
+ven afectados. Una publicación cancelada pasa al filtro **Canceladas** de la cola y ya no se
+puede editar. Para usarla otra vez, elige **Duplicar como borrador**.
+
+Para eliminar una publicación, elige **Eliminar publicación**. Sus canales programados se cancelan
+y la publicación pasa al filtro **Eliminados** de la cola, donde puedes restaurarla
+durante 30 días por defecto. Una publicación ya publicada permanece en la plataforma: Postdot solo
+elimina su propia copia. Los propietarios del proyecto eliminan las publicaciones publicadas y pueden permitir que los
+editores lo hagan en los ajustes de acceso del proyecto.
+
+Para eliminar la copia de la plataforma, abre la publicación, selecciona el canal publicado y elige
+**Eliminar en [plataforma]**. La publicación permanece en Postdot y el canal muestra quién eliminó
+la copia de la plataforma y cuándo. Postdot elimina cada mensaje que registró para un hilo
+o un álbum de Telegram.
+
+Puedes hacerlo en Discord, Telegram, LinkedIn, Facebook Pages, Bluesky, Mastodon
+y X. Telegram permite a los bots eliminar mensajes solo dentro de las 48 horas siguientes a su envío. Después
+de ese plazo, elimina la publicación en Telegram. Facebook restringe la eliminación de publicaciones de Page a las
+aplicaciones elegibles. Si tu aplicación no tiene acceso, usa las herramientas de Page de Facebook.
+Mastodon pide a otros servidores que eliminen sus copias, pero no puede garantizarlo.
+Instagram permite eliminar mediante Facebook Login con acceso a la gestión de contenido.
+Elige **Despublicar en DEV** para devolver un artículo a borradores en DEV. Los canales HTTP personalizados
+ofrecen **Retractar desde Custom HTTP** cuando [la retractación está configurada](/es/docs/channels#retract-a-published-version).
+
+Los canales de Bluesky conectados antes de que existiera esta opción deben reconectarse una vez
+para permitir la eliminación. Si Postdot no puede confirmar el resultado, por ejemplo tras un
+tiempo de espera agotado, el canal lo indica: comprueba la plataforma y vuelve a intentarlo. Si el
+canal está ahora conectado a una cuenta distinta de la que publicó la
+publicación, Postdot se niega: elimina esa publicación en la propia plataforma. Las mismas
+personas que pueden eliminar publicaciones publicadas de Postdot pueden eliminarlas en la
+plataforma.
+
+</Step>
+</Steps>
+
+## La guía de primeros pasos
+
+La guía **Primeros pasos** de Studio recorre cinco pasos: crear un proyecto, conectar un
+canal, escribir un borrador, programarlo y conectar un agente. Marca los pasos completados
+y resalta el siguiente. Elige **Ocultar esta lista** para ocultar una guía sin terminar.
+Vuelve a abrirla desde el menú de la cuenta o buscando **Primeros pasos** en la
+paleta de comandos. Quienes solo pueden ver no ven la guía mientras están en un proyecto.
+
+Para adaptar una publicación a más destinos, lee [publicaciones y destinos](/es/docs/concepts).
+Para añadir archivos, continúa con [imágenes y vídeos](/es/docs/media).

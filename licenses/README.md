@@ -4,11 +4,11 @@
 
 These files preserve upstream license texts and notices without changing their
 terms. Root LICENSE covers original Postdot material. The collection below
-includes the 2026-12-04 installation inventory and supplementary upstream texts.
+includes the 2026-12-13 installation inventory and supplementary upstream texts.
 
 ## Collected files
 
-- `JavaScript-dependencies.LICENSE`: full shipped notice files from 647 of 670
+- `JavaScript-dependencies.LICENSE`: full shipped notice files from 643 of 666
   installed production dependency packages (distinct name/version pairs).
   Collection starts at every workspace's `dependencies`, walks installed
   `dependencies` and `optionalDependencies` using the declaring package's actual
@@ -17,6 +17,17 @@ includes the 2026-12-04 installation inventory and supplementary upstream texts.
   proof that every listed package occurs in the release executable.
 - `Recursive.LICENSE`: the font's OFL text and upstream copyright, copied from
   `@fontsource-variable/recursive@5.3.0`.
+- `NotoSansArabic.LICENSE`: the font's OFL text and upstream copyright for
+  Noto Sans Arabic Version 2.012, retrieved from
+  <https://github.com/google/fonts/blob/main/ofl/notosansarabic/OFL.txt>. The
+  shipped `noto-sans-arabic.woff2` (Studio and docs assets) is the variable
+  font `NotoSansArabic[wdth,wght].ttf` from the same `ofl/notosansarabic`
+  directory, subset to the Arabic ranges.
+- `Vazirmatn.LICENSE`: the font's OFL text and upstream copyright for
+  Vazirmatn Version 33.003, retrieved from the
+  <https://github.com/rastikerdar/vazirmatn> v33.003 release. The shipped
+  `vazirmatn.woff2` (Studio and docs assets) is that release's variable font,
+  subset to the Arabic ranges.
 - `shadcn.LICENSE`, `Bluesky-symbols.LICENSE`, `Material-symbols.LICENSE`: exact
   copies of the notices beside the adapted toast and preview assets.
 - `MP4Box.LICENSE`: the previously retained MP4Box BSD notice.
@@ -39,29 +50,30 @@ license with its files. Notices for branded symbols do not grant trademark right
   attribution for the empty-state SVG pack by ravi kumar. The Figma resource
   page independently confirmed the owner-supplied license and creator.
 
-## Alpha.16 archives without shipped notice files
+## 0.6.0 snapshot without shipped notice files
 
-- `@aws-sdk/credential-provider-http@3.972.88`
-- `@aws-sdk/credential-provider-login@3.972.94`
-- `@aws-sdk/nested-clients@3.998.5`
-- `@earendil-works/chord@1.7.0`
-- `@earendil-works/pi-ai@1.7.0`
-- `@earendil-works/pi-codemode@1.7.0`
-- `@earendil-works/pi-durable@1.7.0`
-- `@earendil-works/pi-schema@1.7.0`
-- `@earendil-works/pi-telemetry@1.7.0`
+- `@aws-sdk/credential-provider-http@3.972.91`
+- `@aws-sdk/credential-provider-login@3.972.96`
+- `@aws-sdk/nested-clients@3.998.7`
+- `@earendil-works/chord@1.10.0`
+- `@earendil-works/pi-ai@1.10.0`
+- `@earendil-works/pi-codemode@1.10.0`
+- `@earendil-works/pi-durable@1.10.0`
+- `@earendil-works/pi-schema@1.10.0`
+- `@earendil-works/pi-telemetry@1.10.0`
 - `@esbuild/linux-x64@0.28.2`
+- `@fumadocs/base-ui@16.20.5`
+- `@resvg/resvg-wasm@2.6.2`
 - `@scalar/openapi-types@0.9.10`
-- `@uppy/components@2.1.1`
+- `@uppy/components@2.2.0`
 - `@wrksz/themes@1.1.0`
 - `data-uri-to-buffer@4.0.1`
+- `fumadocs-openapi@12.6.14`
 - `mdast-util-inline-spoiler@2.1.0`
 - `micromark-extension-inline-spoiler@2.1.0`
 - `mime-match@1.0.2`
 - `proxy-agent-negotiate@1.1.0`
-- `react-remove-scroll-bar@2.3.8`
 - `remark-inline-spoiler@2.1.0`
-- `standardwebhooks@1.3.0`
 - `wildcard@1.1.2`
 
 ## Recovered upstream texts from the October inventory
@@ -128,11 +140,13 @@ SHA-256 values for the retained standalone texts:
 - `Bluesky-symbols.LICENSE`: `67d4cc159fec22b2c88998ed6dac344d8e1d20f55aff903686745b0c7df1e5c0`
 - `CC0.LICENSE`: `a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499`
 - `Flag-icons.LICENSE`: `8f1195d55a2fd315a07d812328470ca9ba2abb78c8d317ff19619d5125e00cea`
-- `JavaScript-dependencies.LICENSE`: `f330da75573325ab415701e6a390c2c32b39461c968e43957f98331e4fb0216c`
+- `JavaScript-dependencies.LICENSE`: `a784fcdf5ac4d3e619ec35edc4d9be23002d527b50d7c5aa3e544f4a32ad714f`
 - `MP4Box.LICENSE`: `ebad0332150a08f37389158289d93ab2f70b0ee8717d1db9b3d002febc6c5047`
 - `Material-symbols.LICENSE`: `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`
 - `Provider-logos.LICENSE`: `36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673`
 - `Recursive.LICENSE`: `b4160a38a0fb152c167fada709bd6757a5785cfa4670c3106d386d5558626ce3`
+- `NotoSansArabic.LICENSE`: `df5143cdf3380169f2d03bf6d2cd243e85621fd097e608c3607cf7f9c9884ae6`
+- `Vazirmatn.LICENSE`: `e6f4ce7b6c830d5a25a4f8ac777c267cd7d3c180bc2a7150ca57cbb9b280c4b7`
 - `shadcn.LICENSE`: `d4564b39cca777f4855f0237d06f9209d19ee781f7e8ffeb96e2f29a1f26ae9e`
 
 - `CC-BY-4.0.LICENSE`: `9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411`

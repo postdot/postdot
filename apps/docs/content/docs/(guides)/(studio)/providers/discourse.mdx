@@ -1,0 +1,106 @@
+---
+title: Discourse
+description: Connect a Discourse forum with an API username and key.
+---
+
+To publish topics to Discourse, add a Discourse channel to your Postdot
+project and connect it with the API username and API key of a forum account.
+Postdot sends the username in the `Api-Username` header and the key in the
+`Api-Key` header. There is no OAuth redirect to configure. You can also set
+an optional category, so several channels can share one bot account and
+publish to different categories.
+
+## Create the API key
+
+In Discourse, open **Admin → API keys** at `/admin/api/keys` for the account
+that should publish. A dedicated bot account keeps the forum activity
+separate from your own account. Create a key for Postdot and grant it write
+access to topics:
+
+- A global key, which can do everything the account can do.
+- A granular key with the `topics:write` scope.
+
+A read-only key will not work. Postdot rejects a key whose scopes do not
+allow writing topics or posts. Copy the key and store it privately. This
+Discourse key is different from a Postdot API key: one authorizes the
+Discourse account, while the other authorizes clients of your Postdot
+installation.
+
+## Connect in Studio
+
+1. Open your Discourse channel in **Channels** and start its connection with
+   **Connect Discourse**.
+2. Enter the **Discourse site URL**, for example
+   `https://meta.discourse.org`. Include the installation path for a forum
+   installed below the origin, for example `https://example.com/forum`.
+3. Enter the **Discourse API username**, for example `system` or the name of
+   your bot account.
+4. Enter the **Discourse API key** and save.
+5. Optionally enter the **Discourse category ID**, then check the account
+   and category that Postdot shows after verification.
+
+The site URL must use HTTPS, without embedded credentials, a query string or
+a fragment. Plain HTTP is accepted only for `localhost`, `127.0.0.1` and
+`[::1]`, for local development. A trailing slash does not matter. Credentials
+remain on the server after submission.
+
+Postdot checks the connection before it stores it. It reads
+`GET /session/scopes.json` with your API username and key and requires the
+key to allow writing topics: a global key reports empty scopes and passes,
+while a granular key must permit writing topics or posts. When you enter a
+category ID, Postdot also reads `GET /c/{categoryId}/show.json` and shows
+the category name. Leave the category empty to publish to the forum default
+category. A successful check proves that the key can write topics. It does
+not confirm that the API username belongs to that key's owner or prove that
+every future post will be accepted.
+
+The category ID is stored on the channel connection, not in the shared
+account credentials. Two channels can therefore use the same bot account
+and key while publishing to different categories.
+
+Postdot does not follow redirects from the forum, so use the final HTTPS
+address of the site.
+
+## Publish a topic
+
+Use the Discourse post profile and review its fields in Studio. Title and
+body are required. The title is plain text of at most 255 characters. The
+body is Markdown text of at most 32,000 characters. Postdot creates a new
+topic with `POST /posts.json`, sending the title and the body as the topic
+`raw` text, plus the category when the channel has one. Postdot records the
+topic address it returns, in the canonical form
+`{site URL}/t/{slug}/{topicId}` (or `{site URL}/t/{topicId}` when the forum
+omits a valid slug).
+
+This profile does not upload media. A publication that carries media fails
+instead of creating the topic. Publish without media attachments, or add
+media on the forum after publishing.
+
+## If the connection or delivery fails
+
+An HTTP 401 error means Discourse rejected the API username or API key.
+Check that the username matches the account the key was created for, and
+replace the key at `/admin/api/keys` if it no longer works.
+
+An HTTP 403 error at connection time usually means the key cannot write
+topics. Use a global key, or a granular key with the `topics:write` scope,
+then reconnect. A read-only key is rejected for the same reason.
+
+An `invalid_category` error at connection time (or HTTP 404 from Discourse)
+means the requested resource was not found. For a category, the category ID
+may be wrong, or the account behind the key may not be able to see that
+category. Copy the numeric ID from the category address and check the
+account's access to it, then reconnect.
+
+An HTTP 422 error means Discourse rejected the title or body, for example
+validation errors from the forum. Postdot includes the first error summary
+Discourse returns. Shorten or fix the title or body and retry.
+
+An HTTP 429 error means Discourse rate-limited the request. Wait for the
+interval Discourse specifies and retry later. Do not create the same topic
+by hand while a rate-limited delivery is pending.
+
+If a publish attempt fails after Discourse may have accepted the topic, for
+example on a timeout or a server error, Postdot marks the outcome uncertain.
+Check the forum for the topic before you retry, so you do not create a
+duplicate. Saving a connection does not itself create or publish a topic.

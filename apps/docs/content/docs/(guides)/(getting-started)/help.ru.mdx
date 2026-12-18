@@ -1,0 +1,163 @@
+---
+title: Получить помощь
+description: Сообщите о проблеме, попросите недостающую функцию или задайте вопрос и знайте, чего ждать.
+---
+
+Postdot растёт вместе с теми, кто им пользуется. Если что-то работает не так, как вы ожидаете, или
+вам нужно то, чего Postdot пока не умеет, расскажите нам на GitHub. Мы читаем каждую задачу и
+стараемся отвечать быстро и исправлять поломки. Ваши отчёты, предложения и вопросы определяют, что
+появится дальше, и всё это открыто: вы можете следить за обсуждением.
+
+## Создайте задачу
+
+[Откройте задачу на GitHub](https://github.com/postdot/postdot/issues/new/choose) и выберите
+подходящую форму:
+
+<Cards>
+    <Card
+        title="Что-то не работает"
+        href="https://github.com/postdot/postdot/issues/new?template=bug_report.yml">
+        Шаг не выполняется, пост не выходит или Studio показывает что-то не то.
+    </Card>
+    <Card
+        title="Чего-то не хватает"
+        href="https://github.com/postdot/postdot/issues/new?template=feature_request.yml">
+        Сеть, формат, действие или настройка, которые нужны вам в работе.
+    </Card>
+    <Card title="Вопрос" href="https://github.com/postdot/postdot/issues/new?template=question.yml">
+        Как что-то сделать или подходит ли Postdot для вашей задачи.
+    </Card>
+</Cards>
+
+Короткая задача лучше, чем никакой. Причину знать не обязательно: опишите, что вы сделали, чего
+ожидали и что получилось вместо этого.
+
+## Что приложить
+
+- Версию Postdot. Studio показывает её в настройках установки, а
+  `docker compose run --rm --no-deps postdot --version` выводит в терминал
+  ([как узнать установленный выпуск](/ru/docs/installation#identify-the-installed-release)).
+- Как вы его запускаете: Docker Compose, Kubernetes или Docker Swarm, с SQLite или PostgreSQL.
+- Для проблемы: шаги, которые к ней привели, и текст ошибки, который вы видите.
+- Если это помогает, отчёт [Диагностики](/ru/docs/diagnostics). В нём нет секретов и содержимого
+  постов, но прочитайте его перед отправкой.
+
+Удалите ключи API, пароли, токены и приватное содержимое из всего, что вставляете. В
+[списке ниже](#before-you-submit) перечислено, что не стоит публиковать.
+
+## Отчёт с помощью агента
+
+Нашли непонятный шаг или проблему? Можно отправить короткий отчёт сопровождающим Postdot на GitHub.
+Задачи и ваше имя пользователя GitHub видны всем. Проверьте текст и уберите личные данные, прежде
+чем отправлять его.
+
+Если вы работаете с AI-агентом, он может помочь написать такой отчёт. Навыки Postdot для агентов
+предлагают один из способов, но решение на каждом шаге остаётся за вами:
+
+1. Когда агент сталкивается с конкретной проблемой Postdot, например с неудачным шагом установки,
+   версией, которая не совпадает с документацией, отсутствующим руководством, ошибкой или
+   недостающей функцией, он может один раз предложить помочь с отчётом. Если вы откажетесь или не
+   ответите, он продолжит вашу задачу.
+2. Если вы согласитесь, он составит черновик на вашем компьютере: версию Postdot, что вы ожидали,
+   что получилось вместо этого и минимальные подтверждения, без личных данных.
+3. Он покажет точный текст, куда он будет отправлен и кто его опубликует: публичная задача в
+   [postdot/postdot](https://github.com/postdot/postdot/issues), от имени аккаунта GitHub, под
+   которым вы входите.
+4. Вы правите черновик, открываете подходящую форму, вставляете текст и отправляете его сами. Агент
+   не отправляет его за вас.
+
+Проблема безопасности никогда не попадает в открытую задачу: следуйте
+[политике безопасности](https://github.com/postdot/postdot/security/policy).
+
+### Выберите форму
+
+- Шаг установки не выполняется, версия не совпадает или что-то сломано:
+  [Что-то не работает](https://github.com/postdot/postdot/issues/new?template=bug_report.yml).
+- Нужна сеть, формат, действие или настройка:
+  [Чего-то не хватает](https://github.com/postdot/postdot/issues/new?template=feature_request.yml).
+- Вы искали руководство и не нашли его или документация не объясняет шаг:
+  [Вопрос](https://github.com/postdot/postdot/issues/new?template=question.yml).
+
+### Шаблоны черновиков
+
+Каждый заголовок соответствует полю формы, поэтому каждую часть можно вставить в своё поле.
+
+```markdown title="Something doesn't work"
+Title: <short symptom, for example "Bluesky publication fails after rescheduling">
+
+## What happened?
+
+I did: <the action>
+I expected: <the result you wanted>
+I saw instead: <what happened, with the exact error message if there is one>
+
+## Steps to reproduce
+
+1. <first step>
+2. <next step>
+
+## Postdot version
+
+<for example 0.1.0-alpha.16>
+
+## How do you run Postdot?
+
+<Docker Compose with SQLite, Docker Compose with PostgreSQL, Kubernetes, Docker Swarm,
+built from source, or something else>
+
+## Anything else
+
+<a workaround you found, what you are unsure about, one short sanitized error line>
+```
+
+```markdown title="Something is missing"
+Title: <the work you are trying to do>
+
+## What do you need?
+
+<what you are trying to do, and where Postdot stops you today>
+
+## What would good look like?
+
+<how you would know it works for you>
+
+## Anything else
+
+<Postdot version, a link to the platform's public API docs, examples from other tools>
+```
+
+```markdown title="A question"
+Title: <the question in one line>
+
+## Your question
+
+<what you want to do, or the guide you looked for>
+
+## Context
+
+<Postdot version, how you run it, what you tried, the docs page you were reading>
+```
+
+Вместо догадки напишите «unknown» или «not tested».
+
+### Перед отправкой [#before-you-submit]
+
+Прочитайте весь черновик ещё раз и уберите:
+
+- Ключи API, пароли, токены, cookie, ключи шифрования и ссылки-приглашения.
+- Всё из вашего файла `.env` и полную конфигурацию.
+- Приватные имена хостов, внутренние URL, подписанные ссылки на медиа и пути к файлам с вашим
+  именем пользователя. Ссылайтесь только на публичные страницы документации, без части после `?`
+  или `#`.
+- Адреса электронной почты, имена и другие личные данные.
+- Необработанные журналы, расшифровки диалогов с агентом и вложения. Если это важно, оставьте одну
+  короткую строку с ошибкой.
+- Содержимое постов, медиа и данные клиентов.
+
+## Другие способы связаться
+
+- [GitHub Discussions](https://github.com/postdot/postdot/discussions): идеи и свободные обсуждения.
+- Проблема безопасности решается через приватный отчёт, а не в открытой задаче: следуйте
+  [политике безопасности](https://github.com/postdot/postdot/security/policy).
+- Следите за выпусками и новостями в [X](https://x.com/postdotapp) и
+  [YouTube](https://www.youtube.com/@postdotapp).

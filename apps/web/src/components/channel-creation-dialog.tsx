@@ -47,6 +47,7 @@ import {
 } from '@/lib/channel-profile-presets'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { profileIssueMessage } from '@/lib/profile-validation-feedback'
 import * as m from '@/paraglide/messages.js'
 import { installedProviders, providerRegistry, type BuiltInProviderId } from '@/providers/registry'
@@ -105,6 +106,7 @@ export function ChannelCreationDialog({
     const [name, setName] = useState('')
     const [nameEdited, setNameEdited] = useState(false)
     const [choice, setChoice] = useState<ProfileChoice | null>(null)
+    const [platformSearch, setPlatformSearch] = useState('')
     const [executionMode, setExecutionMode] = useState<ExecutionMode>('automatic')
     const [templateId, setTemplateId] = useState(channelProfileTemplates[0]?.id ?? '')
     const [profileText, setProfileText] = useState('')
@@ -118,6 +120,7 @@ export function ChannelCreationDialog({
         setName('')
         setNameEdited(false)
         setChoice(null)
+        setPlatformSearch('')
         setExecutionMode('automatic')
         setTemplateId(channelProfileTemplates[0]?.id ?? '')
         setProfileText('')
@@ -231,6 +234,15 @@ export function ChannelCreationDialog({
         { value: 'manual-message', label: m.channel_manual_profile() },
         { value: 'custom', label: m.channel_custom_profile() },
     ]
+    const visibleProfileChoices = useMemo(() => {
+        const query = platformSearch.trim().toLowerCase()
+        if (query === '') return profileChoices
+        return profileChoices.filter(
+            profile =>
+                profile.label.toLowerCase().includes(query) ||
+                profile.value.toLowerCase().includes(query)
+        )
+    }, [platformSearch, profileChoices])
 
     function suggestedName(profile: ProfileChoice) {
         if (profile === 'custom') return ''
@@ -299,9 +311,10 @@ export function ChannelCreationDialog({
                 }}>
                 <DialogContent
                     aria-describedby={undefined}
-                    className={`max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex min-h-0 flex-col overflow-hidden ${step === 'rules' ? 'sm:max-w-5xl' : 'sm:max-w-2xl'}`}>
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden"
+                    size={step === 'rules' ? 'wide' : 'form'}>
                     <DialogHeader className="shrink-0">
-                        <DialogTitle className="pr-6">
+                        <DialogTitle className="pe-6">
                             {step === 'rules'
                                 ? m.builder_configure_channel()
                                 : m.channel_create_title()}
@@ -313,25 +326,38 @@ export function ChannelCreationDialog({
 
                     <div
                         data-channel-dialog-body
-                        className="grid min-h-0 gap-5 overflow-y-auto overscroll-contain pr-1">
+                        className="grid min-h-0 gap-5 overflow-y-auto overscroll-contain pe-1 pb-4">
                         {step === 'identity' ? (
                             <>
                                 <Field className="gap-1.5">
                                     <FieldLabel>{m.channel_profile()}</FieldLabel>
-                                    <div
-                                        className="grid gap-2 sm:grid-cols-2"
-                                        role="radiogroup"
-                                        aria-label={m.channel_profile()}>
-                                        {profileChoices.map(profile => (
-                                            <ProfileChoiceButton
-                                                key={profile.value}
-                                                label={profile.label}
-                                                selected={choice === profile.value}
-                                                value={profile.value}
-                                                onSelect={() => selectProfile(profile.value)}
-                                            />
-                                        ))}
-                                    </div>
+                                    <Input
+                                        aria-label={m.search_placeholder()}
+                                        onChange={event => setPlatformSearch(event.target.value)}
+                                        placeholder={m.search_placeholder()}
+                                        type="search"
+                                        value={platformSearch}
+                                    />
+                                    {visibleProfileChoices.length === 0 ? (
+                                        <p className="text-sm text-muted-foreground">
+                                            {m.search_empty()}
+                                        </p>
+                                    ) : (
+                                        <div
+                                            className="grid gap-2 sm:grid-cols-2"
+                                            role="radiogroup"
+                                            aria-label={m.channel_profile()}>
+                                            {visibleProfileChoices.map(profile => (
+                                                <ProfileChoiceButton
+                                                    key={profile.value}
+                                                    label={profile.label}
+                                                    selected={choice === profile.value}
+                                                    value={profile.value}
+                                                    onSelect={() => selectProfile(profile.value)}
+                                                />
+                                            ))}
+                                        </div>
+                                    )}
                                 </Field>
 
                                 {choice === 'manual-message' ? (
@@ -461,8 +487,9 @@ export function ChannelCreationDialog({
                                     {definitionIssueCount > definitionIssues.length ? (
                                         <p className="mt-2">
                                             {m.profile_issue_more({
-                                                count:
-                                                    definitionIssueCount - definitionIssues.length,
+                                                count: formatMessageNumber(
+                                                    definitionIssueCount - definitionIssues.length
+                                                ),
                                             })}
                                         </p>
                                     ) : null}
@@ -602,7 +629,9 @@ function templateDescription(templateId: string) {
  */
 function PlatformReadiness({ profile }: { readonly profile: string }) {
     const { isInstanceAdmin } = useDashboardGlobal()
-    const applicationProvider = providerRegistry.get(profile)?.applicationProvider
+    const definition = providerRegistry.get(profile)
+    const platform = definition?.profileLabel() ?? profile
+    const applicationProvider = definition?.applicationProvider
     const applications = useQuery({
         enabled: isInstanceAdmin && applicationProvider !== undefined,
         queryFn: () => api.listProviderApplications(),
@@ -632,9 +661,13 @@ function PlatformReadiness({ profile }: { readonly profile: string }) {
             </p>
         )
     }
+    // A person who cannot set the platform up is told who can, in the same words
+    // the channel row uses once the channel exists (SPEC-010 JRN-03).
     if (!isInstanceAdmin || applications.data === undefined) {
         return (
-            <p className="text-sm text-muted-foreground">{m.channel_provider_application_help()}</p>
+            <p className="text-sm text-muted-foreground" data-platform-setup-missing="true">
+                {m.channel_setup_waiting({ platform })}
+            </p>
         )
     }
     if (ready) {
@@ -644,12 +677,12 @@ function PlatformReadiness({ profile }: { readonly profile: string }) {
     }
     return (
         <p className="text-sm text-state-attention" data-platform-setup-missing="true">
-            {m.channel_platform_setup_missing()}{' '}
+            {m.channel_platform_setup_missing({ platform })}{' '}
             <Link
                 className="font-medium text-primary underline-offset-4 hover:underline"
                 search={{ projectId: undefined, workspaceId: undefined }}
                 to="/dashboard/settings/provider-applications">
-                {m.provider_apps_title()}
+                {m.channel_setup_platform({ platform })}
             </Link>
         </p>
     )

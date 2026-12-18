@@ -14,6 +14,18 @@ export const defaultMaxArchiveBytes = 200 * 1024 * 1024
 export const browserContextOptions = Object.freeze({ acceptDownloads: false })
 const archiveHeaderBytes = 28
 const defaultIdleMs = 5 * 60_000
+/**
+ * A profile Chromium instance is recycled (saved, closed, reopened
+ * with its tabs restored) once it has been open this long, but only
+ * at a quiet gap: no command, panel input, or delivered frame for
+ * `defaultRecycleQuietMs`, so a restart never lands between two
+ * commands of an active task. Long-lived renderers accumulate heap
+ * and cache without bound on real pages; recycling caps that growth
+ * window (issue #394) and also covers a panel left open all day.
+ * Leased and paused profiles are protected.
+ */
+export const defaultMaxProfileAgeMs = 60 * 60_000
+export const defaultRecycleQuietMs = 2 * 60_000
 const defaultCheckpointIntervalMs = 60_000
 const defaultMaxSlots = 4
 const defaultMaxSlotsPerUser = 2
@@ -101,6 +113,12 @@ export function buildChromiumArgs(directory, slot, { allowUnsandboxed = false } 
         '--disable-infobars',
         '--disable-quic',
         '--disable-background-networking',
+        // Bound the on-disk caches: cached pages count toward the
+        // container memory limit, and /run/chromium is a shared 512MiB
+        // tmpfs in the shipped manifests, so 32MiB per profile keeps
+        // four profiles inside it (issue #394 measurements).
+        '--disk-cache-size=33554432',
+        '--media-cache-size=33554432',
         '--proxy-server=http://127.0.0.1:3128',
         '--proxy-bypass-list=<-loopback>',
         '--remote-debugging-port=0',
@@ -110,7 +128,29 @@ export function buildChromiumArgs(directory, slot, { allowUnsandboxed = false } 
     ]
 }
 
-const browserLocaleRegions = { en: 'US', fr: 'FR', es: 'ES', de: 'DE', it: 'IT' }
+const browserLocaleRegions = {
+    en: 'US',
+    fr: 'FR',
+    es: 'ES',
+    de: 'DE',
+    it: 'IT',
+    pt: 'BR',
+    nl: 'NL',
+    pl: 'PL',
+    ja: 'JP',
+    zh: 'CN',
+    ko: 'KR',
+    id: 'ID',
+    ru: 'RU',
+    tr: 'TR',
+    vi: 'VN',
+    th: 'TH',
+    hi: 'IN',
+    'pt-pt': 'PT',
+    ar: 'SA',
+    fa: 'IR',
+    ur: 'PK',
+}
 
 /**
  * Normalizes a Studio locale code (`fr`) or a BCP 47 tag (`fr-FR`) to a
@@ -453,6 +493,15 @@ export const maxOpenedTabsPerCommand = 3
 export const maxLivePages = 8
 
 /**
+ * Pending site-opened records kept per profile at most. Commands drain
+ * the list, but a panel-only session never sends commands, so without a
+ * bound every popup ever opened stays retained (issue #394). Dropping
+ * the oldest loses only stale tab records the API would not report
+ * after the first drained batch anyway.
+ */
+export const maxTrackedOpenedTabs = 64
+
+/**
  * @param {any} context Playwright browser context (or a test fake with the same shape).
  * @param {{maxLivePages?: number, onCurrentChange?: (page: any, previous: any, reason: string) => void, onPopupBlocked?: (page: any) => void, presentation?: () => any, shouldAutoActivate?: (page: any) => boolean}} [options]
  */
@@ -466,8 +515,12 @@ export async function createPageTracker(context, options = {}) {
     // and navigates after the page event fires.
     const openedTabs = []
     // Every tracked page with its site opener when known. Entries survive
-    // close so a closed popup still reports as site-opened afterwards.
-    const entries = new Map()
+    // close so a closed popup still reports as site-opened while the
+    // caller holds the page, but a WeakMap lets closed pages be
+    // collected once nobody references them: a strong Map retained
+    // every page ever opened for the life of the profile (issue #394,
+    // measured ~15KB of Node heap per closed popup, unbounded).
+    const entries = new WeakMap()
     const currentListeners = new Set()
     const blockedListeners = new Set()
     const maxLive = options.maxLivePages ?? maxLivePages
@@ -553,6 +606,9 @@ export async function createPageTracker(context, options = {}) {
         }
         if (opened) {
             openedTabs.push({ page, url: pageUrl(page) })
+            if (openedTabs.length > maxTrackedOpenedTabs) {
+                openedTabs.splice(0, openedTabs.length - maxTrackedOpenedTabs)
+            }
             lastOpenedAt = Date.now()
             openedEventCount++
         }
@@ -582,6 +638,28 @@ export async function createPageTracker(context, options = {}) {
             page.once('close', () => {
                 const index = pages.indexOf(page)
                 if (index !== -1) pages.splice(index, 1)
+                // Replace pending popup records for this page with a
+                // plain {url, title} snapshot: the drain only reports
+                // addresses, and holding the page object would retain
+                // every closed popup until the next command drains.
+                for (const record of openedTabs) {
+                    if (record.page === page) {
+                        record.url = pageUrl(page) || record.url
+                        record.title = ''
+                        // The opener link resolves on a microtask that
+                        // may land after this close: keep the promise
+                        // (it releases the page as soon as it settles)
+                        // and let the drain decide site-opened there.
+                        record.openerAbsent = typeof page.opener !== 'function'
+                        record.openerPromise = Promise.resolve()
+                            .then(() =>
+                                typeof page.opener === 'function' ? page.opener() : null
+                            )
+                            .then(opener => opener ?? null)
+                            .catch(() => null)
+                        record.page = null
+                    }
+                }
                 if (current === page) {
                     const previous = current
                     current = undefined
@@ -726,6 +804,22 @@ export async function createPageTracker(context, options = {}) {
             const seenUrls = new Set()
             for (const entry of pending) {
                 if (drained.length >= maxOpenedTabsPerCommand) break
+                // Closed-popup snapshot: address only, no page object.
+                if (entry.page === null) {
+                    if (!entry.openerAbsent) {
+                        const opener = await entry.openerPromise?.catch(() => null)
+                        if (opener === null || opener === undefined) continue
+                    }
+                    const url = entry.url
+                    if (!url || url === 'about:blank') continue
+                    if (seenUrls.has(url)) continue
+                    seenUrls.add(url)
+                    drained.push({
+                        url: url.slice(0, 2048),
+                        title: String(entry.title ?? '').slice(0, 500),
+                    })
+                    continue
+                }
                 // Only pages a site opened count as popups. Pages this
                 // process created itself (the start page, newPage fallbacks)
                 // have no opener and are never reported as tabs.
@@ -796,6 +890,61 @@ export async function createPageTracker(context, options = {}) {
         /** Live tracked pages, oldest first. */
         listPages() {
             return pages.filter(page => !page.isClosed())
+        },
+        /**
+         * Tab snapshot for a profile restart: live page addresses in
+         * order plus which one is current. Addresses and titles only,
+         * so the snapshot retains no page objects.
+         */
+        async snapshotPages() {
+            const live = pages.filter(page => !page.isClosed())
+            const tabs = []
+            for (const page of live) {
+                let title = ''
+                try {
+                    title = (await page.title?.()) ?? ''
+                } catch {}
+                tabs.push({ url: pageUrl(page), title: String(title).slice(0, 500) })
+            }
+            return { tabs, activeIndex: current ? live.indexOf(current) : -1 }
+        },
+        /**
+         * Recreates snapshot tabs as live pages (bounded by the live
+         * page cap) and makes the recorded current tab current again,
+         * so tab records and address-based activation keep working
+         * across a restart. Navigation is best effort per tab.
+         */
+        async restorePages(snapshot) {
+            const tabs = Array.isArray(snapshot?.tabs) ? snapshot.tabs : []
+            const restoredByIndex = []
+            let restoredCount = 0
+            for (const tab of tabs) {
+                if (
+                    restoredCount >= maxLive ||
+                    !tab ||
+                    typeof tab.url !== 'string' ||
+                    !tab.url ||
+                    tab.url === 'about:blank'
+                ) {
+                    restoredByIndex.push(null)
+                    continue
+                }
+                try {
+                    const page = await context.newPage()
+                    attach(page)
+                    await page
+                        .goto?.(tab.url, { waitUntil: 'domcontentloaded', timeout: 15_000 })
+                        .catch(() => {})
+                    restoredByIndex.push(page)
+                    restoredCount++
+                } catch {
+                    restoredByIndex.push(null)
+                }
+            }
+            const active =
+                restoredByIndex[snapshot?.activeIndex] ?? restoredByIndex.find(Boolean)
+            if (active) setCurrent(active)
+            return restoredCount
         },
         /** Site-opened page events seen so far (late-popup waits key on this). */
         get openedEventCount() {
@@ -1026,6 +1175,8 @@ export async function openProfile(
             drainOpenedTabs: () => tracker.drainOpenedTabs(),
             slot,
             takenUntil: 0,
+            openedAt: Date.now(),
+            lastActivityAt: Date.now(),
             lastUsed: Date.now(),
             lastSaved: Date.now(),
             dirty: false,
@@ -1064,6 +1215,8 @@ export async function openProfile(
                         try {
                             const session = await browser.newBrowserCDPSession()
                             await session.send('Browser.close').catch(() => {})
+                            const detached = session.detach?.()
+                            detached?.catch?.(() => {})
                         } catch {
                             // Browser disconnected before CDP close completed.
                         }
@@ -1089,6 +1242,10 @@ export async function openProfile(
                         profile.lastSaved = Date.now()
                         profile.dirty = false
                     }
+                    try {
+                        const detached = browserCdp?.detach?.()
+                        detached?.catch?.(() => {})
+                    } catch {}
                 } finally {
                     await rm(directory, { recursive: true, force: true }).catch(() => {})
                 }
@@ -1121,13 +1278,35 @@ export function createProfiles(options = {}) {
     const actionTimeoutMs = options.actionTimeoutMs ?? defaultActionTimeoutMs
     const timeoutSaveMs = options.timeoutSaveMs ?? defaultTimeoutSaveMs
     const profilesDir = options.profilesDir ?? '/profiles'
+    const maxAgeMs = options.maxAgeMs ?? defaultMaxProfileAgeMs
+    const recycleQuietMs = options.recycleQuietMs ?? defaultRecycleQuietMs
     const isProtected = options.isProtected ?? (() => false)
+    const protectionChecks = []
+    const closeListeners = []
+    const restartListeners = []
+
+    function protectedNow(id) {
+        try {
+            if (isProtected(id)) return true
+        } catch {}
+        for (const check of protectionChecks) {
+            try {
+                if (check(id) === true) return true
+            } catch {}
+        }
+        return false
+    }
 
     const active = new Map()
     const operations = new Map()
     const owners = new Map()
     const queueCounts = new Map()
     const allocated = new Set()
+    // Keys are kept only while a profile is active, so the sweep can
+    // reopen it for a restart without a command supplying the key.
+    const keys = new Map()
+    const pendingRestores = new Map()
+    const restartedPending = new Set()
     let totalQueued = 0
 
     function checkActiveOrQueuedCancellation(signal, deadlineMs) {
@@ -1151,24 +1330,151 @@ export function createProfiles(options = {}) {
         })
     }
 
+    function emitClose(id) {
+        for (const listener of closeListeners) {
+            try {
+                listener(id)
+            } catch {}
+        }
+    }
+
     async function close(id, closeOptions = { save: true }) {
         const profile = active.get(id)
         if (!profile) return
+        const restarting = closeOptions?.restart === true
         active.delete(id)
         if (!operations.has(id)) owners.delete(id)
         try {
-            await profile.close(closeOptions)
+            await profile.close({ save: closeOptions?.save ?? true })
         } finally {
             allocated.delete(profile.slot)
+            keys.delete(id)
+            if (!restarting) {
+                pendingRestores.delete(id)
+                restartedPending.delete(id)
+            }
+            emitClose(id)
         }
+    }
+
+    async function applyPendingRestore(id, profile) {
+        const snapshot = pendingRestores.get(id)
+        if (!snapshot) return
+        pendingRestores.delete(id)
+        try {
+            await profile.pageTracker?.restorePages?.(snapshot)
+        } catch {}
+    }
+
+    async function openFresh(id, key) {
+        const slot = Array.from({ length: maxSlots }, (_, index) => index).find(
+            candidate => !allocated.has(candidate)
+        )
+        if (slot === undefined) {
+            throw new BrowserLimitError(
+                429,
+                'Browser worker is at capacity; try again shortly',
+                'WORKER_FULL'
+            )
+        }
+        allocated.add(slot)
+        let opened
+        try {
+            opened = await open(id, key, slot, {
+                profilesDir,
+                onExit() {
+                    if (active.get(id) !== opened || operations.has(id)) return
+                    void enqueue(id, () => {
+                        if (active.get(id) !== opened) return
+                        return close(id, { save: false })
+                    }).catch(() => {})
+                },
+            })
+        } catch (error) {
+            allocated.delete(slot)
+            throw error
+        }
+        if (opened.lastSaved === undefined) opened.lastSaved = now()
+        if (opened.openedAt === undefined) opened.openedAt = now()
+        if (opened.lastUsed === undefined) opened.lastUsed = now()
+        if (opened.lastActivityAt === undefined) opened.lastActivityAt = now()
+        if (opened.dirty === undefined) opened.dirty = false
+        active.set(id, opened)
+        keys.set(id, key)
+        await applyPendingRestore(id, opened)
+        return opened
+    }
+
+    async function emitRestart(id, phase, profile) {
+        for (const listener of restartListeners) {
+            try {
+                await listener(id, phase, profile)
+            } catch {}
+        }
+    }
+
+    // Saves, closes, and reopens one profile with its tabs restored.
+    // The snapshot is recorded before closing and applied on reopen;
+    // if the reopen cannot happen now, the next open applies it.
+    async function restartProfile(id) {
+        const current = active.get(id)
+        if (!current || !current.isAlive()) return false
+        const key = keys.get(id)
+        if (!key) return false
+        let snapshot = { tabs: [], activeIndex: -1 }
+        try {
+            snapshot = (await current.pageTracker?.snapshotPages?.()) ?? snapshot
+        } catch {}
+        pendingRestores.set(id, snapshot)
+        await emitRestart(id, 'closing', current)
+        await close(id, { save: true, restart: true })
+        restartedPending.add(id)
+        let reopened
+        try {
+            reopened = await openFresh(id, key)
+        } catch {
+            return false
+        }
+        await emitRestart(id, 'restarted', reopened)
+        return true
+    }
+
+    function recycleEligible(id, profile) {
+        if (protectedNow(id)) return false
+        const openedAt = profile.openedAt ?? 0
+        if (!(openedAt > 0 && now() - openedAt >= maxAgeMs)) return false
+        const activityAt = profile.lastActivityAt ?? openedAt
+        return now() - activityAt >= recycleQuietMs
     }
 
     function sweepOnce() {
         for (const [id, profile] of active) {
             if (operations.has(id)) continue
             const dead = !profile.isAlive()
-            if (dead || (!isProtected(id) && now() - profile.lastUsed >= idleMs)) {
-                void enqueue(id, () => close(id, { save: !dead })).catch(() => {
+            if (!dead && recycleEligible(id, profile)) {
+                void enqueue(id, async () => {
+                    // Re-check inside the queued task: a lease taken or
+                    // fresh activity after the sweep scanned must stop
+                    // the restart from landing mid-work.
+                    const current = active.get(id)
+                    if (!current || !recycleEligible(id, current)) return
+                    await restartProfile(id)
+                }).catch(() => {
+                    logError('browser.profile.save_failed', { session: sessionRef(id) })
+                })
+                continue
+            }
+            if (dead || (!protectedNow(id) && now() - (profile.lastUsed ?? 0) >= idleMs)) {
+                void enqueue(id, async () => {
+                    const current = active.get(id)
+                    if (!current) return
+                    if (!current.isAlive()) {
+                        await close(id, { save: false })
+                        return
+                    }
+                    if (protectedNow(id) || now() - (current.lastUsed ?? 0) < idleMs) return
+                    await close(id, { save: true })
+                }).catch(() => {
                     logError('browser.profile.save_failed', { session: sessionRef(id) })
                 })
                 continue
@@ -1193,6 +1499,20 @@ export function createProfiles(options = {}) {
     let stopping = false
     return {
         sweepNow: sweepOnce,
+        addProtectionCheck(check) {
+            if (typeof check === 'function') protectionChecks.push(check)
+        },
+        addCloseListener(listener) {
+            if (typeof listener === 'function') closeListeners.push(listener)
+        },
+        addRestartListener(listener) {
+            if (typeof listener === 'function') restartListeners.push(listener)
+        },
+        consumeRestarted(id) {
+            const restarted = restartedPending.has(id)
+            restartedPending.delete(id)
+            return restarted
+        },
         run(id, key, action, runOptions = {}) {
             if (stopping) throw new Error('Browser worker is stopping')
             const { ownerId, signal, deadlineMs, mutates = false, checkpoint = false } = runOptions
@@ -1264,6 +1584,7 @@ export function createProfiles(options = {}) {
                 try {
                     if (cancelled) return
                     checkActiveOrQueuedCancellation(signal, deadlineMs)
+                    keys.set(id, key)
 
                     let profile = active.get(id)
                     if (profile && !profile.isAlive()) {
@@ -1271,37 +1592,7 @@ export function createProfiles(options = {}) {
                         profile = undefined
                     }
                     if (!profile) {
-                        const slot = Array.from({ length: maxSlots }, (_, index) => index).find(
-                            candidate => !allocated.has(candidate)
-                        )
-                        if (slot === undefined) {
-                            throw new BrowserLimitError(
-                                429,
-                                'Browser worker is at capacity; try again shortly',
-                                'WORKER_FULL'
-                            )
-                        }
-                        allocated.add(slot)
-                        try {
-                            let opened
-                            opened = await open(id, key, slot, {
-                                profilesDir,
-                                onExit() {
-                                    if (active.get(id) !== opened || operations.has(id)) return
-                                    void enqueue(id, () => {
-                                        if (active.get(id) !== opened) return
-                                        return close(id, { save: false })
-                                    }).catch(() => {})
-                                },
-                            })
-                            profile = opened
-                            if (profile.lastSaved === undefined) profile.lastSaved = now()
-                            if (profile.dirty === undefined) profile.dirty = false
-                        } catch (error) {
-                            allocated.delete(slot)
-                            throw error
-                        }
-                        active.set(id, profile)
+                        profile = await openFresh(id, key)
                     }
 
                     checkActiveOrQueuedCancellation(signal, deadlineMs)
@@ -1325,6 +1616,7 @@ export function createProfiles(options = {}) {
                             }),
                         ])
                         profile.lastUsed = now()
+                        profile.lastActivityAt = now()
                         if (mutates) profile.dirty = true
                         const shouldCheckpoint =
                             profile.isAlive() &&

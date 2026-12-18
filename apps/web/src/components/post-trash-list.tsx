@@ -57,7 +57,9 @@ export function PostTrashList({
         return (
             <EmptyState
                 title={m.post_trash_empty_title()}
-                description={m.post_trash_empty_description({ days: retentionDays })}
+                description={m.post_trash_empty_description({
+                    days: retentionDays,
+                })}
                 className="mt-4"
                 data-post-trash-empty="true"
             />
@@ -124,7 +126,7 @@ export function PostTrashList({
                                                       locale
                                                   ),
                                               })}
-                                        {' · '}
+                                        {', '}
                                         {m.post_trash_purge_at({
                                             date: formatProjectDateTime(
                                                 post.purgeAt,
@@ -171,14 +173,16 @@ export function PostTrashList({
                 onOpenChange={open => {
                     if (!open && !pending) setPostToPurge(null)
                 }}>
-                <DialogContent className="max-w-md" data-post-purge-dialog="true">
+                <DialogContent data-post-purge-dialog="true">
                     <DialogHeader>
                         <DialogTitle>{m.post_purge_title()}</DialogTitle>
                         <DialogDescription>{m.post_purge_description()}</DialogDescription>
                     </DialogHeader>
                     {purgePublished.length > 0 ? (
                         <p className="text-sm text-muted-foreground">
-                            {m.post_purge_published_stays({ count: purgePublished.length })}
+                            {m.post_purge_published_stays({
+                                count: purgePublished.length,
+                            })}
                         </p>
                     ) : null}
                     {error ? (

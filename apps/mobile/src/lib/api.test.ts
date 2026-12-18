@@ -1,44 +1,152 @@
 import { describe, expect, it } from 'bun:test'
 
-import type { PostdotClient } from '@postdot/client'
+import { createPostdotClient, type PostdotClient } from '@postdot/client'
 
 import {
     assertUploadAllowed,
     AuthenticationError,
     CadenceConflictError,
     cancelPublication,
+    channelImageSource,
+    channelImageUrl,
     checkServer,
     classifyConnectionError,
+    createMobileClient,
+    createTimedFetcher,
     extractSessionCookie,
     fetchWithTimeout,
     getPublicationEditor,
     isAuthenticationError,
     isCadenceConflict,
     isInsufficientApiKeyError,
+    isSelfApprovalForbidden,
     isTimeoutError,
     lifecycleErrorKind,
     listAllPublications,
     listPublicationsPage,
     mediaThumbnailSource,
     MobileApiError,
-    normalizePublishedUrl,
     parseApiError,
+    publishedUrlDecision,
     publicationForIntent,
     publishManualPublication,
+    REQUEST_TIMEOUT_MS,
     reschedulePublication,
     retryPublication,
     signInWithEmail,
+    signOut,
     undoManualPublication,
     unwrap,
     validateApiKey,
+    uploadPickedMedia,
+    withUploadTimeout,
+    type NativeUploadFileSystem,
     type UploadPolicy,
 } from './api'
+import { base64ToBytes, bytesToBase64 } from './media-metadata'
+
+function mediaClient(
+    reserved: unknown[],
+    policy: UploadPolicy = { allowedContentTypes: ['image/*', 'video/*'], maxFileSize: 1024 }
+): PostdotClient {
+    const uploads = Object.assign(
+        (_args: unknown) => ({
+            finalize: {
+                post: async () => ({
+                    data: { media: { asset: { id: 'asset-1' } } },
+                    error: null,
+                    status: 200,
+                }),
+            },
+        }),
+        {
+            post: async (body: unknown) => {
+                reserved.push(body)
+                return { data: { upload: { intentId: 'intent-1' } }, error: null, status: 200 }
+            },
+        }
+    )
+    return {
+        api: {
+            projects: () => ({
+                media: {
+                    'upload-policy': {
+                        get: async () => ({ data: policy, error: null, status: 200 }),
+                    },
+                    uploads,
+                },
+            }),
+        },
+    } as unknown as PostdotClient
+}
 
 function headersWith(cookies: readonly string[], getValue: string | null = null): Headers {
     return {
         get: (name: string) => (name.toLowerCase() === 'set-cookie' ? getValue : null),
         getSetCookie: () => [...cookies],
     } as unknown as Headers
+}
+
+/**
+ * Watch the request deadline instead of waiting twenty seconds for it: record
+ * which timers are armed and released, and optionally fire it at once so a body
+ * that stalls under the deadline is provable in a test.
+ */
+function watchRequestDeadlines({ fireAtOnce = false } = {}): {
+    readonly armed: readonly unknown[]
+    readonly released: readonly unknown[]
+    readonly restore: () => void
+} {
+    const originalSetTimeout = globalThis.setTimeout
+    const originalClearTimeout = globalThis.clearTimeout
+    const armed: unknown[] = []
+    const released: unknown[] = []
+    const patchedSetTimeout = (handler: never, delay?: number, ...rest: never[]): unknown => {
+        const id = originalSetTimeout(
+            handler,
+            delay === REQUEST_TIMEOUT_MS && fireAtOnce ? 0 : delay,
+            ...rest
+        )
+        if (delay === REQUEST_TIMEOUT_MS) armed.push(id)
+        return id
+    }
+    const patchedClearTimeout = (id?: never): void => {
+        released.push(id)
+        originalClearTimeout(id)
+    }
+    globalThis.setTimeout = patchedSetTimeout as unknown as typeof setTimeout
+    globalThis.clearTimeout = patchedClearTimeout as unknown as typeof clearTimeout
+    return {
+        armed,
+        released,
+        restore() {
+            globalThis.setTimeout = originalSetTimeout
+            globalThis.clearTimeout = originalClearTimeout
+        },
+    }
+}
+
+/** A fetcher whose response headers arrive but whose body never does. */
+function stallingBodyFetcher(init?: { readonly ok?: boolean; readonly status?: number }) {
+    return (_input: string | URL | Request, requestInit?: RequestInit) =>
+        Promise.resolve({
+            ok: init?.ok ?? true,
+            status: init?.status ?? 200,
+            headers: headersWith([]),
+            json: () =>
+                new Promise((_resolve, reject) => {
+                    const fail = () => {
+                        const error = new Error('aborted')
+                        error.name = 'AbortError'
+                        reject(error)
+                    }
+                    if (requestInit?.signal?.aborted) {
+                        fail()
+                        return
+                    }
+                    requestInit?.signal?.addEventListener?.('abort', fail)
+                }),
+        } as unknown as Response)
 }
 
 describe('extractSessionCookie', () => {
@@ -162,6 +270,24 @@ describe('isInsufficientApiKeyError', () => {
     })
 })
 
+describe('isSelfApprovalForbidden', () => {
+    it('matches only the self-approval 403, through the parsed server code', () => {
+        expect(
+            isSelfApprovalForbidden(new MobileApiError(403, 'self_approval_forbidden', ''))
+        ).toBe(true)
+        expect(
+            isSelfApprovalForbidden(
+                parseApiError(403, { error: { code: 'self_approval_forbidden', message: 'no' } })
+            )
+        ).toBe(true)
+        expect(isSelfApprovalForbidden(new MobileApiError(403, 'forbidden', ''))).toBe(false)
+        expect(
+            isSelfApprovalForbidden(new MobileApiError(409, 'self_approval_forbidden', ''))
+        ).toBe(false)
+        expect(isSelfApprovalForbidden(new Error('boom'))).toBe(false)
+    })
+})
+
 describe('unwrap', () => {
     it('returns data and throws typed errors', () => {
         expect(unwrap({ data: { ok: true }, error: null, status: 200 })).toEqual({ ok: true })
@@ -203,6 +329,31 @@ describe('checkServer', () => {
             reason: 'not_postdot',
         })
     })
+    it('reports a stalled version body as a timeout, not as another service', async () => {
+        const deadlines = watchRequestDeadlines({ fireAtOnce: true })
+        try {
+            await expect(
+                checkServer('https://example.com', stallingBodyFetcher())
+            ).resolves.toEqual({ ok: false, reason: 'timeout' })
+        } finally {
+            deadlines.restore()
+        }
+    })
+    it('releases its deadline on every answer that never reads the body', async () => {
+        const deadlines = watchRequestDeadlines()
+        try {
+            const other = async () => new Response('nope', { status: 404 })
+            await checkServer('https://example.com', other)
+            await checkServer(
+                'https://example.com',
+                async () => new Response(JSON.stringify({ version: '0.4.0' }), { status: 200 })
+            )
+            expect(deadlines.armed.length).toBeGreaterThan(0)
+            for (const id of deadlines.armed) expect(deadlines.released).toContain(id)
+        } finally {
+            deadlines.restore()
+        }
+    })
 })
 
 describe('signInWithEmail', () => {
@@ -242,6 +393,21 @@ describe('signInWithEmail', () => {
             signInWithEmail('https://example.com', 'owner@example.com', 'wrong', fetcher)
         ).rejects.toMatchObject({ status: 401 })
     })
+    it('keeps a stalled session body a timeout instead of a broken answer', async () => {
+        const deadlines = watchRequestDeadlines({ fireAtOnce: true })
+        try {
+            await expect(
+                signInWithEmail(
+                    'https://example.com',
+                    'owner@example.com',
+                    'password-123',
+                    stallingBodyFetcher()
+                )
+            ).rejects.toMatchObject({ code: 'timeout' })
+        } finally {
+            deadlines.restore()
+        }
+    })
 })
 
 describe('validateApiKey', () => {
@@ -266,6 +432,72 @@ describe('validateApiKey', () => {
         await expect(validateApiKey('https://example.com', 'key-1', fetcher)).resolves.toBe(
             'unreachable'
         )
+    })
+    it('releases the body deadline it never reads, so no timer outlives the call', async () => {
+        const deadlines = watchRequestDeadlines()
+        try {
+            await validateApiKey('https://example.com', 'key-1', async () => {
+                return new Response('{}', { status: 200 })
+            })
+            await validateApiKey('https://example.com', 'old', async () => {
+                return new Response('{}', { status: 401 })
+            })
+            expect(deadlines.armed.length).toBe(2)
+            for (const id of deadlines.armed) expect(deadlines.released).toContain(id)
+        } finally {
+            deadlines.restore()
+        }
+    })
+})
+
+describe('signOut', () => {
+    it('releases the body deadline it never reads, so no timer outlives the call', async () => {
+        const deadlines = watchRequestDeadlines()
+        try {
+            await signOut('https://example.com', { kind: 'apiKey', token: 'key-1' }, async () => {
+                return new Response(null, { status: 204 })
+            })
+            expect(deadlines.armed.length).toBe(1)
+            for (const id of deadlines.armed) expect(deadlines.released).toContain(id)
+        } finally {
+            deadlines.restore()
+        }
+    })
+    it('swallows the failure: the caller drops the credential either way', async () => {
+        const fetcher = async () => {
+            throw new TypeError('Network request failed')
+        }
+        await expect(
+            signOut('https://example.com', { kind: 'cookie', cookie: 'a=b' }, fetcher)
+        ).resolves.toBeUndefined()
+    })
+})
+
+describe('withUploadTimeout', () => {
+    it('reports the timeout when the uploader cannot answer in time', async () => {
+        const stuck = new Promise<never>(() => undefined)
+        const failure = await withUploadTimeout(stuck, 5).catch((caught: unknown) => caught)
+        expect(isTimeoutError(failure)).toBe(true)
+    })
+    it('absorbs an upload that rejects after the deadline already won', async () => {
+        const rejections: unknown[] = []
+        const onRejection = (reason: unknown) => rejections.push(reason)
+        process.on('unhandledRejection', onRejection)
+        try {
+            let failUpload: ((error: unknown) => void) | null = null
+            const upload = new Promise<never>((_resolve, reject) => {
+                failUpload = reject
+            })
+            const failure = await withUploadTimeout(upload, 5).catch((caught: unknown) => caught)
+            expect(isTimeoutError(failure)).toBe(true)
+            // The native uploader cannot be aborted, so it settles after the race.
+            const lateFail = failUpload as ((error: unknown) => void) | null
+            lateFail?.(new Error('native upload failed after the deadline'))
+            await new Promise(resolve => setTimeout(resolve, 20))
+            expect(rejections).toEqual([])
+        } finally {
+            process.off('unhandledRejection', onRejection)
+        }
     })
 })
 
@@ -363,7 +595,7 @@ describe('upload policy enforcement', () => {
 })
 
 describe('listAllPublications pagination', () => {
-    it('follows cursors and forwards range and sort query', async () => {
+    it('follows cursors, forwards range and sort query, and skips the summary counts', async () => {
         const calls: unknown[] = []
         const publication = { id: 'pub-1' }
         const client = {
@@ -394,8 +626,25 @@ describe('listAllPublications pagination', () => {
         })
         expect(all.map(item => item.id)).toEqual(['pub-1', 'pub-2'])
         expect(calls).toEqual([
-            { query: { limit: 1, sort: 'scheduled_asc', from: 100, to: 200 } },
-            { query: { limit: 1, sort: 'scheduled_asc', from: 100, to: 200, cursor: 'cur-1' } },
+            {
+                query: {
+                    limit: 1,
+                    sort: 'scheduled_asc',
+                    from: 100,
+                    to: 200,
+                    includeSummary: false,
+                },
+            },
+            {
+                query: {
+                    limit: 1,
+                    sort: 'scheduled_asc',
+                    from: 100,
+                    to: 200,
+                    includeSummary: false,
+                    cursor: 'cur-1',
+                },
+            },
         ])
         const single = await listPublicationsPage(client, 'project-1', { limit: 1 })
         expect(single.nextCursor).toBe('cur-1')
@@ -403,20 +652,62 @@ describe('listAllPublications pagination', () => {
     })
 })
 
-describe('normalizePublishedUrl', () => {
-    it('prefixes bare hosts with https and keeps http and https', () => {
-        expect(normalizePublishedUrl('example.com/post/1')).toBe('https://example.com/post/1')
-        expect(normalizePublishedUrl('example.com:8080/post')).toBe('https://example.com:8080/post')
-        expect(normalizePublishedUrl('http://example.com/post')).toBe('http://example.com/post')
-        expect(normalizePublishedUrl('  https://example.com/p/1  ')).toBe('https://example.com/p/1')
+describe('read cancellation', () => {
+    it('carries the caller signal down to the transport', async () => {
+        let transportSignal: AbortSignal | undefined
+        let markStarted: () => void = () => {}
+        const started = new Promise<void>(resolve => {
+            markStarted = resolve
+        })
+        const client = createMobileClient(
+            'https://example.com',
+            { kind: 'apiKey', token: 'key-1' },
+            async (_input, init) => {
+                transportSignal = init?.signal ?? undefined
+                markStarted()
+                return new Promise<Response>((_resolve, reject) => {
+                    init?.signal?.addEventListener('abort', () => {
+                        const error = new Error('aborted')
+                        error.name = 'AbortError'
+                        reject(error)
+                    })
+                })
+            }
+        )
+        const controller = new AbortController()
+        const pending = listPublicationsPage(client, 'project-1', { signal: controller.signal })
+        await started
+        controller.abort()
+        await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+        expect(transportSignal?.aborted).toBe(true)
     })
-    it('rejects other schemes, spaces, and empty input', () => {
-        expect(normalizePublishedUrl('ftp://example.com/file')).toBeNull()
-        expect(normalizePublishedUrl('javascript:alert(1)')).toBeNull()
-        expect(normalizePublishedUrl('mailto:a@example.com')).toBeNull()
-        expect(normalizePublishedUrl('not a url')).toBeNull()
-        expect(normalizePublishedUrl('')).toBeNull()
-        expect(normalizePublishedUrl('   ')).toBeNull()
+})
+
+describe('publishedUrlDecision', () => {
+    it('records only complete http and https addresses, trimmed', () => {
+        expect(publishedUrlDecision('http://example.com/post')).toEqual({
+            externalUrl: 'http://example.com/post',
+            kind: 'record',
+        })
+        expect(publishedUrlDecision('  https://example.com/p/1  ')).toEqual({
+            externalUrl: 'https://example.com/p/1',
+            kind: 'record',
+        })
+        expect(publishedUrlDecision('')).toEqual({ externalUrl: undefined, kind: 'record' })
+        expect(publishedUrlDecision('   ')).toEqual({ externalUrl: undefined, kind: 'record' })
+        expect(publishedUrlDecision(undefined)).toEqual({ externalUrl: undefined, kind: 'record' })
+    })
+    it('refuses bare hosts and other schemes instead of repairing them', () => {
+        // #471/#490: `not-a-url` and bare hosts such as `example.test/post`
+        // refuse under the shared rule; prepending a scheme would smuggle
+        // them past the server check as a link that opens nothing.
+        expect(publishedUrlDecision('not-a-url')).toEqual({ kind: 'refuse' })
+        expect(publishedUrlDecision('example.com/post/1')).toEqual({ kind: 'refuse' })
+        expect(publishedUrlDecision('example.com:8080/post')).toEqual({ kind: 'refuse' })
+        expect(publishedUrlDecision('ftp://example.com/file')).toEqual({ kind: 'refuse' })
+        expect(publishedUrlDecision('javascript:alert(1)')).toEqual({ kind: 'refuse' })
+        expect(publishedUrlDecision('mailto:a@example.com')).toEqual({ kind: 'refuse' })
+        expect(publishedUrlDecision('not a url')).toEqual({ kind: 'refuse' })
     })
 })
 
@@ -503,20 +794,18 @@ describe('publication sheet helpers', () => {
         ])
     })
 
-    it('normalizes a bare published host and refuses a non-http link before sending', async () => {
+    it('refuses a bare host or non-http link before sending anything', async () => {
         const { client, calls } = recordingClient()
-        await publishManualPublication(client, 'project-1', 'pub-1', 'example.com/post/1')
-        expect(calls).toEqual([
-            { name: 'publish.post', body: { externalUrl: 'https://example.com/post/1' } },
-        ])
-        const failure = await publishManualPublication(
-            client,
-            'project-1',
-            'pub-1',
-            'ftp://example.com/file'
-        ).catch((caught: unknown) => caught)
-        expect(failure).toMatchObject({ code: 'invalid_published_url' })
-        expect(calls).toHaveLength(1)
+        for (const typed of ['not-a-url', 'example.com/post/1', 'ftp://example.com/file']) {
+            const failure = await publishManualPublication(
+                client,
+                'project-1',
+                'pub-1',
+                typed
+            ).catch((caught: unknown) => caught)
+            expect(failure).toMatchObject({ code: 'invalid_published_url' })
+        }
+        expect(calls).toEqual([])
     })
 
     it('surfaces a cadence conflict from retry for confirmation', async () => {
@@ -570,5 +859,338 @@ describe('publication sheet helpers', () => {
                 'asset-1'
             ).headers
         ).toEqual({ authorization: 'Bearer key-1' })
+    })
+})
+
+describe('uploadPickedMedia', () => {
+    const webFetcher = async (_input: string | URL | Request, init?: RequestInit) => {
+        if (init?.method === 'PUT') return new Response(null, { status: 204 })
+        return new Response(new Blob(['abc'], { type: 'video/mp4' }), { status: 200 })
+    }
+
+    it('reserves, uploads and finalizes a picked video and returns the asset id', async () => {
+        const reserved: unknown[] = []
+        const client = mediaClient(reserved)
+        const assetId = await uploadPickedMedia(
+            'https://postdot.example.com',
+            client,
+            { kind: 'apiKey', token: 'key-1' },
+            'project-1',
+            {
+                uri: 'https://picker.example/clip.mp4',
+                fileName: 'clip.mp4',
+                mimeType: 'video/mp4',
+                mediaType: 'video',
+                size: 3,
+            },
+            webFetcher
+        )
+        expect(assetId).toBe('asset-1')
+        expect(reserved).toEqual([
+            { originalFilename: 'clip.mp4', contentType: 'video/mp4', expectedSize: 3 },
+        ])
+    })
+
+    it('refuses an oversized file before reserving an upload', async () => {
+        const reserved: unknown[] = []
+        const client = mediaClient(reserved)
+        const failure = await uploadPickedMedia(
+            'https://postdot.example.com',
+            client,
+            { kind: 'apiKey', token: 'key-1' },
+            'project-1',
+            {
+                uri: 'https://picker.example/big.jpg',
+                fileName: 'big.jpg',
+                mimeType: 'image/jpeg',
+                size: 4096,
+            },
+            webFetcher
+        ).catch((caught: unknown) => caught)
+        expect(failure).toMatchObject({ code: 'file_too_large' })
+        expect(reserved).toEqual([])
+    })
+})
+
+const JPEG_WITH_GPS = (() => {
+    const exif = [...'Exif\u0000\u0000GPSLatitude=51.5N,0.12W'].map(character =>
+        character.charCodeAt(0)
+    )
+    const length = exif.length + 2
+    return new Uint8Array([
+        0xff,
+        0xd8,
+        0xff,
+        0xe1,
+        (length >> 8) & 0xff,
+        length & 0xff,
+        ...exif,
+        0xff,
+        0xda,
+        0x00,
+        0x04,
+        0x01,
+        0x00,
+        0x11,
+        0x22,
+        0xff,
+        0xd9,
+    ])
+})()
+
+function readable(bytes: Uint8Array): string {
+    return new TextDecoder().decode(bytes)
+}
+
+describe('upload privacy metadata', () => {
+    it('strips the place the photo was taken before the bytes are sent', async () => {
+        const reserved: unknown[] = []
+        const seen = { body: null as Uint8Array | null }
+        const fetcher = async (_input: string | URL | Request, init?: RequestInit) => {
+            if (init?.method === 'PUT') {
+                seen.body = new Uint8Array(await (init.body as Blob).arrayBuffer())
+                return new Response(null, { status: 204 })
+            }
+            return new Response(JPEG_WITH_GPS, { status: 200 })
+        }
+        const assetId = await uploadPickedMedia(
+            'https://postdot.example.com',
+            mediaClient(reserved),
+            { kind: 'apiKey', token: 'key-1' },
+            'project-1',
+            {
+                uri: 'https://picker.example/photo.jpg',
+                fileName: 'photo.jpg',
+                mimeType: 'image/jpeg',
+                mediaType: 'image',
+                size: JPEG_WITH_GPS.byteLength,
+            },
+            fetcher
+        )
+        expect(assetId).toBe('asset-1')
+        const sent = seen.body as Uint8Array | null
+        expect(sent).not.toBeNull()
+        expect(readable(sent as Uint8Array)).not.toContain('GPSLatitude')
+        // The pixels the person chose are untouched: only the metadata segment went.
+        expect([...(sent as Uint8Array).subarray(-4)]).toEqual([0x11, 0x22, 0xff, 0xd9])
+        expect(reserved).toEqual([
+            {
+                originalFilename: 'photo.jpg',
+                contentType: 'image/jpeg',
+                expectedSize: (sent as Uint8Array).byteLength,
+            },
+        ])
+    })
+
+    it('uploads a stripped copy on the device and removes it afterwards', async () => {
+        const reserved: unknown[] = []
+        const original = 'file:///photos/IMG_0001.jpg'
+        const files = new Map<string, Uint8Array>([[original, JPEG_WITH_GPS]])
+        const deleted: string[] = []
+        const seen = {
+            uri: '',
+            url: '',
+            options: null as {
+                headers?: Record<string, string>
+                uploadType?: number
+                httpMethod?: string
+            } | null,
+            body: null as Uint8Array | null,
+        }
+        const fileSystem: NativeUploadFileSystem = {
+            cacheDirectory: 'file:///cache/',
+            getInfoAsync: async uri => ({
+                exists: files.has(uri),
+                size: files.get(uri)?.byteLength,
+            }),
+            readAsStringAsync: async uri => {
+                const bytes = files.get(uri)
+                if (bytes === undefined) throw new Error(`no file at ${uri}`)
+                return bytesToBase64(bytes)
+            },
+            writeAsStringAsync: async (uri, data) => {
+                files.set(uri, base64ToBytes(data))
+            },
+            deleteAsync: async uri => {
+                deleted.push(uri)
+                files.delete(uri)
+            },
+            uploadAsync: async (url, uri, options) => {
+                seen.uri = uri
+                seen.url = url
+                seen.options = options ?? null
+                seen.body = files.get(uri) ?? null
+                return { status: 200, body: '{}' }
+            },
+            FileSystemUploadType: { BINARY_CONTENT: 1 },
+        }
+        const assetId = await uploadPickedMedia(
+            'https://postdot.example.com',
+            mediaClient(reserved),
+            { kind: 'apiKey', token: 'key-1' },
+            'project-1',
+            {
+                uri: original,
+                fileName: 'IMG_0001.jpg',
+                mimeType: 'image/jpeg',
+                mediaType: 'image',
+            },
+            fetch,
+            fileSystem
+        )
+        expect(assetId).toBe('asset-1')
+        // The bytes route is PUT-only on the server, and the legacy native
+        // uploader defaults to POST: omitting httpMethod sent POST to a
+        // route that does not exist, so every media post failed with a
+        // 404 while the reservation sat reserved (QA F1). The URL is built
+        // from the configured server, never from a server-returned one.
+        expect(seen.url).toBe(
+            'https://postdot.example.com/api/projects/project-1/media/uploads/intent-1'
+        )
+        expect(seen.options?.httpMethod).toBe('PUT')
+        expect(seen.options?.uploadType).toBe(1)
+        // The SDK 54 legacy option is `headers`; the pre-54 `httpHeaders`
+        // key was dropped by the bridge, so the native uploader sent no
+        // cookie and every upload was refused (QA F1, masked by the POST).
+        expect(seen.options?.headers).toEqual({
+            authorization: 'Bearer key-1',
+            'content-type': 'image/jpeg',
+        })
+        expect(seen.uri.startsWith('file:///cache/postdot-upload-')).toBe(true)
+        const sent = seen.body as Uint8Array | null
+        expect(sent).not.toBeNull()
+        expect(readable(sent as Uint8Array)).not.toContain('GPSLatitude')
+        expect(reserved).toEqual([
+            {
+                originalFilename: 'IMG_0001.jpg',
+                contentType: 'image/jpeg',
+                expectedSize: (sent as Uint8Array).byteLength,
+            },
+        ])
+        // The stripped copy does not stay behind in the cache directory.
+        expect(deleted).toEqual([seen.uri])
+        expect(files.has(seen.uri)).toBe(false)
+        // The picked file itself is untouched, so a retry can read it again.
+        expect(files.get(original)).toEqual(JPEG_WITH_GPS)
+    })
+
+    it('refuses an image whose metadata cannot be removed', async () => {
+        const reserved: unknown[] = []
+        const truncated = JPEG_WITH_GPS.subarray(0, 20)
+        const fetcher = async () => new Response(truncated, { status: 200 })
+        const failure = await uploadPickedMedia(
+            'https://postdot.example.com',
+            mediaClient(reserved),
+            { kind: 'apiKey', token: 'key-1' },
+            'project-1',
+            {
+                uri: 'https://picker.example/broken.jpg',
+                fileName: 'broken.jpg',
+                mimeType: 'image/jpeg',
+                mediaType: 'image',
+            },
+            fetcher
+        ).catch((caught: unknown) => caught)
+        expect(failure).toBeInstanceOf(MobileApiError)
+        expect((failure as MobileApiError).code).toBe('metadata_unstrippable')
+        // Nothing was reserved, so no unstripped bytes can reach the server.
+        expect(reserved).toEqual([])
+    })
+})
+
+describe('a hung server cannot keep a screen spinning', () => {
+    const hangingFetcher = (_input: string | URL | Request, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+            const fail = () => {
+                const error = new Error('aborted')
+                error.name = 'AbortError'
+                reject(error)
+            }
+            if (init?.signal?.aborted) {
+                fail()
+                return
+            }
+            init?.signal?.addEventListener?.('abort', fail)
+        })
+
+    it('reaches the caller of a typed read as a timeout it can show', async () => {
+        const client = createPostdotClient('https://example.com', {
+            fetcher: createTimedFetcher(hangingFetcher, 5),
+        })
+        const failure = await listPublicationsPage(client, 'project-1').catch(
+            (caught: unknown) => caught
+        )
+        expect(failure).toBeInstanceOf(MobileApiError)
+        expect(isTimeoutError(failure)).toBe(true)
+        expect((failure as MobileApiError).code).toBe('timeout')
+    })
+
+    it('keeps the deadline over a body that never arrives', async () => {
+        const stallingBody = (_input: string | URL | Request, init?: RequestInit) =>
+            Promise.resolve({
+                ok: true,
+                status: 200,
+                json: () =>
+                    new Promise((_resolve, reject) => {
+                        const fail = () => {
+                            const error = new Error('aborted')
+                            error.name = 'AbortError'
+                            reject(error)
+                        }
+                        if (init?.signal?.aborted) {
+                            fail()
+                            return
+                        }
+                        init?.signal?.addEventListener?.('abort', fail)
+                    }),
+            } as unknown as Response)
+        const response = await fetchWithTimeout(stallingBody, 'https://example.com', undefined, 5)
+        const failure = await response.json().catch((caught: unknown) => caught)
+        expect(isTimeoutError(failure)).toBe(true)
+    })
+
+    it('leaves a body that fails for its own reason alone', async () => {
+        const brokenBody = () =>
+            Promise.resolve({
+                ok: true,
+                status: 200,
+                json: () => Promise.reject(new SyntaxError('unexpected end of json')),
+            } as unknown as Response)
+        const response = await fetchWithTimeout(
+            brokenBody,
+            'https://example.com',
+            undefined,
+            60_000
+        )
+        await expect(response.json()).rejects.toThrow('unexpected end of json')
+    })
+})
+
+describe('channelImageUrl and channelImageSource', () => {
+    it('reads the identity image the API returns with a channel', () => {
+        expect(channelImageUrl({ id: 'c1', imageUrl: '/api/identity-images/abc' })).toBe(
+            '/api/identity-images/abc'
+        )
+        expect(channelImageUrl({ id: 'c1', imageUrl: null })).toBeNull()
+        expect(channelImageUrl({ id: 'c1' })).toBeNull()
+        expect(channelImageUrl(null)).toBeNull()
+    })
+
+    it('resolves a server-relative image against the installation with session headers', () => {
+        expect(
+            channelImageSource('/api/identity-images/abc', 'https://example.com', {
+                kind: 'apiKey',
+                token: 'secret',
+            })
+        ).toEqual({
+            uri: 'https://example.com/api/identity-images/abc',
+            headers: { authorization: 'Bearer secret' },
+        })
+        expect(
+            channelImageSource('https://cdn.example.com/a.png', 'https://example.com', {
+                kind: 'cookie',
+                cookie: 'postdot.session=xyz',
+            }).uri
+        ).toBe('https://cdn.example.com/a.png')
     })
 })

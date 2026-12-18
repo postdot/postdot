@@ -1,0 +1,391 @@
+---
+title: Installatie
+description: Draai Postdot op je eigen machine of server met Docker Compose in een paar commando's.
+---
+
+Draai Postdot met Docker Compose. Studio, de API, de scheduler en de publicatiewerker delen één
+container, en je berichten en media blijven in één volume dat je kunt back-uppen. Je hebt Docker
+Engine met Compose v2.36 of nieuwer nodig (de optionele browsersidecar noemt haar netwerken, wat
+Compose 2.36 vereist), curl en OpenSSL. Je hebt geen Bun of een kopie van de broncode nodig.
+
+Postdot staat op 0.x: elke release wordt getest op upgraden, en een minorversie kan nog steeds
+wijzigen hoe dingen werken, met migratienotities. Maak vóór elke upgrade een back-up en lees eerst
+de [release notes](/nl/docs/releases). Zie [stabiliteit](/nl/docs/stability) voor wat elke versie
+beloft. De huidige release is `0.5.0`.
+
+## Eerste installatie [#first-installation]
+
+### 1. Configureer de installatie
+
+Maak een map aan, download de twee implementatiebestanden van deze release en schrijf een `.env`-bestand
+met drie nieuwe geheimen:
+
+```sh
+mkdir postdot && cd postdot
+POSTDOT_SOURCE=1392fef1a717cdeedd99389b55b8cc02c3095fe1
+curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
+curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
+cp compose.env.example .env
+for key in BETTER_AUTH_SECRET POSTDOT_MEDIA_PUBLIC_URL_SECRET POSTDOT_PUBLISHER_ENCRYPTION_KEY; do
+  sed "s/^$key=\$/$key=$(openssl rand -hex 32)/" .env > .env.new && mv .env.new .env
+done
+chmod 600 .env
+```
+
+Voer de volgende commando's uit vanuit deze map. Bewaar een kopie van `.env` op een veilige plek en
+buiten Git. Als je `POSTDOT_PUBLISHER_ENCRYPTION_KEY` kwijtraakt, kan Postdot de inloggegevens van
+je verbonden kanalen niet meer lezen. Deel nooit de uitvoer van `docker compose config`: die drukt
+deze geheimen af.
+
+Postdot antwoordt op [http://127.0.0.1:3000](http://127.0.0.1:3000). Als die poort in gebruik is,
+wijzig je `POSTDOT_HTTP_PORT` en de poort in **beide** originvariabelen in `.env`.
+
+### 2. Haal op, start en controleer de gereedheid
+
+```sh
+printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.5.0\n' >> .env
+docker compose config --quiet
+docker compose pull
+docker compose up -d --no-build --wait
+curl --fail http://127.0.0.1:3000/ready
+```
+
+Wanneer het laatste commando slaagt, draait Postdot. Als het opstarten mislukt, lees je
+`docker compose logs --tail 100 postdot` voordat je de configuratie wijzigt. Nog steeds vast?
+[Open een melding](https://github.com/postdot/postdot/issues/new/choose) met die uitvoer. We doen
+ons best snel te helpen, en [hulp krijgen](/nl/docs/help) somt op wat je nog meer moet vermelden.
+
+### 3. Maak het beheerdersaccount aan [#create-the-administrator-account]
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000) en maak het eerste account aan. De
+installatiepagina vraagt om een eenmalig token dat Postdot bij het eerste opstarten naar haar
+datavolume schreef:
+
+```sh
+docker compose exec postdot cat /data/bootstrap-token
+```
+
+Dit account wordt de beheerder, aanmelden sluit en het token werkt niet meer. Postdot maakt dat
+bestand bij het eerste opstarten aan met alleen-lezenrechten voor de eigenaar (0600) en drukt het
+token één keer af in het opstartlog met het label `[postdot-bootstrap]`. Het wordt nooit meer afgedrukt
+bij latere starts, en de installatie verwijdert het bestand. Die ene opstartregel blijft in de
+geaggregeerde containerlogs staan tot de installatie is voltooid en de logs wegroteren. Behandel
+eerste-startlogs dus als geheim materiaal. Kies je het token zelf, zet dan `POSTDOT_BOOTSTRAP_TOKEN`
+(of `POSTDOT_BOOTSTRAP_TOKEN_FILE`) in `.env` vóór de eerste start.
+
+Maak daarna een project en een kanaal aan. Met een handmatig kanaal kun je berichten plannen en
+inplannen voordat je een socialaccount verbindt. [Je eerste publicatie](/nl/docs/first-publication)
+doorloopt dat. Nodig andere mensen uit vanuit Studio.
+
+### Pin en verifieer deze release
+
+De image `ghcr.io/postdot/postdot:0.5.0` is gepubliceerd voor Linux AMD64 en ARM64, en elke release
+wordt op beide gecontroleerd door de gegevens van de vorige release te upgraden en haar back-up te
+herstellen. De [release notes](/nl/docs/releases) linken naar die runs.
+
+Pin de exacte inhoud door de tag in `POSTDOT_IMAGE` te vervangen door
+`ghcr.io/postdot/postdot@sha256:706619a949e0f2229da46fe9d88af86263cdc214642e3d31b7b6aff1c55839d2`.
+De implementatiebestanden hierboven komen van de
+[bronrevisie](https://github.com/postdot/postdot/tree/1392fef1a717cdeedd99389b55b8cc02c3095fe1) van de image.
+
+Bouw de image zelf door de repository in een aparte map te klonen:
+
+```sh
+git clone https://github.com/postdot/postdot.git postdot-source
+cd postdot-source
+git checkout 1392fef1a717cdeedd99389b55b8cc02c3095fe1
+```
+
+Maak daar `.env` aan zoals in stap 1, laat `POSTDOT_IMAGE` leeg, voer `docker compose build` uit en
+daarna `docker compose up -d --wait`. De image krijgt de tag `postdot:local`. Zie voor een cluster de
+handleidingen [Kubernetes](/nl/docs/kubernetes) en [Docker Swarm](/nl/docs/docker-swarm).
+
+### Offline provisioning van de beheerder [#offline-administrator-provisioning]
+
+De image ondersteunt niet-interactieve provisioning van de eerste beheerder. De browserinstallatie
+hierboven blijft beschikbaar.
+
+Stop Postdot voordat je provisiont. Maak een privébestand `bootstrap.json` aan buiten
+versiebeheer met precies deze velden, waarbij je de voorbeeldwaarden vervangt:
+
+```json
+{
+    "name": "Administrator",
+    "email": "admin@example.com",
+    "password": "replace-with-a-unique-long-password"
+}
+```
+
+Gebruik een wachtwoord van 8 tot 128 tekens. Beperk de toegang tot het hostbestand en maak het
+leesbaar voor de niet-geprivilegieerde gebruiker van de container via een alleen-lezenkoppeling. Geef
+het wachtwoord niet door als commandoargument of omgevingsvariabele.
+
+```sh
+docker compose stop postdot
+docker compose run --rm --no-deps \
+  --volume "$PWD/bootstrap.json:/run/secrets/bootstrap.json:ro" \
+  postdot account bootstrap --database /data/postdot.sqlite \
+  --input /run/secrets/bootstrap.json
+docker compose up -d --wait
+```
+
+Het commando initialiseert een nieuwe database of claimt een bestaande installatie zonder beheerder.
+Het maakt de eerste installatiebeheerder aan en sluit openbaar aanmelden, zonder een server te
+starten. Een geconfigureerde installatie of een bezet runtime-slot zorgt dat het weigert. Het commando
+opnieuw uitvoeren stelt het account niet opnieuw in en wijzigt het wachtwoord niet. Log in via het
+dashboard en verwijder daarna het privégeprovisioningsbestand wanneer je het niet meer nodig hebt.
+Gebruik voor een bestaand account de interactieve
+[procedure voor wachtwoordherstel](/nl/docs/operations#recover-an-existing-account-password).
+
+### Openbare HTTPS-implementatie
+
+Houd voor een openbare implementatie de container gebonden aan loopback en plaats een HTTPS-reverseproxy
+op de host ervoor. Zet `BETTER_AUTH_URL` en `POSTDOT_WEB_ORIGIN` vóór het starten op dezelfde openbare
+HTTPS-origin. Zie de [handleiding voor reverseproxy-implementatie](/nl/docs/reverse-proxy) voor kant-en-klare
+configuraties met Caddy, Nginx of Traefik (inclusief TLS-terminatie met Let's Encrypt, streaming met
+Server-Sent Events (SSE) en limieten voor uploadverzoeken). Voltooi de eerste accountinstallatie voordat
+je de installatie blootstelt. OAuth van aanbieders en medialevering hebben extra bereikbaarheidsvereisten:
+zie [vereisten voor aanbieders](/nl/docs/provider-configuration).
+
+## Permanente gegevens en gewone werking
+
+Houd hetzelfde datavolume wanneer je Postdot bijwerkt of herstart. Het standaard Compose-bestand noemt
+het `postdot-data`. Postdot slaat de toepassingsstatus op in `/data/postdot.sqlite` en originelen,
+voorbeelden en avatars onder `/data/media`. Zet `POSTDOT_DATA_VOLUME` om een andere volumenaam te kiezen.
+
+Zet voor een tweede installatie op dezelfde host een ander `POSTDOT_DATA_VOLUME` in haar `.env`, samen met
+haar eigen HTTP-poort en passende origins. Alleen de naam van het Compose-project wijzigen verandert dit
+expliciet genoemde volume niet.
+
+De image past databasemigraties automatisch toe bij het opstarten. Upgraden van alpha.14 naar alpha.15
+past migraties 0017 tot en met 0031 toe. Alpha.14 voegde geen migratie toe. Vanaf alpha.12 voegt de alleen-uitbreidende
+migratie 0016 het record met het Assistant-leideradres toe. Vanaf alpha.11 voegt de alleen-uitbreidende
+migratie 0015 multi-provider Assistantverbindingen toe en migreert elke opgeslagen configuratie met één
+aanbieder naar de verbinding `default`. Vanaf alpha.10 voegt migratie 0014 versleutelde dicteerinstellingen
+toe. Vanaf alpha.9 voegen migraties 0005 tot en met 0013 eerst webhooks, inlog- en beveiligingsinstellingen,
+Diagnostiek en Assistantopslag toe.
+
+### Optionele Assistant
+
+Configureer vanaf alpha.10 een [Assistantmodel in Studio](/nl/docs/assistant-setup#set-it-up)
+of seed het met de becommentarieerde instellingen `POSTDOT_ASSISTANT_*` in `compose.env.example`.
+De service kan een gehoste aanbieder gebruiken of een bereikbare OpenAI-compatibele modelserver.
+Eén Compose-service kan gesprekken hosten met beide opslagprofielen. Met PostgreSQL en S3-media host
+de gekozen server gesprekken en brengen de andere gesprekken naar hem door. Beschikbaar vanaf
+`0.1.0-alpha.13`.
+
+Vanaf alpha.11 is [dicteren](/nl/docs/assistant-setup#set-up-dictation) een apart, optioneel
+transcriptiemodel, standaard uit. Seed het met de becommentarieerde instellingen
+`POSTDOT_ASSISTANT_TRANSCRIPTION_*` of stel het in Studio in. Postdot bewaart geen audio: elke opname
+wordt in het geheugen gehouden voor één verzoek en weggegooid zodra de tekst terug is. Migratie 0014
+voegt de versleutelde dicteerinstellingen toe.
+
+[Webzoeken](/nl/docs/web-search) voor de Assistant is een optionele Labs-functie, uit totdat een
+beheerder `assistant-web-search` aanzet. Seed de service met de becommentarieerde instellingen
+`POSTDOT_ASSISTANT_WEB_SEARCH_*` of stel ze in Studio in. Migratie 0040 voegt de versleutelde instellingen
+ervan toe. Postdot bundelt geen zoekmachine: gebruik TinyFish met een API-sleutel, of wijs hem naar een
+SearXNG-server die je al draait.
+
+Compose slaat transcripties standaard op in `/data/assistant`. Als je `POSTDOT_ASSISTANT_DIRECTORY` zet,
+houd die dan op een beschrijfbaar permanent volume. Het back-upcommando van Postdot dekt de
+toepassingsdatabase en kan media omvatten. Kopieer de transcriptiemap apart met Postdot gestopt als je
+gesprekken moet bewaren.
+
+Gebruik voor meerdere Compose-containers op een privénetwerk standaard het netwerkadres en `PORT` van
+elke container voor de doorgeving. Als de standaardroute tussen containers onbereikbaar is, zet je
+[`POSTDOT_ASSISTANT_INTERNAL_URL`](/nl/docs/provider-configuration#assistant-deployment-settings)
+op een aparte interne origin voor elke container. Koppel dezelfde permanente transcriptiemap op alle
+in aanmerking komende servers om gesprekken te bewaren wanneer de leider wisselt.
+
+### Browserservice van de Assistant (Labs)
+
+Volg [Browserservice](/nl/docs/browser-service) om de optionele sidecar `postdot-browser` toe te voegen.
+Die behandelt Compose- en Kubernetes-installatie, toegangstokens en vereisten voor de browsersandbox.
+De [Browserhandleiding van de Assistant](/nl/docs/browser) legt projecttoegang en sessies uit.
+
+### Controleer en bedien de container
+
+```sh
+docker compose ps
+docker compose logs --tail 100 postdot
+docker compose restart postdot
+docker compose stop postdot
+docker compose up -d --wait
+```
+
+`/health` controleert HTTP-levendigheid. `/ready` controleert de gereedheid voor duurzaam werk. Na een
+herstel kan de gereedheid slagen, terwijl de herstelblokkering de levering bewust opschort. Lees de
+herstelstatus van de administratie voordat je aanneemt dat het werk is hervat.
+
+### Identificeer de geïnstalleerde release [#identify-the-installed-release]
+
+Voer uit:
+
+```sh
+docker compose run --rm --no-deps postdot --version --json
+```
+
+De installatie-instellingen tonen de build van de geladen Studio naast de versie en broncommit van de
+API. De identiteit van Studio hoort bij haar geladen JavaScript. Een oud tabblad behoudt die identiteit
+na een implementatie. **API controleren** leest de backend opnieuw zonder je tabblad te herladen. De
+velden van de API komen ook van `GET /api/version` en de verpakte image. De CLI kan ze lezen zonder de
+database te openen of een server te starten.
+
+Een andere vastgelegde versie of commit geeft een informatieve waarschuwing. Open een nieuw tabblad.
+Als het verschil blijft, implementeer je passende Studio- en API-releases. Ontbrekende metagegevens,
+inclusief legacy- of niet-geversionneerde builds, maken de vergelijking niet beschikbaar, tenzij een
+bekend veld al afwijkt. Passende identiteiten onderhandelen geen API-compatibiliteit en stellen geen
+toepassingstrust vast. Zie de [instellingen voor bronbuilds](/nl/docs/studio-hosting#build-from-source)
+bij het voorbereiden van aparte assets.
+
+`/health` controleert de beschikbaarheid en de versie van het OpenAPI-schema beschrijft de API. Geen van
+beide identificeert de draaiende release. De imagelabels `org.opencontainers.image.version` en
+`org.opencontainers.image.revision` dragen dezelfde identiteit.
+
+### Bescherm het volume en het runtime-slot
+
+`docker compose down` behoudt het datavolume. **`docker compose down --volumes` verwijdert het.**
+Gebruik die laatste optie niet om een installatie te troubleshooten of bij te werken. Graceful stoppen
+heeft 30 seconden om leeg te lopen. Als een gedwongen beëindiging een runtime-slot achterlaat,
+verifieer je dat geen proces de database gebruikt voordat je alleen de exacte markering
+`.runtime.lock` verwijdert. Verwijder nooit het slot van een levend proces.
+
+## Optionele e-mail, S3 en PostgreSQL
+
+### E-maillevering [#email-delivery]
+
+SMTP is optioneel. Zonder SMTP zijn automatische verificatie- en wachtwoordherstel-e-mail en
+e-mailpublicatiealerts niet beschikbaar. Configureer de becommentarieerde SMTP-groep in `.env` wanneer
+je een relay gebruikt en maak daarna de container opnieuw aan:
+
+```sh
+docker compose up -d --force-recreate --wait
+```
+
+Poort 587 gebruikt normaal `POSTDOT_EMAIL_SMTP_SECURE=false` met STARTTLS. Impliciete TLS op poort 465
+gebruikt `true`. Gebruikersnaam en wachtwoord moeten samen worden opgegeven. Gebruik de werkelijke
+instellingen van de relay en test de levering. Er is geen gebundelde productiemailserver.
+
+### S3-compatibele mediaopslag [#s3-compatible-media-storage]
+
+Lokale media is de standaard. Vervang om een bestaande S3-compatibele bucket te gebruiken voor een
+**nieuwe installatie** `POSTDOT_MEDIA_STORE` en `POSTDOT_MEDIA_STORE_ID` in `.env` en voeg vóór het starten
+de volgende instellingen toe:
+
+```dotenv
+POSTDOT_MEDIA_STORE=s3
+POSTDOT_MEDIA_STORE_ID=primary-media
+POSTDOT_MEDIA_S3_BUCKET=your-bucket
+POSTDOT_MEDIA_S3_REGION=us-east-1
+POSTDOT_MEDIA_S3_ENDPOINT=https://s3.example.com
+POSTDOT_MEDIA_S3_ACCESS_KEY_ID=replace-with-access-key
+POSTDOT_MEDIA_S3_SECRET_ACCESS_KEY=replace-with-secret-key
+POSTDOT_MEDIA_S3_PREFIX=postdot
+# Optional, only for temporary credentials:
+# POSTDOT_MEDIA_S3_SESSION_TOKEN=replace-with-session-token
+```
+
+Vervang het eindpunt, de regio en de inloggegevens door de waarden van je opslagservice. Laat voor AWS S3
+`POSTDOT_MEDIA_S3_ENDPOINT` weg en zet de regio van de bucket. Een aangepaste service vereist een regio
+of eindpunt. Volg haar vereisten voor de ondertekenregio. Het optionele voorvoegsel isoleert de
+objectsleutels van Postdot binnen de bucket. Gebruik inloggegevens die die objecten kunnen lezen,
+schrijven en verwijderen. De container moet het eindpunt kunnen bereiken. `localhost` erin verwijst naar
+de container zelf.
+
+`POSTDOT_MEDIA_STORE_ID` identificeert de opslaglocatie in opgeslagen mediarecords. Kies haar één keer en
+houd haar stabiel over herstarts, updates en onderhoudscommando's heen. Haar wijzigen kan bestaande media
+ontoegankelijk maken. Bucket, voorvoegsel of opslagbackend wijzigen migreert opgeslagen objecten **niet**
+en werkt opgeslagen mediarecords niet bij. Gebruik het commando `media transfer` om de media van een
+bestaande installatie te verplaatsen, zoals beschreven in
+[Verplaatsen tussen SQLite en PostgreSQL](/nl/docs/transfer).
+
+Compose geeft `.env` door aan zowel de server als de onderhoudscommando's. SQLite gebruikt nog steeds het
+permanente `/data`-volume wanneer media S3 gebruikt. Upload na de configuratie een afbeelding via Media,
+heropen haar, herstart de container en verifieer dat ze beschikbaar blijft. Configuratievalidatie alleen bewijst geen opslagcompatibiliteit.
+
+### Stel een budget in voor media-uploads [#set-a-budget-for-media-uploads]
+
+Een beheerder kan de ruimte beperken die is toegewezen aan originele media in alle projecten in Studio
+(**Instellingen > Algemeen > Mediaopslag**), met `postdot settings media set --max-source-bytes <bytes>`,
+de API of MCP. Het budget geldt voor de actieve lokale of S3-compatibele opslag en treedt meteen in werking.
+Een lager budget weigert nieuwe uploads en verwijdert nooit bestanden. `POSTDOT_MEDIA_MAX_SOURCE_BYTES`
+zet alleen de beginwaarde, bijvoorbeeld `10000000000` voor 10 GB.
+
+Het budget omvat voltooide bestanden, bestanden in de prullenbak en ruimte die is gereserveerd voor
+onafgemaakte imports. Verwijder definitief in aanmerking komende bestanden om ruimte vrij te maken wanneer
+een import wordt geweigerd. Sta extra opslag toe voor voorbeelden, tijdelijke lokale bestanden, back-ups
+en objecten buiten Postdot. Gebruik `POSTDOT_MEDIA_MAX_OBJECT_BYTES` om de limiet voor één upload in te stellen.
+
+### PostgreSQL-database [#postgresql-database]
+
+SQLite in het `/data`-volume is de standaard en heeft geen installatie nodig. Dezelfde image kan in plaats
+daarvan een bestaande PostgreSQL-server (PostgreSQL 18 is de geteste versie) gebruiken voor een **nieuwe
+installatie**. Maak een lege database aan en een gebruiker die haar bezit, en zet dan:
+
+```dotenv
+POSTDOT_DATABASE_URL=postgres://postdot:replace-with-password@db.example.com:5432/postdot
+# Optional: connections kept open by the server (default 10).
+# POSTDOT_DATABASE_POOL_SIZE=10
+```
+
+`POSTDOT_DATABASE_URL` heeft voorrang op `DB_FILE_NAME`, die de image instelt voor haar SQLite-standaard.
+Het opstartlog noemt de gebruikte engine. Bij het opstarten past Postdot haar migraties toe op de
+PostgreSQL-database. Haar herstarten is veilig.
+
+Met lokale media draait er één server per database. Een tweede server die tegen dezelfde PostgreSQL-database
+wordt gestart, stopt met een fout in plaats van haar te delen. Met PostgreSQL **en** S3-compatibele media
+mogen meerdere servers de database delen, voor beschikbaarheid en rollende updates. Zie
+[PostgreSQL-beheer](/nl/docs/postgresql) voor die opstelling, back-ups en upgrades.
+
+Volg voor PostgreSQL-back-ups [Back-ups en herstel](/nl/docs/operations). Zie
+[Verplaatsen tussen SQLite en PostgreSQL](/nl/docs/transfer) om een bestaande installatie te verplaatsen
+tussen SQLite en PostgreSQL.
+
+## Resourcegebruik
+
+Met SQLite en lokale mediaopslag heeft Postdot geen databaseserver, cache, wachtrij of objectopslag nodig.
+Gestart en inactief gelaten zonder geconfigureerd account, hield de build `0.4.0` ongeveer 126 MiB geheugen
+vast (mediaan van vijf runs, 126 tot 127 MiB). We maten dit in december 2026 met het footprint-script in de
+Postdot-broncode (`bun run measure:footprint`). Dat start de gebouwde API tegen een lege SQLite-database op
+één Linux x64-host en leest haar resident geheugen. Gebruik onder belasting, met veel kanalen of met grote
+media is niet gemeten.
+
+PostgreSQL en S3-compatibele opslag zijn optioneel. Wanneer je ze gebruikt, draaien ze naast Postdot en
+gebruiken ze hun eigen bronnen.
+
+## Back-up en herstel
+
+Gebruik [Back-ups en herstel](/nl/docs/operations) om een versleutelde kopie buiten de host te maken van je
+database, media en optionele Assistanttranscripties. De handleiding behandelt zowel SQLite als PostgreSQL en
+doorloopt het herstellen in een aparte installatie.
+
+## Bijwerken en terugdraaien [#update-and-rollback]
+
+Volg [Postdot upgraden](/nl/docs/upgrade) om release notes te lezen, een back-up voor te bereiden, je topologie
+bij te werken en de gereedheid te controleren. De handleiding behandelt ook terugdraaien.
+
+## Stap over van de Postbot-namen [#move-from-the-postbot-names]
+
+Releases tot en met `0.1.0-alpha.3` heetten Postbot. Bijwerken behoudt je gegevens, encryptiesleutel,
+API-sleutels en aanbiederverbindingen. Alleen namen veranderen:
+
+- **Variabelen.** Hernoem elk voorvoegsel `POSTBOT_` naar `POSTDOT_` in `.env`. De oude namen werken nog
+  steeds en loggen een verouderingswaarschuwing wanneer de passende nieuwe naam leeg is. Ze stoppen in een
+  toekomstige release met werken. Behoud dezelfde waarden van de encryptiesleutel en sleutel-ID.
+- **Databasebestand.** De standaard is nu `/data/postdot.sqlite`. Bij het opstarten wordt een bestaande
+  `postbot.sqlite` in dezelfde map één keer hernoemd, met haar journalbestanden, terwijl het runtime-slot
+  wordt vastgehouden. Een aangepaste `DB_FILE_NAME` wordt nooit hernoemd.
+- **Compose.** Download de nieuwe `compose.yaml`. De service is nu `postdot` en het datavolume heet
+  `postdot-data`. Zet `POSTDOT_DATA_VOLUME` in `.env` op de bestaande naam om het volume dat je al hebt te
+  behouden, bijvoorbeeld `POSTDOT_DATA_VOLUME=postdot_postbot-data` wanneer je Compose-project `postdot`
+  is. Voer `docker volume ls` uit om het te vinden. Start het nieuwe bestand nooit tegen een leeg volume
+  terwijl het oude je gegevens vasthoudt.
+- **Observeerbaarheid en integraties.** Meetnamen beginnen met `postdot_` in plaats van `postbot_`.
+  Aangepaste HTTP-webhooks versturen headers `x-postdot-*` en de contractmodus `postdot_webhook`. Werk
+  ontvangers bij die de oude headers verifiëren.
+- **API-sleutels.** Sleutels die eerder zijn uitgegeven, behouden hun voorvoegsel `postbot_pat_` en blijven
+  werken. Nieuwe sleutels beginnen met `postdot_pat_`.
+- **Shellscripts.** De CLI en de agentskill lezen nog steeds `POSTBOT_URL` en `POSTBOT_API_KEY` wanneer de
+  namen `POSTDOT_` leeg zijn.
+
+Maak vóór het bijwerken een back-up van de database en media, zoals voor elke release.

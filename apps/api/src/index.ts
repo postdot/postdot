@@ -10,6 +10,9 @@ import {
 import { createResourceLifecycleStore } from '@postdot/db'
 import {
     createNotificationEmailStore,
+    createPersonalNotificationStore,
+    createPushDeviceStore,
+    createWeeklyDigestStore,
     createInstallationEmailSettingsStore,
     createBrowserTabStore,
     createProjectBrowserAccessStore,
@@ -21,6 +24,7 @@ import {
     createInstallationAssistantSettingsStore,
     createInstallationTranscriptionSettingsStore,
     createInstallationWebSearchSettingsStore,
+    createInstallationGifSettingsStore,
     createInstallationOidcSettingsStore,
     createInstallationProblemsStore,
     createInstallationErrorReportingStore,
@@ -54,9 +58,18 @@ import {
     acquireRuntimeQuiescenceLock,
     setDatabaseCommitObserver,
     runMigrations,
+    analyzeAppliedMigrationNames,
     type DatabaseHandle,
 } from '@postdot/db'
+import { DISCOURSE_MAX_RESPONSE_BYTES } from '@postdot/discourse'
+import { LEMMY_MAX_RESPONSE_BYTES } from '@postdot/lemmy'
 import { createMastodonThreadReader, createMastodonAnalyticsReader } from '@postdot/mastodon'
+import { MEDIUM_MAX_RESPONSE_BYTES } from '@postdot/medium'
+import { MICROPUB_MAX_RESPONSE_BYTES } from '@postdot/micropub'
+import { MISSKEY_MAX_RESPONSE_BYTES } from '@postdot/misskey'
+import { PINTEREST_MAX_RESPONSE_BYTES } from '@postdot/pinterest'
+import { PIXELFED_MAX_RESPONSE_BYTES } from '@postdot/pixelfed'
+import { THREADS_MAX_RESPONSE_BYTES } from '@postdot/threads'
 
 import { createApp } from './app'
 import { initializeInstanceBootstrapGuard } from './bootstrap-token'
@@ -81,6 +94,7 @@ import { createWebSearcher, createWebSearchSettingsService } from './modules/ass
 import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
+import { createGifSettingsService, klipyAttribution } from './modules/gif'
 import type { InstanceTopology } from './modules/health/routes'
 import { createIdentityImageResolver } from './modules/identity-images/resolver'
 import { isLabsFeatureEnabled } from './modules/labs/gate'
@@ -91,10 +105,16 @@ import {
 } from './modules/media/runtime'
 import { createMediaUrlImporter } from './modules/media/url-import'
 import { createPostdotMetrics } from './modules/metrics/metrics'
+import { createEmailChannelAdapter } from './modules/notifications/channels/email-adapter'
+import { createMobileChannelAdapter } from './modules/notifications/channels/mobile-adapter'
+import { createNtfyChannelAdapter } from './modules/notifications/channels/ntfy-adapter'
 import { createNotificationEmailRuntime } from './modules/notifications/email-runtime'
+import { createPersonalNotificationRuntime } from './modules/notifications/personal-runtime'
+import { createPersonalNotificationSender } from './modules/notifications/personal-sender'
 import { createNotificationProjectionRuntime } from './modules/notifications/runtime'
 import { createProjectBrowserAccessGate } from './modules/projects/browser-access'
 import { createBrowserSessionQueue } from './modules/projects/browser-queue'
+import { COMPOSER_MAX_RESPONSE_BYTES } from './modules/projects/channel-composer-routes'
 import { createPublicationFirstCommentService } from './modules/projects/publication-first-comment-service'
 import { createPublicationRepliesService } from './modules/projects/publication-replies-service'
 import {
@@ -113,11 +133,13 @@ import {
 import { createBuiltInProviderRegistry } from './modules/workflow/providers/registry'
 import { createPublicationWorker } from './modules/workflow/worker'
 import { createWebAssets } from './plugins/web-assets'
+import { createNostrPublisherOptions } from './providers/nostr/options'
 import {
     providerPostPublishCheckFactories,
     providerWorkerFactories,
     serverProviders,
 } from './providers/registry'
+import { createTelegramPersonalAlertAdapter } from './providers/telegram/personal-alert-adapter'
 import { createRecoveryService } from './recovery'
 import { printReleaseVersion, readReleaseInfo } from './release'
 import { registerServingHandle } from './serving'
@@ -183,6 +205,7 @@ export type {
     PublicationListQuery,
     ProjectCategoryResponse,
     ProjectTagResponse,
+    WorkspaceClientResponse,
 } from './modules/projects/models'
 export type { BlueskyAnalyticsCollectionResponse } from './providers/bluesky/analytics'
 export type { DevtoAnalyticsCollectionResponse } from './providers/devto/analytics'
@@ -377,6 +400,20 @@ async function startServerWithRuntimeLock(
     dependencies.stopNotificationProjection = () => notificationProjection.stop()
     const emailStore = createNotificationEmailStore(database)
     let emailRuntime: ReturnType<typeof createNotificationEmailRuntime> | undefined
+    let personalRuntime: ReturnType<typeof createPersonalNotificationRuntime> | undefined
+    let personalSender: ReturnType<typeof createPersonalNotificationSender> | undefined
+    const personalNotificationStore = createPersonalNotificationStore(database, {
+        cipher: createSecretCipher({ domain: 'postdot.personal-notification', ...secretKey }),
+        channelIds: ['email', 'ntfy', 'telegram', 'mobile'],
+        emailChannelId: 'email',
+    })
+    const pushDeviceStore = createPushDeviceStore(database, {
+        cipher: createSecretCipher({ domain: 'postdot.push', ...secretKey }),
+    })
+    const weeklyDigestStore = createWeeklyDigestStore(database, {
+        channelIds: ['email', 'ntfy', 'telegram', 'mobile'],
+        emailChannelId: 'email',
+    })
     let webhookRuntime: ReturnType<typeof createWebhookDeliveryRuntime> | undefined
     let rebuildAuth = () => {}
     let assistantRuntime: AssistantRuntime | undefined
@@ -450,6 +487,20 @@ async function startServerWithRuntimeLock(
             ],
         }),
     }
+    // The GIF picker holds the self-hoster's own Klipy key, encrypted like every other stored
+    // secret. Postdot ships no key, so the switch starts off until one is entered.
+    const gifSettings = await createGifSettingsService({
+        store: createInstallationGifSettingsStore(
+            database,
+            createSecretCipher({
+                domain: 'postdot.installation-gif',
+                ...secretKey,
+            })
+        ),
+        attributionUrl: klipyAttribution.siteUrl,
+        // Every instance rereads the setting, so a saved key applies without a restart.
+        onChange: () => coordination.publish({ kind: 'assistant-settings' }),
+    })
     const assistantPeople = createAssistantPeopleStore(
         database,
         createSecretCipher({
@@ -511,6 +562,47 @@ async function startServerWithRuntimeLock(
             })
         },
     })
+    const personalChannelAdapters = new Map([
+        [
+            'email',
+            createEmailChannelAdapter({
+                id: 'email',
+                getSmtp: () => (recovery.held() ? undefined : emailSettings.current()),
+                transport: emailSettings,
+            }),
+        ],
+        ['ntfy', createNtfyChannelAdapter()],
+        ['telegram', createTelegramPersonalAlertAdapter()],
+        [
+            'mobile',
+            createMobileChannelAdapter({
+                relayUrl: config.push.relayUrl,
+                getIdentity: () => pushDeviceStore.getOrCreateInstallationIdentity(),
+                rotateInstallationIdentity: registrar =>
+                    pushDeviceStore.rotateInstallationIdentity(registrar),
+            }),
+        ],
+    ])
+    personalSender = createPersonalNotificationSender({
+        store: personalNotificationStore,
+        digestStore: weeklyDigestStore,
+        adapters: personalChannelAdapters,
+        webOrigin: config.web.origin,
+        privateDestinations: config.network.privateDestinations,
+        pushDevices: pushDeviceStore,
+    })
+    personalRuntime = createPersonalNotificationRuntime({
+        store: personalNotificationStore,
+        sender: personalSender,
+        digest: { store: weeklyDigestStore },
+        onError: error => {
+            problemRecorder.record({
+                source: 'email',
+                code: 'personal_notification_runtime_error',
+                error,
+            })
+        },
+    })
     const realtime = createProjectRealtimeRuntime({
         // Projections and webhook delivery are independent wakeups and never reject.
         onProjectsChanged: projectIds => {
@@ -518,6 +610,7 @@ async function startServerWithRuntimeLock(
             if (!coordination.isLeader()) return
             void notificationProjection.runProjects(projectIds)
             void emailRuntime?.runProjects(projectIds)
+            void personalRuntime?.runProjects(projectIds)
             webhookRuntime?.enqueue(projectIds)
             void assistantDueRuntime.wake()
         },
@@ -802,6 +895,61 @@ async function startServerWithRuntimeLock(
     const mastodonFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
     })
+    // Composer reads (custom emoji lists, mention search) run through the same
+    // outbound policy; emoji lists can exceed the shared 64 KiB response cap.
+    const composerFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        maxResponseBytes: COMPOSER_MAX_RESPONSE_BYTES,
+    })
+    const misskeyFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        // `/api/i` returns pinned notes too and exceeds the 64 KiB default.
+        maxResponseBytes: MISSKEY_MAX_RESPONSE_BYTES,
+    })
+    const pixelfedFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        // The verified account includes its fields and exceeds the 64 KiB default.
+        maxResponseBytes: PIXELFED_MAX_RESPONSE_BYTES,
+    })
+    const slackFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+    })
+    const redditFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+    })
+    const mediumFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        maxResponseBytes: MEDIUM_MAX_RESPONSE_BYTES,
+    })
+    const matrixFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+    })
+    const discourseFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        // `POST /posts.json` echoes raw and cooked post bodies past the 64 KiB default.
+        maxResponseBytes: DISCOURSE_MAX_RESPONSE_BYTES,
+    })
+    const lemmyFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        // `GET /api/v3/site` returns the authenticated user's full view past
+        // the 64 KiB default.
+        maxResponseBytes: LEMMY_MAX_RESPONSE_BYTES,
+    })
+    const nostrPublisherOptions = createNostrPublisherOptions(config.network.privateDestinations)
+    const threadsFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        maxResponseBytes: THREADS_MAX_RESPONSE_BYTES,
+    })
+    const pinterestFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        maxResponseBytes: PINTEREST_MAX_RESPONSE_BYTES,
+    })
+    const micropubFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        // A Micropub configuration response can list many syndication targets
+        // past the 64 KiB default.
+        maxResponseBytes: MICROPUB_MAX_RESPONSE_BYTES,
+    })
     const mediaUrlFetcher = createNetworkControlledBinaryFetcher({
         privateDestinations: config.network.privateDestinations,
         // URL imports buffer the upstream response. Larger media uses the streaming PUT.
@@ -851,7 +999,19 @@ async function startServerWithRuntimeLock(
     })
     const builtInProviderRegistry = createBuiltInProviderRegistry(
         providerWorkerFactories.flatMap(createAdapters =>
-            createAdapters({ publisher, fetcher: mastodonFetcher })
+            createAdapters({
+                publisher,
+                fetcher: mastodonFetcher,
+                discourseFetcher,
+                lemmyFetcher,
+                threadsFetcher,
+                pinterestFetcher,
+
+                micropubFetcher,
+                pixelfedFetcher,
+                mediumFetcher,
+                nostrPublisherOptions,
+            })
         )
     )
     const metricsConfiguration = config.metrics
@@ -902,6 +1062,7 @@ async function startServerWithRuntimeLock(
         await assistantRuntime?.close()
         await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
         await emailRuntime?.stop()
+        await personalRuntime?.stop()
         await webhookRuntime?.stop()
     }
     const assistantCoordination = server.assistantCoordination
@@ -914,6 +1075,23 @@ async function startServerWithRuntimeLock(
         webhookPrivateDestinations: config.network.privateDestinations,
         publicationReplies,
         publicationFirstComments,
+        ghostFetcher: mastodonFetcher,
+        hashnodeFetcher: mastodonFetcher,
+        wordpressFetcher: mastodonFetcher,
+        misskeyFetcher,
+        composerFetcher,
+        pixelfedFetcher,
+        redditFetcher,
+        mediumFetcher,
+        slackFetcher,
+        matrixFetcher,
+        discourseFetcher,
+        lemmyFetcher,
+        threadsFetcher,
+        pinterestFetcher,
+        nostrPublisherOptions,
+
+        micropubFetcher,
         mastodonCommentsReader: createMastodonThreadReader({ fetcher: mastodonFetcher }),
         mastodonAnalyticsReader: createMastodonAnalyticsReader({ fetcher: mastodonFetcher }),
         recovery,
@@ -931,6 +1109,7 @@ async function startServerWithRuntimeLock(
         trashSettings,
         errorReporting,
         labsSettings,
+        gifSettings,
         updateSettings,
         usageTelemetry: {
             settings: usageTelemetrySettings,
@@ -1028,6 +1207,17 @@ async function startServerWithRuntimeLock(
         emailSettings,
         oidcSettings,
         emailAlerts: { store: emailStore, available: () => emailSettings.current() !== undefined },
+        personalNotifications: {
+            store: personalNotificationStore,
+            digest: weeklyDigestStore,
+            refreshDigestSchedule: () => void personalRuntime?.replan(),
+            sender: personalSender,
+            adapters: personalChannelAdapters,
+            emailChannelId: 'email',
+            emailAvailable: () => emailSettings.current() !== undefined,
+            pushDevices: pushDeviceStore,
+            isInstanceAdmin: userId => access.isInstanceAdmin(userId),
+        },
         projectChanges: {
             ...realtime.hub,
             // Draft viewers may be connected to another instance.
@@ -1038,6 +1228,7 @@ async function startServerWithRuntimeLock(
                 }),
         },
         userChanges: realtime.userHub,
+        onMentionsDelivered: userIds => realtime.userHub.publishMentionsChanged?.(userIds),
         apiKeyUsage: createApiKeyUsageStore(database),
         agentOnboarding: createAgentOnboardingStore(database),
         // A key's first call confirms a quick-start connection in Studio at once.
@@ -1079,6 +1270,7 @@ async function startServerWithRuntimeLock(
             mediaMaintenance.start(),
             posterRuntime?.start(),
             emailRuntime?.start(),
+            personalRuntime?.start(),
         ])
     }
     const reloadAssistantSettings = async (notifyStatus = false) => {
@@ -1107,7 +1299,11 @@ async function startServerWithRuntimeLock(
                 case 'email-settings':
                     void emailSettings
                         .reload()
-                        .then(() => (coordination.isLeader() ? emailRuntime?.replan() : undefined))
+                        .then(() =>
+                            coordination.isLeader()
+                                ? Promise.all([emailRuntime?.replan(), personalRuntime?.replan()])
+                                : undefined
+                        )
                         .catch(error => {
                             console.error('[postdot-email] settings reload failed', error)
                             problemRecorder.record({
@@ -1150,11 +1346,15 @@ async function startServerWithRuntimeLock(
                 reloadAssistantSettings(),
                 emailSettings.reload().then(() => {
                     if (coordination.isLeader() && !shutdownRequested())
-                        return emailRuntime?.replan()
+                        return Promise.all([emailRuntime?.replan(), personalRuntime?.replan()])
                 }),
             ]
             if (coordination.isLeader()) {
-                work.push(notificationProjection.runNow(), worker.replan())
+                work.push(
+                    notificationProjection.runNow(),
+                    personalRuntime?.runNow(),
+                    worker.replan()
+                )
                 if (webhookRuntime !== undefined) work.push(webhookRuntime.dispatchAll())
                 if (posterRuntime !== undefined) work.push(posterRuntime.rescan())
             }
@@ -1219,6 +1419,38 @@ async function startServerWithRuntimeLock(
         maxRequestBodySize: Math.max(128 * 1024 * 1024, config.media.maxObjectBytes),
     })
     registerServingHandle(app.server)
+    // Planner statistics for tables the startup migrations touched refresh
+    // in the background after listening: never a startup blocker, never a
+    // full-database ANALYZE. Skipped tables (role is not the owner) are
+    // named in warnings so an operator can run ANALYZE as the owner.
+    if (
+        config.database.engine === 'postgres' &&
+        config.database.analyzeAfterMigrations &&
+        migrations.applied.length > 0
+    ) {
+        const analyzeStartedAt = Date.now()
+        void analyzeAppliedMigrationNames(
+            database,
+            migrations.applied,
+            config.database.migrationsDirectory
+        )
+            .then(result => {
+                console.info(
+                    `[postdot-migrations] refreshed planner statistics for ${result.analyzed.length} tables in ${Date.now() - analyzeStartedAt} ms`
+                )
+                for (const skipped of result.skipped) {
+                    console.warn(
+                        `[postdot-migrations] did not analyze ${skipped}: the connecting role is not the table owner; run ANALYZE as the owner`
+                    )
+                }
+            })
+            .catch(error => {
+                console.warn(
+                    `[postdot-migrations] background planner statistics refresh failed after ${Date.now() - analyzeStartedAt} ms`,
+                    error
+                )
+            })
+    }
 }
 
 if (import.meta.main) {
@@ -1270,6 +1502,8 @@ if (import.meta.main) {
 export type { SearchResponse } from './modules/projects/search-routes'
 
 export type { PublicationCommentsResponse } from './modules/projects/publication-comments-models'
+
+export type { ProjectInboxResponse } from './modules/projects/inbox-routes'
 
 export type { PublicationRepliesResponse } from './modules/projects/publication-replies-routes'
 

@@ -1,0 +1,118 @@
+---
+title: Definições de projeto e de espaço de trabalho
+description: Defina imagens e preferências de agendamento do projeto e do espaço de trabalho, ou arquive e restaure trabalho.
+---
+
+Para retirar um projeto, abra as **Definições do projeto**. Para retirar um espaço de trabalho
+inteiro, abra as **Definições do espaço de trabalho**. Retirar um espaço de trabalho retira também
+os seus projetos, e o Postdot lista-os antes de confirmar.
+
+O fuso horário, o sítio e a identidade do projeto partilham uma barra inferior quando os edita nas
+Definições do projeto. Escolha **Guardar** para aplicar as alterações pendentes ou **Descartar
+alterações** para as repor.
+
+## Arquivar e restaurar
+
+Arquive um recurso para o retirar da seleção habitual, mantendo o conteúdo, os rascunhos, os
+ficheiros, o histórico de publicações, as ligações e as permissões de acesso. Os projetos
+arquivados continuam legíveis e recusam novas edições ou pedidos de publicação. As chaves de API
+existentes continuam a pertencer ao utilizador e mantêm o acesso aos outros projetos permitidos.
+
+O ecrã de impacto mostra os registos afetados e o trabalho pendente. Se houver trabalho agendado,
+confirme o seu cancelamento neste ecrã. O Postdot invalida as tentativas OAuth pendentes e impede
+novas execuções. Cancela o trabalho reclamado que ainda não cruzou a fronteira do efeito externo e
+espera que as operações já iniciadas terminem. Um resultado de publicação por resolver continua
+visível no histórico retido.
+
+Abra **Recursos arquivados** na mesma secção de definições para restaurar um recurso. Restaure o
+espaço de trabalho antes de restaurar os seus projetos. Restaurar um espaço de trabalho não
+restaura os seus projetos automaticamente, e restaurar um projeto não reagenda o trabalho
+cancelado. Reveja o projeto antes de voltar a publicar.
+
+## Eliminar permanentemente
+
+Escolha **Eliminar permanentemente**, reveja o impacto e escreva o nome do recurso. Pode eliminar
+um recurso ativo ou arquivado. Confirme o cancelamento do trabalho pendente e reconheça os
+resultados externos por resolver quando o ecrã o pedir. Um resultado pode ser incerto porque um
+fornecedor aceitou um pedido sem devolver uma resposta conclusiva.
+
+A eliminação remove o conteúdo local do projeto, os rascunhos, o histórico de publicações e os
+ficheiros. Os canais, as ligações e as credenciais pertencentes ao espaço de trabalho que os
+projetos sobreviventes usam continuam disponíveis, incluindo os recursos de que o histórico
+retido precisa. Se o projeto eliminado geria um canal sobrevivente, os administradores do espaço
+de trabalho recuperam a sua gestão. Reveja o impacto do recurso antes de confirmar. A eliminação
+do espaço de trabalho remove também os seus recursos de canal comuns.
+
+A eliminação não apaga contas nem conteúdo já publicado em plataformas externas. Remova esse
+conteúdo pela interface do próprio destino quando for necessário. O Postdot retém um recibo de
+remoção mínimo com identificadores, nomes de recursos, autor, hora e contagens de impacto, sem
+conteúdo de publicações nem segredos de fornecedores.
+
+O Postdot registra a limpeza dos ficheiros antes de remover as suas linhas de propriedade em
+SQLite e depois repete a eliminação dos objetos em segundo plano. Uma falha de armazenamento ou um
+reinício preserva a fila. **Recursos arquivados** mostra as retiradas pendentes que iniciou,
+incluindo o progresso da limpeza. Mantenha o armazenamento original e o identificador do
+armazenamento configurados até a limpeza terminar. Um armazenamento diferente não é prova de que
+um objeto foi eliminado. Uma cópia de segurança completa suspende temporariamente a limpeza física.
+
+As cópias de segurança feitas antes da eliminação continuam a conter os dados antigos. A sua
+retenção e as cópias fora da máquina continuam a ser responsabilidade do operador; consulte
+[cópia de segurança e recuperação](/pt-pt/docs/operations).
+
+## Imagens de identidade [#identity-images]
+
+Abra as **Definições do projeto** ou as **Definições do espaço de trabalho** e encontre **Imagem**.
+Introduza um **Sítio** e guarde para usar o ícone automaticamente. Uma imagem carregada ou
+importada de um URL tem precedência quando muda o sítio.
+
+**Mudar a imagem** oferece **Carregar…**, **A partir de um URL de imagem…**, **Usar o ícone do
+sítio** e **Remover**. As alterações aplicam-se ao guardar. Remover a imagem restaura o monograma
+e mantém o sítio; voltar a escolher o ícone é explícito. Se não for encontrado nenhum ícone
+suportado, o sítio é guardado e pode carregar uma imagem ou indicar o seu URL.
+
+Use ficheiros PNG, JPEG, WebP, GIF ou ICO até 2 MB. O Postdot guarda uma imagem WebP quadrada com
+no máximo 256 pixels de largura; a animação e os metadados são descartados. As imagens importadas
+de URLs e os ícones de sítios são copiados para o Postdot. O Studio nunca precisa de os carregar a
+partir do sítio original. Os endereços de rede privada são recusados, a menos que a política de
+saída da instalação permita explicitamente esse destino.
+
+Os proprietários e editores do projeto podem alterar as imagens do projeto. Os proprietários e
+administradores do espaço de trabalho podem alterar as imagens do espaço de trabalho. As mesmas
+operações estão disponíveis na [CLI](/pt-pt/docs/cli-reference#identity-images) e no
+[MCP](/pt-pt/docs/mcp).
+
+## Fuso horário do agendamento
+
+Abra **Definições do projeto → Fuso horário do agendamento** para ver ou alterar o fuso horário
+IANA do projeto. Os projetos novos herdam o fuso horário do seu navegador quando são criados no
+Studio e podem substituí-lo durante a criação ou mais tarde nas definições do projeto. Alterar o
+fuso horário muda a forma como as horas agendadas futuras são introduzidas e mostradas, sem mover
+os registos de tempo existentes.
+
+O Studio mostra as horas agendadas no fuso do projeto. Quando o desvio a UTC desse fuso difere do
+seu nessa hora, o Studio etiqueta a hora com o fuso do projeto.
+
+Os proprietários e editores do projeto podem atualizar o fuso horário do agendamento no Studio ou
+com uma chave de API limitada que inclua `project:manage`.
+
+## Espaços de trabalho e permissões
+
+Os proprietários do projeto e os proprietários e administradores do espaço de trabalho podem
+retirar projetos. Os proprietários e administradores do espaço de trabalho podem retirar o seu
+próprio espaço de trabalho e os seus projetos. Os editores e leitores não podem retirar recursos.
+A administração da instalação não concede acesso corrente ao conteúdo de outro espaço de trabalho.
+
+Antes de retirar o espaço de trabalho predefinido, selecione no ecrã de confirmação um substituto
+ativo que gira. O Postdot atualiza o ponteiro predefinido na mesma transação. A eliminação do
+espaço de trabalho remove também as suas associações locais, os seus grupos e os seus convites; as
+contas das pessoas e os outros espaços de trabalho ficam.
+
+As chaves de API exigem a função viva do proprietário, o âmbito de projeto permitido e a
+capacidade de ação adequada: `project:manage` para criar projetos (com âmbito de chave de todos os
+projetos), atualizar o fuso horário do agendamento e arquivar/restaurar;
+`project:permanently_delete` para a eliminação permanente; `project:access_manage` para a
+associação a projetos, as permissões de utilizador e de equipa e os convites; `project:read` para as
+pré-visualizações de impacto; e `workspace:manage` (com âmbito de chave de todos os projetos) para
+criar, configurar, arquivar, restaurar e administrar espaços de trabalho, equipas e convites de
+espaço de trabalho. Consulte [autenticação](/pt-pt/docs/reference/authentication) para a matriz
+completa de capacidades.

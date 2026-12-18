@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
     Dialog,
     DialogClose,
@@ -20,25 +21,26 @@ import { Textarea } from '@postdot/ui/components/textarea'
 import { toast } from '@postdot/ui/components/toast'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { cn } from '@postdot/ui/lib/utils'
-import { CheckIcon } from '@solar-icons/react/linear/check'
 import { ClipboardCheckIcon } from '@solar-icons/react/linear/clipboard-check'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
+import { RepeatIcon } from '@solar-icons/react/linear/repeat'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { Link } from '@tanstack/react-router'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 
 import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, type Channel, type PublicationSummary } from '@/lib/api'
 import { useOptionalProjectDashboard } from '@/lib/dashboard-context'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
 import * as m from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
-import { providerRegistry } from '@/providers/registry'
+import { providerMeta } from '@/providers/meta'
 
 import { ChannelAvatar } from './identity-visuals'
 import { CopyButton } from './secret-box'
@@ -209,45 +211,17 @@ export function SelectionCheckbox({
     readonly label: string
     readonly onChange: (checked: boolean) => void
 }) {
-    const inputRef = useRef<HTMLInputElement>(null)
-
-    useEffect(() => {
-        if (inputRef.current !== null) inputRef.current.indeterminate = indeterminate
-    }, [indeterminate])
-
     return (
-        <label
-            className={cn(
-                'flex size-6 shrink-0 cursor-pointer items-center justify-center',
-                className
-            )}
+        <Checkbox
+            aria-label={label}
+            checked={checked}
+            className={cn('size-5', className)}
             data-publication-selection-toggle={dataPublicationSelectionToggle ? 'true' : undefined}
-            data-queue-select-all={dataQueueSelectAll ? 'true' : undefined}>
-            <input
-                ref={inputRef}
-                aria-label={label}
-                checked={checked}
-                className="peer sr-only"
-                disabled={disabled}
-                onChange={event => onChange(event.currentTarget.checked)}
-                type="checkbox"
-            />
-            <span
-                aria-hidden="true"
-                className={cn(
-                    'flex size-5 items-center justify-center rounded-[5px] border border-muted-foreground/45 bg-transparent text-transparent transition-[background-color,border-color,box-shadow]',
-                    'peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background',
-                    'peer-disabled:cursor-not-allowed peer-disabled:opacity-50',
-                    (checked || indeterminate) &&
-                        'border-primary bg-primary text-primary-foreground shadow-control'
-                )}>
-                {checked ? (
-                    <CheckIcon className="size-3.5" />
-                ) : indeterminate ? (
-                    <span className="h-0.5 w-2.5 rounded-full bg-current" />
-                ) : null}
-            </span>
-        </label>
+            data-queue-select-all={dataQueueSelectAll ? 'true' : undefined}
+            disabled={disabled}
+            indeterminate={indeterminate}
+            onCheckedChange={onChange}
+        />
     )
 }
 
@@ -323,7 +297,7 @@ export function PublicationRow({
                             <Tooltip>
                                 <TooltipTrigger
                                     render={
-                                        <h2 className="truncate text-sm font-medium">
+                                        <h2 className="truncate text-sm font-medium" dir="auto">
                                             {identityLabel}
                                         </h2>
                                     }
@@ -343,7 +317,9 @@ export function PublicationRow({
                             <Tooltip>
                                 <TooltipTrigger
                                     render={
-                                        <span className="min-w-0 truncate text-sm font-medium">
+                                        <span
+                                            className="min-w-0 truncate text-sm font-medium"
+                                            dir="auto">
                                             {publication.channelName}
                                         </span>
                                     }
@@ -356,6 +332,7 @@ export function PublicationRow({
                         ) : (
                             <PublicationStatus state={publication.state} />
                         )}
+                        <PublicationRecurrenceMark publication={publication} />
                         {/* D9: published work shows when it went out, not when it was planned. */}
                         {!showCreationDate &&
                         (publication.publishedAt ?? publication.scheduledAt) !== null ? (
@@ -464,6 +441,11 @@ function PublicationDueIndicator() {
     )
 }
 
+/**
+ * One state word, in its state colour. A publication whose time has come while it waits for a
+ * person keeps its own state and takes the attention colour: the delivery mode ("Publish by
+ * hand") belongs where a mode is chosen, and due is a time relation, not a state (audit).
+ */
 export function PublicationStatus({
     due = false,
     state,
@@ -474,14 +456,49 @@ export function PublicationStatus({
     readonly variant?: 'text' | 'chip'
 }) {
     useLanguage()
-    return due ? (
-        <StatusText tone="attention" variant={variant}>
-            {m.publication_due_manual()}
-        </StatusText>
-    ) : (
-        <StatusText tone={publicationStatusTone(state)} variant={variant}>
+    return (
+        <StatusText tone={due ? 'attention' : publicationStatusTone(state)} variant={variant}>
             {publicationStateLabel(state)}
         </StatusText>
+    )
+}
+
+/** Quiet repeat mark for a publication that republishes itself on a cadence. */
+export function PublicationRecurrenceMark({
+    publication,
+    className,
+}: {
+    readonly publication: Pick<PublicationSummary, 'recurrence'>
+    readonly className?: string
+}) {
+    const recurrence = publication.recurrence ?? null
+    if (recurrence === null || !recurrence.active) return null
+    const label =
+        recurrence.maxRuns === null
+            ? m.publication_recurrence_summary({
+                  days: formatMessageNumber(recurrence.intervalDays),
+              })
+            : m.publication_recurrence_summary_max({
+                  days: formatMessageNumber(recurrence.intervalDays),
+                  maxRuns: formatMessageNumber(recurrence.maxRuns),
+              })
+    return (
+        <Tooltip>
+            <TooltipTrigger
+                render={
+                    <span
+                        className={cn(
+                            'inline-flex shrink-0 items-center text-muted-foreground',
+                            className
+                        )}
+                        data-publication-recurrence-mark>
+                        <RepeatIcon aria-hidden="true" className="size-3.5" />
+                        <span className="sr-only">{label}</span>
+                    </span>
+                }
+            />
+            <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
     )
 }
 
@@ -493,7 +510,7 @@ export function publicationStatusTone(state: PublicationState): StatusTone {
 }
 
 export function channelProfileLabel(profileId: string) {
-    const provider = providerRegistry.get(profileId)
+    const provider = providerMeta(profileId)
     if (provider) return provider.profileLabel()
     if (profileId === 'manual-message') return m.channel_manual_profile()
     if (profileId === 'custom') return m.channel_custom_profile()
@@ -508,7 +525,21 @@ export function formatSchedule(
     return formatProjectDateTime(timestamp, timeZone, locale, m.publication_unscheduled())
 }
 
+/**
+ * The one moment a publication shows (audit D9): published work says when it went out,
+ * everything else says when it is planned. A quick manual publication keeps a planned time
+ * in the past; showing it beside "Published" reads as if it went out then.
+ */
+export function publicationMoment(
+    publication: Pick<PublicationSummary, 'publishedAt' | 'scheduledAt' | 'state'>
+) {
+    return publication.state === 'published'
+        ? (publication.publishedAt ?? publication.scheduledAt)
+        : publication.scheduledAt
+}
+
 export function publicationStateLabel(state: PublicationState) {
+    if (state === 'planned') return m.publication_state_planned_label()
     if (state === 'scheduled') return m.publication_state_queued()
     if (state === 'ready') return m.publication_state_ready()
     if (state === 'publishing') return m.publication_state_publishing()

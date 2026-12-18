@@ -643,6 +643,21 @@ describe('website favicon resolution', () => {
         expect(metadata.height).toBe(64)
     })
 
+    it('rasterizes concurrent SVG icons through one wasm initialization', async () => {
+        // `initWasm` rejects a second call, so every render in this process
+        // has to share the cached instantiation.
+        const rendered = await Promise.all([
+            rasterizeSvgIcon(svgIcon),
+            rasterizeSvgIcon(svgIcon),
+            rasterizeSvgIcon(svgIcon),
+        ])
+        for (const png of rendered) {
+            const metadata = await new Bun.Image(png).metadata()
+            expect(metadata.width).toBe(256)
+            expect(metadata.height).toBe(256)
+        }
+    })
+
     it('refuses an SVG icon with too many elements', async () => {
         const crowded = new TextEncoder().encode(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +

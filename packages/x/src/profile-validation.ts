@@ -1,4 +1,4 @@
-import { quoteUrlIssues, threadValidationIssues } from '@postdot/core'
+import { contentExclusions, quoteUrlIssues, threadValidationIssues } from '@postdot/core'
 import type {
     ChannelProfileDefinition,
     ChannelProfileValidationAdapter,
@@ -12,6 +12,7 @@ import {
     X_MAX_RAW_POST_TEXT_LENGTH,
     X_MAX_WEIGHTED_POST_LENGTH,
     X_TEXT_COUNTING_ALGORITHM,
+    measureXPostText,
     parseXPostText,
 } from './text'
 
@@ -73,7 +74,10 @@ function prepareXProfile(profile: ChannelProfileDefinition): ChannelProfileDefin
     }
 }
 
-function validateXContent(content: Readonly<Record<string, unknown>>): readonly ValidationIssue[] {
+function validateXContent(
+    profile: ChannelProfileDefinition,
+    content: Readonly<Record<string, unknown>>
+): readonly ValidationIssue[] {
     const text = content.text
     if (typeof text !== 'string') return []
 
@@ -89,11 +93,16 @@ function validateXContent(content: Readonly<Record<string, unknown>>): readonly 
             ),
         ]
     }
-    if (parsed.weightedLength !== null && parsed.weightedLength > X_MAX_WEIGHTED_POST_LENGTH) {
+    // The weighted limit is read from the profile's capabilities through the same helper the
+    // composer's preview uses, so the counter and the refusal can never disagree.
+    const overLimit = contentExclusions(prepareXProfile(profile), content, {
+        weighted: { [X_TEXT_COUNTING_ALGORITHM]: measureXPostText },
+    }).find(exclusion => exclusion.kind === 'text_over_limit')
+    if (overLimit !== undefined && overLimit.kind === 'text_over_limit') {
         return [
             validationIssue(
                 'content.weighted_length',
-                `X post text has weighted length ${parsed.weightedLength}; the maximum is ${X_MAX_WEIGHTED_POST_LENGTH}`
+                `X post text has weighted length ${overLimit.count}; the maximum is ${overLimit.limit}`
             ),
         ]
     }
@@ -108,7 +117,7 @@ export const xChannelProfileValidationAdapter: ChannelProfileValidationAdapter =
     contractId: 'x',
     prepareProfile: prepareXProfile,
     validate: (profile, content) => [
-        ...validateXContent(content),
+        ...validateXContent(profile, content),
         ...(profile.execution.kind === 'built_in' &&
         ['post-v2', X_QUOTE_EXECUTION_CONTRACT_REVISION].includes(profile.execution.revision)
             ? threadValidationIssues(content, text => parseXPostText(text).valid && !!text.trim())

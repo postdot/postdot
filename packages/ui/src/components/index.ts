@@ -64,6 +64,7 @@ export {
     DropdownMenuTrigger,
 } from './dropdown-menu'
 export { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from './empty'
+export { Disclosure } from './disclosure'
 export {
     Field,
     FieldContent,

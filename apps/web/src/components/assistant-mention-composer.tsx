@@ -502,8 +502,8 @@ export function AssistantMentionComposer({
                     '[&_strong]:font-semibold [&_em]:italic [&_s]:line-through ' +
                     '[&_code]:rounded-[4px] [&_code]:bg-surface-inset [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em] ' +
                     '[&_pre]:my-1 [&_pre]:overflow-x-auto [&_pre]:rounded-[6px] [&_pre]:bg-surface-inset [&_pre]:p-2 [&_pre]:font-mono [&_pre]:text-xs [&_pre_code]:bg-transparent [&_pre_code]:p-0 ' +
-                    '[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 ' +
-                    '[&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground',
+                    '[&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5 ' +
+                    '[&_blockquote]:border-s-2 [&_blockquote]:border-border [&_blockquote]:ps-3 [&_blockquote]:text-muted-foreground',
             },
             handleKeyDown(view, event) {
                 if (event.isComposing || view.composing) return false
@@ -895,7 +895,7 @@ export function AssistantMentionComposer({
                               filename,
                               types: policy.allowedContentTypes
                                   .map(mediaContentTypeLabel)
-                                  .join(' · '),
+                                  .join(', '),
                           })
                 )
                 continue
@@ -1062,7 +1062,7 @@ export function AssistantMentionComposer({
                         {isEmpty ? (
                             <span
                                 aria-hidden="true"
-                                className="pointer-events-none absolute top-3 left-3.5 select-none text-sm leading-6 text-muted-foreground">
+                                className="pointer-events-none absolute top-3 start-3.5 select-none text-sm leading-6 text-muted-foreground">
                                 {m.assistant_placeholder()}
                             </span>
                         ) : null}

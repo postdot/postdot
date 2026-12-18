@@ -323,6 +323,8 @@ const composeText =
 
 interface Installation {
     readonly webOrigin: string
+    /** The disposable installation database, for demo-only data seeding. */
+    readonly databaseFile: string
     stop(): Promise<void>
 }
 
@@ -409,7 +411,7 @@ export async function startInstallation(): Promise<Installation> {
         await stop()
         throw error
     }
-    return { webOrigin: runtime.webOrigin, stop }
+    return { webOrigin: runtime.webOrigin, databaseFile: runtime.databaseFile, stop }
 }
 
 async function waitForUrl(url: string, timeoutMs: number): Promise<void> {
@@ -442,7 +444,7 @@ interface Seeded {
 
 async function send<T>(
     api: APIRequestContext,
-    method: 'POST' | 'PUT',
+    method: 'PATCH' | 'POST' | 'PUT',
     path: string,
     data?: unknown
 ): Promise<T> {
@@ -497,6 +499,27 @@ export async function seed(browser: Browser, webOrigin: string): Promise<Seeded>
         workspaceId: workspace.id,
     })
     const projectId = project.id
+
+    // Two clients, each carrying one project, so the switcher groups them.
+    const { client: northPier } = await send<{ client: { id: string } }>(
+        api,
+        'POST',
+        `/api/workspaces/${workspace.id}/clients`,
+        { name: 'North Pier', color: 210 }
+    )
+    const { client: atelierRue } = await send<{ client: { id: string } }>(
+        api,
+        'POST',
+        `/api/workspaces/${workspace.id}/clients`,
+        { name: 'Atelier Rue', color: 28 }
+    )
+    await send(api, 'PATCH', `/api/projects/${projectId}/client`, { clientId: northPier.id })
+    await send(api, 'POST', '/api/projects', {
+        name: 'Harbor Journal',
+        timeZone: 'UTC',
+        workspaceId: workspace.id,
+        clientId: atelierRue.id,
+    })
 
     const channelIds = new Map<ChannelKey, string>()
     for (const channel of channelDefinitions) {
@@ -929,7 +952,18 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
             // The dark capture starts with the same empty composer.
             await page.setViewportSize(FULL)
             await page.reload()
-            await page.getByRole('button', { name: 'Start over', exact: true }).click()
+            // A restored draft shows a banner whose Start over asks for confirmation (PUB-10),
+            // and the toolbar carries the same label, so the banner's copy is the one to take.
+            const bannerStartOver = page
+                .getByRole('status')
+                .getByRole('button', { name: 'Start over', exact: true })
+            const startOver =
+                (await bannerStartOver.count()) > 0
+                    ? bannerStartOver
+                    : page.getByRole('button', { name: 'Start over', exact: true })
+            await startOver.first().click()
+            const discard = page.getByRole('dialog').getByRole('button', { name: /discard/i })
+            if ((await discard.count()) > 0) await discard.first().click()
             await page.locator('[data-new-publication-restored]').waitFor({ state: 'hidden' })
         }
     }

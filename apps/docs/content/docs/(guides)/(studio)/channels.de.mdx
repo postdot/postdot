@@ -1,0 +1,207 @@
+---
+title: Kanalprofile
+description: Legen Sie die Inhaltsregeln eines Kanals fest und prüfen Sie, wie sich Änderungen auf ausstehende Veröffentlichungen auswirken.
+---
+
+Die Inhaltsregeln eines Kanals beschreiben, was ein Ziel akzeptiert. Gültige Regeln
+verbinden kein Konto und beweisen keine Zustellung: Prüfen Sie für automatisches
+Veröffentlichen die Konto-Verbindung und jedes Zustell-Ergebnis für sich. Kanäle, die Sie
+von Hand veröffentlichen, benötigen keinen Publisher.
+
+Um ein Ziel projektübergreifend wiederzuverwenden, folgen Sie [Einen Kanal
+teilen](/de/docs/shared-channels). Diese Anleitung behandelt auch Taktung,
+Verwaltungs-Übergabe und das Verschieben ausstehender Arbeit.
+
+## Eine Plattform von Hand veröffentlichen
+
+Wie ein Kanal veröffentlicht wird und welcher Plattform er folgt, sind zwei getrennte
+Entscheidungen. Wenn Sie einen Kanal hinzufügen, wählen Sie seine Plattform und dann
+**Veröffentlichung**: **Automatisch** verbindet Ihr Konto, sodass Postdot für Sie postet,
+**Von Hand** behält die Limits der Plattform, Thread-Nachrichten und die Vorschau, während
+Sie selbst posten. Postdot erinnert Sie, wenn ein Beitrag fällig ist. Kopieren Sie jede
+Nachricht aus der Vorschau in der Reihenfolge, veröffentlichen Sie sie auf der Plattform und
+markieren Sie sie mit ihrem Link als veröffentlicht.
+
+**Andere (von Hand veröffentlichen)** bleibt für Orte verfügbar, die keine integrierte
+Plattform abdeckt. Um einem solchen Kanal später eine Plattform zu geben, öffnen Sie sein
+Menü in **Kanäle** und wählen Sie **Plattform wählen**. Der Kanal bleibt von Hand
+veröffentlicht. Entwürfe und geplante Beiträge behalten ihren Text als erste Nachricht; ein
+Beitrag, der nicht mehr in die Limits der Plattform passt, wird zur Prüfung markiert, statt
+gekürzt zu werden.
+
+API-Schlüssel, MCP-Clients und die CLI nutzen dieselben zwei Entscheidungen:
+`executionMode: "manual"` beim Erstellen eines Kanals (`postdot channels create
+--execution-mode manual`) und `profile` auf `POST …/profile/upgrade` (`postdot channels
+upgrade-profile --preset x`).
+
+## Dargestellte Voraussetzungen bearbeiten
+
+Öffnen Sie **Kanäle**, um ein Ziel zu erstellen oder zu bearbeiten. Jeder integrierte
+Anbieter setzt seine eigenen Limits. Verwenden Sie für einen eigenen Kanal die verfügbaren
+Steuerelemente für Text, Titel und Anhänge und prüfen Sie das Ergebnis in der lokalen
+Composer-Vorschau. Das Vorschauen lässt vorhandene Veröffentlichungen unberührt und sendet
+nichts.
+
+Lesen Sie die Zustände erforderlich/optional, Einheiten und Limit-Erklärungen, bevor Sie
+speichern. Ein fehlender Titel ist etwas anderes als ein leerer erforderlicher Titel. Eine
+Anzahl, die ohne bekanntes Maximum angezeigt wird, ist kein Versprechen unbegrenzter
+Anbieter-Inhalte.
+
+Ein Formular stellt einen Teil eines Profils dar; es ist kein beliebiger Schema-Editor.
+Erhaltene/schreibgeschützte Steuerelemente und Validierung erklären Voraussetzungen, die das
+aktuelle Formular nicht sicher ändern kann. Nehmen Sie nicht an, ein erfolgreiches Speichern
+habe nicht dargestellte Regeln umgewandelt oder entfernt. Die Server-Validierung bleibt
+maßgeblich.
+
+## Prüfen, bewerten und aktivieren
+
+Speichern Sie für einen vorhandenen Kanal einen Entwurf der Regeln und vergleichen Sie ihn
+mit den aktiven Regeln. Prüfen Sie, welche Veröffentlichungen die Änderung betrifft, bevor
+Sie sie aktivieren. Wenn Sie die Entwurfs-Regeln bearbeiten, prüfen Sie die betroffenen
+Veröffentlichungen und Validierungs-Ergebnisse erneut. Die Aktivierung behält die für die
+Zustellung bereits ausgewählten Kanal-Versionen. Eine Veröffentlichung übernimmt die
+geänderten Regeln nur, wenn Sie sie wählen.
+
+Falls die Seite nach dem Aktivieren der Regeln nicht aktualisiert wird, prüfen Sie, welche
+Regeln aktiv sind, bevor Sie die Änderung erneut übermitteln.
+
+## Integrierte Voraussetzungen aktualisieren
+
+Wenn ein Postdot-Upgrade neuere Regeln für eine Plattform liefert, sagt **Kanäle**
+„Neuere Regeln sind für diesen Kanal verfügbar“ unter jedem betroffenen Kanal. Wählen Sie
+**Neue Regeln prüfen** (oder **Inhaltsregeln** im Menü des Kanals) und dann **Auf die
+neuesten Regeln aktualisieren**. Dies ersetzt die Regeln, die Sie für diesen Kanal geändert
+haben. Speichern Sie, prüfen Sie die Auswirkungen auf ausstehende Veröffentlichungen und
+wenden Sie sie an. Postdot ersetzt die Regeln eines Kanals niemals von selbst. **Standard-Regeln
+wiederherstellen** erscheint stattdessen, wenn die Regeln des Kanals nur bearbeitet wurden,
+ohne eine neuere Version.
+
+API-Schlüssel mit `channel:manage`, MCP-Clients und die CLI können dasselbe tun:
+`GET /api/projects/{projectId}/channels/{channelId}/profile` meldet `upgradeAvailable`, und
+`POST …/profile/upgrade` (MCP `upgrade_channel_profile`, CLI `postdot channels
+upgrade-profile --confirm`) wendet es an.
+
+Postdot nutzt die neuen Inhaltsregeln für neue Arbeit. Es behält vorhandene Entwürfe und die
+für die Zustellung bereits ausgewählten Kanal-Versionen. Wenn Sie ein Limit kürzen, kann ein
+Beitrag, der noch passt, fortfahren, während ein längerer geprüft werden muss. Postdot behält
+den vollständigen Text beider.
+
+Postdot prüft ausstehende Arbeit gegen die aktiven Regeln, bevor es einen neuen externen
+Vorgang startet, einschließlich Arbeit, die es kurz vor der Regel-Änderung aufgenommen hat.
+Automatische und manuelle Wiederholungen müssen diese Regeln ebenfalls erfüllen. Eine
+behaltene Kanal-Version, die noch passt, kann fortfahren, wenn die Art, wie Postdot sie
+zustellt, unverändert und weiterhin unterstützt ist. Inkompatible Arbeit benötigt eine
+Prüfung; verwenden Sie **An aktuelle Regeln anpassen**, bewahren oder bearbeiten Sie den
+Inhalt und planen oder genehmigen Sie ihn dann ausdrücklich. Das bloße Wiederholen setzt eine
+fehlgeschlagene Bewertung nicht außer Kraft.
+
+Ein bereits an einen Anbieter gesendeter Vorgang kann unter seiner festgelegten
+Ausführungs-Revision fertig werden. Sein Ergebnis und sein historischer Inhalt bleiben an
+diese Revision gebunden. Falls er fehlschlägt, muss ein neuer Versuch die aktuellen
+Voraussetzungen erfüllen. Die Aktivierung schreibt weder Geschichte um noch beweist sie, dass
+der entfernte Anbieter eine Anfrage akzeptieren wird.
+
+## Einen gespeicherten Entwurf anpassen
+
+Öffnen Sie **An aktuelle Regeln anpassen** aus der Veröffentlichung. Prüfen Sie die
+vorherigen Werte neben ihren Wiederverwendungs-Aktionen. Eine passende Bindung kann zu einem
+neuen Pfad wandern; wählen Sie **Vorherige wiederverwenden** für jeden Wert, den Sie
+übernehmen möchten. Postdot markiert entfernte Felder und geänderte Feldtypen. Geben Sie
+einen geänderten Wert in den angepassten Inhalt ein, statt sich auf eine Typ-Umwandlung zu
+verlassen.
+
+Falls Sie nicht gespeicherte Ziel-Bearbeitungen haben, wählen Sie, ob Sie sie als vorherige
+Kopie verwenden. **Vollständiger vorheriger Entwurf** schließt fortgeschrittene strukturierte
+Inhalte für Felder ein, die das Formular nicht darstellen kann. Abbrechen lässt gespeicherte
+und lokale Arbeit unverändert.
+
+Validieren Sie den angepassten Inhalt und wählen Sie dann **Angepassten Entwurf speichern**.
+Das Bearbeiten des Kandidaten macht seine frühere Validierung ungültig. Falls eine andere
+Änderung von Bearbeitung oder Profil einen Konflikt verursacht, prüfen Sie den neuesten
+Entwurf und das Profil und validieren Sie dann erneut; der Kandidat bleibt verfügbar. Das
+Speichern bewahrt den ersetzten Entwurf und erstellt eine angepasste Arbeits-Revision. Es
+wählt kein geplantes Ziel aus, genehmigt keine Veröffentlichung und sendet keine.
+
+## Ein geändertes Ziel bestätigen
+
+Das erneute Verbinden desselben Kontos oder das Aktualisieren seiner Anmeldedaten erfordert
+keine neue Bestätigung. Das Wechseln des verbundenen Kontos, des ausgewählten Ziels oder des
+eigenen HTTP-Endpunkts hält vorhandene automatische Arbeit an, bis Sie die Änderung prüfen.
+
+Öffnen Sie die Veröffentlichung und prüfen Sie **Aktuelles Ziel** gegen den ausgewählten
+Inhalt. Wählen Sie **Aktuelles Ziel bestätigen**, um es zu akzeptieren. Inhalt und
+gewünschter Zeitplan bleiben unverändert; eine bereits geplante Zustellung kann fortfahren,
+einschließlich überfälliger Arbeit. Entwürfe bleiben Entwürfe. Eine fehlgeschlagene
+Veröffentlichung benötigt weiterhin ihre separate Wiederholungs-Aktion. Die Bestätigung
+genehmigt keinen ausstehenden Vorschlag und ersetzt nicht seinen ausgewählten Inhalt.
+
+Falls sich Ziel oder ausgewähltes Ziel ändern, während Sie es prüfen, aktualisieren Sie die
+Seite und bestätigen Sie den neuen Zustand. Das Speichern eines Entwurfs, das Ändern seiner
+Zeit oder das Drücken von Wiederholen akzeptiert nicht stillschweigend ein anderes Konto.
+
+**Bei der Ausführung aufgezeichnete Ziele** bewahrt das für eine Ausführung festgehaltene
+Konto oder Ziel. Alte Ausführungen ohne diese Aufzeichnung zeigen **Ziel nicht
+aufgezeichnet**; Postdot erschließt ihr Ziel nicht aus der heutigen Verbindung. Kein
+Zugriffs-Token oder Verbindungs-Geheimnis wird in diese Historie kopiert.
+
+## Eigene HTTP-Ziele
+
+Inhaltsregeln, Anfrage-Abbildung und Verbindungs-Authentifizierung sind verschieden.
+Strukturierte Anfrage-Steuerelemente erscheinen für unterstützte abgebildete Verträge.
+Bewahren Sie gesperrte dynamische/Geheimnis-Felder und prüfen Sie den Vergleich
+aktiv/vorgeschlagen; das Vorhandensein eines Formulars bedeutet nicht, dass jeder Ausdruck
+dargestellt ist.
+
+Verbindungs-Anmeldedaten gehören zur Verbindung, nicht zum Profil-JSON. Geben Sie sie über
+die Verbindungs-Oberfläche ein und halten Sie sie aus Protokollen/Beispielen heraus. Eine
+lokale Vorschau oder Schema-Validierung sendet keine Test-Anfrage und beweist nicht, dass ein
+externer Endpunkt die Abbildung akzeptiert. Eine echte Zustellung hat externe Wirkungen und
+benötigt dieselbe bewusste Planung und Ergebnis-Prüfung wie ein anderer automatischer Kanal.
+
+### Eine veröffentlichte Version zurückziehen [#retract-a-published-version]
+
+Das Zurückziehen ist optional. Speichern Sie ein eigenes Profil mit einem
+`execution.retraction`-Wert und aktivieren Sie es mit den [Profil-Befehlen](/de/docs/cli-reference).
+Die veröffentlichte Kanal-Version nutzt ihr aufgezeichnetes Profil. Um eine Version
+zurückzuziehen, die gesendet wurde, bevor Sie diese Option aktiviert haben, verwenden Sie die
+eigenen Steuerungen Ihres Empfängers.
+
+- Setzen Sie im Modus `postdot_webhook` `retraction` auf `true`. Postdot sendet ein
+  signiertes `publication.retraction` POST an den verbundenen Endpunkt. Der Umschlag enthält
+  `publication.id`, `publication.projectId`, das nullable `publication.externalId` und
+  `channel.id`. Bewahren Sie die ursprüngliche Veröffentlichungs-ID, wenn Sie die Zustellung
+  behandeln, sodass Ihr Empfänger den Beitrag finden kann, auch wenn er keine
+  Plattform-ID zurückgab.
+- Setzen Sie im Modus `mapped_http` `retraction` auf eine Anfrage-Abbildung. Verwenden Sie
+  die vorhandenen Anfrage-Felder und die Verbindungs-Authentifizierung. Das Zurückziehen
+  unterstützt auch `DELETE`. Bilden Sie `/externalId` aus dem Inhalt ab, um den
+  aufgezeichneten Plattform-Beitrag zu adressieren, und verwenden Sie den Standard-Kontext für
+  die Veröffentlichungs- und Kanal-IDs. Die Abbildung erhält keinen Beitrags-Inhalt und
+  keine Medien.
+
+Beide Modi senden `x-postdot-event: publication.retraction` und eine stabile
+`x-postdot-delivery-id` von `{publicationId}:retraction`. Entduplizieren Sie
+Wiederholungen anhand dieser ID. Im abgebildeten Modus trägt ein konfigurierter
+`idempotencyHeader` denselben Wert. Bestätigen Sie den Erfolg mit einer 2xx-Antwort, nachdem
+das Zurückziehen abgeschlossen ist. Der abgebildete Modus erfordert, dass der Status auf
+seiner Erfolgsliste steht. Geben Sie 404 oder 410 nur zurück, wenn das Ziel bereits
+verschwunden ist. Postdot zeichnet Zeitüberschreitungen, Weiterleitungen und 5xx-Antworten
+als ungewiss auf. Es gilt die übliche Richtlinie für ausgehende Netzwerke, einschließlich
+Regeln für private Ziele, Adress-Bindung und keine Weiterleitungen.
+
+Öffnen Sie in Studio die veröffentlichte Kanal-Version und wählen Sie **Von Custom HTTP
+zurückziehen**. Postdot verweigert die Anfrage, falls der Kanal auf ein anderes Ziel zeigt
+als das, das den Beitrag veröffentlicht hat.
+
+## Kanal-Bild und Website
+
+Öffnen Sie für einen eigenen Kanal sein Zeilenmenü und wählen Sie **Umbenennen**. Der
+Abschnitt **Bild** lässt Sie eine **Website** setzen oder **Bild ändern** wählen, um ein Bild
+hochzuladen, eine Bild-URL zu importieren, das Icon der Website zu verwenden oder das Bild zu
+entfernen. Speichern Sie den Dialog, um Namens- und Bild-Änderungen anzuwenden. Integrierte
+Plattform-Kanäle behalten ihr Marken-Logo.
+
+Das Bild folgt dem arbeitsbereich-eigenen Kanal über alle seine angebundenen Projekte. Nur
+ein Kanal-Manager kann es ändern; eine Bearbeiter-Berechtigung an einem anderen angebundenen
+Projekt reicht nicht aus. [Bildformate, Limits und Speicherung](/de/docs/projects#identity-images)
+sind dieselben wie für Projekt- und Arbeitsbereich-Bilder.

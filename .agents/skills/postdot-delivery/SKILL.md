@@ -40,10 +40,20 @@ assertion to get green; list every intentionally changed expectation in the pull
 
 ## Review
 
-One adversarial review per batch, by a different model from the author, reading the diff
-against `origin/main`. It ranks findings by severity with a concrete failure scenario and
-lists weakened tests. Blocking findings are fixed in one local commit and one push. Merge
-with `gh pr merge <n> --squash --match-head-commit <sha>` after checking the base is `main`.
+Review runs in two tiers, so worker models carry the per-batch load and the orchestrator
+reviews a wave once:
+
+1. Cross-review between worker models first. The author model is model A. A different worker
+   model (model B) reads the diff against `origin/main` adversarially against ADR-103,
+   performance and test hygiene. It ranks findings by severity with a concrete failure
+   scenario and lists weakened tests. Blocking findings are fixed in one local commit and
+   one push.
+2. Grouped final review and merge by the orchestrator. After a wave of batches passes
+   cross-review and CI, the orchestrator reads the wave together, checks that the batches
+   fit together, and merges each pull request with
+   `gh pr merge <n> --squash --match-head-commit <sha>` after checking the base is `main`.
+   Grouping preserves orchestrator quota without lowering quality, because tier 1 has
+   already removed per-batch defects.
 
 ## Human-like QA
 
@@ -55,7 +65,9 @@ Code review misses flow bugs. After each batch of UI work and before every relea
    source code, DOM queries, selectors, API calls or page scripts. One area per tester, at
    most three in parallel, each with its own driver port. Use `/reload` to reload (F5 does
    not reload headless Chromium) and aim at the centre of a control: a "dead tap" report
-   is first checked against the screenshot coordinates before it is filed as a bug.
+   is first checked against the screenshot coordinates before it is filed as a bug. Full
+   screenshots reach the tester downscaled, so aim small controls with `/zoom` (a
+   full-resolution crop with a labelled 20 px coordinate grid) before clicking.
 3. Each tester writes findings as they go: id, severity, steps from sign-in, expected and
    actual, screenshot paths.
 4. A different agent reproduces every blocker and major and half of the minors, marks
@@ -65,6 +77,10 @@ Code review misses flow bugs. After each batch of UI work and before every relea
    fresh installation. Stop iterating when only minors remain; minors go to the backlog.
 
 ## Delegation notes
+
+- Never kill processes you did not start (no `pkill` or `killall` by name): other agents
+  share the machine and the demo installation. Start your own `bun run demo` when you
+  need one; it picks free ports.
 
 - Brief each agent with the owner rules it needs (copy budget, no em dashes, "installation"
   never "instance", Conventional Commits, locales) and with this skill; agents start cold.

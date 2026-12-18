@@ -89,3 +89,20 @@ export function guidelineTopicLabel(topic: ProjectGuidelineTopic) {
     if (topic === 'vocabulary') return m.guideline_topic_vocabulary()
     return memoryTopicLabel(topic)
 }
+
+/**
+ * Which guidance the personal memory switch shows (GH #196): the usual description, or the
+ * reason the switch is off plus, for an administrator only, the way to the installation switch.
+ */
+export type MemoryInstallationGuidance =
+    | 'description'
+    | 'installation-admin-link'
+    | 'installation-short'
+
+export function memoryInstallationGuidance(input: {
+    readonly installationOff: boolean
+    readonly isInstanceAdmin: boolean
+}): MemoryInstallationGuidance {
+    if (!input.installationOff) return 'description'
+    return input.isInstanceAdmin ? 'installation-admin-link' : 'installation-short'
+}

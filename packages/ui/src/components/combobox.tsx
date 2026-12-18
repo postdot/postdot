@@ -57,7 +57,7 @@ function ComboboxPopup({ className, ...props }: ComboboxPrimitive.Popup.Props) {
         <ComboboxPrimitive.Popup
             data-slot="combobox-popup"
             className={cn(
-                'relative isolate z-50 w-(--anchor-width) min-w-72 max-w-[calc(100vw-1rem)] origin-(--transform-origin) overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-overlay duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+                'relative isolate z-50 w-(--anchor-width) min-w-72 max-w-[calc(100vw-1rem)] origin-(--transform-origin) overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-overlay duration-(--duration-normal) ease-(--ease-out-quart) data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
                 className
             )}
             {...props}
@@ -105,11 +105,31 @@ function ComboboxItemIndicator({ className, ...props }: ComboboxPrimitive.ItemIn
     return (
         <ComboboxPrimitive.ItemIndicator
             data-slot="combobox-item-indicator"
-            className={cn('ml-auto flex size-4 shrink-0 items-center justify-center', className)}
+            className={cn('ms-auto flex size-4 shrink-0 items-center justify-center', className)}
             {...props}>
             <CheckIcon aria-hidden="true" className="size-4" />
         </ComboboxPrimitive.ItemIndicator>
     )
+}
+
+function ComboboxGroup({ className, ...props }: ComboboxPrimitive.Group.Props) {
+    return (
+        <ComboboxPrimitive.Group data-slot="combobox-group" className={cn(className)} {...props} />
+    )
+}
+
+function ComboboxGroupLabel({ className, ...props }: ComboboxPrimitive.GroupLabel.Props) {
+    return (
+        <ComboboxPrimitive.GroupLabel
+            data-slot="combobox-group-label"
+            className={cn('px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground', className)}
+            {...props}
+        />
+    )
+}
+
+function ComboboxCollection({ children }: ComboboxPrimitive.Collection.Props) {
+    return <ComboboxPrimitive.Collection>{children}</ComboboxPrimitive.Collection>
 }
 
 function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
@@ -124,7 +144,10 @@ function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
 
 export {
     Combobox,
+    ComboboxCollection,
     ComboboxEmpty,
+    ComboboxGroup,
+    ComboboxGroupLabel,
     ComboboxInput,
     ComboboxItem,
     ComboboxItemIndicator,

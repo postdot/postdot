@@ -128,7 +128,9 @@ export function ApiKeyDetails({
             <ChipWithTip label={m.api_keys_scope_all()} />
         ) : (
             <ChipWithTip
-                label={m.api_keys_scope_selected_chip({ count: apiKey.projectAccess.length })}
+                label={m.api_keys_scope_selected_chip({
+                    count: apiKey.projectAccess.length,
+                })}
                 tip={m.api_keys_scope_selected({
                     count: apiKey.projectAccess.length,
                     projects: apiKey.projectAccess.map(id => projectNames.get(id) ?? id).join(', '),
@@ -140,7 +142,9 @@ export function ApiKeyDetails({
             <ChipWithTip label={m.api_keys_capability_all_chip()} />
         ) : (
             <ChipWithTip
-                label={m.api_keys_capability_limited_chip({ count: apiKey.actionAccess.length })}
+                label={m.api_keys_capability_limited_chip({
+                    count: apiKey.actionAccess.length,
+                })}
                 tip={m.api_keys_action_access_summary({
                     actions: apiKey.actionAccess.map(capabilityLabel).join(', '),
                 })}
@@ -189,7 +193,9 @@ export function GrantDetails({
         <span className="grid gap-1">
             <span className="flex flex-wrap items-center gap-1.5">
                 <ChipWithTip
-                    label={m.api_keys_scope_selected_chip({ count: grant.projectIds.length })}
+                    label={m.api_keys_scope_selected_chip({
+                        count: grant.projectIds.length,
+                    })}
                     tip={grant.projectIds.map(id => projectNames.get(id) ?? id).join(', ')}
                 />
                 <ChipWithTip
@@ -394,16 +400,11 @@ export function UserApiKeysPage() {
             <SettingsPage
                 action={
                     <div className="flex items-center gap-2">
-                        <Button
-                            size="sm"
-                            type="button"
-                            variant="secondary"
-                            onClick={openAgentConnect}>
+                        <Button type="button" variant="secondary" onClick={openAgentConnect}>
                             <BotIcon aria-hidden="true" />
                             {m.agent_connect_title()}
                         </Button>
                         <Button
-                            size="sm"
                             type="button"
                             onClick={() => {
                                 setError(null)
@@ -579,12 +580,14 @@ export function UserApiKeysPage() {
                         info={m.oauth_grants_description()}
                         id="connected-agents"
                         title={m.oauth_grants_title()}>
-                        <SettingsCard>
-                            {grants.length === 0 ? (
-                                <p className="px-4 py-3 text-sm text-muted-foreground">
-                                    {m.oauth_grants_empty()}
-                                </p>
-                            ) : (
+                        {grants.length === 0 ? (
+                            <EmptyState
+                                icon={<BotIcon aria-hidden="true" />}
+                                layout="compact"
+                                title={m.oauth_grants_empty()}
+                            />
+                        ) : (
+                            <SettingsCard>
                                 <ul aria-label={m.oauth_grants_title()} className="grid">
                                     {grants.map(grant => (
                                         <li key={grant.id}>
@@ -619,8 +622,8 @@ export function UserApiKeysPage() {
                                         </li>
                                     ))}
                                 </ul>
-                            )}
-                        </SettingsCard>
+                            </SettingsCard>
+                        )}
                     </SettingsSection>
                 ) : null}
             </SettingsPage>
@@ -633,7 +636,9 @@ export function UserApiKeysPage() {
                         resetCreateForm()
                     }
                 }}>
-                <DialogContent className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-xl">
+                <DialogContent
+                    size="form"
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden">
                     <DialogHeader className="shrink-0">
                         <DialogTitle>{m.api_keys_create()}</DialogTitle>
                         <DialogDescription className="sr-only">
@@ -718,7 +723,7 @@ export function UserApiKeysPage() {
                                             <ComboboxValue
                                                 placeholder={m.api_keys_projects_placeholder()}>
                                                 {(items: Project[]) => (
-                                                    <span className="min-w-0 flex-1 truncate text-left">
+                                                    <span className="min-w-0 flex-1 truncate text-start">
                                                         {items.length === 0
                                                             ? m.api_keys_projects_placeholder()
                                                             : items.length === 1
@@ -825,7 +830,9 @@ export function UserApiKeysPage() {
             <Dialog
                 open={keyToEditActions !== null}
                 onOpenChange={open => !open && !pending && setKeyToEditActions(null)}>
-                <DialogContent className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-xl">
+                <DialogContent
+                    size="form"
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden">
                     <DialogHeader className="shrink-0">
                         <DialogTitle>{m.api_keys_edit_actions_title()}</DialogTitle>
                         <DialogDescription>{keyToEditActions?.name ?? ''}</DialogDescription>
@@ -881,7 +888,7 @@ export function UserApiKeysPage() {
             <Dialog
                 open={keyToRevoke !== null}
                 onOpenChange={open => !open && setKeyToRevoke(null)}>
-                <DialogContent className="bg-surface-raised">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{m.api_keys_revoke_title()}</DialogTitle>
                         <DialogDescription>
@@ -915,7 +922,7 @@ export function UserApiKeysPage() {
                 onOpenChange={open => {
                     if (!open && !cancellingConnection) setCancelConfirmOpen(false)
                 }}>
-                <DialogContent className="bg-surface-raised">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{m.agent_connect_cancel_title()}</DialogTitle>
                         <DialogDescription>
@@ -952,7 +959,7 @@ export function UserApiKeysPage() {
             <Dialog
                 open={agentToRevoke !== null}
                 onOpenChange={open => !open && setAgentToRevoke(null)}>
-                <DialogContent className="bg-surface-raised">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{m.oauth_grants_revoke_title()}</DialogTitle>
                         <DialogDescription>

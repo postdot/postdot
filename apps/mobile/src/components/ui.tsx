@@ -1,4 +1,4 @@
-import DateTimePicker from '@react-native-community/datetimepicker'
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
     ActivityIndicator,
@@ -25,15 +25,18 @@ import {
     type CivilDateTime,
 } from '../lib/dates'
 import { useApp } from '../lib/state'
-import { fontFor, radius } from '../lib/theme'
+import { contentTextStyle } from '../lib/text-direction'
+import { fontFor, RADIUS_SM } from '../lib/theme'
 import { SolarIcon, type IconName } from './Icon'
 
 export function Screen({ children }: { readonly children: ReactNode }) {
     const { theme } = useApp()
+    // Tab screens sit below the shell top bar, which owns the top
+    // inset; padding it here too would leave a blank band.
     return (
         <SafeAreaView
             style={{ flex: 1, backgroundColor: theme.background }}
-            edges={['top', 'left', 'right']}>
+            edges={['left', 'right']}>
             {children}
         </SafeAreaView>
     )
@@ -64,15 +67,15 @@ export function TitleRow({
     readonly subtitle?: string
     readonly action?: ReactNode
 }) {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
     return (
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
                 <Text
                     accessibilityRole="header"
                     style={{
-                        fontFamily: fontFor(600),
-                        color: theme.foreground,
+                        fontFamily: fontFor(600, locale),
+                        color: theme.ink,
                         fontSize: 22,
                     }}>
                     {title}
@@ -80,8 +83,8 @@ export function TitleRow({
                 {subtitle !== undefined ? (
                     <Text
                         style={{
-                            color: theme.mutedForeground,
-                            fontFamily: fontFor(),
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
                             fontSize: 13,
                             marginTop: 2,
                         }}>
@@ -113,19 +116,19 @@ export function AppButton({
     readonly accessibilityLabel?: string
     readonly expanded?: boolean
 }) {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
     const background =
         variant === 'primary'
             ? theme.action
             : variant === 'secondary'
-              ? theme.raised
+              ? theme.surface
               : 'transparent'
     const foreground =
         variant === 'primary'
-            ? theme.actionForeground
+            ? theme.actionInk
             : variant === 'destructive'
-              ? theme.destructive
-              : theme.foreground
+              ? theme.danger
+              : theme.ink
     return (
         <Pressable
             accessibilityRole="button"
@@ -143,14 +146,14 @@ export function AppButton({
                 gap: 8,
                 minHeight: 44,
                 paddingHorizontal: 16,
-                borderRadius: radius,
+                borderRadius: RADIUS_SM,
                 backgroundColor: background,
                 borderWidth: variant === 'secondary' ? 1 : 0,
                 borderColor: theme.border,
                 opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
             })}>
             {icon !== undefined ? <SolarIcon name={icon} color={foreground} size={18} /> : null}
-            <Text style={{ color: foreground, fontFamily: fontFor(500), fontSize: 15 }}>
+            <Text style={{ color: foreground, fontFamily: fontFor(500, locale), fontSize: 15 }}>
                 {label}
             </Text>
         </Pressable>
@@ -176,19 +179,19 @@ export function IconButton({
             accessibilityState={{ disabled }}
             disabled={disabled}
             onPress={onPress}
-            hitSlop={6}
+            hitSlop={4}
             style={({ pressed }: { pressed: boolean }) => ({
-                width: 40,
-                height: 40,
+                width: 48,
+                height: 48,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: radius,
-                backgroundColor: theme.raised,
+                borderRadius: RADIUS_SM,
+                backgroundColor: theme.surface,
                 borderWidth: 1,
                 borderColor: theme.border,
                 opacity: disabled ? 0.45 : pressed ? 0.8 : 1,
             })}>
-            <SolarIcon name={icon} color={theme.foreground} size={20} />
+            <SolarIcon name={icon} color={theme.ink} size={20} />
         </Pressable>
     )
 }
@@ -220,10 +223,10 @@ export function TextField({
     readonly editable?: boolean
     readonly testID?: string
 }) {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
     return (
         <View style={{ gap: 6 }}>
-            <Text style={{ color: theme.foreground, fontFamily: fontFor(500), fontSize: 14 }}>
+            <Text style={{ color: theme.ink, fontFamily: fontFor(500, locale), fontSize: 14 }}>
                 {label}
             </Text>
             <TextInput
@@ -232,7 +235,7 @@ export function TextField({
                 value={value}
                 onChangeText={onChangeText}
                 placeholder={placeholder}
-                placeholderTextColor={theme.mutedForeground}
+                placeholderTextColor={theme.muted}
                 secureTextEntry={secureTextEntry}
                 multiline={multiline}
                 numberOfLines={multiline ? 5 : 1}
@@ -241,27 +244,29 @@ export function TextField({
                 autoCorrect={false}
                 editable={editable}
                 style={{
-                    backgroundColor: theme.raised,
-                    color: theme.foreground,
+                    backgroundColor: theme.surface,
+                    color: theme.ink,
                     borderWidth: 1,
-                    borderColor: error !== undefined ? theme.destructive : theme.border,
-                    borderRadius: radius,
+                    borderColor: error !== undefined ? theme.danger : theme.border,
+                    borderRadius: RADIUS_SM,
                     paddingHorizontal: 12,
                     paddingVertical: multiline ? 10 : 12,
                     minHeight: multiline ? 110 : 44,
-                    fontFamily: fontFor(),
+                    fontFamily: fontFor(400, locale),
                     fontSize: 15,
                     textAlignVertical: multiline ? 'top' : 'center',
+                    ...contentTextStyle(value.length > 0 ? value : placeholder),
                 }}
             />
             {error !== undefined ? (
                 <Text
                     accessibilityLiveRegion="polite"
-                    style={{ color: theme.destructive, fontFamily: fontFor(), fontSize: 13 }}>
+                    style={{ color: theme.danger, fontFamily: fontFor(400, locale), fontSize: 13 }}>
                     {error}
                 </Text>
             ) : hint !== undefined ? (
-                <Text style={{ color: theme.mutedForeground, fontFamily: fontFor(), fontSize: 13 }}>
+                <Text
+                    style={{ color: theme.muted, fontFamily: fontFor(400, locale), fontSize: 13 }}>
                     {hint}
                 </Text>
             ) : null}
@@ -280,14 +285,14 @@ export function Segmented<T extends string>({
     readonly onChange: (value: T) => void
     readonly label: string
 }) {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
     return (
         <View
             accessibilityLabel={label}
             style={{
                 flexDirection: 'row',
                 backgroundColor: theme.recessed,
-                borderRadius: radius,
+                borderRadius: RADIUS_SM,
                 padding: 3,
                 gap: 3,
             }}>
@@ -302,16 +307,16 @@ export function Segmented<T extends string>({
                         onPress={() => onChange(option.value)}
                         style={{
                             flex: 1,
-                            minHeight: 36,
+                            minHeight: 48,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: radius,
+                            borderRadius: RADIUS_SM,
                             backgroundColor: selected ? theme.selected : 'transparent',
                         }}>
                         <Text
                             style={{
-                                color: selected ? theme.foreground : theme.mutedForeground,
-                                fontFamily: fontFor(selected ? 600 : 400),
+                                color: selected ? theme.ink : theme.muted,
+                                fontFamily: fontFor(selected ? 600 : 400, locale),
                                 fontSize: 14,
                             }}>
                             {option.label}
@@ -324,7 +329,7 @@ export function Segmented<T extends string>({
 }
 
 export function StateChip({ label, color }: { readonly label: string; readonly color: string }) {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
     return (
         <View
             style={{
@@ -333,12 +338,12 @@ export function StateChip({ label, color }: { readonly label: string; readonly c
                 gap: 6,
                 alignSelf: 'flex-start',
                 backgroundColor: theme.recessed,
-                borderRadius: 999,
-                paddingHorizontal: 10,
-                paddingVertical: 4,
+                borderRadius: RADIUS_SM,
+                paddingHorizontal: 8,
+                paddingVertical: 3,
             }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
-            <Text style={{ color: theme.foreground, fontFamily: fontFor(500), fontSize: 12 }}>
+            <Text style={{ color: theme.ink, fontFamily: fontFor(500, locale), fontSize: 12 }}>
                 {label}
             </Text>
         </View>
@@ -354,14 +359,14 @@ export function EmptyState({
     readonly title: string
     readonly description?: string
 }) {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
     return (
         <View style={{ alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24, gap: 10 }}>
-            <SolarIcon name={icon} color={theme.mutedForeground} size={32} />
+            <SolarIcon name={icon} color={theme.muted} size={32} />
             <Text
                 style={{
-                    color: theme.foreground,
-                    fontFamily: fontFor(600),
+                    color: theme.ink,
+                    fontFamily: fontFor(600, locale),
                     fontSize: 17,
                     textAlign: 'center',
                 }}>
@@ -370,8 +375,8 @@ export function EmptyState({
             {description !== undefined ? (
                 <Text
                     style={{
-                        color: theme.mutedForeground,
-                        fontFamily: fontFor(),
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
                         fontSize: 14,
                         textAlign: 'center',
                     }}>
@@ -383,13 +388,13 @@ export function EmptyState({
 }
 
 export function LoadingRow({ label }: { readonly label: string }) {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
             <ActivityIndicator color={theme.action} />
             <Text
                 accessibilityLiveRegion="polite"
-                style={{ color: theme.mutedForeground, fontFamily: fontFor(), fontSize: 14 }}>
+                style={{ color: theme.muted, fontFamily: fontFor(400, locale), fontSize: 14 }}>
                 {label}
             </Text>
         </View>
@@ -403,25 +408,25 @@ export function ErrorBanner({
     readonly message: string
     readonly onRetry?: () => void
 }) {
-    const { theme, t } = useApp()
+    const { locale, theme, t } = useApp()
     return (
         <View
             accessibilityLiveRegion="polite"
             style={{
-                backgroundColor: theme.raised,
+                backgroundColor: theme.surface,
                 borderWidth: 1,
-                borderColor: theme.destructive,
-                borderRadius: radius,
+                borderColor: theme.danger,
+                borderRadius: RADIUS_SM,
                 padding: 12,
                 gap: 10,
             }}>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-                <SolarIcon name="alert" color={theme.destructive} size={18} />
+                <SolarIcon name="alert" color={theme.danger} size={18} />
                 <Text
                     style={{
                         flex: 1,
-                        color: theme.foreground,
-                        fontFamily: fontFor(),
+                        color: theme.ink,
+                        fontFamily: fontFor(400, locale),
                         fontSize: 14,
                     }}>
                     {message}
@@ -429,6 +434,48 @@ export function ErrorBanner({
             </View>
             {onRetry !== undefined ? (
                 <AppButton label={t('retry')} variant="secondary" onPress={onRetry} icon="check" />
+            ) : null}
+        </View>
+    )
+}
+
+/**
+ * What a confirmation acts on, stated before what happens to it: the channel
+ * and, when it has one, the time the action concerns. A destructive action
+ * names its object in the person's words (ADR-103, SPEC-010 COH-02), so
+ * "Cancel publication" never asks about an unnamed publication.
+ */
+export function ConfirmSubject({
+    title,
+    detail,
+}: {
+    readonly title: string
+    readonly detail?: string
+}) {
+    const { locale, theme } = useApp()
+    return (
+        <View style={{ gap: 2 }}>
+            <Text
+                accessibilityRole="header"
+                numberOfLines={2}
+                style={{
+                    color: theme.ink,
+                    fontFamily: fontFor(600, locale),
+                    fontSize: 15,
+                    ...contentTextStyle(title),
+                }}>
+                {title}
+            </Text>
+            {detail !== undefined ? (
+                <Text
+                    numberOfLines={2}
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 13,
+                    }}>
+                    {detail}
+                </Text>
             ) : null}
         </View>
     )
@@ -446,10 +493,10 @@ export function Card({
         <View
             style={[
                 {
-                    backgroundColor: theme.raised,
+                    backgroundColor: theme.surface,
                     borderWidth: 1,
                     borderColor: theme.border,
-                    borderRadius: radius,
+                    borderRadius: RADIUS_SM,
                     padding: 14,
                     gap: 8,
                 },
@@ -476,12 +523,12 @@ export function CadenceConfirm({
     readonly onConfirm: () => void
     readonly onCancel: () => void
 }) {
-    const { t, theme } = useApp()
+    const { locale, t, theme } = useApp()
     return (
         <Card>
             <Text
                 accessibilityRole="header"
-                style={{ color: theme.foreground, fontFamily: fontFor(600), fontSize: 15 }}>
+                style={{ color: theme.ink, fontFamily: fontFor(600, locale), fontSize: 15 }}>
                 {t('cadence_title')}
             </Text>
             {warnings.map((warning, index) => (
@@ -509,11 +556,11 @@ export function MutedText({
     readonly style?: StyleProp<TextStyle>
     readonly numberOfLines?: number
 }) {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
     return (
         <Text
             numberOfLines={numberOfLines}
-            style={[{ color: theme.mutedForeground, fontFamily: fontFor(), fontSize: 13 }, style]}>
+            style={[{ color: theme.muted, fontFamily: fontFor(400, locale), fontSize: 13 }, style]}>
             {children}
         </Text>
     )
@@ -530,7 +577,7 @@ function PickerRow({
     readonly onPress: () => void
     readonly disabled?: boolean
 }) {
-    const { theme } = useApp()
+    const { locale, theme, rtl } = useApp()
     return (
         <Pressable
             accessibilityRole="button"
@@ -545,25 +592,29 @@ function PickerRow({
                 gap: 8,
                 minHeight: 44,
                 paddingHorizontal: 12,
-                borderRadius: radius,
+                borderRadius: RADIUS_SM,
                 borderWidth: 1,
                 borderColor: theme.border,
-                backgroundColor: theme.raised,
+                backgroundColor: theme.surface,
                 opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
             })}>
             <Text
                 style={{
-                    color: theme.foreground,
-                    fontFamily: fontFor(500),
+                    color: theme.ink,
+                    fontFamily: fontFor(500, locale),
                     fontSize: 14,
                 }}>
                 {label}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={{ color: theme.foreground, fontFamily: fontFor(), fontSize: 15 }}>
+                <Text style={{ color: theme.ink, fontFamily: fontFor(400, locale), fontSize: 15 }}>
                     {value}
                 </Text>
-                <SolarIcon name="chevronRight" color={theme.mutedForeground} size={18} />
+                <SolarIcon
+                    name={rtl ? 'chevronLeft' : 'chevronRight'}
+                    color={theme.muted}
+                    size={18}
+                />
             </View>
         </Pressable>
     )
@@ -608,21 +659,34 @@ export function DateTimePickerFields({
         onChange(next)
     }
 
-    function onPickerChange(event: { readonly type: string }, selected?: Date) {
-        if (event.type === 'dismissed') {
-            setPickerMode(null)
-            return
-        }
-        if (selected === undefined) return
+    function handlePickerChange(
+        mode: 'date' | 'time',
+        event: { readonly type: string },
+        selected?: Date
+    ) {
+        if (event.type === 'dismissed' || selected === undefined) return
         const picked = civilFromPickerDate(selected)
-        if (pickerMode === 'date') {
+        if (mode === 'date') {
             emit({ ...civil, year: picked.year, month: picked.month, day: picked.day })
         } else {
             emit({ ...civil, hour: picked.hour, minute: picked.minute })
         }
-        // Android shows a dialog that closes on set. The iOS wheel stays
-        // open for the next change and closes from its Done control.
-        if (Platform.OS !== 'ios') setPickerMode(null)
+    }
+
+    function openPicker(mode: 'date' | 'time') {
+        // Android opens its dialog imperatively: the inline component
+        // drives the same dialog from mount effects, which the sheet
+        // modal around these rows can swallow before it ever shows.
+        if (Platform.OS === 'android') {
+            DateTimePickerAndroid.open({
+                value: pickerDateFromCivil(civil),
+                mode,
+                timeZoneName: 'UTC',
+                onChange: (event, selected) => handlePickerChange(mode, event, selected),
+            })
+            return
+        }
+        setPickerMode(current => (current === mode ? null : mode))
     }
 
     function onWebChange(dateValue: string, timeValue: string) {
@@ -658,30 +722,30 @@ export function DateTimePickerFields({
                 label={t('pub_date_label')}
                 value={formatCivilDate(locale, civil, projectTimeZone)}
                 disabled={disabled}
-                onPress={() => setPickerMode(pickerMode === 'date' ? null : 'date')}
+                onPress={() => openPicker('date')}
             />
             <PickerRow
                 label={t('pub_time_label')}
                 value={formatCivilTime(locale, civil, projectTimeZone)}
                 disabled={disabled}
-                onPress={() => setPickerMode(pickerMode === 'time' ? null : 'time')}
+                onPress={() => openPicker('time')}
             />
-            {pickerMode !== null ? (
+            {Platform.OS === 'ios' && pickerMode !== null ? (
                 <View style={{ gap: 8 }}>
                     <DateTimePicker
                         value={pickerDateFromCivil(civil)}
                         mode={pickerMode}
                         locale={localeTag(locale)}
                         timeZoneName="UTC"
-                        onChange={onPickerChange}
+                        onChange={(event, selected) =>
+                            handlePickerChange(pickerMode, event, selected)
+                        }
                     />
-                    {Platform.OS === 'ios' ? (
-                        <AppButton
-                            label={t('picker_done')}
-                            variant="secondary"
-                            onPress={() => setPickerMode(null)}
-                        />
-                    ) : null}
+                    <AppButton
+                        label={t('picker_done')}
+                        variant="secondary"
+                        onPress={() => setPickerMode(null)}
+                    />
                 </View>
             ) : null}
         </View>
@@ -694,7 +758,7 @@ export function DateTimePickerFields({
  * Decorative; the row label carries the platform name.
  */
 export function ChannelMark({ initial }: { readonly initial: string | null }) {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
     if (initial === null) {
         // Manual channel fallback: a bare glyph, no bordered square
         // (DESIGN.md keeps Solar icons unwrapped).
@@ -708,7 +772,7 @@ export function ChannelMark({ initial }: { readonly initial: string | null }) {
                     alignItems: 'center',
                     justifyContent: 'center',
                 }}>
-                <SolarIcon name="pen" color={theme.mutedForeground} size={14} />
+                <SolarIcon name="pen" color={theme.muted} size={14} />
             </View>
         )
     }
@@ -719,7 +783,7 @@ export function ChannelMark({ initial }: { readonly initial: string | null }) {
             style={{
                 width: 22,
                 height: 22,
-                borderRadius: radius,
+                borderRadius: RADIUS_SM,
                 borderWidth: 1,
                 borderColor: theme.border,
                 backgroundColor: theme.recessed,
@@ -728,8 +792,8 @@ export function ChannelMark({ initial }: { readonly initial: string | null }) {
             }}>
             <Text
                 style={{
-                    color: theme.foreground,
-                    fontFamily: fontFor(600),
+                    color: theme.ink,
+                    fontFamily: fontFor(600, locale),
                     fontSize: 11,
                 }}>
                 {initial}

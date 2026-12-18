@@ -1,0 +1,135 @@
+---
+title: Ihre erste Veröffentlichung
+description: Erstellen Sie einen Entwurf in Studio, prüfen Sie ihn und wählen Sie, wann er veröffentlicht wird.
+---
+
+Erstellen Sie eine kurze Text-Veröffentlichung für einen Kanal. Sie benötigen Zugang zu
+einer laufenden Postdot-Installation und die Berechtigung, ein Projekt zu bearbeiten. Um
+Ihre eigene Installation einzurichten, [installieren Sie Postdot zuerst mit Docker
+Compose](/de/docs/installation).
+
+Diese Anleitung nutzt Studio. Um den Entwurf stattdessen mit einem Agenten vorzubereiten,
+verwenden Sie die [CLI-Einführung](/de/docs/automation#create-a-draft-for-review) oder die
+[MCP-Anleitung](/de/docs/mcp) und kehren Sie dann zu [Ihrem Entwurf prüfen](#4-review-in-studio)
+zurück.
+
+<Steps>
+<Step>
+
+## Wählen Sie ein Projekt [#1-create-your-project]
+
+Öffnen Sie Studio und wählen Sie ein Projekt oder erstellen Sie eines für das Konto oder die
+Marke, für die Sie veröffentlichen. Behalten Sie es während dieser gesamten Anleitung
+ausgewählt.
+
+</Step>
+<Step>
+
+## Fügen Sie einen Kanal hinzu [#2-connect-a-destination]
+
+Öffnen Sie **Kanäle**, fügen Sie einen integrierten Kanal hinzu und wählen Sie Ihr Netzwerk.
+Folgen Sie seiner [Verbindungs-Anleitung](/de/docs/providers) und prüfen Sie das verbundene
+Konto.
+
+Um Postdot ohne ein Social-Media-Konto zu testen, fügen Sie einen manuellen Kanal hinzu.
+Sie können die Veröffentlichung in Postdot vorbereiten und planen und sie dann selbst
+veröffentlichen. Zu einer lokalen automatischen Verbindung ohne Entwickleranwendung oder
+Tunnel siehe [Bluesky](/de/docs/providers/bluesky).
+
+</Step>
+<Step>
+
+## Speichern Sie einen Entwurf [#3-prepare-a-draft]
+
+Öffnen Sie **Neuer Beitrag**, wählen Sie Ihren Kanal und schreiben Sie eine kurze Nachricht.
+Zum Beispiel:
+
+<Callout title="Beispielbeitrag" icon={false}>
+    Unsere neue Kollektion erscheint am Freitag. Sehen Sie sich an, woran wir gearbeitet haben.
+</Callout>
+
+Verwenden Sie für diesen ersten Versuch einen Kanal, der Text ohne Medien akzeptiert.
+Prüfen Sie den Ziel-Inhalt und wählen Sie **Als Entwurf speichern**, um ohne Planung zu
+speichern.
+
+</Step>
+<Step>
+
+## Prüfen Sie Ihren Entwurf [#4-review-in-studio]
+
+Öffnen Sie die **Warteschlange** in demselben Projekt und wählen Sie den Entwurf aus.
+Prüfen Sie seinen Text, den Kanal, das verbundene Konto und das Fehlen einer geplanten
+Zeit. Ändern Sie alles, was Sie ändern möchten.
+
+Wenn ein Agent den Entwurf erstellt hat, prüfen Sie ihn auch hier. Falls seine Anfrage eine
+Zeitüberschreitung hatte, prüfen Sie die Warteschlange, bevor Sie ihn bitten, den Entwurf
+erneut zu erstellen: Postdot hat ihn möglicherweise gespeichert.
+
+</Step>
+<Step>
+
+## Planen Sie die Veröffentlichung [#5-choose-when-it-goes-live]
+
+Sie können den Entwurf ungeplant lassen, bis Sie bereit sind. Um ihn zu planen, wählen Sie
+eine künftige Zeit, prüfen Sie das Ziel und bestätigen Sie die Planung in Studio. Für einen
+automatischen Kanal ermächtigt dies Postdot, den Inhalt zu dieser Zeit zu senden.
+
+Prüfen Sie die Veröffentlichung in der **Warteschlange** oder finden Sie sie im Kalender der
+**Übersicht**. Prüfen Sie nach der geplanten Zeit ihr Zustell-Ergebnis. Falls die Zustellung
+fehlgeschlagen ist oder das Ergebnis ungewiss ist, prüfen Sie das aufgezeichnete Ergebnis,
+bevor Sie es erneut versuchen.
+
+Veröffentlichen Sie bei einem manuellen Kanal selbst auf dem Ziel und zeichnen Sie das
+Ergebnis dann in Postdot auf.
+
+Um einen Beitrag auf jedem Kanal auf einmal zu stoppen, öffnen Sie ihn und wählen Sie **Alle
+abbrechen**. Die Bestätigung nennt die geplanten Kanäle; Entwürfe und veröffentlichte Kanäle
+bleiben unberührt. Ein abgebrochener Beitrag wechselt in den Filter **Abgebrochen** der
+Warteschlange und kann nicht mehr bearbeitet werden. Um ihn wieder zu verwenden, wählen Sie
+**Als Entwurf duplizieren**.
+
+Um einen Beitrag zu entfernen, wählen Sie **Beitrag löschen**. Seine geplanten Kanäle werden
+abgebrochen und der Beitrag wechselt in den Filter **Gelöscht** der Warteschlange, wo Sie ihn
+standardmäßig 30 Tage lang wiederherstellen können. Ein veröffentlichter Beitrag bleibt auf
+der Plattform: Postdot entfernt nur seine eigene Kopie. Projekteigentümer entfernen
+veröffentlichte Beiträge und können dies Bearbeitern in den Zugriffseinstellungen des
+Projekts erlauben.
+
+Um die Plattform-Kopie zu löschen, öffnen Sie den Beitrag, wählen Sie den veröffentlichten
+Kanal und wählen Sie **Auf [Plattform] löschen**. Der Beitrag bleibt in Postdot und der Kanal
+zeigt, wer die Plattform-Kopie wann gelöscht hat. Postdot entfernt jede Nachricht, die es für
+einen Thread oder ein Telegram-Album aufgezeichnet hat.
+
+Sie können dies für Discord, Telegram, LinkedIn, Facebook-Seiten, Bluesky, Mastodon und X
+tun. Telegram erlaubt Bots, Nachrichten nur innerhalb von 48 Stunden nach dem Senden zu
+löschen. Löschen Sie den Beitrag danach in Telegram. Facebook beschränkt das Löschen von
+Seiten-Beiträgen auf berechtigte Apps. Falls Ihrer App der Zugang fehlt, verwenden Sie die
+Seiten-Werkzeuge von Facebook. Mastodon bittet andere Server, ihre Kopien zu löschen, kann
+dies aber nicht garantieren. Instagram unterstützt das Löschen über Facebook Login mit
+Zugang zur Inhaltsverwaltung. Wählen Sie **Auf DEV zurücksetzen**, um einen Artikel auf DEV
+in Entwürfe zurückzuführen. Eigene HTTP-Kanäle bieten **Von Custom HTTP
+zurückziehen**, wenn [das Zurückziehen konfiguriert ist](/de/docs/channels#retract-a-published-version).
+
+Bluesky-Kanäle, die verbunden wurden, bevor diese Option existierte, müssen einmal erneut
+verbunden werden, um das Löschen zu erlauben. Falls Postdot das Ergebnis nicht bestätigen
+kann, zum Beispiel nach einer Zeitüberschreitung, sagt der Kanal dies: Prüfen Sie die
+Plattform und versuchen Sie es dann erneut. Falls der Kanal jetzt mit einem anderen Konto
+verbunden ist als dem, das den Beitrag veröffentlicht hat, verweigert Postdot dies: Löschen
+Sie diesen Beitrag auf der Plattform selbst. Dieselben Personen, die veröffentlichte
+Beiträge aus Postdot entfernen können, können sie auf der Plattform löschen.
+
+</Step>
+</Steps>
+
+## Die Anleitung „Erste Schritte“
+
+Die Anleitung **Erste Schritte** in Studio führt durch fünf Schritte: ein Projekt erstellen,
+einen Kanal verbinden, einen Entwurf schreiben, ihn planen und einen Agenten verbinden. Sie
+markiert erledigte Schritte und hebt den nächsten hervor. Wählen Sie **Diese Checkliste
+ausblenden**, um eine unfertige Anleitung auszublenden. Öffnen Sie sie erneut über das
+Kontomenü oder indem Sie in der Befehlspalette nach **Erste Schritte** suchen. Betrachter
+sehen die Anleitung nicht, während sie sich in einem Projekt befinden.
+
+Um einen Beitrag für weitere Ziele anzupassen, lesen Sie [Beiträge und
+Ziele](/de/docs/concepts). Um Dateien hinzuzufügen, fahren Sie mit [Bilder und
+Videos](/de/docs/media) fort.

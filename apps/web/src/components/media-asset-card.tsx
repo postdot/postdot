@@ -1,3 +1,4 @@
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -8,7 +9,12 @@ import {
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
-import { CheckIcon } from '@solar-icons/react/linear/check'
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@postdot/ui/components/tooltip'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
 import { FolderOpenIcon } from '@solar-icons/react/linear/folder-open'
 import { GalleryEditIcon } from '@solar-icons/react/linear/gallery-edit'
@@ -20,12 +26,18 @@ import { VideoFrameIcon } from '@solar-icons/react/linear/video-frame'
 import { useState } from 'react'
 
 import { api, type MediaReference } from '@/lib/api'
-import { formatBytes } from '@/lib/format'
+import { formatBytes, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { mediaFormatLabel } from '@/lib/media-format-label'
 import { mediaImageSources } from '@/lib/media-image-sources'
 import { formatMediaDeletionDeadline } from '@/lib/media-retention'
 import type { MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
+
+// A card opens its preview on click, but its own controls must keep their click:
+// the shared checkbox is a focusable element of its own, not a native input.
+const cardControlSelector =
+    'button, [data-slot="checkbox"], input, label, textarea, a, select, [data-media-asset-action]'
 
 interface MediaAssetCardProps {
     readonly asset: MediaReference
@@ -112,9 +124,7 @@ export function MediaAssetCard({
                 if (interactionDisabled || asset.asset.state !== 'ready') return
                 if (
                     event.target instanceof Element &&
-                    event.target.closest(
-                        'button, input, label, textarea, a, select, [data-media-asset-action]'
-                    ) !== null
+                    event.target.closest(cardControlSelector) !== null
                 ) {
                     return
                 }
@@ -135,35 +145,26 @@ export function MediaAssetCard({
                         : ''
             }`}>
             {actionSelectionEnabled ? (
-                <label
-                    className={`absolute top-3 left-3 z-10 flex size-6 cursor-pointer items-center justify-center rounded-md bg-surface-raised transition-opacity ${actionSelectionVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-page-sm:opacity-100'}`}>
-                    <input
-                        type="checkbox"
-                        className="peer absolute inset-0 z-10 cursor-pointer opacity-0 disabled:cursor-not-allowed"
-                        aria-label={
-                            actionSelected
-                                ? m.media_bulk_deselect_asset({
-                                      filename: asset.asset.originalFilename,
-                                  })
-                                : m.media_bulk_select_asset({
-                                      filename: asset.asset.originalFilename,
-                                  })
-                        }
-                        checked={actionSelected}
-                        data-media-bulk-selection-toggle="true"
-                        disabled={
-                            interactionDisabled ||
-                            asset.asset.state !== 'ready' ||
-                            !onActionSelectionToggle
-                        }
-                        onChange={() => onActionSelectionToggle?.(asset)}
-                    />
-                    <span
-                        aria-hidden="true"
-                        className={`pointer-events-none flex size-5 items-center justify-center rounded-md border border-muted-foreground/45 peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-disabled:opacity-50 ${actionSelected ? 'border-primary bg-primary text-primary-foreground' : 'bg-surface-raised text-transparent'}`}>
-                        <CheckIcon className="size-3.5" />
-                    </span>
-                </label>
+                <Checkbox
+                    aria-label={
+                        actionSelected
+                            ? m.media_bulk_deselect_asset({
+                                  filename: asset.asset.originalFilename,
+                              })
+                            : m.media_bulk_select_asset({
+                                  filename: asset.asset.originalFilename,
+                              })
+                    }
+                    checked={actionSelected}
+                    className={`absolute top-3 start-3 z-10 size-5 rounded-md border-foreground/50 bg-surface-raised shadow-field transition-opacity ${actionSelectionVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-page-sm:opacity-100'}`}
+                    data-media-bulk-selection-toggle="true"
+                    disabled={
+                        interactionDisabled ||
+                        asset.asset.state !== 'ready' ||
+                        !onActionSelectionToggle
+                    }
+                    onCheckedChange={() => onActionSelectionToggle?.(asset)}
+                />
             ) : null}
             <div
                 className={
@@ -222,7 +223,7 @@ export function MediaAssetCard({
                             data-media-selection-toggle="true"
                             disabled={interactionDisabled || asset.asset.state !== 'ready'}
                             onClick={() => onToggle(asset)}
-                            className={`flex min-w-0 flex-1 gap-3 text-left disabled:cursor-not-allowed disabled:opacity-50 ${isGrid ? 'items-start' : 'items-center'}`}>
+                            className={`flex min-w-0 flex-1 gap-3 text-start disabled:cursor-not-allowed disabled:opacity-50 ${isGrid ? 'items-start' : 'items-center'}`}>
                             <AssetDetails
                                 asset={asset}
                                 locale={locale}
@@ -437,6 +438,25 @@ function MediaAssetActions({
     )
 }
 
+/**
+ * RC-080 pass 2: file names sharing a long prefix were indistinguishable when
+ * truncated at the end ("field-notes-cover-…" twice). The name splits into a head
+ * that may truncate (its CSS ellipsis marks the cut) and a tail that always stays
+ * visible, so the distinguishing end — suffix and extension — survives at any
+ * width. Head and tail rejoin seamlessly when the whole name fits.
+ */
+export function splitFilenameForMiddleTruncation(name: string): {
+    readonly head: string
+    readonly tail: string
+} {
+    const tailLength = Math.min(16, Math.floor(name.length / 2))
+    if (tailLength === 0) return { head: name, tail: '' }
+    return {
+        head: name.slice(0, name.length - tailLength),
+        tail: name.slice(name.length - tailLength),
+    }
+}
+
 function AssetDetails({
     asset,
     locale,
@@ -450,13 +470,22 @@ function AssetDetails({
     readonly retentionMs?: number
     readonly restoreAvailable: boolean
 }) {
+    const filename = splitFilenameForMiddleTruncation(asset.asset.originalFilename)
     return (
         <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">
-                {asset.asset.originalFilename}
-            </span>
-            <span className="mt-1 block text-xs text-muted-foreground">
-                {mediaSummary(asset, representation, locale)}
+            <TooltipProvider delay={450}>
+                <Tooltip>
+                    <TooltipTrigger render={<span className="flex min-w-0 text-sm font-medium" />}>
+                        <span className="min-w-0 truncate">{filename.head}</span>
+                        {filename.tail ? <span className="shrink-0">{filename.tail}</span> : null}
+                    </TooltipTrigger>
+                    <TooltipContent>{asset.asset.originalFilename}</TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
+            <span className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                {mediaSummaryParts(asset, representation, locale).map(part => (
+                    <span key={part}>{part}</span>
+                ))}
             </span>
             {asset.asset.state === 'deletion_requested' &&
             asset.asset.deletionRequestedAt !== null &&
@@ -500,11 +529,11 @@ function displayRepresentation(asset: MediaReference) {
     )
 }
 
-function mediaSummary(
+function mediaSummaryParts(
     asset: MediaReference,
     representation: ReturnType<typeof readyRepresentation>,
     locale: string
-) {
+): string[] {
     // M2: a person reads "WebP", not "image/webp".
     const details = [
         mediaFormatLabel(
@@ -519,12 +548,12 @@ function mediaSummary(
         representation.width !== null &&
         representation.height !== null
     ) {
-        details.push(`${representation.width} × ${representation.height}`)
+        details.push(
+            `${formatNumber(representation.width, locale)} × ${formatNumber(representation.height, locale)}`
+        )
     }
     if (asset.asset.state !== 'ready') details.push(mediaStateLabel(asset.asset.state))
-    return details
-        .filter((detail): detail is string => detail !== null && detail !== undefined)
-        .join(' · ')
+    return details.filter((detail): detail is string => detail !== null && detail !== undefined)
 }
 
 export function MediaPreview({
@@ -730,21 +759,4 @@ function MediaPreviewImage({
             className={className ?? 'size-12 rounded-md object-cover shadow-field'}
         />
     )
-}
-
-const mediaFormatNames: Record<string, string> = {
-    'image/gif': 'GIF',
-    'image/jpeg': 'JPEG',
-    'image/png': 'PNG',
-    'image/svg+xml': 'SVG',
-    'image/webp': 'WebP',
-    'video/mp4': 'MP4',
-    'video/quicktime': 'MOV',
-    'video/webm': 'WebM',
-}
-
-function mediaFormatLabel(contentType: string | null | undefined) {
-    if (!contentType) return undefined
-    const base = contentType.split(';')[0]!.trim().toLowerCase()
-    return mediaFormatNames[base] ?? base.split('/').pop()?.toUpperCase()
 }

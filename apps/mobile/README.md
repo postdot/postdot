@@ -5,6 +5,14 @@ It talks only to a Postdot server you connect to, and it is not submitted to
 any app store. Phase 1 covers the daily driver work: connect, check the queue
 and calendar, compose a post with photos, and decide approvals.
 
+Expo with React Native is the long-term mobile stack, and mobile stays behind
+Studio in priority. The decision, the alternatives, and the target production
+architecture are recorded in
+[ADR-112](../../.autonomos/decisions/ADR-112-mobile-companion-architecture.md);
+navigation now runs on Expo Router and Android is the first store target
+([ADR-114](../../.autonomos/decisions/ADR-114-expo-router-and-android-first.md)).
+The application id is `app.postdot.mobile` on both platforms.
+
 Screens:
 
 - **Connect**: server address check, sign-in, project choice, plus language
@@ -105,13 +113,38 @@ authority on the device first, then enter the server address. Certificate
 failures get their own message in the app, separate from a server that does
 not answer, so you can tell a trust problem from a network problem.
 
+## Data layer
+
+Screens read through `src/lib/query-cache.ts`, bound to React by
+`src/lib/use-query.ts`. The cache is in memory, has no dependency, and follows
+five rules:
+
+- **One answer per key.** A read paints from cache for 20 seconds. After that
+  the screen keeps the old value and revalidates behind it.
+- **One request per key.** Two screens reading the same key share the running
+  request; the approvals badge and the approvals screen do this on purpose.
+- **Writes invalidate the project.** Approve, reject, publish, undo,
+  reschedule, cancel, retry and compose mark every key of that project stale,
+  so the queue, the calendar and the badge ask again.
+- **Leaving ends the work.** Each read carries an `AbortSignal` down to the
+  request. Switching tab or closing the sheet aborts it, and an aborted
+  response never reaches state.
+- **A scope change clears everything.** Switching project, disconnecting or
+  losing the session drops the cache, so nothing from the previous scope can
+  paint the next one.
+
+Keys are project scoped (`queryKeys` in the cache module). A screen with a
+different project therefore cannot read the previous project's answer, even if
+its request is still running. A cancellation is not an error; a timeout and a
+server failure still surface to the person.
+
 ## Development
 
 From this directory:
 
 - `bun run typecheck`: TypeScript check
-- `bun test src`: unit tests for the API helpers, queue grouping and server
-  address handling
+- `bun test src`: unit tests for the API helpers, queue grouping, server
+  address handling and the query cache
 - `bun run lint`: oxlint with warnings denied
 - `bun run format`: oxfmt check
 
@@ -132,7 +165,12 @@ declarations when the mobile app graduates from prototype.
 ## Scope limits
 
 Phase 1 only. There are no push notifications, no offline queue, no store
-submission, and no OAuth sign-in yet. Screenshots of the real device flow need
+submission, and no OAuth sign-in yet. Navigation is file-based Expo Router
+routes under `src/app/` (connect, the three tabs, compose as its own stack
+route, and settings as a modal route), so tabs keep their state and deep links
+open a route directly. Composing is an action reached from the queue, the
+calendar or its floating control, so it never takes a tab slot.
+Screenshots of the real device flow need
 a desktop browser or phone renders, which follow-up work records separately.
 
 Third-party notices for the mobile dependencies are tracked separately from

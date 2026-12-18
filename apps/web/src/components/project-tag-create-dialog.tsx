@@ -70,7 +70,7 @@ export function ProjectTagDialog({
             onOpenChange={nextOpen => {
                 if (nextOpen || !pending) onOpenChange(nextOpen)
             }}>
-            <DialogContent className="w-[calc(100%-2rem)] max-w-sm">
+            <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                 </DialogHeader>

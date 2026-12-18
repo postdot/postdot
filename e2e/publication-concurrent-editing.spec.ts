@@ -10,6 +10,7 @@ import {
     compositionSaved,
     editActiveChannel,
     openAllChannels,
+    openChannel,
     saveButton,
 } from './support/post-editor'
 import { createAuthenticatedProject, uploadProjectMedia } from './support/session'
@@ -130,6 +131,9 @@ test('shows one calm notice for a stale sibling and keeps its text and attachmen
         await expect(
             other.getByRole('button', { name: 'Review and update', exact: true })
         ).toHaveCount(0)
+        // The reload lands on the tab the URL names (QA2A-2): the All channels check above
+        // left it there, so pick the second channel again before its customization.
+        await openChannel(other, 'Second channel')
         await openCustomization(other)
         await expect(composerText(other)).toHaveText('Second destination')
         await expect(
@@ -324,9 +328,12 @@ test('applies a scheduled edit once while protecting in-flight editing', async (
     })
     try {
         const action = saveButton(page)
-        await expect(action).toHaveText('Apply')
+        // The one save of the pending-changes bar is labelled with the glossary's verb,
+        // "Save changes", not "Apply" (ADR-103 §1, audit D2). The behaviour asserted
+        // below is unchanged: one request, and the editor locked while it runs.
+        await expect(action).toHaveText('Save changes')
         await action.dblclick()
-        await expect(action).toHaveText('Applying…')
+        await expect(action).toHaveText('Saving…')
         await expect(action).toHaveAttribute('aria-busy', 'true')
         await expect(content).toHaveAttribute('contenteditable', 'false')
         await expect.poll(() => requests).toBe(1)
@@ -818,7 +825,7 @@ test('opens the shared post from queue and keeps every destination reachable', a
     await expect(
         page.getByRole('heading', { level: 1, name: 'Initial common source', exact: true })
     ).toBeVisible()
-    await page.getByRole('link', { name: 'Back to queue', exact: true }).click()
+    await page.getByRole('link', { name: 'Back to Queue', exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/projects/${pair.id}/queue$`))
 })
 

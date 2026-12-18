@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
     Dialog,
     DialogContent,
@@ -17,8 +18,6 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 import { toast } from '@postdot/ui/components/toast'
-import { cn } from '@postdot/ui/lib/utils'
-import { CheckIcon } from '@solar-icons/react/linear/check'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useRouter, useNavigate, useSearch, useParams } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
@@ -36,7 +35,6 @@ import { StatusText, type StatusTone } from '@/components/status-text'
 import { ApiError, api, formatApiError } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { formatProjectDate } from '@/lib/date-time'
-import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { useOptionalProjectAccess } from '@/lib/project-access'
 import { projectQueryKeys } from '@/lib/project-query-keys'
@@ -238,7 +236,7 @@ export function ResourceLifecycleSection({
                             <StatusText tone={stateTone(data.state)}>
                                 {stateLabel(data.state)}
                             </StatusText>
-                            {' · '}
+                            {', '}
                             {formatProjectDate(
                                 data.changedAt,
                                 Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -264,25 +262,39 @@ export function ResourceLifecycleSection({
             ) : inArchives ? null : (
                 <>
                     <SettingsRow
-                        title={data.state === 'active' ? archiveLabel : m.lifecycle_restore()}
+                        description={
+                            data.state === 'active'
+                                ? kind === 'project'
+                                    ? m.lifecycle_archive_project_description()
+                                    : m.lifecycle_archive_workspace_description()
+                                : kind === 'project'
+                                  ? m.lifecycle_restore_explanation()
+                                  : m.lifecycle_restore_workspace_explanation()
+                        }
+                        title={data.state === 'active' ? archiveLabel : stateLabel(data.state)}
                         control={
                             <Button
                                 variant="outline"
                                 onClick={() =>
                                     open(data.state === 'active' ? 'archive' : 'restore')
                                 }>
-                                {data.state === 'active' ? archiveLabel : m.lifecycle_restore()}
+                                {data.state === 'active' ? m.common_archive() : m.common_restore()}
                             </Button>
                         }
                     />
                     <SettingsRow
+                        description={
+                            kind === 'project'
+                                ? m.lifecycle_delete_project_description()
+                                : m.lifecycle_delete_workspace_description()
+                        }
                         title={m.lifecycle_delete()}
                         control={
                             <Button
                                 variant="ghost"
                                 className="text-muted-foreground"
                                 onClick={() => open('delete')}>
-                                {m.lifecycle_delete()}
+                                {m.common_delete()}
                             </Button>
                         }
                     />
@@ -294,7 +306,9 @@ export function ResourceLifecycleSection({
                 onOpenChange={value => {
                     if (!pending && !value) setAction(null)
                 }}>
-                <DialogContent className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden sm:max-w-lg">
+                <DialogContent
+                    size="form"
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden">
                     <DialogHeader className="shrink-0">
                         <DialogTitle>{actionLabel}</DialogTitle>
                         {action === 'restore' ? (
@@ -315,11 +329,11 @@ export function ResourceLifecycleSection({
                                         none: m.lifecycle_no_scheduled(),
                                         cancelled: m.lifecycle_scheduled_cancelled({
                                             count: scheduled,
-                                            total: formatNumber(scheduled, locale),
+                                            total: scheduled,
                                         }),
                                         pending: m.lifecycle_scheduled_pending({
                                             count: scheduled,
-                                            total: formatNumber(scheduled, locale),
+                                            total: scheduled,
                                         }),
                                     })}
                                 </p>
@@ -328,20 +342,20 @@ export function ResourceLifecycleSection({
                                         ? kind === 'project'
                                             ? m.lifecycle_project_channels_removed({
                                                   count: channels,
-                                                  total: formatNumber(channels, locale),
+                                                  total: channels,
                                               })
                                             : m.lifecycle_workspace_channels_deleted({
                                                   count: channels,
-                                                  total: formatNumber(channels, locale),
+                                                  total: channels,
                                               })
                                         : kind === 'project'
                                           ? m.lifecycle_project_channels_stopped({
                                                 count: channels,
-                                                total: formatNumber(channels, locale),
+                                                total: channels,
                                             })
                                           : m.lifecycle_workspace_channels_stopped({
                                                 count: channels,
-                                                total: formatNumber(channels, locale),
+                                                total: channels,
                                             })}
                                 </p>
                                 <p>
@@ -352,11 +366,11 @@ export function ResourceLifecycleSection({
                                         : action === 'delete'
                                           ? m.lifecycle_media_deleted({
                                                 count: media,
-                                                total: formatNumber(media, locale),
+                                                total: media,
                                             })
                                           : m.lifecycle_media_retained({
                                                 count: media,
-                                                total: formatNumber(media, locale),
+                                                total: media,
                                             })}
                                 </p>
                             </DialogDescription>
@@ -524,9 +538,15 @@ export function ProjectLifecycleBoundary({
     useLanguage()
     const query = useProjectLifecycle(projectId)
     const readOnly = !query.data || query.data.state !== 'active'
+    // While the state is still being read the boundary keeps the fieldset closed but says
+    // nothing. An unknown state used to paint `lifecycle_waiting` ("New changes are blocked
+    // until publishing and saving finish") on every project route's first frame, which was both
+    // untrue and, on the composer, the largest thing on the screen before the editor painted.
+    const stateKnown = query.isError || query.data !== undefined
+    const announce = stateKnown && readOnly
     return (
         <>
-            {readOnly && (
+            {announce && (
                 <div role="status" className="border-b border-border bg-muted px-4 py-3 text-sm">
                     {query.isError
                         ? m.lifecycle_refresh_required()
@@ -567,22 +587,8 @@ function LifecycleCheckbox({
     readonly onChange: (checked: boolean) => void
 }) {
     return (
-        <label className="relative flex cursor-pointer items-start gap-2.5 text-sm">
-            <input
-                checked={checked}
-                className="peer absolute left-0 top-0.5 size-4 cursor-pointer opacity-0"
-                onChange={event => onChange(event.currentTarget.checked)}
-                type="checkbox"
-            />
-            <span
-                aria-hidden="true"
-                className={cn(
-                    'pointer-events-none mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-muted-foreground/45 bg-transparent text-transparent transition-[background-color,border-color,box-shadow]',
-                    'peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background',
-                    checked && 'border-primary bg-primary text-primary-foreground shadow-control'
-                )}>
-                {checked ? <CheckIcon className="size-3" /> : null}
-            </span>
+        <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+            <Checkbox checked={checked} className="mt-0.5 shrink-0" onCheckedChange={onChange} />
             <span>{label}</span>
         </label>
     )

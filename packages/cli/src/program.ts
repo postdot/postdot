@@ -12,11 +12,16 @@ import { positiveInteger } from './context'
 import { registerDiagnosticsCommands } from './diagnostics-commands'
 import { registerDiscoveryCommands } from './discovery-commands'
 import { registerDoctorCommands } from './doctor-commands'
+import { registerInboxCommands } from './inbox-commands'
 import { registerMediaCommands } from './media-commands'
 import { registerMediaOperations } from './media-operations'
 import { refreshProfileCredentialIfExpired } from './oauth-login'
+import { registerPersonalNotificationCommands } from './personal-notification-commands'
+import { registerProjectChannelSetCommands } from './project-channel-set-commands'
 import { registerProjectGuidelineCommands } from './project-guideline-commands'
 import { registerProjectOperations } from './project-operations'
+import { registerProjectSignatureCommands } from './project-signature-commands'
+import { registerProviderSetupCommands } from './provider-setup-commands'
 import { registerPublicationCommands } from './publication-commands'
 import { registerPublicationOperations } from './publication-operations'
 import { registerWebhookCommands } from './webhook-commands'
@@ -71,17 +76,22 @@ export function createProgram({
 
     registerDiscoveryCommands(program)
     registerPublicationCommands(program)
+    registerInboxCommands(program)
     registerMediaCommands(program)
     registerWebhookCommands(program)
     registerConfigurationCommands(program)
     registerAdminCommands(program)
     registerAssistantMemoryCommands(program)
+    registerPersonalNotificationCommands(program)
     registerBrowserCommands(program)
     registerAssistantConversationCommands(program)
     registerDiagnosticsCommands(program)
+    registerProviderSetupCommands(program)
     registerDoctorCommands(program)
     registerProjectOperations(program)
     registerProjectGuidelineCommands(program)
+    registerProjectChannelSetCommands(program)
+    registerProjectSignatureCommands(program)
     registerWorkspaceOperations(program)
     registerChannelOperations(program)
     registerPublicationOperations(program)

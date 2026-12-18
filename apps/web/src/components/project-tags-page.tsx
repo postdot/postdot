@@ -9,7 +9,8 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
-import { Skeleton } from '@postdot/ui/components/skeleton'
+import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
+import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
@@ -23,7 +24,6 @@ import { EmptyState } from '@/components/empty-state'
 import { PageColumn } from '@/components/page-column'
 import { ProjectTagDialog } from '@/components/project-tag-create-dialog'
 import { QueryErrorState } from '@/components/query-error-state'
-import { StatusText } from '@/components/status-text'
 import { formatApiError } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
@@ -58,15 +58,39 @@ export function ProjectTagsPage() {
         await onRenameProjectTag(renameTag.id, name)
     }
 
-    async function handleLifecycle(tag: ProjectTag) {
+    async function restoreTag(tag: ProjectTag) {
         setActionError(null)
         setPendingTagId(tag.id)
         try {
-            if (tag.state === 'archived') {
-                await onRestoreProjectTag(tag.id)
-            } else {
-                await onArchiveProjectTag(tag.id)
-            }
+            await onRestoreProjectTag(tag.id)
+            toast.add({ title: m.project_tags_restore_done(), type: 'success' })
+        } catch (error) {
+            setActionError(formatProjectTagMutationError(error))
+        } finally {
+            setPendingTagId(null)
+        }
+    }
+
+    async function handleLifecycle(tag: ProjectTag) {
+        if (tag.state === 'archived') {
+            await restoreTag(tag)
+            return
+        }
+        setActionError(null)
+        setPendingTagId(tag.id)
+        try {
+            await onArchiveProjectTag(tag.id)
+            // ADR-103 §6: a one-click state change from a list offers undo, and the
+            // restored tag comes back with its posts still carrying it.
+            toast.add({
+                actionProps: {
+                    children: m.common_undo(),
+                    onClick: () => void restoreTag(tag),
+                },
+                timeout: 10_000,
+                title: m.project_tags_archive_done(),
+                type: 'success',
+            })
         } catch (error) {
             setActionError(formatProjectTagMutationError(error))
         } finally {
@@ -90,7 +114,7 @@ export function ProjectTagsPage() {
                     column="management"
                     action={
                         canManage && loaded ? (
-                            <Button onClick={() => setCreateOpen(true)} size="sm">
+                            <Button onClick={() => setCreateOpen(true)}>
                                 <AddIcon aria-hidden="true" />
                                 {m.project_tags_create()}
                             </Button>
@@ -133,12 +157,27 @@ export function ProjectTagsPage() {
                     ) : null}
 
                     {catalogQuery.isPending ? (
-                        <div aria-busy="true" className="mt-8 space-y-3" role="status">
-                            <span className="sr-only">{m.common_loading()}</span>
-                            <Skeleton className="h-12 rounded-md bg-surface-control motion-reduce:animate-none" />
-                            <Skeleton className="h-12 rounded-md bg-surface-control motion-reduce:animate-none" />
-                            <Skeleton className="h-12 rounded-md bg-surface-control motion-reduce:animate-none" />
-                        </div>
+                        <SkeletonRegion
+                            className="mt-8"
+                            data-project-tags-loading="true"
+                            label={m.common_loading()}>
+                            <div
+                                aria-hidden="true"
+                                data-loading-panel="true"
+                                className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised">
+                                {[0, 1, 2].map(index => (
+                                    <div
+                                        key={index}
+                                        data-loading-row="true"
+                                        className="flex min-h-12 min-w-0 items-center gap-3 px-4 py-3">
+                                        <div className="min-w-0 flex-1">
+                                            <Skeleton className="h-3.5 w-32" />
+                                        </div>
+                                        <Skeleton className="size-7 shrink-0" />
+                                    </div>
+                                ))}
+                            </div>
+                        </SkeletonRegion>
                     ) : !loaded && catalogQuery.isError ? (
                         <QueryErrorState
                             className="mt-8"
@@ -295,11 +334,15 @@ function ProjectTagRow({
                         archived
                             ? 'truncate text-sm text-muted-foreground'
                             : 'truncate text-sm font-medium'
-                    }>
+                    }
+                    dir="auto">
                     {tag.name}
                 </span>
-                {archived ? <StatusText tone="neutral">{m.common_archived()}</StatusText> : null}
             </div>
+            {/* The list states how much work the tag holds before it is archived. */}
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                {m.project_tags_post_count({ count: tag.postCount })}
+            </span>
             {canManage ? (
                 <DropdownMenu>
                     <DropdownMenuTrigger

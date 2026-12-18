@@ -1,9 +1,16 @@
 import { randomUUID } from 'node:crypto'
 
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
+import { switchTheme } from './locale'
+import { renderCatalogMessage } from './support/catalog'
+import { captureEvidencePath } from './support/evidence'
 import { authenticateAsAdmin } from './support/session'
+
+// The home above the projects: the first-run checklist that walks a new installation to its
+// first publication, and a search palette that crosses projects, people and invitation rows
+// without leaving where the person is.
 
 test('walks the first-run checklist, then lands on the all-projects home', async ({ page }) => {
     test.setTimeout(90_000)
@@ -19,10 +26,11 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     const page2 = userPage
     await page2.goto(`/dashboard?workspaceId=${workspaceId}&projectId=none`)
 
-    // A brand-new user sees the checklist with creating a project as the one action.
+    // A brand-new user sees the checklist with creating a project as the one action:
+    // the page header's button (QA1B-26), not a second button inside the checklist.
     const checklist = page2.getByRole('region', { name: en.checklist_title, exact: true })
     await expect(checklist).toBeVisible()
-    await checklist.getByRole('button', { name: en.checklist_step_project, exact: true }).click()
+    await page2.getByRole('button', { name: en.nav_create_project, exact: true }).click()
 
     const dialog = page2.getByRole('dialog', { name: en.nav_new_project_title, exact: true })
     await expect(dialog).toBeVisible()
@@ -230,7 +238,7 @@ test('walks all five steps in My workspace without jumping context', async ({
     const inline = page.getByRole('region', { name: en.checklist_title, exact: true })
     await expect(inline).toBeVisible()
     await expect(page.getByText(en.overview_no_projects, { exact: true })).toHaveCount(0)
-    await inline.getByRole('button', { name: en.checklist_step_project, exact: true }).click()
+    await page.getByRole('button', { name: en.nav_create_project, exact: true }).click()
     const createDialog = page.getByRole('dialog', { name: en.nav_new_project_title, exact: true })
     await expect(createDialog).toBeVisible()
     await createDialog.getByPlaceholder(en.nav_project_name, { exact: true }).fill(projectName)
@@ -278,7 +286,9 @@ test('walks all five steps in My workspace without jumping context', async ({
     // name starts empty with its suggestion as a placeholder only.
     const channelDialog = page.getByRole('dialog', { name: en.channel_create_title, exact: true })
     await expect(channelDialog).toBeVisible()
-    await expect(channelDialog).toContainText(/new channel in/i)
+    await expect(channelDialog).toContainText(
+        renderCatalogMessage(en.channel_create_in_project, 'en', { project: projectName })
+    )
     await channelDialog.getByRole('radio', { name: en.channel_manual_profile }).click()
     const nameInput = channelDialog.getByLabel(en.channel_name, { exact: true })
     await expect(nameInput).toHaveValue('')
@@ -371,7 +381,7 @@ test('walks all five steps in My workspace without jumping context', async ({
     await wizard.getByRole('radio', { name: 'Claude Code' }).click()
     await wizard.getByRole('button', { name: 'Continue', exact: true }).click()
     await expect(wizard.getByText('Sign in with Postdot', { exact: true })).toBeVisible()
-    await wizard.getByRole('button', { name: en.agent_connect_use_api_key }).click()
+    await wizard.getByRole('tab', { name: en.agent_connect_method_api_key_tab }).click()
     await expect(wizard.locator('pre')).toContainText('postdot_pat_')
     await wizard.getByRole('button', { name: en.agent_connect_show_full_prompt }).click()
     // Minting alone no longer completes the step: the agent's first call does.
@@ -474,15 +484,23 @@ test('guide stays done after scheduling, counts live, reopens on Projects, yield
     const atFour = await openGettingStarted(userPage, 4)
     await expect(atFour).toContainText('4 of 5 done')
 
-    // After dismissal, the palette entry restores the guide on the
-    // Projects page, where the ring also stays as the way back
-    // (onboarding-19).
+    // After dismissal, the Projects page shows the slim reopen row (title
+    // button plus progress) as the one way back, with no header ring
+    // beside it, and the palette entry restores the guide there
+    // (onboarding-19, rc-journeys-02).
     await atFour.getByRole('button', { name: en.checklist_dismiss, exact: true }).click()
     await expect(gettingStartedLauncher(userPage)).toHaveCount(0)
     await userPage.goto(`/dashboard?workspaceId=${workspaceId}&projectId=none`)
     await expect(
         userPage.getByRole('region', { name: en.checklist_title, exact: true })
     ).toHaveCount(0)
+    await expect(
+        userPage.getByRole('button', { name: en.checklist_title, exact: true })
+    ).toBeVisible()
+    await expect(userPage.getByText(/4 of 5 done/)).toBeVisible()
+    await expect(userPage.getByRole('button', { name: /Get started\. \d+ of 5 done/ })).toHaveCount(
+        0
+    )
     await expect(gettingStartedLauncher(userPage)).toBeVisible()
 
     await userPage.getByRole('button', { name: en.search_open, exact: true }).click()
@@ -497,7 +515,7 @@ test('guide stays done after scheduling, counts live, reopens on Projects, yield
     await context.close()
 })
 
-test('workspace creation dialog closes on success and empty names validate inline', async ({
+test('workspace creation dialog closes on success and empty names keep submit disabled', async ({
     page,
 }) => {
     test.setTimeout(180_000)
@@ -506,9 +524,24 @@ test('workspace creation dialog closes on success and empty names validate inlin
     await page.goto('/dashboard?projectId=none')
 
     // Creating a workspace lands in it with the dialog closed
-    // (onboarding-20).
-    await page.getByRole('combobox', { name: en.nav_select_workspace, exact: true }).click()
-    await page.getByRole('button', { name: en.nav_create_workspace, exact: true }).click()
+    // (onboarding-20). Creation starts from the settings sidebar, where
+    // workspace switching lives now: a lone workspace offers it directly,
+    // several offer it from the switcher's list.
+    await page.getByRole('link', { name: en.nav_settings, exact: true }).click()
+    const workspaceSwitcher = page.locator('[data-workspace-switcher="true"]')
+    await expect(workspaceSwitcher).toBeVisible()
+    const createInSwitcher = workspaceSwitcher.getByRole('button', {
+        name: en.nav_create_workspace,
+        exact: true,
+    })
+    if (await createInSwitcher.isVisible()) {
+        await createInSwitcher.click()
+    } else {
+        await workspaceSwitcher
+            .getByRole('combobox', { name: en.nav_select_workspace, exact: true })
+            .click()
+        await page.getByRole('button', { name: en.nav_create_workspace, exact: true }).click()
+    }
     const workspaceDialog = page.getByRole('dialog', {
         name: en.nav_create_workspace,
         exact: true,
@@ -520,16 +553,24 @@ test('workspace creation dialog closes on success and empty names validate inlin
     await workspaceDialog.getByRole('button', { name: en.nav_add_workspace, exact: true }).click()
     await expect(workspaceDialog).toBeHidden()
     await expect(page).toHaveURL(new RegExp(`workspaceId=[^&]+`))
+    await page.goto('/dashboard?projectId=none')
 
-    // An empty project name says so inline instead of asking the browser
-    // to bubble (onboarding-21).
+    // An empty project name keeps the submit disabled (QA1B-21); typing a
+    // name enables it and submitting closes the dialog.
     await page.getByRole('button', { name: en.nav_create_project, exact: true }).first().click()
     const projectDialog = page.getByRole('dialog', { name: en.nav_new_project_title, exact: true })
     await expect(projectDialog).toBeVisible()
+    await expect(
+        projectDialog.getByRole('button', { name: en.nav_add_project, exact: true })
+    ).toBeDisabled()
+    await projectDialog
+        .getByPlaceholder(en.nav_project_name, { exact: true })
+        .fill(`Dialog project ${suffix}`)
+    await expect(
+        projectDialog.getByRole('button', { name: en.nav_add_project, exact: true })
+    ).toBeEnabled()
     await projectDialog.getByRole('button', { name: en.nav_add_project, exact: true }).click()
-    await expect(projectDialog.getByText(en.common_name_required, { exact: true })).toBeVisible()
-    await expect(projectDialog).toBeVisible()
-    await page.keyboard.press('Escape')
+    await expect(projectDialog).toBeHidden()
 })
 
 test('workspace channels ask for the project in a dialog and carry it into creation', async ({
@@ -567,7 +608,9 @@ test('workspace channels ask for the project in a dialog and carry it into creat
         exact: true,
     })
     await expect(channelDialog).toBeVisible()
-    await expect(channelDialog).toContainText(`New channel in ${projectName}`)
+    await expect(channelDialog).toContainText(
+        renderCatalogMessage(en.channel_create_in_project, 'en', { project: projectName })
+    )
     await channelDialog.getByRole('radio', { name: en.channel_manual_profile }).click()
     await channelDialog.getByLabel(en.channel_name, { exact: true }).fill(channelName)
     await channelDialog.getByRole('button', { name: en.channel_create_button, exact: true }).click()
@@ -599,21 +642,21 @@ test('notifications Escape closes with focus inside; phone drawer X closes and n
     await userPage.keyboard.press('Escape')
     await expect(userPage.getByText(en.notifications_title, { exact: true })).toBeHidden()
 
-    // At phone width in the no-project context the header spells out the
-    // workspace, and the drawer X closes the drawer (onboarding-13).
+    // At phone width in the no-project context the header keeps only the project
+    // scope; the workspace switcher rides in the drawer, naming the workspace
+    // being worked in, and the drawer X closes it (onboarding-13, audit S16).
     await userPage.setViewportSize({ width: 390, height: 844 })
     await userPage.goto(`/dashboard?workspaceId=${workspaceId}&projectId=none`)
-    const workspaceTrigger = userPage.getByRole('combobox', {
+    await userPage.locator('[data-slot="sidebar-trigger"]').click()
+    const sheet = userPage.getByRole('dialog', { name: en.nav_aria_label, exact: true })
+    await expect(sheet).toBeVisible()
+    const workspaceTrigger = sheet.getByRole('combobox', {
         name: en.nav_select_workspace,
         exact: true,
     })
     await expect(
         workspaceTrigger.getByText(`Isolated home ${suffix}`, { exact: true })
     ).toBeVisible()
-
-    await userPage.locator('[data-slot="sidebar-trigger"]').click()
-    const sheet = userPage.getByRole('dialog', { name: en.nav_aria_label, exact: true })
-    await expect(sheet).toBeVisible()
     await sheet.getByRole('button', { name: en.common_close, exact: true }).click()
     await expect(sheet).toBeHidden()
     await context.close()
@@ -709,3 +752,247 @@ async function createDraft(
     expect(body.publications).toHaveLength(1)
     return body.publications[0]!.id
 }
+
+// Folded from dashboard-search.spec.ts.
+
+test('searches across projects, opens source posts and keeps failures inside the palette', async ({
+    page,
+}) => {
+    const suffix = randomUUID().slice(0, 8)
+    await page.addInitScript(() => localStorage.setItem('postdot-theme', 'dark'))
+    await page.goto('/')
+    const signup = await page.request.post('/api/auth/sign-up/email', {
+        headers: { origin: new URL(page.url()).origin },
+        data: {
+            name: 'Search operator',
+            email: `search-${suffix}@postdot.local`,
+            password: 'search-test-password',
+        },
+    })
+    expect(signup.ok()).toBe(true)
+    const projects: string[] = []
+    let firstPostId = ''
+    for (const name of ['First', 'Second']) {
+        const created = await page.request.post('/api/projects', {
+            data: { name: `${name} search project ${suffix}` },
+        })
+        expect(created.status()).toBe(201)
+        const { project } = await created.json()
+        projects.push(project.id)
+        const channelResponse = await page.request.post(`/api/projects/${project.id}/channels`, {
+            data: { name: `Search destination ${suffix}` },
+        })
+        expect(channelResponse.status()).toBe(201)
+        const { channel } = await channelResponse.json()
+        const postResponse = await page.request.post(`/api/projects/${project.id}/posts`, {
+            data: {
+                title: `${name} searchable post ${suffix}`,
+                sourceContent: {
+                    body: { text: `A shared constellation source ${suffix}`, format: 'plain_text' },
+                    media: [],
+                },
+                publications: [{ channelId: channel.id, deliveryMode: 'manual' }],
+            },
+        })
+        expect(postResponse.status()).toBe(201)
+        if (name === 'First') firstPostId = (await postResponse.json()).post.id
+    }
+    const projectId = projects[0]!
+    const mediaName = `search-photo-${suffix}.png`
+    const mediaId = await createMediaAsset(page, projectId, mediaName)
+    await page.goto(`/dashboard/projects/${projectId}/overview`)
+    await page.getByRole('button', { name: 'Search Postdot', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Search Postdot', exact: true })
+    const input = dialog.getByRole('combobox', { name: 'Search Postdot', exact: true })
+    await expect(dialog.getByText(/Navigate/)).toBeVisible()
+    const scopeChips = dialog.getByRole('radio')
+    await expect(scopeChips.first()).toBeVisible()
+    let releaseSearch!: () => void
+    const pendingSearch = new Promise<void>(resolve => {
+        releaseSearch = resolve
+    })
+    await page.route('**/api/search?*', async route => {
+        await pendingSearch
+        await route.continue()
+    })
+    await input.fill('constellation')
+    const loading = dialog.getByRole('status', { name: 'Searching…', exact: true })
+    await expect(loading).toBeVisible()
+    await captureEvidencePath(page, { path: '/tmp/postdot-search-loading.png' })
+    releaseSearch()
+    await page.unrouteAll({ behavior: 'wait' })
+    await expect(dialog.getByRole('option', { name: new RegExp('searchable post') })).toHaveCount(2)
+    await dialog.getByRole('switch', { name: 'All projects', exact: true }).click()
+    await expect(dialog.getByRole('option', { name: new RegExp('searchable post') })).toHaveCount(1)
+    await expect(dialog.getByText(`First search project ${suffix}`, { exact: false })).toBeVisible()
+    await input.fill('zzzz-not-found')
+    await expect(dialog.getByText(/no results/i)).toBeVisible()
+    await captureEvidencePath(page, { path: '/tmp/postdot-search-empty.png' })
+    await input.fill('constellation')
+    await expect(dialog.getByRole('option', { name: /searchable post/ })).toHaveCount(1)
+    await captureEvidencePath(page, { path: '/tmp/postdot-search-wide.png' })
+    await page.keyboard.press('Escape')
+    await switchTheme(page, 'light')
+    await page.keyboard.press('Control+k')
+    await expect(dialog).toBeVisible()
+    // Reopening starts with an empty query instead of the previous search.
+    await expect(input).toHaveValue('')
+    await input.fill('constellation')
+    await expect(dialog.getByRole('option', { name: /searchable post/ })).toHaveCount(1)
+    await captureEvidencePath(page, { path: '/tmp/postdot-search-light.png' })
+    await page.keyboard.press('Escape')
+    await switchTheme(page, 'dark')
+    await page.keyboard.press('Control+k')
+    await input.fill('constellation')
+    await expect(dialog.getByRole('option', { name: /searchable post/ })).toHaveCount(1)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(dialog).toBeVisible()
+    await captureEvidencePath(page, { path: '/tmp/postdot-search-narrow.png' })
+    await input.focus()
+    await input.press('ArrowDown')
+    await input.press('Enter')
+    await expect(page).toHaveURL(new RegExp(`/posts/${firstPostId}$`))
+    await expect(dialog).not.toBeVisible()
+    await page.keyboard.press('Control+k')
+    await expect(dialog).toBeVisible()
+    await input.fill('api')
+    await dialog.getByRole('option', { name: /^API keys/ }).click()
+    await expect(page).toHaveURL(/\/preferences\/api-keys/)
+    await expect(page.getByRole('heading', { name: 'API keys', exact: true })).toBeVisible()
+    await page.keyboard.press('Control+k')
+    await input.fill('zzzz-not-found')
+    await expect(dialog.getByText(/no results/i)).toBeVisible()
+    await page.route('**/api/search?*', async route => {
+        await route.fulfill({
+            status: 503,
+            contentType: 'application/json',
+            body: JSON.stringify({ error: { code: 'internal_error', message: 'Unavailable' } }),
+        })
+    })
+    await input.fill('constellation')
+    await expect(dialog.getByRole('alert')).toHaveText(/Search is unavailable/)
+    await expect(dialog.getByRole('button', { name: 'Retry', exact: true })).toBeVisible()
+    await page.unroute('**/api/search?*')
+    await dialog.getByRole('button', { name: 'Retry', exact: true }).click()
+    await expect(dialog.getByRole('option', { name: new RegExp('searchable post') })).toHaveCount(2)
+    await page.keyboard.press('Escape')
+    await expect(dialog).not.toBeVisible()
+    for (let attempt = 0; attempt < 2; attempt++) {
+        await page.keyboard.press('Control+k')
+        await input.fill(mediaName)
+        const mediaResult = dialog.getByRole('option', { name: new RegExp(mediaName) })
+        await expect(mediaResult.locator('img')).toBeVisible()
+        await mediaResult.click()
+        await expect(page).toHaveURL(new RegExp(`/media\\?assetId=${mediaId}$`))
+        const information = page.locator('[data-media-viewer="true"]')
+        await expect(
+            information.getByRole('heading', { name: mediaName, exact: true })
+        ).toBeVisible()
+        await captureEvidencePath(page, { path: '/tmp/postdot-search-media.png' })
+        await page.keyboard.press('Escape')
+        await expect(information).not.toBeVisible()
+        await expect(page).toHaveURL(new RegExp('/media$'))
+    }
+})
+
+const previewPng = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64'
+)
+
+async function createMediaAsset(page: Page, projectId: string, filename: string): Promise<string> {
+    const reserved = await page.request.post(`/api/projects/${projectId}/media/uploads`, {
+        data: {
+            originalFilename: filename,
+            contentType: 'image/png',
+            expectedSize: previewPng.byteLength,
+            defaultAccessibilityText: `Alt text for ${filename}`,
+        },
+    })
+    expect(reserved.status()).toBe(201)
+    const intent = (await reserved.json()) as { upload: { intentId: string } }
+
+    const uploaded = await page.request.put(
+        `/api/projects/${projectId}/media/uploads/${intent.upload.intentId}`,
+        { data: previewPng }
+    )
+    expect(uploaded.status()).toBe(200)
+
+    const finalized = await page.request.post(
+        `/api/projects/${projectId}/media/uploads/${intent.upload.intentId}/finalize`
+    )
+    expect(finalized.status()).toBe(200)
+    const finalized_ = (await finalized.json()) as {
+        status: 'ready' | 'failed'
+        media: { asset: { id: string } }
+    }
+    expect(finalized_.status).toBe('ready')
+    return finalized_.media.asset.id
+}
+
+test('filters to People and highlights project and workspace invitation rows', async ({ page }) => {
+    const marker = `roster-${randomUUID().slice(0, 8)}`
+    const signup = await page.request.post('/api/auth/sign-up/email', {
+        data: {
+            name: 'People operator',
+            email: `operator-${marker}@postdot.local`,
+            password: 'search-test-password',
+        },
+    })
+    expect(signup.status()).toBe(200)
+    const createdWorkspace = await page.request.post('/api/workspaces', {
+        data: { name: 'Editorial workspace' },
+    })
+    expect(createdWorkspace.status()).toBe(201)
+    const { workspace } = await createdWorkspace.json()
+    const createdProject = await page.request.post('/api/projects', {
+        data: { name: `Project ${marker}`, workspaceId: workspace.id },
+    })
+    expect(createdProject.status()).toBe(201)
+    const { project } = await createdProject.json()
+    const projectEmail = `project-${marker}@postdot.local`
+    const workspaceEmail = `workspace-${marker}@postdot.local`
+    expect(
+        (
+            await page.request.post(`/api/projects/${project.id}/invitations`, {
+                data: { email: projectEmail, role: 'viewer' },
+            })
+        ).status()
+    ).toBe(201)
+    expect(
+        (
+            await page.request.post(`/api/workspaces/${workspace.id}/invitations`, {
+                data: { email: workspaceEmail },
+            })
+        ).status()
+    ).toBe(201)
+
+    await page.goto(`/dashboard/projects/${project.id}/overview`)
+    const dialog = page.getByRole('dialog', { name: 'Search Postdot', exact: true })
+    const input = dialog.getByRole('combobox', { name: 'Search Postdot', exact: true })
+    await page.getByRole('button', { name: 'Search Postdot', exact: true }).click()
+    await input.fill(marker)
+    const projectResult = dialog.getByRole('option', {
+        name: new RegExp(`^Project ${marker}`),
+    })
+    await expect(projectResult).toBeVisible()
+    const people = dialog.getByRole('radio', { name: 'People', exact: true })
+    await people.click()
+    await expect(people).toBeChecked()
+    const projectInvitation = dialog.getByRole('option', { name: new RegExp(projectEmail) })
+    await expect(projectInvitation).toBeVisible()
+    await expect(projectResult).toHaveCount(0)
+    await projectInvitation.click()
+    await expect(page).toHaveURL(/\/projects\/[^/]+\/access\?/)
+    const projectRow = page.getByRole('listitem').filter({ hasText: projectEmail })
+    await expect(projectRow).toHaveAttribute('aria-current', 'true')
+    await expect(projectRow).toBeInViewport()
+
+    await page.getByRole('button', { name: 'Search Postdot', exact: true }).click()
+    await input.fill(workspaceEmail)
+    await dialog.getByRole('option', { name: new RegExp(workspaceEmail) }).click()
+    await expect(page).toHaveURL(/\/settings\/workspace\/people\?/)
+    const workspaceRow = page.getByRole('listitem').filter({ hasText: workspaceEmail })
+    await expect(workspaceRow).toHaveAttribute('aria-current', 'true')
+    await expect(workspaceRow).toBeInViewport()
+})

@@ -3,11 +3,13 @@ import { describe, expect, test } from 'bun:test'
 import type { PublicationSummary } from '@/lib/api'
 import {
     agendaSections,
+    confirmedChannelProgress,
     groupQueuePublicationsByPost,
     filterQueueByTags,
     filterQueuePublications,
     isQueueFilter,
     prioritizeQueuePublications,
+    showsConfirmProgress,
 } from '@/lib/publication-queue'
 
 type TestPublicationSummary = PublicationSummary & {
@@ -23,6 +25,7 @@ function publication(
         createdAt: 1,
         deliveryMode: 'automatic',
         draftDiffersFromTarget: false,
+        clientReview: null,
         draftReviewState: 'compatible',
         draftRevision: 1,
         id,
@@ -188,4 +191,92 @@ test('groups filtered destinations by first occurrence without changing input or
         { postId: 'shared', publications: [third] },
     ])
     expect(groupQueuePublicationsByPost([])).toEqual([])
+})
+
+test('orders a post by project channel order within a shared slot, not by publication id', () => {
+    const channelOrder = new Map([
+        ['channel-a', 0],
+        ['channel-b', 1],
+    ])
+    // The second channel was created first and its publication id sorts first; the
+    // project's channel order still puts its sibling first.
+    const second = publication('aaa', {
+        channelId: 'channel-b',
+        createdAt: 1,
+        postId: 'shared',
+        scheduledAt: 10,
+        state: 'scheduled',
+    })
+    const first = publication('zzz', {
+        channelId: 'channel-a',
+        createdAt: 2,
+        postId: 'shared',
+        scheduledAt: 10,
+        state: 'scheduled',
+    })
+
+    expect(groupQueuePublicationsByPost([second, first], channelOrder)).toEqual([
+        { postId: 'shared', publications: [first, second] },
+    ])
+    const sections = agendaSections(
+        [second, first],
+        'posts',
+        'queue',
+        new Set(),
+        'UTC',
+        0,
+        undefined,
+        channelOrder
+    )
+    expect(sections[0]?.items[0]?.publications.map(item => item.id)).toEqual(['zzz', 'aaa'])
+})
+
+test('breaks a shared-slot queue tie by publication creation order', () => {
+    const later = publication('aaa', {
+        channelId: 'channel-a',
+        createdAt: 2,
+        postId: 'shared',
+        scheduledAt: 10,
+        state: 'scheduled',
+    })
+    const earlier = publication('zzz', {
+        channelId: 'channel-a',
+        createdAt: 1,
+        postId: 'shared',
+        scheduledAt: 10,
+        state: 'scheduled',
+    })
+
+    expect(groupQueuePublicationsByPost([later, earlier])).toEqual([
+        { postId: 'shared', publications: [earlier, later] },
+    ])
+})
+
+// QA N3: a post is Planned while any of its channels waits, so the queue says how much of it is
+// confirmed rather than showing a second state word that hides what is left.
+describe('confirmed channel progress', () => {
+    test('counts the channels a post no longer has to confirm', () => {
+        expect(
+            confirmedChannelProgress([
+                publication('confirmed', { state: 'scheduled' }),
+                publication('waiting-a', { state: 'planned' }),
+                publication('waiting-b', { state: 'planned' }),
+                publication('waiting-c', { state: 'planned' }),
+            ])
+        ).toEqual({ confirmed: 1, total: 4 })
+        expect(
+            confirmedChannelProgress([
+                publication('a', { state: 'planned' }),
+                publication('b', { state: 'planned' }),
+            ])
+        ).toEqual({ confirmed: 0, total: 2 })
+    })
+
+    test('states progress only for a partly confirmed post', () => {
+        expect(showsConfirmProgress({ confirmed: 1, total: 4 })).toBe(true)
+        // Nothing to confirm yet: the chips already say Planned, so a "0 of 4" would add noise.
+        expect(showsConfirmProgress({ confirmed: 0, total: 4 })).toBe(false)
+        // Fully confirmed: the post is simply Scheduled.
+        expect(showsConfirmProgress({ confirmed: 4, total: 4 })).toBe(false)
+    })
 })

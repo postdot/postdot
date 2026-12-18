@@ -20,8 +20,15 @@ export interface OAuthApplicationFields {
 }
 export interface ProviderApplicationDefinition {
     readonly label: () => string
+    /** One line saying what this platform's application lets Postdot do, on its picker card. */
+    readonly subtitle: () => string
     readonly defaults?: Partial<ProviderApplicationFormState>
+    /** Credential fields, shown on the credentials step and in the edit view. */
     readonly Fields: ComponentType<ProviderApplicationFieldsProps>
+    /** Platform-specific switches, shown on the options step and in the edit view. */
+    readonly Options?: ComponentType<ProviderApplicationFieldsProps>
+    /** The public guide for creating this application, when one is published. */
+    readonly Guide?: ComponentType
     readonly canSubmit: (form: ProviderApplicationFormState, saved?: ProviderApplication) => boolean
     readonly input: (
         form: ProviderApplicationFormState

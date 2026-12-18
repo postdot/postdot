@@ -63,6 +63,46 @@ describe('normalizeServerUrl', () => {
         ]
         for (const url of local) expect(isLocalOrPrivateHost(url), url).toBe(true)
     })
+    it('never yields a cleartext address for a public host', () => {
+        const typed = [
+            'postdot.example.com',
+            'POSTDOT.EXAMPLE.COM',
+            'postdot.example.com:8443',
+            'https://postdot.example.com/',
+            'https://postdot.example.com:8443',
+            'http://postdot.example.com',
+            'http://postdot.example.com:8080',
+            'HTTP://POSTDOT.EXAMPLE.COM',
+            'http://8.8.8.8',
+            'http://[2606:4700:4700::1111]:3000',
+        ]
+        for (const input of typed) {
+            const normalized = normalizeServerUrl(input)
+            if (normalized === null) continue
+            expect(normalized.startsWith('https://'), input).toBe(true)
+        }
+    })
+    it('refuses a scheme that could not carry the session', () => {
+        const refused = [
+            'ftp://postdot.example.com',
+            'file:///etc/passwd',
+            'javascript:alert(1)',
+            'ws://postdot.example.com',
+            'wss://postdot.example.com',
+        ]
+        for (const input of refused) expect(normalizeServerUrl(input), input).toBeNull()
+    })
+    it('treats plain http on a public host as the deliberate exception it is', () => {
+        // Null means the caller has to explain that https is required, which
+        // is what the connect screen does with this pair of answers.
+        expect(normalizeServerUrl('http://postdot.example.com:8080')).toBeNull()
+        expect(isPublicHttpServerUrl('http://postdot.example.com:8080')).toBe(true)
+        expect(isPublicHttpServerUrl('HTTP://POSTDOT.EXAMPLE.COM')).toBe(true)
+        expect(isPublicHttpServerUrl('  http://postdot.example.com  ')).toBe(true)
+        // A local address keeps its plain http without a warning.
+        expect(normalizeServerUrl('http://192.168.1.20:3000')).toBe('http://192.168.1.20:3000')
+        expect(isPublicHttpServerUrl('http://192.168.1.20:3000')).toBe(false)
+    })
     it('does not treat public lookalikes as private', () => {
         const remote = [
             'http://172.15.0.1:3000',

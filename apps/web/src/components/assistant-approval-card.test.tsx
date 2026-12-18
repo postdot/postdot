@@ -134,7 +134,7 @@ describe('ApprovalCard', () => {
     test('lists every target in a disclosure beyond the preview', () => {
         const targets = ['a', 'b', 'c', 'd'].map(id => target(id))
         const html = render('cancel_publications', { project, targets })
-        expect(html).toContain('<details data-approval-all-targets')
+        expect(html).toContain('data-approval-all-targets')
         expect(html).toContain('Channel d')
         expect(html.match(/Channel a/g)).toHaveLength(2)
     })
@@ -320,10 +320,10 @@ describe('scheduled time zone label', () => {
     }
 
     test('labels the project zone when the viewer reads another zone', () => {
-        expect(renderWithViewerTimeZone('Europe/Berlin')).toContain('· UTC')
+        expect(renderWithViewerTimeZone('Europe/Berlin')).toContain('UTC time')
     })
 
     test('omits the project zone when the viewer shares it', () => {
-        expect(renderWithViewerTimeZone('UTC')).not.toContain('· UTC')
+        expect(renderWithViewerTimeZone('UTC')).not.toContain('UTC time')
     })
 })

@@ -23,6 +23,7 @@ import {
     formatProjectDateTime,
 } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export function PublicationBulkMoveDialog({
@@ -77,7 +78,7 @@ export function PublicationBulkMoveDialog({
     const blocked = valid ? publications.filter(p => times[p.id]! <= Date.now()) : []
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md">
+            <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{m.calendar_move_by()}</DialogTitle>
                 </DialogHeader>
@@ -184,7 +185,7 @@ export function PublicationBulkMoveDialog({
                             <p>{m.calendar_move_past()}</p>
                             {blocked.map(p => (
                                 <p key={p.id}>
-                                    {p.postTitle ?? p.sourceExcerpt} · {p.channelName}
+                                    {p.postTitle ?? p.sourceExcerpt}, {p.channelName}
                                 </p>
                             ))}
                         </div>
@@ -207,7 +208,9 @@ export function PublicationBulkMoveDialog({
                         }}>
                         {publications.length === 1
                             ? m.calendar_move_submit_one()
-                            : m.calendar_move_submit_many({ count: publications.length })}
+                            : m.calendar_move_submit_many({
+                                  count: formatMessageNumber(publications.length),
+                              })}
                     </Button>
                 </DialogFooter>
             </DialogContent>

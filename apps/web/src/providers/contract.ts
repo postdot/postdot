@@ -1,4 +1,4 @@
-import type { RemoteEditContent } from '@postdot/core'
+import type { RemoteEditContent, TextCountUnit } from '@postdot/core'
 import type { ComponentType, ReactNode } from 'react'
 
 import type { api } from '@/lib/api'
@@ -15,6 +15,14 @@ import type { Locale } from '@/paraglide/runtime.js'
 
 import type { ProviderApplicationDefinition } from './application-contract'
 import type { ProviderEditorProfile } from './editor-dialects'
+
+/** The destination's own counting and the point where its feed hides the rest. */
+export interface PreviewTextRule {
+    readonly count: (text: string) => number | null
+    readonly unit: Extract<TextCountUnit, 'graphemes' | 'weighted'>
+    /** Where the feed stops showing text, in `count`'s unit; absent folds on the limit. */
+    readonly foldAt?: number
+}
 
 export interface ProviderConnectionProps {
     readonly channel: ChannelListItem
@@ -103,6 +111,25 @@ export interface ProviderDefinition {
         readonly actions?: boolean
         /** The frame of one image under the text, such as X's rounded border. */
         readonly mediaClassName?: string
+        /**
+         * How the platform counts the text and where its feed stops showing it. Declared by
+         * the provider package, so the preview cuts text where the platform itself does.
+         */
+        readonly text?: PreviewTextRule
+        /**
+         * How the feed lays out several images: how many it shows at once, whether the rest
+         * become a count on the last tile, and whether it swipes through them instead.
+         */
+        readonly gallery?: {
+            readonly maxVisible: number
+            readonly countOverlay?: boolean
+            readonly carousel?: boolean
+        }
+        /**
+         * Where the feed draws the card it makes from the first link in the text. A platform
+         * that shows no card keeps the link as plain text.
+         */
+        readonly linkCard?: 'card' | 'none'
     }
     /** Native quotes: how the quoted card names its author, and why quotes may be off. */
     readonly quote?: {
@@ -221,6 +248,16 @@ export interface ProviderFieldDefinition {
     readonly supports: (profile: unknown) => boolean
     readonly loadControl: () => Promise<{ default: ComponentType<ProviderFieldProps> }>
     readonly summarize: (value: unknown, target?: Readonly<Record<string, unknown>>) => string
+    /**
+     * How many attachments one message of this field takes, declared by the provider package
+     * that owns the limit. Absent when the field carries text only.
+     */
+    readonly maxMedia?: number
+    /**
+     * Splits one text written for this field into the messages it becomes, in the platform's
+     * own counting, or null when it cannot be split honestly. Absent for a text-only field.
+     */
+    readonly splitText?: (text: string) => readonly string[] | null
 }
 
 export interface ProviderTextValidation {

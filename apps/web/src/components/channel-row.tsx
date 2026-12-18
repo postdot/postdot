@@ -7,6 +7,7 @@ import {
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
+import { Buildings2Icon } from '@solar-icons/react/linear/buildings-2'
 import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { ChecklistMinimalisticIcon } from '@solar-icons/react/linear/checklist-minimalistic'
 import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
@@ -18,7 +19,7 @@ import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UnlinkIcon } from '@solar-icons/react/linear/unlink'
 import { Link } from '@tanstack/react-router'
-import { Fragment, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { StatusText, type StatusTone } from '@/components/status-text'
@@ -71,11 +72,20 @@ export function ChannelRow({
     readonly action?: ReactNode
     readonly menu?: ReactNode
 }) {
+    // A secondary line that only repeats the platform already named at the end
+    // of the channel name ("Field Notes on LinkedIn" over "LinkedIn") says
+    // nothing twice; the handle line starts at the first real detail.
+    const visibleSecondary = secondary.filter(part => {
+        if (typeof part !== 'string') return true
+        const name = channel.name.toLowerCase()
+        const label = part.toLowerCase()
+        return label !== name && !name.endsWith(` ${label}`)
+    })
     return (
         <article
             id={id}
             data-channel-row={channel.id}
-            className="grid min-w-0 scroll-mt-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3.5 page-sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] page-sm:px-5">
+            className="grid min-w-0 scroll-mt-20 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 px-4 py-3.5 page-sm:px-5">
             <ChannelAvatar
                 channel={channel}
                 className={channel.state === 'archived' ? 'opacity-40' : undefined}
@@ -86,16 +96,17 @@ export function ChannelRow({
                     <p className="min-w-0 break-words text-sm font-medium">{channel.name}</p>
                     {status ? <StatusText tone={status.tone}>{status.label}</StatusText> : null}
                 </div>
-                <p className="mt-0.5 flex min-w-0 flex-wrap gap-x-1.5 text-xs text-muted-foreground">
-                    {secondary.map((part, index) => (
-                        <Fragment key={index}>
-                            {index > 0 ? <span aria-hidden="true">·</span> : null}
-                            <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                {visibleSecondary.length > 0 ? (
+                    <p className="mt-0.5 flex min-w-0 flex-wrap gap-x-2.5 text-xs text-muted-foreground">
+                        {visibleSecondary.map((part, index) => (
+                            <span
+                                key={index}
+                                className="min-w-0 break-words [overflow-wrap:anywhere]">
                                 {part}
                             </span>
-                        </Fragment>
-                    ))}
-                </p>
+                        ))}
+                    </p>
+                ) : null}
                 {note ? (
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                         {note}
@@ -103,13 +114,11 @@ export function ChannelRow({
                 ) : null}
             </div>
             {action ? (
-                <div className="col-span-2 col-start-2 row-start-2 flex justify-start page-sm:col-span-1 page-sm:col-start-3 page-sm:row-start-1 page-sm:justify-end">
+                <div className="col-span-full row-start-2 flex justify-start page-sm:col-span-1 page-sm:row-auto page-sm:justify-end">
                     {action}
                 </div>
             ) : null}
-            {menu ? (
-                <div className="col-start-3 row-start-1 page-sm:col-start-4">{menu}</div>
-            ) : null}
+            {menu ? <div>{menu}</div> : null}
         </article>
     )
 }
@@ -126,7 +135,7 @@ export function ChannelActionsMenu({
     assistantProjectId,
     onShare,
     onChoosePlatform,
-    sharingLabel,
+    onManageProjects,
 }: {
     readonly canManage?: boolean
     readonly channel: Pick<Channel, 'id' | 'name' | 'state'>
@@ -136,8 +145,9 @@ export function ChannelActionsMenu({
     readonly onAssistantInstruction?: () => void
     readonly assistantProjectId?: string
     readonly onCadence?: () => void
-    readonly sharingLabel?: string
     readonly onShare?: () => void
+    /** Moving which project manages the channel is its own dialog (audit H6). */
+    readonly onManageProjects?: () => void
     /** A channel published by hand with generic rules can follow a platform (GH #146). */
     readonly onChoosePlatform?: () => void
     readonly onLifecycleAction?: (action: ChannelLifecycleAction) => void
@@ -207,7 +217,13 @@ export function ChannelActionsMenu({
                 {onShare ? (
                     <DropdownMenuItem onClick={onShare}>
                         <ShareIcon aria-hidden="true" />
-                        {sharingLabel ?? m.channel_share_action()}
+                        {m.channel_share_action()}
+                    </DropdownMenuItem>
+                ) : null}
+                {onManageProjects ? (
+                    <DropdownMenuItem onClick={onManageProjects}>
+                        <Buildings2Icon aria-hidden="true" />
+                        {m.channel_managing_project_action()}
                     </DropdownMenuItem>
                 ) : null}
                 {canManage && onDisconnect ? (

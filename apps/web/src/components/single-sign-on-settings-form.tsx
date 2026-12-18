@@ -284,8 +284,8 @@ function SingleSignOnFields({
                 onOpenChange={open => {
                     if (!open && !pending) setDisableConfirmOpen(false)
                 }}>
-                <DialogContent className="bg-surface-raised sm:max-w-md">
-                    <DialogHeader className="pr-8">
+                <DialogContent>
+                    <DialogHeader className="pe-8">
                         <DialogTitle>{m.sso_disable_confirm_title()}</DialogTitle>
                         <DialogDescription>{m.sso_disable_confirm_description()}</DialogDescription>
                     </DialogHeader>

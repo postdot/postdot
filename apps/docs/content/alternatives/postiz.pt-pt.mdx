@@ -1,0 +1,121 @@
+---
+title: Postdot vs Postiz
+description: Compare projetos, canais partilhados, publicação manual, acesso de equipa, idiomas, n8n e fluxos com agentes em duas ferramentas de publicação de código aberto.
+date: '2026-11-12'
+---
+
+## Projetos e pessoas
+
+Um lançamento de produto e um evento comunitário podem precisar de publicações, ficheiros e
+colaboradores distintos, publicando na mesma conta da empresa. No Postdot, ponha essas campanhas em
+projetos separados e associe o mesmo canal do espaço de trabalho a ambos. Os projetos reutilizam a
+sua ligação e as suas regras de conteúdo. O projeto gestor controla as definições do canal
+partilhado. Cada projeto mantém o seu próprio conteúdo e acesso.
+
+A cadência partilhada e os horários ocupados ajudam os projetos a planear uns à volta dos outros.
+Quem não pode ler o conteúdo de outro projeto vê os seus tempos ocupados, mas não o texto nem o nome
+do projeto. Pode colaborar num destino sem abrir todas as campanhas a todos os que o usam. O
+[guia dos canais partilhados](/pt-pt/docs/shared-channels) mostra o fluxo de trabalho.
+
+O Postiz organiza os canais em
+[grupos de clientes](https://docs.postiz.com/general/channels/customers), que filtram o calendário e
+selecionam as contas de um cliente em conjunto. Um canal pertence a um grupo de clientes, no máximo.
+Isso serve uma agência que organiza uma lista de contas de clientes. As associações de canal do
+Postdot servem vários projetos geridos em separado que usam um único destino.
+
+O Postdot distingue ainda a associação ao espaço de trabalho das funções no projeto. Use os grupos e
+os convites do espaço de trabalho para organizar as pessoas e atribua depois acesso de proprietário,
+editor ou leitor aos projetos. As
+[funções de organização](https://docs.postiz.com/general/settings/team) do Postiz são Utilizador,
+Administrador e Superadministrador. Ambos têm gestão de equipas; os seus modelos de acesso funcionam
+a níveis diferentes.
+
+As pessoas entram numa instalação do Postdot por convite. Podem proteger o início de sessão com uma
+aplicação autenticadora ou uma chave de acesso, e um administrador pode exigir a autenticação de dois
+fatores ou ligar o fornecedor de identidade da equipa (OpenID Connect) a partir do Studio, sem
+alterar a implementação. Consulte [início de sessão e segurança](/pt-pt/docs/sign-in-and-security).
+
+## Publicação manual e revisão
+
+Um plano de publicação inclui muitas vezes trabalho que uma pessoa vai submeter. Acrescente um canal
+manual para uma publicação numa comunidade, uma menção numa newsletter ou um destino onde quer
+terminar no editor da plataforma. Prepare o texto, os ficheiros e o momento no Postdot. Quando
+publica por si mesmo, registra o resultado na mesma fila das publicações automáticas.
+
+Isso é útil quando um anúncio precisa de uma publicação automática no LinkedIn e de uma versão
+submetida à mão numa comunidade. A submissão na comunidade continua a fazer parte da campanha em vez
+de se tornar num lembrete à parte. Leia sobre [publicação manual](/pt-pt/features/manual-publishing).
+
+O Postiz tem uma alternativa útil para revisão externa: as
+[ligações de pré-visualização públicas](https://docs.postiz.com/general/approvals) deixam um cliente
+ler uma publicação e deixar comentários sem uma conta no Postiz. O seu guia explica que se trata de
+um fluxo de comentários; depois uma pessoa passa o rascunho a agendado. Escolha-o quando a aprovação
+leve do cliente for o que importa. O fluxo do Postdot mantém a revisão de rascunhos e o agendamento
+no Studio, com as ações de publicação controladas pelo acesso ao projeto.
+
+## Automação e n8n
+
+O Postdot dá-lhe a CLI, a API HTTP, o MCP e competências instaláveis. Um agente pode inspecionar
+projetos e canais, preparar uma publicação de origem e adaptar as suas publicações por destino. Pode
+rever os rascunhos guardados no Studio antes de os agendar. O agente trabalha sobre o mesmo conteúdo
+que edita na aplicação web.
+
+O Postdot oferece também um [Assistant dentro do Studio](/pt-pt/docs/assistant) com modelos que
+configura em um ou mais fornecedores. Pode consultar trabalho agendado ou criar rascunhos, e pede
+permissão antes de fazer alterações à entrega.
+
+Transforme um evento de lançamento vindo de outro sistema num rascunho que revê no Studio. Use o
+[nó do Postdot para o n8n](/pt-pt/docs/n8n) em n8n alojado por si para encontrar um projeto e um
+canal, criar um rascunho de texto não agendado e ler a publicação guardada. Para fluxos
+personalizados mais amplos, use a API HTTP.
+
+O Postiz também tem [acesso por CLI e MCP](https://docs.postiz.com/mcp/introduction), e o seu
+[nó comunitário do n8n](https://postiz.com/blog/use-postiz-with-n-8-n) suporta agendamento. O acesso
+de agentes é um terreno comum. Compare que operações quer automatizar, como concede o acesso e onde
+vai trabalhar a pessoa que revê o resultado.
+
+## Plataformas, formatos e idiomas
+
+As ligações a fornecedores documentadas no Postdot cobrem Bluesky, Mastodon, DEV.to, Discord, X,
+LinkedIn, Telegram, Facebook, Instagram e YouTube. Também suporta canais manuais e publicadores HTTP
+personalizados. O [perfil de conteúdo](/pt-pt/docs/providers/provider-capabilities) de cada ligação
+define os seus formatos: o Instagram aceita uma imagem JPEG ou um carrossel, e o Facebook suporta
+texto de Página, uma ligação ou uma fotografia. O Telegram suporta várias formas de mensagem e de
+ficheiros.
+
+A [referência de plataformas](https://docs.postiz.com/general/platforms/overview) do Postiz cobre um
+catálogo mais amplo, incluindo TikTok, Pinterest e Threads. Se a sua campanha depende desses destinos
+ou de formatos de vídeo mais ricos, é uma razão de peso para escolher o Postiz.
+
+No Studio, os utilizadores do Postdot podem escolher inglês, francês, espanhol, alemão, italiano,
+português, neerlandês ou polaco. A
+[configuração de idiomas ativa](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)
+do Postiz inclui também inglês, francês, espanhol, alemão e outros. Ambos servem equipas
+multilingues.
+
+Nos relatórios, o Postiz documenta
+[estatísticas ao nível da conta e por publicação](https://docs.postiz.com/general/analytics) em
+várias redes. O Postdot guarda observações para Bluesky, Mastodon, DEV.to, Páginas de Facebook,
+Instagram, X e LinkedIn, com instantâneos de comentários das sete. As leituras no X e no LinkedIn
+dependem do acesso que a sua aplicação de fornecedor tiver. Escolha com base nas contas concretas e
+nos resultados que precisa de acompanhar.
+
+## Custo e operação
+
+Ambas as aplicações oferecem alojamento próprio de código aberto. O Postiz vende também subscrições
+Cloud; o seu [guia de planos](https://docs.postiz.com/cloud/plans) descreve as quotas de conta e as
+funcionalidades de equipa. A aplicação do Postdot inclui o seu modelo de projetos, as funções, os
+idiomas e as integrações em conjunto, sem edição de funcionalidades pagas.
+
+O Postdot executa um único serviço de aplicação com escolhas independentes de base de dados e de
+ficheiros: SQLite ou PostgreSQL, e ficheiros locais ou armazenamento compatível com S3. A pilha de
+alojamento próprio do Postiz usa PostgreSQL, Redis e Temporal. O
+[experimento de memória em repouso](/pt-pt/blog/postdot-postiz-idle-memory) examina essa diferença de
+implementação em detalhe.
+
+## Experimentar o seu fluxo de publicação
+
+[Instale o Postdot](/pt-pt/docs/installation), crie um espaço de trabalho e projetos e associe depois
+um canal onde precisar. Acrescente um destino manual e prepare o próximo anúncio nas duas formas. O
+[guia da primeira publicação](/pt-pt/docs/first-publication) leva-o de um projeto vazio a conteúdo
+revisto e agendado.

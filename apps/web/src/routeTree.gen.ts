@@ -27,6 +27,7 @@ import { Route as DashboardPreferencesIndexRouteImport } from './routes/dashboar
 import { Route as DashboardPreferencesAccountRouteImport } from './routes/dashboard/preferences/account'
 import { Route as DashboardPreferencesApiKeysRouteImport } from './routes/dashboard/preferences/api-keys'
 import { Route as DashboardPreferencesAssistantMemoryRouteImport } from './routes/dashboard/preferences/assistant-memory'
+import { Route as DashboardPreferencesNotificationsRouteImport } from './routes/dashboard/preferences/notifications'
 import { Route as DashboardProjectsProjectIdRouteImport } from './routes/dashboard/projects/$projectId'
 import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
 import { Route as DashboardSettingsAccessRouteImport } from './routes/dashboard/settings/access'
@@ -43,6 +44,7 @@ import { Route as DashboardWorkspaceChannelsRouteImport } from './routes/dashboa
 import { Route as DashboardProjectsProjectIdAccessRouteImport } from './routes/dashboard/projects/$projectId/access'
 import { Route as DashboardProjectsProjectIdBrowserRouteImport } from './routes/dashboard/projects/$projectId/browser'
 import { Route as DashboardProjectsProjectIdChannelsRouteImport } from './routes/dashboard/projects/$projectId/channels'
+import { Route as DashboardProjectsProjectIdInboxRouteImport } from './routes/dashboard/projects/$projectId/inbox'
 import { Route as DashboardProjectsProjectIdInvitationsRouteImport } from './routes/dashboard/projects/$projectId/invitations'
 import { Route as DashboardProjectsProjectIdMediaRouteImport } from './routes/dashboard/projects/$projectId/media'
 import { Route as DashboardProjectsProjectIdOverviewRouteImport } from './routes/dashboard/projects/$projectId/overview'
@@ -151,6 +153,12 @@ const DashboardPreferencesAssistantMemoryRoute =
     path: '/assistant-memory',
     getParentRoute: () => DashboardPreferencesRoute,
   } as any)
+const DashboardPreferencesNotificationsRoute =
+  DashboardPreferencesNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => DashboardPreferencesRoute,
+  } as any)
 const DashboardProjectsProjectIdRoute =
   DashboardProjectsProjectIdRouteImport.update({
     id: '/projects/$projectId',
@@ -241,6 +249,12 @@ const DashboardProjectsProjectIdChannelsRoute =
   DashboardProjectsProjectIdChannelsRouteImport.update({
     id: '/channels',
     path: '/channels',
+    getParentRoute: () => DashboardProjectsProjectIdRoute,
+  } as any)
+const DashboardProjectsProjectIdInboxRoute =
+  DashboardProjectsProjectIdInboxRouteImport.update({
+    id: '/inbox',
+    path: '/inbox',
     getParentRoute: () => DashboardProjectsProjectIdRoute,
   } as any)
 const DashboardProjectsProjectIdInvitationsRoute =
@@ -340,6 +354,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
+  '/dashboard/preferences/notifications': typeof DashboardPreferencesNotificationsRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
@@ -357,6 +372,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/projects/$projectId/access': typeof DashboardProjectsProjectIdAccessRoute
   '/dashboard/projects/$projectId/browser': typeof DashboardProjectsProjectIdBrowserRoute
   '/dashboard/projects/$projectId/channels': typeof DashboardProjectsProjectIdChannelsRoute
+  '/dashboard/projects/$projectId/inbox': typeof DashboardProjectsProjectIdInboxRoute
   '/dashboard/projects/$projectId/invitations': typeof DashboardProjectsProjectIdInvitationsRoute
   '/dashboard/projects/$projectId/media': typeof DashboardProjectsProjectIdMediaRoute
   '/dashboard/projects/$projectId/overview': typeof DashboardProjectsProjectIdOverviewRoute
@@ -388,6 +404,7 @@ export interface FileRoutesByTo {
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
+  '/dashboard/preferences/notifications': typeof DashboardPreferencesNotificationsRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
@@ -404,6 +421,7 @@ export interface FileRoutesByTo {
   '/dashboard/projects/$projectId/access': typeof DashboardProjectsProjectIdAccessRoute
   '/dashboard/projects/$projectId/browser': typeof DashboardProjectsProjectIdBrowserRoute
   '/dashboard/projects/$projectId/channels': typeof DashboardProjectsProjectIdChannelsRoute
+  '/dashboard/projects/$projectId/inbox': typeof DashboardProjectsProjectIdInboxRoute
   '/dashboard/projects/$projectId/invitations': typeof DashboardProjectsProjectIdInvitationsRoute
   '/dashboard/projects/$projectId/media': typeof DashboardProjectsProjectIdMediaRoute
   '/dashboard/projects/$projectId/overview': typeof DashboardProjectsProjectIdOverviewRoute
@@ -437,6 +455,7 @@ export interface FileRoutesById {
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
+  '/dashboard/preferences/notifications': typeof DashboardPreferencesNotificationsRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
@@ -454,6 +473,7 @@ export interface FileRoutesById {
   '/dashboard/projects/$projectId/access': typeof DashboardProjectsProjectIdAccessRoute
   '/dashboard/projects/$projectId/browser': typeof DashboardProjectsProjectIdBrowserRoute
   '/dashboard/projects/$projectId/channels': typeof DashboardProjectsProjectIdChannelsRoute
+  '/dashboard/projects/$projectId/inbox': typeof DashboardProjectsProjectIdInboxRoute
   '/dashboard/projects/$projectId/invitations': typeof DashboardProjectsProjectIdInvitationsRoute
   '/dashboard/projects/$projectId/media': typeof DashboardProjectsProjectIdMediaRoute
   '/dashboard/projects/$projectId/overview': typeof DashboardProjectsProjectIdOverviewRoute
@@ -488,6 +508,7 @@ export interface FileRouteTypes {
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/preferences/assistant-memory'
+    | '/dashboard/preferences/notifications'
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
@@ -505,6 +526,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/access'
     | '/dashboard/projects/$projectId/browser'
     | '/dashboard/projects/$projectId/channels'
+    | '/dashboard/projects/$projectId/inbox'
     | '/dashboard/projects/$projectId/invitations'
     | '/dashboard/projects/$projectId/media'
     | '/dashboard/projects/$projectId/overview'
@@ -536,6 +558,7 @@ export interface FileRouteTypes {
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/preferences/assistant-memory'
+    | '/dashboard/preferences/notifications'
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
@@ -552,6 +575,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/access'
     | '/dashboard/projects/$projectId/browser'
     | '/dashboard/projects/$projectId/channels'
+    | '/dashboard/projects/$projectId/inbox'
     | '/dashboard/projects/$projectId/invitations'
     | '/dashboard/projects/$projectId/media'
     | '/dashboard/projects/$projectId/overview'
@@ -584,6 +608,7 @@ export interface FileRouteTypes {
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/preferences/assistant-memory'
+    | '/dashboard/preferences/notifications'
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
@@ -601,6 +626,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/access'
     | '/dashboard/projects/$projectId/browser'
     | '/dashboard/projects/$projectId/channels'
+    | '/dashboard/projects/$projectId/inbox'
     | '/dashboard/projects/$projectId/invitations'
     | '/dashboard/projects/$projectId/media'
     | '/dashboard/projects/$projectId/overview'
@@ -759,6 +785,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardPreferencesAssistantMemoryRouteImport
       parentRoute: typeof DashboardPreferencesRoute
     }
+    '/dashboard/preferences/notifications': {
+      id: '/dashboard/preferences/notifications'
+      path: '/notifications'
+      fullPath: '/dashboard/preferences/notifications'
+      preLoaderRoute: typeof DashboardPreferencesNotificationsRouteImport
+      parentRoute: typeof DashboardPreferencesRoute
+    }
     '/dashboard/projects/$projectId': {
       id: '/dashboard/projects/$projectId'
       path: '/projects/$projectId'
@@ -871,6 +904,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardProjectsProjectIdChannelsRouteImport
       parentRoute: typeof DashboardProjectsProjectIdRoute
     }
+    '/dashboard/projects/$projectId/inbox': {
+      id: '/dashboard/projects/$projectId/inbox'
+      path: '/inbox'
+      fullPath: '/dashboard/projects/$projectId/inbox'
+      preLoaderRoute: typeof DashboardProjectsProjectIdInboxRouteImport
+      parentRoute: typeof DashboardProjectsProjectIdRoute
+    }
     '/dashboard/projects/$projectId/invitations': {
       id: '/dashboard/projects/$projectId/invitations'
       path: '/invitations'
@@ -969,6 +1009,7 @@ interface DashboardPreferencesRouteChildren {
   DashboardPreferencesAccountRoute: typeof DashboardPreferencesAccountRoute
   DashboardPreferencesApiKeysRoute: typeof DashboardPreferencesApiKeysRoute
   DashboardPreferencesAssistantMemoryRoute: typeof DashboardPreferencesAssistantMemoryRoute
+  DashboardPreferencesNotificationsRoute: typeof DashboardPreferencesNotificationsRoute
   DashboardPreferencesIndexRoute: typeof DashboardPreferencesIndexRoute
 }
 
@@ -977,6 +1018,8 @@ const DashboardPreferencesRouteChildren: DashboardPreferencesRouteChildren = {
   DashboardPreferencesApiKeysRoute: DashboardPreferencesApiKeysRoute,
   DashboardPreferencesAssistantMemoryRoute:
     DashboardPreferencesAssistantMemoryRoute,
+  DashboardPreferencesNotificationsRoute:
+    DashboardPreferencesNotificationsRoute,
   DashboardPreferencesIndexRoute: DashboardPreferencesIndexRoute,
 }
 
@@ -987,6 +1030,7 @@ interface DashboardProjectsProjectIdRouteChildren {
   DashboardProjectsProjectIdAccessRoute: typeof DashboardProjectsProjectIdAccessRoute
   DashboardProjectsProjectIdBrowserRoute: typeof DashboardProjectsProjectIdBrowserRoute
   DashboardProjectsProjectIdChannelsRoute: typeof DashboardProjectsProjectIdChannelsRoute
+  DashboardProjectsProjectIdInboxRoute: typeof DashboardProjectsProjectIdInboxRoute
   DashboardProjectsProjectIdInvitationsRoute: typeof DashboardProjectsProjectIdInvitationsRoute
   DashboardProjectsProjectIdMediaRoute: typeof DashboardProjectsProjectIdMediaRoute
   DashboardProjectsProjectIdOverviewRoute: typeof DashboardProjectsProjectIdOverviewRoute
@@ -1007,6 +1051,7 @@ const DashboardProjectsProjectIdRouteChildren: DashboardProjectsProjectIdRouteCh
       DashboardProjectsProjectIdBrowserRoute,
     DashboardProjectsProjectIdChannelsRoute:
       DashboardProjectsProjectIdChannelsRoute,
+    DashboardProjectsProjectIdInboxRoute: DashboardProjectsProjectIdInboxRoute,
     DashboardProjectsProjectIdInvitationsRoute:
       DashboardProjectsProjectIdInvitationsRoute,
     DashboardProjectsProjectIdMediaRoute: DashboardProjectsProjectIdMediaRoute,

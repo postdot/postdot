@@ -32,19 +32,34 @@ The table describes the publishing connections implemented in Postdot. Check the
 linked platform documentation and your developer console for current eligibility,
 charges and limits before committing to a deployment.
 
-| Destination and use                                         | Setup in Postdot                                                           | Provider preparation and access barrier                                                                                                                         |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [DEV.to account](/docs/providers/devto)                     | Account API key                                                            | Generate the key in account settings; no separate OAuth app or callback in this flow                                                                            |
-| Telegram channel                                            | Bot token and channel reference                                            | Create a bot through BotFather, then make it a channel administrator with posting rights                                                                        |
-| [Mastodon account](/docs/providers/mastodon)                | Instance origin and OAuth authorization                                    | Postdot registers the app on that instance; its operator must allow registration and the requested access                                                       |
-| [Bluesky account](/docs/providers/bluesky)                  | Administrator-configured OAuth profile, then account authorization         | Client registration uses metadata rather than a developer portal; a remote deployment needs public HTTPS metadata and callback configuration                    |
-| [Discord server channel](/docs/providers/discord)           | Bot token and channel ID                                                   | Manually create a Discord developer app/bot, install it in the server and grant channel permissions                                                             |
-| [LinkedIn member profile](/docs/providers/linkedin)         | Configured OAuth app, then member authorization                            | Create an app and enable Share on LinkedIn plus the identity product; confirm that the app has the requested permissions                                        |
-| [LinkedIn organization page](/docs/providers/linkedin)      | Configured OAuth app, account authorization and organization ID            | Community Management access is reviewed; page administration alone does not grant the API product                                                               |
-| [X account](/docs/providers/x)                              | Configured OAuth 2.0 app, then account authorization                       | Developer/API access and publishing/media permissions must be available; check the current usage charges and entitlement in X's developer console               |
-| Facebook Page                                               | Configured Meta OAuth app, Page discovery and selection                    | The account must manage the Page and the app must have the required access; own-business access and external-business access have different review requirements |
-| [Instagram professional account](/docs/providers/instagram) | Meta app, Unified Login configuration, portfolio and account authorization | Business or Creator account and eligible portfolio/application setup; Standard Access and Advanced Access serve different audiences                             |
-| [YouTube channel](/docs/providers/youtube)                  | Google OAuth application, then YouTube channel authorization               | Enable YouTube Data API v3 and register the exact redirect URI. External Testing grants expire. Verification depends on the application's audience and scopes.  |
+| Destination and use                                         | Setup in Postdot                                                              | Provider preparation and access barrier                                                                                                                                                           |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [DEV.to account](/docs/providers/devto)                     | Account API key                                                               | Generate the key in account settings; no separate OAuth app or callback in this flow                                                                                                              |
+| [Ghost site](/docs/providers/ghost)                         | Site URL and Admin API key                                                    | Create a custom integration in Ghost Admin; no separate OAuth app, callback or provider review                                                                                                    |
+| [Hashnode publication](/docs/providers/hashnode)            | Publication host and Personal Access Token                                    | Generate the token in developer settings; the publication needs an active Pro plan for GraphQL API access, and the token account must belong to the publication                                   |
+| [WordPress site](/docs/providers/wordpress)                 | Site URL, username and application password                                   | Create an application password for an account with `publish_posts`; the REST API under `/wp-json/wp/v2/` must be reachable, which can require non-plain permalinks                                |
+| [Matrix room](/docs/providers/matrix)                       | Homeserver URL, room ID and access token                                      | Get a login access token for an account that has joined the room; the room must not use end-to-end encryption, because Postdot sends plaintext messages                                           |
+| [Discourse forum](/docs/providers/discourse)                | Site URL, API username and API key, with an optional category ID              | Create a global key or a granular key with the `topics:write` scope at `/admin/api/keys`; a read-only key cannot publish                                                                          |
+| [Lemmy community](/docs/providers/lemmy)                    | Installation URL, access token and community name                             | Copy the JWT issued at login for an account that can post in the community; no separate OAuth app, callback or provider review                                                                    |
+| [Nostr identity](/docs/providers/nostr)                     | Private key and one to ten relay addresses                                    | Copy the `nsec1...` key or its 64 hex characters from the client that generated the identity; public relays need no registration or review                                                        |
+| [Micropub endpoint](/docs/providers/micropub)               | Endpoint URL and access token                                                 | Create or obtain a Bearer access token for the endpoint, for example in its account settings; no separate OAuth app or callback in this flow                                                      |
+| [Pinterest board](/docs/providers/pinterest)                | Access token and board ID                                                     | Create an app in the Pinterest developer console and generate a token with `boards:read` and `pins:write`; copy the numeric board ID from the board address                                       |
+| Telegram channel                                            | Bot token and channel reference                                               | Create a bot through BotFather, then make it a channel administrator with posting rights                                                                                                          |
+| [Mastodon account](/docs/providers/mastodon)                | Instance origin and OAuth authorization                                       | Postdot registers the app on that instance; its operator must allow registration and the requested access                                                                                         |
+| [Misskey account](/docs/providers/misskey)                  | Server URL and access token                                                   | Create a token in the server's API settings with `read:account` and `write:notes`; the server must be reachable over HTTPS                                                                        |
+| [Pixelfed installation](/docs/providers/pixelfed)           | Installation URL and personal access token                                    | Create a token in the account's Applications settings with read and write access; the installation must be reachable over HTTPS and accept media uploads                                          |
+| [Bluesky account](/docs/providers/bluesky)                  | Administrator-configured OAuth profile, then account authorization            | Client registration uses metadata rather than a developer portal; a remote deployment needs public HTTPS metadata and callback configuration                                                      |
+| [Slack channel](/docs/providers/slack)                      | Bot token and channel ID                                                      | Create a Slack app with a bot user, add the `chat:write` and channel read scopes, install it in the workspace and invite the bot to the channel                                                   |
+| [Reddit subreddit](/docs/providers/reddit)                  | OAuth access token and subreddit name                                         | Create a Reddit app, authorize it for `identity` and `submit`, exchange the code for a token; tokens expire after about an hour, so reconnect regularly                                           |
+| [Medium account](/docs/providers/medium)                    | Integration token and an optional publication ID                              | Create an integration token in Medium security settings; use a publication ID only when posts should appear in that publication                                                                   |
+| [Discord server channel](/docs/providers/discord)           | Bot token and channel ID                                                      | Manually create a Discord developer app/bot, install it in the server and grant channel permissions                                                                                               |
+| [LinkedIn member profile](/docs/providers/linkedin)         | Configured OAuth app, then member authorization                               | Create an app and enable Share on LinkedIn plus the identity product; confirm that the app has the requested permissions                                                                          |
+| [LinkedIn organization page](/docs/providers/linkedin)      | Configured OAuth app, account authorization and organization ID               | Community Management access is reviewed; page administration alone does not grant the API product                                                                                                 |
+| [X account](/docs/providers/x)                              | Configured OAuth 2.0 app, then account authorization                          | Developer/API access and publishing/media permissions must be available; check the current usage charges and entitlement in X's developer console                                                 |
+| Facebook Page                                               | Configured Meta OAuth app, Page discovery and selection                       | The account must manage the Page and the app must have the required access; own-business access and external-business access have different review requirements                                   |
+| [Instagram professional account](/docs/providers/instagram) | Meta app, Unified Login configuration, portfolio and account authorization    | Business or Creator account and eligible portfolio/application setup; Standard Access and Advanced Access serve different audiences                                                               |
+| [YouTube channel](/docs/providers/youtube)                  | Google OAuth application, then YouTube channel authorization                  | Enable YouTube Data API v3 and register the exact redirect URI. External Testing grants expire. Verification depends on the application's audience and scopes.                                    |
+| [TikTok creator account](/docs/providers/tiktok)            | TikTok developer app, Content Posting API access, then a creator access token | App review gates public posting. Until review passes, TikTok routes posts to the creator inbox. Access tokens last 24 hours, so add the refresh token with the client key and secret for renewal. |
 
 A manual channel needs no provider credential. You prepare the destination's
 content in Postdot and record the result after publishing it yourself. A custom
@@ -105,12 +120,34 @@ support separately from these connection requirements.
 ## Platform references
 
 - [Forem API keys](https://developers.forem.com/api)
+- [Ghost Admin API](https://docs.ghost.org/admin-api/)
+- [WordPress REST API](https://developer.wordpress.org/rest-api/)
 - [Telegram bot creation](https://core.telegram.org/bots/tutorial)
 - [Mastodon OAuth and application registration](https://docs.joinmastodon.org/spec/oauth/)
 - [AT Protocol automated OAuth client registration](https://atproto.com/specs/oauth)
 - [Discord app creation and installation](https://docs.discord.com/developers/quick-start/getting-started)
+- [Reddit OAuth and app preferences](https://www.reddit.com/prefs/apps)
+- [Medium security settings and integration tokens](https://medium.com/me/settings/security)
 - [X OAuth configuration](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code)
 - [Google OAuth app states](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview)
 
-Requirements checked November 1, 2026, and December 2, 2026 for YouTube. The
+Requirements checked November 1, 2026, December 2, 2026 for YouTube, and
+December 13, 2026 for Ghost, Hashnode, Micropub and WordPress. The
 current developer console and provider documentation determine actual access.
+
+{/* provider-setup:start */}
+
+## Same steps in Studio
+
+Studio lists this platform under **Settings > Platforms > Setup checklist** with
+the callback to register, each scope to enable and one state word for what is
+left. The scopes below are the ones this package requests at runtime, so the
+guide and Studio cannot disagree.
+
+- Callback: `https://postdot.example/api/oauth/facebook/callback` — replace the origin with this deployment’s public address.
+- Scopes: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `read_insights`, `pages_read_user_content`, `pages_manage_engagement`
+- Review: Assets you manage connect now. Assets you do not manage need the platform’s review first.
+- Test: **Test this setup** asks the platform the cheapest question it allows,
+  or `postdot providers test <provider>`
+
+{/* provider-setup:end */}

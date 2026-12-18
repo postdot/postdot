@@ -53,8 +53,16 @@
       "path": "packages/youtube",
     },
     {
+      "name": "tiktok",
+      "path": "packages/tiktok",
+    },
+    {
       "name": "telegram",
       "path": "packages/telegram",
+    },
+    {
+      "name": "threads",
+      "path": "packages/threads",
     },
     {
       "name": "core",
@@ -71,6 +79,54 @@
     {
       "name": "devto",
       "path": "packages/devto",
+    },
+    {
+      "name": "ghost",
+      "path": "packages/ghost",
+    },
+    {
+      "name": "hashnode",
+      "path": "packages/hashnode",
+    },
+    {
+      "name": "wordpress",
+      "path": "packages/wordpress",
+    },
+    {
+      "name": "misskey",
+      "path": "packages/misskey",
+    },
+    {
+      "name": "pixelfed",
+      "path": "packages/pixelfed",
+    },
+    {
+      "name": "slack",
+      "path": "packages/slack",
+    },
+    {
+      "name": "matrix",
+      "path": "packages/matrix",
+    },
+    {
+      "name": "discourse",
+      "path": "packages/discourse",
+    },
+    {
+      "name": "lemmy",
+      "path": "packages/lemmy",
+    },
+    {
+      "name": "nostr",
+      "path": "packages/nostr",
+    },
+    {
+      "name": "pinterest",
+      "path": "packages/pinterest",
+    },
+    {
+      "name": "micropub",
+      "path": "packages/micropub",
     },
     {
       "name": "auth",

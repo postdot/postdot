@@ -1,0 +1,66 @@
+---
+title: Autoalojamiento
+description: Instala Postdot, elige tu almacenamiento y gestiona tu instalación.
+---
+
+Empieza con SQLite y multimedia local para ejecutar Studio, la API, el programador y el
+trabajador de publicaciones desde una sola imagen Docker. También puedes conectar PostgreSQL y
+almacenamiento compatible con S3 o [transferir una instalación existente](/es/docs/transfer)
+entre estas opciones de almacenamiento.
+
+## Instalar Postdot
+
+Empieza con la [guía de Docker Compose](/es/docs/installation). Cubre la imagen
+publicada, los secretos, el almacenamiento persistente y tu primera cuenta. También hay una compilación desde el código fuente
+disponible. Lee [estabilidad](/es/docs/stability) para ver qué promete cada versión y las
+[notas de la versión](/es/docs/releases) para ver los cambios y los pasos de actualización.
+
+Antes de conectar cuentas, revisa los [requisitos de configuración de plataformas](/es/docs/providers/setup-effort).
+Algunas plataformas requieren una aplicación de desarrollador o acceso de pago a la API.
+
+## Elige tu configuración
+
+<Cards>
+    <Card title="SQLite y multimedia local" href="/es/docs/installation#first-installation">
+        Conserva la base de datos y la multimedia en un volumen persistente, sin un servicio de base
+        de datos ni de cola separado.
+    </Card>
+    <Card title="PostgreSQL y S3" href="/es/docs/postgresql">
+        Usa tu base de datos y tu almacenamiento de objetos existentes, o ejecuta servidores Postdot
+        coordinados.
+    </Card>
+    <Card title="HTTPS y proxy inverso" href="/es/docs/reverse-proxy">
+        Configura un origen público, la transmisión y los límites de subida con Caddy, Nginx o
+        Traefik.
+    </Card>
+</Cards>
+
+Para despliegues orquestados, consulta [Kubernetes](/es/docs/kubernetes) y
+[Docker Swarm](/es/docs/docker-swarm), incluidos sus requisitos de almacenamiento y réplicas.
+
+## Mantén tu instalación
+
+Conserva la base de datos, la multimedia y los secretos del despliegue. Mantén las copias de seguridad fuera de la
+máquina que ejecuta Postdot. [Copias de seguridad y recuperación](/es/docs/operations) cubre SQLite y
+PostgreSQL.
+
+- [Operaciones](/es/docs/operations): mantenimiento rutinario y recuperación.
+- [Transferencia de almacenamiento](/es/docs/transfer): mueve la base de datos y la multimedia entre backends.
+- [Notas de la versión](/es/docs/releases): cambios y evidencia de la actualización.
+
+## Operar
+
+<Cards>
+    <Card title="Actualizar Postdot" href="/es/docs/upgrade">
+        Haz una copia de seguridad, despliega una versión y comprueba que tu topología está lista.
+    </Card>
+    <Card title="Solución de problemas" href="/es/docs/troubleshooting">
+        Comprueba el inicio de sesión, las subidas, los flujos del proxy, el servicio de navegador y
+        la entrega de correo.
+    </Card>
+    <Card title="Servicio de navegador" href="/es/docs/browser-service">
+        Despliega y protege el servicio de navegador opcional de Assistant.
+    </Card>
+</Cards>
+
+Cuando Studio esté en marcha, sigue [tu primera publicación](/es/docs/first-publication).

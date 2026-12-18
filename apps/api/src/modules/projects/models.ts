@@ -68,6 +68,11 @@ export const projectTagSchema = Type.Object({
     archivedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     createdAt: Type.Integer({ minimum: 0 }),
     updatedAt: Type.Integer({ minimum: 0 }),
+    postCount: Type.Integer({
+        minimum: 0,
+        description:
+            'Posts of the project carrying this tag, counted once per post and excluding posts in the trash.',
+    }),
 })
 export const projectCategoriesSchema = Type.Object({
     categories: Type.Array(projectCategorySchema),
@@ -133,6 +138,13 @@ export const publicationRemoteRemovalSchema = Type.Object({
     requestedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
 })
 
+export const publicationRecurrenceSchema = Type.Object({
+    intervalDays: Type.Integer({ minimum: 7, maximum: 365 }),
+    maxRuns: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
+    runCount: Type.Integer({ minimum: 0 }),
+    active: Type.Boolean(),
+})
+
 export const publicationSchema = Type.Unsafe<Publication>(
     Type.Intersect([
         Type.Omit(publicationPersistenceSchema, [
@@ -144,14 +156,62 @@ export const publicationSchema = Type.Unsafe<Publication>(
                 Type.Array(Type.Record(Type.String(), Type.Unknown()))
             ),
             remoteRemoval: Type.Optional(Type.Union([publicationRemoteRemovalSchema, Type.Null()])),
+            recurrence: Type.Optional(Type.Union([publicationRecurrenceSchema, Type.Null()])),
         }),
     ])
 )
 export const publicationApprovalRequestSchema = Type.Unsafe<PublicationApprovalRequest>(
     publicationApprovalRequestRowSchema
 )
+/**
+ * A pending request plus what the caller may do with it: approval requests form
+ * one project-wide pool, and the server decides who can act on each one.
+ */
+export const pendingPublicationApprovalRequestSchema = Type.Object({
+    ...publicationApprovalRequestRowSchema.properties,
+    requestedByCaller: Type.Boolean(),
+    canDecide: Type.Boolean(),
+})
+/**
+ * A shared review link as an editor sees it: who it is for, how long it lives and
+ * what came back. The token itself never leaves the creation response.
+ */
+export const publicationReviewLinkSchema = Type.Object({
+    id: Type.String({ minLength: 1 }),
+    projectId: Type.String({ minLength: 1 }),
+    publicationId: Type.String({ minLength: 1 }),
+    requestId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    reviewerName: Type.String({ minLength: 1 }),
+    reviewerEmail: Type.Union([Type.String(), Type.Null()]),
+    expiresAt: Type.Integer({ minimum: 0 }),
+    draftRevision: Type.Integer({ minimum: 1 }),
+    state: Type.Enum(['active', 'decided', 'revoked', 'expired']),
+    decision: Type.Union([Type.Enum(['approved', 'changes_requested']), Type.Null()]),
+    comment: Type.Union([Type.String(), Type.Null()]),
+    decidedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    revokedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    createdAt: Type.Integer({ minimum: 0 }),
+})
+
+/**
+ * A reviewer outside the project decided about one publication. The client
+ * review is feedback on the post: it is shown beside the destination, and it
+ * never answers an approval request.
+ */
+export const publicationClientReviewSchema = Type.Object({
+    decision: Type.Enum(['approved', 'changes_requested']),
+    reviewerName: Type.String({ minLength: 1 }),
+    comment: Type.Union([Type.String(), Type.Null()]),
+    decidedAt: Type.Integer({ minimum: 0 }),
+})
+
 export const publicationApprovalRequestsResponseSchema = Type.Object({
-    requests: Type.Array(publicationApprovalRequestSchema),
+    requests: Type.Array(pendingPublicationApprovalRequestSchema),
+    /**
+     * How many other members could decide a request the caller submitted. Zero
+     * means the request waits for somebody who cannot approve yet.
+     */
+    otherApproverCount: Type.Integer({ minimum: 0 }),
 })
 const auditEventPersistenceSchema = auditEventRowSchema
 export const auditEventSchema = Type.Unsafe<AuditEvent>(
@@ -176,6 +236,8 @@ export const projectMemberSchema = Type.Object({
     image: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
     role: Type.Union([Type.Literal('owner'), Type.Literal('editor'), Type.Literal('viewer')]),
     state: Type.Literal('active'),
+    canApprove: Type.Boolean(),
+    requiresApproval: Type.Boolean(),
     createdAt: Type.Integer({ minimum: 0 }),
     updatedAt: Type.Integer({ minimum: 0 }),
 })
@@ -258,6 +320,8 @@ export const projectUserGrantSchema = Type.Object({
     projectId: Type.String({ minLength: 1 }),
     userId: Type.String({ minLength: 1 }),
     role: Type.Union([Type.Literal('owner'), Type.Literal('editor'), Type.Literal('viewer')]),
+    canApprove: Type.Boolean(),
+    requiresApproval: Type.Boolean(),
     createdAt: Type.Integer({ minimum: 0 }),
     updatedAt: Type.Integer({ minimum: 0 }),
 })
@@ -277,6 +341,8 @@ export const projectUserGrantBody = Type.Object({
 
 export const updateProjectUserGrantBody = Type.Object({
     role: Type.Union([Type.Literal('editor'), Type.Literal('viewer')]),
+    canApprove: Type.Optional(Type.Boolean()),
+    requiresApproval: Type.Optional(Type.Boolean()),
 })
 
 export const projectUserGrantParams = Type.Object({
@@ -681,83 +747,107 @@ export const publicationSummarySchema = Type.Unsafe<PublicationSummary>(
             ]),
             draftDiffersFromTarget: Type.Boolean(),
             tagIds: Type.Array(Type.String({ minLength: 1 })),
+            /**
+             * The latest decision of a reviewer outside the project, or null
+             * while none came back. Feedback only: it never answers an approval
+             * request, so this read cannot be mistaken for a team decision.
+             */
+            clientReview: Type.Union([publicationClientReviewSchema, Type.Null()], {
+                description:
+                    'What the last reviewer outside the project decided about this publication, with their comment when they asked for changes. Feedback only: it never answers an approval request.',
+            }),
         }),
     ])
 )
 
+const publicationSummaryCountsSchema = Type.Object({
+    total: Type.Integer({
+        minimum: 0,
+        description: 'Publications in the filtered set.',
+    }),
+    manual: Type.Integer({
+        minimum: 0,
+        description: 'Publications delivered by hand in the filtered set.',
+    }),
+    automatic: Type.Integer({
+        minimum: 0,
+        description: 'Publications delivered automatically in the filtered set.',
+    }),
+    scheduled: Type.Integer({
+        minimum: 0,
+        description: 'Scheduled publications in the filtered set.',
+    }),
+    planned: Type.Integer({
+        minimum: 0,
+        description: 'Planned publications in the filtered set.',
+    }),
+    draft: Type.Integer({
+        minimum: 0,
+        description: 'Draft publications in the filtered set.',
+    }),
+    published: Type.Integer({
+        minimum: 0,
+        description: 'Published publications in the filtered set.',
+    }),
+    cancelled: Type.Integer({
+        minimum: 0,
+        description: 'Cancelled publications in the filtered set.',
+    }),
+    posts: Type.Object(
+        {
+            total: Type.Integer({
+                minimum: 0,
+                description: 'Posts touched by the filtered set.',
+            }),
+            active: Type.Integer({
+                minimum: 0,
+                description: 'Posts with at least one publication that is not cancelled.',
+            }),
+            manual: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a by-hand publication.',
+            }),
+            automatic: Type.Integer({
+                minimum: 0,
+                description: 'Posts with an automatic publication.',
+            }),
+            scheduled: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a scheduled publication.',
+            }),
+            planned: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a planned publication.',
+            }),
+            draft: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a draft publication.',
+            }),
+            published: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a published publication.',
+            }),
+            cancelled: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a cancelled publication.',
+            }),
+        },
+        {
+            description:
+                'The same buckets counted in posts: a post fanned out to several channels counts once per bucket it touches.',
+        }
+    ),
+})
+
 export const publicationSummaryPageSchema = Type.Object({
     publications: Type.Array(publicationSummarySchema),
     nextCursor: Type.Union([Type.String({ minLength: 1, maxLength: 1_024 }), Type.Null()]),
-    summary: Type.Object({
-        total: Type.Integer({
-            minimum: 0,
-            description: 'Publications in the filtered set.',
+    summary: Type.Union([
+        publicationSummaryCountsSchema,
+        Type.Null({
+            description: 'Null when the read skipped the counts (includeSummary=false).',
         }),
-        manual: Type.Integer({
-            minimum: 0,
-            description: 'Publications delivered by hand in the filtered set.',
-        }),
-        automatic: Type.Integer({
-            minimum: 0,
-            description: 'Publications delivered automatically in the filtered set.',
-        }),
-        scheduled: Type.Integer({
-            minimum: 0,
-            description: 'Scheduled publications in the filtered set.',
-        }),
-        draft: Type.Integer({
-            minimum: 0,
-            description: 'Draft publications in the filtered set.',
-        }),
-        published: Type.Integer({
-            minimum: 0,
-            description: 'Published publications in the filtered set.',
-        }),
-        cancelled: Type.Integer({
-            minimum: 0,
-            description: 'Cancelled publications in the filtered set.',
-        }),
-        posts: Type.Object(
-            {
-                total: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts touched by the filtered set.',
-                }),
-                active: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with at least one publication that is not cancelled.',
-                }),
-                manual: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a by-hand publication.',
-                }),
-                automatic: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with an automatic publication.',
-                }),
-                scheduled: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a scheduled publication.',
-                }),
-                draft: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a draft publication.',
-                }),
-                published: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a published publication.',
-                }),
-                cancelled: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a cancelled publication.',
-                }),
-            },
-            {
-                description:
-                    'The same buckets counted in posts: a post fanned out to several channels counts once per bucket it touches.',
-            }
-        ),
-    }),
+    ]),
 })
 
 export const deleteDraftPublicationResponseSchema = Type.Object({
@@ -781,6 +871,17 @@ const publicationComposerTargetSchema = Type.Object({
     content: Type.String(),
     deliveryMode: Type.Union([Type.Literal('manual'), Type.Literal('automatic')]),
     scheduledAt: Type.String(),
+    /**
+     * Replies the composer wrote for this channel as a thread. They are the person's own text,
+     * so the autosave keeps them with the rest of the draft (QA N2).
+     */
+    thread: Type.Optional(
+        Type.Array(
+            Type.Object({
+                text: Type.String({ maxLength: 1_000_000 }),
+            })
+        )
+    ),
 })
 
 export const publicationComposerDraftContentSchema = Type.Object({
@@ -886,6 +987,7 @@ export const publicationListQuery = Type.Object({
     state: Type.Optional(
         Type.Union([
             Type.Literal('draft'),
+            Type.Literal('planned'),
             Type.Literal('scheduled'),
             Type.Literal('published'),
             Type.Literal('cancelled'),
@@ -904,6 +1006,14 @@ export const publicationListQuery = Type.Object({
     ),
     from: Type.Optional(Type.Integer({ minimum: 0 })),
     to: Type.Optional(Type.Integer({ minimum: 0 })),
+    /**
+     * Default true. False skips the summary counts of the whole filtered set
+     * and answers `summary: null`; cursor pages of a traversal read the same
+     * filtered set as the first page, so a client that already holds the first
+     * page's summary (queue Load more, calendar month traversal) skips the
+     * counts read, which scans the whole filtered set on every page.
+     */
+    includeSummary: Type.Optional(Type.Boolean()),
 })
 
 export type PublicationListQuery = Static<typeof publicationListQuery>
@@ -912,6 +1022,58 @@ export function parsePublicationTagFilter(value: PublicationListQuery['tagIds'])
     const values = value === undefined ? [] : Array.isArray(value) ? value : [value]
     return createPublicationTagFilter(values.flatMap(item => item.split(',')))
 }
+
+/** The most rows one CSV export returns. */
+export const publicationCsvExportMaximumRows = 5000
+
+export const publicationCsvExportQuery = Type.Object({
+    status: Type.Optional(
+        Type.Union(
+            [
+                'draft',
+                'planned',
+                'scheduled',
+                'ready',
+                'publishing',
+                'published',
+                'failed',
+                'ambiguous',
+                'cancelled',
+            ].map(state => Type.Literal(state)),
+            {
+                description:
+                    'Only publications in this state. Every stored state is accepted, so an export can include failed and ambiguous work.',
+            }
+        )
+    ),
+    channelId: Type.Optional(
+        Type.String({ minLength: 1, maxLength: 100, description: 'Only this channel.' })
+    ),
+    from: Type.Optional(
+        Type.String({
+            minLength: 1,
+            maxLength: 64,
+            description:
+                'ISO 8601 date or date-time, inclusive. It bounds the time the publication is due: its scheduled time, or its publish time when it has no schedule.',
+        })
+    ),
+    to: Type.Optional(
+        Type.String({
+            minLength: 1,
+            maxLength: 64,
+            description: 'ISO 8601 date or date-time, exclusive. Same unit as from.',
+        })
+    ),
+    limit: Type.Optional(
+        Type.Integer({
+            minimum: 1,
+            maximum: publicationCsvExportMaximumRows,
+            description: `Rows to return, earliest due first and undated rows last. Defaults to 1000, at most ${publicationCsvExportMaximumRows}.`,
+        })
+    ),
+})
+
+export type PublicationCsvExportQuery = Static<typeof publicationCsvExportQuery>
 
 export const channelParams = Type.Object({
     projectId: Type.String({ minLength: 1 }),
@@ -928,6 +1090,40 @@ export const createProjectBody = Type.Object({
     name: Type.String({ minLength: 1 }),
     timeZone: Type.Optional(Type.String({ minLength: 1 })),
     workspaceId: Type.Optional(Type.String({ minLength: 1 })),
+    clientId: Type.Optional(Type.String({ minLength: 1 })),
+})
+
+export const workspaceClientSchema = Type.Object({
+    id: Type.String({ minLength: 1 }),
+    workspaceId: Type.String({ minLength: 1 }),
+    name: Type.String({ minLength: 1, maxLength: taxonomyLabelMaximumLength }),
+    normalizedName: Type.String({ minLength: 1, maxLength: taxonomyLabelMaximumLength }),
+    color: Type.Union([Type.Integer({ minimum: 0, maximum: 359 }), Type.Null()]),
+    createdAt: Type.Integer({ minimum: 0 }),
+    updatedAt: Type.Integer({ minimum: 0 }),
+})
+export type WorkspaceClientResponse = Static<typeof workspaceClientSchema>
+export const workspaceClientsSchema = Type.Object({
+    clients: Type.Array(workspaceClientSchema),
+})
+export const workspaceClientParams = Type.Object({
+    workspaceId: Type.String({ minLength: 1 }),
+    clientId: Type.String({ minLength: 1 }),
+})
+export const createWorkspaceClientBody = Type.Object({
+    name: Type.String({ minLength: 1, maxLength: taxonomyLabelMaximumLength }),
+    color: Type.Optional(Type.Union([Type.Integer({ minimum: 0, maximum: 359 }), Type.Null()])),
+})
+export const updateWorkspaceClientBody = Type.Object({
+    name: Type.Optional(Type.String({ minLength: 1, maxLength: taxonomyLabelMaximumLength })),
+    color: Type.Optional(Type.Union([Type.Integer({ minimum: 0, maximum: 359 }), Type.Null()])),
+})
+export const deletedWorkspaceClientSchema = Type.Object({
+    client: workspaceClientSchema,
+    unassignedProjects: Type.Integer({ minimum: 0 }),
+})
+export const setProjectClientBody = Type.Object({
+    clientId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
 })
 
 export const updateProjectBody = Type.Object({
@@ -959,9 +1155,14 @@ export const createProjectInvitationBody = Type.Object({
     role: Type.Union([Type.Literal('editor'), Type.Literal('viewer')]),
 })
 
-export const updateProjectMemberBody = Type.Object({
-    role: Type.Union([Type.Literal('editor'), Type.Literal('viewer')]),
-})
+export const updateProjectMemberBody = Type.Object(
+    {
+        role: Type.Optional(Type.Union([Type.Literal('editor'), Type.Literal('viewer')])),
+        canApprove: Type.Optional(Type.Boolean()),
+        requiresApproval: Type.Optional(Type.Boolean()),
+    },
+    { minProperties: 1 }
+)
 
 export const createChannelBody = Type.Object({
     name: Type.String({ minLength: 1 }),
@@ -1031,6 +1232,12 @@ export const createPostBody = Type.Object(
                 targetContent: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
                 deliveryMode: Type.Union([Type.Literal('manual'), Type.Literal('automatic')]),
                 scheduledAt: Type.Optional(Type.Union([Type.Integer({ minimum: 0 }), Type.Null()])),
+                planned: Type.Optional(
+                    Type.Boolean({
+                        description:
+                            'Create the publication as Planned instead of Scheduled: dated and visible, but it never publishes and never counts against cadence until somebody confirms it. Needs scheduledAt.',
+                    })
+                ),
             }),
             { minItems: 1 }
         ),
@@ -1052,6 +1259,54 @@ export const createPostBody = Type.Object(
         },
     }
 )
+
+export const importPostsCsvBody = Type.Object(
+    {
+        csv: Type.String({
+            minLength: 1,
+            maxLength: 524288,
+            description:
+                'The CSV file content. Needs a text header. Optional headers: channels (channel names or IDs separated by commas or semicolons), scheduled_at (ISO 8601 date and time) and title. At most 100 data rows and 512 KiB.',
+        }),
+        dryRun: Type.Optional(
+            Type.Boolean({
+                description:
+                    'When true, validates every row and creates nothing. When false or omitted, creates the valid rows as drafts or scheduled posts.',
+            })
+        ),
+        defaultChannelIds: Type.Optional(
+            Type.Array(Type.String({ minLength: 1 }), {
+                maxItems: 100,
+                description:
+                    'Channels used for rows whose channels cell is empty. Each ID must belong to the project.',
+            })
+        ),
+        expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
+    },
+    {
+        example: {
+            csv: 'text,channels,scheduled_at,title\nOur collection arrives on Friday.,Main channel,2026-02-06T09:00:00Z,Friday collection\nA draft without a time.,Main channel,,\n',
+            dryRun: true,
+        },
+    }
+)
+
+export const importPostsCsvRowSchema = Type.Object({
+    rowNumber: Type.Integer({ minimum: 2 }),
+    status: Type.Union([Type.Literal('valid'), Type.Literal('created'), Type.Literal('error')]),
+    error: Type.Optional(Type.String()),
+    resolvedChannels: Type.Array(Type.Object({ id: Type.String(), name: Type.String() })),
+    scheduledAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    textPreview: Type.String(),
+    postId: Type.Optional(Type.String()),
+})
+
+export const importPostsCsvResponseSchema = Type.Object({
+    dryRun: Type.Boolean(),
+    createdCount: Type.Integer({ minimum: 0 }),
+    failedCount: Type.Integer({ minimum: 0 }),
+    rows: Type.Array(importPostsCsvRowSchema),
+})
 
 export const savePublicationComposerDraftBody = Type.Object({
     expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
@@ -1096,6 +1351,12 @@ export const promotePublicationDraftBody = Type.Object({
     cadenceConfirmation: Type.Optional(Type.String({ minLength: 64, maxLength: 64 })),
     expectedRevision: Type.Integer({ minimum: 1 }),
     scheduledAt: Type.Optional(Type.Union([Type.Integer({ minimum: 0 }), Type.Null()])),
+    planned: Type.Optional(
+        Type.Boolean({
+            description:
+                'Give the publication a planned time, or keep a planned publication planned. Omitting it on a planned publication confirms it to Scheduled.',
+        })
+    ),
 })
 
 export const submitPublicationForApprovalBody = Type.Object({
@@ -1118,12 +1379,53 @@ export const reschedulePublicationsBody = Type.Object({
     expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
     scheduledTimes: Type.Optional(Type.Record(Type.String(), Type.Integer({ minimum: 0 }))),
     cadenceConfirmation: Type.Optional(Type.String({ minLength: 64, maxLength: 64 })),
+    recurrenceScope: Type.Optional(
+        Type.Union([Type.Literal('occurrence'), Type.Literal('following')])
+    ),
     publicationIds: Type.Array(Type.String({ minLength: 1 }), {
         minItems: 1,
         maxItems: 100,
         uniqueItems: true,
     }),
     scheduledAt: Type.Integer({ minimum: 0 }),
+})
+
+export const bulkEditPublicationsBody = Type.Object({
+    expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
+    postIds: Type.Array(Type.String({ minLength: 1 }), {
+        minItems: 1,
+        maxItems: 100,
+        uniqueItems: true,
+    }),
+    addTagIds: Type.Optional(
+        Type.Array(Type.String({ minLength: 1 }), { maxItems: 100, uniqueItems: true })
+    ),
+    removeTagIds: Type.Optional(
+        Type.Array(Type.String({ minLength: 1 }), { maxItems: 100, uniqueItems: true })
+    ),
+    addChannelIds: Type.Optional(
+        Type.Array(Type.String({ minLength: 1 }), { maxItems: 100, uniqueItems: true })
+    ),
+    removeChannelIds: Type.Optional(
+        Type.Array(Type.String({ minLength: 1 }), { maxItems: 100, uniqueItems: true })
+    ),
+    shift: Type.Optional(
+        Type.Object({
+            amount: Type.Integer({ minimum: -3660, maximum: 3660 }),
+            unit: Type.Union([Type.Literal('hours'), Type.Literal('days')]),
+        })
+    ),
+})
+
+export const bulkEditRefusalSchema = Type.Object({
+    postId: Type.String(),
+    code: Type.Union([
+        Type.Literal('published'),
+        Type.Literal('approval_required'),
+        Type.Literal('cadence_limit'),
+        Type.Literal('invalid_state'),
+        Type.Literal('not_found'),
+    ]),
 })
 
 export const cancelPublicationsBody = Type.Object({
@@ -1162,6 +1464,21 @@ export const reconcilePublicationBody = Type.Object({
     externalUrl: Type.Optional(Type.String({ minLength: 1 })),
     errorMessage: Type.Optional(Type.String({ minLength: 1 })),
 })
+
+/**
+ * The 400 every endpoint that records a published link answers with (GH #471).
+ *
+ * A published link is stored and later drawn as a link, so the endpoints apply the same
+ * `publishedLinkDecision` rule as the Studio field that sends it, instead of accepting
+ * whatever a client types.
+ */
+export const invalidPublishedLink = {
+    error: {
+        code: 'invalid_input',
+        field: 'externalUrl',
+        message: 'Enter a web address, starting with http:// or https://, for the published link',
+    },
+}
 
 export const publisherConnectionSchema = Type.Object({
     id: Type.String({ minLength: 1 }),
@@ -1258,6 +1575,8 @@ export const errorResponse = Type.Object({
         ),
         code: Type.String(),
         message: Type.String(),
+        /** The form input this refusal belongs to, when one carries it. */
+        field: Type.Optional(Type.String()),
         /** The channels that blocked the request, when it names some. */
         publicationIds: Type.Optional(Type.Array(Type.String())),
     }),

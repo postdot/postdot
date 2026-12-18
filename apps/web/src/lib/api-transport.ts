@@ -22,7 +22,9 @@ export class ApiError extends Error {
         readonly profileIssueCount: number = profileIssues.length,
         readonly confirmation?: string,
         readonly warnings?: readonly CadenceWarning[],
-        readonly conflictingPublicationIds: readonly string[] = []
+        readonly conflictingPublicationIds: readonly string[] = [],
+        /** The form input the server's refusal belongs to, when it names one. */
+        readonly field: string | null = null
     ) {
         super(message)
         this.name = 'ApiError'
@@ -72,7 +74,8 @@ export function errorFrom(status: number, value: unknown) {
         Array.isArray(details?.warnings) ? (details.warnings as CadenceWarning[]) : undefined,
         Array.isArray(details?.conflictingPublicationIds)
             ? details.conflictingPublicationIds.filter((id): id is string => typeof id === 'string')
-            : []
+            : [],
+        typeof details?.field === 'string' && details.field.length <= 64 ? details.field : null
     )
 }
 

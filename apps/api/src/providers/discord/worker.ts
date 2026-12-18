@@ -9,7 +9,9 @@ import {
     DISCORD_PROVIDER,
     createDiscordPublisher,
     isDiscordChannelId,
+    readDiscordPoll,
     readDiscordTextContent,
+    type DiscordPollInput,
     type DiscordPublisher,
 } from '@postdot/discord'
 
@@ -84,6 +86,15 @@ async function executeDiscordPublication(input: {
         return permanentFailure('The execution revision does not contain Discord message text')
     }
 
+    let poll: DiscordPollInput | undefined
+    if (target.content.poll !== undefined) {
+        const parsed = readDiscordPoll(target.content.poll)
+        if (parsed === null) {
+            return permanentFailure('The Discord poll content is invalid')
+        }
+        poll = parsed
+    }
+
     const mediaResult = await prepareDiscordMedia({
         target,
         allowVideo: input.allowVideo,
@@ -109,6 +120,7 @@ async function executeDiscordPublication(input: {
                 description: attachment.target.accessibilityText ?? '',
                 stream: attachment.stream,
             })),
+            ...(poll === undefined ? {} : { poll }),
         })
     } catch {
         await failDiscordDeliveries(

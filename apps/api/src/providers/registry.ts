@@ -5,16 +5,35 @@ import { blueskyModule, createBlueskyAdapters } from './bluesky/module'
 import { createBlueskyRuntime, type BlueskyRuntimeOptions } from './bluesky/runtime'
 import { devtoModule, createDevtoAdapters } from './devto/module'
 import { discordModule, createDiscordAdapters } from './discord/module'
+import { discourseModule, createDiscourseAdapters } from './discourse/module'
 import { facebookModule, createFacebookAdapters } from './facebook/module'
 import { createFacebookRuntime, type FacebookRuntimeOptions } from './facebook/runtime'
+import { ghostModule, createGhostAdapters } from './ghost/module'
+import { hashnodeModule, createHashnodeAdapters } from './hashnode/module'
 import { instagramModule, createInstagramAdapters } from './instagram/module'
 import { createInstagramRuntime, type InstagramRuntimeOptions } from './instagram/runtime'
+import { lemmyModule, createLemmyAdapters } from './lemmy/module'
 import { linkedinModule, createLinkedinAdapters } from './linkedin/module'
 import { createLinkedInRuntime, type LinkedInRuntimeOptions } from './linkedin/runtime'
 import { mastodonModule, createMastodonAdapters } from './mastodon/module'
 import { createMastodonRuntime, type MastodonRuntimeOptions } from './mastodon/runtime'
+import { matrixModule, createMatrixAdapters } from './matrix/module'
+import { mediumModule, createMediumAdapters } from './medium/module'
+import { micropubModule, createMicropubAdapters } from './micropub/module'
+import { misskeyModule, createMisskeyAdapters } from './misskey/module'
+import { nostrModule, createNostrAdapters } from './nostr/module'
+import { pinterestModule, createPinterestAdapters } from './pinterest/module'
+import { pixelfedModule, createPixelfedAdapters } from './pixelfed/module'
+import { redditModule, createRedditAdapters } from './reddit/module'
 import type { ProviderRuntimeContext } from './runtime-context'
+import type { ProviderSetupDeclaration } from './setup/types'
+import { slackModule, createSlackAdapters } from './slack/module'
 import { telegramModule, createTelegramAdapters } from './telegram/module'
+import { threadsModule, createThreadsAdapters } from './threads/module'
+import { createTikTokAdapters, tiktokModule } from './tiktok/module'
+import { tiktokPublishSecretGroup } from './tiktok/publish-checkpoints'
+import { createTikTokRuntime, type TikTokRuntimeOptions } from './tiktok/runtime'
+import { wordpressModule, createWordPressAdapters } from './wordpress/module'
 import type { ProviderWorkerContext } from './worker-context'
 import { xModule, createXAdapters } from './x/module'
 import { createXRuntime, type XRuntimeOptions } from './x/runtime'
@@ -30,20 +49,65 @@ export const serverProviders = [
     linkedinModule,
     blueskyModule,
     mastodonModule,
+    misskeyModule,
+    pixelfedModule,
+    redditModule,
+    mediumModule,
+    slackModule,
+    matrixModule,
+    discourseModule,
+    pinterestModule,
+    micropubModule,
     discordModule,
     telegramModule,
     facebookModule,
     instagramModule,
     devtoModule,
+    ghostModule,
+    hashnodeModule,
+    wordpressModule,
+    threadsModule,
     xModule,
     youtubeModule,
+    tiktokModule,
+    lemmyModule,
+    nostrModule,
 ] as const
 // Provider-owned tables with envelopes that stored secret key rotation must re-encrypt.
-export const providerStoredSecretGroups: readonly StoredSecretGroup[] = [youtubeUploadSecretGroup]
+export const providerStoredSecretGroups: readonly StoredSecretGroup[] = [
+    youtubeUploadSecretGroup,
+    tiktokPublishSecretGroup,
+]
 export const providerApplicationPolicies = serverProviders.flatMap(provider =>
     'application' in provider ? [provider.application] : []
 )
 export const providerApplicationIds = providerApplicationPolicies.map(policy => policy.id)
+
+/**
+ * The setup checklist reads each platform's declaration from the module that
+ * owns it, so the scopes, the callback and the review line stay next to the
+ * code that runs the connection and no shared module names a provider
+ * ([ADR-091](../../../.autonomos/decisions/ADR-091-static-provider-integration-modules.md)).
+ */
+const providerSetupOrder = [
+    'linkedin',
+    'x',
+    'facebook',
+    'instagram',
+    'youtube',
+    'threads',
+    'tiktok',
+    'pinterest',
+    'reddit',
+] as const
+export const providerSetupDeclarations: readonly ProviderSetupDeclaration[] =
+    providerSetupOrder.flatMap(providerId => {
+        const provider = serverProviders.find(candidate => candidate.id === providerId)
+        return provider !== undefined && 'setup' in provider ? [provider.setup] : []
+    })
+export function providerSetupDeclaration(providerId: string) {
+    return providerSetupDeclarations.find(declaration => declaration.providerId === providerId)
+}
 
 export const providerCommentPolicies = serverProviders.flatMap(provider =>
     'comments' in provider ? [provider.comments] : []
@@ -62,6 +126,16 @@ export function replyPolicy(id: string) {
     return providerReplyPolicies.find(policy => policy.id === id)
 }
 
+/**
+ * The composer reads a channel's server offers through its own connection: the
+ * custom emoji list and the mention account search. Each provider module owns
+ * what its server can read, so shared routes stay neutral ([ADR-091](../../../.autonomos/decisions/ADR-091-static-provider-integration-modules.md)).
+ */
+export function composerReads(providerId: string) {
+    const provider = serverProviders.find(candidate => candidate.id === providerId)
+    return provider !== undefined && 'composer' in provider ? provider.composer : undefined
+}
+
 export const publisherConnectionPolicies = Object.fromEntries(
     serverProviders.map(provider => [provider.id, provider.connection])
 )
@@ -71,7 +145,8 @@ export type ProviderRuntimeOptions = LinkedInRuntimeOptions &
     XRuntimeOptions &
     FacebookRuntimeOptions &
     InstagramRuntimeOptions &
-    YouTubeRuntimeOptions
+    YouTubeRuntimeOptions &
+    TikTokRuntimeOptions
 export function createProviderRuntime(context: ProviderRuntimeContext) {
     return {
         ...createLinkedInRuntime(context),
@@ -81,6 +156,7 @@ export function createProviderRuntime(context: ProviderRuntimeContext) {
         ...createFacebookRuntime(context),
         ...createInstagramRuntime(context),
         ...createYouTubeRuntime(context),
+        ...createTikTokRuntime(context),
     }
 }
 export type ProviderApplicationId = (typeof providerApplicationPolicies)[number]['id']
@@ -89,13 +165,29 @@ export const providerWorkerFactories = [
     createLinkedinAdapters,
     createBlueskyAdapters,
     createMastodonAdapters,
+    createMisskeyAdapters,
+    createPixelfedAdapters,
+    createRedditAdapters,
+    createMediumAdapters,
+    createSlackAdapters,
+    createMatrixAdapters,
+    createDiscourseAdapters,
+    createPinterestAdapters,
+    createMicropubAdapters,
     createXAdapters,
     createDiscordAdapters,
     createTelegramAdapters,
     createFacebookAdapters,
     createInstagramAdapters,
     createDevtoAdapters,
+    createGhostAdapters,
+    createHashnodeAdapters,
+    createWordPressAdapters,
+    createThreadsAdapters,
     createYouTubeAdapters,
+    createTikTokAdapters,
+    createLemmyAdapters,
+    createNostrAdapters,
 ] as const
 
 export const providerPostPublishCheckFactories: readonly PostPublishCheckFactory<ProviderWorkerContext>[] =
@@ -110,6 +202,27 @@ export function validateThreadReceipt(input: ThreadReceiptValidationInput): bool
         'thread' in provider &&
         provider.thread.validateReceipt(input.receipt, input.destination?.externalAccountId)
     )
+}
+
+/**
+ * The client id and secret an operator set in the deployment environment. The
+ * setup test asks the same platform question whether the application was saved
+ * in Studio or supplied from the environment, so this is the one place that
+ * knows where each provider keeps them.
+ */
+export function deploymentApplicationCredentials(
+    options: ProviderRuntimeOptions,
+    providerId: string
+): { readonly clientId: string; readonly clientSecret: string } | null {
+    const applications: Record<
+        string,
+        { readonly clientId: string; readonly clientSecret: string }
+    > = {
+        ...(options.linkedin === undefined ? {} : { linkedin: options.linkedin }),
+        ...(options.facebook === undefined ? {} : { facebook: options.facebook }),
+        ...(options.x === undefined ? {} : { x: options.x }),
+    }
+    return applications[providerId] ?? null
 }
 
 export function configuredDeploymentApplications(options: ProviderRuntimeOptions) {

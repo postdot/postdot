@@ -1,0 +1,65 @@
+---
+title: Atualizar o Postdot
+description: Leia as notas de lançamento, faça cópia de segurança da instalação, implemente um lançamento e recupere se falhar.
+---
+
+Leia as [notas de lançamento](/pt-pt/docs/releases) antes de cada atualização. Verifique a versão
+de partida suportada, as notas de migração e as alterações específicas de cada topologia. Use a
+etiqueta ou o resumo de imagem exatos indicados. Não substitua uma etiqueta de versão imutável.
+Guarde a imagem e a configuração de implementação anteriores.
+
+## Preparar
+
+Crie e verifique um conjunto de recuperação antes de mudar a imagem. Inclua a base de dados e os
+ficheiros, as transcrições do Assistant se precisar delas, a configuração de implementação e os
+segredos necessários. Siga [Cópias de segurança e recuperação](/pt-pt/docs/operations) para os
+passos de captura e restauro.
+
+O Postdot aplica as migrações ao arrancar. Reverter a imagem não desfaz uma migração nem restaura
+dados alterados. As notas de lançamento indicam que imagens antigas continuam compatíveis com o
+novo esquema. Para uma reversão completa, restaure a cópia anterior à atualização antes de
+arrancar com a imagem anterior.
+
+## Implementar o lançamento
+
+Use o guia de implementação da sua topologia. Mantenha o conjunto de recuperação até ter
+verificado o novo lançamento.
+
+| Topologia                       | Aplicar a imagem                                                                                                                                                                    |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker Compose                  | Defina `POSTDOT_IMAGE` no `.env` com a etiqueta ou o resumo do lançamento. Execute `docker compose pull` e depois `docker compose up -d --no-build --wait`.                         |
+| Docker Swarm com SQLite         | Altere a imagem no `stack.yaml` e volte a implementar a pilha com a sua política de atualização stop-first. Siga [Docker Swarm](/pt-pt/docs/docker-swarm).                          |
+| Kubernetes com SQLite           | Altere a imagem no `postdot.yaml` e aplique-o. A implementação usa `Recreate`, para que o pod antigo liberte o volume de dados primeiro. Siga [Kubernetes](/pt-pt/docs/kubernetes). |
+| PostgreSQL com ficheiros locais | Pare o servidor único, substitua a imagem e volte a arrancá-lo. Consulte [Operações PostgreSQL](/pt-pt/docs/postgresql).                                                            |
+| PostgreSQL com ficheiros em S3  | Atualize um servidor Postdot de cada vez. Espere que cada servidor fique pronto antes de atualizar o seguinte. Consulte [Operações PostgreSQL](/pt-pt/docs/postgresql).             |
+
+Numa instalação Compose compilada a partir do código, deixe `POSTDOT_IMAGE` por definir e guarde a
+imagem e a revisão do código atuais antes de recompilar:
+
+```sh
+git rev-parse HEAD
+docker image tag postdot:local postdot:before-update
+# Atualize o código para o commit pretendido e depois:
+docker compose build
+docker compose up -d --wait
+```
+
+## Verificar o lançamento
+
+Espere que `GET /ready` devolva HTTP `200` com `"status":"ready"`. Numa implementação com vários
+servidores, verifique cada um. Depois inicie sessão, abra um projeto e execute as verificações em
+**Definições → Instalação → Diagnósticos**. Reveja os problemas recentes antes de retomar o
+trabalho normal. Após um restauro, verifique também se a suspensão de recuperação está ativa.
+
+## Reverter
+
+Pare ou reduza todos os servidores Postdot antes de restaurar dados. Siga o
+[procedimento de restauro](/pt-pt/docs/operations#verify-a-restore) com a base de dados e os
+ficheiros anteriores à atualização. Restaure também a cópia das transcrições do Assistant se a
+guardou em separado. Restaure a configuração de implementação e os segredos correspondentes e
+depois defina a etiqueta ou o resumo da imagem anterior. Arranque o Postdot e espere por `/ready`
+antes de encaminhar trabalho para ele. Verifique o estado de recuperação antes de retomar a
+entrega.
+
+Numa instalação Compose compilada a partir do código, defina `POSTDOT_IMAGE=postdot:before-update`
+para usar a imagem guardada, ou recompile a revisão de código registada.

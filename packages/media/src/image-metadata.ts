@@ -18,9 +18,11 @@
  * MPF secondary images, motion-photo appendages) is dropped rather
  * than walked, so no embedded stream can smuggle metadata past the
  * strip. The result is scanned for EXIF, XMP, and GPS IFD signatures
- * before it is returned; a hit throws. GIF and animated images are the
- * caller's concern: re-encoding would drop frames, so callers skip
- * animated images entirely. Videos are never passed here.
+ * before it is returned; a hit throws. Animated images pass
+ * `{ animated: true }`: re-encoding would drop frames, so only the
+ * lossless chunk strip runs and any orientation tag goes with its
+ * metadata chunk unapplied. GIF is the caller's concern. Videos are
+ * never passed here.
  *
  * Decoding a large image takes substantial memory, so strips run one
  * at a time, like the preview pipeline.
@@ -49,12 +51,27 @@ export function canStripImageMetadata(format: string): boolean {
     return metadataStripFormats.has(format.toLowerCase())
 }
 
+export interface StripImageMetadataOptions {
+    /**
+     * The image carries more than one frame. Re-encoding to apply an EXIF
+     * orientation would drop every frame after the first, so an animated
+     * image gets only the lossless chunk strip: metadata chunks go, frame
+     * chunks stay byte-identical, and an orientation tag is dropped with
+     * its chunk instead of applied.
+     */
+    readonly animated?: boolean
+}
+
 let stripQueue: Promise<void> = Promise.resolve()
 
-export function stripImageMetadata(bytes: Uint8Array, format: string): Promise<StrippedImageBytes> {
+export function stripImageMetadata(
+    bytes: Uint8Array,
+    format: string,
+    options: StripImageMetadataOptions = {}
+): Promise<StrippedImageBytes> {
     const run = stripQueue.then(
-        () => stripImageMetadataNow(bytes, format),
-        () => stripImageMetadataNow(bytes, format)
+        () => stripImageMetadataNow(bytes, format, options),
+        () => stripImageMetadataNow(bytes, format, options)
     )
     stripQueue = run.then(
         () => undefined,
@@ -65,7 +82,8 @@ export function stripImageMetadata(bytes: Uint8Array, format: string): Promise<S
 
 async function stripImageMetadataNow(
     bytes: Uint8Array,
-    format: string
+    format: string,
+    options: StripImageMetadataOptions
 ): Promise<StrippedImageBytes> {
     const normalized = format.toLowerCase()
     if (!canStripImageMetadata(normalized)) {
@@ -73,7 +91,7 @@ async function stripImageMetadataNow(
     }
 
     try {
-        const orientation = readOrientation(bytes, normalized)
+        const orientation = options.animated === true ? null : readOrientation(bytes, normalized)
         let result: StrippedImageBytes
         if (orientation !== null && orientation !== 1) {
             const cleanImage = await encodeCleanImage(bytes, normalized)
@@ -321,7 +339,10 @@ function tiffOrientation(tiff: Uint8Array): number | null {
         littleEndian ? readUint32LE(tiff, offset) : readUint32BE(tiff, offset)
     if (read16(2) !== 42) return null
     const ifdOffset = read32(4)
-    if (ifdOffset + 2 > tiff.byteLength) return null
+    // The first IFD starts after the 8-byte TIFF header, and every entry it
+    // claims has to fit: a directory offset is data from the file, not a
+    // promise about the file.
+    if (ifdOffset < 8 || ifdOffset + 2 > tiff.byteLength) return null
     const count = read16(ifdOffset)
     for (let index = 0; index < count; index += 1) {
         const entry = ifdOffset + 2 + index * 12
@@ -552,20 +573,28 @@ function readUint16LE(bytes: Uint8Array, offset: number): number {
     return (bytes[offset] ?? 0) | ((bytes[offset + 1] ?? 0) << 8)
 }
 
+/**
+ * A chunk length is an unsigned 32-bit field. JavaScript's bitwise operators
+ * produce a signed int32, so `0xfffffff4` would arrive as -12 and a walker that
+ * advances by `offset + length` would stand still instead of rejecting the
+ * chunk: one crafted header is enough to hang every strip queued behind it.
+ */
 function readUint32BE(bytes: Uint8Array, offset: number): number {
     return (
-        ((bytes[offset] ?? 0) << 24) |
-        ((bytes[offset + 1] ?? 0) << 16) |
-        ((bytes[offset + 2] ?? 0) << 8) |
-        (bytes[offset + 3] ?? 0)
+        (((bytes[offset] ?? 0) << 24) |
+            ((bytes[offset + 1] ?? 0) << 16) |
+            ((bytes[offset + 2] ?? 0) << 8) |
+            (bytes[offset + 3] ?? 0)) >>>
+        0
     )
 }
 
 function readUint32LE(bytes: Uint8Array, offset: number): number {
     return (
-        (bytes[offset] ?? 0) |
-        ((bytes[offset + 1] ?? 0) << 8) |
-        ((bytes[offset + 2] ?? 0) << 16) |
-        (((bytes[offset + 3] ?? 0) << 24) >>> 0)
+        ((bytes[offset] ?? 0) |
+            ((bytes[offset + 1] ?? 0) << 8) |
+            ((bytes[offset + 2] ?? 0) << 16) |
+            ((bytes[offset + 3] ?? 0) << 24)) >>>
+        0
     )
 }

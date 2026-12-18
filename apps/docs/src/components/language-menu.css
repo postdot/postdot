@@ -1,0 +1,123 @@
+/*
+ * The language switcher is a header control, not an ornament. It takes the
+ * field, the three-pixel corner and the type of the GitHub star beside it,
+ * and opens onto a tight panel of rows rather than a card.
+ */
+.language-menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 3px;
+    background: var(--color-fd-secondary);
+    color: var(--color-fd-foreground);
+    cursor: pointer;
+    font:
+        500 13px/1 'Host Grotesk',
+        sans-serif;
+    flex-shrink: 0;
+    transition: background-color 0.15s;
+}
+.language-menu-trigger:hover,
+.language-menu-trigger[data-popup-open] {
+    background: var(--color-fd-accent);
+}
+.language-menu-trigger:focus-visible {
+    outline: 2px solid var(--color-fd-ring, #2457d6);
+    outline-offset: 2px;
+}
+.language-menu-trigger-labeled {
+    padding: 0 10px;
+    gap: 7px;
+}
+.language-menu-current {
+    white-space: nowrap;
+}
+.language-menu-chevron {
+    color: var(--color-fd-muted-foreground);
+    transition: transform 0.2s ease;
+}
+.language-menu-trigger:hover .language-menu-chevron,
+.language-menu-trigger[data-popup-open] .language-menu-chevron {
+    color: var(--color-fd-foreground);
+}
+.language-menu-trigger[data-popup-open] .language-menu-chevron {
+    transform: rotate(180deg);
+}
+
+/* A rectangular flag: thin corner radius, one hairline, no bubble. */
+.language-flag {
+    display: block;
+    flex-shrink: 0;
+}
+.language-flag-edge {
+    stroke: rgb(0 0 0 / 12%);
+}
+.dark .language-flag-edge {
+    stroke: rgb(255 255 255 / 14%);
+}
+
+.language-menu-popup {
+    width: 176px;
+    max-height: min(26rem, calc(100dvh - 5rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px;
+    border: 1px solid var(--color-fd-border);
+    border-radius: 6px;
+    background: var(--color-fd-popover, var(--color-fd-background));
+    color: var(--color-fd-foreground);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
+    font-family: 'Host Grotesk', system-ui, sans-serif;
+}
+.dark .language-menu-popup {
+    box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+.language-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 3px;
+    color: var(--color-fd-muted-foreground);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+}
+.language-menu-name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.language-menu-item:hover {
+    background: color-mix(in srgb, var(--color-fd-foreground) 6%, transparent);
+    color: var(--color-fd-foreground);
+}
+.language-menu-item:focus-visible {
+    outline: 2px solid var(--color-fd-ring, #2457d6);
+    outline-offset: -2px;
+}
+.language-menu-item[aria-current='page'] {
+    background: color-mix(in srgb, var(--color-fd-foreground) 8%, transparent);
+    color: var(--color-fd-foreground);
+}
+.language-menu-check {
+    flex-shrink: 0;
+    /* The row follows the document direction, so the check sits at the far
+       end in left-to-right menus and at the far end in right-to-left ones. */
+    margin-inline-start: auto;
+    color: var(--color-fd-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .language-menu-trigger,
+    .language-menu-chevron {
+        transition: none;
+    }
+}

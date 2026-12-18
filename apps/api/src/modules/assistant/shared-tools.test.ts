@@ -49,6 +49,10 @@ it('offers no browser, web, event or personal memory tool to a shared turn', () 
     }
     for (const name of Object.values(probes)) expect(sharedToolAvailable(name)).toBe(false)
 
+    // The notification inbox is addressed to one person, never to the shared audience.
+    expect(sharedToolAvailable('list_notifications')).toBe(false)
+    expect(sharedToolAvailable('mark_notifications_read')).toBe(false)
+
     // Personal memory stays personal; project memory at project level is offered.
     expect(sharedToolAvailable('remember')).toBe(false)
     expect(sharedToolAvailable('list_memories')).toBe(false)

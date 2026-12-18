@@ -1,0 +1,83 @@
+---
+title: Profil channel
+description: Tetapkan aturan konten channel dan tinjau bagaimana perubahan memengaruhi publikasi yang tertunda.
+---
+
+Aturan konten channel menjelaskan apa yang diterima tujuan. Aturan yang valid tidak menghubungkan akun atau membuktikan pengiriman: untuk penerbitan otomatis, periksa koneksi akun dan setiap hasil pengiriman secara terpisah. Channel yang Anda terbitkan secara manual tidak memerlukan publisher.
+
+Untuk menggunakan kembali tujuan lintas proyek, ikuti [Bagikan channel](/id/docs/shared-channels). Panduan tersebut juga mencakup cadence, transfer pengelolaan, dan memindahkan pekerjaan yang tertunda.
+
+## Terbitkan platform secara manual
+
+Cara channel diterbitkan dan platform yang diikutinya adalah dua pilihan terpisah. Saat Anda menambahkan channel, pilih platformnya, lalu pilih **Penerbitan**: **Otomatis** menghubungkan akun Anda sehingga Postdot memposting untuk Anda, **Secara manual** mempertahankan batas platform, pesan thread, dan pratinjau selagi Anda memposting sendiri. Postdot mengingatkan saat post jatuh tempo. Salin setiap pesan dari pratinjau secara berurutan, terbitkan di platform, dan tandai diterbitkan dengan tautannya.
+
+**Lainnya (terbitkan secara manual)** tetap tersedia untuk tempat yang tidak dicakup platform bawaan mana pun. Untuk memberi platform kepada channel seperti itu nanti, buka menunya di **Channel** dan pilih **Pilih platform**. Channel tetap diterbitkan secara manual. Draf dan post terjadwal mempertahankan teksnya sebagai pesan pertama; post yang tidak lagi muat dalam batas platform ditandai untuk ditinjau daripada dipendekkan.
+
+Kunci API, klien MCP, dan CLI menggunakan dua pilihan yang sama: `executionMode: "manual"` saat membuat channel (`postdot channels create --execution-mode manual`), dan `profile` pada `POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
+
+## Edit persyaratan yang direpresentasikan
+
+Buka **Channel** untuk membuat atau mengedit tujuan. Setiap provider bawaan menetapkan batasnya sendiri. Untuk channel kustom, gunakan kontrol teks, judul, dan lampiran yang tersedia dan periksa hasil di pratinjau composer lokal. Pratinjau tidak menyentuh publikasi yang ada dan tidak mengirim apa pun.
+
+Baca keadaan wajib/opsional, satuan, dan penjelasan batas sebelum menyimpan. Judul yang absen berbeda dari judul wajib yang kosong. Hitungan yang ditampilkan tanpa maksimum yang diketahui bukan janji konten provider tanpa batas.
+
+Formulir merepresentasikan sebagian profil; formulir bukan editor skema arbitrer. Kontrol yang dipertahankan/baca-saja dan validasi menjelaskan persyaratan yang tidak dapat diubah formulir saat ini dengan aman. Jangan asumsikan penyimpanan yang berhasil telah mengonversi atau menghapus aturan yang tidak direpresentasikan. Validasi server tetap berwenang.
+
+## Tinjau, nilai, dan aktifkan
+
+Untuk channel yang ada, simpan draf aturan dan bandingkan dengan aturan aktif. Periksa publikasi mana yang terpengaruh perubahan sebelum Anda mengaktifkannya. Jika Anda mengedit aturan draf, periksa lagi publikasi yang terpengaruh dan hasil validasi. Aktivasi mempertahankan versi channel yang sudah dipilih untuk pengiriman. Publikasi hanya mengadopsi aturan yang berubah saat Anda memilihnya.
+
+Jika halaman gagal menyegarkan setelah Anda mengaktifkan aturan, periksa aturan mana yang aktif sebelum mengajukan perubahan lagi.
+
+## Perbarui persyaratan bawaan
+
+Saat peningkatan Postdot menghadirkan aturan yang lebih baru untuk platform, **Channel** mengatakan "Aturan yang lebih baru tersedia untuk channel ini" di bawah setiap channel terkait. Pilih **Tinjau aturan baru** (atau **Aturan konten** di menu channel), lalu **Perbarui ke aturan terbaru**. Ini menggantikan aturan yang Anda ubah untuk channel tersebut. Simpan, tinjau dampak pada publikasi yang tertunda, dan terapkan. Postdot tidak pernah mengganti aturan channel sendiri. **Pulihkan aturan default** muncul sebagai gantinya saat aturan channel hanya diedit, tanpa versi yang lebih baru.
+
+Kunci API dengan `channel:manage`, klien MCP, dan CLI dapat melakukan hal yang sama: `GET /api/projects/{projectId}/channels/{channelId}/profile` melaporkan `upgradeAvailable`, dan `POST …/profile/upgrade` (MCP `upgrade_channel_profile`, CLI `postdot channels upgrade-profile --confirm`) menerapkannya.
+
+Postdot menggunakan aturan konten baru untuk pekerjaan baru. Postdot mempertahankan draf yang ada dan versi channel yang sudah dipilih untuk pengiriman. Jika Anda memperpendek batas, post yang masih muat dapat dilanjutkan sementara yang lebih panjang perlu ditinjau. Postdot mempertahankan teks lengkap keduanya.
+
+Postdot memeriksa pekerjaan yang tertunda terhadap aturan aktif sebelum memulai operasi eksternal baru, termasuk pekerjaan yang baru diambilnya sesaat sebelum aturan berubah. Percobaan ulang otomatis dan manual juga harus memenuhi aturan tersebut. Versi channel yang dipertahankan yang masih muat dapat dilanjutkan saat cara Postdot mengirimkannya tidak berubah dan masih didukung. Pekerjaan yang tidak kompatibel memerlukan peninjauan; gunakan **Sesuaikan dengan aturan saat ini**, pertahankan atau edit konten, lalu jadwalkan atau setujui secara eksplisit. Mencoba ulang saja tidak menimpa penilaian yang gagal.
+
+Operasi yang sudah dikirim ke provider dapat selesai dalam revisi eksekusinya yang tersemat. Hasil dan konten historisnya tetap terikat pada revisi tersebut. Jika gagal, percobaan baru harus memenuhi persyaratan saat ini. Aktivasi tidak menulis ulang riwayat dan tidak membuktikan provider jarak jauh akan menerima permintaan.
+
+## Sesuaikan draf yang tersimpan
+
+Buka **Sesuaikan dengan aturan saat ini** dari publikasi. Tinjau nilai sebelumnya di samping tindakan penggunaan ulangnya. Binding yang cocok dapat berpindah ke path baru; pilih **Gunakan ulang sebelumnya** untuk setiap nilai yang ingin Anda bawa. Postdot menandai field yang dihapus dan tipe field yang berubah. Masukkan nilai yang berubah dalam konten yang disesuaikan daripada mengandalkan konversi tipe.
+
+Jika Anda memiliki edit tujuan yang belum disimpan, pilih apakah akan menggunakannya sebagai salinan sebelumnya. **Draf sebelumnya lengkap** menyertakan konten terstruktur lanjutan untuk field yang tidak dapat direpresentasikan formulir. Batal meninggalkan pekerjaan tersimpan dan lokal tidak berubah.
+
+Validasi konten yang disesuaikan, lalu pilih **Simpan draf yang disesuaikan**. Mengedit kandidat membatalkan validasi sebelumnya. Jika edit lain atau perubahan profil menyebabkan konflik, tinjau draf dan profil terbaru, lalu validasi lagi; kandidat tetap tersedia. Penyimpanan mempertahankan draf yang digantikan dan membuat revisi kerja yang disesuaikan. Penyimpanan tidak memilih target terjadwal, menyetujui, atau mengirim publikasi.
+
+## Konfirmasi tujuan yang berubah
+
+Menyambung ulang akun yang sama atau menyegarkan kredensialnya tidak memerlukan konfirmasi baru. Mengubah akun yang terhubung, tujuan yang dipilih, atau endpoint HTTP kustom menahan pekerjaan otomatis yang ada sampai Anda meninjau perubahan.
+
+Buka publikasi dan periksa **Tujuan saat ini** terhadap konten yang dipilih. Pilih **Konfirmasi tujuan saat ini** untuk menerimanya. Konten dan jadwal yang diminta tetap tidak berubah; pengiriman yang sudah dijadwalkan dapat dilanjutkan, termasuk pekerjaan yang terlewat. Draf tetap draf. Publikasi yang gagal masih memerlukan tindakan coba ulang terpisahnya sendiri. Konfirmasi tidak menyetujui proposal yang tertunda atau mengganti konten pilihannya.
+
+Jika tujuan atau target yang dipilih berubah saat Anda meninjaunya, segarkan dan konfirmasi keadaan baru. Menyimpan draf, mengubah waktunya, atau menekan Coba ulang tidak secara diam-diam menerima akun yang berbeda.
+
+**Tujuan yang dicatat saat eksekusi** mempertahankan akun atau tujuan yang ditangkap untuk suatu eksekusi. Eksekusi lama tanpa catatan itu menampilkan **Tujuan tidak dicatat**; Postdot tidak menyimpulkan tujuannya dari koneksi hari ini. Tidak ada token akses atau rahasia koneksi yang disalin ke riwayat ini.
+
+## Tujuan HTTP kustom
+
+Aturan konten, pemetaan permintaan, dan autentikasi koneksi berbeda. Kontrol permintaan terstruktur muncul untuk kontrak terpeta yang didukung. Pertahankan field dinamis/rahasia yang terkunci dan periksa perbandingan aktif/yang diusulkan; adanya formulir tidak berarti setiap ekspresi direpresentasikan.
+
+Kredensial koneksi milik koneksi, bukan JSON profil. Masukkan melalui UI koneksi dan jauhkan dari log/contoh. Pratinjau lokal atau validasi skema tidak membuat permintaan uji dan tidak membuktikan endpoint eksternal menerima pemetaan. Pengiriman aktual memiliki efek eksternal dan memerlukan penjadwalan yang disengaja serta peninjauan hasil yang sama seperti channel otomatis lain.
+
+### Tarik versi yang diterbitkan [#retract-a-published-version]
+
+Penarikan bersifat opt-in. Simpan dan aktifkan profil kustom dengan nilai `execution.retraction` menggunakan [perintah profil](/id/docs/cli-reference). Versi channel yang diterbitkan menggunakan profil yang dicatatnya. Untuk menarik versi yang dikirim sebelum Anda mengaktifkan opsi ini, gunakan kontrol penerima Anda sendiri.
+
+- Dalam mode `postdot_webhook`, tetapkan `retraction` ke `true`. Postdot mengirim POST `publication.retraction` yang ditandatangani ke endpoint yang terhubung. Amplop berisi `publication.id`, `publication.projectId`, `publication.externalId` yang nullable, dan `channel.id`. Pertahankan ID publikasi asli saat menangani pengiriman sehingga penerima Anda dapat menemukan post bahkan saat tidak mengembalikan ID platform.
+- Dalam mode `mapped_http`, tetapkan `retraction` ke pemetaan permintaan. Gunakan field permintaan yang ada dan autentikasi koneksi. Penarikan juga mendukung `DELETE`. Petakan `/externalId` dari konten untuk menargetkan post platform yang dicatat, dan gunakan konteks standar untuk ID publikasi dan channel. Pemetaan tidak menerima konten post atau media.
+
+Kedua mode mengirim `x-postdot-event: publication.retraction` dan `x-postdot-delivery-id` stabil berupa `{publicationId}:retraction`. Deduplikasi percobaan ulang berdasarkan ID tersebut. Dalam mode terpeta, `idempotencyHeader` yang dikonfigurasi membawa nilai yang sama. Konfirmasi keberhasilan dengan respons 2xx setelah penarikan selesai. Mode terpeta mensyaratkan status berada dalam daftar keberhasilannya. Kembalikan 404 atau 410 hanya saat target sudah tidak ada. Postdot mencatat timeout, pengalihan, dan respons 5xx sebagai tidak pasti. Kebijakan jaringan keluar biasa berlaku, termasuk aturan tujuan pribadi, penyematan alamat, dan tanpa pengalihan.
+
+Di Studio, buka versi channel yang diterbitkan dan pilih **Tarik dari HTTP Kustom**. Postdot menolak permintaan jika channel mengarah ke tujuan berbeda dari yang menerbitkan post.
+
+## Gambar dan situs web channel
+
+Untuk channel kustom, buka menu barisnya dan pilih **Ganti nama**. Bagian **Gambar** memungkinkan Anda menetapkan **Situs web** atau memilih **Ganti gambar** untuk mengunggah, mengimpor URL gambar, menggunakan ikon situs web, atau menghapus gambar. Simpan dialog untuk menerapkan perubahan nama dan gambar. Channel platform bawaan mempertahankan logo mereknya.
+
+Gambar mengikuti channel milik workspace lintas proyek yang terlampir padanya. Hanya pengelola channel yang dapat mengubahnya; pemberian editor pada proyek terlampir lain tidak cukup. [Format, batas, dan penyimpanan gambar](/id/docs/projects#identity-images) sama seperti untuk gambar proyek dan workspace.

@@ -155,7 +155,18 @@ describe('migrations', () => {
         }
         const sqliteOnly = { name: '0003_c.sql', content: '-- postdot:sqlite\nX;' }
         const unmarked = { name: '0004_d.sql', content: 'CREATE TABLE d (id text);' }
-        expect(checkMigrationEngines([common, both]).status).toBe('pass')
+        const concurrent = {
+            name: '0005_e.sql',
+            content: '-- postdot:sqlite\nX;\n-- postdot:postgres-maintenance\nY;',
+        }
+        const maintenanceOnly = {
+            name: '0006_f.sql',
+            content: '-- postdot:common\nX;\n-- postdot:postgres-maintenance\nY;',
+        }
+        expect(checkMigrationEngines([common, both, concurrent]).status).toBe('pass')
+        expect(checkMigrationEngines([maintenanceOnly]).detail).toContain(
+            '0006_f.sql has PostgreSQL SQL only'
+        )
         const result = checkMigrationEngines([sqliteOnly, unmarked])
         expect(result.status).toBe('fail')
         expect(result.detail).toContain('0003_c.sql has SQLite SQL only')
@@ -498,6 +509,20 @@ describe('dependency freshness', () => {
         const outdated = [{ name: 'marked', current: '17.0.6', update: '17.0.6', latest: '18.4.1' }]
         const results = checkFreshness(freshness({ bunLatest: '1.4.5', outdated }, [deferredEntry]))
         expect(statuses(results)).toContain('deps.outdated:fail')
+    })
+
+    it('covers two currents of one package under a single deferral', () => {
+        const outdated = [
+            { name: 'marked', current: '17.0.6', update: '17.0.6', latest: '18.4.0' },
+            { name: 'marked', current: '16.0.0', update: '16.0.0', latest: '18.4.0' },
+        ]
+        expect(
+            statuses(checkFreshness(freshness({ bunLatest: '1.4.5', outdated }, [deferredEntry])))
+        ).toEqual(['runtime.bun-latest:pass', 'deps.outdated:pass'])
+        const drifted = checkFreshness(
+            freshness({ bunLatest: '1.4.5', outdated }, [{ ...deferredEntry, from: '15.0.0' }])
+        )
+        expect(statuses(drifted)).toContain('deps.outdated:fail')
     })
 
     it('requires a compatible update even when the latest major is deferred', () => {

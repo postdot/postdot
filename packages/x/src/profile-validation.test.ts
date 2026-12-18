@@ -8,6 +8,7 @@ import {
 
 import { xChannelProfile } from './profile'
 import { xChannelProfileValidationAdapter } from './profile-validation'
+import { foldXPostText } from './text'
 
 function compiler() {
     return new ChannelProfileCompiler({
@@ -68,6 +69,18 @@ describe('X profile validation adapter', () => {
                 source: 'capability',
             })
         )
+    })
+
+    it('accepts exactly the text its preview shows and refuses the rest', () => {
+        const compiled = compiler().compile(xChannelProfile)
+        expect(compiled.ok).toBe(true)
+        if (!compiled.ok) return
+
+        // The fold shows what publishes: the shown text is accepted, the full text is not.
+        const cut = foldXPostText('日'.repeat(150))
+        expect(cut.folded).toBe(true)
+        expect(compiled.value.validate({ text: cut.shown, media: [] }).ok).toBe(true)
+        expect(compiled.value.validate({ text: '日'.repeat(150), media: [] }).ok).toBe(false)
     })
 
     it('rejects provider-invalid characters before persistence', () => {

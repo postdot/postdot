@@ -233,7 +233,7 @@ function InstructionForm({
                                     }
                                 }}
                                 className={[
-                                    'flex items-start gap-3 rounded-sm px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
+                                    'flex items-start gap-3 rounded-sm px-3 py-2.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
                                     selected
                                         ? 'bg-surface-selected text-foreground ring-1 ring-inset ring-border'
                                         : 'bg-surface-inset/70 text-foreground/85 hover:bg-surface-hover/60',
@@ -250,7 +250,7 @@ function InstructionForm({
                                 </span>
                                 {selected ? (
                                     <CheckIcon
-                                        className="ml-auto mt-0.5 size-4 shrink-0 text-foreground"
+                                        className="ms-auto mt-0.5 size-4 shrink-0 text-foreground"
                                         aria-hidden="true"
                                     />
                                 ) : null}
@@ -269,6 +269,7 @@ function InstructionForm({
                         <Label htmlFor={domainsId}>{m.assistant_due_allowed_domains()}</Label>
                     </div>
                     <Textarea
+                        dir="ltr"
                         id={domainsId}
                         value={allowedDomainsText}
                         rows={3}

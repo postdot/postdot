@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarIcon } from '@solar-icons/react/linear/calendar'
 import { useQuery } from '@tanstack/react-query'
@@ -12,10 +13,11 @@ import {
     type FilterGroup,
     FilterMenu,
 } from '@/components/filter-controls'
+import { PerformanceSectionHeader } from '@/components/performance-section-header'
 import { QueryErrorState } from '@/components/query-error-state'
 import { api } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
-import { formatProjectDate } from '@/lib/date-time'
+import { formatProjectDate, projectZoneSuffix } from '@/lib/date-time'
 import {
     deliveryCounters,
     deliveryCoverageIncomplete,
@@ -23,8 +25,9 @@ import {
     deliveryDestinations,
     previousDeliveryRange,
 } from '@/lib/delivery-analytics'
-import { formatNumber } from '@/lib/format'
+import { createDateTimeFormatter, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import {
     deliveryAnalyticsPeriods,
@@ -87,7 +90,7 @@ export function DeliveryAnalyticsDashboard({
     const displayDay = daily.find(day => day.date === previewDate) ?? selectedDay
     const maximum = Math.max(1, ...daily.map(day => day.published))
     const dayFormatter = useMemo(
-        () => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }),
+        () => createDateTimeFormatter(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }),
         [locale]
     )
     const dayLabel = (date: string) => dayFormatter.format(new Date(`${date}T12:00:00Z`))
@@ -110,10 +113,10 @@ export function DeliveryAnalyticsDashboard({
         visibleCounterKeys.length === 1
             ? 'grid-cols-1 page-sm:w-fit page-sm:min-w-64'
             : visibleCounterKeys.length === 2
-              ? 'grid-cols-2 [&>div:nth-child(2)]:border-l'
+              ? 'grid-cols-2 [&>div:nth-child(2)]:border-s'
               : visibleCounterKeys.length === 3
-                ? 'grid-cols-1 page-sm:grid-cols-3 [&>div:nth-child(n+2)]:border-t page-sm:[&>div:nth-child(n+2)]:border-t-0 page-sm:[&>div:nth-child(n+2)]:border-l'
-                : 'grid-cols-2 page-lg:grid-cols-4 [&>div:nth-child(n+2)]:page-lg:border-l [&>div:nth-child(2n)]:border-l [&>div:nth-child(n+3)]:border-t [&>div:nth-child(n+3)]:page-lg:border-t-0'
+                ? 'grid-cols-1 page-sm:grid-cols-3 [&>div:nth-child(n+2)]:border-t page-sm:[&>div:nth-child(n+2)]:border-t-0 page-sm:[&>div:nth-child(n+2)]:border-s'
+                : 'grid-cols-2 page-lg:grid-cols-4 [&>div:nth-child(n+2)]:page-lg:border-s [&>div:nth-child(2n)]:border-s [&>div:nth-child(n+3)]:border-t [&>div:nth-child(n+3)]:page-lg:border-t-0'
     const destinationFilter: FilterGroup[] = [
         {
             anyValue: 'all',
@@ -145,35 +148,31 @@ export function DeliveryAnalyticsDashboard({
             aria-labelledby="delivery-analytics-heading"
             data-delivery-dashboard
             className="mt-6 min-w-0 space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-                <h2 id="delivery-analytics-heading" className="text-lg font-semibold">
-                    {m.delivery_results_heading()}
-                </h2>
-                <div className="flex max-w-full flex-wrap items-center gap-1">
-                    {/* A period is not a filter: it keeps its own control (DESIGN.md "Filters"). */}
-                    <ChoiceMenu
-                        data-delivery-period="true"
-                        detail={project.timeZone}
-                        heading={m.delivery_period()}
-                        icon={<CalendarIcon aria-hidden="true" />}
-                        onChange={value => {
-                            setSelectedDate(null)
-                            void navigate({
-                                search: current => ({
-                                    ...current,
-                                    days: Number(value) as DeliveryAnalyticsPeriod,
-                                }),
-                            })
-                        }}
-                        options={deliveryAnalyticsPeriods.map(period => ({
-                            label: m.delivery_period_days({ days: period }),
-                            value: String(period),
-                        }))}
-                        value={String(days)}
-                    />
-                    {showDestinationSelect ? <FilterMenu groups={destinationFilter} /> : null}
-                </div>
-            </div>
+            <PerformanceSectionHeader
+                heading={m.delivery_results_heading()}
+                headingId="delivery-analytics-heading">
+                {/* A period is not a filter: it keeps its own control (DESIGN.md "Filters"). */}
+                <ChoiceMenu
+                    data-delivery-period="true"
+                    heading={m.delivery_period()}
+                    icon={<CalendarIcon aria-hidden="true" />}
+                    onChange={value => {
+                        setSelectedDate(null)
+                        void navigate({
+                            search: current => ({
+                                ...current,
+                                days: Number(value) as DeliveryAnalyticsPeriod,
+                            }),
+                        })
+                    }}
+                    options={deliveryAnalyticsPeriods.map(period => ({
+                        label: m.delivery_period_days({ days: formatMessageNumber(period) }),
+                        value: String(period),
+                    }))}
+                    value={String(days)}
+                />
+                {showDestinationSelect ? <FilterMenu groups={destinationFilter} /> : null}
+            </PerformanceSectionHeader>
             {showDestinationSelect ? (
                 <div className="empty:hidden">
                     <ActiveFilters groups={destinationFilter} />
@@ -181,9 +180,14 @@ export function DeliveryAnalyticsDashboard({
             ) : null}
             {query.isError ? <QueryErrorState onRetry={() => void query.refetch()} /> : null}
             {!report && query.isPending ? (
-                <p role="status" className="py-6 text-sm text-muted-foreground">
-                    {m.common_loading()}
-                </p>
+                <SkeletonRegion className="mt-4 grid gap-3" label={m.common_loading()}>
+                    <Skeleton className="h-4 w-1/3" />
+                    <div className="grid gap-3 page-sm:grid-cols-3">
+                        {[0, 1, 2].map(counter => (
+                            <Skeleton key={counter} className="h-20 rounded-lg" />
+                        ))}
+                    </div>
+                </SkeletonRegion>
             ) : null}
             {report && counters && isReportEmpty ? (
                 <EmptyState
@@ -217,7 +221,9 @@ export function DeliveryAnalyticsDashboard({
                 />
             ) : report && counters ? (
                 <>
-                    <p className="text-xs leading-5 text-muted-foreground">
+                    <p
+                        data-delivery-range="true"
+                        className="text-xs leading-5 text-muted-foreground">
                         {m.delivery_range({
                             from: formatProjectDate(
                                 report.range.from,
@@ -226,6 +232,9 @@ export function DeliveryAnalyticsDashboard({
                             ),
                             to: formatProjectDate(report.range.to, report.projectTimeZone, locale),
                         })}
+                        {/* The dates are read in the project's zone. It is named only when that
+                            zone changes their meaning (audit R1: no floating zone token). */}
+                        {projectZoneSuffix(report.projectTimeZone)}
                     </p>
                     {incomplete ? (
                         <p role="status" className="text-xs text-muted-foreground">
@@ -286,8 +295,10 @@ export function DeliveryAnalyticsDashboard({
                                                     }
                                                     aria-label={m.delivery_day_label({
                                                         date: dayLabel(day.date),
-                                                        published: day.published,
-                                                        failed: day.failed,
+                                                        published: formatMessageNumber(
+                                                            day.published
+                                                        ),
+                                                        failed: formatMessageNumber(day.failed),
                                                         ambiguous: day.ambiguous,
                                                     })}
                                                     ref={node => {
@@ -353,8 +364,10 @@ export function DeliveryAnalyticsDashboard({
                                         {displayDay
                                             ? m.delivery_day_label({
                                                   date: dayLabel(displayDay.date),
-                                                  published: displayDay.published,
-                                                  failed: displayDay.failed,
+                                                  published: formatMessageNumber(
+                                                      displayDay.published
+                                                  ),
+                                                  failed: formatMessageNumber(displayDay.failed),
                                                   ambiguous: displayDay.ambiguous,
                                               })
                                             : ''}
@@ -367,7 +380,7 @@ export function DeliveryAnalyticsDashboard({
                                         {m.delivery_by_destination()}
                                     </h3>
                                     <table
-                                        className="w-full table-fixed text-left text-sm"
+                                        className="w-full table-fixed text-start text-sm"
                                         data-delivery-destinations>
                                         <thead className="[&_th]:break-words">
                                             <tr className="text-xs text-muted-foreground">
@@ -376,17 +389,17 @@ export function DeliveryAnalyticsDashboard({
                                                 </th>
                                                 <th
                                                     scope="col"
-                                                    className="pb-2 pl-2 text-right font-normal">
+                                                    className="pb-2 ps-2 text-end font-normal">
                                                     {m.delivery_published()}
                                                 </th>
                                                 <th
                                                     scope="col"
-                                                    className="pb-2 pl-2 text-right font-normal">
+                                                    className="pb-2 ps-2 text-end font-normal">
                                                     {m.delivery_failed()}
                                                 </th>
                                                 <th
                                                     scope="col"
-                                                    className="pb-2 pl-2 text-right font-normal">
+                                                    className="pb-2 ps-2 text-end font-normal">
                                                     {m.delivery_ambiguous()}
                                                 </th>
                                             </tr>
@@ -402,13 +415,13 @@ export function DeliveryAnalyticsDashboard({
                                                         {row.name ??
                                                             m.delivery_retired_destination()}
                                                     </th>
-                                                    <td className="py-3 pl-2 text-right tabular-nums">
+                                                    <td className="py-3 ps-2 text-end tabular-nums">
                                                         {formatNumber(row.published, locale)}
                                                     </td>
-                                                    <td className="py-3 pl-2 text-right tabular-nums">
+                                                    <td className="py-3 ps-2 text-end tabular-nums">
                                                         {formatNumber(row.failed, locale)}
                                                     </td>
-                                                    <td className="py-3 pl-2 text-right tabular-nums">
+                                                    <td className="py-3 ps-2 text-end tabular-nums">
                                                         {formatNumber(row.ambiguous, locale)}
                                                     </td>
                                                 </tr>

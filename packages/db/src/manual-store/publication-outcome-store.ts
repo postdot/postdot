@@ -15,6 +15,7 @@ import type {
     ReconcileAmbiguousPublicationInput,
     ReconcileAmbiguousPublicationResult,
 } from '../manual-store'
+import { spawnNextRecurrence } from '../publication-recurrence-store'
 import {
     createPublicationThreadStore,
     type ThreadReceiptValidationInput,
@@ -72,6 +73,19 @@ export function createPublicationOutcomeStore(
           and publications.delivery_mode = 'manual'
           and publications.review_state = 'compatible'
     `)
+    // History names the channel and the person, so the record carries both at write time:
+    // a channel can be renamed or an actor removed afterwards (QA2A-3).
+    const loadChannelNameStatement = sql.statement<
+        { readonly name: string },
+        [projectId: string, channelId: string]
+    >(`
+        select name from project_channel_contexts
+        where project_id = ?1 and id = ?2
+    `)
+    async function channelIdentity(projectId: string, channelId: string) {
+        const row = await loadChannelNameStatement.get(projectId, channelId)
+        return { channelId, ...(row ? { channelName: row.name } : {}) }
+    }
     const loadAmbiguousExecutionProviderStatement = sql.statement<
         { readonly provider: string | null },
         [projectId: string, publicationId: string]
@@ -254,6 +268,7 @@ export function createPublicationOutcomeStore(
             )
             if (result.changes !== 1) return null
 
+            const identity = await channelIdentity(published.projectId, published.channelId)
             await options.insertAuditEvent({
                 id: options.createId(),
                 projectId: published.projectId,
@@ -262,6 +277,8 @@ export function createPublicationOutcomeStore(
                 entityType: 'publication',
                 entityId: published.id,
                 metadataJson: JSON.stringify({
+                    ...identity,
+                    actorName: actor.displayName,
                     fromState: publication.state,
                     toState: ready.state,
                     deliveryMode: 'manual',
@@ -277,6 +294,8 @@ export function createPublicationOutcomeStore(
                 entityType: 'publication',
                 entityId: published.id,
                 metadataJson: JSON.stringify({
+                    ...identity,
+                    actorName: actor.displayName,
                     fromState: ready.state,
                     toState: published.state,
                     externalId: published.externalId,
@@ -285,6 +304,14 @@ export function createPublicationOutcomeStore(
                     provider: 'manual',
                 }),
                 createdAt: timestamp,
+            })
+
+            await spawnNextRecurrence(database, {
+                projectId: published.projectId,
+                publicationId: published.id,
+                publishedAt: published.publishedAt as number,
+                createId: options.createId,
+                insertAuditEvent: options.insertAuditEvent,
             })
 
             return published
@@ -321,6 +348,8 @@ export function createPublicationOutcomeStore(
                 entityType: 'publication',
                 entityId: publication.id,
                 metadataJson: JSON.stringify({
+                    ...(await channelIdentity(publication.projectId, publication.channelId)),
+                    actorName: actor.displayName,
                     fromState: 'published',
                     toState: 'scheduled',
                     externalId: publication.externalId,
@@ -487,6 +516,8 @@ export function createPublicationOutcomeStore(
                 entityType: 'publication',
                 entityId: reconciled.id,
                 metadataJson: JSON.stringify({
+                    ...(await channelIdentity(reconciled.projectId, reconciled.channelId)),
+                    actorName: actor.displayName,
                     fromState: publication.state,
                     toState: reconciled.state,
                     observed: input.resolution === 'published' ? 'done' : 'not_done',
@@ -509,6 +540,16 @@ export function createPublicationOutcomeStore(
                 }),
                 createdAt: timestamp,
             })
+
+            if (reconciled.state === 'published') {
+                await spawnNextRecurrence(database, {
+                    projectId: reconciled.projectId,
+                    publicationId: reconciled.id,
+                    publishedAt: reconciled.publishedAt as number,
+                    createId: options.createId,
+                    insertAuditEvent: options.insertAuditEvent,
+                })
+            }
 
             return { kind: 'reconciled', publication: reconciled }
         }

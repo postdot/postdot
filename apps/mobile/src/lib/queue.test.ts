@@ -6,6 +6,7 @@ import {
     deliveredAt,
     groupByDay,
     groupQueue,
+    mergePage,
     type QueuePublication,
 } from './queue'
 
@@ -17,6 +18,7 @@ function publication(overrides: Partial<QueuePublication> = {}): QueuePublicatio
         channelName: 'Blog',
         channelProfileId: 'manual-message',
         state: 'scheduled',
+        draftRevision: 1,
         scheduledAt: null,
         publishedAt: null,
         deliveryMode: 'automatic',
@@ -28,6 +30,8 @@ function publication(overrides: Partial<QueuePublication> = {}): QueuePublicatio
         mediaCount: 0,
         mediaAssetIds: [],
         externalUrl: null,
+        tagIds: [],
+        clientReview: null,
         ...overrides,
     }
 }
@@ -73,7 +77,7 @@ describe('groupQueue', () => {
         })
         const groups = groupQueue([future, due], now)
         expect(groups.attention.map(item => item.id)).toEqual(['due'])
-        expect(groups.upcoming.map(item => item.id)).toEqual(['future'])
+        expect(groups.days.flatMap(day => day.items).map(item => item.id)).toEqual(['future'])
     })
     it('flags review-required drafts and keeps plain drafts separate', () => {
         const groups = groupQueue(
@@ -86,6 +90,46 @@ describe('groupQueue', () => {
         expect(groups.drafts.map(item => item.id)).toEqual(['draft'])
         expect(groups.attention.map(item => item.id)).toEqual(['review'])
     })
+    it('groups upcoming work by day in the zone and files undated work last', () => {
+        const todayMorning = Date.UTC(2026, 11, 10, 9)
+        const tomorrowMorning = Date.UTC(2026, 11, 11, 9)
+        const groups = groupQueue(
+            [
+                publication({ id: 'later', scheduledAt: Date.UTC(2026, 11, 13, 9) }),
+                publication({ id: 'undated', scheduledAt: null }),
+                publication({ id: 'tomorrow', scheduledAt: tomorrowMorning }),
+                publication({ id: 'today', scheduledAt: todayMorning }),
+                publication({ id: 'draft', state: 'draft' }),
+            ],
+            now,
+            'UTC'
+        )
+        expect(groups.days.map(day => day.dayKey)).toEqual([
+            '2026-12-10',
+            '2026-12-11',
+            '2026-12-13',
+        ])
+        expect(groups.days[0]?.items.map(item => item.id)).toEqual(['today'])
+        expect(groups.drafts.map(item => item.id)).toEqual(['undated', 'draft'])
+    })
+    it('keeps planned work in its own group, out of the scheduled days', () => {
+        const groups = groupQueue(
+            [
+                publication({
+                    id: 'later-planned',
+                    state: 'planned',
+                    scheduledAt: now + 86_400_000,
+                }),
+                publication({ id: 'soon-planned', state: 'planned', scheduledAt: now + 3_600_000 }),
+                publication({ id: 'scheduled', scheduledAt: now + 3_600_000 }),
+            ],
+            now,
+            'UTC'
+        )
+        expect(groups.planned.map(item => item.id)).toEqual(['soon-planned', 'later-planned'])
+        expect(groups.days.flatMap(day => day.items).map(item => item.id)).toEqual(['scheduled'])
+        expect(groups.drafts).toHaveLength(0)
+    })
     it('sorts published newest first and drops cancelled work', () => {
         const groups = groupQueue(
             [
@@ -96,7 +140,7 @@ describe('groupQueue', () => {
             now
         )
         expect(groups.published.map(item => item.id)).toEqual(['new', 'old'])
-        expect(groups.upcoming).toHaveLength(0)
+        expect(groups.days).toHaveLength(0)
     })
 })
 
@@ -135,5 +179,31 @@ describe('groupByDay and buildMonthGrid', () => {
         expect(cells[0]).toMatchObject({ key: '2025-12-29', day: 29, inMonth: false })
         expect(cells.filter(cell => cell.inMonth)).toHaveLength(31)
         expect(cells.find(cell => cell.key === '2026-01-01')?.day).toBe(1)
+    })
+})
+
+describe('mergePage', () => {
+    it('appends only the rows the first page does not already show', () => {
+        const base = {
+            publications: [{ id: 'a' }, { id: 'b' }],
+            nextCursor: 'cursor-1',
+        }
+        const next = {
+            publications: [{ id: 'b' }, { id: 'c' }],
+            nextCursor: null,
+        }
+        expect(mergePage(base, next)).toEqual({
+            publications: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+            nextCursor: null,
+        })
+    })
+
+    it('keeps the newer cursor even when every row is already shown', () => {
+        const base = { publications: [{ id: 'a' }], nextCursor: 'cursor-1' }
+        const next = { publications: [{ id: 'a' }], nextCursor: 'cursor-2' }
+        expect(mergePage(base, next)).toEqual({
+            publications: [{ id: 'a' }],
+            nextCursor: 'cursor-2',
+        })
     })
 })

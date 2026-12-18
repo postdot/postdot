@@ -22,7 +22,7 @@ import {
 } from '@/components/identity-image-section'
 import { ChannelAvatar, channelHasBrandIcon } from '@/components/identity-visuals'
 import type { Channel } from '@/lib/api'
-import { useProjectDashboard } from '@/lib/dashboard-context'
+import { useOptionalProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -36,6 +36,7 @@ export function ChannelLifecycleDialog({
     open,
     pending,
     error,
+    projectId: projectIdProp,
 }: {
     readonly action: ChannelLifecycleAction | null
     readonly channel: Channel | null
@@ -48,9 +49,14 @@ export function ChannelLifecycleDialog({
     readonly open: boolean
     readonly error?: string | null
     readonly pending: boolean
+    /** The project an image edit runs through, outside a project route. */
+    readonly projectId?: string | undefined
 }) {
     useLanguage()
-    const { project, access } = useProjectDashboard()
+    // The workspace channel list has no project route, so the project arrives as a prop.
+    const dashboard = useOptionalProjectDashboard()
+    const projectId = projectIdProp ?? dashboard?.project.id
+    const canWriteImage = dashboard === null || dashboard.access.canWrite()
     const imageEditor = useRef<IdentityImageEditorHandle>(null)
     const [savingImage, setSavingImage] = useState(false)
     const [name, setName] = useState('')
@@ -84,7 +90,7 @@ export function ChannelLifecycleDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[calc(100dvh-2rem)] min-h-0 max-w-md flex-col overflow-hidden">
+            <DialogContent className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden">
                 <DialogHeader className="shrink-0">
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
@@ -110,15 +116,17 @@ export function ChannelLifecycleDialog({
                         </p>
                     )}
 
-                    {isRename && !channelHasBrandIcon(channel.profileId) ? (
+                    {isRename &&
+                    !channelHasBrandIcon(channel.profileId) &&
+                    projectId !== undefined ? (
                         <IdentityImageSection
                             key={channel.id}
                             editorRef={imageEditor}
                             embedded
                             resource={channel}
-                            target={{ kind: 'channel', id: channel.id, projectId: project.id }}
-                            disabled={pending || savingImage || !access.canWrite()}
-                            onRefusal={access.reportRefusal}
+                            target={{ kind: 'channel', id: channel.id, projectId }}
+                            disabled={pending || savingImage || !canWriteImage}
+                            onRefusal={dashboard?.access.reportRefusal}
                         />
                     ) : null}
                     {attempted && error ? (

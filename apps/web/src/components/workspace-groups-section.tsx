@@ -950,7 +950,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                         </TabsContent>
                     </Tabs>
                 </SettingsPage>
-                <DialogContent className="sm:max-w-lg" showCloseButton={false}>
+                <DialogContent size="form" showCloseButton={false}>
                     <DialogHeader>
                         <DialogTitle>
                             {activeForm === 'invite'
@@ -1073,10 +1073,8 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                 onOpenChange={open => {
                     if (!open && pendingAction === null) setMemberToRemove(null)
                 }}>
-                <DialogContent
-                    className="bg-surface-raised sm:max-w-md"
-                    showCloseButton={pendingAction === null}>
-                    <DialogHeader className="pr-8">
+                <DialogContent showCloseButton={pendingAction === null}>
+                    <DialogHeader className="pe-8">
                         <DialogTitle>
                             {memberToRemove
                                 ? m.access_workspace_member_remove_title({
@@ -1123,10 +1121,8 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                 onOpenChange={open => {
                     if (!open && pendingAction === null) setInvitationToRevoke(null)
                 }}>
-                <DialogContent
-                    className="bg-surface-raised sm:max-w-md"
-                    showCloseButton={pendingAction === null}>
-                    <DialogHeader className="pr-8">
+                <DialogContent showCloseButton={pendingAction === null}>
+                    <DialogHeader className="pe-8">
                         <DialogTitle>
                             {invitationToRevoke ? m.access_invitation_revoke_title() : ''}
                         </DialogTitle>
@@ -1169,10 +1165,8 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                 onOpenChange={open => {
                     if (!open && pendingAction === null) setTeamToDelete(null)
                 }}>
-                <DialogContent
-                    className="bg-surface-raised sm:max-w-md"
-                    showCloseButton={pendingAction === null}>
-                    <DialogHeader className="pr-8">
+                <DialogContent showCloseButton={pendingAction === null}>
+                    <DialogHeader className="pe-8">
                         <DialogTitle>
                             {teamToDelete ? m.access_workspace_group_delete_title() : ''}
                         </DialogTitle>
@@ -1202,12 +1196,9 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                                     count: invitations.filter(
                                         invitation => invitation.teamId === teamToDelete.id
                                     ).length,
-                                    total: formatNumber(
-                                        invitations.filter(
-                                            invitation => invitation.teamId === teamToDelete.id
-                                        ).length,
-                                        locale
-                                    ),
+                                    total: invitations.filter(
+                                        invitation => invitation.teamId === teamToDelete.id
+                                    ).length,
                                 })}
                             </p>
                         ) : null}

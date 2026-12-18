@@ -1,7 +1,10 @@
+import { useRouterState } from '@tanstack/react-router'
 import GitHubIcon from '~icons/ph/github-logo'
 
 import { requestConsentPrompt } from '@/lib/consent'
+import { localeFromPathname, localizePath } from '@/lib/i18n'
 import { projectLinks, socialProfiles } from '@/lib/project-links'
+import { useSiteCopy } from '@/lib/site-copy'
 
 import { PostdotLogo } from './brand'
 import { CookieIcon } from './cookie-icon'
@@ -11,43 +14,55 @@ import { Link } from './site-link'
 import { SocialIcon } from './social-icon'
 
 export function PublicFooter() {
+    const pathname = useRouterState({ select: state => state.location.pathname })
+    const locale = localeFromPathname(pathname)
+    const copy = useSiteCopy(locale).footer
+    const home = (anchor: string) => localizePath(`/${anchor}`, locale)
+    const docs = (slug: string) => localizePath(`/docs/${slug}`, locale)
     return (
         <footer className="home-footer">
             <PublicMaterial footer />
             <div className="home-footer-content">
-                <Link href="/" className="home-footer-mark" aria-label="Postdot home">
+                <Link
+                    href={localizePath('/', locale)}
+                    className="home-footer-mark"
+                    aria-label={copy.home}>
                     <PostdotLogo className="home-footer-logo" />
                 </Link>
-                <nav aria-label="Documentation links" className="home-footer-nav">
+                <nav aria-label={copy.documentationLinks} className="home-footer-nav">
                     <div>
-                        <h2>Postdot</h2>
-                        <Link href="/#product">Studio</Link>
-                        <Link href="/#studio-tour">Studio tour</Link>
-                        <Link href="/#automation">For agents</Link>
-                        <Link href="/#questions">Questions</Link>
-                        <Link href="/features">Publishing workflows</Link>
-                        <Link href="/alternatives">Alternatives</Link>
-                        <Link href="/blog">Blog</Link>
+                        <h2>{copy.postdot.heading}</h2>
+                        <Link href={home('#product')}>{copy.postdot.studio}</Link>
+                        <Link href={home('#studio-tour')}>{copy.postdot.studioTour}</Link>
+                        <Link href={home('#automation')}>{copy.postdot.forAgents}</Link>
+                        <Link href={home('#questions')}>{copy.postdot.questions}</Link>
+                        <Link href={localizePath('/features', locale)}>
+                            {copy.postdot.publishingWorkflows}
+                        </Link>
+                        <Link href={localizePath('/alternatives', locale)}>
+                            {copy.postdot.alternatives}
+                        </Link>
+                        <Link href={localizePath('/blog', locale)}>{copy.postdot.blog}</Link>
                     </div>
                     <div>
-                        <h2>Guides</h2>
-                        <Link href="/docs/installation">Installation</Link>
-                        <Link href="/docs/automation">API and CLI</Link>
-                        <Link href="/docs/operations">Operations</Link>
-                        <Link href="/docs/stability">Stability</Link>
-                        <Link href="/docs/help">Get help</Link>
+                        <h2>{copy.guides.heading}</h2>
+                        <Link href={docs('installation')}>{copy.guides.installation}</Link>
+                        <Link href={docs('automation')}>{copy.guides.apiAndCli}</Link>
+                        <Link href={docs('operations')}>{copy.guides.operations}</Link>
+                        <Link href={docs('stability')}>{copy.guides.stability}</Link>
+                        <Link href={docs('help')}>{copy.guides.help}</Link>
                     </div>
                     <div>
-                        <h2>Other projects</h2>
+                        <h2>{copy.otherProjects.heading}</h2>
                         <Link href="https://solar-icons.dev/?utm_source=postdot.app&utm_medium=footer">
-                            Solar Icons
+                            {copy.otherProjects.solarIcons}
                         </Link>
                         <Link href="https://ratelock-docs.vercel.app/?utm_source=postdot.app&utm_medium=footer">
-                            RateLock
+                            {copy.otherProjects.ratelock}
                         </Link>
                     </div>
                     <div className="home-footer-social">
-                        <h2>Find Postdot</h2>
+                        <h2>{copy.findPostdot.heading}</h2>
                         <a
                             href={projectLinks.github}
                             className="home-footer-social-link"
@@ -61,7 +76,7 @@ export function PublicFooter() {
                                 href={profile.url}
                                 className="home-footer-social-link"
                                 rel="noopener noreferrer"
-                                aria-label={`Postdot on ${profile.label}`}>
+                                aria-label={copy.onNetwork(profile.label)}>
                                 <SocialIcon network={profile.network} size={20} />
                                 {profile.label}
                             </a>
@@ -72,12 +87,12 @@ export function PublicFooter() {
 
             <div className="home-footer-bottom">
                 <span>© 2026 Hakim Saoudi</span>
-                <span>Open source</span>
-                <Link href="/legal">Legal notice</Link>
-                <Link href="/privacy">Privacy</Link>
+                <span>{copy.bottom.openSource}</span>
+                <Link href={localizePath('/legal', locale)}>{copy.bottom.legalNotice}</Link>
+                <Link href={localizePath('/privacy', locale)}>{copy.bottom.privacy}</Link>
                 <button type="button" className="home-footer-link" onClick={requestConsentPrompt}>
                     <CookieIcon size={14} />
-                    Cookie settings
+                    {copy.bottom.cookieSettings}
                 </button>
             </div>
             <div className="home-footer-signature" aria-hidden="true">

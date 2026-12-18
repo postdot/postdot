@@ -1,8 +1,17 @@
 import { describe, expect, test } from 'bun:test'
 
+import {
+    CLIENT_APPROVED_NOTIFICATION_TITLE,
+    CLIENT_CHANGES_NOTIFICATION_TITLE,
+} from '@postdot/core'
+
 import * as m from '@/paraglide/messages.js'
 
-import { notificationContent, notificationWebhookPausedCopy } from './notification-content'
+import {
+    notificationContent,
+    notificationOutcome,
+    notificationWebhookPausedCopy,
+} from './notification-content'
 
 describe('notification content', () => {
     test('localizes owned delivery titles without changing stored copy', () => {
@@ -119,5 +128,25 @@ describe('notification content', () => {
         expect(
             notificationWebhookPausedCopy({ ...paused, kind: 'publication_failed' }, 'en')
         ).toBeNull()
+    })
+
+    test('reads a client decision by its owned title, in the reader’s language', () => {
+        const approved = {
+            kind: 'client_review_decided' as const,
+            title: CLIENT_APPROVED_NOTIFICATION_TITLE,
+            body: 'A client reviewer approved the post before publication.',
+        }
+        const changes = {
+            kind: 'client_review_decided' as const,
+            title: CLIENT_CHANGES_NOTIFICATION_TITLE,
+            body: 'A client reviewer asked for changes on the post.',
+        }
+        expect(notificationContent(approved, 'ar')).toEqual({
+            title: m.notification_client_approved_title({}, { locale: 'ar' }),
+        })
+        expect(notificationContent(changes, 'en')).toEqual({
+            title: 'Client requested changes',
+        })
+        expect(notificationOutcome(approved)).toBe('clientReview')
     })
 })

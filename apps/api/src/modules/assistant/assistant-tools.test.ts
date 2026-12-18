@@ -41,6 +41,20 @@ const projects = () => ({ status: 200, body: { projects: [project] } })
 describe('assistant tools', () => {
     test('creating drafts is automatic and changes to existing posts and delivery require approval', () => {
         expect(assistantTools.filter(item => item.approval).map(item => item.name)).toEqual([
+            'create_tag',
+            'rename_tag',
+            'archive_tag',
+            'assign_tags',
+            'create_channel_set',
+            'rename_channel_set',
+            'delete_channel_set',
+            'create_signature',
+            'edit_signature',
+            'delete_signature',
+            'create_client',
+            'rename_client',
+            'delete_client',
+            'assign_client',
             'attach_media',
             'schedule_publications',
             'cancel_publications',
@@ -51,9 +65,17 @@ describe('assistant tools', () => {
             'mark_published',
             'retry_failed',
             'delete_draft',
+            'approve_publication_request',
+            'reject_publication_request',
+            'create_review_link',
+            'revoke_review_link',
         ])
         expect(assistantKeyCapabilities).toContain('publication:delete')
         expect(assistantKeyCapabilities).not.toContain('publication:permanently_delete')
+        // The organizer writes need the capabilities their routes check.
+        expect(assistantKeyCapabilities).toContain('channel:manage')
+        expect(assistantKeyCapabilities).toContain('project:manage')
+        expect(assistantKeyCapabilities).toContain('workspace:manage')
     })
 
     test('rejects invalid action ids and unsafe published URLs before mutation', async () => {
@@ -1068,5 +1090,486 @@ describe('create_draft structure (GH #147)', () => {
         expect(result).toContain('X takes no first comment here: the reply is the last thread')
         expect(result).toContain('Y: the draft exists')
         expect(result).toContain('do not create the post again')
+    })
+
+    test('reads the notification inbox and marks notices read', async () => {
+        const { api, calls } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/notifications': () => ({
+                status: 200,
+                body: {
+                    notifications: [
+                        {
+                            id: 'n1',
+                            kind: 'publication_failed',
+                            title: 'Newsletter failed',
+                            body: 'The channel refused the post.',
+                            projectId: 'p1',
+                            readAt: null,
+                            archivedAt: null,
+                            createdAt: now,
+                            context: { projectName: 'Launch' },
+                        },
+                    ],
+                    unreadCount: 1,
+                    totalUnreadCount: 3,
+                    nextCursor: null,
+                },
+            }),
+            'POST /api/notifications/n1/read': () => ({ status: 200, body: {} }),
+        })
+        const listed = await tool('list_notifications').run({ project: 'p1', limit: 5 }, api)
+        expect(listed).toContain('n1 | failed | Launch | unread')
+        expect(listed).toContain('Newsletter failed')
+        expect(listed).toContain('1 unread here and 3 in every project')
+        expect(calls[1]!.path).toBe('/api/notifications?limit=5&projectId=p1')
+
+        const marked = await tool('mark_notifications_read').run(
+            { notifications: ['n1', 'gone'] },
+            api
+        )
+        expect(marked).toContain('Marked 1 read.')
+        expect(marked).toContain('gone is no longer in the inbox')
+        expect(calls.at(-1)).toEqual({
+            method: 'POST',
+            path: '/api/notifications/gone/read',
+            body: undefined,
+        })
+    })
+})
+
+describe('assistant organizer tools', () => {
+    const tags = () => ({
+        status: 200,
+        body: {
+            tags: [
+                {
+                    id: 't1',
+                    projectId: 'p1',
+                    name: 'Launch',
+                    normalizedName: 'launch',
+                    state: 'active',
+                    archivedAt: null,
+                    createdAt: 1,
+                    updatedAt: 7,
+                    postCount: 3,
+                },
+            ],
+        },
+    })
+    const sets = () => ({
+        status: 200,
+        body: {
+            channelSets: [
+                {
+                    id: 's1',
+                    projectId: 'p1',
+                    name: 'Everyone',
+                    channelIds: ['c1'],
+                    activeChannelIds: ['c1'],
+                    createdBy: null,
+                    createdByName: null,
+                    updatedBy: null,
+                    updatedByName: null,
+                    revision: 2,
+                    createdAt: 1,
+                    updatedAt: 7,
+                },
+            ],
+            canManage: true,
+        },
+    })
+    const signatures = () => ({
+        status: 200,
+        body: {
+            signatures: [
+                {
+                    id: 'g1',
+                    projectId: 'p1',
+                    text: '- The team',
+                    isDefault: true,
+                    createdBy: null,
+                    createdByName: null,
+                    updatedBy: null,
+                    updatedByName: null,
+                    revision: 1,
+                    createdAt: 1,
+                    updatedAt: 7,
+                },
+            ],
+            canManage: true,
+        },
+    })
+    const clients = () => ({
+        status: 200,
+        body: {
+            clients: [
+                {
+                    id: 'cl1',
+                    workspaceId: 'w1',
+                    name: 'Acme',
+                    normalizedName: 'acme',
+                    color: null,
+                    createdAt: 1,
+                    updatedAt: 7,
+                },
+            ],
+        },
+    })
+    const workspaceProject = { ...project, workspaceId: 'w1' }
+    const workspaceProjects = () => ({ status: 200, body: { projects: [workspaceProject] } })
+    const channels = () => ({
+        status: 200,
+        body: {
+            channels: [
+                {
+                    id: 'c1',
+                    name: 'Newsletter',
+                    state: 'active',
+                    profileId: 'bluesky',
+                    executionMode: 'automatic',
+                    execution: { kind: 'built_in', contractId: 'bluesky' },
+                },
+            ],
+        },
+    })
+
+    test('the read tools list organizer records without approval and propagate access errors', async () => {
+        for (const name of ['list_tags', 'list_channel_sets', 'list_signatures', 'list_clients']) {
+            expect(tool(name).approval).toBe(false)
+            expect(tool(name).write).toBeUndefined()
+        }
+        const { api } = fakeApi({
+            'GET /api/projects': workspaceProjects,
+            'GET /api/projects/p1/tags': tags,
+            'GET /api/projects/p1/channel-sets': sets,
+            'GET /api/projects/p1/signatures': signatures,
+            'GET /api/workspaces/w1/clients': clients,
+        })
+        expect(await tool('list_tags').run({ project: 'Launch' }, api)).toContain(
+            'Launch (id t1, 3 posts)'
+        )
+        expect(await tool('list_channel_sets').run({ project: 'Launch' }, api)).toContain(
+            'Everyone (id s1, 1 channels)'
+        )
+        expect(await tool('list_signatures').run({ project: 'Launch' }, api)).toContain(
+            'id g1 (default)'
+        )
+        expect(await tool('list_clients').run({ project: 'Launch' }, api)).toContain(
+            'Acme (id cl1)'
+        )
+
+        const { api: denied } = fakeApi({
+            'GET /api/projects': workspaceProjects,
+            'GET /api/projects/p1/tags': () => ({
+                status: 403,
+                body: { error: { message: 'No access' } },
+            }),
+        })
+        await expect(tool('list_tags').run({ project: 'Launch' }, denied)).rejects.toThrow(
+            'No access'
+        )
+    })
+
+    test('every organizer write requires approval and goes through the public API checks', async () => {
+        for (const name of [
+            'create_tag',
+            'rename_tag',
+            'archive_tag',
+            'assign_tags',
+            'create_channel_set',
+            'rename_channel_set',
+            'delete_channel_set',
+            'create_signature',
+            'edit_signature',
+            'delete_signature',
+            'create_client',
+            'rename_client',
+            'delete_client',
+            'assign_client',
+        ]) {
+            expect(tool(name).approval).toBe(true)
+            expect(tool(name).write).toBe(true)
+        }
+        const { api, calls } = fakeApi({
+            'GET /api/projects': workspaceProjects,
+            'GET /api/projects/p1/tags': () => ({
+                status: 403,
+                body: { error: { message: 'An editor project role is required' } },
+            }),
+        })
+        await expect(
+            tool('rename_tag').run({ project: 'Launch', tag: 't1', name: 'Press' }, api)
+        ).rejects.toThrow('An editor project role is required')
+        expect(calls.every(call => call.method === 'GET')).toBe(true)
+    })
+
+    test('create_tag posts the name and rename_tag patches the resolved record', async () => {
+        const writes: { method: string; path: string; body: unknown }[] = []
+        const { api } = fakeApi({
+            'GET /api/projects': workspaceProjects,
+            'GET /api/projects/p1/tags': tags,
+            'POST /api/projects/p1/tags': body => {
+                writes.push({ method: 'POST', path: '/api/projects/p1/tags', body })
+                return { status: 201, body: { tag: { id: 't2', name: 'Press' } } }
+            },
+            'PATCH /api/projects/p1/tags/t1': body => {
+                writes.push({ method: 'PATCH', path: '/api/projects/p1/tags/t1', body })
+                return { status: 200, body: { tag: { id: 't1', name: 'Press' } } }
+            },
+        })
+        expect(await tool('create_tag').run({ project: 'Launch', name: 'Press' }, api)).toContain(
+            'Created tag Press (id t2)'
+        )
+        expect(
+            await tool('rename_tag').run({ project: 'Launch', tag: 'Launch', name: 'Press' }, api)
+        ).toContain('Renamed tag Launch to Press')
+        expect(writes).toEqual([
+            { method: 'POST', path: '/api/projects/p1/tags', body: { name: 'Press' } },
+            { method: 'PATCH', path: '/api/projects/p1/tags/t1', body: { name: 'Press' } },
+        ])
+    })
+
+    test('a parked write stops when the record changed after approval', async () => {
+        const snapshot = await captureApprovalSnapshot(
+            'rename_tag',
+            { project: 'p1', tag: 't1', name: 'Press' },
+            fakeApi({
+                'GET /api/projects': workspaceProjects,
+                'GET /api/projects/p1/tags': tags,
+            }).api
+        )
+        expect(snapshot.targets[0]).toMatchObject({ id: 't1', title: 'Launch' })
+        expect(snapshot.summaryLines).toEqual(['Press'])
+        const writes: string[] = []
+        const { api } = fakeApi({
+            'GET /api/projects': workspaceProjects,
+            'GET /api/projects/p1/tags': () => ({
+                status: 200,
+                body: {
+                    tags: [
+                        {
+                            id: 't1',
+                            projectId: 'p1',
+                            name: 'Renamed elsewhere',
+                            normalizedName: 'renamed',
+                            state: 'active',
+                            archivedAt: null,
+                            createdAt: 1,
+                            updatedAt: 9,
+                            postCount: 3,
+                        },
+                    ],
+                },
+            }),
+            'PATCH /api/projects/p1/tags/t1': () => {
+                writes.push('patch')
+                return { status: 200, body: {} }
+            },
+        })
+        await expect(
+            tool('rename_tag').run({ project: 'p1', tag: 't1', name: 'Press' }, api, snapshot)
+        ).rejects.toThrow('changed after approval')
+        expect(writes).toEqual([])
+    })
+
+    test('channel set writes carry the revision and client writes resolve the workspace', async () => {
+        const writes: { method: string; path: string; body: unknown }[] = []
+        const { api } = fakeApi({
+            'GET /api/projects': workspaceProjects,
+            'GET /api/projects/p1/channel-sets': sets,
+            'GET /api/projects/p1/channels': channels,
+            'GET /api/workspaces/w1/clients': clients,
+            'POST /api/projects/p1/channel-sets': body => {
+                writes.push({ method: 'POST', path: '/api/projects/p1/channel-sets', body })
+                return { status: 201, body: { id: 's2', name: 'Everyone' } }
+            },
+            'PATCH /api/projects/p1/channel-sets/s1': body => {
+                writes.push({ method: 'PATCH', path: '/api/projects/p1/channel-sets/s1', body })
+                return { status: 200, body: {} }
+            },
+            'DELETE /api/projects/p1/channel-sets/s1': () => {
+                writes.push({
+                    method: 'DELETE',
+                    path: '/api/projects/p1/channel-sets/s1?revision=2',
+                    body: undefined,
+                })
+                return { status: 200, body: { deleted: true } }
+            },
+            'PATCH /api/workspaces/w1/clients/cl1': body => {
+                writes.push({ method: 'PATCH', path: '/api/workspaces/w1/clients/cl1', body })
+                return { status: 200, body: { client: { id: 'cl1', name: 'Acme Corp' } } }
+            },
+            'PATCH /api/projects/p1/client': body => {
+                writes.push({ method: 'PATCH', path: '/api/projects/p1/client', body })
+                return { status: 200, body: {} }
+            },
+        })
+        await tool('create_channel_set').run(
+            { project: 'Launch', name: 'Everyone', channels: ['Newsletter'] },
+            api
+        )
+        await tool('rename_channel_set').run(
+            { project: 'Launch', set: 'Everyone', name: 'All' },
+            api
+        )
+        await tool('delete_channel_set').run({ project: 'Launch', set: 's1' }, api)
+        await tool('rename_client').run(
+            { project: 'Launch', client: 'Acme', name: 'Acme Corp' },
+            api
+        )
+        await tool('assign_client').run({ project: 'Launch', client: 'Acme' }, api)
+        expect(writes).toEqual([
+            {
+                method: 'POST',
+                path: '/api/projects/p1/channel-sets',
+                body: { name: 'Everyone', channelIds: ['c1'] },
+            },
+            {
+                method: 'PATCH',
+                path: '/api/projects/p1/channel-sets/s1',
+                body: { name: 'All', revision: 2 },
+            },
+            {
+                method: 'DELETE',
+                path: '/api/projects/p1/channel-sets/s1?revision=2',
+                body: undefined,
+            },
+            {
+                method: 'PATCH',
+                path: '/api/workspaces/w1/clients/cl1',
+                body: { name: 'Acme Corp' },
+            },
+            { method: 'PATCH', path: '/api/projects/p1/client', body: { clientId: 'cl1' } },
+        ])
+    })
+
+    test('assign_tags replaces the publication tags and can clear them', async () => {
+        const writes: unknown[] = []
+        const editor = () => ({
+            status: 200,
+            body: {
+                editor: {
+                    publication: { id: 'pub1', postId: 'post1', state: 'draft' },
+                    post: { title: 'Notes' },
+                    channel: { id: 'c1', name: 'Newsletter' },
+                    draft: { revision: 1 },
+                },
+            },
+        })
+        const { api } = fakeApi({
+            'GET /api/projects': workspaceProjects,
+            'GET /api/projects/p1/tags': tags,
+            'GET /api/projects/p1/publications/pub1/editor': editor,
+            'PUT /api/projects/p1/publications/pub1/tags': body => {
+                writes.push(body)
+                return { status: 200, body: { tags: [] } }
+            },
+        })
+        await tool('assign_tags').run(
+            { project: 'Launch', publication: 'pub1', tags: ['Launch'] },
+            api
+        )
+        await tool('assign_tags').run({ project: 'Launch', publication: 'pub1', tags: [] }, api)
+        expect(writes).toEqual([{ tagIds: ['t1'] }, { tagIds: [] }])
+    })
+})
+
+describe('assistant organizer display tools', () => {
+    const displayTool = (name: string) => assistantDisplayTools.find(item => item.name === name)!
+    const channels = () => ({
+        status: 200,
+        body: {
+            channels: [
+                {
+                    id: 'c1',
+                    name: 'Newsletter',
+                    state: 'active',
+                    profileId: 'bluesky',
+                    executionMode: 'automatic',
+                    execution: { kind: 'built_in', contractId: 'bluesky' },
+                },
+                {
+                    id: 'c2',
+                    name: 'Blog',
+                    state: 'active',
+                    profileId: 'custom',
+                    executionMode: 'manual',
+                    execution: { kind: 'manual' },
+                },
+            ],
+        },
+    })
+    const analytics = () => ({
+        status: 200,
+        body: {
+            range: { from: 0, to: 1 },
+            projectTimeZone: 'Europe/Paris',
+            historical: {
+                publications: { published: 4, failed: 1, ambiguous: 0 },
+                retries: { scheduled: 2 },
+                buckets: [],
+            },
+            coverage: { skippedFactCount: 0, dataQuality: { invalidMetadata: 0 } },
+        },
+    })
+
+    test('show_channels stores the channel selection', async () => {
+        const { api, calls } = fakeApi({
+            'GET /api/projects': () => ({ status: 200, body: { projects: [project] } }),
+            'GET /api/projects/p1/channels': channels,
+        })
+        const result = await displayTool('show_channels').run({ project: 'Launch' }, api)
+        expect(readAssistantBlock(result.block)).toMatchObject({
+            kind: 'channel-list',
+            projectId: 'p1',
+            channelIds: ['c1', 'c2'],
+            more: false,
+        })
+        expect(result.text).toContain('Newsletter')
+        expect(calls.every(call => call.method === 'GET')).toBe(true)
+    })
+
+    test('show_analytics reads the project projection and stores the period', async () => {
+        const { api } = fakeApi({
+            'GET /api/projects': () => ({ status: 200, body: { projects: [project] } }),
+            'GET /api/projects/p1/channels': channels,
+            'GET /api/projects/p1/analytics': analytics,
+        })
+        const result = await displayTool('show_analytics').run(
+            { project: 'Launch', days: 7, channel: 'Newsletter' },
+            api
+        )
+        expect(readAssistantBlock(result.block)).toMatchObject({
+            kind: 'analytics-overview',
+            projectId: 'p1',
+            days: 7,
+            channelId: 'c1',
+        })
+        expect(result.text).toContain('4 published, 1 failed')
+        await expect(
+            displayTool('show_analytics').run({ project: 'Launch', days: 14 }, api)
+        ).rejects.toThrow('7, 30 or 90')
+    })
+
+    test('show_notifications stores no selection: Studio reads the inbox live', async () => {
+        const { api, calls } = fakeApi({
+            'GET /api/projects': () => ({ status: 200, body: { projects: [project] } }),
+        })
+        const result = await displayTool('show_notifications').run({ project: 'Launch' }, api)
+        expect(readAssistantBlock(result.block)).toMatchObject({
+            kind: 'notification-inbox',
+            projectId: 'p1',
+            limit: 5,
+        })
+        const all = await displayTool('show_notifications').run({}, api)
+        expect(readAssistantBlock(all.block)).toMatchObject({
+            kind: 'notification-inbox',
+            limit: 5,
+        })
+        expect(readAssistantBlock(all.block)).not.toHaveProperty('projectId')
+        // No notification route is called: the inbox is session-only for the assistant key.
+        // Only the project resolution reads the API; the bare call reads nothing.
+        expect(calls.map(call => call.path)).toEqual(['/api/projects'])
     })
 })

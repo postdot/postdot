@@ -1,6 +1,6 @@
 import { Option, type Command } from 'commander'
 
-import { nonnegativeInteger } from './input'
+import { addSlotOptions, nonnegativeInteger, nonnegativeOrNone, type SlotOption } from './input'
 import { commandAt, runOperation, requireConfirmation } from './operation-commands'
 
 export function registerWorkspaceOperations(program: Command) {
@@ -73,6 +73,21 @@ export function registerWorkspaceOperations(program: Command) {
                     .workspaces({ workspaceId: options.workspace })
                     .teams({ teamId: options.team })
                     .patch({ name: options.name })
+        )
+    }
+    {
+        const command = commandAt(program, 'workspaces teams delete', 'Delete a workspace group.')
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--team <value>', 'Team id')
+        runOperation<{ workspace: string; team: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .teams({ teamId: options.team })
+                    .delete()
         )
     }
     {
@@ -339,25 +354,32 @@ export function registerWorkspaceOperations(program: Command) {
             nonnegativeInteger
         )
         command.option('--time-zone <value>', 'Time zone')
-        command.requiredOption('--daily-max <value>', 'Daily max (use none to clear)', value =>
-            value === 'none' ? null : nonnegativeInteger(value)
+        command.requiredOption(
+            '--daily-max <value>',
+            'Daily max (use none to clear)',
+            nonnegativeOrNone
         )
-        command.requiredOption('--weekly-max <value>', 'Weekly max (use none to clear)', value =>
-            value === 'none' ? null : nonnegativeInteger(value)
+        command.requiredOption(
+            '--weekly-max <value>',
+            'Weekly max (use none to clear)',
+            nonnegativeOrNone
         )
         command.requiredOption(
             '--minimum-interval-ms <value>',
             'Minimum interval ms (use none to clear)',
-            value => (value === 'none' ? null : nonnegativeInteger(value))
+            nonnegativeOrNone
         )
+        addSlotOptions(command)
         runOperation<{
             workspace: string
             channel: string
             expectedRevision: number
             timeZone?: string
-            dailyMax: number | null
-            weeklyMax: number | null
-            minimumIntervalMs: number | null
+            dailyMax: number | 'none'
+            weeklyMax: number | 'none'
+            minimumIntervalMs: number | 'none'
+            slot?: SlotOption[]
+            clearSlots?: boolean
         }>(command, 'instance', ({ client, options }) =>
             client.api
                 .workspaces({ workspaceId: options.workspace })
@@ -365,10 +387,97 @@ export function registerWorkspaceOperations(program: Command) {
                 .cadence.put({
                     expectedRevision: options.expectedRevision,
                     timeZone: options.timeZone,
-                    dailyMax: options.dailyMax,
-                    weeklyMax: options.weeklyMax,
-                    minimumIntervalMs: options.minimumIntervalMs,
+                    dailyMax: options.dailyMax === 'none' ? null : options.dailyMax,
+                    weeklyMax: options.weeklyMax === 'none' ? null : options.weeklyMax,
+                    minimumIntervalMs:
+                        options.minimumIntervalMs === 'none' ? null : options.minimumIntervalMs,
+                    ...(options.clearSlots
+                        ? { slots: [] }
+                        : options.slot !== undefined
+                          ? { slots: options.slot }
+                          : {}),
                 })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces clients list',
+            'List the clients of a workspace.'
+        )
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        runOperation<{ workspace: string }>(command, 'instance', ({ client, options }) =>
+            client.api.workspaces({ workspaceId: options.workspace }).clients.get()
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces clients create',
+            'Add a client to a workspace.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--name <value>', 'Name')
+        command.option('--color <value>', 'Avatar hue, 0 to 359', nonnegativeInteger)
+        runOperation<{ workspace: string; name: string; color?: number }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api.workspaces({ workspaceId: options.workspace }).clients.post({
+                    name: options.name,
+                    ...(options.color === undefined ? {} : { color: options.color }),
+                })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces clients rename',
+            'Rename a workspace client or change its color.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--client <value>', 'Client id')
+        command.option('--name <value>', 'Name')
+        command.option('--color <value>', 'Avatar hue, 0 to 359, or none to clear')
+        runOperation<{ workspace: string; client: string; name?: string; color?: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .clients({ clientId: options.client })
+                    .patch({
+                        ...(options.name === undefined ? {} : { name: options.name }),
+                        ...(options.color === undefined
+                            ? {}
+                            : {
+                                  color:
+                                      options.color === 'none'
+                                          ? null
+                                          : nonnegativeInteger(options.color),
+                              }),
+                    })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces clients delete',
+            'Delete a workspace client. Its projects keep working with no client assigned.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--client <value>', 'Client id')
+        runOperation<{ workspace: string; client: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .clients({ clientId: options.client })
+                    .delete()
         )
     }
 }

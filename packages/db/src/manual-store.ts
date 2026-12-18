@@ -11,6 +11,7 @@ import {
     type DeliveryMode,
     type Post,
     type Publication,
+    type PublicationReviewLinkDecision,
     type PublicationReviewState,
     type RemoteEditContent,
     type SourceContent,
@@ -26,8 +27,10 @@ import { createChannelProfileStore } from './manual-store/channel-profile-store'
 import { parseProfile } from './manual-store/content-codec'
 import { toAuditEvent, toProfileVersion, toPublication, toPublisher } from './manual-store/mappers'
 import { createPostTrashStore } from './manual-store/post-trash-store'
+import { createProjectMemberApprovalPolicyReader } from './manual-store/project-approval-policy'
 import { createProjectChannelStore } from './manual-store/project-channel-store'
 import { createPublicationAuthoringStore } from './manual-store/publication-authoring-store'
+import { createPublicationBulkEditStore } from './manual-store/publication-bulk-edit-store'
 import { createPublicationCancellationStore } from './manual-store/publication-cancellation-store'
 import { createPublicationComposerDraftStore } from './manual-store/publication-composer-draft-store'
 import { createPublicationCreationStore } from './manual-store/publication-creation-store'
@@ -53,6 +56,10 @@ import { createSearchStore } from './manual-store/search-store'
 import { publicationColumns } from './manual-store/sql-fragments'
 import type { MediaAssetStore } from './media-asset-store'
 import { createPublicationDestinationStore } from './publication-destination-store'
+import { createPublicationRecurrenceStore } from './publication-recurrence-store'
+import { createTaxonomyStore } from './taxonomy-store'
+
+export type { SetPublicationRecurrenceInput } from './publication-recurrence-store'
 import type { PublicationMovement } from './publication-move-state'
 import type {
     PublicationThreadMessage,
@@ -70,6 +77,8 @@ export type {
     RestoreChannelInput,
 } from './manual-store/channel-lifecycle-store'
 export type {
+    PublicationCsvExportOptions,
+    PublicationCsvExportRow,
     PublicationListState,
     PublicationListSort,
     PublicationSummaryCounts,
@@ -83,6 +92,27 @@ export type {
     CreatedProject,
     UpdateProjectTimeZoneInput,
 } from './manual-store/project-channel-store'
+export type { ProjectMemberApprovalPolicy } from './manual-store/project-approval-policy'
+export type { PendingPublicationApprovalRequest } from './manual-store/publication-approval-store'
+export type {
+    CreatePublicationReviewLinkInput,
+    DecidePublicationReviewLinkInput,
+    PublicationReviewLinkView,
+    ReviewLinkDestination,
+    ReviewLinkExpiryDays,
+    ReviewLinkMedia,
+    ReviewLinkPageIdentity,
+} from './manual-store/publication-review-link-store'
+export {
+    hashReviewLinkToken,
+    isReviewLinkToken,
+    reviewLinkActorSubject,
+    reviewLinkCommentLimit,
+    reviewLinkDefaultExpiryDays,
+    reviewLinkExpiryChoices,
+    reviewLinkReviewerEmailLimit,
+    reviewLinkReviewerNameLimit,
+} from './manual-store/publication-review-link-store'
 export type {
     DeletePublicationComposerDraftInput,
     PublicationComposerDraft,
@@ -191,6 +221,8 @@ export interface CreatePostPublicationInput {
     readonly targetContent?: TargetContent
     readonly deliveryMode?: DeliveryMode
     readonly scheduledAt?: Timestamp | null
+    /** Dated but unconfirmed: visible everywhere, publishes and counts nowhere until confirmed. */
+    readonly planned?: boolean
     readonly tagIds?: readonly string[]
 }
 
@@ -286,6 +318,12 @@ export interface PromotePublicationDraftInput {
     readonly subjectId: string
     readonly expectedRevision: number
     readonly scheduledAt?: Timestamp | null
+    /**
+     * Give the publication a planned time (from Draft or Planned), or keep a
+     * Planned publication planned while its settings change. Omitting it on a
+     * Planned publication confirms it to Scheduled.
+     */
+    readonly planned?: boolean
     readonly publishNow?: boolean
     readonly approvalRequestId?: string
     readonly approvalRequest?: {
@@ -298,6 +336,13 @@ export interface ReschedulePublicationsInput {
     readonly expectedPublicationUpdatedAt?: number
     readonly scheduledTimes?: Readonly<Record<string, Timestamp>>
     readonly cadenceConfirmation?: string
+    /**
+     * For a recurring (evergreen) publication: 'occurrence' keeps the following
+     * occurrences on the cadence anchored at the time before this move;
+     * 'following' clears that anchor, so the chain follows the new time.
+     * Absent leaves the anchor untouched.
+     */
+    readonly recurrenceScope?: 'occurrence' | 'following'
     readonly projectId: string
     readonly publicationIds: readonly string[]
     readonly subjectId: string
@@ -414,6 +459,21 @@ export interface PublicationTargetRevision {
     readonly createdAt: Timestamp
 }
 
+/**
+ * What a reviewer outside the project last decided about one publication.
+ *
+ * A client review is feedback on the post, not a team approval decision: it is
+ * shown beside the destination so an editor knows what came back, and it never
+ * answers an approval request. Only the latest decision is carried, so a list
+ * stays bounded however many links were shared.
+ */
+export interface PublicationClientReview {
+    readonly decision: PublicationReviewLinkDecision
+    readonly reviewerName: string
+    readonly comment: string | null
+    readonly decidedAt: number
+}
+
 export interface PublicationSummary extends Publication {
     readonly postTitle: string | null
     readonly sourceExcerpt: string | null
@@ -427,6 +487,8 @@ export interface PublicationSummary extends Publication {
     readonly draftReviewState: PublicationReviewState
     readonly draftDiffersFromTarget: boolean
     readonly tagIds: readonly string[]
+    /** Null until a reviewer outside the project decided; the latest decision otherwise. */
+    readonly clientReview: PublicationClientReview | null
 }
 
 export interface PublicationEditorState {
@@ -624,6 +686,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
             contentPath: string,
             role: string | null,
             accessibilityText: string | null,
+            threadPosition: number | null,
             createdAt: number,
         ]
     >(`
@@ -637,8 +700,9 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
             content_path,
             role,
             accessibility_text,
+            thread_position,
             created_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
     `)
 
     const updatePublicationAssessmentStatement = sql.statement<
@@ -661,7 +725,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
             updated_at = ?4
         where project_id = ?6
           and id = ?7
-          and state in ('draft', 'scheduled', 'ready', 'failed')
+          and state in ('draft', 'planned', 'scheduled', 'ready', 'failed')
     `)
     const updateWorkingDraftAssessmentStatement = sql.statement<
         { changes: number },
@@ -939,10 +1003,12 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
                 input.contentPath,
                 input.role,
                 input.accessibilityText,
+                input.threadPosition,
                 input.createdAt
             ),
     })
 
+    const loadApprovalPolicy = createProjectMemberApprovalPolicyReader(database)
     const publicationAuthoringStore = createPublicationAuthoringStore(database, {
         savePostSource: input => publicationCreationStore.savePostSource(input),
         getPost: (projectId, postId, subjectId) =>
@@ -963,6 +1029,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
             await loadProfileStatement.get(projectId, profileId),
         loadActiveJob: async (projectId, publicationId) =>
             await loadActiveJobStatement.get(projectId, publicationId),
+        loadApprovalPolicy,
         assessWorkingDraftMedia: async (profile, content, projectId, subjectId) =>
             await assessWorkingDraftMedia(
                 profile,
@@ -1023,6 +1090,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
                 input.contentPath,
                 input.role,
                 input.accessibilityText,
+                input.threadPosition,
                 input.createdAt
             ),
         insertJob: async input =>
@@ -1102,6 +1170,28 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         },
     })
 
+    const publicationRecurrenceStore = createPublicationRecurrenceStore(database, {
+        now,
+        createId,
+        loadActor: async (projectId, subjectId) =>
+            await loadActorStatement.get(projectId, subjectId),
+        loadPublication: async (projectId, publicationId) =>
+            await loadPublicationByIdStatement.get(projectId, publicationId),
+        insertAuditEvent: async input => {
+            recordDatabaseCommitProject(database, input.projectId)
+            return await insertAuditEventStatement.run(
+                input.id,
+                input.projectId,
+                input.actorId,
+                input.action,
+                input.entityType,
+                input.entityId,
+                input.metadataJson,
+                input.createdAt
+            )
+        },
+    })
+
     const publicationOutcomeStore = createPublicationOutcomeStore(database, {
         validateThreadReceipt: options.validateThreadReceipt,
         now,
@@ -1152,6 +1242,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         now,
         createId,
         profileCompiler,
+        loadApprovalPolicy,
         loadActor: async (projectId, subjectId) =>
             await loadActorStatement.get(projectId, subjectId),
         loadChannel: async (projectId, channelId) =>
@@ -1263,6 +1354,39 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         },
     })
 
+    const taxonomyStore = createTaxonomyStore(database, { now, createId })
+    const publicationBulkEditStore = createPublicationBulkEditStore(database, {
+        now,
+        createId,
+        loadActor: async (projectId, subjectId) =>
+            await loadActorStatement.get(projectId, subjectId),
+        getPost: (projectId, postId, subjectId) =>
+            publicationCreationStore.getPost(projectId, postId, subjectId),
+        createPublicationsForPost: (input, post) =>
+            publicationCreationStore.createPublicationsForPost(input, post),
+        reschedulePublications: input => publicationSchedulingStore.reschedulePublications(input),
+        cancelPublications: input => publicationCancellationStore.cancelPublications(input),
+        listProjectTags: input => taxonomyStore.listProjectTags(input),
+        listPublicationTags: input => taxonomyStore.listPublicationTags(input),
+        replacePublicationTags: input => taxonomyStore.replacePublicationTags(input),
+        loadApprovalPolicy,
+        loadChannel: async (projectId, channelId) =>
+            await loadChannelStatement.get(projectId, channelId),
+        insertAuditEvent: async input => {
+            recordDatabaseCommitProject(database, input.projectId)
+            return await insertAuditEventStatement.run(
+                input.id,
+                input.projectId,
+                input.actorId,
+                input.action,
+                input.entityType,
+                input.entityId,
+                input.metadataJson,
+                input.createdAt
+            )
+        },
+    })
+
     const cadence = createChannelCadenceStore(database)
     return {
         async getPublicationCadence(input: {
@@ -1301,8 +1425,10 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         savePostSource: publicationCreationStore.savePostSource,
         ...publicationAuthoringStore,
         ...publicationSchedulingStore,
+        ...publicationBulkEditStore,
         ...publicationCancellationStore,
         ...publicationOutcomeStore,
+        ...publicationRecurrenceStore,
         ...publicationRetryStore,
         ...publicationComposerDraftStore,
         ...publicationDraftLifecycleStore,

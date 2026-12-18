@@ -1,0 +1,63 @@
+---
+title: Atualizar o Postdot
+description: Leia notas de lançamento, faça backup da sua instalação, implante um lançamento e recupere se ele falhar.
+---
+
+Leia as [notas de lançamento](/pt/docs/releases) antes de cada atualização. Confira a versão inicial
+aceita, notas de migração e mudanças específicas por topologia. Use a tag ou o digest exato da
+imagem listado lá. Não sobrescreva uma tag de versão imutável. Salve a imagem anterior e a
+configuração de implantação.
+
+## Prepare
+
+Crie e verifique um conjunto de recuperação antes de mudar a imagem. Inclua o banco de dados e
+a mídia, transcrições do Assistente se você precisar delas, configuração de implantação e segredos
+exigidos. Siga [Backups e recuperação](/pt/docs/operations) para as etapas de captura e restauração.
+
+O Postdot aplica migrações quando inicia. Uma reversão de imagem não inverte uma
+migração nem restaura dados alterados. As notas de lançamento dizem quais imagens mais antigas continuam compatíveis
+com o novo esquema. Para uma reversão completa, restaure o backup anterior à atualização antes de iniciar
+a imagem anterior.
+
+## Implante o lançamento
+
+Use o guia de implantação da sua topologia. Mantenha o conjunto de recuperação até você verificar
+o novo lançamento.
+
+| Topologia                  | Aplique a imagem                                                                                                                                                        |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker Compose             | Defina `POSTDOT_IMAGE` em `.env` com a tag ou o digest do lançamento. Execute `docker compose pull` e depois `docker compose up -d --no-build --wait`.                  |
+| Docker Swarm com SQLite    | Mude a imagem em `stack.yaml` e depois reimplante a stack com sua política de atualização parar primeiro. Siga [Docker Swarm](/pt/docs/docker-swarm).                   |
+| Kubernetes com SQLite      | Mude a imagem em `postdot.yaml` e aplique-a. A implantação usa `Recreate` para o pod antigo liberar primeiro o volume de dados. Siga [Kubernetes](/pt/docs/kubernetes). |
+| PostgreSQL com mídia local | Pare o servidor único, substitua sua imagem e inicie-o de novo. Veja [operações do PostgreSQL](/pt/docs/postgresql).                                                    |
+| PostgreSQL com mídia S3    | Atualize um servidor Postdot por vez. Aguarde cada servidor ficar pronto antes de atualizar o próximo. Veja [operações do PostgreSQL](/pt/docs/postgresql).             |
+
+Para uma instalação Compose compilada do código, deixe `POSTDOT_IMAGE` sem definição e salve a
+imagem atual e a revisão do código antes de recompilar:
+
+```sh
+git rev-parse HEAD
+docker image tag postdot:local postdot:before-update
+# Update the source checkout to the intended commit, then:
+docker compose build
+docker compose up -d --wait
+```
+
+## Confira o lançamento
+
+Aguarde `GET /ready` retornar HTTP `200` com `"status":"ready"`. Confira cada servidor
+em uma implantação com vários servidores. Depois entre, abra um projeto e execute as verificações em
+**Configurações → Instalação → Diagnóstico**. Revise problemas recentes antes de retomar o trabalho
+normal. Após uma restauração, confira também se a retenção de recuperação está ativa.
+
+## Reverta
+
+Pare ou reduza cada servidor Postdot antes de restaurar dados. Siga o
+[procedimento de restauração](/pt/docs/operations#verify-a-restore) com o banco de dados e a mídia anterior à atualização.
+Restaure também a cópia da transcrição do Assistente se você a salvou separadamente. Restaure a
+configuração de implantação e os segredos correspondentes e depois defina a tag ou o digest da imagem anterior.
+Inicie o Postdot e aguarde `/ready` antes de rotear trabalho para ele. Confira o estado de recuperação
+antes de retomar a entrega.
+
+Para uma instalação Compose compilada do código, defina `POSTDOT_IMAGE=postdot:before-update` para usar
+a imagem salva, ou recompile a revisão de código registrada.

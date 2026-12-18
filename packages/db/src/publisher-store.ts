@@ -93,6 +93,8 @@ export interface PublisherExecutionMedia {
     readonly contentPath: string
     readonly role: string | null
     readonly accessibilityText: string | null
+    /** The continuation message it belongs to; null is the channel's first message. */
+    readonly threadPosition: number | null
     readonly originalFilename: string
     readonly contentType: string
     readonly family: 'image' | 'video' | 'audio' | 'document'
@@ -110,6 +112,13 @@ export interface PublisherExecutionTarget {
     readonly projectId: string
     readonly publicationId: string
     readonly scheduledAt: number | null
+    /**
+     * When this execution's pinned revision was created: the first attempt's
+     * time, stable across a retry of the same job. A provider that has to
+     * reproduce the same remote identity after a retry derives its timestamp
+     * from here instead of reading the clock again.
+     */
+    readonly executionStartedAt: number
     readonly executionRevisionId: string
     readonly profileVersionId: string
     readonly mediaReferenceCount: number
@@ -152,6 +161,7 @@ interface ProjectRow {
     readonly timeZone: string
     readonly workspaceId: string | null
     readonly primaryCategoryId: string | null
+    readonly clientId?: string | null
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -219,6 +229,7 @@ interface ExecutionJobRow {
     readonly channelName: string
     readonly scheduledAt: number | null
     readonly attempt: number
+    readonly executionStartedAt: number
     readonly executionRevisionId: string
     readonly profileVersionId: string
     readonly mediaReferenceCount: number
@@ -290,6 +301,7 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
                time_zone as timeZone,
                workspace_id as workspaceId,
                primary_category_id as primaryCategoryId,
+               client_id as clientId,
                created_at as createdAt,
                updated_at as updatedAt
         from projects
@@ -400,6 +412,32 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
         where publisher_connections.project_id = ?1
         order by publisher_connections.created_at, publisher_connections.id
     `)
+    /**
+     * Active channels per provider for the whole installation. A platform whose
+     * connection is a pasted token has no stored application to read, so the
+     * connected channel is the proof its setup works.
+     */
+    const countPublisherConnectionsByProviderStatement = sql.statement<{
+        readonly providerId: string
+        readonly count: number | string
+    }>(`
+        select publisher_credentials.provider_id as providerId,
+               count(distinct channels.id) as count
+        from publisher_credentials
+        join publisher_connections
+          on publisher_connections.workspace_id = publisher_credentials.workspace_id
+         and publisher_connections.credential_id = publisher_credentials.id
+        join publishers
+          on publishers.workspace_id = publisher_connections.workspace_id
+         and publishers.id = publisher_connections.publisher_id
+        join channels
+          on channels.workspace_id = publishers.workspace_id
+         and channels.id = publishers.channel_id
+        where publisher_credentials.state != 'revoked'
+          and channels.state = 'active'
+        group by publisher_credentials.provider_id
+        order by publisher_credentials.provider_id
+    `)
     const loadPublisherConnectionStatement = sql.statement<
         PublisherConnectionRow,
         [projectId: string, channelId: string]
@@ -430,6 +468,7 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
                channels.name as channelName,
                publications.scheduled_at as scheduledAt,
                jobs.attempts as attempt,
+               execution.created_at as executionStartedAt,
                execution.id as executionRevisionId,
                execution.profile_version_id as profileVersionId,
                execution.media_reference_count as mediaReferenceCount,
@@ -507,6 +546,7 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
                execution_media.content_path as contentPath,
                execution_media.role,
                execution_media.accessibility_text as accessibilityText,
+               execution_media.thread_position as threadPosition,
                assets.original_filename as originalFilename,
                representations.detected_content_type as contentType,
                representations.family,
@@ -1027,6 +1067,7 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
                     projectId: job.projectId,
                     publicationId: job.publicationId,
                     scheduledAt: job.scheduledAt,
+                    executionStartedAt: job.executionStartedAt,
                     executionRevisionId: job.executionRevisionId,
                     profileVersionId: job.profileVersionId,
                     mediaReferenceCount: job.mediaReferenceCount,
@@ -1084,6 +1125,11 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
             }, 'deferred')
         },
 
+        async countPublisherConnectionsByProvider(): Promise<Readonly<Record<string, number>>> {
+            const rows = await countPublisherConnectionsByProviderStatement.all()
+            return Object.fromEntries(rows.map(row => [row.providerId, Number(row.count)] as const))
+        },
+
         async disconnectPublisherConnection(
             input: DisconnectPublisherConnectionInput
         ): Promise<DisconnectPublisherConnectionResult> {
@@ -1104,6 +1150,7 @@ function toProject(row: ProjectRow): Project {
         timeZone: row.timeZone,
         workspaceId: row.workspaceId,
         primaryCategoryId: row.primaryCategoryId,
+        clientId: row.clientId ?? null,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
     }

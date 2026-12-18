@@ -1,12 +1,56 @@
 import {
     createPostdotClient,
     type Channel,
+    type MediaListOptions,
+    type MediaListPage,
+    type PersonalNotificationEventKind,
+    type PersonalNotificationSettings,
+    type MediaReference,
     type PostdotClient,
     type Project,
+    type ProjectChannelSet,
+    type ProjectSignature,
+    type ProjectTag,
     type PublicationApprovalRequest,
     type PublicationEditorState,
     type PublicationSummary,
+    type SavePostCompositionBody,
+    type SourcePost,
+    type ProjectAnalytics,
+    type BestTimeResponse,
+    type ProviderAnalyticsPage,
+    type ProjectInboxComment,
+    type ProjectInboxPage,
+    type SendPublicationReplyBody,
 } from '@postdot/client'
+import { publishedLinkDecision, type PublishedLinkDecision } from '@postdot/core'
+
+import type {
+    SharedConversation,
+    SharedConversationListItem,
+    SharedMessage,
+    SharedTurnStatus,
+} from './assistant'
+import {
+    base64ToBytes,
+    bytesToBase64,
+    imageFormatFor,
+    stripImageMetadataBytes,
+    type StrippableImageFormat,
+} from './media-metadata'
+import type { SearchResultItem } from './search'
+import type { ProjectPostPolicy, TrashedPost } from './trash'
+
+/**
+ * One pending approval request as the list endpoint sends it: the request
+ * row plus who it belongs to. `requestedByCaller` marks the caller's own
+ * request, which nobody may approve themselves; `canDecide` is the server's
+ * answer to whether this caller may decide it at all.
+ */
+export type PendingApprovalRequest = PublicationApprovalRequest & {
+    readonly requestedByCaller?: boolean
+    readonly canDecide?: boolean
+}
 
 export type MobileCredentials =
     | { readonly kind: 'cookie'; readonly cookie: string }
@@ -82,6 +126,19 @@ export function isTimeoutError(error: unknown): boolean {
 }
 
 /**
+ * The server refused to let the request's author decide it
+ * (`self_approval_forbidden`, 403). The person needs a different approver,
+ * not a retry, so callers say so instead of a generic failure.
+ */
+export function isSelfApprovalForbidden(error: unknown): boolean {
+    return (
+        error instanceof MobileApiError &&
+        error.status === 403 &&
+        error.code === 'self_approval_forbidden'
+    )
+}
+
+/**
  * A 403 saying this API key lacks the capability the route needs
  * (`insufficient_api_key_permissions`). Distinct from a project-role 403:
  * the fix is a key with the missing access, not a role change.
@@ -95,34 +152,14 @@ export function isInsufficientApiKeyError(error: unknown): boolean {
 }
 
 /**
- * Normalize a person-entered published URL: bare hosts gain an https scheme,
- * only http and https survive, and anything else returns null. An empty
- * value is absent, not invalid, so it also returns null.
+ * What the published URL field records, by the shared rule (#490): only a
+ * complete http or https address records, empty records nothing, and
+ * anything else is refused. The typed value is never repaired into a passing
+ * shape first, so `not-a-url` refuses here exactly as it does in Studio and
+ * at the endpoints behind both.
  */
-export function normalizePublishedUrl(value: string): string | null {
-    const trimmed = value.trim()
-    if (trimmed === '' || /\s/.test(trimmed)) return null
-    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)
-    if (!hasScheme) {
-        const schemeLike = /^([a-z][a-z0-9+.-]*):(.*)$/i.exec(trimmed)
-        // `host:port` is a bare host; `javascript:…` or `mailto:…` is a scheme.
-        if (
-            schemeLike !== null &&
-            !schemeLike[1]!.includes('.') &&
-            !/^\d+(\/|$)/.test(schemeLike[2]!)
-        ) {
-            return null
-        }
-    }
-    let url: URL
-    try {
-        url = new URL(hasScheme ? trimmed : `https://${trimmed}`)
-    } catch {
-        return null
-    }
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
-    if (url.hostname === '') return null
-    return url.href
+export function publishedUrlDecision(typed: string | null | undefined): PublishedLinkDecision {
+    return publishedLinkDecision(typed)
 }
 
 export type LifecycleErrorKind = 'timeout' | 'forbidden' | 'changed' | 'invalidUrl' | 'failed'
@@ -166,6 +203,90 @@ export function classifyConnectionError(error: unknown): ConnectionErrorKind {
 
 type Fetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 
+const BODY_READERS = ['arrayBuffer', 'blob', 'bytes', 'json', 'text'] as const
+
+/**
+ * How each response releases its own deadline. A WeakMap keeps the hook off the
+ * response object itself, so a frozen response still gets one.
+ */
+const bodyDeadlineReleases = new WeakMap<Response, () => void>()
+
+/**
+ * Drop the deadline on a response whose body this call does not read.
+ *
+ * `fetchWithTimeout` keeps its timer armed until a body reader settles it,
+ * because a response that sends headers and then stalls would otherwise hang
+ * the caller forever. A call that answers from the status line or the headers
+ * never reads, so it has to release the deadline itself; otherwise the timer
+ * handle and its abort controller stay alive for the rest of the budget.
+ */
+export function releaseBodyDeadline(response: Response | null | undefined): void {
+    if (response === null || response === undefined) return
+    bodyDeadlineReleases.get(response)?.()
+}
+
+/**
+ * Read a body as JSON, keeping a body-read timeout separate from a body that is
+ * simply not JSON. Swallowing both into `null` reports a slow server as a wrong
+ * address or a broken response.
+ */
+async function readJsonBody(response: Response): Promise<unknown> {
+    try {
+        return await response.json()
+    } catch (error) {
+        if (isTimeoutError(error)) throw error
+        return null
+    }
+}
+
+/**
+ * Keep the deadline armed while the caller reads the body.
+ *
+ * `fetch` resolves when the response headers arrive, not when the body lands.
+ * A server that answers with headers and then stalls would leave `.json()`
+ * pending with no timer left to stop it, and the screen that awaited it would
+ * spin forever. Wrapping the read methods keeps the same deadline over the
+ * body, and a deadline abort during a read becomes the same `timeout` error
+ * the header path produces.
+ */
+function withBodyDeadline(
+    response: Response,
+    timedOut: () => boolean,
+    settle: () => void
+): Response {
+    let wrapped = 0
+    bodyDeadlineReleases.set(response, settle)
+    for (const reader of BODY_READERS) {
+        const original = (response as unknown as Record<string, unknown>)[reader]
+        if (typeof original !== 'function') continue
+        const read = original as () => Promise<unknown>
+        try {
+            Object.defineProperty(response, reader, {
+                configurable: true,
+                writable: true,
+                value: async () => {
+                    try {
+                        return await read.call(response)
+                    } catch (error) {
+                        if (timedOut()) throw new MobileApiError(0, 'timeout', '')
+                        throw error
+                    } finally {
+                        settle()
+                    }
+                },
+            })
+            wrapped += 1
+        } catch {
+            // A frozen response cannot carry the deadline; fall through and
+            // release it now rather than leaving a timer behind.
+            wrapped = 0
+            break
+        }
+    }
+    if (wrapped === 0) settle()
+    return response
+}
+
 /**
  * Run one fetch with an abort deadline. A caller-supplied signal (for
  * example from the typed client) still aborts the request; when our own
@@ -192,15 +313,31 @@ export async function fetchWithTimeout(
             callerSignal.addEventListener?.('abort', forwardAbort, { once: true })
         }
     }
-    try {
-        return await fetcher(input, { ...init, signal: controller.signal })
-    } catch (error) {
-        if (timedOut) throw new MobileApiError(0, 'timeout', '')
-        throw error
-    } finally {
+    const settle = () => {
         clearTimeout(timer)
         callerSignal?.removeEventListener?.('abort', forwardAbort)
     }
+    let response: Response
+    try {
+        response = await fetcher(input, { ...init, signal: controller.signal })
+    } catch (error) {
+        settle()
+        if (timedOut) throw new MobileApiError(0, 'timeout', '')
+        throw error
+    }
+    return withBodyDeadline(response, () => timedOut, settle)
+}
+
+/**
+ * The transport every request goes through: the deadline is part of it, so no
+ * call site can forget one. Exported with its deadline so the wiring can be
+ * proven without waiting for the production budget.
+ */
+export function createTimedFetcher(
+    fetcher: Fetcher = fetch,
+    timeoutMs: number = REQUEST_TIMEOUT_MS
+): Fetcher {
+    return (input, init) => fetchWithTimeout(fetcher, input, init, timeoutMs)
 }
 
 interface TreatyLikeResult<T> {
@@ -266,11 +403,19 @@ function parseCadenceWarnings(value: unknown): readonly CadenceWarning[] {
     return warnings
 }
 
-async function withUploadTimeout<T>(pending: Promise<T>, timeoutMs: number): Promise<T> {
+/**
+ * Bound how long the person waits on an upload. Exported with its budget so the
+ * late-rejection path can be proven without waiting for the production one.
+ */
+export async function withUploadTimeout<T>(pending: Promise<T>, timeoutMs: number): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined
     const timeout = new Promise<never>((_resolve, reject) => {
         timer = setTimeout(() => reject(new MobileApiError(0, 'timeout', '')), timeoutMs)
     })
+    // The native uploader cannot be aborted, so it can settle after the race is
+    // already lost. Nothing awaits it then, and an unhandled rejection would
+    // come out of a failure the caller already reported.
+    void pending.catch(() => undefined)
     try {
         return await Promise.race([pending, timeout])
     } finally {
@@ -296,11 +441,15 @@ export function createMobileClient(
     fetcher: Fetcher = fetch
 ): PostdotClient {
     return createPostdotClient(serverUrl, {
+        // Eden revives date-like strings into Date objects unless told not
+        // to, which silently breaks date-keyed fields such as the analytics
+        // bucketDate. Studio's transport sets the same opt-out.
+        parseDate: false,
         credentials: 'omit',
         redirect: 'error',
         cookie: credentials.kind === 'cookie' ? credentials.cookie : undefined,
         token: credentials.kind === 'apiKey' ? credentials.token : undefined,
-        fetcher: (input, init) => fetchWithTimeout(fetcher, input, init, REQUEST_TIMEOUT_MS),
+        fetcher: createTimedFetcher(fetcher, REQUEST_TIMEOUT_MS),
     })
 }
 
@@ -338,9 +487,15 @@ export async function checkServer(
             reason: kind === 'tls' ? 'tls' : kind === 'timeout' ? 'timeout' : 'unreachable',
         }
     }
-    if (!response.ok) return { ok: false, reason: 'not_postdot' }
+    if (!response.ok) {
+        releaseBodyDeadline(response)
+        return { ok: false, reason: 'not_postdot' }
+    }
     try {
-        const body = (await response.json()) as { version?: unknown; revision?: unknown }
+        const body = ((await readJsonBody(response)) ?? {}) as {
+            version?: unknown
+            revision?: unknown
+        }
         if (typeof body.version !== 'string' && body.version !== null) {
             return { ok: false, reason: 'not_postdot' }
         }
@@ -349,8 +504,10 @@ export async function checkServer(
             version: typeof body.version === 'string' ? body.version : null,
             revision: typeof body.revision === 'string' ? body.revision : null,
         }
-    } catch {
-        return { ok: false, reason: 'not_postdot' }
+    } catch (caught) {
+        // A body that stalled under the deadline is a slow server, not a
+        // different service answering on that address.
+        return { ok: false, reason: isTimeoutError(caught) ? 'timeout' : 'not_postdot' }
     }
 }
 
@@ -411,7 +568,7 @@ export async function signInWithEmail(
     if (!response.ok) {
         throw parseApiError(response.status, await response.json().catch(() => null))
     }
-    const body = (await response.json().catch(() => null)) as {
+    const body = (await readJsonBody(response)) as {
         user?: { email?: unknown }
     } | null
     const cookie = extractSessionCookie(response.headers)
@@ -439,8 +596,11 @@ export async function fetchSessionUser(
             },
             REQUEST_TIMEOUT_MS
         )
-        if (!response.ok) return null
-        const body = (await response.json().catch(() => null)) as {
+        if (!response.ok) {
+            releaseBodyDeadline(response)
+            return null
+        }
+        const body = (await readJsonBody(response)) as {
             user?: { email?: unknown }
         } | null
         return typeof body?.user?.email === 'string' ? { email: body.user.email } : null
@@ -474,8 +634,12 @@ export async function validateApiKey(
             },
             REQUEST_TIMEOUT_MS
         )
+        // Every answer here comes from the status line, so nothing ever reads
+        // the body and settles the deadline.
+        const rejected = response.status === 401 || response.status === 403
+        releaseBodyDeadline(response)
         if (response.ok) return 'ok'
-        return response.status === 401 || response.status === 403 ? 'rejected' : 'unreachable'
+        return rejected ? 'rejected' : 'unreachable'
     } catch {
         return 'unreachable'
     }
@@ -487,7 +651,7 @@ export async function signOut(
     fetcher: Fetcher = fetch
 ): Promise<void> {
     try {
-        await fetchWithTimeout(
+        const response = await fetchWithTimeout(
             fetcher,
             `${serverUrl}/api/auth/sign-out`,
             {
@@ -499,6 +663,9 @@ export async function signOut(
             },
             REQUEST_TIMEOUT_MS
         )
+        // Signing out has no use for the answer, so this is the one path that
+        // would leave the deadline armed for its whole budget.
+        releaseBodyDeadline(response)
     } catch {
         // The local credential is dropped either way by the caller.
     }
@@ -510,9 +677,122 @@ export async function listProjects(client: PostdotClient): Promise<readonly Proj
 
 export async function listChannels(
     client: PostdotClient,
-    projectId: string
+    projectId: string,
+    signal?: AbortSignal
 ): Promise<readonly Channel[]> {
-    return unwrap(await client.api.projects({ projectId }).channels.get()).channels
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(await client.api.projects({ projectId }).channels.get(readOptions(signal)))
+                .channels
+    )
+}
+
+/** The project's signatures (short texts a post can start or close with). */
+export async function listSignatures(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<readonly ProjectSignature[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(await client.api.projects({ projectId }).signatures.get(readOptions(signal)))
+                .signatures
+    )
+}
+
+/** The project's named channel sets, offered first in the composer picker. */
+export async function listChannelSets(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<readonly ProjectChannelSet[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.projects({ projectId })['channel-sets'].get(readOptions(signal))
+            ).channelSets
+    )
+}
+
+/** The project trash: deleted posts, who deleted them, and the retention window. */
+export async function listTrashedPosts(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<{ readonly posts: readonly TrashedPost[]; readonly retentionDays: number }> {
+    return withReadSignal(signal, async () =>
+        unwrap(await client.api.projects({ projectId }).trash.posts.get(readOptions(signal)))
+    )
+}
+
+/** Who may delete, remove published channels and purge here, for the trash actions. */
+export async function getProjectPostPolicy(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<ProjectPostPolicy> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.projects({ projectId }).policy.get(readOptions(signal))
+            ) as ProjectPostPolicy
+    )
+}
+
+/** Bring a trashed post back as it was. */
+export async function restorePost(client: PostdotClient, projectId: string, postId: string) {
+    unwrap(await client.api.projects({ projectId }).posts({ postId }).restore.post({}))
+}
+
+/** Delete a trashed post permanently, media included. The server allows the owner only. */
+export async function purgePost(client: PostdotClient, projectId: string, postId: string) {
+    unwrap(await client.api.projects({ projectId }).posts({ postId }).purge.post({}))
+}
+
+/** Every project tag (archived included, so names the queue already carries resolve). */
+export async function listProjectTags(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<readonly ProjectTag[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.projects({ projectId }).tags.get({
+                    query: { includeArchived: true },
+                    ...readOptions(signal),
+                })
+            ).tags
+    )
+}
+
+/** Create one project tag and return it as the server stored it. */
+export async function createProjectTag(
+    client: PostdotClient,
+    projectId: string,
+    name: string
+): Promise<ProjectTag> {
+    return unwrap(await client.api.projects({ projectId }).tags.post({ name })).tag
+}
+
+/** Replace one publication's tags with the given set. */
+export async function replacePublicationTags(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    tagIds: readonly string[]
+): Promise<readonly ProjectTag[]> {
+    return unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            .tags.put({ tagIds: [...tagIds] })
+    ).tags
 }
 
 export interface PublicationsPage {
@@ -521,10 +801,20 @@ export interface PublicationsPage {
 }
 
 export interface ListPublicationsOptions {
+    readonly channelId?: string
     readonly limit?: number
     readonly sort?: PublicationSortValue
+    readonly state?: PublicationSummary['state']
     readonly from?: number
     readonly to?: number
+    /**
+     * Default true on the server. False answers `summary: null` and skips the
+     * counts read over the whole filtered set; the phone never reads the
+     * summary, so its traversals and Load more pages pass false.
+     */
+    readonly includeSummary?: boolean
+    /** Stops the request when the screen that asked for it is gone. */
+    readonly signal?: AbortSignal
 }
 
 export type PublicationSortValue =
@@ -540,22 +830,128 @@ export interface ListPublicationsPageOptions extends ListPublicationsOptions {
     readonly cursor?: string
 }
 
+/**
+ * Eden merges per-call `fetch` options with the client ones, so a read can
+ * carry the caller's signal down to the transport, where `fetchWithTimeout`
+ * forwards it to the real request.
+ */
+function readOptions(signal: AbortSignal | undefined) {
+    return signal === undefined ? {} : { fetch: { signal } }
+}
+
+/** A read the caller canceled. It is not a failure to show. */
+function canceledReadError(): Error {
+    const error = new Error('request canceled')
+    error.name = 'AbortError'
+    return error
+}
+
+/**
+ * Eden turns a transport abort into its own error envelope, which would read as
+ * a server failure. A read that carries a signal reports the cancellation
+ * instead, so screens can ignore it and keep the data they already show.
+ */
+async function withReadSignal<T>(signal: AbortSignal | undefined, read: () => Promise<T>) {
+    try {
+        return await read()
+    } catch (error) {
+        if (signal !== undefined && signal.aborted) throw canceledReadError()
+        throw error
+    }
+}
+
 /** Fetch one cursor page. The queue drives its Load more step from `nextCursor`. */
 export async function listPublicationsPage(
     client: PostdotClient,
     projectId: string,
     options: ListPublicationsPageOptions = {}
 ): Promise<PublicationsPage> {
-    return unwrap(
-        await client.api.projects({ projectId }).publications.get({
-            query: {
-                limit: options.limit ?? 100,
-                sort: options.sort ?? 'queue',
-                ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
-                ...(options.from === undefined ? {} : { from: options.from }),
-                ...(options.to === undefined ? {} : { to: options.to }),
-            },
-        })
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).publications.get({
+                query: {
+                    limit: options.limit ?? 100,
+                    sort: options.sort ?? 'queue',
+                    ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
+                    ...(options.state === undefined ? {} : { state: options.state }),
+                    ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
+                    ...(options.from === undefined ? {} : { from: options.from }),
+                    ...(options.to === undefined ? {} : { to: options.to }),
+                    ...(options.includeSummary === undefined
+                        ? {}
+                        : { includeSummary: options.includeSummary }),
+                },
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
+/** The best-time hint for one channel: ranked weekday and hour slots, or the honest insufficient line. */
+export async function getChannelBestTime(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string,
+    signal?: AbortSignal
+): Promise<BestTimeResponse> {
+    return withReadSignal(signal, async () =>
+        unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels({ channelId })
+                ['best-time'].get(readOptions(signal))
+        )
+    )
+}
+
+/** Turn evergreen repetition on or off for one publication, with its interval and run cap. */
+export async function setPublicationRecurrence(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    body: {
+        readonly enabled: boolean
+        readonly intervalDays?: number
+        readonly maxRuns?: number | null
+    }
+) {
+    unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            .recurrence.put(body)
+    )
+}
+
+/** One provider's analytics observations for a publication (the assistant chart block). */
+export async function listProviderAnalytics(
+    client: PostdotClient,
+    projectId: string,
+    provider: string,
+    options: {
+        readonly postdotEntityId: string
+        readonly metricName: string
+        readonly from?: number
+        readonly to?: number
+        readonly limit?: number
+        readonly signal?: AbortSignal
+    }
+): Promise<ProviderAnalyticsPage> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).analytics.provider[provider].get({
+                query: {
+                    subjectType: 'content',
+                    postdotEntityType: 'publication',
+                    postdotEntityId: options.postdotEntityId,
+                    metricName: options.metricName,
+                    ...(options.from === undefined ? {} : { from: options.from }),
+                    ...(options.to === undefined ? {} : { to: options.to }),
+                    limit: options.limit ?? 100,
+                },
+                ...readOptions(options.signal),
+            })
+        )
     )
 }
 
@@ -573,6 +969,9 @@ export async function listAllPublications(
     for (;;) {
         const page = await listPublicationsPage(client, projectId, {
             ...options,
+            // The traversal returns rows only; every page skips the counts
+            // read over the whole filtered set.
+            includeSummary: false,
             ...(cursor === undefined ? {} : { cursor }),
         })
         publications.push(...page.publications)
@@ -584,30 +983,53 @@ export async function listAllPublications(
 export async function listPublications(
     client: PostdotClient,
     projectId: string,
-    limit = 100
+    limit = 100,
+    signal?: AbortSignal
 ): Promise<readonly PublicationSummary[]> {
-    return unwrap(
-        await client.api
-            .projects({ projectId })
-            .publications.get({ query: { limit, sort: 'queue' } })
-    ).publications
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.projects({ projectId }).publications.get({
+                    query: { limit, sort: 'queue' },
+                    ...readOptions(signal),
+                })
+            ).publications
+    )
 }
 
 export async function getChannelProfile(
     client: PostdotClient,
     projectId: string,
-    channelId: string
+    channelId: string,
+    signal?: AbortSignal
 ): Promise<unknown> {
-    return unwrap(await client.api.projects({ projectId }).channels({ channelId }).profile.get())
-        .active.profile
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api
+                    .projects({ projectId })
+                    .channels({ channelId })
+                    .profile.get(readOptions(signal))
+            ).active.profile
+    )
 }
 
 export async function listApprovalRequests(
     client: PostdotClient,
-    projectId: string
-): Promise<readonly PublicationApprovalRequest[]> {
-    return unwrap(await client.api.projects({ projectId }).publications['approval-requests'].get())
-        .requests
+    projectId: string,
+    signal?: AbortSignal
+): Promise<readonly PendingApprovalRequest[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api
+                    .projects({ projectId })
+                    .publications['approval-requests'].get(readOptions(signal))
+            ).requests
+    )
 }
 
 export async function approveRequest(
@@ -645,25 +1067,339 @@ export async function rejectRequest(
     )
 }
 
+/** One inbox page and its comments, as the Studio inbox reads them. */
+export type { BestTimeResponse, ProjectAnalytics, ProjectInboxComment, ProjectInboxPage }
+
+export interface ListProjectInboxOptions {
+    readonly status?: 'all' | 'unreplied' | 'replied'
+    readonly channelId?: string
+    readonly q?: string
+    readonly limit?: number
+    readonly offset?: number
+    readonly signal?: AbortSignal
+}
+
+/** One page of every comment on the project's own publications, newest first. */
+export async function listProjectInboxPage(
+    client: PostdotClient,
+    projectId: string,
+    options: ListProjectInboxOptions = {}
+): Promise<ProjectInboxPage> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).inbox.get({
+                query: {
+                    ...(options.status === undefined ? {} : { status: options.status }),
+                    ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
+                    ...(options.q === undefined ? {} : { q: options.q }),
+                    ...(options.limit === undefined ? {} : { limit: options.limit }),
+                    ...(options.offset === undefined ? {} : { offset: options.offset }),
+                },
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
 /**
- * The publication editor state behind the publication sheet: the channel
+ * Answer one inbox comment on its publication. The caller keeps the same
+ * `requestId` across a retry after an uncertain outcome, so a reply the
+ * provider already delivered is never sent twice (the Studio rule).
+ */
+export async function sendPublicationReply(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    input: SendPublicationReplyBody
+): Promise<unknown> {
+    return unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            .comments.replies.post(input)
+    )
+}
+
+/**
+ * Shared Assistant conversations of one project, newest activity first as
+ * the server lists them. The project-qualified route is the one a
+ * project-restricted API key may read.
+ */
+export async function listProjectSharedConversations(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<readonly SharedConversationListItem[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api
+                    .projects({ projectId })
+                    .assistant.shared.conversations.get(readOptions(signal))
+            ).conversations
+    )
+}
+
+/**
+ * Start a shared conversation in one project on the installation default
+ * model. A 503 here means no default is configured (assistantBlockKind).
+ */
+export async function createSharedConversation(
+    client: PostdotClient,
+    input: { readonly title: string; readonly projectId: string }
+): Promise<SharedConversation> {
+    return unwrap(
+        await client.api.assistant.shared.conversations.post({
+            title: input.title,
+            projectId: input.projectId,
+        })
+    ).conversation
+}
+
+/** One shared conversation with its live turn status and roster. */
+export async function getSharedConversation(
+    client: PostdotClient,
+    conversationId: string,
+    signal?: AbortSignal
+): Promise<{ readonly conversation: SharedConversation; readonly status: SharedTurnStatus }> {
+    return withReadSignal(signal, async () => {
+        const data = unwrap(
+            await client.api.assistant.shared
+                .conversations({ conversationId })
+                .get(readOptions(signal))
+        )
+        return { conversation: data.conversation, status: data.status }
+    })
+}
+
+/** Committed messages after one server position; the poll reads only new ones. */
+export async function listSharedMessages(
+    client: PostdotClient,
+    conversationId: string,
+    after: number,
+    signal?: AbortSignal
+): Promise<readonly SharedMessage[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.assistant.shared
+                    .conversations({ conversationId })
+                    .messages.get({ query: { after }, ...readOptions(signal) })
+            ).messages
+    )
+}
+
+/**
+ * Admit one message in server order. The caller keeps the same `sendId`
+ * across a retry after an uncertain outcome, so a message the server
+ * already admitted is never posted twice.
+ */
+export async function sendSharedMessage(
+    client: PostdotClient,
+    conversationId: string,
+    sendId: string,
+    content: string
+): Promise<unknown> {
+    return unwrap(
+        await client.api.assistant.shared
+            .conversations({ conversationId })
+            .messages.post({ sendId, content })
+    )
+}
+
+/** The live turn status of one shared conversation, for the poll. */
+export async function getSharedStatus(
+    client: PostdotClient,
+    conversationId: string,
+    signal?: AbortSignal
+): Promise<SharedTurnStatus> {
+    return withReadSignal(signal, async () =>
+        unwrap(
+            await client.api.assistant.shared
+                .conversations({ conversationId })
+                .status.get(readOptions(signal))
+        )
+    )
+}
+
+/** Stop the running turn, or cancel the queued turn, at one position. */
+export async function stopSharedTurn(
+    client: PostdotClient,
+    conversationId: string,
+    position: number
+): Promise<unknown> {
+    return unwrap(
+        await client.api.assistant.shared.conversations({ conversationId }).stop.post({ position })
+    )
+}
+
+/**
+ * Content search across the caller's projects, publications included
+ * (`references`), the same endpoint the Studio palette searches. People
+ * stay out of the phone results.
+ */
+export async function searchPostdot(
+    client: PostdotClient,
+    query: string,
+    signal?: AbortSignal
+): Promise<readonly SearchResultItem[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.search.get({
+                    query: { q: query, references: true },
+                    ...readOptions(signal),
+                })
+            ).results
+    )
+}
+
+/** Publishing results for one period (7 or 30 days on the phone glance). */
+export async function getProjectAnalytics(
+    client: PostdotClient,
+    projectId: string,
+    options: { readonly days: number; readonly channelId?: string; readonly signal?: AbortSignal }
+): Promise<ProjectAnalytics> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).analytics.get({
+                query: {
+                    days: options.days,
+                    ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
+                },
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
+export interface ListMediaPageOptions {
+    readonly cursor?: string
+    readonly limit?: number
+    readonly signal?: AbortSignal
+}
+
+/** One page of the project media library, newest first (the Studio order). */
+export async function listMediaPage(
+    client: PostdotClient,
+    projectId: string,
+    options: ListMediaPageOptions = {}
+): Promise<MediaListPage> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).media.get({
+                query: {
+                    sort: 'newest',
+                    ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
+                    ...(options.limit === undefined ? {} : { limit: options.limit }),
+                } satisfies MediaListOptions,
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
+export type { MediaReference }
+
+/**
+ * Authenticated source for one asset's original bytes, for the library
+ * detail view. Thumbnails keep using `mediaThumbnailSource` below.
+ */
+export function mediaContentSource(
+    serverUrl: string,
+    credentials: MobileCredentials,
+    projectId: string,
+    assetId: string
+): MediaThumbnailSource {
+    return {
+        uri: `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/content`,
+        headers: { ...authHeaders(credentials) },
+    }
+}
+
+/** The signed-in user's personal notification settings (session reads only). */
+export async function getPersonalNotificationSettings(
+    client: PostdotClient,
+    signal?: AbortSignal
+): Promise<PersonalNotificationSettings> {
+    return withReadSignal(signal, async () =>
+        unwrap(await client.api.user['notification-settings'].get(readOptions(signal)))
+    )
+}
+
+/** Set one personal notification preference for one channel. */
+export async function setPersonalNotificationPreference(
+    client: PostdotClient,
+    input: {
+        readonly eventKind: PersonalNotificationEventKind
+        readonly channel: string
+        readonly enabled: boolean
+    }
+): Promise<unknown> {
+    return unwrap(await client.api.user['notification-settings'].preferences.patch(input))
+}
+
+/** The shared source of one post with its publications, for the composer edit load. */
+export async function getSourcePost(
+    client: PostdotClient,
+    projectId: string,
+    postId: string,
+    signal?: AbortSignal
+): Promise<{ readonly post: SourcePost; readonly publications: readonly PublicationSummary[] }> {
+    return withReadSignal(signal, async () => {
+        const data = unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                .get({ query: { includePublications: true }, ...readOptions(signal) })
+        )
+        return { post: data.post, publications: data.publications ?? [] }
+    })
+}
+
+/**
+ * Save an existing post's composition in one transaction: the shared
+ * source plus each listed draft against its revision. A revision
+ * conflict refuses with 409 and writes nothing.
+ */
+export async function savePostComposition(
+    client: PostdotClient,
+    projectId: string,
+    postId: string,
+    body: SavePostCompositionBody
+): Promise<unknown> {
+    return unwrap(await client.api.projects({ projectId }).posts({ postId }).composition.put(body))
+}
+
+/** The publication editor state behind the publication sheet: the channel
  * version text, its media and the channel identity. The sheet reads the
  * profile definition structurally (see publication-detail.ts).
  */
 export async function getPublicationEditor(
     client: PostdotClient,
     projectId: string,
-    publicationId: string
+    publicationId: string,
+    signal?: AbortSignal
 ): Promise<PublicationEditorState> {
-    return unwrap(
-        await client.api.projects({ projectId }).publications({ publicationId }).editor.get()
-    ).editor
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api
+                    .projects({ projectId })
+                    .publications({ publicationId })
+                    .editor.get(readOptions(signal))
+            ).editor
+    )
 }
 
 /**
  * Record that a manual publication was posted by hand, with its published
- * link when given. The link is normalized first (bare hosts gain https);
- * a value that is not an http or https URL is refused before any request.
+ * link when given. The shared rule decides the typed value as it stands:
+ * a refused value throws before any request is sent.
  */
 export async function publishManualPublication(
     client: PostdotClient,
@@ -671,18 +1407,15 @@ export async function publishManualPublication(
     publicationId: string,
     externalUrl?: string
 ): Promise<unknown> {
-    const trimmed = externalUrl?.trim() ?? ''
-    let url: string | undefined
-    if (trimmed.length > 0) {
-        const normalized = normalizePublishedUrl(trimmed)
-        if (normalized === null) throw new MobileApiError(0, 'invalid_published_url', '')
-        url = normalized
-    }
+    const decision = publishedLinkDecision(externalUrl)
+    if (decision.kind === 'refuse') throw new MobileApiError(0, 'invalid_published_url', '')
     return unwrap(
         await client.api
             .projects({ projectId })
             .publications({ publicationId })
-            .publish.post(url !== undefined ? { externalUrl: url } : {})
+            .publish.post(
+                decision.externalUrl !== undefined ? { externalUrl: decision.externalUrl } : {}
+            )
     )
 }
 
@@ -732,7 +1465,43 @@ export async function reschedulePublication(
     )
 }
 
-/** Cancel one scheduled publication. */
+/**
+ * Confirm a planned publication to Scheduled at its planned time, through
+ * the project approval policy: the server applies the policy exactly as a
+ * schedule from Studio would. A cadence conflict surfaces as a
+ * `CadenceConflictError`; the caller confirms and retries with the token.
+ */
+export async function confirmPlannedPublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    expectedRevision: number,
+    cadenceConfirmation?: string
+): Promise<unknown> {
+    // The treaty type composed for this client omits the draft/promote
+    // route (the server mounts it; Studio calls the same path), so the one
+    // call is typed locally instead of widening the shared client type.
+    const publication = client.api
+        .projects({ projectId })
+        .publications({ publicationId }) as unknown as {
+        readonly draft: {
+            readonly promote: {
+                post(body: {
+                    readonly expectedRevision: number
+                    readonly cadenceConfirmation?: string
+                }): Promise<TreatyLikeResult<unknown>>
+            }
+        }
+    }
+    return unwrap(
+        await publication.draft.promote.post({
+            expectedRevision,
+            ...(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {}),
+        })
+    )
+}
+
+/** Cancel one scheduled or planned publication. */
 export async function cancelPublication(
     client: PostdotClient,
     projectId: string,
@@ -765,6 +1534,34 @@ export function mediaThumbnailSource(
         uri: `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/content?variant=thumbnail`,
         headers: { ...authHeaders(credentials) },
     }
+}
+
+/**
+ * Authenticated image source for one channel identity image. The API gives
+ * a server-relative identity-image path, so it resolves against the
+ * installation origin and carries the same session headers a thumbnail
+ * request sends. An absolute URL is used as it stands.
+ */
+export function channelImageSource(
+    imageUrl: string,
+    serverUrl: string,
+    credentials: MobileCredentials
+): MediaThumbnailSource {
+    const uri = /^https?:\/\//i.test(imageUrl)
+        ? imageUrl
+        : `${serverUrl}${imageUrl.startsWith('/') ? '' : '/'}${imageUrl}`
+    return { uri, headers: { ...authHeaders(credentials) } }
+}
+
+/**
+ * The channel identity image the API returns with every channel read. The
+ * client channel type does not declare the field, so it is read narrowly
+ * here, in one place, and stays null for a channel with no image.
+ */
+export function channelImageUrl(channel: unknown): string | null {
+    if (typeof channel !== 'object' || channel === null) return null
+    const value = (channel as { readonly imageUrl?: unknown }).imageUrl
+    return typeof value === 'string' && value.length > 0 ? value : null
 }
 
 /**
@@ -830,6 +1627,7 @@ export interface PickedMediaFile {
     readonly uri: string
     readonly fileName: string
     readonly mimeType?: string | null
+    readonly mediaType?: 'image' | 'video'
     readonly size?: number
 }
 
@@ -877,21 +1675,38 @@ export function assertUploadAllowed(
 }
 
 interface NativeFileSystem {
+    cacheDirectory: string | null
     getInfoAsync(fileUri: string): Promise<{ exists: boolean; size?: number }>
+    readAsStringAsync(fileUri: string, options?: { encoding?: string }): Promise<string>
+    writeAsStringAsync(
+        fileUri: string,
+        data: string,
+        options?: { encoding?: string }
+    ): Promise<void>
+    deleteAsync(fileUri: string, options?: { idempotent?: boolean }): Promise<void>
     uploadAsync(
         url: string,
         fileUri: string,
         options: {
-            httpHeaders?: Record<string, string>
+            /** SDK 54's legacy option name; `httpHeaders` (pre-54) is silently dropped. */
+            headers?: Record<string, string>
             uploadType?: number
+            /** The legacy uploader defaults to POST; the bytes route is PUT-only. */
+            httpMethod?: 'POST' | 'PUT' | 'PATCH'
         }
     ): Promise<{ status: number; body: string }>
     FileSystemUploadType: { BINARY_CONTENT: number }
 }
 
+/** The slice of `expo-file-system` the upload needs, so a test can stand in for it. */
+export type NativeUploadFileSystem = NativeFileSystem
+
 async function loadNativeFileSystem(): Promise<NativeFileSystem | null> {
     try {
-        const loaded = (await import('expo-file-system')) as unknown as NativeFileSystem
+        // The legacy upload API lives on the `/legacy` subpath in SDK 54:
+        // the main entry re-exports stubs that throw on use, so importing
+        // `expo-file-system` here would fail every on-device upload.
+        const loaded = (await import('expo-file-system/legacy')) as unknown as NativeFileSystem
         return typeof loaded.uploadAsync === 'function' ? loaded : null
     } catch {
         return null
@@ -902,13 +1717,90 @@ function isLocalFileUri(uri: string): boolean {
     return uri.startsWith('file://') || uri.startsWith('content://')
 }
 
+const extensionForFormat = { jpeg: 'jpg', png: 'png', webp: 'webp' } as const
+
+async function readBlob(fetcher: Fetcher, uri: string): Promise<Blob> {
+    return (await fetchWithTimeout(fetcher, uri, undefined, UPLOAD_TIMEOUT_MS)).blob()
+}
+
 /**
- * Fetch the upload policy, enforce it, then reserve, upload and finalize one
- * picked photo. Returns the stored asset id.
+ * Strip one image, reporting a refusal as a typed API error so the composer
+ * shows a message instead of an unhandled failure. A file this cannot be done
+ * to never reaches the server: its bytes still carry the place it was taken.
+ */
+function stripOrFail(bytes: Uint8Array, format: StrippableImageFormat) {
+    try {
+        return stripImageMetadataBytes(bytes, format)
+    } catch (error) {
+        throw new MobileApiError(
+            0,
+            'metadata_unstrippable',
+            error instanceof Error ? error.message : ''
+        )
+    }
+}
+
+interface StrippedNativeImage {
+    readonly uri: string
+    readonly size: number
+    /** The cache copy to remove once the upload finished, when one was made. */
+    readonly temporaryUri: string | null
+}
+
+/**
+ * Read, strip and park one picked image. The upload then streams the copy that
+ * carries no metadata, and `uploadPickedMedia` removes that copy afterwards.
+ */
+async function stripNativeImage(
+    nativeFileSystem: NativeFileSystem,
+    file: PickedMediaFile,
+    format: StrippableImageFormat
+): Promise<StrippedNativeImage> {
+    const encoded = await nativeFileSystem.readAsStringAsync(file.uri, { encoding: 'base64' })
+    const stripped = stripOrFail(base64ToBytes(encoded), format)
+    const size = stripped.bytes.byteLength
+    if (!stripped.changed) return { uri: file.uri, size, temporaryUri: null }
+    const directory = nativeFileSystem.cacheDirectory
+    if (directory === null) throw new MobileApiError(0, 'metadata_unstrippable', '')
+    const name = `postdot-upload-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}.${extensionForFormat[format]}`
+    const temporaryUri = `${directory}${name}`
+    try {
+        await nativeFileSystem.writeAsStringAsync(temporaryUri, bytesToBase64(stripped.bytes), {
+            encoding: 'base64',
+        })
+    } catch (error) {
+        // A half-written cache copy is not worth keeping.
+        await nativeFileSystem
+            .deleteAsync(temporaryUri, { idempotent: true })
+            .catch(() => undefined)
+        throw error
+    }
+    return { uri: temporaryUri, size, temporaryUri }
+}
+
+/** The web half of the same step: the picked blob becomes a stripped blob. */
+async function stripWebImage(
+    blob: Blob,
+    format: StrippableImageFormat
+): Promise<{ readonly blob: Blob; readonly size: number }> {
+    const stripped = stripOrFail(new Uint8Array(await blob.arrayBuffer()), format)
+    if (!stripped.changed) return { blob, size: blob.size }
+    const next = new Blob([stripped.bytes as unknown as BlobPart], { type: blob.type })
+    return { blob: next, size: next.size }
+}
+
+/**
+ * Fetch the upload policy, strip privacy metadata from an image, enforce the
+ * policy on what is left, then reserve, upload and finalize one picked file.
+ * Returns the stored asset id.
  *
  * The server PUT streams a raw body (`parse: 'none'`), so native uploads use
  * `expo-file-system` binary upload and web uploads send the blob raw. A
  * multipart FormData body would store the boundaries as part of the file.
+ *
+ * Stripping happens before the reservation: the size the server is told is
+ * the size it stores, and the bytes that travel never carry the place the
+ * photo was taken.
  */
 export async function uploadPickedMedia(
     serverUrl: string,
@@ -916,82 +1808,115 @@ export async function uploadPickedMedia(
     credentials: MobileCredentials,
     projectId: string,
     file: PickedMediaFile,
-    fetcher: Fetcher = fetch
+    fetcher: Fetcher = fetch,
+    injectedFileSystem?: NativeUploadFileSystem | null
 ): Promise<string> {
     const policy = await fetchUploadPolicy(client, projectId)
-    const nativeFileSystem = isLocalFileUri(file.uri) ? await loadNativeFileSystem() : null
+    const nativeFileSystem =
+        injectedFileSystem ?? (isLocalFileUri(file.uri) ? await loadNativeFileSystem() : null)
 
+    let uploadUri = file.uri
     let size = file.size
-    if (size === undefined && nativeFileSystem !== null) {
-        const info = await nativeFileSystem.getInfoAsync(file.uri)
-        if (info.exists && typeof info.size === 'number') size = info.size
-    }
     let blob: Blob | null = null
-    if (size === undefined && nativeFileSystem === null) {
-        blob = await (
-            await fetchWithTimeout(fetcher, file.uri, undefined, UPLOAD_TIMEOUT_MS)
-        ).blob()
-        size = blob.size
-    }
-    assertUploadAllowed({ mimeType: file.mimeType, size }, policy)
+    let temporaryUri: string | null = null
 
-    const reservation = unwrap(
-        await client.api.projects({ projectId }).media.uploads.post({
-            originalFilename: file.fileName,
-            ...(file.mimeType ? { contentType: file.mimeType } : {}),
-            ...(size === undefined ? {} : { expectedSize: size }),
-        })
-    )
-    const intentId = reservation.upload.intentId
-    const uploadUrl = `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/uploads/${encodeURIComponent(intentId)}`
-    const headers = {
-        ...authHeaders(credentials),
-        'content-type': file.mimeType ?? blob?.type ?? 'application/octet-stream',
-    }
-
-    if (nativeFileSystem !== null) {
-        // The native uploader cannot be aborted; the race only bounds how
-        // long the person waits. A late finish leaves an unused reservation
-        // that expires on the server.
-        const uploaded = await withUploadTimeout(
-            nativeFileSystem.uploadAsync(uploadUrl, file.uri, {
-                httpHeaders: headers,
-                uploadType: nativeFileSystem.FileSystemUploadType.BINARY_CONTENT,
-            }),
-            UPLOAD_TIMEOUT_MS
-        )
-        if (uploaded.status < 200 || uploaded.status >= 300) {
-            let details: unknown = null
-            try {
-                details = JSON.parse(uploaded.body) as unknown
-            } catch {
-                details = null
+    try {
+        // Refuse a pick the policy already rules out before reading its bytes:
+        // a rejected 40 MB photo should not travel through memory first.
+        assertUploadAllowed({ mimeType: file.mimeType, size: file.size }, policy)
+        const format = imageFormatFor(file)
+        if (format !== null) {
+            if (nativeFileSystem !== null) {
+                const stripped = await stripNativeImage(nativeFileSystem, file, format)
+                uploadUri = stripped.uri
+                temporaryUri = stripped.temporaryUri
+                size = stripped.size
+            } else {
+                const stripped = await stripWebImage(await readBlob(fetcher, file.uri), format)
+                blob = stripped.blob
+                size = stripped.size
             }
-            throw parseApiError(uploaded.status, details)
         }
-    } else {
-        blob ??= await (
-            await fetchWithTimeout(fetcher, file.uri, undefined, UPLOAD_TIMEOUT_MS)
-        ).blob()
-        const uploaded = await fetchWithTimeout(
-            fetcher,
-            uploadUrl,
-            {
-                method: 'PUT',
-                credentials: 'omit',
-                redirect: 'error',
-                headers,
-                body: blob,
-            },
-            UPLOAD_TIMEOUT_MS
+        if (size === undefined && nativeFileSystem !== null) {
+            const info = await nativeFileSystem.getInfoAsync(uploadUri)
+            if (info.exists && typeof info.size === 'number') size = info.size
+        }
+        if (size === undefined && nativeFileSystem === null) {
+            blob ??= await readBlob(fetcher, file.uri)
+            size = blob.size
+        }
+        // The second look is the one the server will see: the stripped bytes,
+        // whose size can differ from what the picker reported.
+        assertUploadAllowed({ mimeType: file.mimeType, size }, policy)
+
+        const reservation = unwrap(
+            await client.api.projects({ projectId }).media.uploads.post({
+                originalFilename: file.fileName,
+                ...(file.mimeType ? { contentType: file.mimeType } : {}),
+                ...(size === undefined ? {} : { expectedSize: size }),
+            })
         )
-        if (!uploaded.ok) {
-            throw parseApiError(uploaded.status, await uploaded.json().catch(() => null))
+        const intentId = reservation.upload.intentId
+        const uploadUrl = `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/uploads/${encodeURIComponent(intentId)}`
+        const headers = {
+            ...authHeaders(credentials),
+            'content-type': file.mimeType ?? blob?.type ?? 'application/octet-stream',
+        }
+
+        if (nativeFileSystem !== null) {
+            // The native uploader cannot be aborted; the race only bounds how
+            // long the person waits. A late finish leaves an unused
+            // reservation that the server expires on its reconcile pass.
+            // httpMethod must be explicit: the legacy uploader defaults to
+            // POST, the bytes route accepts PUT only, and a POST there is a
+            // 404 that leaves the reservation reserved (QA F1). The headers
+            // ride the SDK 54 `headers` option; the pre-54 `httpHeaders`
+            // name is dropped by the bridge, which sent no cookie at all.
+            const uploaded = await withUploadTimeout(
+                nativeFileSystem.uploadAsync(uploadUrl, uploadUri, {
+                    headers,
+                    httpMethod: 'PUT',
+                    uploadType: nativeFileSystem.FileSystemUploadType.BINARY_CONTENT,
+                }),
+                UPLOAD_TIMEOUT_MS
+            )
+            if (uploaded.status < 200 || uploaded.status >= 300) {
+                let details: unknown = null
+                try {
+                    details = JSON.parse(uploaded.body) as unknown
+                } catch {
+                    details = null
+                }
+                throw parseApiError(uploaded.status, details)
+            }
+        } else {
+            blob ??= await readBlob(fetcher, file.uri)
+            const uploaded = await fetchWithTimeout(
+                fetcher,
+                uploadUrl,
+                {
+                    method: 'PUT',
+                    credentials: 'omit',
+                    redirect: 'error',
+                    headers,
+                    body: blob,
+                },
+                UPLOAD_TIMEOUT_MS
+            )
+            if (!uploaded.ok) {
+                throw parseApiError(uploaded.status, await uploaded.json().catch(() => null))
+            }
+        }
+
+        const finalized = unwrap(
+            await client.api.projects({ projectId }).media.uploads({ intentId }).finalize.post()
+        )
+        return finalized.media.asset.id
+    } finally {
+        if (temporaryUri !== null && nativeFileSystem !== null) {
+            await nativeFileSystem
+                .deleteAsync(temporaryUri, { idempotent: true })
+                .catch(() => undefined)
         }
     }
-
-    const finalized = unwrap(
-        await client.api.projects({ projectId }).media.uploads({ intentId }).finalize.post()
-    )
-    return finalized.media.asset.id
 }

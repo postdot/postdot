@@ -73,7 +73,7 @@ export function ResourceCreationDialog({
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent className="w-[calc(100%-2rem)] max-w-sm" finalFocus={finalFocusRef}>
+            <DialogContent finalFocus={finalFocusRef}>
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                 </DialogHeader>
@@ -96,14 +96,7 @@ export function ResourceCreationDialog({
                     </Field>
                     {children}
                     <DialogFooter>
-                        <Button
-                            disabled={pending}
-                            onClick={() => handleOpenChange(false)}
-                            type="button"
-                            variant="ghost">
-                            {m.common_cancel()}
-                        </Button>
-                        <Button disabled={pending} type="submit">
+                        <Button disabled={pending || value.trim() === ''} type="submit">
                             <AddIcon aria-hidden="true" />
                             {submitLabel}
                         </Button>

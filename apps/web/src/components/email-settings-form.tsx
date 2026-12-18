@@ -158,6 +158,7 @@ function EmailSettingsFields({
                                     <Field>
                                         <FieldLabel htmlFor="smtp-host">{m.smtp_host()}</FieldLabel>
                                         <Input
+                                            dir="ltr"
                                             id="smtp-host"
                                             value={form.host}
                                             onChange={event => update({ host: event.target.value })}
@@ -304,8 +305,8 @@ function EmailSettingsFields({
                 onOpenChange={open => {
                     if (!open && pending === null) setDisableConfirmOpen(false)
                 }}>
-                <DialogContent className="bg-surface-raised sm:max-w-md">
-                    <DialogHeader className="pr-8">
+                <DialogContent>
+                    <DialogHeader className="pe-8">
                         <DialogTitle>{m.smtp_disable_confirm_title()}</DialogTitle>
                         <DialogDescription>
                             {m.smtp_disable_confirm_description()}

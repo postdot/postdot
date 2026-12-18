@@ -1,0 +1,8 @@
+{
+    "title": "خود میزبانی",
+    "description": "اپنا Postdot انسٹال کریں اور چلائیں۔",
+    "root": true,
+    "pages": ["self-hosting", "(deployment)", "(operations)"],
+    "pagesIndex": "self-hosting",
+    "icon": "server"
+}

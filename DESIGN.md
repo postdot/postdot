@@ -317,6 +317,20 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
 - Motion principles: follow ADR-024's native-first motion policy. Animate
   state or spatial change only when it improves orientation or feedback, and
   preserve the same meaning with reduced motion enabled.
+- Loading shapes (audit S19): a read never announces itself with a line of
+  "Loading…" text. The shape follows the job. A first paint of content whose
+  layout is known is a skeleton that reproduces the rows, columns and panel it
+  replaces, measured against the real thing so the page does not move when the
+  data lands. A refresh of content already on screen keeps that content and adds
+  at most a quiet indicator. A blocking action keeps its own label and reports
+  that it is working, rather than renaming itself. A read that resolves within a
+  frame or two shows nothing. All three pieces live in one place,
+  `@postdot/ui/components/skeleton`: `Skeleton` is one block, `SkeletonText` a
+  paragraph, and `SkeletonRegion` the container that marks the region busy and
+  announces it once through a polite live region, so a placeholder row is never
+  its own announcement. No placeholder animates when the person asked for
+  reduced motion. A surface composes a shape from those pieces; it does not
+  invent a fourth.
 - Component rules: promote primitives only when a pattern recurs across
   surfaces. Cards, pills, badges, dividers, tables, and panels are semantic
   tools, not universal grammar. Product composition stays in the consuming
@@ -473,7 +487,7 @@ image`), offered only when there is an image to replace.
   then as a confirmation of that consequence, never as a mandatory stage.
   Limits read as sentences with units (`At most _ posts per day`), numbers use
   the locale's grouping, and every invalid field shows its own message beside
-  it, all at once.
+  it, all at once. Switches apply at once; text fields use the save bar.
 
 ## Anti-default tests
 
@@ -676,7 +690,7 @@ window scrolling. Keep important actions visible while the page scrolls.
 ## Editing an existing post (owner decision, 2026-11-20, ISSUE-221)
 
 - A publication's time and delivery mode apply as soon as they are chosen, with an undo toast
-  ("Scheduled for Sun 22 Nov, 10:00 · Undo").
+  ("Scheduled for Sun 22 Nov, 10:00, Undo").
 - A draft's text saves itself to the server while the person writes: a draft goes nowhere, so
   nothing needs applying.
 - Text changes to a publication that is already scheduled change what will be sent: only these
@@ -684,8 +698,8 @@ window scrolling. Keep important actions visible while the page scrolls.
   applied yet") with "Apply" and "Discard changes". Each changed channel tab carries a dot.
 - The browser copy is only a safety net after a crash: Studio restores it without asking and
   says so with an undo toast. A conflict appears only when someone else changed the post, in one
-  sentence with two actions ("Sam changed this post at 14:05. Keep your changes · See their
-  version").
+  sentence with two actions ("Sam changed this post at 14:05, keep your changes or see
+  theirs").
 - The same rule holds for every form whose save action could leave the screen: the action
   stays visible while there are unsaved changes.
 
@@ -695,3 +709,19 @@ Popovers have inner padding by default. Use `padded={false}` when the content me
 Use `IconButton` with a localized action label for its accessible name and tooltip.
 Use the linear Close glyph for dismiss, clear, and remove actions. Reserve the bold CloseCircle
 glyph for error status.
+
+## Separators in copy (owner rule, 2026-12-17)
+
+Studio never joins two parts of a line with a decorative middle dot (U+00B7). The mark reads as
+machine output, it means nothing to a reader, and it carries no weight of its own. Pick what the
+line actually says:
+
+- a colon when the first part names the second: "LinkedIn page: Field Notes";
+- a comma when the two parts are facts of equal weight: "Edited 12 May, created 3 May";
+- two elements with their own weight when the second part is secondary text: a line break into
+  the value and a muted detail, or a flex row whose gap separates the parts.
+
+Every locale follows the rule with its own punctuation (a full-width colon and ideographic comma
+in Japanese and Chinese, " : " in French). `apps/web/src/lib/middle-dot-guard.test.ts` fails on
+the mark in any catalog value or in Studio source; the one allowance is the avatar glyph an
+identity shows when its name has no letters, which joins nothing.

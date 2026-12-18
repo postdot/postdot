@@ -22,17 +22,48 @@ export interface PostdotDatabase extends DatabaseHandle {
     readonly $client: Database
 }
 
+function configureSqliteClient(client: Database, options: { readonly fileBacked: boolean }): void {
+    client.run('PRAGMA busy_timeout = 5000')
+    const mode = client.query<{ journal_mode: string }, []>('PRAGMA journal_mode = WAL').get()
+    // SQLite keeps in-memory databases in memory journal mode.
+    if (mode?.journal_mode !== 'wal' && mode?.journal_mode !== 'memory') {
+        throw new Error('SQLite could not enable WAL journal mode')
+    }
+    // FULL is load-bearing (ADR-009): the publishing claim fence must
+    // survive power loss, so a provider-accepted post is never retried
+    // as a duplicate public post after a crash.
+    client.run('PRAGMA synchronous = FULL')
+    client.run('PRAGMA foreign_keys = ON')
+    if (options.fileBacked) {
+        // A 64 MiB page cache and in-memory temp tables serve the working
+        // set of a self-hosted installation without touching disk.
+        client.run('PRAGMA cache_size = -64000')
+        client.run('PRAGMA temp_store = MEMORY')
+    }
+}
+
 export function createDatabase(filename: string): PostdotDatabase {
     const client = new Database(filename)
     try {
-        client.run('PRAGMA busy_timeout = 5000')
-        const mode = client.query<{ journal_mode: string }, []>('PRAGMA journal_mode = WAL').get()
-        // SQLite keeps in-memory databases in memory journal mode.
-        if (mode?.journal_mode !== 'wal' && mode?.journal_mode !== 'memory') {
-            throw new Error('SQLite could not enable WAL journal mode')
-        }
-        client.run('PRAGMA synchronous = FULL')
-        client.run('PRAGMA foreign_keys = ON')
+        configureSqliteClient(client, { fileBacked: filename !== ':memory:' })
+        const sql: SqlDatabase = new SqliteSqlDatabase(client)
+        return { sql, $client: client }
+    } catch (error) {
+        client.close(true)
+        throw error
+    }
+}
+
+/**
+ * Opens a fresh in-memory database from a snapshot taken with the client's
+ * `serialize()`. The snapshot bytes are copied on open, so one snapshot can
+ * seed any number of fully isolated databases. Connection-local PRAGMAs are
+ * not part of a snapshot and are applied as for any other SQLite database.
+ */
+export function createDatabaseFromSnapshot(snapshot: Uint8Array): PostdotDatabase {
+    const client = Database.deserialize(snapshot)
+    try {
+        configureSqliteClient(client, { fileBacked: false })
         const sql: SqlDatabase = new SqliteSqlDatabase(client)
         return { sql, $client: client }
     } catch (error) {

@@ -1,0 +1,106 @@
+import { useFonts } from 'expo-font'
+import { Stack, usePathname, useRouter } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { useEffect } from 'react'
+import { Platform, View } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { KeyboardProvider } from 'react-native-keyboard-controller'
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
+
+import '../global.css'
+
+import { PostdotLogo } from '../components/brand/PostdotLogo'
+import { localeDirection } from '../lib/i18n'
+import { AppProvider, useApp } from '../lib/state'
+
+function Splash() {
+    const { theme, dark } = useApp()
+    return (
+        <SafeAreaView
+            style={{
+                flex: 1,
+                backgroundColor: theme.background,
+                alignItems: 'center',
+                justifyContent: 'center',
+            }}>
+            <PostdotLogo size={32} color={theme.ink} />
+            <StatusBar style={dark ? 'light' : 'dark'} />
+        </SafeAreaView>
+    )
+}
+
+/**
+ * A deep-link publication opens in the Queue sheet, so when a tap lands
+ * while another screen or tab is in front, bring the Queue forward
+ * first. The Queue itself consumes the request once its list is in.
+ */
+function PublicationDeepLinkGate() {
+    const { pendingPublication } = useApp()
+    const pathname = usePathname()
+    const router = useRouter()
+    useEffect(() => {
+        if (pendingPublication === null) return
+        if (pathname !== '/' && pathname !== '/connect') router.replace('/(tabs)')
+    }, [pendingPublication, pathname, router])
+    return null
+}
+
+function RootLayout() {
+    const { ready, theme, dark, locale } = useApp()
+    const direction = localeDirection(locale)
+    const [fontsLoaded, fontError] = useFonts({
+        HostGrotesk: require('../../assets/fonts/host-grotesk-400.ttf'),
+        HostGroteskMedium: require('../../assets/fonts/host-grotesk-500.ttf'),
+        HostGroteskSemiBold: require('../../assets/fonts/host-grotesk-600.ttf'),
+        HostGroteskBold: require('../../assets/fonts/host-grotesk-700.ttf'),
+        NotoSansArabic: require('../../assets/fonts/noto-sans-arabic-400.ttf'),
+        NotoSansArabicMedium: require('../../assets/fonts/noto-sans-arabic-500.ttf'),
+        NotoSansArabicSemiBold: require('../../assets/fonts/noto-sans-arabic-600.ttf'),
+        NotoSansArabicBold: require('../../assets/fonts/noto-sans-arabic-700.ttf'),
+        Vazirmatn: require('../../assets/fonts/vazirmatn-400.ttf'),
+        VazirmatnMedium: require('../../assets/fonts/vazirmatn-500.ttf'),
+        VazirmatnSemiBold: require('../../assets/fonts/vazirmatn-600.ttf'),
+        VazirmatnBold: require('../../assets/fonts/vazirmatn-700.ttf'),
+    })
+    // The web preview has no native layout direction, so the document carries
+    // it. Yoga mirrors the native tree from the direction style below without
+    // an app restart.
+    useEffect(() => {
+        if (Platform.OS !== 'web') return
+        document.documentElement.dir = direction
+        document.documentElement.lang = locale
+    }, [direction, locale])
+    if (!ready || (!fontsLoaded && fontError === null)) return <Splash />
+
+    return (
+        <View style={{ flex: 1, direction, backgroundColor: theme.background }}>
+            <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="connect" />
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="compose" />
+                <Stack.Screen name="media" />
+                <Stack.Screen name="search" />
+                <Stack.Screen name="assistant/index" />
+                <Stack.Screen name="assistant/[conversationId]" />
+                <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="trash" />
+            </Stack>
+            <PublicationDeepLinkGate />
+            <StatusBar style={dark ? 'light' : 'dark'} />
+        </View>
+    )
+}
+
+export default function Layout() {
+    return (
+        <SafeAreaProvider>
+            <GestureHandlerRootView style={{ flex: 1 }}>
+                <KeyboardProvider>
+                    <AppProvider>
+                        <RootLayout />
+                    </AppProvider>
+                </KeyboardProvider>
+            </GestureHandlerRootView>
+        </SafeAreaProvider>
+    )
+}

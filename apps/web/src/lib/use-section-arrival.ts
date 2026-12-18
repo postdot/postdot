@@ -3,6 +3,10 @@ import { useEffect } from 'react'
 
 const settleTimeout = 10_000
 const highlightDuration = 1_800
+/** How long the page may still move under the arrival before it is left alone. */
+const realignWindow = 1_200
+/** A section that moves less than this stays where the person expects it. */
+const realignTolerance = 8
 
 /**
  * Brings a settings section named by the URL fragment into view once it renders, moves
@@ -19,6 +23,31 @@ export function useSectionArrival() {
         if (!hash) return
         let highlight: number | undefined
         let arrived: HTMLElement | null = null
+        // Each section loads its own data, so the page is still short or tall when the
+        // arrival scrolls. A heading brought to the top of the viewport drifts away as
+        // the sections above settle; keep it anchored for a moment, and let go as soon as
+        // the person scrolls themselves.
+        let realign: number | undefined
+        let leaveRealign: number | undefined
+        const stopRealigning = () => {
+            if (realign === undefined) return
+            window.clearInterval(realign)
+            realign = undefined
+        }
+        const keepAnchored = (section: HTMLElement) => {
+            stopRealigning()
+            const step = () => {
+                const moved = section.getBoundingClientRect().top
+                if (Math.abs(moved) > realignTolerance) {
+                    section.scrollIntoView({ block: 'start', behavior: 'auto' })
+                }
+            }
+            realign = window.setInterval(step, 100)
+            leaveRealign = window.setTimeout(stopRealigning, realignWindow)
+            for (const event of ['wheel', 'touchmove', 'keydown'] as const) {
+                window.addEventListener(event, stopRealigning, { passive: true, once: true })
+            }
+        }
         const arrive = () => {
             const heading = document.getElementById(hash)
             if (heading === null) return false
@@ -28,6 +57,7 @@ export function useSectionArrival() {
             section.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' })
             if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1
             heading.focus({ preventScroll: true })
+            keepAnchored(section)
             delete section.dataset.arrived
             // Restart the highlight when the same section is chosen twice in a row.
             void section.offsetWidth
@@ -40,7 +70,18 @@ export function useSectionArrival() {
             window.clearTimeout(highlight)
             if (arrived !== null) delete arrived.dataset.arrived
         }
-        if (arrive()) return settle
+        const release = () => {
+            stopRealigning()
+            window.clearTimeout(leaveRealign)
+            for (const event of ['wheel', 'touchmove', 'keydown'] as const) {
+                window.removeEventListener(event, stopRealigning)
+            }
+        }
+        if (arrive())
+            return () => {
+                release()
+                settle()
+            }
         const observer = new MutationObserver(() => {
             if (arrive()) observer.disconnect()
         })
@@ -49,6 +90,7 @@ export function useSectionArrival() {
         return () => {
             observer.disconnect()
             window.clearTimeout(giveUp)
+            release()
             settle()
         }
     }, [hash, key])

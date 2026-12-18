@@ -1,0 +1,67 @@
+---
+title: Aktualizuj Postdot
+description: Przeczytaj notatki wydania, wykonaj kopię zapasową instalacji, wdróż wydanie i odzyskaj dane, jeśli się nie powiedzie.
+---
+
+Przeczytaj [notatki wydania](/pl/docs/releases) przed każdą aktualizacją. Sprawdź
+obsługiwaną wersję początkową, notatki migracji i zmiany specyficzne dla topologii.
+Użyj dokładnego tagu obrazu albo skrótu wymienionego tam. Nie nadpisuj niezmiennego
+tagu wersji. Zapisz poprzedni obraz i konfigurację wdrożenia.
+
+## Przygotowanie
+
+Utwórz i zweryfikuj zestaw odzyskiwania przed zmianą obrazu. Uwzględnij bazę danych
+i media, transkrypcje Asystenta, jeśli ich potrzebujesz, konfigurację wdrożenia
+i wymagane sekrety. Kroki przechwytywania i przywracania opisuje
+[Kopie zapasowe i odtwarzanie](/pl/docs/operations).
+
+Postdot stosuje migracje przy uruchomieniu. Wycofanie obrazu nie cofa migracji
+ani nie przywraca zmienionych danych. Notatki wydania mówią, które starsze obrazy
+pozostają zgodne z nowym schematem. Przy pełnym wycofaniu przed uruchomieniem
+poprzedniego obrazu przywróć kopię zapasową sprzed aktualizacji.
+
+## Wdrażanie wydania
+
+Użyj przewodnika wdrożenia dla swojej topologii. Zachowaj zestaw odzyskiwania do
+zweryfikowania nowego wydania.
+
+| Topologia                      | Zastosuj obraz                                                                                                                                                               |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker Compose                 | Ustaw `POSTDOT_IMAGE` w `.env` na tag wydania albo skrót. Uruchom `docker compose pull`, a następnie `docker compose up -d --no-build --wait`.                               |
+| Docker Swarm z SQLite          | Zmień obraz w `stack.yaml`, a następnie wdróż ponownie stos z jego polityką aktualizacji stop-first. Postępuj zgodnie z [Docker Swarm](/pl/docs/docker-swarm).               |
+| Kubernetes z SQLite            | Zmień obraz w `postdot.yaml` i zastosuj go. Wdrożenie używa `Recreate`, aby stary pod najpierw zwolnił wolumen danych. Postępuj zgodnie z [Kubernetes](/pl/docs/kubernetes). |
+| PostgreSQL z lokalnymi mediami | Zatrzymaj pojedynczy serwer, zastąp jego obraz i uruchom go ponownie. Zobacz [operacje PostgreSQL](/pl/docs/postgresql).                                                     |
+| PostgreSQL z mediami S3        | Aktualizuj po jednym serwerze Postdot naraz. Przed aktualizacją następnego poczekaj na gotowość każdego serwera. Zobacz [operacje PostgreSQL](/pl/docs/postgresql).          |
+
+W przypadku instalacji Compose zbudowanej ze źródeł pozostaw `POSTDOT_IMAGE`
+nieustawione i zapisz bieżący obraz oraz rewizję źródeł przed przebudową:
+
+```sh
+git rev-parse HEAD
+docker image tag postdot:local postdot:before-update
+# Update the source checkout to the intended commit, then:
+docker compose build
+docker compose up -d --wait
+```
+
+## Sprawdzanie wydania
+
+Poczekaj, aż `GET /ready` zwróci HTTP `200` ze statutem `"status":"ready"`. Sprawdź
+każdy serwer we wdrożeniu wieloserwerowym. Następnie zaloguj się, otwórz projekt
+i uruchom kontrole w **Ustawienia → Instalacja → Diagnostyka**. Przed wznowieniem
+normalnej pracy przejrzyj ostatnie problemy. Po przywróceniu sprawdź także, czy
+aktywne jest wstrzymanie odzyskiwania.
+
+## Wycofywanie
+
+Zatrzymaj albo zmniejsz skalę każdego serwera Postdot przed przywróceniem danych.
+Postępuj zgodnie z [procedurą przywracania](/pl/docs/operations#verify-a-restore)
+z bazą danych i mediami sprzed aktualizacji. Przywróć także kopię transkrypcji
+Asystenta, jeśli wykonałeś ją osobno. Przywróć pasującą konfigurację wdrożenia
+i sekrety, a następnie ustaw poprzedni tag obrazu albo skrót. Uruchom Postdot
+i poczekaj na `/ready`, zanim skierujesz do niego pracę. Przed wznowieniem
+dostarczania sprawdź stan odzyskiwania.
+
+W przypadku instalacji Compose zbudowanej ze źródeł ustaw
+`POSTDOT_IMAGE=postdot:before-update`, aby użyć zapisanego obrazu, albo przebuduj
+zapisaną rewizję źródeł.

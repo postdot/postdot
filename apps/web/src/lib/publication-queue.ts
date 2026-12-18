@@ -1,10 +1,12 @@
 import type { PublicationSummary } from '@/lib/api'
 import { getZonedDateTimeParts } from '@/lib/date-time'
+import { orderPostPublications } from '@/lib/publication-order'
 
 export type QueueFilter =
     | 'all'
     | 'attention'
     | 'draft'
+    | 'planned'
     | 'scheduled'
     | 'published'
     | 'cancelled'
@@ -59,7 +61,12 @@ export function filterQueuePublications(
                 publication.draftReviewState === 'review_required'
         )
     }
-    if (filter === 'draft' || filter === 'scheduled' || filter === 'published') {
+    if (
+        filter === 'draft' ||
+        filter === 'planned' ||
+        filter === 'scheduled' ||
+        filter === 'published'
+    ) {
         return active.filter(publication => publication.state === filter)
     }
     return active.filter(publication => publication.deliveryMode === 'manual')
@@ -97,6 +104,7 @@ export function isQueueFilter(value: string): value is QueueFilter {
         value === 'all' ||
         value === 'attention' ||
         value === 'draft' ||
+        value === 'planned' ||
         value === 'scheduled' ||
         value === 'published' ||
         value === 'cancelled' ||
@@ -129,8 +137,16 @@ export function filterQueueByTags(
     })
 }
 
-/** Groups only the supplied results, preserving first occurrence and destination order. */
-export function groupQueuePublicationsByPost(publications: readonly PublicationSummary[]) {
+/**
+ * Groups only the supplied results, preserving first occurrence of each post. Within a
+ * post, publications follow the lead order (slot, project channel order, creation), so
+ * the row's lead channel is the same on every load instead of following the order the
+ * list happened to arrive in.
+ */
+export function groupQueuePublicationsByPost(
+    publications: readonly PublicationSummary[],
+    channelOrder: ReadonlyMap<string, number> = new Map()
+) {
     const groups = new Map<string, { postId: string; publications: PublicationSummary[] }>()
     for (const publication of publications) {
         let group = groups.get(publication.postId)
@@ -140,7 +156,10 @@ export function groupQueuePublicationsByPost(publications: readonly PublicationS
         }
         group.publications.push(publication)
     }
-    return [...groups.values()]
+    return [...groups.values()].map(group => ({
+        ...group,
+        publications: orderPostPublications(group.publications, channelOrder),
+    }))
 }
 
 export type AgendaSectionId =
@@ -192,6 +211,60 @@ function needsAttention(publication: PublicationSummary, due: ReadonlySet<string
     )
 }
 
+/**
+ * What a row leads with (audit Q2): the one state word a person reads in a list of posts,
+ * most urgent first, so a post fanned out to four channels does not hide the one that failed
+ * behind three that are fine. A by-channel row is a single publication and answers with it.
+ */
+export type QueueRowState = PublicationSummary['state'] | 'due' | 'review_required'
+
+export function queueRowState(
+    publications: readonly PublicationSummary[],
+    due: ReadonlySet<string>
+): QueueRowState | null {
+    if (publications.length === 0) return null
+    const has = (test: (publication: PublicationSummary) => boolean) => publications.some(test)
+    if (has(publication => due.has(publication.id))) return 'due'
+    if (has(publication => publication.state === 'failed')) return 'failed'
+    if (has(publication => publication.state === 'ambiguous')) return 'ambiguous'
+    if (has(publication => publication.draftReviewState === 'review_required'))
+        return 'review_required'
+    // A planned channel has to be confirmed before it can publish, so it outranks the channels
+    // that are already decided: confirming one of four leaves the post Planned, under the tab
+    // that lists the work somebody still has to confirm (QA N3).
+    if (has(publication => publication.state === 'planned')) return 'planned'
+    if (has(publication => publication.state === 'publishing')) return 'publishing'
+    if (has(publication => publication.state === 'ready')) return 'ready'
+    if (has(publication => publication.state === 'scheduled')) return 'scheduled'
+    if (has(publication => publication.state === 'draft')) return 'draft'
+    if (has(publication => publication.state === 'published')) return 'published'
+    return 'cancelled'
+}
+
+export interface ConfirmedChannelProgress {
+    /** Channels that no longer wait for a confirmation: planned is the only interim state. */
+    readonly confirmed: number
+    readonly total: number
+}
+
+/**
+ * How much of a post is confirmed, counted over its channels: a post is Planned while any of
+ * its channels still waits, so the count says what is left instead of a second state word.
+ */
+export function confirmedChannelProgress(
+    publications: readonly Pick<PublicationSummary, 'state'>[]
+): ConfirmedChannelProgress {
+    return {
+        confirmed: publications.filter(publication => publication.state !== 'planned').length,
+        total: publications.length,
+    }
+}
+
+/** Only a partly confirmed post states its progress; a whole one is simply Scheduled. */
+export function showsConfirmProgress(progress: ConfirmedChannelProgress): boolean {
+    return progress.confirmed > 0 && progress.confirmed < progress.total
+}
+
 export function deliveredAt(publication: PublicationSummary) {
     return publication.state === 'published'
         ? (publication.publishedAt ?? publication.scheduledAt)
@@ -218,11 +291,12 @@ export function agendaSections(
     due: ReadonlySet<string>,
     timeZone: string,
     now = Date.now(),
-    composerDraft?: AgendaItem['composerDraft']
+    composerDraft?: AgendaItem['composerDraft'],
+    channelOrder: ReadonlyMap<string, number> = new Map()
 ): { readonly id: AgendaSectionId; readonly items: readonly AgendaItem[] }[] {
     const groups =
         view === 'posts'
-            ? groupQueuePublicationsByPost(publications)
+            ? groupQueuePublicationsByPost(publications, channelOrder)
             : publications.map(publication => ({
                   postId: publication.postId,
                   publications: [publication],

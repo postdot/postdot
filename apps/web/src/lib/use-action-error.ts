@@ -1,5 +1,5 @@
 import { useLocation } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 
 /** Keep action feedback on the navigation entry that initiated it. */
 export function useActionError() {
@@ -12,9 +12,12 @@ export function useActionError() {
     // Reset before children render the new route, and ignore late failures from an old entry.
     if (feedback.scope !== scope) setFeedback({ scope, message: null })
 
-    function setError(message: string | null) {
-        setFeedback(current => (current.scope === scope ? { scope, message } : current))
-    }
+    const setError = useCallback(
+        (message: string | null) => {
+            setFeedback(current => (current.scope === scope ? { scope, message } : current))
+        },
+        [scope]
+    )
 
     return [feedback.scope === scope ? feedback.message : null, setError] as const
 }

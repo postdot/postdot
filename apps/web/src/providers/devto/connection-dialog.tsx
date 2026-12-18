@@ -15,7 +15,9 @@ import { useState } from 'react'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface DevtoConnectionDialogProps {
     readonly channel: Channel
@@ -34,19 +36,26 @@ export function DevtoConnectionDialog({
     const [open, setOpen] = useState(false)
     const [apiKey, setApiKey] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'apiKey'>()
 
     function reset() {
         setApiKey('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalized = apiKey.trim()
-        if (normalized.length === 0 || /\s/.test(normalized)) {
-            setError(m.provider_devto_api_key_required())
+        if (
+            issues.report({
+                apiKey:
+                    normalized.length === 0 || /\s/.test(normalized)
+                        ? m.provider_devto_api_key_required()
+                        : undefined,
+            })
+        )
             return
-        }
 
         setError(null)
         const connected = await run(() => onConnect(channel.id, normalized))
@@ -76,7 +85,7 @@ export function DevtoConnectionDialog({
                     setOpen(nextOpen)
                     if (!nextOpen) reset()
                 }}>
-                <DialogContent className="max-h-[min(42rem,calc(100dvh-2rem))] w-[calc(100%-2rem)] max-w-sm overflow-x-hidden overflow-y-auto bg-background sm:max-w-sm">
+                <DialogContent className="max-h-[min(42rem,calc(100dvh-2rem))] overflow-x-hidden overflow-y-auto bg-background">
                     <form
                         className="grid gap-4"
                         onSubmit={event => {
@@ -106,18 +115,27 @@ export function DevtoConnectionDialog({
                                 onChange={event => {
                                     setApiKey(event.target.value)
                                     setError(null)
+                                    issues.clear('apiKey')
                                 }}
-                                aria-describedby={`devto-api-key-help-${channel.id}`}
+                                {...connectionFieldLink(
+                                    issues.at('apiKey'),
+                                    `devto-api-key-help-${channel.id}`,
+                                    `devto-api-key-error-${channel.id}`
+                                )}
                             />
                             <FieldDescription id={`devto-api-key-help-${channel.id}`}>
                                 {m.provider_devto_api_key_help()}
                             </FieldDescription>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
+                            <ConnectionFieldError
+                                id={`devto-api-key-error-${channel.id}`}
+                                message={issues.at('apiKey')}
+                            />
                         </Field>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"

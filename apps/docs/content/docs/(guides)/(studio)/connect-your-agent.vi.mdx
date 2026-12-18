@@ -1,0 +1,102 @@
+---
+title: Kết nối agent của bạn
+description: Kết nối trợ lý AI với Postdot bằng cách đăng nhập qua OAuth, hoặc bằng một khóa tạo sẵn.
+---
+
+Trợ lý AI đọc được các dự án và chuẩn bị bản nháp sau khi kết nối với Postdot. Studio hướng dẫn việc kết nối đó trong chưa đầy một phút. Tùy agent, có thể đăng nhập vào Postdot trên trình duyệt hoặc dùng một khóa được tạo cho kết nối này. Cả hai cách đều không cần tự xử lý một bí mật.
+
+<Steps>
+<Step>
+
+## Chọn agent
+
+Mở **Kết nối agent của bạn** trong Studio. Tìm mục này trong menu tài khoản, dưới
+**Cài đặt > Khóa API**, hoặc trong tìm kiếm: nhấn Ctrl+K (⌘K trên máy Mac) và chọn
+**Kết nối agent của bạn**. Nút viên ở thanh bên cũng mở mục này. Khi danh sách kiểm tra **Bắt
+đầu** còn hiển thị, hãy dùng bước Kết nối agent của nó vì nút viên tạm ẩn. Chọn Claude Code, Codex, ChatGPT, Claude, Grok, n8n hoặc Khác.
+
+</Step>
+<Step>
+
+## Đăng nhập hoặc sao chép câu lệnh thiết lập
+
+OAuth được ưu tiên cho những ứng dụng hỗ trợ. Studio hiển thị địa chỉ MCP của bản cài đặt
+và bước thiết lập cho agent. Claude Code, Codex, ChatGPT và
+Claude dùng đăng nhập trên trình duyệt. Các ứng dụng MCP khác cũng làm được như vậy nếu hỗ trợ OAuth.
+Không cần khóa. Chạy `/mcp` trong Claude Code hoặc `codex mcp login postdot` trong Codex
+để hoàn tất đăng nhập sau khi đã thêm máy chủ. Trên trình duyệt, hãy chọn các dự án
+và thao tác mà kết nối được dùng. Việc đăng bài vẫn tắt cho đến khi được cho phép.
+
+Với agent dùng khóa API, Studio tạo một khóa riêng cho agent này và
+viết một câu lệnh thiết lập ngắn xoay quanh khóa đó. Theo mặc định, khóa đọc được
+các dự án và chuẩn bị bản nháp để duyệt. Khóa không đăng, không
+lên lịch, không chuyển công việc đã lên lịch và không xóa được gì. Chỉ bật **Nâng cao: cho phép
+tự đăng thay bạn** khi muốn agent đăng và lên lịch theo yêu cầu.
+
+Với cách dùng khóa, hãy sao chép câu lệnh và dán vào agent. Agent
+lưu khóa trong cấu hình bảo mật hoặc biến môi trường của chính nó, thực hiện một lần gọi
+kiểm tra vô hại để liệt kê các dự án, rồi báo lại.
+
+</Step>
+<Step>
+
+## Xem kết nối
+
+Hãy giữ bước cuối cùng mở trong khi agent thực hiện lần gọi đầu tiên. Studio xác nhận
+kết nối khi lần gọi tới. Đóng hộp thoại sẽ để kết nối ở trạng thái chờ để quay lại từ menu tài khoản, nhưng Studio đã xóa khóa khỏi
+câu lệnh. Chọn **Bắt đầu lại** trong trình hướng dẫn hoặc **Hủy kết nối này**
+dưới **Cài đặt > Khóa API** để hủy một kết nối dùng khóa chưa hoàn tất và thu hồi
+khóa của nó.
+
+</Step>
+</Steps>
+
+## Các agent đã kết nối
+
+Những lần đăng nhập trên trình duyệt xuất hiện trong **Cài đặt > Khóa API** dưới **Agent
+đã kết nối**, kèm tên ứng dụng, các dự án và thao tác đã phê duyệt, cùng
+thời điểm và ứng dụng của lần gọi gần nhất. Thu hồi một kết nối ở đó và agent
+mất quyền truy cập ở lần gọi tiếp theo. Agent có thể đăng nhập lại sau này khi bạn
+phê duyệt một yêu cầu mới.
+
+## Khóa khởi động nhanh hoạt động thế nào
+
+Khóa xuất hiện trong **Cài đặt > Khóa API** với tên của nó (ví dụ,
+"Claude Code (quick start)"), nhãn **Khóa khởi động nhanh**, cùng thời điểm và
+ứng dụng của lần gọi gần nhất. Khóa chỉ hành động trong phạm vi quyền của chính người dùng. Khóa đọc được
+các dự án và tạo, sửa được bản nháp cùng thẻ của chúng. Một khóa khởi động nhanh
+không dùng sẽ hết hạn sau 7 ngày. Khi agent đã kết nối, khóa tồn tại
+180 ngày kể từ lúc tạo. Tạo khóa khởi động nhanh mới cho cùng một agent
+sẽ thu hồi khóa trước đó khi khóa đó vẫn chưa dùng. Có thể thu hồi khóa bằng một cú nhấp
+từ cùng danh sách, và agent mất quyền truy cập ở lần gọi tiếp theo. API, MCP
+và CLI hiển thị cùng thời điểm dùng gần nhất và ứng dụng như Studio.
+
+Câu lệnh cũng mang chính khóa, vì mục đích là không bao giờ
+phải sao chép khóa bằng tay. Studio giữ rõ sự đánh đổi đó:
+
+- Câu lệnh ban đầu ở trạng thái thu gọn với khóa được che, chỉ hiện
+  tiền tố và bốn ký tự cuối. **Hiện toàn bộ câu lệnh** mở nó ra, và
+  **Sao chép** gửi đi văn bản thật.
+- Câu lệnh yêu cầu agent giữ khóa trong cấu hình bảo mật hoặc
+  biến môi trường của nó, và không bao giờ đọc lại hay in khóa trong cuộc trò chuyện.
+- Bất kỳ ai đọc toàn bộ câu lệnh đều dùng được khóa cho đến khi khóa bị thu hồi, giống
+  như mọi khóa API. Hãy coi câu lệnh đã dán là thông tin xác thực: dùng nó trong agent
+  của chính mình, không dùng trong cuộc trò chuyện chung, và thu hồi khóa nếu một bản sao lọt ra ngoài.
+
+Nếu muốn tự tạo khóa và cấu hình agent bằng tay,
+[tham chiếu xác thực API](/vi/docs/reference/authentication) trình bày mọi
+thao tác mà một khóa có thể có. [Hướng dẫn MCP](/vi/docs/mcp), [tham chiếu CLI](/vi/docs/cli-reference),
+[hướng dẫn n8n](/vi/docs/n8n) và [hướng dẫn Grok Bot](/vi/docs/grok-bot) mô tả chi tiết từng
+cách kết nối.
+
+## Không kết nối được?
+
+Những kiểm tra sau áp dụng cho cách dùng khóa API:
+
+- Sao chép toàn bộ câu lệnh kèm khóa thật. Chế độ xem được che chỉ là bản xem trước.
+- Lưu khóa trong cấu hình bảo mật của agent, rồi chạy lại lần gọi kiểm tra.
+- Kiểm tra xem agent đã dùng địa chỉ bản cài đặt và URL `/mcp` của nó chưa.
+
+Ẩn câu lệnh chỉ ẩn nó trong Studio. Câu lệnh vẫn có từ menu
+tài khoản, từ **Cài đặt > Khóa API** và từ tìm kiếm (Ctrl+K hoặc ⌘K),
+và lựa chọn được ghi nhớ cho tài khoản trên mọi thiết bị.

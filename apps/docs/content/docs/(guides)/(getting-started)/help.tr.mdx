@@ -1,0 +1,166 @@
+---
+title: Yardım alın
+description: Bir sorunu bildirin, eksik bir özelliği isteyin veya soru sorun; ne bekleyeceğinizi de bilin.
+---
+
+Postdot, onu kullanan kişilerle birlikte büyür. Bir şey beklediğiniz gibi çalışmıyorsa ya da
+Postdot’un henüz yapmadığı bir şeye ihtiyacınız varsa bunu GitHub’da bize bildirin. Her konuyu
+okuyor, hızlı yanıt vermek ve bozuk olanı düzeltmek için elimizden geleni yapıyoruz.
+Bildirimleriniz, önerileriniz ve sorularınız sonraki adımları belirler; hepsi izleyebileceğiniz
+biçimde açıkta gelişir.
+
+## Bir konu açın
+
+[GitHub’da bir konu açın](https://github.com/postdot/postdot/issues/new/choose) ve size uyan formu
+seçin:
+
+<Cards>
+    <Card
+        title="Bir şey çalışmıyor"
+        href="https://github.com/postdot/postdot/issues/new?template=bug_report.yml">
+        Bir adım başarısız oluyor, gönderi çıkmıyor ya da Studio yanlış bir şey gösteriyor.
+    </Card>
+    <Card
+        title="Bir şey eksik"
+        href="https://github.com/postdot/postdot/issues/new?template=feature_request.yml">
+        İşiniz için ihtiyaç duyduğunuz bir ağ, biçim, işlem veya ayar.
+    </Card>
+    <Card
+        title="Bir soru"
+        href="https://github.com/postdot/postdot/issues/new?template=question.yml">
+        Bir şeyin nasıl yapılacağı ya da Postdot’un aklınızdakine uyup uymadığı.
+    </Card>
+</Cards>
+
+Kısa bir konu, hiç konu açmamaktan iyidir. Nedeni bilmeniz gerekmez: ne yaptığınızı, ne
+beklediğinizi ve bunun yerine ne olduğunu anlatın.
+
+## Neleri eklemelisiniz
+
+- Postdot sürümü. Studio bunu kurulum ayarlarında gösterir ve
+  `docker compose run --rm --no-deps postdot --version` komutu yazdırır
+  ([kurulu sürümü belirleyin](/tr/docs/installation#identify-the-installed-release)).
+- Nasıl çalıştırdığınız: SQLite veya PostgreSQL ile Docker Compose, Kubernetes ya da Docker Swarm.
+- Bir sorun için soruna götüren adımlar ve gördüğünüz hata.
+- Yardımcı olacaksa bir [Tanılama](/tr/docs/diagnostics) raporu. Sırları ve gönderi içeriğini
+  dışarıda bırakır, ama paylaşmadan önce okuyun.
+
+Yapıştırdığınız her şeyden API anahtarlarını, parolaları, belirteçleri ve özel içerikleri çıkarın.
+[Aşağıdaki kontrol listesi](#before-you-submit) neleri dışarıda bırakmanız gerektiğini sıralar.
+
+## Ajanınızla bildirin
+
+Kafa karıştıran bir adım veya bir sorun mu buldunuz? GitHub’da Postdot geliştiricilerine kısa bir
+rapor iletebilirsiniz. Konular ve GitHub kullanıcı adınız herkese açıktır. Metni gözden geçirin ve
+göndermeden önce özel ayrıntıları kaldırın.
+
+Yapay zekâ ajanıyla çalışıyorsanız ajanınız bu raporu yazmanıza yardımcı olabilir. Postdot ajan
+becerileri bir yol önerir ve her adımda seçim sizde kalır:
+
+1. Ajanınız somut bir Postdot sorunuyla karşılaştığında, örneğin başarısız olan bir kurulum adımı,
+   dokümantasyonla uyuşmayan bir sürüm, eksik bir kılavuz, bir hata veya eksik bir özellik,
+   raporlamanıza yardımcı olmayı bir kez önerebilir. Hayır derseniz veya yanıt vermezseniz
+   görevinize devam eder.
+2. Kabul ederseniz bilgisayarınızda bir taslak yazar: Postdot sürümü, ne beklediğiniz, bunun
+   yerine ne olduğu ve bunu gösteren en küçük kanıt; özel ayrıntılar çıkarılmış olarak.
+3. Size tam metni, nereye gideceğini ve kimin göndereceğini gösterir: oturum açtığınız GitHub
+   hesabıyla [postdot/postdot](https://github.com/postdot/postdot/issues) deposunda açılacak
+   herkese açık bir konu.
+4. Taslağı siz düzenler, eşleşen formu açar, yapıştırır ve kendiniz gönderirsiniz. Ajanınız bunu
+   sizin yerinize göndermez.
+
+Bir güvenlik sorunu hiçbir zaman herkese açık bir konuya yazılmaz: bunun yerine
+[güvenlik politikasını](https://github.com/postdot/postdot/security/policy) izleyin.
+
+### Formu seçin
+
+- Bir kurulum adımı başarısız oluyor, sürüm uyuşmuyor ya da bir şey bozuk:
+  [Bir şey çalışmıyor](https://github.com/postdot/postdot/issues/new?template=bug_report.yml).
+- İhtiyaç duyduğunuz bir ağ, biçim, işlem veya ayar:
+  [Bir şey eksik](https://github.com/postdot/postdot/issues/new?template=feature_request.yml).
+- Aradığınız ve bulamadığınız bir kılavuz ya da dokümantasyonun açıklamadığı bir adım:
+  [Bir soru](https://github.com/postdot/postdot/issues/new?template=question.yml).
+
+### Taslak şablonları
+
+Her başlık formdaki bir alanla eşleşir, böylece her parçayı ilgili kutuya yapıştırabilirsiniz.
+
+```markdown title="Something doesn't work"
+Title: <short symptom, for example "Bluesky publication fails after rescheduling">
+
+## What happened?
+
+I did: <the action>
+I expected: <the result you wanted>
+I saw instead: <what happened, with the exact error message if there is one>
+
+## Steps to reproduce
+
+1. <first step>
+2. <next step>
+
+## Postdot version
+
+<for example 0.1.0-alpha.16>
+
+## How do you run Postdot?
+
+<Docker Compose with SQLite, Docker Compose with PostgreSQL, Kubernetes, Docker Swarm,
+built from source, or something else>
+
+## Anything else
+
+<a workaround you found, what you are unsure about, one short sanitized error line>
+```
+
+```markdown title="Something is missing"
+Title: <the work you are trying to do>
+
+## What do you need?
+
+<what you are trying to do, and where Postdot stops you today>
+
+## What would good look like?
+
+<how you would know it works for you>
+
+## Anything else
+
+<Postdot version, a link to the platform's public API docs, examples from other tools>
+```
+
+```markdown title="A question"
+Title: <the question in one line>
+
+## Your question
+
+<what you want to do, or the guide you looked for>
+
+## Context
+
+<Postdot version, how you run it, what you tried, the docs page you were reading>
+```
+
+Tahmin yerine “unknown” veya “not tested” yazın.
+
+### Göndermeden önce [#before-you-submit]
+
+Taslağın tamamını bir kez daha okuyun ve şunları kaldırın:
+
+- API anahtarları, parolalar, belirteçler, çerezler, şifreleme anahtarları ve davet bağlantıları.
+- `.env` dosyanızdan gelen her şey veya yapılandırmanın tamamı.
+- Özel ana makine adları, iç URL’ler, imzalı medya bağlantıları ve kullanıcı adınızı içeren dosya
+  yolları. Yalnızca herkese açık dokümantasyon sayfalarını bağlayın; `?` veya `#` sonrasını
+  eklemeyin.
+- E-posta adresleri, adlar ve diğer kişisel ayrıntılar.
+- Ham günlükler, ajan dökümleri ve ekler. Önemliyse tek bir kısa hata satırı tutun.
+- Gönderi içeriği, medya ve müşteri verileri.
+
+## Bize ulaşmanın diğer yolları
+
+- [GitHub Discussions](https://github.com/postdot/postdot/discussions) fikirler ve açık uçlu
+  sohbetler için.
+- Güvenlik sorunları özel bir raporla iletilir, herkese açık bir konuyla asla: bunun yerine
+  [güvenlik politikasını](https://github.com/postdot/postdot/security/policy) izleyin.
+- Sürümleri ve haberleri [X](https://x.com/postdotapp) ve
+  [YouTube](https://www.youtube.com/@postdotapp) üzerinde takip edin.

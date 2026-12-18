@@ -1,0 +1,121 @@
+---
+title: İlk yayınınız
+description: Studio’da bir taslak oluşturun, gözden geçirin ve ne zaman yayına gireceğini seçin.
+---
+
+Tek bir kanal için kısa bir metin yayını oluşturun. Çalışan bir Postdot kurulumuna erişiminiz ve
+bir projeyi düzenleme izniniz olmalı. Kendi kurulumunuzu oluşturmak için önce
+[Postdot’u Docker Compose ile kurun](/tr/docs/installation).
+
+Bu kılavuz Studio’yu kullanır. Taslağı bunun yerine bir ajanla hazırlamak isterseniz
+[CLI anlatımını](/tr/docs/automation#create-a-draft-for-review) veya
+[MCP kılavuzunu](/tr/docs/mcp) kullanın, sonra
+[taslağınızı gözden geçirmeye](#4-review-in-studio) dönün.
+
+<Steps>
+<Step>
+
+## Bir proje seçin [#1-create-your-project]
+
+Studio’yu açın ve bir proje seçin ya da yayın yaptığınız hesap veya marka için yeni bir proje
+oluşturun. Bu kılavuz boyunca projeyi seçili tutun.
+
+</Step>
+<Step>
+
+## Bir kanal ekleyin [#2-connect-a-destination]
+
+**Kanallar** bölümünü açın, yerleşik bir kanal ekleyin ve ağınızı seçin. Ağın
+[bağlantı kılavuzunu](/tr/docs/providers) izleyin ve bağlı hesabı kontrol edin.
+
+Postdot’u bir sosyal medya hesabı bağlamadan denemek için elle yönetilen bir kanal ekleyin. Yayını
+Postdot’ta hazırlayıp zamanlayabilir, sonra kendiniz yayınlayabilirsiniz. Geliştirici uygulaması
+veya tünel gerektirmeyen yerel bir otomatik bağlantı için
+[Bluesky](/tr/docs/providers/bluesky) sayfasına bakın.
+
+</Step>
+<Step>
+
+## Bir taslak kaydedin [#3-prepare-a-draft]
+
+**Yeni gönderi** bölümünü açın, kanalınızı seçin ve kısa bir mesaj yazın. Örneğin:
+
+<Callout title="Örnek gönderi" icon={false}>
+    Yeni koleksiyonumuz cuma günü geliyor. Üzerinde çalıştıklarımıza bir göz atın.
+</Callout>
+
+Bu ilk denemede medya kabul etmeyen bir metin kanalı kullanın. Hedef içeriğini kontrol edin ve
+zamanlamadan kaydetmek için **Taslak olarak kaydet** seçeneğini seçin.
+
+</Step>
+<Step>
+
+## Taslağınızı gözden geçirin [#4-review-in-studio]
+
+Aynı projede **Kuyruk** bölümünü açın ve taslağı seçin. Metnini, kanalını, bağlı hesabı ve
+zamanlanmış bir saatin olmadığını kontrol edin. Değiştirmek istediğiniz her şeyi düzenleyin.
+
+Taslağı bir ajan oluşturduysa onu da burada gözden geçirin. İsteği zaman aşımına uğradıysa
+taslağı yeniden oluşturmasını istemeden önce Kuyruk bölümünü kontrol edin: Postdot onu kaydetmiş
+olabilir.
+
+</Step>
+<Step>
+
+## Zamanlayın [#5-choose-when-it-goes-live]
+
+Hazır olana kadar taslağı zamanlanmamış bırakabilirsiniz. Zamanlamak için gelecekte bir saat seçin,
+hedefi gözden geçirin ve zamanlamayı Studio’da onaylayın. Otomatik bir kanal için bu, Postdot’a
+içeriği o saatte gönderme yetkisi verir.
+
+Yayını **Kuyruk** bölümünde kontrol edin veya **Genel bakış** takviminde bulun. Zamanlanan saatten
+sonra gönderim sonucunu inceleyin. Gönderim başarısız olduysa veya sonuç belirsizse tekrar
+denemeden önce kaydedilen sonucu kontrol edin.
+
+Elle yönetilen bir kanal için hedefte kendiniz yayınlayın, sonra sonucu Postdot’a kaydedin.
+
+Bir gönderiyi tüm kanallarda tek seferde durdurmak için gönderiyi açın ve **Tümünü iptal et**
+seçeneğini seçin. Onay kutusu zamanlanmış kanalları adlarıyla listeler; taslaklar ve yayınlanmış
+kanallar etkilenmez. İptal edilen gönderi Kuyruk’un **İptal edildi** filtresine geçer ve artık
+düzenlenemez. Yeniden kullanmak için **Taslak olarak çoğalt** seçeneğini seçin.
+
+Bir gönderiyi kaldırmak için **Gönderiyi sil** seçeneğini seçin. Zamanlanmış kanalları iptal edilir
+ve gönderi Kuyruk’un **Silindi** filtresine geçer; varsayılan olarak 30 gün boyunca oradan geri
+yükleyebilirsiniz. Yayınlanmış bir gönderi platformda kalır: Postdot yalnızca kendi kopyasını
+kaldırır. Yayınlanmış gönderileri proje sahipleri kaldırabilir ve projenin erişim ayarlarından
+editörlere de bu izni verebilir.
+
+Platformdaki kopyayı silmek için gönderiyi açın, yayınlanmış kanalı seçin ve
+**[platform] üzerinde sil** seçeneğini seçin. Gönderi Postdot’ta kalır ve kanal, platform kopyasını
+kimin ne zaman sildiğini gösterir. Postdot bir gönderi dizisi veya Telegram albümü için kaydettiği
+her mesajı kaldırır.
+
+Bunu Discord, Telegram, LinkedIn, Facebook Sayfaları, Bluesky, Mastodon ve X için yapabilirsiniz.
+Telegram’da botlar mesajları yalnızca gönderimden sonraki 48 saat içinde silebilir. Bu süreden sonra
+gönderiyi Telegram üzerinde silin. Facebook, Sayfa gönderilerinin silinmesini uygun uygulamalarla
+sınırlar. Uygulamanızın erişimi yoksa Facebook’un Sayfa araçlarını kullanın. Mastodon diğer
+sunuculardan kopyalarını silmelerini ister ama bunu garanti edemez. Instagram, içerik yönetimi
+erişimiyle Facebook Login üzerinden silmeyi destekler. Bir makaleyi DEV üzerinde taslaklara
+döndürmek için **DEV üzerinde yayından kaldır** seçeneğini seçin. Özel HTTP kanalları,
+[geri çekme yapılandırıldığında](/tr/docs/channels#retract-a-published-version)
+**Özel HTTP’den geri çek** seçeneğini sunar.
+
+Bu seçenek yokken bağlanmış Bluesky kanallarının silmeye izin vermesi için bir kez yeniden
+bağlanması gerekir. Postdot sonucu doğrulayamazsa, örneğin bir zaman aşımından sonra, kanal bunu
+belirtir: platformu kontrol edin, sonra tekrar deneyin. Kanal artık gönderiyi yayınlayan hesaptan
+farklı bir hesaba bağlıysa Postdot reddeder: o gönderiyi platformun kendisinde silin. Yayınlanmış
+gönderileri Postdot’tan kaldırabilen kişiler onları platformda da silebilir.
+
+</Step>
+</Steps>
+
+## Başlangıç kılavuzu
+
+Studio’nun **Başlangıç** kılavuzu beş adımda ilerler: proje oluşturun, kanal bağlayın, taslak
+yazın, zamanlayın ve bir ajan bağlayın. Tamamlanan adımları işaretler ve sıradaki adımı vurgular.
+Tamamlanmamış bir kılavuzu gizlemek için **Bu kontrol listesini gizle** seçeneğini seçin. Kılavuzu
+hesap menüsünden veya komut paletinde **Başlangıç** araması yaparak yeniden açabilirsiniz.
+Görüntüleyiciler bir projedeyken kılavuzu görmez.
+
+Bir gönderiyi daha çok hedefe uyarlamak için [gönderiler ve hedefler](/tr/docs/concepts) sayfasını
+okuyun. Dosya eklemek için [görseller ve videolar](/tr/docs/media) sayfasıyla devam edin.

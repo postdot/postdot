@@ -36,6 +36,7 @@ import type {
     EventCalendarOccurrence,
     EventCalendarSegment,
 } from '@/components/reui/event-calendar/event-calendar-types'
+import { localizeDigits } from '@/lib/format'
 
 /** Event color presets; each stays legible on light and dark surfaces. */
 const EVENT_CALENDAR_COLORS: Array<{ name: string; value: string }> = [
@@ -207,7 +208,8 @@ function EventCalendarEvent<TData = unknown>({
                 className={cn(
                     'font-medium',
                     stackedBlock ? EVENT_CALENDAR_FADE_TRUNCATE : 'truncate'
-                )}>
+                )}
+                dir="auto">
                 {event.title}
             </span>
             {/* month cells are narrow: a compact never-shrinking start time keeps
@@ -252,19 +254,25 @@ function EventCalendarEvent<TData = unknown>({
         if (startsBefore && endsAfter) return settings.i18n.labels.allDay
         if (endsAfter) {
             return settings.i18n.labels.timeFrom(
-                format(
-                    toZoned(occurrence.start, settings.timeZone),
-                    settings.i18n.formats.eventTime,
-                    { locale: settings.locale }
+                localizeDigits(
+                    format(
+                        toZoned(occurrence.start, settings.timeZone),
+                        settings.i18n.formats.eventTime,
+                        { locale: settings.locale }
+                    ),
+                    settings.locale?.code ?? 'en'
                 )
             )
         }
         if (startsBefore) {
             return settings.i18n.labels.timeUntil(
-                format(
-                    toZoned(occurrence.end, settings.timeZone),
-                    settings.i18n.formats.eventTime,
-                    { locale: settings.locale }
+                localizeDigits(
+                    format(
+                        toZoned(occurrence.end, settings.timeZone),
+                        settings.i18n.formats.eventTime,
+                        { locale: settings.locale }
+                    ),
+                    settings.locale?.code ?? 'en'
                 )
             )
         }
@@ -287,7 +295,9 @@ function EventCalendarEvent<TData = unknown>({
                 data-slot="event-calendar-agenda-rule"
                 className="h-5 w-px shrink-0 bg-(--ec-event-color)"
             />
-            <span className="truncate text-sm">{event.title}</span>
+            <span className="truncate text-sm" dir="auto">
+                {event.title}
+            </span>
             {occurrence.isRecurring && (
                 <RepeatIcon
                     className="text-muted-foreground size-2.5 shrink-0"

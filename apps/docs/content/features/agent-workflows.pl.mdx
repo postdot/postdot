@@ -1,0 +1,70 @@
+---
+title: Publikacja społecznościowa dla Twoich agentów i skryptów
+description: Przygotowuj posty społecznościowe przez CLI, API HTTP lub MCP Postdot, przeglądaj szkice w Studio i planuj publikacje dla poszczególnych miejsc docelowych.
+---
+
+Twój agent może pomóc przygotować ogłoszenie o wydaniu, dostosować je do kilku miejsc
+docelowych i zapisać szkice w Postdot. Otwórz Studio, aby przejrzeć wynik, zmienić opis
+lub zaplanować publikacje. Agent i aplikacja internetowa pracują na tych samych
+zapisanych postach.
+
+Używaj OAuth z klientem MCP lub CLI, gdy obsługuje logowanie przez przeglądarkę. Używaj
+klucza API z ograniczonym zakresem dla skryptów i klientów, które go potrzebują. Postępuj
+zgodnie z [przewodnikiem Połącz swojego agenta](/docs/connect-your-agent) albo wybierz
+[CLI](/docs/cli-reference), [API HTTP](/docs/reference) lub [przewodnik MCP](/docs/mcp).
+Twój plan publikacji pozostaje na własnym serwerze.
+
+Możesz też pracować w [Assistant w Studio](/docs/assistant). Poproś jeden z modeli,
+które włącza administrator, o znalezienie zaplanowanej pracy lub przygotowanie szkiców
+i zatwierdź zmiany dostawy w rozmowie. Administrator może połączyć kilku dostawców,
+a Ty zmieniasz model z poziomu rozmowy. Możesz wklejać obrazy do wiadomości, a zmiany
+w projekcie, którego nie otwierałeś ani nie wspominałeś, też czekają na Twoje zatwierdzenie.
+
+## Od notatki o wydaniu do przejrzanego szkicu
+
+Podaj agentowi materiał źródłowy, miejsca docelowe i zamierzony termin. Poproś go
+o przygotowanie szkicu w Postdot. Może sprawdzić dostępne projekty i kanały, utworzyć
+post źródłowy i dostosować treść dla każdej publikacji.
+
+Przeglądasz te szkice w Studio przed ich zaplanowaniem. Szkic może zawierać osobny
+tekst, media i harmonogram dla każdego miejsca docelowego, dzięki czemu agent może
+przygotować ogłoszenie na LinkedIn i krótszą wersję społecznościową bez spłaszczania ich
+w identyczne posty.
+
+[Przewodnik automatyzacji](/docs/automation#create-a-draft-for-review) zawiera polecenia
+i wywołania API służące do tworzenia szkicu do przeglądu. Rozróżnia też zapisanie szkicu
+od zaplanowania publikacji.
+
+## Połącz narzędzia, których już używasz
+
+Używaj [CLI](/docs/cli-reference) z terminala lub agenta, który może wykonywać polecenia.
+Używaj [API HTTP](/docs/reference) z własnej aplikacji lub skryptów automatyzacji.
+[Przewodnik MCP](/docs/mcp) wyjaśnia, jak połączyć zgodnego klienta z instalacją.
+
+[Skille agentów](https://github.com/postdot/postdot/tree/main/skills) Postdot dostarczają
+instrukcji dotyczących odkrywania, tworzenia szkiców i planowania. Twój agent dostarcza
+przygotowanie treści; Postdot przechowuje posty, harmonogramy i stan dostawy.
+
+Klucz API kontroluje, co integracja może robić w ramach przyznanego jej dostępu. Użyj
+[przewodnika uwierzytelniania](/docs/reference/authentication), aby skonfigurować dostęp
+dla zadania, które agent lub skrypt ma wykonać.
+
+## Uwzględnij pracę, którą publikujesz ręcznie
+
+Agent może przygotować publikację dla kanału ręcznego w ramach tej samej kampanii.
+Kończysz wysyłkę we własnym interfejsie miejsca docelowego i oznaczasz ją jako
+ukończoną w Postdot. Kalendarz trzyma tę pracę obok publikacji wysyłanych przez
+połączenia dostawców.
+
+Zobacz [publikację ręczną](/features/manual-publishing), aby zobaczyć przepływ, który
+łączy posty automatyczne i miejsca docelowe, w których człowiek wykonuje ostatni krok.
+
+## Uruchamiaj publikację na własnej infrastrukturze
+
+Aplikacja internetowa, API, harmonogram i worker publikacji Postdot współdzielą jeden
+kontener. Wybierz SQLite lub PostgreSQL dla danych aplikacji oraz pamięć lokalną lub
+zgodną z S3 dla mediów. Skonfiguruj instalację raz, a potem używaj jej ze Studio
+i swoich integracji.
+
+Zacznij od [przewodnika instalacji](/docs/installation) albo przejdź od razu do
+[przewodnika automatyzacji](/docs/automation), jeśli instalacja już działa.

@@ -25,6 +25,8 @@ type SectionChanges = {
     readonly onDiscard?: () => void
     readonly pending?: boolean
     readonly error?: string | null
+    /** False while the section's own input cannot be saved, so Save waits for it. */
+    readonly canSave?: boolean
 }
 
 /** The first section error registered with the group bar, if any. */
@@ -54,6 +56,7 @@ const ChangesGroupContext = createContext<ChangesGroup | undefined>(undefined)
  * page never shows one save button per card.
  */
 export function UnsavedChangesBar({
+    canSave,
     children,
     error,
     message,
@@ -63,8 +66,8 @@ export function UnsavedChangesBar({
 }: ChangesBarProps & Partial<SectionChanges>) {
     const group = useContext(ChangesGroupContext)
     const id = useId()
-    const latest = useRef<SectionChanges>({ onSave: () => {}, onDiscard, pending, error })
-    if (onSave) latest.current = { onSave, onDiscard, pending, error }
+    const latest = useRef<SectionChanges>({ onSave: () => {}, onDiscard, pending, error, canSave })
+    if (onSave) latest.current = { onSave, onDiscard, pending, error, canSave }
     const joined = group !== undefined && onSave !== undefined
     useLayoutEffect(() => {
         if (!joined || !group) return
@@ -72,7 +75,7 @@ export function UnsavedChangesBar({
     }, [group, id, joined])
     useLayoutEffect(() => {
         if (joined) group?.refresh()
-    }, [group, joined, pending, error, onDiscard === undefined])
+    }, [group, joined, pending, error, canSave, onDiscard === undefined])
     if (joined) return null
     return (
         <FixedChangesBar error={error} message={message}>
@@ -119,6 +122,7 @@ function ChangesActions({
 }) {
     // Read each section's latest handlers at click time: sections re-render without the bar.
     const pending = entries.some(entry => entry.current.pending)
+    const blocked = entries.some(entry => entry.current.canSave === false)
     const discardable = entries.every(entry => entry.current.onDiscard)
     return (
         <>
@@ -135,7 +139,7 @@ function ChangesActions({
             ) : null}
             <Button
                 type="button"
-                disabled={pending}
+                disabled={pending || blocked}
                 onClick={() => {
                     for (const entry of entries) entry.current.onSave()
                 }}>

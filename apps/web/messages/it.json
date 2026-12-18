@@ -24,6 +24,7 @@
     "common_done": "Fatto",
     "common_continue": "Continua",
     "common_connect": "Collega",
+    "common_setup_guide": "Guida alla configurazione",
     "common_disconnect": "Scollega",
     "common_clear": "Cancella",
     "common_apply": "Applica",
@@ -55,6 +56,23 @@
     "project_tags_refresh_failed": "Impossibile aggiornare i tag",
     "project_tags_error_duplicate": "Esiste già un tag con questo nome, anche tra quelli archiviati.",
     "project_tags_error_network": "Impossibile raggiungere Postdot. Controlla la connessione e riprova.",
+    "project_tags_archive_done": "Tag archiviato.",
+    "project_tags_restore_done": "Tag ripristinato.",
+    "project_tags_post_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post",
+                "countPlural=many": "{c} post",
+                "countPlural=other": "{c} post"
+            }
+        }
+    ],
     "common_add": "Aggiungi",
     "common_upload": "Carica",
     "common_loading": "Caricamento…",
@@ -78,6 +96,8 @@
     "date_time_picker_time_zone": "Fuso orario: {timeZone}",
     "date_time_picker_time": "Ora",
     "date_time_picker_placeholder": "Scegli una data",
+    "date_time_zone_label": "ora di {city}",
+    "date_time_zone_abbreviation_label": "ora {zone}",
     "common_never_expires": "Non scade mai",
     "common_expires_on": "Scade il {date}",
     "common_created_on": "Creato il {date}",
@@ -85,112 +105,167 @@
     "common_profile_version": "Regole {profile} v{version}",
     "common_publication_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} pubblicazione",
-                "countPlural=other": "{count} pubblicazioni"
+                "countPlural=one": "{c} pubblicazione",
+                "countPlural=many": "{c} pubblicazioni",
+                "countPlural=other": "{c} pubblicazioni"
             }
         }
     ],
     "common_scheduled_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} programmata",
-                "countPlural=other": "{count} programmate"
+                "countPlural=one": "{c} programmata",
+                "countPlural=many": "{c} programmate",
+                "countPlural=other": "{c} programmate"
             }
         }
     ],
     "common_channel_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} canale",
-                "countPlural=other": "{count} canali"
+                "countPlural=one": "{c} canale",
+                "countPlural=many": "{c} canali",
+                "countPlural=other": "{c} canali"
             }
         }
     ],
     "common_connection_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} collegato",
-                "countPlural=other": "{count} collegati"
+                "countPlural=one": "{c} collegato",
+                "countPlural=many": "{c} collegati",
+                "countPlural=other": "{c} collegati"
             }
         }
     ],
     "common_token_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} token",
-                "countPlural=other": "{count} token"
+                "countPlural=one": "{c} token",
+                "countPlural=many": "{c} token",
+                "countPlural=other": "{c} token"
             }
         }
     ],
     "access_key_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} chiave API",
-                "countPlural=other": "{count} chiavi API"
+                "countPlural=one": "{c} chiave API",
+                "countPlural=many": "{c} chiavi API",
+                "countPlural=other": "{c} chiavi API"
             }
         }
     ],
     "common_media_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} selezionato",
-                "countPlural=other": "{count} selezionati"
+                "countPlural=one": "{c} selezionato",
+                "countPlural=many": "{c} selezionati",
+                "countPlural=other": "{c} selezionati"
             }
         }
     ],
     "media_none_selected": "Nessun file multimediale selezionato",
     "common_unread_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} non letta",
-                "countPlural=other": "{count} non lette"
+                "countPlural=one": "{c} non letta",
+                "countPlural=many": "{c} non lette",
+                "countPlural=other": "{c} non lette"
             }
         }
     ],
     "common_change_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} modifica alle regole",
-                "countPlural=other": "{count} modifiche alle regole"
+                "countPlural=one": "{c} modifica alle regole",
+                "countPlural=many": "{c} modifiche alle regole",
+                "countPlural=other": "{c} modifiche alle regole"
             }
         }
     ],
     "common_draft_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} impatto sulla bozza di lavoro",
-                "countPlural=other": "{count} impatti sulle bozze di lavoro"
+                "countPlural=one": "{c} impatto sulla bozza di lavoro",
+                "countPlural=many": "{c} impatti sulle bozze di lavoro",
+                "countPlural=other": "{c} impatti sulle bozze di lavoro"
             }
         }
     ],
     "common_target_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} versione del canale interessata",
-                "countPlural=other": "{count} versioni del canale interessate"
+                "countPlural=one": "{c} versione del canale interessata",
+                "countPlural=many": "{c} versioni del canale interessate",
+                "countPlural=other": "{c} versioni del canale interessate"
             }
         }
     ],
@@ -271,16 +346,36 @@
     "nav_access": "Persone",
     "nav_manage_channels": "Gestisci canali",
     "nav_no_channels": "Ancora nessun canale",
-    "nav_channel_tooltip": "{channel} · {provider} · {state}",
+    "nav_channel_tooltip": "{channel}, {provider}, {state}",
     "nav_publications": "Pubblicazioni",
     "nav_needs_attention": "Richiede attenzione",
     "nav_sign_out": "Esci",
+    "nav_switch_workspace": "Cambia spazio di lavoro",
     "nav_publication_editor": "Editor di pubblicazione",
     "nav_account_menu": "{name}, menu dell’account",
     "nav_hide_menu": "Nascondi menu",
     "nav_show_menu": "Mostra menu",
     "nav_category": "Categoria",
     "nav_no_category": "Nessuna categoria",
+    "nav_client_label": "Cliente",
+    "nav_no_client_label": "Nessun cliente",
+    "nav_all_clients_label": "Tutti i clienti",
+    "clients_title": "Clienti",
+    "clients_description": "Etichette per persone o marchi dietro i tuoi progetti. Un cliente non modifica mai chi può vedere un progetto. Raggruppa e filtra soltanto.",
+    "clients_add": "Aggiungi cliente",
+    "clients_name_placeholder": "Nome del cliente",
+    "clients_color_label": "Colore",
+    "clients_color_automatic": "Automatico",
+    "clients_empty": "Nessun cliente ancora",
+    "clients_empty_description": "Aggiungi un cliente e assegnalo a un progetto nelle impostazioni del progetto.",
+    "clients_delete_title": "Eliminare questo cliente?",
+    "clients_delete_description": "I progetti con questo cliente continuano a funzionare e perdono l’etichetta. Non viene eliminato nulla.",
+    "clients_delete_action": "Elimina cliente",
+    "clients_saved": "Cliente salvato",
+    "clients_deleted": "Cliente eliminato",
+    "project_client_description": "Il cliente a cui appartiene questo progetto. Raggruppa e filtra soltanto i progetti.",
+    "project_client_saved": "Salvato",
+    "clients_filter_label": "Filtra per cliente",
     "nav_select_workspace": "Seleziona spazio di lavoro",
     "nav_select_project": "Seleziona progetto",
     "nav_search_workspace": "Trova uno spazio di lavoro…",
@@ -294,13 +389,12 @@
     "nav_create_project": "Crea progetto",
     "nav_new_project_title": "Nuovo progetto",
     "nav_new_project": "Nome",
-    "nav_project_name": "Lancio del prodotto",
+    "nav_project_name": "Nome del progetto",
     "nav_add_project": "Crea progetto",
     "nav_create_workspace": "Crea spazio di lavoro",
     "nav_new_workspace": "Nome",
     "nav_workspace_name": "Nome dello spazio di lavoro",
     "nav_add_workspace": "Crea spazio di lavoro",
-    "nav_no_project_selected": "Nessun progetto selezionato",
     "nav_back_to_projects": "Torna ai progetti",
     "nav_back_to_project": "Torna al progetto",
     "nav_back_to_queue": "Torna alla coda",
@@ -310,7 +404,7 @@
     "nav_project_management_navigation": "Navigazione del progetto",
     "nav_settings": "Impostazioni",
     "installation_general_title": "Generali",
-    "installation_general_description": "Conservazione, aggiornamenti, telemetria, Labs e ripristino.",
+    "installation_general_description": "Ciò che vale per tutti su questa installazione.",
     "installation_security_title": "Accesso e sicurezza",
     "installation_security_description": "Gestisci i requisiti di autenticazione a due fattori e il single sign-on.",
     "installation_email_title": "Email",
@@ -319,7 +413,7 @@
     "installation_assistant_description": "Configura modelli, provider e dettatura per questa installazione.",
     "nav_instance_settings": "Amministrazione",
     "nav_instance_navigation": "Amministrazione dell’installazione",
-    "nav_instance_access": "Persone",
+    "nav_instance_access": "Accesso",
     "nav_instance_provider_apps": "Piattaforme",
     "nav_project_configuration": "Impostazioni del progetto",
     "nav_workspace_navigation": "Navigazione dello spazio di lavoro",
@@ -329,7 +423,7 @@
     "nav_personal_settings": "Personali",
     "nav_preferences": "Impostazioni",
     "nav_preferences_description": "Gestisci le impostazioni del tuo account e dell’interfaccia.",
-    "nav_preferences_general": "Generali",
+    "nav_preferences_general": "Interfaccia",
     "nav_preferences_api_keys": "Chiavi API",
     "preferences_appearance": "Aspetto",
     "preferences_appearance_description": "Come appare Postdot su questo dispositivo.",
@@ -415,10 +509,11 @@
     "overview_create_first_project_description": "Aggiungi un progetto per organizzare canali, post e programmazione.",
     "overview_no_projects": "Ancora nessun progetto",
     "performance_title": "Prestazioni",
-    "performance_description": "Le interazioni sono disponibili per Bluesky, DEV.to, Facebook, Instagram, LinkedIn e Mastodon.",
     "performance_empty_title": "Ancora nessuna interazione",
-    "performance_empty_description": "Disponibili per i post pubblicati su Bluesky, DEV.to, Facebook, Instagram, LinkedIn e Mastodon.",
     "performance_not_collected": "Non rilevato",
+    "performance_more_actions": "Altre azioni",
+    "performance_not_collected_note": "Un trattino significa che nessun dato è stato ancora raccolto.",
+    "performance_no_reading_yet": "Nessun dato finora",
     "performance_refresh": "Aggiorna",
     "performance_refreshing": "Aggiornamento…",
     "performance_refresh_failed": "Impossibile aggiornare i dati sulle performance.",
@@ -464,23 +559,96 @@
     "calendar_selection_actions": "Azioni sulle pubblicazioni del calendario",
     "calendar_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} selezionata",
-                "countPlural=other": "{count} selezionate"
+                "countPlural=one": "{c} selezionata",
+                "countPlural=many": "{c} selezionate",
+                "countPlural=other": "{c} selezionate"
             }
         }
     ],
     "calendar_select_all_visible": "Seleziona tutte le visibili",
     "calendar_clear_selection": "Deseleziona",
     "queue_title": "Coda",
+    "csv_import_open": "Importa CSV",
+    "csv_import_title": "Importa post da CSV",
+    "csv_import_description": "Crea bozze o post programmati da un file di foglio di calcolo. Nulla viene creato finché non confermi l’anteprima.",
+    "csv_import_columns_help": "Colonne: text (obbligatorio), channels, scheduled_at, title. Senza scheduled_at la riga diventa una bozza.",
+    "csv_import_download_template": "Scarica il modello",
+    "csv_import_choose_file": "Scegli un file CSV",
+    "csv_import_change_file": "Cambia file",
+    "csv_import_default_channels": "Canali predefiniti",
+    "csv_import_default_channels_help": "Per le righe con la cella channels vuota. Ogni riga richiede almeno un canale.",
+    "csv_import_column_row_label": "Riga",
+    "csv_import_column_text": "Testo",
+    "csv_import_column_channels": "Canali",
+    "csv_import_column_scheduled": "Programmato",
+    "csv_import_column_status": "Stato",
+    "csv_import_status_valid_label": "Pronto",
+    "csv_import_status_created": "Importato",
+    "csv_import_status_error": "Errore",
+    "csv_import_draft": "Bozza",
+    "csv_import_import_button": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Importa {c} post",
+                "countPlural=many": "Importa {c} post",
+                "countPlural=other": "Importa {c} post"
+            }
+        }
+    ],
+    "csv_import_importing": "Importazione in corso…",
+    "csv_import_checking": "Controllo del file…",
+    "csv_import_result_created": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post importato",
+                "countPlural=many": "{c} post importati",
+                "countPlural=other": "{c} post importati"
+            }
+        }
+    ],
+    "csv_import_result_failed": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} riga non riuscita",
+                "countPlural=many": "{c} righe non riuscite",
+                "countPlural=other": "{c} righe non riuscite"
+            }
+        }
+    ],
+    "csv_import_file_too_large": "Questo file supera i 512 KiB. Suddividilo in importazioni di al massimo 100 righe.",
+    "csv_import_no_rows_empty": "Il file non contiene righe di dati.",
     "queue_filters": "Filtri della coda",
     "queue_summary": "Riepilogo della coda",
     "queue_filter_aria": "{label} {count}",
     "queue_all": "Tutte",
     "queue_attention": "Richiedono attenzione",
     "queue_browser_signed_out": "Browser del progetto disconnesso. Accedi di nuovo per pubblicare.",
+    "queue_browser_signed_out_label": "Browser disconnesso",
     "queue_drafts": "Bozze",
     "queue_scheduled": "Programmate",
     "queue_manual": "Manuali",
@@ -512,26 +680,64 @@
     "approval_requests_active_profile_mismatch": "Il contenuto non rispetta le regole attuali del canale. Controllalo prima di approvarlo. Il tuo lavoro salvato resta invariato.",
     "approval_requests_action_failed": "Impossibile aggiornare la richiesta di approvazione.",
     "approval_requests_load_failed": "Impossibile caricare le richieste di approvazione.",
+    "approval_requests_waiting_message": "In attesa della decisione di un’altra persona.",
+    "approval_requests_waiting_hint": "In attesa di una persona con diritto di approvazione.",
+    "approval_requests_other_approver_note": "Nessun altro può ancora approvare. Un’altra persona con diritto di approvazione deve esaminare la richiesta.",
+    "approval_requests_open_people": "Apri Persone",
+    "approval_share_for_review": "Condividi per revisione",
+    "review_links_title": "Condividi per revisione",
+    "review_links_intro": "Chi ha questo link legge il post e decide una volta. Non serve un account.",
+    "review_links_reviewer_label": "Nome di chi rivede",
+    "review_links_email": "Email, facoltativa",
+    "review_links_validity_label": "Durata del link",
+    "review_links_one_day": "Un giorno",
+    "review_links_one_week": "Una settimana",
+    "review_links_one_month": "Un mese",
+    "review_links_create": "Crea link",
+    "review_links_link": "Link",
+    "review_links_copy": "Copia",
+    "review_links_copied": "Copiato",
+    "review_links_valid_until": "Valido fino al {date}",
+    "review_links_state_active": "In attesa",
+    "review_links_state_decided": "Deciso",
+    "review_links_state_revoked": "Disattivato",
+    "review_links_state_expired": "Scaduto",
+    "review_links_turn_off": "Disattiva",
+    "review_links_name_required": "Indica il nome di chi rivede.",
+    "review_links_failed": "Non è stato possibile creare il link.",
+    "review_decision_approved_note": "Approvato da {name}, {date}",
+    "review_decision_changes_note": "Modifiche richieste da {name}: {comment}",
+    "review_decision_comment_label": "Leggi il commento",
     "queue_bulk_actions": "Azioni sulle pubblicazioni",
     "queue_bulk_draft_actions": "Azioni bozza",
     "queue_bulk_selection_actions": "Azioni selezione",
     "queue_selected_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} selezionato",
-                "countPlural=other": "{count} selezionati"
+                "countPlural=one": "{c} selezionato",
+                "countPlural=many": "{c} selezionati",
+                "countPlural=other": "{c} selezionati"
             }
         }
     ],
     "queue_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} selezionata",
-                "countPlural=other": "{count} selezionate"
+                "countPlural=one": "{c} selezionata",
+                "countPlural=many": "{c} selezionate",
+                "countPlural=other": "{c} selezionate"
             }
         }
     ],
@@ -540,13 +746,72 @@
     "queue_select_publication": "Seleziona {title}",
     "queue_deselect_publication": "Deseleziona {title}",
     "queue_reschedule": "Riprogramma",
-    "queue_reschedule_title": [
+    "queue_bulk_edit_button": "Modifica…",
+    "queue_bulk_edit_add_label": "Aggiungi",
+    "queue_bulk_edit_remove_label": "Rimuovi",
+    "queue_bulk_edit_summary_add_message": "Aggiungi: {items}",
+    "queue_bulk_edit_summary_remove_message": "Rimuovi: {items}",
+    "queue_bulk_edit_summary_shift_message": "Sposta: {shift}",
+    "queue_bulk_edit_title": "Modifica {count} post",
+    "queue_bulk_edit_tags_label": "Tag",
+    "queue_bulk_edit_channels_label": "Canali",
+    "queue_bulk_edit_shift_label": "Sposta gli orari",
+    "queue_bulk_edit_submit": "Applica modifica",
+    "queue_bulk_edit_done_label": "Fatto",
+    "queue_bulk_edit_no_changes_message": "Scelga una modifica da applicare.",
+    "queue_bulk_edit_cannot_title": "Non può ricevere questa modifica",
+    "queue_bulk_edit_applied_message": "{count} pubblicazioni aggiornate.",
+    "queue_bulk_edit_already_tagged_message": "già etichettato",
+    "queue_bulk_edit_already_on_channel": "già su questo canale",
+    "queue_bulk_edit_more_posts": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Riprogramma {count} pubblicazione",
-                "countPlural=other": "Riprogramma {count} pubblicazioni"
+                "countPlural=one": "e altri {c}",
+                "countPlural=many": "e altri {c}",
+                "countPlural=other": "e altri {c}"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "senza etichetta",
+    "queue_bulk_edit_not_on_channel": "non su questo canale",
+    "queue_bulk_edit_reason_published_message": "già pubblicata",
+    "queue_bulk_edit_reason_approval_message": "serve prima l’approvazione",
+    "queue_bulk_edit_reason_cadence_message": "supererebbe il limite del canale",
+    "queue_bulk_edit_reason_invalid_message": "non in uno stato modificabile",
+    "queue_bulk_edit_reason_not_found_message": "non trovata",
+    "queue_reschedule_title": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Riprogramma {c} post",
+                "countPlural=many": "Riprogramma {c} post",
+                "countPlural=other": "Riprogramma {c} post"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} pubblicazione di canale si sposta con le altre",
+                "countPlural=many": "{c} pubblicazioni di canale si spostano insieme",
+                "countPlural=other": "{c} pubblicazioni di canale si spostano insieme"
             }
         }
     ],
@@ -557,11 +822,16 @@
     "queue_cancel": "Annulla pubblicazioni",
     "queue_cancel_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Annulla {count} pubblicazione",
-                "countPlural=other": "Annulla {count} pubblicazioni"
+                "countPlural=one": "Annulla {c} pubblicazione",
+                "countPlural=many": "Annulla {c} pubblicazioni",
+                "countPlural=other": "Annulla {c} pubblicazioni"
             }
         }
     ],
@@ -586,14 +856,62 @@
     "queue_no_manual_title": "Niente da pubblicare a mano",
     "queue_no_manual_description": "I post che pubblichi tu stesso compaiono qui quando è il momento.",
     "publication_untitled": "Pubblicazione senza titolo",
-    "publication_media_count": "Media · {count}",
-    "publication_draft_dates": "Modificata {edited} · Creata {created}",
+    "publication_media_count": "Media: {count}",
+    "publication_draft_dates": "Modificata {edited}, creata {created}",
     "publication_automatic": "Automatica",
     "publication_manual": "Manuale",
     "publication_manual_publish_future_description": "Programmato per il {date}. Segnarlo come pubblicato ora lo registra come pubblicato oggi.",
     "publication_due_manual": "Pubblica a mano",
     "publication_draft_changes_pending": "Modifiche alla bozza in sospeso",
     "publication_state_queued": "Programmata",
+    "publication_state_planned_label": "Da confermare",
+    "queue_planned_tab": "Da confermare",
+    "queue_no_planned_title": "Ancora niente da confermare",
+    "queue_no_planned_description": "I post con una data non confermata compaiono qui. Vengono pubblicati solo dopo una conferma.",
+    "publication_new_plan_button": "Salva come da confermare",
+    "publication_confirm_schedule": "Conferma la pianificazione",
+    "publication_planned_hint": "I post da confermare non vengono mai pubblicati automaticamente. Conferma la pianificazione quando è il momento.",
+    "publication_confirm_progress": [
+        {
+            "declarations": [
+                "input confirmed",
+                "input total",
+                "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
+                "local c = total: number numberingSystem=latn"
+            ],
+            "selectors": ["totalPlural"],
+            "match": {
+                "totalPlural=one": "{m} su {c} canale confermato",
+                "totalPlural=many": "{m} su {c} di canali confermati",
+                "totalPlural=other": "{m} su {c} canali confermati"
+            }
+        }
+    ],
+    "publication_confirm_all": "Conferma tutto",
+    "publication_confirm_all_done": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} canale confermato",
+                "countPlural=many": "{c} di canali confermati",
+                "countPlural=other": "{c} canali confermati"
+            }
+        }
+    ],
+    "publication_confirm_changed": "Questo post è cambiato durante la conferma. Ricarica e riprova.",
+    "publication_review_content_rules_note": "Le regole di contenuto di questo canale sono cambiate dopo la scrittura di questa versione.",
+    "publication_review_open_channel": "Apri la versione del canale",
+    "publication_review_open_channel_hint": "Apri il post per sistemare questo canale.",
+    "publication_review_approval_note": "Questo progetto richiede l’approvazione di un’altra persona prima di programmare un post.",
+    "publication_review_approve": "Esamina la richiesta",
+    "publication_review_approver_hint": "Chiedi a chi nel progetto può approvare.",
+    "calendar_slot_compose_label": "Componi per {time} su {channel}",
     "publication_state_ready": "Da pubblicare",
     "publication_state_publishing": "In pubblicazione",
     "publication_state_published": "Pubblicata",
@@ -657,11 +975,16 @@
     "channels_title": "Canali",
     "channels_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} canale",
-                "countPlural=other": "{count} canali"
+                "countPlural=one": "{c} canale",
+                "countPlural=many": "{c} canali",
+                "countPlural=other": "{c} canali"
             }
         }
     ],
@@ -670,11 +993,10 @@
     "channels_empty_title": "Nessun canale in questo progetto",
     "channels_empty_description": "Aggiungi un canale per scegliere dove vanno le tue pubblicazioni.",
     "channel_manual_creation_help": "Per i luoghi su cui Postdot non può pubblicare. Postdot ti avvisa quando è il momento, poi lo pubblichi tu stesso e lo segni come fatto.",
-    "channel_provider_application_help": "Dopo aver aggiunto questo canale, collega il tuo account. Questa piattaforma richiede prima una configurazione una tantum.",
     "channel_provider_connection_help": "Dopo aver aggiunto questo canale, collega il tuo account per pubblicare automaticamente.",
     "channel_add": "Aggiungi canale",
-    "channel_create_title": "Aggiungi un canale",
-    "channel_create_in_project": "Nuovo canale in {project}",
+    "channel_create_title": "Nuovo canale",
+    "channel_create_in_project": "Nel progetto {project}",
     "channel_creation_description": "Un canale definisce le regole sui contenuti usate da ogni pubblicazione.",
     "channel_creation_profile_description": "Scegli regole sui contenuti integrate o un insieme personalizzato validato.",
     "channel_name": "Nome del canale",
@@ -686,6 +1008,20 @@
     "channel_mastodon_profile": "Mastodon",
     "channel_discord_profile": "Discord",
     "channel_devto_profile": "DEV.to",
+    "channel_ghost_profile": "Ghost",
+    "channel_hashnode_profile": "Hashnode",
+    "channel_wordpress_profile": "WordPress",
+    "channel_misskey_profile": "Misskey",
+    "channel_pixelfed_profile": "Pixelfed",
+    "channel_slack_profile": "Slack",
+    "channel_reddit_profile": "Reddit",
+    "channel_medium_profile": "Medium",
+    "channel_matrix_profile": "Matrix",
+    "channel_discourse_profile": "Discourse",
+    "channel_lemmy_profile": "Lemmy",
+    "channel_nostr_profile": "Nostr",
+    "channel_pinterest_profile": "Pinterest",
+    "channel_micropub_profile": "Micropub",
     "channel_x_profile": "X",
     "channel_instagram_profile": "Instagram",
     "channel_custom_profile": "Personalizzato",
@@ -717,6 +1053,9 @@
     "channel_needs_connection": "Non collegato",
     "channel_manual": "Manuale",
     "channel_manage": "Gestisci {channel}",
+    "channel_managing_project_action": "Sposta in un altro progetto gestore…",
+    "channel_managing_project_title": "Progetto gestore di {channel}",
+    "channel_managing_project_note": "Nessun altro progetto può ancora gestire questo canale. Aggiungilo prima a un altro progetto.",
     "channel_edit_profile": "Regole sui contenuti",
     "channel_rename": "Rinomina",
     "channel_restore": "Ripristina",
@@ -742,14 +1081,14 @@
     "publisher_x_configure_application": "Configura OAuth di X nelle Impostazioni",
     "publisher_x_admin_setup_required": "Un amministratore dell’installazione deve configurare OAuth di X.",
     "publisher_custom_http_connected": "Publisher HTTP personalizzato collegato.",
-    "publisher_account": "Account {provider} · {account}",
-    "publisher_channel": "Canale {provider} · {account}",
-    "publisher_page": "Pagina LinkedIn · {account}",
-    "publisher_facebook_page": "Pagina Facebook · {account}",
-    "publisher_instagram_account": "Account Instagram · {username}",
-    "publisher_instagram_account_id": "ID account Instagram · {id}",
+    "publisher_account": "Account {provider}: {account}",
+    "publisher_channel": "Canale {provider}: {account}",
+    "publisher_page": "Pagina LinkedIn: {account}",
+    "publisher_facebook_page": "Pagina Facebook: {account}",
+    "publisher_instagram_account": "Account Instagram: {username}",
+    "publisher_instagram_account_id": "ID account Instagram: {id}",
     "publisher_instagram_professional_account": "Collega un account Business o Creator. Non serve una Pagina Facebook collegata.",
-    "publisher_member": "Membro LinkedIn · {account}",
+    "publisher_member": "Membro LinkedIn: {account}",
     "publisher_custom_endpoint": "Endpoint HTTP personalizzato",
     "publisher_reconnection_required": "Ricollega per riprendere la pubblicazione automatica.",
     "publisher_reconnect_required_status": "Ricollegamento necessario",
@@ -815,6 +1154,149 @@
     "provider_devto_description": "Usa una chiave API dalle impostazioni del tuo account DEV.to.",
     "provider_devto_api_key_help": "Settings → Extensions → Generate API Key.",
     "provider_connect_devto": "Collega DEV.to",
+    "provider_ghost_site_url": "URL del sito Ghost",
+    "provider_ghost_site_url_required": "Inserisci l’URL del sito Ghost.",
+    "provider_ghost_site_url_help": "L’indirizzo web della tua installazione Ghost, ad esempio https://blog.example.com.",
+    "provider_ghost_admin_api_key": "Chiave API Admin di Ghost",
+    "provider_ghost_admin_api_key_required": "Inserisci una chiave API Admin di Ghost.",
+    "provider_ghost_admin_api_key_help": "Impostazioni Ghost → Integrazioni → Aggiungi integrazione personalizzata.",
+    "provider_ghost_description": "Collega un sito Ghost self-hosted con il suo URL e una chiave API Admin.",
+    "provider_ghost_connect_label": "Collega Ghost",
+    "provider_hashnode_publication_host": "Host della pubblicazione Hashnode",
+    "provider_hashnode_publication_host_required": "Inserisci l’host della pubblicazione Hashnode.",
+    "provider_hashnode_publication_host_help": "L’indirizzo della tua pubblicazione, ad esempio username.hashnode.dev o blog.example.com.",
+    "provider_hashnode_access_token": "Token di accesso personale Hashnode",
+    "provider_hashnode_access_token_required": "Inserisci un token di accesso personale Hashnode.",
+    "provider_hashnode_access_token_help": "Impostazioni Hashnode → Impostazioni sviluppatore → Token di accesso personale.",
+    "provider_hashnode_description": "Collega una pubblicazione Hashnode con il suo host e un token di accesso personale.",
+    "provider_hashnode_connect_label": "Collega Hashnode",
+    "provider_wordpress_site_url": "URL del sito WordPress",
+    "provider_wordpress_site_url_required": "Inserisci l’URL del sito WordPress.",
+    "provider_wordpress_site_url_help": "L’indirizzo web della tua installazione WordPress, ad esempio https://blog.example.com.",
+    "provider_wordpress_username": "Nome utente WordPress",
+    "provider_wordpress_username_required": "Inserisci un nome utente WordPress.",
+    "provider_wordpress_username_help": "Il nome utente dell’account WordPress associato alla password dell’applicazione.",
+    "provider_wordpress_application_password": "Password dell’applicazione WordPress",
+    "provider_wordpress_application_password_required": "Inserisci una password dell’applicazione WordPress.",
+    "provider_wordpress_application_password_help": "WordPress admin → Utenti → Password dell’applicazione.",
+    "provider_wordpress_description": "Collega un sito WordPress self-hosted con il suo URL, un nome utente e una password dell’applicazione.",
+    "provider_wordpress_connect_label": "Collega WordPress",
+    "provider_misskey_site_url": "URL del server Misskey",
+    "provider_misskey_site_url_required": "Inserisci l’URL del server Misskey.",
+    "provider_misskey_site_url_help": "L’indirizzo web del tuo server Misskey, ad esempio https://misskey.io.",
+    "provider_misskey_access_token": "Token di accesso Misskey",
+    "provider_misskey_access_token_required": "Inserisci un token di accesso Misskey.",
+    "provider_misskey_access_token_help": "Impostazioni Misskey → API: crea un token con read:account e write:notes.",
+    "provider_misskey_description": "Collega un server Misskey con il suo URL e un token di accesso.",
+    "provider_misskey_connect_label": "Collega Misskey",
+    "provider_pixelfed_instance_url": "URL dell’installazione Pixelfed",
+    "provider_pixelfed_instance_url_required": "Inserisci l’URL dell’installazione Pixelfed.",
+    "provider_pixelfed_instance_url_help": "L’indirizzo web della tua installazione Pixelfed, per esempio https://pixelfed.social.",
+    "provider_pixelfed_access_token": "Token di accesso Pixelfed",
+    "provider_pixelfed_access_token_required": "Inserisci un token di accesso Pixelfed.",
+    "provider_pixelfed_access_token_help": "Impostazioni Pixelfed, poi Applicazioni: crea un token di accesso personale con accesso in lettura e scrittura.",
+    "provider_pixelfed_description": "Collega un’installazione Pixelfed con il suo URL e un token di accesso personale.",
+    "provider_pixelfed_connect_label": "Collega Pixelfed",
+    "provider_slack_channel_id": "ID del canale Slack",
+    "provider_slack_channel_placeholder": "C0123456789",
+    "provider_slack_channel_help": "Copia l’ID del canale dall’indirizzo o dai dettagli del canale Slack.",
+    "provider_slack_channel_invalid": "Inserisci un ID del canale Slack che inizia con C, G o D.",
+    "provider_slack_bot_token": "Token del bot Slack",
+    "provider_slack_bot_token_required": "Inserisci un token del bot Slack che inizia con xoxb-.",
+    "provider_slack_bot_token_help": "Impostazioni Slack → API: crea un token del bot (xoxb-) con chat:write e channels:read (groups:read per i canali privati).",
+    "provider_slack_description": "Collega un bot Slack al canale su cui Postdot pubblicherà.",
+    "provider_reddit_connect_label": "Collega Reddit",
+    "provider_reddit_description": "Collega un account Reddit al subreddit su cui Postdot pubblicherà.",
+    "provider_reddit_subreddit_label": "Subreddit",
+    "provider_reddit_subreddit_help": "Inserisci il nome del subreddit, per esempio AskReddit. Il prefisso r/ è facoltativo.",
+    "provider_reddit_subreddit_required": "Inserisci un nome di subreddit.",
+    "provider_reddit_subreddit_invalid": "Inserisci un nome di subreddit da 3 a 21 lettere, cifre o caratteri di sottolineatura.",
+    "provider_reddit_access_token": "Token di accesso Reddit",
+    "provider_reddit_access_token_help": "Impostazioni dell’app Reddit: crea un’app script e usa il suo token di accesso con il permesso submit.",
+    "provider_reddit_access_token_required": "Inserisci un token di accesso Reddit.",
+    "provider_medium_connect_label": "Collega Medium",
+    "provider_medium_description": "Collega un account Medium su cui Postdot pubblicherà. Aggiungi un ID di pubblicazione solo quando i post devono apparire in quella pubblicazione.",
+    "provider_medium_access_token": "Token di integrazione Medium",
+    "provider_medium_access_token_help": "Impostazioni Medium: apri le impostazioni di sicurezza e crea un token di integrazione per il tuo account.",
+    "provider_medium_access_token_required": "Inserisci un token di integrazione Medium.",
+    "provider_medium_publication_id_label": "ID di pubblicazione (facoltativo)",
+    "provider_medium_publication_id_help": "Lascia il campo vuoto per pubblicare direttamente su Medium. Inserisci un ID solo quando pubblichi in una pubblicazione Medium.",
+    "provider_medium_publication_id_invalid": "Inserisci un ID di pubblicazione senza spazi o lascia il campo vuoto.",
+    "provider_slack_connect_label": "Collega Slack",
+    "channel_threads_profile": "Threads",
+    "provider_threads_description": "Collega un account Threads dove Postdot pubblicherà i post.",
+    "provider_threads_connect_label": "Collega Threads",
+    "provider_threads_access_token": "Token di accesso Threads",
+    "provider_threads_access_token_required": "Inserisci un token di accesso Threads.",
+    "provider_threads_access_token_help": "Incolla un token di accesso Threads di lunga durata con i permessi threads_basic e threads_content_publish.",
+    "editor_field_threads_text_blank": "Inserisci un valore non vuoto oppure svuota questo campo.",
+    "editor_field_threads_content_required": "Aggiungi il testo del post oppure un media.",
+    "editor_field_threads_accessibility_text_blank": "Descrivi il media invece di lasciare vuoto il testo di accessibilità.",
+    "provider_matrix_homeserver_url": "URL del server Matrix",
+    "provider_matrix_homeserver_url_required": "Inserisci l’URL del server Matrix.",
+    "provider_matrix_homeserver_url_help": "L’indirizzo web del tuo server Matrix, ad esempio https://matrix.org.",
+    "provider_matrix_room_id": "ID della stanza Matrix",
+    "provider_matrix_room_placeholder": "!abc123:matrix.org",
+    "provider_matrix_room_help": "Copia l’ID interno della stanza dalle impostazioni della stanza nel client Matrix.",
+    "provider_matrix_room_invalid": "Inserisci un ID della stanza Matrix che inizia con un segno di esclamazione.",
+    "provider_matrix_access_token": "Token di accesso Matrix",
+    "provider_matrix_access_token_required": "Inserisci un token di accesso Matrix.",
+    "provider_matrix_access_token_help": "Impostazioni del client Matrix: crea un token di accesso per l’account che si è unito alla stanza.",
+    "provider_matrix_description": "Collega un server Matrix e la stanza su cui Postdot pubblicherà.",
+    "provider_matrix_connect_label": "Collega Matrix",
+    "provider_discourse_site_url": "URL del forum Discourse",
+    "provider_discourse_site_url_required": "Inserisci l’URL del forum Discourse.",
+    "provider_discourse_site_url_help": "L’indirizzo web del tuo forum Discourse, ad esempio https://meta.discourse.org.",
+    "provider_discourse_api_username": "Nome utente API Discourse",
+    "provider_discourse_api_username_required": "Inserisci un nome utente API Discourse.",
+    "provider_discourse_api_username_help": "Il nome dell’account, ad esempio system oppure un account bot creato per Postdot.",
+    "provider_discourse_api_key": "Chiave API Discourse",
+    "provider_pinterest_access_token": "Token di accesso Pinterest",
+    "provider_discourse_api_key_required": "Inserisci una chiave API Discourse.",
+    "provider_pinterest_access_token_required": "Inserisci un token di accesso Pinterest.",
+    "provider_discourse_api_key_help": "Discourse Admin → API Keys (/admin/api/keys): crea una chiave globale o con l’ambito topics:write.",
+    "provider_pinterest_access_token_help": "Un token con pins:write e boards:read per il tuo account Pinterest.",
+    "provider_discourse_category_id": "ID categoria Discourse",
+    "provider_pinterest_board_id": "ID della bacheca Pinterest",
+    "provider_discourse_category_id_help": "Facoltativo. L’ID numerico dall’indirizzo della categoria. Lascia vuoto per la categoria predefinita.",
+    "provider_pinterest_board_id_help": "L’ID numerico dall’indirizzo della bacheca su Pinterest.",
+    "provider_discourse_category_id_invalid": "Inserisci un numero intero positivo oppure lascia vuoto il campo categoria.",
+    "provider_pinterest_board_id_invalid": "Inserisci l’ID della bacheca dall’indirizzo Pinterest.",
+    "provider_discourse_description": "Collega un forum Discourse su cui Postdot pubblicherà gli argomenti.",
+    "provider_pinterest_description": "Collega una bacheca Pinterest dove Postdot pubblicherà i pin.",
+    "provider_discourse_connect_label": "Collega Discourse",
+    "provider_lemmy_installation_url": "URL dell’installazione Lemmy",
+    "provider_lemmy_installation_url_required": "Inserisci l’URL dell’installazione Lemmy.",
+    "provider_lemmy_installation_url_help": "L’indirizzo web della tua installazione Lemmy, per esempio https://lemmy.world.",
+    "provider_lemmy_access_token": "Token di accesso Lemmy",
+    "provider_lemmy_access_token_required": "Inserisci un token di accesso Lemmy.",
+    "provider_lemmy_access_token_help": "Il JWT che la tua installazione ha emesso all’accesso, per esempio nella sezione API delle tue impostazioni.",
+    "provider_lemmy_community_name": "Nome della community Lemmy",
+    "provider_lemmy_community_name_required": "Inserisci il nome di una community Lemmy.",
+    "provider_lemmy_community_name_help": "Il nome locale della community, per esempio technology, senza l’indirizzo dell’installazione.",
+    "provider_lemmy_description": "Collega una community Lemmy su cui Postdot pubblicherà i post.",
+    "provider_lemmy_connect_label": "Collega Lemmy",
+    "provider_nostr_private_key": "Chiave privata Nostr",
+    "provider_nostr_private_key_required": "Inserisci una chiave privata Nostr.",
+    "provider_nostr_private_key_help": "La tua chiave nsec o la sua forma esadecimale di 64 caratteri. Postdot la memorizza cifrata e non la mostra più.",
+    "provider_nostr_relays_label": "Indirizzi dei relay",
+    "provider_nostr_relays_required": "Inserisci almeno un indirizzo dei relay.",
+    "provider_nostr_relays_help": "Un indirizzo wss per riga, fino a dieci relay. Postdot pubblica ogni nota su tutti i relay.",
+    "provider_nostr_relays_invalid": "Inserisci fino a dieci indirizzi dei relay che iniziano con wss://.",
+    "provider_nostr_description": "Collega un’identità Nostr per pubblicare note di testo fino a 4000 caratteri sui tuoi relay.",
+    "provider_nostr_connect_label": "Collega Nostr",
+    "provider_pinterest_connect_label": "Collega Pinterest",
+    "editor_field_pinterest_link_invalid": "Inserisci un link HTTPS senza credenziali integrate.",
+    "pinterest_field_link": "Link del pin",
+    "pinterest_field_alt_text": "Testo alternativo",
+    "provider_micropub_endpoint_url": "URL dell’endpoint Micropub",
+    "provider_micropub_endpoint_url_required": "Inserisci l’URL dell’endpoint Micropub.",
+    "provider_micropub_endpoint_url_help": "L’indirizzo dell’endpoint Micropub, ad esempio https://micro.blog/micropub.",
+    "provider_micropub_access_token": "Token di accesso Micropub",
+    "provider_micropub_access_token_required": "Inserisci un token di accesso Micropub.",
+    "provider_micropub_access_token_help": "Il token di accesso per il tuo endpoint Micropub.",
+    "provider_micropub_description": "Collega un endpoint Micropub su cui Postdot pubblicherà i post.",
+    "provider_micropub_connect_label": "Collega Micropub",
     "provider_endpoint_url": "URL dell’endpoint",
     "provider_endpoint_placeholder": "https://publisher.example",
     "provider_authentication": "Autenticazione",
@@ -858,21 +1340,31 @@
     "media_recovery_title": "Importazione interrotta recuperata",
     "media_recovery_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} file è stato recuperato.",
-                "countPlural=other": "{count} file sono stati recuperati."
+                "countPlural=one": "{c} file è stato recuperato.",
+                "countPlural=many": "{c} file sono stati recuperati.",
+                "countPlural=other": "{c} file sono stati recuperati."
             }
         }
     ],
     "media_recovery_missing": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} file deve essere selezionato di nuovo.",
-                "countPlural=other": "{count} file devono essere selezionati di nuovo."
+                "countPlural=one": "{c} file deve essere selezionato di nuovo.",
+                "countPlural=many": "{c} file devono essere selezionati di nuovo.",
+                "countPlural=other": "{c} file devono essere selezionati di nuovo."
             }
         }
     ],
@@ -925,31 +1417,46 @@
     "media_usage_source": "Usato nel post",
     "media_usage_active": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} pubblicazione attiva",
-                "countPlural=other": "{count} pubblicazioni attive"
+                "countPlural=one": "{c} pubblicazione attiva",
+                "countPlural=many": "{c} pubblicazioni attive",
+                "countPlural=other": "{c} pubblicazioni attive"
             }
         }
     ],
     "media_usage_history": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} pubblicazione nella cronologia",
-                "countPlural=other": "{count} pubblicazioni nella cronologia"
+                "countPlural=one": "{c} pubblicazione nella cronologia",
+                "countPlural=many": "{c} pubblicazioni nella cronologia",
+                "countPlural=other": "{c} pubblicazioni nella cronologia"
             }
         }
     ],
     "media_usage_audit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} voce nella cronologia del progetto",
-                "countPlural=other": "{count} voci nella cronologia del progetto"
+                "countPlural=one": "{c} voce nella cronologia del progetto",
+                "countPlural=many": "{c} voci nella cronologia del progetto",
+                "countPlural=other": "{c} voci nella cronologia del progetto"
             }
         }
     ],
@@ -969,22 +1476,32 @@
     "media_bulk_deselect_asset": "Deseleziona {filename}",
     "media_bulk_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} selezionato",
-                "countPlural=other": "{count} selezionati"
+                "countPlural=one": "{c} selezionato",
+                "countPlural=many": "{c} selezionati",
+                "countPlural=other": "{c} selezionati"
             }
         }
     ],
     "media_bulk_select_visible": "Seleziona tutti",
     "media_bulk_delete_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Eliminare questo file?",
-                "countPlural=other": "Eliminare {count} file?"
+                "countPlural=many": "Eliminare {c} file?",
+                "countPlural=other": "Eliminare {c} file?"
             }
         }
     ],
@@ -995,57 +1512,83 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Conservato nel cestino per {duration}, poi eliminato definitivamente.",
+                "countPlural=many": "Resteranno nel cestino per {duration}, poi verranno eliminati definitivamente.",
                 "countPlural=other": "Resteranno nel cestino per {duration}, poi verranno eliminati definitivamente."
             }
         }
     ],
     "media_bulk_delete_immediate": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Eliminato definitivamente, senza possibilità di ripristino.",
-                "countPlural=other": "{count} file eliminati definitivamente, senza possibilità di ripristino."
+                "countPlural=many": "{c} file eliminati definitivamente, senza possibilità di ripristino.",
+                "countPlural=other": "{c} file eliminati definitivamente, senza possibilità di ripristino."
             }
         }
     ],
     "media_bulk_usage_checking": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Controllo di dove viene usato questo file…",
-                "countPlural=other": "Controllo di dove vengono usati questi {count} file…"
+                "countPlural=many": "Controllo di dove vengono usati questi {c} file…",
+                "countPlural=other": "Controllo di dove vengono usati questi {c} file…"
             }
         }
     ],
     "media_bulk_delete_unavailable": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Non è stato possibile controllare l’utilizzo di un file.",
-                "countPlural=other": "Non è stato possibile controllare l’utilizzo di {count} file."
+                "countPlural=many": "Non è stato possibile controllare l’utilizzo di {c} file.",
+                "countPlural=other": "Non è stato possibile controllare l’utilizzo di {c} file."
             }
         }
     ],
     "media_bulk_delete_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Un file selezionato è ancora in uso.",
-                "countPlural=other": "{count} file selezionati sono ancora in uso."
+                "countPlural=many": "{c} file selezionati sono ancora in uso.",
+                "countPlural=other": "{c} file selezionati sono ancora in uso."
             }
         }
     ],
     "media_bulk_delete_more_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Un altro file è bloccato.",
-                "countPlural=other": "Altri {count} file sono bloccati."
+                "countPlural=many": "Altri {c} file sono bloccati.",
+                "countPlural=other": "Altri {c} file sono bloccati."
             }
         }
     ],
@@ -1053,11 +1596,16 @@
     "media_bulk_delete_pending": "Eliminazione…",
     "media_bulk_delete_partial_error": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Non è stato possibile eliminare un file. Il suo utilizzo potrebbe essere cambiato.",
-                "countPlural=other": "Non è stato possibile eliminare {count} file. Il loro utilizzo potrebbe essere cambiato."
+                "countPlural=many": "Non è stato possibile eliminare {c} file. Il loro utilizzo potrebbe essere cambiato.",
+                "countPlural=other": "Non è stato possibile eliminare {c} file. Il loro utilizzo potrebbe essere cambiato."
             }
         }
     ],
@@ -1107,51 +1655,76 @@
     "media_trash_delete_success": "File spostato nel cestino.",
     "media_bulk_trash_delete_success": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "File spostato nel cestino.",
-                "countPlural=other": "{count} file spostati nel cestino."
+                "countPlural=many": "{c} file spostati nel cestino.",
+                "countPlural=other": "{c} file spostati nel cestino."
             }
         }
     ],
     "media_retention_seconds": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} secondo",
-                "countPlural=other": "{count} secondi"
+                "countPlural=one": "{c} secondo",
+                "countPlural=many": "{c} secondi",
+                "countPlural=other": "{c} secondi"
             }
         }
     ],
     "media_retention_minutes": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} minuto",
-                "countPlural=other": "{count} minuti"
+                "countPlural=one": "{c} minuto",
+                "countPlural=many": "{c} minuti",
+                "countPlural=other": "{c} minuti"
             }
         }
     ],
     "media_retention_hours": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ora",
-                "countPlural=other": "{count} ore"
+                "countPlural=one": "{c} ora",
+                "countPlural=many": "{c} ore",
+                "countPlural=other": "{c} ore"
             }
         }
     ],
     "media_retention_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} giorno",
-                "countPlural=other": "{count} giorni"
+                "countPlural=one": "{c} giorno",
+                "countPlural=many": "{c} giorni",
+                "countPlural=other": "{c} giorni"
             }
         }
     ],
@@ -1175,7 +1748,7 @@
     "media_source_url_description": "Importa un’immagine da un URL diretto.",
     "media_source_url_label": "URL dell’immagine",
     "media_source_url_placeholder": "https://example.com/image.jpg",
-    "media_source_url_hint": "PNG · JPEG · WebP",
+    "media_source_url_hint": "PNG, JPEG, WebP",
     "media_source_url_import": "Importa",
     "media_source_url_importing": "Importazione…",
     "media_drop_files_active": "Rilascia i file per caricarli",
@@ -1239,11 +1812,16 @@
     "media_bytes": "{size} byte",
     "media_failed_uploads_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} caricamento non riuscito",
-                "countPlural=other": "{count} caricamenti non riusciti"
+                "countPlural=one": "{c} caricamento non riuscito",
+                "countPlural=many": "{c} caricamenti non riusciti",
+                "countPlural=other": "{c} caricamenti non riusciti"
             }
         }
     ],
@@ -1281,11 +1859,16 @@
     "notifications_back": "Torna alle notifiche",
     "notifications_unread": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} non letta",
-                "countPlural=other": "{count} non lette"
+                "countPlural=one": "{c} non letta",
+                "countPlural=many": "{c} non lette",
+                "countPlural=other": "{c} non lette"
             }
         }
     ],
@@ -1295,7 +1878,7 @@
     "notification_published_preference_description": "Mostra una conferma quando Postdot invia una pubblicazione.",
     "notification_failed_preference": "Pubblicazioni non riuscite",
     "notification_failed_preference_description": "Mostra le pubblicazioni che non è stato possibile inviare e che richiedono attenzione.",
-    "notification_ambiguous_preference": "Post non confermati",
+    "notification_ambiguous_preference": "Post impossibili da confermare",
     "notification_ambiguous_preference_description": "Mostra i post che Postdot non è riuscito a confermare come pubblicati.",
     "access_title": "Persone",
     "access_project_invitations_title": "Inviti",
@@ -1313,18 +1896,66 @@
     "api_keys_projects_search": "Cerca progetti…",
     "api_keys_projects_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 progetto",
-                "countPlural=other": "{count} progetti"
+                "countPlural=many": "{c} progetti",
+                "countPlural=other": "{c} progetti"
             }
         }
     ],
-    "api_keys_scope_selected": "{count} progetto/i: {projects}",
-    "api_keys_scope_selected_chip": "{count} progetto/i",
+    "api_keys_scope_selected": [
+        {
+            "declarations": [
+                "input count",
+                "input projects",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 progetto: {projects}",
+                "countPlural=many": "{c} progetti: {projects}",
+                "countPlural=other": "{c} progetti: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 progetto",
+                "countPlural=many": "{c} progetti",
+                "countPlural=other": "{c} progetti"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "Tutte le azioni",
-    "api_keys_capability_limited_chip": "{count} azione/i",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 azione",
+                "countPlural=many": "{c} azioni",
+                "countPlural=other": "{c} azioni"
+            }
+        }
+    ],
     "api_keys_action_access": "Azioni",
     "api_keys_action_access_all": "Tutte le azioni disponibili per il mio account",
     "api_keys_action_access_selected": "Solo le azioni selezionate",
@@ -1374,7 +2005,7 @@
     "api_keys_never_used": "Mai utilizzata",
     "api_keys_last_used": "Ultimo utilizzo il {date}",
     "api_keys_origin_quick_start": "Chiave di avvio rapido",
-    "oauth_consent_unverified": "Client non verificato",
+    "oauth_consent_name_self_declared_label": "Nome dichiarato dal client",
     "oauth_consent_redirect_host": "Dopo la tua approvazione, verrai rimandato a {host}.",
     "oauth_consent_resource_api": "Questa connessione può usare tutta l’API di Postdot, non solo gli strumenti MCP.",
     "oauth_consent_done_title": "Connessione approvata",
@@ -1413,6 +2044,10 @@
     "agent_connect_oauth_command_copied": "Comando copiato",
     "agent_connect_oauth_note": "Postdot si apre nel browser. Lì approvi progetti e azioni.",
     "agent_connect_oauth_step_claude": "Personalizza, Connettori, Aggiungi connettore. Chiamalo Postdot e incolla l’indirizzo.",
+    "agent_connect_oauth_step_cursor_body": "In Cursor: Impostazioni, MCP, aggiungi un server remoto e incolla l’indirizzo.",
+    "agent_connect_oauth_step_vscode_body": "In VS Code: Chat: Open Customizations, poi Add Server, HTTP e incolla l’indirizzo.",
+    "agent_connect_oauth_step_gemini_cli_body": "Aggiungilo in mcpServers come httpUrl, poi esegui /mcp auth postdot in Gemini CLI.",
+    "agent_connect_oauth_step_mistral_body": "In Mistral: Connettori, aggiungi un connettore MCP personalizzato e incolla l’indirizzo.",
     "agent_connect_oauth_step_chatgpt": "Plugins, Aggiungi server MCP. Chiamalo Postdot, incolla l’indirizzo, scegli OAuth.",
     "agent_connect_oauth_step_claude_code": "Esegui questo comando, poi esegui /mcp in Claude Code per accedere.",
     "agent_connect_oauth_step_codex": "Esegui questo comando, poi esegui codex mcp login postdot per accedere.",
@@ -1420,6 +2055,9 @@
     "agent_connect_oauth_step_signin": "Accedi a Postdot nel browser e approva i progetti. Nessuna chiave da copiare.",
     "agent_connect_oauth_info_label": "Informazioni sull’accesso",
     "agent_connect_use_api_key": "Usa invece una chiave API",
+    "agent_connect_method_label": "Metodo di connessione",
+    "agent_connect_method_sign_in_tab": "Accesso (consigliato)",
+    "agent_connect_method_api_key_tab": "Chiave API",
     "agent_connect_key_fallback": "Oppure connettiti con una chiave API",
     "agent_connect_title": "Collega il tuo agente",
     "agent_connect_title_short": "Collega un agente",
@@ -1434,6 +2072,7 @@
     "agent_connect_prompt_masked_note": "La chiave è nascosta qui. Copia invia il testo completo con la chiave reale, quindi incollalo solo nel tuo agente.",
     "agent_connect_prompt_full_note": "Questo testo include la chiave reale. Chiunque lo veda può usarla finché non revochi la chiave nelle impostazioni.",
     "agent_connect_prompt_unavailable_message": "Creato prima, questo prompt non viene più mostrato. Ricomincia per crearne uno nuovo.",
+    "agent_connect_start_over_message": "Ricominciare e revocare la chiave di questa connessione?",
     "agent_connect_creating_key": "Creazione della chiave per il tuo agente…",
     "agent_connect_copy_prompt": "Copia testo",
     "agent_connect_copied": "Testo copiato",
@@ -1465,7 +2104,7 @@
     "agent_connect_fix_full_prompt": "Incolla il testo completo, con la chiave reale. La vista nascosta è solo un’anteprima e non può collegarsi.",
     "agent_connect_fix_store_key": "Chiedi all’agente di conservare la chiave nella sua configurazione sicura, poi esegui di nuovo la chiamata di prova.",
     "agent_connect_fix_address": "Controlla che l’agente abbia usato l’indirizzo di questa installazione e l’URL /mcp del testo.",
-    "access_instance_title": "Persone",
+    "access_instance_title": "Accesso",
     "access_workspace_title": "Persone",
     "access_workspace_unavailable": "Per questo account non è ancora disponibile alcuno spazio di lavoro",
     "access_instance_claimed": "Configurato",
@@ -1540,10 +2179,16 @@
     "access_workspace_group_delete_label": "Elimina {name}",
     "access_workspace_group_delete_invitations_description": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} invito in sospeso nomina questo gruppo. Entrerà nello spazio di lavoro senza gruppo.",
-                "countPlural=other": "{total} inviti in sospeso nominano questo gruppo. Entreranno nello spazio di lavoro senza gruppo."
+                "countPlural=one": "{t} invito in sospeso nomina questo gruppo. Entrerà nello spazio di lavoro senza gruppo.",
+                "countPlural=many": "{t} inviti in sospeso nominano questo gruppo. Entreranno nello spazio di lavoro senza gruppo.",
+                "countPlural=other": "{t} inviti in sospeso nominano questo gruppo. Entreranno nello spazio di lavoro senza gruppo."
             },
             "selectors": ["countPlural"]
         }
@@ -1666,6 +2311,7 @@
     "editor_content_options": "Opzioni del contenuto",
     "editor_channel_customized": "Usa un testo proprio",
     "channel_reset_to_post_text": "Ripristina il testo del post",
+    "editor_channel_unsaved_tip": "Non ancora salvato",
     "editor_channel_details": "Personalizza per questo canale",
     "editor_channel_details_hint": "Modifica ciò che riceve questo canale.",
     "editor_activity_details": "Attività",
@@ -1704,17 +2350,36 @@
     "calendar_event": "pubblicazione",
     "calendar_events": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} pubblicazione",
-                "countPlural=other": "{count} pubblicazioni"
+                "countPlural=one": "{c} pubblicazione",
+                "countPlural=many": "{c} pubblicazioni",
+                "countPlural=other": "{c} pubblicazioni"
             }
         }
     ],
     "calendar_go_to_date": "Vai alla data",
     "calendar_loading": "Caricamento",
-    "calendar_more": "+{count} altre",
+    "calendar_more": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "+1 altra",
+                "countPlural=many": "+{c} altre",
+                "countPlural=other": "+{c} altre"
+            }
+        }
+    ],
     "calendar_next": "Periodo successivo",
     "calendar_no_events": "Nessuna pubblicazione",
     "calendar_previous": "Periodo precedente",
@@ -1729,11 +2394,16 @@
     "calendar_view_day": "Giorno",
     "calendar_view_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} giorno",
-                "countPlural=other": "{count} giorni"
+                "countPlural=one": "{c} giorno",
+                "countPlural=many": "{c} giorni",
+                "countPlural=other": "{c} giorni"
             }
         }
     ],
@@ -1784,11 +2454,16 @@
     "publication_new_preview_empty": "Scrivi qualcosa o aggiungi un media per vedere qui il risultato.",
     "publication_new_target_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} canale",
-                "countPlural=other": "{count} canali"
+                "countPlural=one": "{c} canale",
+                "countPlural=many": "{c} canali",
+                "countPlural=other": "{c} canali"
             }
         }
     ],
@@ -1799,11 +2474,16 @@
     "publication_new_schedule_manual": "Programma",
     "publication_new_schedule_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Programma",
-                "countPlural=other": "Programma su {count} canali"
+                "countPlural=many": "Programma su {c} canali",
+                "countPlural=other": "Programma su {c} canali"
             }
         }
     ],
@@ -1836,7 +2516,7 @@
     "publication_new_customize_channel": "Personalizza per questo canale",
     "publication_new_use_source": "Usa il contenuto condiviso",
     "publication_new_source_fallback": "Usa il contenuto condiviso",
-    "publication_new_delivery_mode": "Invio del canale",
+    "publication_new_delivery_mode": "Pubblicazione",
     "publication_new_manual_publication": "Pubblica a mano",
     "publication_new_automatic_publication": "Pubblica automaticamente",
     "publication_new_scheduled_for": "Programmazione del canale",
@@ -1871,6 +2551,9 @@
     "api_unauthorized": "La tua sessione non è più valida. Accedi di nuovo.",
     "api_authentication_required": "Per continuare è necessaria l’autenticazione.",
     "api_forbidden": "Non hai il permesso di eseguire questa azione.",
+    "api_approval_not_allowed": "Il tuo accesso al progetto non include l’approvazione delle richieste altrui.",
+    "api_approval_required": "Un’altra persona con diritto di approvazione deve approvare le tue pubblicazioni prima della pianificazione.",
+    "api_self_approval_forbidden": "Hai inviato tu questa richiesta, quindi deve deciderla un’altra persona.",
     "api_not_found": "Impossibile trovare la risorsa richiesta.",
     "api_validation_error": "Alcuni campi richiedono un’altra occhiata.",
     "api_invalid_input": "Alcuni campi richiedono un’altra occhiata.",
@@ -1909,7 +2592,7 @@
     "api_size_mismatch": "La dimensione del file caricato non corrispondeva a quella prenotata.",
     "api_provider_failure": "Il provider non è riuscito a completare la richiesta.",
     "api_rate_limited": "È stato raggiunto il limite di richieste del provider. Riprova più tardi.",
-    "api_validation_issue": "Controlla questo campo ({code})",
+    "api_validation_issue": "Questo canale non può ancora essere modificato. Riprova più tardi.",
     "api_blockers": "{message}: {blockers}.",
     "api_blocker_active_work": "attività in corso",
     "api_blocker_pending_authorization": "autorizzazione in sospeso",
@@ -1917,6 +2600,7 @@
     "api_blocker_publisher": "una connessione di pubblicazione",
     "api_blocker_must_be_archived": "il canale deve essere archiviato",
     "api_blocker_shared": "altri progetti usano ancora il canale",
+    "api_blocker_unknown": "un altro requisito",
     "realtime_refreshing": "Aggiornamento…",
     "access_invite_to_scope": "Invita in {name}",
     "access_invitation_revoke_title": "Revocare questo invito?",
@@ -1948,6 +2632,7 @@
     "account_photo_choose": "Scegli una foto PNG, JPEG o WebP.",
     "account_photo_removed": "Foto rimossa",
     "account_photo_format": "Scegli un’immagine PNG, JPEG o WebP, fino a 5 MB e 16 milioni di pixel.",
+    "account_photo_metadata": "Impossibile rimuovere i dati di posizione della foto.",
     "account_security": "Sicurezza",
     "account_change_password": "Cambia password",
     "account_current_password": "Password attuale",
@@ -1985,6 +2670,10 @@
     "editor_lab_list": "Elenco puntato",
     "editor_lab_unsupported": "Questa formattazione resta in modalità markup per preservare il contenuto.",
     "publication_emoji_skin_tone": "Tonalità della pelle",
+    "publication_emoji_standard_tab": "Emoji",
+    "publication_emoji_custom_empty": "Nessuna emoji personalizzata trovata",
+    "publication_mention_suggestions_label": "Suggerimenti di menzione",
+    "publication_mention_empty": "Nessun account trovato",
     "editor_image_external": "Immagine esterna",
     "editor_image_address": "URL dell’immagine",
     "editor_image_alt": "Testo alternativo",
@@ -1998,27 +2687,82 @@
     "editor_field_devto_tag": "I tag di DEV.to devono contenere da 1 a 30 lettere o numeri.",
     "editor_field_devto_tags_duplicate": "Rimuovi i tag DEV.to duplicati.",
     "editor_field_devto_text_blank": "Inserisci un valore non vuoto oppure svuota questo campo.",
+    "editor_field_ghost_status": "Pubblica come bozza o pubblicato.",
+    "editor_field_ghost_tag": "I tag Ghost devono avere da 1 a 191 caratteri.",
+    "editor_field_ghost_tags_duplicate": "Rimuovi i tag Ghost duplicati.",
+    "editor_field_ghost_text_blank": "Inserisci un valore non vuoto oppure svuota questo campo.",
+    "editor_field_hashnode_tag": "I tag Hashnode devono avere da 1 a 50 caratteri.",
+    "editor_field_hashnode_tags_duplicate": "Rimuovi i tag Hashnode duplicati.",
+    "editor_field_hashnode_text_blank": "Inserisci un valore non vuoto oppure svuota questo campo.",
+    "editor_field_hashnode_original_url": "Inserisci un URL dell’articolo originale in HTTP o HTTPS.",
+    "editor_field_wordpress_status": "Pubblica come bozza o pubblicato.",
+    "editor_field_wordpress_url": "Usa solo lettere minuscole, numeri e trattini per lo slug.",
+    "editor_field_wordpress_text_blank": "Inserisci un valore non vuoto oppure svuota questo campo.",
+    "editor_field_misskey_text_blank": "Inserisci un valore non vuoto oppure svuota questo campo.",
+    "editor_field_misskey_visibility": "Scegli la visibilità pubblica, home o follower.",
+    "editor_field_misskey_content_warning": "Inserisci un avviso sui contenuti di massimo 100 caratteri oppure svuota questo campo.",
+    "editor_field_misskey_local_only": "L’opzione Solo locale deve essere attiva o disattiva.",
+    "editor_field_pixelfed_text_blank": "Inserisci un valore non vuoto o svuota questo campo.",
+    "editor_field_pixelfed_accessibility_text_blank": "Inserisci un testo alternativo non vuoto o svuota questo campo.",
+    "editor_field_pixelfed_accessibility_text_too_long": "Inserisci un testo alternativo di massimo 1500 caratteri o svuota questo campo.",
+    "editor_field_pixelfed_visibility": "Scegli la visibilità pubblica, non elencata o privata.",
+    "editor_field_pixelfed_sensitive": "L’opzione contenuti sensibili deve essere attiva o disattiva.",
+    "editor_field_pixelfed_content_warning": "Inserisci un avviso sui contenuti di massimo 500 caratteri o svuota questo campo.",
+    "editor_field_slack_text_blank": "Inserisci un valore non vuoto oppure svuota questo campo.",
+    "editor_field_slack_unfurl_links": "L’opzione Anteprima dei link deve essere attiva o disattiva.",
+    "editor_field_reddit_text_blank": "Inserisci un valore non vuoto oppure svuota questo campo.",
+    "editor_field_reddit_text_too_long": "Accorcia il testo del post Reddit a massimo 40000 caratteri.",
+    "editor_field_reddit_url_invalid": "Inserisci un URL HTTP o HTTPS valido oppure svuota questo campo.",
+    "editor_field_reddit_flair_id_invalid": "Inserisci un ID flair valido oppure svuota questo campo.",
+    "editor_field_reddit_nsfw_invalid": "L’opzione NSFW deve essere attiva o disattiva.",
+    "editor_field_reddit_spoiler_invalid": "L’opzione spoiler deve essere attiva o disattiva.",
+    "editor_field_medium_text_blank": "Inserisci un valore non vuoto o svuota questo campo.",
+    "editor_field_medium_tag_invalid": "Inserisci tag da 1 a 50 caratteri o svuota questo campo.",
+    "editor_field_medium_tags_duplicate": "Rimuovi i tag Medium duplicati.",
+    "editor_field_medium_canonical_url_invalid": "Inserisci un URL canonico HTTP o HTTPS pubblico o svuota questo campo.",
+    "editor_field_medium_publish_status_invalid": "Scegli uno stato di pubblicazione o svuota questo campo.",
+    "editor_field_medium_notify_followers_invalid": "L’opzione di notifica ai follower deve essere attivata o disattivata.",
+    "editor_field_matrix_text_blank": "Inserisci un valore non vuoto oppure svuota questo campo.",
+    "editor_field_discourse_text_blank": "Inserisci un valore non vuoto oppure svuota questo campo.",
+    "editor_field_lemmy_text_blank": "Inserisci un valore non vuoto oppure svuota questo campo.",
+    "editor_field_nostr_text_blank": "Inserisci un valore non vuoto oppure svuota questo campo.",
+    "editor_field_nostr_media": "Le note di testo Nostr non possono ancora avere allegati. Rimuovi l’allegato.",
+    "editor_field_pinterest_text_blank": "Inserisci un valore non vuoto o cancella questo campo.",
+    "editor_field_micropub_text_blank": "Inserisci un valore non vuoto oppure svuota questo campo.",
     "publication_preview_devto_draft": "Bozza DEV.to",
+    "publication_preview_ghost_draft": "Bozza Ghost",
+    "publication_preview_wordpress_draft": "Bozza WordPress",
+    "publication_preview_misskey_local_only": "Solo locale",
     "publication_preview_devto_series": "Serie: {series}",
     "editor_field_invalid": "Controlla questo valore.",
     "editor_validation_diagnostics": "Dettagli della validazione",
     "editor_field_min_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Seleziona almeno {count} elemento.",
-                "countPlural=other": "Seleziona almeno {count} elementi."
+                "countPlural=one": "Seleziona almeno {c} elemento.",
+                "countPlural=many": "Seleziona almeno {c} elementi.",
+                "countPlural=other": "Seleziona almeno {c} elementi."
             }
         }
     ],
     "editor_field_max_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Seleziona al massimo {count} elemento.",
-                "countPlural=other": "Seleziona al massimo {count} elementi."
+                "countPlural=one": "Seleziona al massimo {c} elemento.",
+                "countPlural=many": "Seleziona al massimo {c} elementi.",
+                "countPlural=other": "Seleziona al massimo {c} elementi."
             }
         }
     ],
@@ -2083,7 +2827,7 @@
     "composer_constraints_loading": "Caricamento dei limiti del canale…",
     "composer_constraints_unavailable": "Impossibile controllare i limiti del canale.",
     "profile_load_latest_linkedin_template": "Usa le ultime regole di LinkedIn",
-    "notification_email_title": "Avvisi via email · {project}",
+    "notification_email_title": "Avvisi via email: {project}",
     "notification_email_toggle": "Avvisi di stato via email",
     "notification_email_choose_project": "Seleziona un progetto per gestire gli avvisi via email.",
     "notification_email_unavailable": "L’invio delle email non è configurato su questa installazione. Un amministratore dell’installazione può configurarlo in Impostazioni, Installazione, Email.",
@@ -2165,21 +2909,31 @@
     "source_review_action": "Controlla e aggiorna",
     "source_review_notice": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Il post è cambiato. {count} canale usa ancora la versione precedente.",
-                "countPlural=other": "Il post è cambiato. {count} canali usano ancora la versione precedente."
+                "countPlural=one": "Il post è cambiato. {c} canale usa ancora la versione precedente.",
+                "countPlural=many": "Il post è cambiato. {c} canali usano ancora la versione precedente.",
+                "countPlural=other": "Il post è cambiato. {c} canali usano ancora la versione precedente."
             }
         }
     ],
     "source_review_apply": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Aggiorna {count} canale",
-                "countPlural=other": "Aggiorna {count} canali"
+                "countPlural=one": "Aggiorna {c} canale",
+                "countPlural=many": "Aggiorna {c} canali",
+                "countPlural=other": "Aggiorna {c} canali"
             }
         }
     ],
@@ -2196,11 +2950,16 @@
     "source_review_source": "Post",
     "source_review_media": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} file multimediale",
-                "countPlural=other": "{count} file multimediali"
+                "countPlural=one": "{c} file multimediale",
+                "countPlural=many": "{c} file multimediali",
+                "countPlural=other": "{c} file multimediali"
             }
         }
     ],
@@ -2222,11 +2981,16 @@
     "post_cancel_all": "Annulla tutto",
     "post_cancel_all_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Annullare il canale programmato?",
-                "countPlural=other": "Annullare {count} canali programmati?"
+                "countPlural=many": "Annullare {c} canali programmati?",
+                "countPlural=other": "Annullare {c} canali programmati?"
             }
         }
     ],
@@ -2236,28 +3000,39 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Non verrà pubblicato. Il post e la sua cronologia restano e le bozze non sono interessate.",
+                "countPlural=many": "Non verranno pubblicati. Il post e la sua cronologia restano e le bozze non sono interessate.",
                 "countPlural=other": "Non verranno pubblicati. Il post e la sua cronologia restano e le bozze non sono interessate."
             }
         }
     ],
     "post_cancel_all_submit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Annulla {count} canale",
-                "countPlural=other": "Annulla {count} canali"
+                "countPlural=one": "Annulla {c} canale",
+                "countPlural=many": "Annulla {c} canali",
+                "countPlural=other": "Annulla {c} canali"
             }
         }
     ],
     "post_cancel_all_keep": "Mantieni programmati",
     "post_cancel_all_done": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} canale annullato.",
-                "countPlural=other": "{count} canali annullati."
+                "countPlural=one": "{c} canale annullato.",
+                "countPlural=many": "{c} canali annullati.",
+                "countPlural=other": "{c} canali annullati."
             }
         }
     ],
@@ -2346,9 +3121,9 @@
     "channel_blocked_publisher": "Scollega la sua connessione di pubblicazione prima di eliminare il canale.",
     "channel_blocked_authorization": "È in corso un’autorizzazione. Completala o annullala prima di riprovare.",
     "channel_blocked_archive": "Archivia questo canale prima di eliminarlo.",
-    "channel_share_action": "Usa in altri progetti…",
+    "channel_share_action": "Rendi disponibile in altri progetti…",
     "channel_share_title": "Usa {channel} in altri progetti",
-    "channel_share_description": "I progetti che aggiungi possono pubblicare su questo canale, ma non possono modificarne la connessione né le regole. Ciascuno vede quando il canale è occupato, mai cosa pubblicano gli altri.",
+    "channel_share_description": "I progetti aggiunti possono pubblicare su questo canale. Non cambiano connessione o regole.",
     "channel_share_loading": "Caricamento dei progetti…",
     "channel_share_used_by": "Progetti che usano questo canale",
     "channel_share_available": "Aggiungi un progetto",
@@ -2387,14 +3162,14 @@
     "request_status_overlap": "Assegna ogni codice HTTP a un solo risultato.",
     "request_invalid": "Usa da 1 a 256 caratteri per un singolo segmento, senza /, ?, # o backslash. I valori “.” e “..” non sono ammessi.",
     "request_preserved": "Gli header e gli altri formati del corpo vengono conservati, anche se per ora non sono modificabili qui.",
-    "request_secret": "Segreto di connessione · conservato",
-    "request_dynamic": "Valore dinamico · {path} · conservato",
+    "request_secret": "Segreto di connessione: conservato",
+    "request_dynamic": "Valore dinamico {path}: conservato",
     "request_external_id": "ID della pubblicazione nella risposta (facoltativo)",
     "request_external_url": "URL della pubblicazione nella risposta (facoltativo)",
     "request_pointer_invalid": "Scrivi il percorso del valore nella risposta, a partire da /, ad esempio /data/url.",
     "request_not_extracted": "Non estratto",
     "request_json_body": "Corpo della richiesta",
-    "request_body_preserved": "Espressione annidata · conservata",
+    "request_body_preserved": "Espressione annidata: conservata",
     "request_body_null": "Valore nullo",
     "request_body_invalid": "Inserisci un numero finito valido.",
     "request_body_existing": "Le espressioni annidate vengono conservate. Cambiare l’origine di un valore ne reimposta il valore in questa bozza.",
@@ -2415,7 +3190,7 @@
     "request_query": "Parametri della query",
     "request_query_remove": "Rimuovi il parametro {name}",
     "request_query_name": "Nome del nuovo parametro",
-    "request_query_preserved": "Valore mappato · conservato",
+    "request_query_preserved": "Valore mappato: conservato",
     "request_query_invalid": "Usa un nome univoco, fino a 128 caratteri, senza spazi iniziali o finali né a capo.",
     "channel_telegram_profile": "Telegram",
     "provider_connect_telegram": "Collega Telegram",
@@ -2452,6 +3227,30 @@
     "comments_title": "Commenti",
     "comments_saved_at": "Letti il {date}",
     "comments_not_loaded": "Ancora nessun commento salvato.",
+    "inbox_title": "Posta in arrivo",
+    "inbox_unreplied_badge": "{count} senza risposta",
+    "inbox_filter_aria": "Filtra i commenti per stato della risposta",
+    "inbox_filter_all": "Tutti",
+    "inbox_unreplied_tab": "Senza risposta",
+    "inbox_channel_filter": "Canale",
+    "inbox_channel_all": "Tutti i canali",
+    "inbox_search_label": "Cerca commenti",
+    "inbox_search_placeholder": "Cerca commenti o autori",
+    "inbox_refresh": "Aggiorna",
+    "inbox_empty_title": "Ancora nessun commento",
+    "inbox_empty_body": "I commenti compaiono qui quando un post pubblicato riceve risposte su un canale che le condivide.",
+    "inbox_no_results_title": "Nessun commento corrisponde",
+    "inbox_no_results_body": "Rimuovi i filtri per leggere tutti i commenti di questo progetto.",
+    "inbox_clear_filters": "Cancella filtri",
+    "inbox_load_more": "Carica altre",
+    "inbox_replied_label": "Risposto",
+    "inbox_unreplied_label": "Senza risposta",
+    "inbox_reply": "Rispondi",
+    "inbox_reply_label": "Testo della risposta",
+    "inbox_reply_placeholder": "Scrivi la tua risposta",
+    "inbox_reply_send": "Invia risposta",
+    "inbox_reply_sending": "Invio in corso",
+    "inbox_reply_sent": "La risposta è in arrivo",
     "comments_refresh": "Aggiorna i commenti",
     "comments_read_failed": "Impossibile caricare i commenti salvati.",
     "comments_refresh_failed_saved": "Aggiornamento non riuscito. Vengono ancora mostrate le risposte precedenti.",
@@ -2511,6 +3310,10 @@
     "telegram_poll_anonymous": "Risposte anonime",
     "telegram_poll_no_closing": "Nessuna chiusura automatica",
     "telegram_poll_invalid": "Inserisci una domanda di massimo 300 caratteri e da 1 a 12 risposte di massimo 100 caratteri.",
+    "misskey_poll_invalid": "Inserisci da 2 a 10 opzioni distinte di massimo 100 caratteri e una durata supportata.",
+    "discord_poll_no_media": "Un sondaggio Discord non può essere pubblicato con allegati.",
+    "discord_poll_question_label": "Domanda",
+    "discord_poll_invalid": "Inserisci una domanda di massimo 300 caratteri e da 1 a 10 risposte di massimo 55 caratteri.",
     "first_comment_title": "Primo commento",
     "first_comment_description": "Postdot pubblica automaticamente un commento dopo la conferma di questa pubblicazione.",
     "first_comment_text_label": "Testo del commento",
@@ -2567,6 +3370,8 @@
     "lifecycle_archives": "Archivio",
     "lifecycle_restore": "Ripristina",
     "lifecycle_delete": "Elimina definitivamente",
+    "lifecycle_delete_project_description": "Elimina il progetto e i suoi post locali. I post pubblicati restano online.",
+    "lifecycle_delete_workspace_description": "Elimina lo spazio di lavoro, i suoi progetti e i post locali. I post pubblicati restano online.",
     "nav_resources": "Risorse",
     "lifecycle_restore_explanation": "Il ripristino lo rende di nuovo disponibile. I post annullati non vengono riprogrammati.",
     "lifecycle_restore_workspace_explanation": "Il ripristino rende di nuovo disponibile questo spazio di lavoro. I suoi progetti restano archiviati finché non vengono ripristinati separatamente. Il lavoro annullato non viene riprogrammato.",
@@ -2599,7 +3404,7 @@
     "lifecycle_error_started": "L’eliminazione è già iniziata. Apri l’Archivio per controllarne l’avanzamento.",
     "lifecycle_error_read_only": "Questo progetto o spazio di lavoro è in sola lettura. Apri l’Archivio per controllarne lo stato.",
     "profile_adoption_type_changed": "Formato del campo cambiato: {field}. Controlla il suo valore precedente e inserisci qui sotto il nuovo valore. Non viene applicata alcuna conversione.",
-    "profile_adoption_path_changed": "Percorso precedente: {previous}. Percorso attuale: {current}.",
+    "profile_adoption_path_changed": "Campo precedente: {previous}. Ora: {current}.",
     "profile_adoption_candidate": "Contenuto adattato",
     "destination_changed": "L’account collegato è cambiato. La pubblicazione automatica è in pausa finché non confermi quale account usare.",
     "destination_current": "Account attuale: {name}",
@@ -2632,12 +3437,50 @@
     "cadence_override_description": "Ignorare l’intervallo minimo per un tentativo? Restano valide le restrizioni del provider e di sicurezza.",
     "cadence_reload": "Ricarica i limiti salvati",
     "cadence_timing_changed": "Le tempistiche del canale sono cambiate. Controlla il ritardo aggiornato e conferma di nuovo.",
+    "slots_title": "Orari di pubblicazione",
+    "slots_description": "Orari in cui questo canale pubblica di norma. Il compositore può proporre il prossimo spazio libero. Gli orari usano il fuso orario sopra indicato.",
+    "slots_time_label": "Orario di pubblicazione di {day}",
+    "slots_remove_time": "Rimuovi l’orario di pubblicazione di {day}",
+    "slots_add_time_short": "Aggiungi orario",
+    "composer_next_free_slot_button": "Prossimo spazio libero",
+    "composer_no_free_slot_hint": "Tutti gli spazi delle prossime otto settimane sono occupati.",
+    "composer_best_time_label": "Va spesso bene:",
+    "composer_best_time_empty": "Non ci sono ancora dati sufficienti per suggerire un orario.",
+    "composer_best_time_pick_hint": "Seleziona un canale per vedere i suoi orari migliori",
+    "composer_best_time_set_label": "Usa {time}",
+    "composer_best_time_note": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "da {c} post",
+                "countPlural=many": "da {c} post",
+                "countPlural=other": "da {c} post"
+            }
+        }
+    ],
+    "cadence_best_time_hint": "I post qui vanno spesso bene verso le {times}.",
+    "publication_recurrence_title": "Ripeti automaticamente (evergreen)",
+    "publication_recurrence_every_label": "Ripeti ogni",
+    "publication_recurrence_days": "giorni",
+    "publication_recurrence_preset_label": "Ogni {days} giorni",
+    "publication_recurrence_max_runs_label": "Numero massimo totale",
+    "publication_recurrence_max_runs_hint": "Lascia vuoto per non limitare",
+    "publication_recurrence_note": "Dopo la pubblicazione, la successiva viene pianificata automaticamente.",
+    "publication_recurrence_save": "Salva la ripetizione",
+    "publication_recurrence_summary": "Si ripete ogni {days} giorni",
+    "publication_recurrence_summary_max": "Si ripete ogni {days} giorni, fino a {maxRuns} volte in totale",
+    "publication_recurrence_invalid": "Inserisci un numero intero di giorni compreso tra 7 e 365.",
+    "publication_recurrence_invalid_max": "Inserisci un numero intero di ripetizioni oppure lascia il campo vuoto.",
     "workspace_channels_loading": "Caricamento dei canali dello spazio di lavoro…",
     "workspace_channels_empty": "Nessun canale visibile",
     "workspace_channels_visibility": "Vengono mostrati solo i progetti che puoi leggere.",
     "workspace_channel_initial_project": "Progetto gestore iniziale",
     "workspace_channel_detached": "Ritirato",
-    "channel_transfer_title": "Gestione del canale",
     "channel_transfer_description": "Il progetto gestore controlla la connessione, le regole sui contenuti e i limiti di pubblicazione. Gli altri progetti possono comunque pubblicare.",
     "channel_transfer_project": "Nuovo progetto gestore",
     "channel_transfer_choose": "Scegli un progetto",
@@ -2646,13 +3489,12 @@
     "channel_transfer_saved": "Gestione del canale trasferita",
     "publication_move_action": "Cambia canale…",
     "publication_move_title": "Cambia canale",
-    "publication_move_description": "Mantiene il post e il suo orario, e annulla la versione di questo canale.",
+    "publication_move_description": "Sposta questa pubblicazione sul nuovo canale alla stessa ora. Il testo che non entra resta senza orario finché non lo correggi.",
     "publication_move_channel": "Nuovo canale",
     "publication_move_choose": "Scegli un altro canale",
     "publication_move_mode": "Come pubblicare",
     "publication_move_manual": "Questo canale si pubblica a mano.",
     "publication_move_no_channels": "Nessun altro canale attivo è collegato a questo progetto.",
-    "publication_move_review": "Se il testo non è adatto al nuovo canale, resta come bozza in attesa che tu lo modifichi.",
     "publication_move_confirm": "Conferma lo spostamento",
     "publication_move_original": "Visualizza l’originale",
     "publication_move_replacement": "Visualizza la versione spostata",
@@ -2756,12 +3598,22 @@
     "thread_split_post_text_cleaned": "Marcatori rimossi dal testo del post",
     "thread_split_on_channel": "Dividi su {channel}",
     "thread_split_clean_post_text": "Rimuovi i marcatori",
+    "thread_media_add": "Aggiungi un file al messaggio {number}",
+    "thread_media_remove": "Rimuovi il file dal messaggio {number}",
+    "thread_media_limit": "Fino a {limit} allegati per messaggio",
+    "thread_media_empty": "Il messaggio {number} non ha ancora file",
+    "thread_overflow_hint": "Qui questo testo supera un messaggio.",
+    "thread_overflow_action": "Dividi in un thread",
+    "thread_overflow_done": "Diviso in {count} messaggi",
+    "thread_overflow_done_help": "Ogni parte diventa un messaggio di questo thread. Modificale prima di pubblicare.",
+    "thread_overflow_limit": "Il thread ha raggiunto il limite di messaggi di Postdot, la divisione non entra.",
     "pending_quote_title": [
         {
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Citazione in sospeso",
+                "countPlural=many": "Citazioni in sospeso",
                 "countPlural=other": "Citazioni in sospeso"
             }
         }
@@ -2781,7 +3633,7 @@
     "delivery_retired_destination": "Canale rimosso",
     "delivery_published": "Pubblicate",
     "delivery_failed": "Non riuscite",
-    "delivery_ambiguous": "Non confermate",
+    "delivery_ambiguous": "Impossibile confermare",
     "delivery_retries": "Nuovi tentativi programmati",
     "delivery_range": "{from} - {to}",
     "delivery_comparison": "{difference} rispetto al periodo precedente",
@@ -2798,8 +3650,8 @@
     "engagement_history_scope": "Le date si riferiscono alle letture salvate. I valori non disponibili sono lacune, mai zero. Aprire la cronologia legge i dati salvati.",
     "engagement_history_empty": "Ancora nessuna lettura salvata per questa misura.",
     "engagement_history_changed": "Il post o il modo in cui viene misurato è cambiato in questo periodo, quindi l’andamento potrebbe avere salti.",
-    "engagement_chart_scope": "{metric} · {count} letture salvate in questa pagina",
-    "engagement_chart_readings": "{metric} · {count} letture salvate",
+    "engagement_chart_scope": "{metric}: {count} letture salvate in questa pagina",
+    "engagement_chart_readings": "{metric}: {count} letture salvate",
     "engagement_single_snapshot": "È salvata una sola lettura. Serve un’altra lettura confrontabile per mostrare una variazione.",
     "engagement_snapshot_table": "Letture di interazione salvate",
     "engagement_saved_at": "Salvata il",
@@ -2822,7 +3674,7 @@
     "release_unknown": "Queste build non hanno una versione, quindi non possono essere confrontate.",
     "release_mismatch_title": "Le build di Studio e API sono diverse",
     "release_mismatch_help": "Apri una nuova scheda per ricaricare Studio. Se la differenza persiste, chiedi a un amministratore di distribuire Studio e API dalla stessa release.",
-    "project_timezone_label": "Fuso orario di programmazione",
+    "project_timezone_label": "Fuso orario",
     "project_timezone_title": "Fuso orario di programmazione",
     "project_timezone_description": "Gli orari di questo progetto usano questo fuso. I post programmati mantengono i loro orari.",
     "project_timezone_search": "Cerca fusi orari…",
@@ -2832,14 +3684,20 @@
     "theme_option_light": "Chiaro",
     "theme_option_dark": "Scuro",
     "auth_invalid_credentials": "Email o password non corretta.",
+    "auth_email_required": "Inserisci il tuo indirizzo email.",
+    "auth_email_invalid": "Inserisci un indirizzo come nome@esempio.com.",
+    "auth_password_required": "Inserisci la tua password.",
+    "auth_password_too_short": "Usa almeno 8 caratteri.",
+    "auth_name_required": "Inserisci il tuo nome.",
     "channel_new_ellipsis": "Nuovo canale…",
     "publication_new_recovery_restored": "La tua bozza è stata ripristinata.",
     "publication_new_schedule_moved": "Abbiamo spostato l’ora alla prossima ora disponibile, perché quella salvata è già passata.",
     "publication_new_recovery_start_over": "Ricomincia",
     "publication_new_discard_title": "Ignorare questa bozza?",
     "publication_new_discard_description": "Questa bozza è salvata nelle tue bozze. Ignorarla la elimina.",
-    "channel_platform_setup_missing": "Questa piattaforma non è ancora configurata su questa installazione, quindi il canale non può collegarsi finché non lo sarà.",
+    "channel_platform_setup_missing": "{platform} richiede una configurazione una tantum su questa installazione prima di potersi collegare.",
     "common_undo": "Annulla azione",
+    "common_reload": "Ricarica",
     "publication_marked_published": "Segnata come pubblicata.",
     "publication_publish_undone": "Di nuovo da pubblicare a mano.",
     "publication_undo_publish": "In realtà non è stata pubblicata",
@@ -2899,85 +3757,139 @@
     "people_change_role": "Cambia il ruolo in {role}",
     "people_invited": "Invito inviato",
     "people_add": "Aggiungi",
+    "people_approval_policy": "Criterio di approvazione di {name}",
+    "people_approval_can_approve": "Può approvare",
+    "people_approval_needs_approval": "Richiede approvazione",
+    "people_approval_none": "Nessun diritto di approvazione",
     "lifecycle_archive_project": "Archivia progetto",
+    "lifecycle_archive_project_description": "La pubblicazione si ferma e il progetto diventa di sola lettura. Post e media vengono conservati.",
     "lifecycle_archive_workspace": "Archivia spazio di lavoro",
+    "lifecycle_archive_workspace_description": "I suoi progetti smettono di pubblicare e diventano di sola lettura. Post e media vengono conservati.",
     "lifecycle_no_scheduled": "Nessuna pubblicazione programmata verrà annullata.",
     "lifecycle_scheduled_cancelled": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} pubblicazione programmata verrà annullata.",
-                "countPlural=other": "{total} pubblicazioni programmate verranno annullate."
+                "countPlural=one": "{t} pubblicazione programmata verrà annullata.",
+                "countPlural=many": "{t} pubblicazioni programmate verranno annullate.",
+                "countPlural=other": "{t} pubblicazioni programmate verranno annullate."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_scheduled_pending": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} pubblicazione programmata resterà programmata finché non selezioni la casella sottostante.",
-                "countPlural=other": "{total} pubblicazioni programmate resteranno programmate finché non selezioni la casella sottostante."
+                "countPlural=one": "{t} pubblicazione programmata resterà programmata finché non selezioni la casella sottostante.",
+                "countPlural=many": "{t} pubblicazioni programmate resteranno programmate finché non selezioni la casella sottostante.",
+                "countPlural=other": "{t} pubblicazioni programmate resteranno programmate finché non selezioni la casella sottostante."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_project_channels_removed": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} canale verrà scollegato. Resta disponibile nello spazio di lavoro.",
-                "countPlural=other": "{total} canali verranno scollegati. Restano disponibili nello spazio di lavoro."
+                "countPlural=one": "{t} canale verrà scollegato. Resta disponibile nello spazio di lavoro.",
+                "countPlural=many": "{t} canali verranno scollegati. Restano disponibili nello spazio di lavoro.",
+                "countPlural=other": "{t} canali verranno scollegati. Restano disponibili nello spazio di lavoro."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_workspace_channels_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} canale verrà eliminato definitivamente in tutti i progetti.",
-                "countPlural=other": "{total} canali verranno eliminati definitivamente in tutti i progetti."
+                "countPlural=one": "{t} canale verrà eliminato definitivamente in tutti i progetti.",
+                "countPlural=many": "{t} canali verranno eliminati definitivamente in tutti i progetti.",
+                "countPlural=other": "{t} canali verranno eliminati definitivamente in tutti i progetti."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_project_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} canale smetterà di pubblicare in questo progetto.",
-                "countPlural=other": "{total} canali smetteranno di pubblicare in questo progetto."
+                "countPlural=one": "{t} canale smetterà di pubblicare in questo progetto.",
+                "countPlural=many": "{t} canali smetteranno di pubblicare in questo progetto.",
+                "countPlural=other": "{t} canali smetteranno di pubblicare in questo progetto."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_workspace_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} canale smetterà di pubblicare in tutti i progetti.",
-                "countPlural=other": "{total} canali smetteranno di pubblicare in tutti i progetti."
+                "countPlural=one": "{t} canale smetterà di pubblicare in tutti i progetti.",
+                "countPlural=many": "{t} canali smetteranno di pubblicare in tutti i progetti.",
+                "countPlural=other": "{t} canali smetteranno di pubblicare in tutti i progetti."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_media_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} file multimediale e tutti i post locali verranno eliminati definitivamente. I post pubblicati restano online.",
-                "countPlural=other": "{total} file multimediali e tutti i post locali verranno eliminati definitivamente. I post pubblicati restano online."
+                "countPlural=one": "{t} file multimediale e tutti i post locali verranno eliminati definitivamente. I post pubblicati restano online.",
+                "countPlural=many": "{t} file multimediali e tutti i post locali verranno eliminati definitivamente. I post pubblicati restano online.",
+                "countPlural=other": "{t} file multimediali e tutti i post locali verranno eliminati definitivamente. I post pubblicati restano online."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_media_retained": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} file multimediale e tutti i post verranno conservati per il ripristino.",
-                "countPlural=other": "{total} file multimediali e tutti i post verranno conservati per il ripristino."
+                "countPlural=one": "{t} file multimediale e tutti i post verranno conservati per il ripristino.",
+                "countPlural=many": "{t} file multimediali e tutti i post verranno conservati per il ripristino.",
+                "countPlural=other": "{t} file multimediali e tutti i post verranno conservati per il ripristino."
             },
             "selectors": ["countPlural"]
         }
@@ -2986,9 +3898,39 @@
     "lifecycle_posts_deleted": "Tutti i post locali verranno eliminati definitivamente. I post pubblicati restano online.",
     "theme_option_system": "Di sistema",
     "overview_status_nothing_next": "Ancora nulla di programmato",
-    "overview_status_scheduled": "Programmate",
-    "overview_status_failed": "Non riuscite",
-    "overview_status_unscheduled": "Ancora senza orario",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Programmate",
+                "countPlural=many": "Programmate",
+                "countPlural=other": "Programmate"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Non riuscite",
+                "countPlural=many": "Non riuscite",
+                "countPlural=other": "Non riuscite"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Ancora senza orario",
+                "countPlural=many": "Ancora senza orario",
+                "countPlural=other": "Ancora senza orario"
+            }
+        }
+    ],
     "delivery_empty_description": "I risultati compaiono qui dopo che un post è stato pubblicato.",
     "api_keys_manage": "Gestisci {name}",
     "lifecycle_empty_description": "I progetti e gli spazi di lavoro archiviati compaiono qui, pronti per essere ripristinati.",
@@ -3034,14 +3976,28 @@
     "filter_remove": "Rimuovi il filtro {name}",
     "filter_clear_all": "Cancella i filtri",
     "sort_label": "Ordina per",
-    "performance_never_published_description": "Mi piace, visualizzazioni e risposte compaiono qui dopo che un post è stato pubblicato su Bluesky, DEV.to, Facebook, Instagram, LinkedIn o Mastodon.",
+    "performance_never_published_description": "Mi piace, visualizzazioni e risposte compaiono dopo che un post è stato pubblicato su Bluesky, DEV.to, Facebook, Instagram, LinkedIn, Mastodon o X.",
     "common_dismiss": "Ignora",
-    "notifications_published_on": "Pubblicata su {channels}",
-    "notifications_failed_on": "Non riuscita su {channels}",
-    "notifications_ambiguous_on": "Non confermata su {channels}",
-    "notifications_confirmed_published_on": "Pubblicazione confermata su {channels}",
-    "notifications_confirmed_failed_on": "Errore confermato su {channels}",
-    "notifications_more_channels": "altri {count}",
+    "notifications_published_on": "Pubblicata: {channels}",
+    "notifications_failed_on": "Non riuscita: {channels}",
+    "notifications_ambiguous_on": "Non confermata: {channels}",
+    "notifications_confirmed_published_on": "Pubblicazione confermata: {channels}",
+    "notifications_confirmed_failed_on": "Errore confermato: {channels}",
+    "notifications_more_channels": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 altro",
+                "countPlural=many": "altri {c}",
+                "countPlural=other": "altri {c}"
+            }
+        }
+    ],
     "notifications_today": "Oggi",
     "notifications_yesterday": "Ieri",
     "notifications_earlier": "Precedenti",
@@ -3056,6 +4012,24 @@
     "manual_kit_copied": "Copiato",
     "manual_kit_failed": "La copia non è disponibile. Scarica il file o seleziona il testo.",
     "calendar_moved": "Spostata. Nuovo orario: {time}",
+    "calendar_published_move_warning": "Le pubblicazioni già pubblicate non si possono spostare. Apra la pubblicazione per vedere cosa è uscito.",
+    "calendar_drag_preview_time": "Nuova ora: {time}",
+    "calendar_drag_cadence_daily_message": "Limite superato su {channel}: {count} pubblicazioni al giorno, massimo {maximum}.",
+    "calendar_drag_cadence_weekly_message": "Limite superato su {channel}: {count} pubblicazioni a settimana, massimo {maximum}.",
+    "calendar_drag_slot_hint": "Finestra abituale su {channel}: {time}.",
+    "calendar_drag_planned_hint": "Resta da confermare finché non viene confermato.",
+    "calendar_drag_recurring_hint": "Pubblicazione ricorrente: al rilascio viene chiesto cosa si sposta.",
+    "calendar_move_to_label": "Sposta a…",
+    "calendar_move_to_title": "Sposta a una nuova ora",
+    "calendar_move_to_description": "Attualmente {time}. Scelga la nuova data e ora.",
+    "calendar_move_to_planned_hint": "Le pubblicazioni da confermare restano tali dopo lo spostamento.",
+    "calendar_move_to_submit": "Sposta",
+    "calendar_recur_move_title": "Spostare questa pubblicazione ricorrente?",
+    "calendar_recur_move_description": "Si ripete ogni {days} giorni. Passerà a {time}.",
+    "calendar_recur_occurrence_label": "Solo questa occorrenza",
+    "calendar_recur_occurrence_description": "Le occorrenze successive mantengono le date originali.",
+    "calendar_recur_following_label": "Questa e le occorrenze successive",
+    "calendar_recur_following_description": "Le occorrenze successive seguono la nuova ora.",
     "mastodon_field_visibility": "Visibilità",
     "mastodon_field_sensitive": "Media sensibili",
     "mastodon_field_content_warning": "Avviso sul contenuto",
@@ -3063,6 +4037,7 @@
     "mastodon_visibility_unlisted": "Pubblico silenzioso",
     "mastodon_visibility_private": "Solo follower",
     "mastodon_visibility_direct": "Solo persone menzionate",
+    "mastodon_thread_visibility": "Per un thread scegli visibilità Pubblica, Non elencata o Solo follower.",
     "channel_options": "Opzioni del canale",
     "channel_option_default": "Predefinito",
     "channel_option_none": "Nessuno",
@@ -3078,8 +4053,39 @@
     "devto_ai_no_ai": "Nessuna IA",
     "devto_ai_some_ai": "Con un po’ di aiuto dell’IA",
     "devto_ai_fully_autonomous": "Scritto dall’IA",
-    "editor_apply": "Applica",
-    "editor_applying": "Applicazione…",
+    "ghost_field_tags": "Tag",
+    "ghost_field_excerpt_label": "Estratto",
+    "ghost_field_status": "Pubblica subito",
+    "ghost_status_draft": "Bozza",
+    "ghost_status_published": "Pubblicato",
+    "hashnode_field_tags": "Tag",
+    "hashnode_field_subtitle_label": "Sottotitolo",
+    "hashnode_field_original_url_label": "URL dell’articolo originale",
+    "wordpress_field_excerpt_label": "Estratto",
+    "wordpress_field_status": "Pubblica subito",
+    "wordpress_status_draft": "Bozza",
+    "wordpress_status_publish": "Pubblica",
+    "misskey_field_visibility_label": "Visibilità",
+    "misskey_field_cw_label": "Avviso sui contenuti",
+    "misskey_field_local_only_label": "Solo locale",
+    "slack_field_unfurl_links_label": "Anteprima dei link",
+    "reddit_field_url_label": "URL del collegamento",
+    "reddit_field_flair_id_label": "ID flair",
+    "reddit_field_nsfw_label": "NSFW",
+    "reddit_field_spoiler_label": "Spoiler",
+    "medium_field_tags_label": "Tag",
+    "medium_field_canonical_url_label": "URL canonico",
+    "medium_field_publish_status_label": "Stato di pubblicazione",
+    "medium_field_notify_followers_label": "Notifica ai follower",
+    "misskey_visibility_public": "Pubblica",
+    "misskey_visibility_home": "Home",
+    "misskey_visibility_followers": "Follower",
+    "pixelfed_field_visibility_label": "Visibilità",
+    "pixelfed_field_sensitive_label": "Contrassegna i contenuti come sensibili",
+    "pixelfed_field_spoiler_text_label": "Avviso sui contenuti",
+    "pixelfed_visibility_public": "Pubblica",
+    "pixelfed_visibility_unlisted": "Non elencata",
+    "pixelfed_visibility_private": "Privata",
     "profile_update_rules": "Aggiorna alle ultime regole",
     "profile_update_rules_hint": "Aggiunge ciò che Postdot ora supporta per questa piattaforma. Le regole che hai modificato per questo canale vengono sostituite.",
     "channel_rules_update_available": "Sono disponibili regole più recenti per questo canale.",
@@ -3136,6 +4142,53 @@
     "notification_webhook_paused_preference": "Webhook in pausa",
     "notification_webhook_paused_preference_description": "Mostra i webhook che Postdot ha messo in pausa dopo 3 giorni di invii non riusciti.",
     "notifications_open_webhook_settings": "Apri le impostazioni dei webhook",
+    "personal_notifications_events_title": "Eventi",
+    "personal_notifications_channels_title": "Canali",
+    "personal_notifications_event_approval": "Un’approvazione attende la tua decisione",
+    "personal_notifications_event_failed": "Una pubblicazione non è riuscita",
+    "personal_notifications_event_manual_due": "Una pubblicazione manuale è dovuta",
+    "personal_notifications_event_client_review": "Un cliente ha deciso su un link di revisione",
+    "personal_notifications_channel_email": "E-mail",
+    "personal_notifications_channel_ntfy_label": "ntfy",
+    "personal_notifications_channel_telegram": "Telegram",
+    "personal_notifications_channel_mobile_label": "App mobile",
+    "personal_notifications_mobile_summary": "Gli avvisi crittografati arrivano ai dispositivi con cui accedi dall’app mobile.",
+    "personal_notifications_alert_by": "{event} tramite {channel}",
+    "personal_notifications_setup_needed_description": "Configura questo canale per attivare i suoi avvisi.",
+    "personal_notifications_email_unverified": "Verifica la tua e-mail dell’account per ricevere avvisi.",
+    "personal_notifications_email_unavailable": "L’invio e-mail non è configurato in questa installazione.",
+    "personal_notifications_ntfy_server": "URL del server",
+    "personal_notifications_ntfy_topic_label": "Argomento",
+    "personal_notifications_ntfy_token_optional": "Token di accesso (facoltativo)",
+    "personal_notifications_secret_saved": "Salvato",
+    "personal_notifications_telegram_token": "Token del bot",
+    "personal_notifications_telegram_chat_label": "ID chat",
+    "personal_notifications_ntfy_topic_required": "Inserisci l’argomento ntfy.",
+    "personal_notifications_telegram_token_required": "Inserisci il token del bot.",
+    "personal_notifications_telegram_chat_required": "Inserisci l’ID chat.",
+    "personal_notifications_send_test": "Invia test",
+    "personal_notifications_test_sent": "Test inviato.",
+    "personal_notifications_delivery_failed": "L’ultimo avviso non è arrivato. Controlla la configurazione e invia un test.",
+    "personal_notifications_remove": "Rimuovi",
+    "notification_approval_title": "Approvazione richiesta",
+    "notification_client_changes_title": "Modifiche richieste",
+    "notification_client_approved_title": "Approvato dal cliente",
+    "notification_manual_due_title": "Pubblicazione dovuta",
+    "notification_approval_preference": "Pubblicazioni in attesa di approvazione",
+    "notification_approval_preference_description": "Mostra le pubblicazioni in attesa della tua approvazione.",
+    "notification_manual_due_preference": "Pubblicazioni manuali dovute",
+    "notification_manual_due_preference_description": "Mostra le pubblicazioni manuali dovute ora.",
+    "notification_client_review_preference_description": "Mostra le decisioni del cliente sui tuoi contenuti e sui link che hai condiviso.",
+    "notification_client_review_preference": "Decisioni del cliente",
+    "notifications_awaiting_on": "In attesa di approvazione su {channels}",
+    "notifications_client_review_on": "Revisione del cliente su {channels}",
+    "notifications_due_on": "Pubblicazione manuale dovuta su {channels}",
+    "personal_notifications_set_up_button": "Configura",
+    "personal_notifications_not_set_up_label": "Non configurata",
+    "personal_notifications_email_settings_label": "Impostazioni e-mail",
+    "personal_notifications_not_set_up_message": "non configurata/e.",
+    "api_keys_action_read_notifications_title": "Leggere le tue impostazioni di notifica",
+    "api_keys_action_write_notifications_title": "Cambiare le tue impostazioni di notifica",
     "two_factor_title": "Autenticazione a due fattori",
     "two_factor_description_off": "Aggiungi un secondo passaggio di autenticazione all’accesso.",
     "two_factor_description_on": "Abilitata con un’app di autenticazione.",
@@ -3164,7 +4217,7 @@
     "two_factor_error_password": "La password non è corretta.",
     "two_factor_error_code": "Questo codice non ha funzionato. Controlla la tua app di autenticazione e riprova.",
     "two_factor_error_generic": "Impossibile aggiornare l’autenticazione a due fattori. Riprova.",
-    "security_policy_title": "Sicurezza dell’accesso",
+    "security_policy_title": "Accesso e sicurezza",
     "security_policy_require_two_factor": "Richiedi l’autenticazione a due fattori a tutti",
     "security_policy_require_two_factor_description": "Chi non ha un’app di autenticazione ne configura una per primo. Le chiavi API non sono interessate.",
     "security_policy_require_confirm_title": "Richiedere l’autenticazione a due fattori a tutti?",
@@ -3177,7 +4230,7 @@
     "security_policy_setup_first_title": "Configura prima la tua autenticazione a due fattori",
     "security_policy_setup_first_hint": "Il requisito per l’installazione resta disattivato finché non completi e confermi la configurazione.",
     "security_policy_setup_done_require": "Fatto, richiedi a tutti",
-    "security_policy_saved": "Impostazione di sicurezza dell’accesso salvata.",
+    "security_policy_saved": "Impostazione di accesso e sicurezza salvata.",
     "security_policy_save_failed": "Impossibile salvare l’impostazione di sicurezza dell’accesso.",
     "two_factor_challenge_title": "Inserisci il tuo codice",
     "two_factor_challenge_app_description": "Apri la tua app di autenticazione e inserisci il codice di 6 cifre per Postdot.",
@@ -3218,6 +4271,10 @@
     "passkeys_remove_description": "Non potrai più accedere con questa passkey. La tua password e le altre passkey continuano a funzionare e puoi aggiungere una nuova passkey in qualsiasi momento.",
     "passkeys_sign_in": "Accedi con una passkey",
     "passkeys_sign_in_failed": "Questa passkey non è registrata su questa installazione.",
+    "passkeys_sign_in_cancelled_message": "La richiesta della passkey è stata chiusa o è scaduta. Riprova oppure accedi con la tua password.",
+    "passkeys_sign_in_unavailable_message": "Questo dispositivo non ha una passkey utilizzabile. Accedi con la tua password o aggiungine una una volta entrato.",
+    "passkeys_sign_in_not_registered_message": "Questa passkey non è registrata su questa installazione. Accedi con la tua password.",
+    "passkeys_sign_in_failed_message": "L’accesso con passkey si è interrotto. Riprova oppure accedi con la tua password.",
     "sso_sign_in_with": "Accedi con {provider}",
     "sso_sign_in_failed": "L’accesso con {provider} non è stato completato. Se non hai ancora un account Postdot, chiedi un invito a un amministratore.",
     "sso_title": "Single sign-on",
@@ -3267,21 +4324,31 @@
     "diagnostics_checks_summary_ok": "Tutto funziona.",
     "diagnostics_checks_summary_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} controllo non riuscito.",
-                "countPlural=other": "{count} controlli non riusciti."
+                "countPlural=one": "{c} controllo non riuscito.",
+                "countPlural=many": "{c} controlli non riusciti.",
+                "countPlural=other": "{c} controlli non riusciti."
             }
         }
     ],
     "diagnostics_checks_summary_warning": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} controllo richiede attenzione.",
-                "countPlural=other": "{count} controlli richiedono attenzione."
+                "countPlural=one": "{c} controllo richiede attenzione.",
+                "countPlural=many": "{c} controlli richiedono attenzione.",
+                "countPlural=other": "{c} controlli richiedono attenzione."
             }
         }
     ],
@@ -3332,11 +4399,16 @@
     "editor_see_their_version": "Vedi la loro versione",
     "editor_pending_channels": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} canale modificato, non ancora applicato",
-                "countPlural=other": "{count} canali modificati, non ancora applicati"
+                "countPlural=one": "{c} canale modificato",
+                "countPlural=many": "{c} canali modificati",
+                "countPlural=other": "{c} canali modificati"
             }
         }
     ],
@@ -3422,18 +4494,21 @@
     "assistant_settings_description": "Offri modelli in Studio per bozze e approvazioni.",
     "assistant_settings_deployment": "Dal deployment finché non salvi.",
     "assistant_settings_load_failed": "Impossibile caricare le impostazioni dell’assistente.",
-    "assistant_settings_enabled": "Offri l’assistente",
-    "assistant_unconfigured_admin": "Collega un modello per usare l’assistente.",
+    "assistant_settings_enabled": "Abilita l’assistente",
+    "assistant_unconfigured_admin": "Aggiungi una connessione del provider per usare l’assistente.",
     "assistant_unconfigured_member": "Un amministratore deve collegare un modello.",
     "assistant_no_model_admin": "Nessun modello è disponibile per te.",
     "assistant_no_model_member": "Nessun modello è disponibile per te. Chiedi a un amministratore di abilitarne uno.",
     "assistant_temporarily_unreachable": "L’assistente è temporaneamente irraggiungibile.",
     "assistant_open_settings": "Apri le impostazioni dell’assistente",
     "assistant_settings_enabled_description": "Consenti alle persone che hanno effettuato l’accesso di usare l’assistente con il proprio accesso.",
+    "assistant_settings_connection_note": "Aggiungi almeno una connessione del provider prima di attivare l’assistente.",
     "assistant_settings_provider": "Provider",
     "assistant_settings_provider_compatible": "Server compatibile con OpenAI (Ollama, LM Studio, vLLM…)",
     "assistant_settings_base_url": "Indirizzo del server",
     "assistant_settings_base_url_hint": "L’indirizzo della sua API compatibile con OpenAI, di solito termina con /v1.",
+    "assistant_settings_local_preset_label": "Server locale",
+    "assistant_settings_local_preset_hint": "Ollama e LM Studio girano accanto a Postdot. In Docker, usa il nome del servizio invece di localhost.",
     "assistant_settings_model": "Modello",
     "assistant_settings_model_hint_catalog": "Scegline uno dall’elenco oppure digita il nome di un modello più recente.",
     "assistant_settings_model_hint_server": "Il nome del modello come lo elenca il server.",
@@ -3467,6 +4542,24 @@
     "assistant_action_mark_published": "Segna come pubblicata",
     "assistant_action_retry_failed": "Riprova una pubblicazione non riuscita",
     "assistant_action_delete_draft": "Elimina una bozza",
+    "assistant_action_list_tags_label": "tag",
+    "assistant_action_list_channel_sets_label": "insiemi di canali",
+    "assistant_action_list_signatures_label": "firme",
+    "assistant_action_list_clients_label": "clienti",
+    "assistant_action_create_tag_label": "Crea un tag",
+    "assistant_action_rename_tag_label": "Rinomina un tag",
+    "assistant_action_archive_tag_label": "Archivia un tag",
+    "assistant_action_assign_tags_label": "Assegna tag",
+    "assistant_action_create_channel_set_label": "Crea un insieme di canali",
+    "assistant_action_rename_channel_set_label": "Rinomina un insieme di canali",
+    "assistant_action_delete_channel_set_label": "Elimina un insieme di canali",
+    "assistant_action_create_signature_label": "Crea una firma",
+    "assistant_action_edit_signature_label": "Modifica una firma",
+    "assistant_action_delete_signature_label": "Elimina una firma",
+    "assistant_action_create_client_label": "Crea un cliente",
+    "assistant_action_rename_client_label": "Rinomina un cliente",
+    "assistant_action_delete_client_label": "Elimina un cliente",
+    "assistant_action_assign_client_label": "Assegna un cliente",
     "assistant_over_limit": "Supera un limite del canale che hai accettato.",
     "assistant_open_page": "Apri",
     "assistant_display_unavailable": "Questa visualizzazione non è più disponibile.",
@@ -3503,7 +4596,7 @@
     "assistant_dictation_setup_save": "Salva e abilita",
     "transcription_settings_title": "Dettatura",
     "transcription_settings_description": "Detta messaggi all’assistente, inseriti per la revisione prima dell’invio.",
-    "transcription_settings_enabled": "Offri la dettatura",
+    "transcription_settings_enabled": "Abilita la dettatura",
     "transcription_settings_enabled_description": "Nel campo di scrittura dell’assistente compare un pulsante del microfono.",
     "transcription_settings_base_url_hint": "L’indirizzo della sua API di trascrizione compatibile con OpenAI, di solito termina con /v1.",
     "transcription_settings_model_hint": "Il modello speech-to-text, con il nome usato dal provider.",
@@ -3559,8 +4652,8 @@
     "provider_apps_disable_confirm_consequence": "Quei canali potrebbero smettere di pubblicare e non potranno ricollegarsi finché l’applicazione è disattivata.",
     "provider_apps_disable_confirm_undo": "Riattivala qui per ripristinare la pubblicazione e il ricollegamento.",
     "assistant_connections_title": "Connessioni dei provider",
-    "assistant_connections_empty": "Nessun provider è ancora collegato. Aggiungi un provider per rendere disponibili i modelli in Studio.",
-    "assistant_connection_add": "Aggiungi provider",
+    "assistant_connections_empty": "Nessuna connessione del provider. Aggiungi una connessione del provider per rendere disponibili i modelli in Studio.",
+    "assistant_connection_add": "Aggiungi connessione del provider",
     "assistant_connection_edit": "Modifica provider",
     "assistant_connection_label": "Etichetta (facoltativa)",
     "assistant_connection_label_placeholder": "Ad esempio, OpenAI del team o Ollama locale",
@@ -3570,11 +4663,16 @@
     "assistant_connection_api_key_stored": "Chiave API salvata",
     "assistant_connection_models_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} modello",
-                "countPlural=other": "{count} modelli"
+                "countPlural=one": "{c} modello",
+                "countPlural=many": "{c} modelli",
+                "countPlural=other": "{c} modelli"
             }
         }
     ],
@@ -3584,22 +4682,32 @@
     "assistant_connection_remove_confirm_unused": "Questo rimuove la connessione del provider e la sua chiave API memorizzata.",
     "assistant_connection_remove_confirm_used": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} conversazione usa questo provider. Conserva la sua cronologia e chiede di scegliere un altro modello prima di continuare. La chiave API memorizzata verrà eliminata.",
-                "countPlural=other": "{count} conversazioni usano questo provider. Conservano la loro cronologia e chiedono di scegliere un altro modello prima di continuare. La chiave API memorizzata verrà eliminata."
+                "countPlural=one": "{c} conversazione usa questo provider. Conserva la sua cronologia e chiede di scegliere un altro modello prima di continuare. La chiave API memorizzata verrà eliminata.",
+                "countPlural=many": "{c} conversazioni usano questo provider. Conservano la loro cronologia e chiedono di scegliere un altro modello prima di continuare. La chiave API memorizzata verrà eliminata.",
+                "countPlural=other": "{c} conversazioni usano questo provider. Conservano la loro cronologia e chiedono di scegliere un altro modello prima di continuare. La chiave API memorizzata verrà eliminata."
             }
         }
     ],
     "assistant_connection_disable_title": "Disabilitare {name}?",
     "assistant_connection_disable_confirm": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} conversazione usa questo provider. Chiederà di scegliere un altro modello prima di continuare. Riattiva questo provider per ripristinarla.",
-                "countPlural=other": "{count} conversazioni usano questo provider. Chiederanno di scegliere un altro modello prima di continuare. Riattiva questo provider per ripristinarle."
+                "countPlural=one": "{c} conversazione usa questo provider. Chiederà di scegliere un altro modello prima di continuare. Riattiva questo provider per ripristinarla.",
+                "countPlural=many": "{c} conversazioni usano questo provider. Chiederanno di scegliere un altro modello prima di continuare. Riattiva questo provider per ripristinarle.",
+                "countPlural=other": "{c} conversazioni usano questo provider. Chiederanno di scegliere un altro modello prima di continuare. Riattiva questo provider per ripristinarle."
             }
         }
     ],
@@ -3649,9 +4757,9 @@
     "assistant_image_requires_project": "Apri un progetto per allegare immagini.",
     "assistant_usage_context_percent": "{percent}% del contesto usato",
     "assistant_thinking": "Sto pensando…",
-    "assistant_thinking_elapsed": "Sto pensando · {duration}",
+    "assistant_thinking_elapsed": "Sto pensando {duration}",
     "assistant_reasoning_live": "Ragionamento…",
-    "assistant_reasoning_elapsed": "Ragionamento · {duration}",
+    "assistant_reasoning_elapsed": "Ragionamento {duration}",
     "assistant_thought_for": "Ha ragionato per {duration}",
     "assistant_reasoning_summary": "Ragionamento",
     "assistant_reasoning_truncated": "Ragionamento abbreviato per la visualizzazione",
@@ -3705,11 +4813,16 @@
     "memory_delete_all_title": "Eliminare tutte le tue preferenze?",
     "memory_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Questo elimina subito {count} preferenza. Non si può annullare.",
-                "countPlural=other": "Questo elimina subito {count} preferenze. Non si può annullare."
+                "countPlural=one": "Questo elimina subito {c} preferenza. Non si può annullare.",
+                "countPlural=many": "Questo elimina subito {c} preferenze. Non si può annullare.",
+                "countPlural=other": "Questo elimina subito {c} preferenze. Non si può annullare."
             }
         }
     ],
@@ -3732,11 +4845,16 @@
     "settings_limits_out_of_range": "Questi valori sono fuori dall’intervallo consentito.",
     "memory_settings_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} preferenza salvata su questa installazione",
-                "countPlural=other": "{count} preferenze salvate su questa installazione"
+                "countPlural=one": "{c} preferenza salvata su questa installazione",
+                "countPlural=many": "{c} preferenze salvate su questa installazione",
+                "countPlural=other": "{c} preferenze salvate su questa installazione"
             }
         }
     ],
@@ -3744,22 +4862,32 @@
     "memory_settings_delete_all_title": "Eliminare la memoria di ogni membro?",
     "memory_settings_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Questo elimina subito {count} preferenza salvata di ogni membro. Non si può annullare.",
-                "countPlural=other": "Questo elimina subito {count} preferenze salvate di ogni membro. Non si può annullare."
+                "countPlural=one": "Questo elimina subito {c} preferenza salvata di ogni membro. Non si può annullare.",
+                "countPlural=many": "Questo elimina subito {c} preferenze salvate di ogni membro. Non si può annullare.",
+                "countPlural=other": "Questo elimina subito {c} preferenze salvate di ogni membro. Non si può annullare."
             }
         }
     ],
     "memory_settings_save_failed": "Impossibile salvare le impostazioni della memoria.",
     "memory_member_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} preferenza salvata dell’assistente",
-                "countPlural=other": "{count} preferenze salvate dell’assistente"
+                "countPlural=one": "{c} preferenza salvata dell’assistente",
+                "countPlural=many": "{c} preferenze salvate dell’assistente",
+                "countPlural=other": "{c} preferenze salvate dell’assistente"
             }
         }
     ],
@@ -3767,11 +4895,16 @@
     "memory_member_delete_title": "Eliminare la memoria dell’assistente di {name}?",
     "memory_member_delete_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Questo elimina {count} preferenza salvata. Non vedi mai il suo testo.",
-                "countPlural=other": "Questo elimina {count} preferenze salvate. Non vedi mai il loro testo."
+                "countPlural=one": "Questo elimina {c} preferenza salvata. Non vedi mai il suo testo.",
+                "countPlural=many": "Questo elimina {c} preferenze salvate. Non vedi mai il loro testo.",
+                "countPlural=other": "Questo elimina {c} preferenze salvate. Non vedi mai il loro testo."
             }
         }
     ],
@@ -3810,32 +4943,47 @@
     "post_delete_title": "Spostare questo post nel cestino?",
     "post_delete_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "Resta nel cestino per {days} giorno, poi viene eliminato definitivamente. Fino ad allora puoi ripristinarlo.",
-                "daysPlural=other": "Resta nel cestino per {days} giorni, poi viene eliminato definitivamente. Fino ad allora puoi ripristinarlo."
+                "daysPlural=one": "Resta nel cestino per {d} giorno, poi viene eliminato definitivamente. Fino ad allora puoi ripristinarlo.",
+                "daysPlural=many": "Resta nel cestino per {d} giorni, poi viene eliminato definitivamente. Fino ad allora puoi ripristinarlo.",
+                "daysPlural=other": "Resta nel cestino per {d} giorni, poi viene eliminato definitivamente. Fino ad allora puoi ripristinarlo."
             }
         }
     ],
     "post_delete_description_default": "Resta nel cestino per un po’, poi viene eliminato definitivamente. Fino ad allora puoi ripristinarlo.",
     "post_delete_scheduled_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Questo canale programmato viene annullato:",
-                "countPlural=other": "Questi {count} canali programmati vengono annullati:"
+                "countPlural=many": "Questi {c} canali programmati vengono annullati:",
+                "countPlural=other": "Questi {c} canali programmati vengono annullati:"
             }
         }
     ],
     "post_delete_published_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Pubblicato su questo canale:",
-                "countPlural=other": "Pubblicato su questi {count} canali:"
+                "countPlural=many": "Pubblicato su questi {c} canali:",
+                "countPlural=other": "Pubblicato su questi {c} canali:"
             }
         }
     ],
@@ -3853,11 +5001,16 @@
     "post_purge_description": "Il post, i suoi canali e la loro cronologia vengono eliminati. Non si può annullare. I conteggi degli invii restano nelle statistiche.",
     "post_purge_published_stays": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "È stato pubblicato su {count} canale: resta su quella piattaforma.",
-                "countPlural=other": "È stato pubblicato su {count} canali: resta su quelle piattaforme."
+                "countPlural=one": "È stato pubblicato su {c} canale: resta su quella piattaforma.",
+                "countPlural=many": "È stato pubblicato su {c} canali: resta su quelle piattaforme.",
+                "countPlural=other": "È stato pubblicato su {c} canali: resta su quelle piattaforme."
             }
         }
     ],
@@ -3866,21 +5019,31 @@
     "post_trash_empty_title": "Il cestino è vuoto",
     "post_trash_empty_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "I post eliminati restano qui per {days} giorno prima di essere eliminati definitivamente.",
-                "daysPlural=other": "I post eliminati restano qui per {days} giorni prima di essere eliminati definitivamente."
+                "daysPlural=one": "I post eliminati restano qui per {d} giorno prima di essere eliminati definitivamente.",
+                "daysPlural=many": "I post eliminati restano qui per {d} giorni prima di essere eliminati definitivamente.",
+                "daysPlural=other": "I post eliminati restano qui per {d} giorni prima di essere eliminati definitivamente."
             }
         }
     ],
     "post_trash_intro": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "I post eliminati restano qui per {days} giorno. Ripristinane uno per riaverlo com’era. I canali annullati restano annullati.",
-                "daysPlural=other": "I post eliminati restano qui per {days} giorni. Ripristinane uno per riaverlo com’era. I canali annullati restano annullati."
+                "daysPlural=one": "I post eliminati restano qui per {d} giorno. Ripristinane uno per riaverlo com’era. I canali annullati restano annullati.",
+                "daysPlural=many": "I post eliminati restano qui per {d} giorni. Ripristinane uno per riaverlo com’era. I canali annullati restano annullati.",
+                "daysPlural=other": "I post eliminati restano qui per {d} giorni. Ripristinane uno per riaverlo com’era. I canali annullati restano annullati."
             }
         }
     ],
@@ -3892,6 +5055,7 @@
     "post_trash_open": "Apri il cestino",
     "project_policy_title": "Criteri del progetto",
     "project_policy_editors_remove_published": "Gli editor possono rimuovere da Postdot i post pubblicati",
+    "project_policy_description": "Cosa possono fare i post pubblicati per chi ha accesso editor.",
     "project_policy_editors_remove_published_description": "Rimuovere un post da Postdot non lo elimina mai dalla piattaforma: la copia pubblicata resta.",
     "project_policy_owner_only": "Solo i proprietari del progetto e i gestori dello spazio di lavoro possono modificarlo.",
     "trash_settings_title": "Post eliminati",
@@ -3978,7 +5142,7 @@
     "guideline_changed": "Questa linea guida è cambiata. Riaprila per vedere il testo più recente.",
     "guideline_updated": "Aggiornata da {name} il {date}",
     "guideline_added": "Aggiunta da {author} il {date}",
-    "guideline_added_and_edited": "Aggiunta da {author} · Aggiornata da {editor} il {date}",
+    "guideline_added_and_edited": "Aggiunta da {author}, aggiornata da {editor} il {date}",
     "guideline_all_channels": "Tutti i canali",
     "guideline_selected_channels": "Canali selezionati ({count})",
     "guideline_topic_emoji": "Emoji",
@@ -4125,6 +5289,18 @@
     "provider_apps_linkedin_community_management_enabled_help": "Attivala dopo che LinkedIn ha approvato questa applicazione, poi ricollega il canale.",
     "provider_apps_linkedin_member_feed_read_enabled": "Leggi i commenti dei membri",
     "provider_apps_linkedin_member_feed_read_enabled_help": "Attivala dopo che LinkedIn ha concesso a questa applicazione l’accesso ai feed dei membri. Ricollega i canali dei membri per applicare la modifica.",
+    "provider_apps_step_platform": "Piattaforma",
+    "provider_apps_step_credentials": "Credenziali",
+    "provider_apps_step_options": "Opzioni",
+    "provider_apps_change_platform": "Cambia piattaforma",
+    "provider_apps_name_required": "Aggiungi un nome per l’applicazione.",
+    "provider_apps_credentials_incomplete": "Completa i campi rimanenti per continuare.",
+    "provider_apps_provider_linkedin_description": "Pubblica aggiornamenti aziendali sulle pagine che gestisci.",
+    "provider_apps_provider_bluesky_description": "Collega un handle senza segreto del client.",
+    "provider_apps_provider_x_description": "Pubblica post e citazioni, e leggi le menzioni.",
+    "provider_apps_provider_facebook_description": "Pubblica post e link su una pagina che gestisci.",
+    "provider_apps_provider_instagram_description": "Pubblica foto, caroselli e reel su un account professionale.",
+    "provider_apps_provider_youtube_description": "Carica video e pianificali come post.",
     "performance_organic_follower_gain": "Nuovi follower organici",
     "performance_paid_follower_gain": "Nuovi follower a pagamento",
     "comments_linkedin_approval_required": "Attiva l’API Community Management nell’applicazione LinkedIn approvata. Per i canali dei membri, attiva Leggi i commenti dei membri dopo che LinkedIn concede l’accesso, poi ricollega.",
@@ -4219,6 +5395,7 @@
     "search_aliases_section_webhooks": "webhook eventi integrazione callback http firma n8n zapier automazione",
     "search_aliases_section_display": "visualizzazione aspetto tema scuro chiaro modalità lingua",
     "search_aliases_section_profile": "nome email avatar foto immagine account",
+    "search_aliases_section_project_policy": "criteri editor rimuovere post pubblicati eliminare piattaforma permesso",
     "search_aliases_section_account_security": "password due fattori 2fa passkey autenticatore accesso login",
     "search_aliases_section_personal_memory": "assistente memoria ricordare attivare disattivare",
     "search_aliases_section_help_learn": "documentazione docs guide versioni novità imparare",
@@ -4349,7 +5526,7 @@
     "shared_key_manage": "Gestire le conversazioni condivise",
     "shared_key_approve": "Approvare le proprie azioni dell’assistente condiviso",
     "shared_scope_label": "Ambito della conversazione",
-    "shared_scope_toggle": "{scope} · Cambia chi può leggere questa conversazione",
+    "shared_scope_toggle": "{scope}. Cambia chi può leggere questa conversazione",
     "shared_scope_private": "Privata",
     "shared_search_projects": "Cerca progetti",
     "shared_search_no_projects": "Nessun progetto corrisponde alla ricerca",
@@ -4363,11 +5540,16 @@
     "shared_scope_info": "Chi può leggere questa conversazione",
     "shared_pill_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 progetto",
-                "countPlural=other": "{count} progetti"
+                "countPlural=many": "{c} progetti",
+                "countPlural=other": "{c} progetti"
             }
         }
     ],
@@ -4385,11 +5567,18 @@
     "shared_restore": "Ripristina conversazione",
     "shared_project_cap": [
         {
-            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input max",
+                "local countPlural = count: plural",
+                "local m = max: number numberingSystem=latn",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 progetto selezionato su {max}",
-                "countPlural=other": "{count} progetti selezionati su {max}"
+                "countPlural=one": "1 progetto selezionato su {m}",
+                "countPlural=many": "{c} progetti selezionati su {m}",
+                "countPlural=other": "{c} progetti selezionati su {m}"
             }
         }
     ],
@@ -4412,7 +5601,7 @@
     "shared_pending_approval": "In attesa di approvazione",
     "shared_approval_waiting": "In attesa dell’approvazione di {name}",
     "shared_key_waiting": "In attesa dell’approvazione di {name}, titolare della chiave API",
-    "shared_left_behind": "Progetti che escono da questo ambito · {projects}. Chi legge deve ancora avervi accesso.",
+    "shared_left_behind": "Progetti che escono da questo ambito: {projects}. Chi legge deve ancora avervi accesso.",
     "shared_action_failed": "Impossibile aggiornare la conversazione. Verifica l’accesso e riprova.",
     "shared_sending": "Invio in corso…",
     "shared_message": "Messaggio all’assistente",
@@ -4425,10 +5614,10 @@
     "projects_home_failed_count": "{count} non riuscite",
     "projects_home_uncertain_count": "{count} senza conferma",
     "projects_home_review_count": "{count} da revisionare",
-    "projects_home_approvals_count": "{count} in attesa della tua approvazione",
+    "projects_home_approvals_count": "{count} da approvare",
     "projects_home_reconnect_count": "{count} da riconnettere",
-    "projects_home_next_label": "Prossima pianificata",
-    "projects_home_last_label": "Ultima pubblicata",
+    "projects_home_next_label": "Prossima",
+    "projects_home_last_label": "Ultima",
     "checklist_title": "Per iniziare",
     "checklist_dismiss": "Nascondi questo elenco",
     "checklist_step_project": "Crea un progetto",
@@ -4464,7 +5653,7 @@
     "usage_telemetry_saved": "Impostazioni di telemetria salvate.",
     "usage_telemetry_enable_description": "Solo conteggi indicativi. Nessun nome, link o contenuto.",
     "usage_telemetry_endpoint_unset": "Non viene inviato nulla finché non è configurato un servizio di ricezione.",
-    "usage_telemetry_do_not_track": "Salvato: {state}. Bloccato da DO_NOT_TRACK, quindi non viene inviato nulla.",
+    "usage_telemetry_do_not_track": "Salvato: {state}. La telemetria è disattivata per questa installazione, non viene inviato nulla.",
     "usage_telemetry_state_off": "disattivato",
     "usage_telemetry_state_on": "attivato",
     "usage_telemetry_last_sent_never": "Non ancora inviato",
@@ -4480,5 +5669,219 @@
     "browser_error_lease_held": "Un’altra scheda del browser ha il controllo. Chiudila o rilasciala lì prima.",
     "browser_error_take_failed": "Impossibile prendere il controllo. Riprova.",
     "browser_state_paused_you": "Assistente in pausa mentre hai il controllo",
-    "browser_open_last_page": "Apri l’ultima pagina dell’assistente"
+    "browser_open_last_page": "Apri l’ultima pagina dell’assistente",
+    "channel_tiktok_profile": "TikTok",
+    "provider_tiktok_connect_button": "Collega TikTok",
+    "provider_tiktok_description": "Usa un token di accesso dal tuo account creatore TikTok. Postdot verifica il token prima di salvarlo.",
+    "provider_tiktok_access_token": "Token di accesso TikTok",
+    "provider_tiktok_access_token_help": "Crea un’app sviluppatore TikTok, concede l’accesso alla pubblicazione video e incolla qui il token di accesso.",
+    "provider_tiktok_access_token_required": "Inserisci un token di accesso TikTok.",
+    "provider_tiktok_refresh_token": "Token di rinnovo TikTok (facoltativo)",
+    "provider_tiktok_refresh_token_help": "Aggiungi un token di rinnovo con chiave client e segreto così Postdot può rinnovare l’accesso alla scadenza.",
+    "provider_tiktok_client_key": "Chiave client TikTok (facoltativa)",
+    "provider_tiktok_client_secret": "Segreto client TikTok (facoltativo)",
+    "provider_tiktok_client_help": "Servono solo per rinnovare l’accesso con un token di rinnovo. Il segreto è salvato cifrato nella tua installazione.",
+    "tiktok_field_title": "Titolo",
+    "tiktok_field_description": "Didascalia",
+    "tiktok_field_privacy": "Chi può guardarlo",
+    "tiktok_field_disable_comment": "Disattiva i commenti",
+    "tiktok_field_disable_duet_label": "Disattiva i duetti",
+    "tiktok_field_disable_stitch_label": "Disattiva Stitch",
+    "tiktok_field_brand_content": "Contenuto di marca",
+    "tiktok_field_brand_organic_label": "Contenuto di marca organico",
+    "tiktok_field_is_aigc_label": "Contenuto generato da IA",
+    "tiktok_privacy_public_label": "Tutti",
+    "tiktok_privacy_mutual_label": "Amici reciproci",
+    "tiktok_privacy_follower_label": "Follower",
+    "tiktok_privacy_self_label": "Solo tu",
+    "tiktok_brand_toggles_conflict": "Attiva il contenuto di marca o il contenuto di marca organico, non entrambi.",
+    "queue_selected_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post selezionato",
+                "countPlural=many": "{c} post selezionati",
+                "countPlural=other": "{c} post selezionati"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "Data prevista",
+    "csv_import_template_help": "Le colonne del modello sono Titolo, Testo, Canali e Data prevista. Una riga senza data diventa una bozza.",
+    "calendar_strip_earlier": "Giorni precedenti",
+    "calendar_strip_later": "Giorni successivi",
+    "calendar_jump_previous_year_label": "Anno precedente",
+    "calendar_jump_next_year_label": "Anno successivo",
+    "publication_outcome_external_url_invalid": "Inserisci il link completo alla pubblicazione, iniziando con https://.",
+    "checklist_step_done": "completato",
+    "checklist_step_not_done": "non completato",
+    "composer_character_count_channel": "{channel}: {count} / {limit} caratteri",
+    "composer_content_refused_message": "Un canale non ha accettato questo testo. Accorcialo e riprova.",
+    "composer_content_too_long_message": "{channel} accetta {limit} caratteri. Accorcia il testo o la versione di quel canale.",
+    "composer_title_too_long_message": "{channel} accetta un titolo fino a {limit} caratteri. Accorcia il titolo.",
+    "composer_schedule_past": "Quell’orario è passato. Scegli un orario successivo.",
+    "composer_manual_schedule_label": "Quando pubblicare a mano",
+    "composer_manual_schedule_hint": "Postdot ti avvisa a quest’ora ({timezone}) e lo pubblichi tu.",
+    "publication_activity_state_change": "Passata da {from} a {to}",
+    "publication_activity_rescheduled_message": "Ripianificata da {from} a {to}",
+    "publication_activity_by": "da {name}",
+    "publication_activity_manual_delivery": "A mano",
+    "publication_activity_delivery_changed": "Consegna modificata",
+    "post_channel_schedule_finished_message": "Questa versione del canale è terminata, quindi il suo orario non può più cambiare.",
+    "post_channel_finished_notice": "Questa versione del canale è terminata. Il suo testo e il suo orario non possono più cambiare.",
+    "publication_preview_linkedin_like": "Mi piace",
+    "publication_preview_linkedin_comment": "Commenta",
+    "publication_preview_linkedin_repost": "Repost",
+    "publication_preview_linkedin_send": "Invia",
+    "publication_activity_channel_title": "{channel}: {title}",
+    "api_error_details_summary": "Dettagli dal server",
+    "api_error_unavailable": "Postdot ha riscontrato un errore dal suo lato. Riprova più tardi. Un amministratore può trovarlo in Diagnostica.",
+    "api_error_unexpected_message": "Postdot non è riuscito a completare questa azione. Riprova. Se continua a fallire, chiedi al tuo amministratore.",
+    "personal_notifications_saved": "Salvato.",
+    "personal_notifications_test_failed": "Il messaggio di test non ha raggiunto il server. Controlla l’indirizzo, l’argomento e il token di accesso.",
+    "personal_notifications_test_next_hint": "Se non arriva nulla entro un minuto, controlla i valori qui sopra e invia un altro test.",
+    "personal_notifications_test_proven_message": "Messaggio di test inviato a {where}.",
+    "personal_notifications_test_unsaved": "Salva per mantenere questa configurazione.",
+    "personal_notifications_digest_label": "Un riepilogo settimanale",
+    "personal_notifications_digest_title": "Riepilogo settimanale",
+    "personal_notifications_digest_description": "La settimana di questo progetto in breve: cosa è stato pubblicato, cosa attende, cosa arriva e le tre pubblicazioni migliori.",
+    "personal_notifications_digest_day": "Giorno",
+    "personal_notifications_digest_hour": "Ora",
+    "personal_notifications_digest_zone": "Fuso orario",
+    "personal_notifications_digest_next": "Prossimo riepilogo: {when}",
+    "personal_notifications_digest_saved": "Riepilogo settimanale salvato.",
+    "personal_notifications_send_preview": "Invia un’anteprima",
+    "personal_notifications_preview_sent": "Anteprima inviata a {where}, per {project}.",
+    "personal_notifications_preview_hint": "Il riepilogo settimanale ha la stessa forma.",
+    "personal_notifications_preview_needs_setup_note": "Salva questo canale prima di inviare un’anteprima.",
+    "personal_notifications_events_empty": "Configura un canale qui sotto per scegliere quali eventi ti raggiungono.",
+    "calendar_marks_heading": "Indicatori",
+    "publication_activity_changed_text_message": "Testo modificato",
+    "publication_activity_changed_media_message": "Media modificati",
+    "publication_activity_changed_options_message": "Opzioni modificate",
+    "publication_activity_changed_channels_message": "Canali modificati",
+    "publication_activity_changed_schedule_message": "Orario spostato al {date}",
+    "publication_activity_changed_many_message": "{fields} modificati",
+    "publication_activity_changed_text_label": "Testo",
+    "publication_activity_changed_media_label": "Media",
+    "publication_activity_changed_options_label": "Opzioni",
+    "publication_activity_changed_channels_label": "Canali",
+    "preview_left_out_label": "Non verrà pubblicato:",
+    "preview_left_out_text": "{count} caratteri oltre il limite di {limit} caratteri",
+    "preview_left_out_media": "{count} immagini oltre il limite di {limit} immagini",
+    "preview_left_out_format": "{count} elementi in un formato che questo canale non accetta",
+    "preview_left_out_media_message": "{count} immagini oltre il limite di {limit} immagini del messaggio {number}",
+    "preview_left_out_format_message": "{count} elementi in un formato che questo canale non accetta, nel messaggio {number}",
+    "preview_text_continues": "Il post continua",
+    "preview_mobile_toggle": "Anteprima stretta",
+    "preview_link_card": "Anteprima del link",
+    "preview_gallery_position": "{position} di {count}",
+    "provider_setup_title": "Lista di preparazione",
+    "provider_setup_loading": "Lettura della lista di preparazione…",
+    "provider_setup_public_url_ok": "Le URL di ritorno qui sotto usano {origin}.",
+    "provider_setup_public_url_missing_note": "Questa installazione non ha un indirizzo pubblico, quindi nessuna URL di ritorno è completa. Imposta l’indirizzo con cui raggiungi Studio.",
+    "provider_setup_public_url_invalid_note": "L’indirizzo configurato non è un indirizzo completo, quindi nessuna URL di ritorno può essere costruita. Correggi l’indirizzo con cui raggiungi Studio.",
+    "provider_setup_public_url_localhost_note": "{origin} è un indirizzo locale. Le piattaforme rifiutano un’URL di ritorno locale, quindi registra l’indirizzo pubblico con cui raggiungi Studio.",
+    "provider_setup_public_url_http_note": "{origin} è HTTP semplice. Le piattaforme rifiutano un’URL di ritorno che non sia HTTPS: servi Studio in HTTPS.",
+    "provider_setup_public_url_link": "Dove si imposta",
+    "provider_setup_open": "Apri la lista",
+    "provider_setup_close": "Chiudi la lista",
+    "provider_setup_region": "Lista di preparazione per {platform}",
+    "provider_setup_callback_note": "Registra esattamente questo indirizzo nelle impostazioni dell’applicazione della piattaforma.",
+    "provider_setup_callback_none_note": "Nessuna URL di ritorno da registrare: crei il token nel flusso della piattaforma e lo incolli quando colleghi un canale.",
+    "provider_setup_scopes_note": "Attiva ognuna di queste autorizzazioni nell’applicazione della piattaforma.",
+    "provider_setup_copied": "Copiato",
+    "provider_setup_review_none_note": "La piattaforma non rivede nulla prima di questa connessione.",
+    "provider_setup_review_conditional_note": "Gli account e le risorse che gestisci si collegano subito. Le aziende che non gestisci richiedono prima la revisione della piattaforma.",
+    "provider_setup_review_required_note": "La pubblicazione a tuo nome funziona subito. Una pagina aziendale richiede Community Management approvato. Attivalo qui sotto.",
+    "provider_setup_credentials_application_note": "L’ID client e il secret vanno nel modulo qui sotto. Il secret è in sola scrittura.",
+    "provider_setup_credentials_token_note": "Collega un canale con il token emesso dalla piattaforma. Postdot lo conserva cifrato.",
+    "provider_setup_credentials_deployment_note": "Questa distribuzione fornisce l’applicazione tramite il suo ambiente. Salvala qui sotto per tenerla qui.",
+    "provider_setup_credentials_add": "Configura le credenziali",
+    "provider_setup_credentials_edit": "Modifica le credenziali",
+    "provider_setup_state_not_set_up_label": "Non configurato",
+    "provider_setup_state_callback_needed_label": "Manca l’URL di ritorno",
+    "provider_setup_state_ready_label": "Pronto",
+    "provider_setup_state_needs_review_label": "Revisione mancante",
+    "provider_setup_step_callback_heading": "URL di ritorno",
+    "provider_setup_step_scopes_heading": "Autorizzazioni",
+    "provider_setup_step_review_heading": "Revisione",
+    "provider_setup_step_credentials_heading": "Credenziali",
+    "provider_setup_copy_all_scopes_button": "Copia tutte le autorizzazioni",
+    "provider_setup_step_test_heading": "Test di connessione",
+    "provider_setup_test_button": "Prova questa configurazione",
+    "provider_setup_test_running_label": "Prova in corso…",
+    "provider_setup_test_failed_notice": "Il test non è partito. Controlla l’accesso di rete di questa installazione e riprova.",
+    "provider_setup_test_checked_configuration_note": "Verificato qui, prima di interrogare la piattaforma.",
+    "provider_setup_test_checked_credentials_note": "La piattaforma ha risposto sull’id client e sul segreto salvati.",
+    "provider_setup_test_checked_reachability_note": "La piattaforma ha risposto, quindi questa installazione la raggiunge. Le credenziali si verificano al collegamento.",
+    "provider_setup_test_ready_note": "Pronto: la piattaforma ha accettato la configurazione salvata.",
+    "provider_setup_test_not_configured_note": "Non configurato: salva prima l’id client e il segreto.",
+    "provider_setup_test_callback_mismatch_note": "Manca l’URL di ritorno: questa installazione non può servire il reindirizzamento della piattaforma.",
+    "provider_setup_test_unreachable_note": "Irraggiungibile: nessuna risposta, oppure la piattaforma è giù.",
+    "provider_setup_test_wrong_client_id_note": "Id client errato: la piattaforma ha rifiutato la coppia. Controlla prima l’id.",
+    "provider_setup_test_wrong_secret_note": "Segreto errato: l’id è accettato, il segreto no.",
+    "provider_setup_test_missing_scope_note": "Permesso mancante: al token manca un permesso elencato sopra.",
+    "provider_setup_test_not_reviewed_note": "Revisione necessaria: la piattaforma rifiuta la chiamata finché non esamina l’app.",
+    "provider_setup_test_detail_address_label": "Indirizzo rilevato: {detail}",
+    "provider_setup_test_detail_platform_label": "Risposta della piattaforma: {detail}",
+    "channel_sets_title": "Insiemi di canali",
+    "channel_sets_description": "Gruppi nominati di canali. Il composer li propone per primi e un clic seleziona i loro canali.",
+    "channel_sets_add": "Aggiungi insieme",
+    "channel_sets_name_label": "Nome",
+    "channel_sets_name_placeholder": "Newsletter settimanale",
+    "channel_sets_channels_label": "Canali",
+    "channel_sets_empty": "Nessun insieme per ora. Un insieme seleziona più canali con un clic.",
+    "channel_sets_delete_confirm": "Eliminare l’insieme?",
+    "channel_sets_load_error": "Impossibile caricare gli insiemi.",
+    "channel_sets_save_error": "Impossibile salvare l’insieme.",
+    "channel_sets_full": "Il progetto ha già il numero massimo di insiemi.",
+    "channel_sets_changed": "L’insieme è cambiato altrove. Rileggilo.",
+    "channel_sets_unavailable_channel": "Canale non disponibile",
+    "channel_set_apply": "Applica l’insieme {name}",
+    "signatures_title": "Firme",
+    "signatures_description": "Testo breve con cui può iniziare un nuovo post, come hashtag o un saluto. Nulla viene aggiunto al momento della pubblicazione.",
+    "signatures_add": "Aggiungi firma",
+    "signatures_text_label": "Testo",
+    "signatures_text_placeholder": "#hashtag o un saluto",
+    "signatures_default_label": "Inizia i nuovi post con questa firma",
+    "signatures_default_badge": "Predefinita",
+    "signatures_empty": "Nessuna firma per ora.",
+    "signatures_delete_confirm": "Eliminare la firma?",
+    "signatures_load_error": "Impossibile caricare le firme.",
+    "signatures_save_error": "Impossibile salvare la firma.",
+    "signatures_full": "Il progetto ha già il numero massimo di firme.",
+    "signatures_changed": "La firma è cambiata altrove. Rileggila.",
+    "signatures_insert": "Inserisci firma",
+    "assistant_action_notifications_list": "Leggi le notifiche",
+    "assistant_action_mark_notifications_read": "Segna le notifiche come lette",
+    "assistant_action_approval_requests_list": "Leggi le richieste di approvazione",
+    "assistant_action_submit_for_approval": "Chiedi un’approvazione",
+    "assistant_action_approve_publication_request": "Approva una pubblicazione",
+    "assistant_action_reject_publication_request": "Rifiuta una pubblicazione",
+    "assistant_action_list_review_links": "Leggi i link di revisione",
+    "assistant_action_create_review_link": "Condividi per revisione",
+    "assistant_action_revoke_review_link": "Disattiva un link di revisione",
+    "gif_settings_title": "Selettore GIF",
+    "gif_settings_terms": "Le condizioni di Klipy valgono per l’account che possiede questa chiave.",
+    "gif_settings_enable": "Attiva il selettore GIF",
+    "gif_settings_enable_description": "Aggiunge una scheda GIF al compositore, con ricerca tramite la chiave Klipy di questa installazione.",
+    "gif_settings_api_key": "Chiave API Klipy",
+    "gif_settings_api_key_hint": "Salvata cifrata. I browser non la ricevono mai.",
+    "gif_settings_api_key_stored": "Una chiave è salvata",
+    "gif_settings_provider_link": "Ottieni una chiave Klipy",
+    "gif_settings_saved": "Selettore GIF salvato",
+    "gif_settings_load_failed": "Impossibile leggere l’impostazione del selettore GIF.",
+    "publication_gif_tab": "GIF",
+    "publication_gif_open": "Apri il selettore GIF",
+    "publication_gif_search": "Cerca GIF",
+    "publication_gif_empty": "Nessun GIF trovato",
+    "publication_gif_load_failed": "Klipy non ha risposto. Riprova.",
+    "publication_gif_insert": "Inserisci GIF",
+    "publication_gif_caption": "GIF di {provider}",
+    "publication_gif_more": "Altro"
 }

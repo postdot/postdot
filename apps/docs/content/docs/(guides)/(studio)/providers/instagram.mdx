@@ -170,3 +170,20 @@ held by a self-hosted installation and [Delete application data](/docs/delete-ap
 for disconnection, content removal and requests to its operator. Operators must
 publish their own policy and contact procedure for the installation covered by their
 Meta application.
+
+{/* provider-setup:start */}
+
+## Same steps in Studio
+
+Studio lists this platform under **Settings > Platforms > Setup checklist** with
+the callback to register, each scope to enable and one state word for what is
+left. The scopes below are the ones this package requests at runtime, so the
+guide and Studio cannot disagree.
+
+- Callback: `https://postdot.example/api/oauth/instagram/callback` — replace the origin with this deployment’s public address.
+- Scopes: `instagram_business_basic`, `instagram_business_content_publish`, `instagram_business_manage_insights`, `instagram_business_manage_comments`
+- Review: Assets you manage connect now. Assets you do not manage need the platform’s review first.
+- Test: **Test this setup** asks the platform the cheapest question it allows,
+  or `postdot providers test <provider>`
+
+{/* provider-setup:end */}

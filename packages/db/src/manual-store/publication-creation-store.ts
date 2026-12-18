@@ -36,6 +36,7 @@ import {
     parseProfile,
 } from './content-codec'
 import { toActor, toPost, toPublisher } from './mappers'
+import type { ProjectMemberApprovalPolicy } from './project-approval-policy'
 import { toChannel, toProject } from './project-channel-mappers'
 import type {
     ActorRow,
@@ -89,6 +90,10 @@ export interface PublicationCreationStoreOptions {
     ) => Promise<readonly ResolvedTargetMedia[]>
     readonly insertJob: (input: JobInsert) => Promise<unknown>
     readonly insertAuditEvent: (input: AuditEventInsert) => Promise<unknown>
+    readonly loadApprovalPolicy: (
+        projectId: string,
+        userId: string
+    ) => Promise<ProjectMemberApprovalPolicy>
 }
 
 export function createPublicationCreationStore(
@@ -103,6 +108,7 @@ export function createPublicationCreationStore(
                name,
                time_zone as timeZone,
                primary_category_id as primaryCategoryId,
+               client_id as clientId,
                created_at as createdAt,
                updated_at as updatedAt
         from projects
@@ -278,6 +284,7 @@ export function createPublicationCreationStore(
             contentPath: string,
             role: string | null,
             accessibilityText: string | null,
+            threadPosition: number | null,
             createdAt: number,
         ]
     >(`
@@ -291,8 +298,9 @@ export function createPublicationCreationStore(
             content_path,
             role,
             accessibility_text,
+            thread_position,
             created_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
     `)
     const loadProjectTagStatement = sql.statement<
         { readonly id: string; readonly state: ProjectTag['state'] },
@@ -328,6 +336,24 @@ export function createPublicationCreationStore(
             const actorRow = await options.loadActor(input.projectId, input.subjectId)
             const projectRow = await loadProjectStatement.get(input.projectId)
             if (actorRow === null || projectRow === null) return null
+
+            // A member whose publications need approval writes a draft and asks
+            // somebody else to give it a time; a project owner keeps their own
+            // powers and schedules directly. Planning a time is not scheduling
+            // one: a planned publication publishes nothing, so the gate awaits
+            // its confirmation instead.
+            if (
+                input.publications.some(
+                    publication => publication.scheduledAt != null && publication.planned !== true
+                ) &&
+                (await options.loadApprovalPolicy(input.projectId, input.subjectId))
+                    .requiresApproval
+            ) {
+                throw new DomainInvariantError(
+                    'approval_required',
+                    'This project needs someone else to approve your publications before they are scheduled'
+                )
+            }
 
             // Promoting a composer composition consumes its autosave draft in this
             // transaction (journeys-01), but only when the creation names the exact
@@ -484,6 +510,7 @@ export function createPublicationCreationStore(
                         deliveryMode,
                         reviewState,
                         scheduledAt: publicationInput.scheduledAt,
+                        planned: publicationInput.planned === true,
                         now: timestamp,
                     })
                     return {
@@ -502,17 +529,21 @@ export function createPublicationCreationStore(
                 }
             )
             const publications = publicationEntries.map(entry => entry.publication)
+            // Planned publications never count against cadence, so they are not
+            // planning candidates; confirmation re-checks limits then.
             await cadence.check({
                 projectId: input.projectId,
                 actorId: actor.id,
                 now: timestamp,
                 confirmation: input.cadenceConfirmation,
-                candidates: publicationEntries.map((entry, index) => ({
-                    id: `new:${index}`,
-                    actualId: entry.publication.id,
-                    channelId: entry.publication.channelId,
-                    at: entry.publication.scheduledAt,
-                })),
+                candidates: publicationEntries
+                    .filter(entry => entry.publication.state !== 'planned')
+                    .map((entry, index) => ({
+                        id: `new:${index}`,
+                        actualId: entry.publication.id,
+                        channelId: entry.publication.channelId,
+                        at: entry.publication.scheduledAt,
+                    })),
             })
 
             if (existingPost === undefined) {
@@ -599,6 +630,7 @@ export function createPublicationCreationStore(
                             targetMedia.reference.contentPath,
                             targetMedia.reference.role,
                             targetMedia.accessibilityText,
+                            targetMedia.reference.threadPosition,
                             timestamp
                         )
                     }
@@ -635,6 +667,7 @@ export function createPublicationCreationStore(
                 if (
                     entry.publisher !== null &&
                     publication.deliveryMode === 'automatic' &&
+                    publication.state === 'scheduled' &&
                     publication.scheduledAt !== null
                 ) {
                     const job = createJob({

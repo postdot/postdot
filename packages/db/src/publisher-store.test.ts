@@ -401,6 +401,11 @@ describe('publisher connection store', () => {
                     'user-1'
                 )
             ).toMatchObject({ state: 'active', channelId: fixture.channel.id })
+            // A platform that connects with a pasted token stores no application,
+            // so its setup checklist reads the connected channels instead.
+            expect(await fixture.publisherStore.countPublisherConnectionsByProvider()).toEqual({
+                linkedin: 1,
+            })
             expect(
                 await fixture.publisherStore.listPublisherConnections(
                     fixture.project.project.id,
@@ -414,6 +419,7 @@ describe('publisher connection store', () => {
                 subjectId: 'user-1',
             })
             expect(disconnected.kind).toBe('disconnected')
+            expect(await fixture.publisherStore.countPublisherConnectionsByProvider()).toEqual({})
             expect(
                 await fixture.publisherStore.listPublisherConnections(
                     fixture.project.project.id,
@@ -800,6 +806,41 @@ describe('confirmed publisher destination', () => {
                 revision: 1,
             })
             expect(JSON.stringify(await f.state())).not.toContain('fresh-token')
+        } finally {
+            await closeTestDatabase(f.database)
+        }
+    })
+    it('keeps the execution start across a retry so a provider can reproduce its remote identity', async () => {
+        const f = await scenario()
+        try {
+            const job = (await f.claim())!
+            expect(await f.workflow.startExternalEffect(job.id, 'claim', now)).toBe(true)
+            const first = (await f.publisherStore.getPublisherExecutionTarget(job.id, 'claim'))!
+            expect(first.executionStartedAt).toBe(now)
+
+            expect(
+                await f.workflow.completeExternalEffect({
+                    jobId: job.id,
+                    claimToken: 'claim',
+                    completedAt: now + 1_000,
+                    retryAt: now + 2_000,
+                    outcome: {
+                        type: 'retryable_failure',
+                        effectOccurred: false,
+                        errorMessage: 'The relay did not answer in time',
+                    },
+                })
+            ).toBe('retry_scheduled')
+
+            const retried = (await f.claim('retry', now + 2_000))!
+            expect(retried.id).toBe(job.id)
+            expect(await f.workflow.startExternalEffect(job.id, 'retry', now + 2_000)).toBe(true)
+            const second = (await f.publisherStore.getPublisherExecutionTarget(job.id, 'retry'))!
+            // The pinned execution revision is not recreated on a retry, so a
+            // provider that hashes this timestamp signs the same remote object.
+            expect(second.executionRevisionId).toBe(first.executionRevisionId)
+            expect(second.executionStartedAt).toBe(first.executionStartedAt)
+            expect(second.attempt).toBeGreaterThan(first.attempt)
         } finally {
             await closeTestDatabase(f.database)
         }

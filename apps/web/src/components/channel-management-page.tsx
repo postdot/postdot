@@ -5,19 +5,20 @@ import { CloseIcon } from '@solar-icons/react/linear/close'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { Link } from '@tanstack/react-router'
-import { Suspense, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 
-import { ChannelCreationDialog } from '@/components/channel-creation-dialog'
 import {
     ChannelLifecycleDialog,
     type ChannelLifecycleAction,
 } from '@/components/channel-lifecycle-dialog'
+import { ChannelManagingProjectDialog } from '@/components/channel-managing-project-dialog'
 import { ChannelPlatformDialog } from '@/components/channel-platform-dialog'
-import { ChannelProfileEditorDialog } from '@/components/channel-profile-editor-dialog'
 import { ChannelScopeSwitch } from '@/components/channel-scope-switch'
 import { ChannelSharingDialog } from '@/components/channel-sharing-dialog'
 import { EmptyState } from '@/components/empty-state'
-import { ProjectPage } from '@/components/project-page'
+import { PageFrame } from '@/components/page-frame'
+import { ProjectChannelSetsSection } from '@/components/project-channel-sets-section'
+import { ProjectSignaturesSection } from '@/components/project-signatures-section'
 import { PublisherConnectionPanel } from '@/components/publisher-connection-panel'
 import type { Channel } from '@/lib/api'
 import {
@@ -39,6 +40,21 @@ import { providerCallbackCopy, type ProviderSelection } from '@/providers/connec
 import { useAssistantWorkspace } from './assistant-workspace-context'
 import { ChannelAssistantInstruction } from './channel-assistant-instruction'
 import { ChannelCadenceDialog } from './channel-cadence-dialog'
+
+// Both editors build a channel content preview, which reaches the uploader and its
+// media picker. Nothing on the channels page shows one until a person asks for it,
+// so the pair stays out of the chunk this route loads.
+const ChannelCreationDialog = lazy(() =>
+    import('@/components/channel-creation-dialog').then(module => ({
+        default: module.ChannelCreationDialog,
+    }))
+)
+
+const ChannelProfileEditorDialog = lazy(() =>
+    import('@/components/channel-profile-editor-dialog').then(module => ({
+        default: module.ChannelProfileEditorDialog,
+    }))
+)
 
 interface ChannelManagementPageProps {
     readonly providerSelection?: ProviderSelection
@@ -92,6 +108,7 @@ export function ChannelManagementPage({
     const [instructionChannel, setInstructionChannel] = useState<Channel | null>(null)
     const [cadenceChannel, setCadenceChannel] = useState<Channel | null>(null)
     const [sharingChannel, setSharingChannel] = useState<Channel | null>(null)
+    const [managingChannel, setManagingChannel] = useState<Channel | null>(null)
     const [platformChannel, setPlatformChannel] = useState<Channel | null>(null)
     const [lifecycle, setLifecycle] = useState<{
         readonly action: ChannelLifecycleAction
@@ -116,18 +133,20 @@ export function ChannelManagementPage({
     }
 
     return (
-        <ProjectPage
-            width="wide"
+        <PageFrame
+            column="management"
             action={
                 canEditProject ? (
-                    <ChannelCreationDialog
-                        projectId={project.id}
-                        targetLabel={m.channel_create_in_project({ project: project.name })}
-                        channels={channels}
-                        onCreate={onCreateChannel}
-                        pending={pending}
-                        defaultOpen={startCreating}
-                    />
+                    <Suspense fallback={null}>
+                        <ChannelCreationDialog
+                            projectId={project.id}
+                            targetLabel={m.channel_create_in_project({ project: project.name })}
+                            channels={channels}
+                            onCreate={onCreateChannel}
+                            pending={pending}
+                            defaultOpen={startCreating}
+                        />
+                    </Suspense>
                 ) : undefined
             }
             headerChildren={<ChannelScopeSwitch scope="project" projectId={project.id} />}
@@ -184,6 +203,7 @@ export function ChannelManagementPage({
                         assistantProjectId={sharedEnabled ? project.id : undefined}
                         onAssistantInstruction={canUseBrowser ? setInstructionChannel : undefined}
                         onShare={canEditProject ? setSharingChannel : undefined}
+                        onManageProjects={canEditProject ? setManagingChannel : undefined}
                         onChoosePlatform={canEditProject ? setPlatformChannel : undefined}
                         onPublisherConnected={onPublisherConnected}
                         onConnectCustomHttpPublisher={onConnectCustomHttpPublisher}
@@ -201,6 +221,9 @@ export function ChannelManagementPage({
                     />
                 )}
             </section>
+
+            <ProjectChannelSetsSection />
+            <ProjectSignaturesSection />
 
             {platformChannel ? (
                 <ChannelPlatformDialog
@@ -227,14 +250,27 @@ export function ChannelManagementPage({
                 />
             ) : null}
             {canEditProject ? (
-                <ChannelProfileEditorDialog
-                    channel={profileChannel}
-                    open={profileChannel !== null}
-                    pending={pending}
+                <Suspense fallback={null}>
+                    <ChannelProfileEditorDialog
+                        channel={profileChannel}
+                        open={profileChannel !== null}
+                        pending={pending}
+                        onOpenChange={open => {
+                            if (!open) setProfileChannel(null)
+                        }}
+                        onRefreshProject={onRefreshProject}
+                    />
+                </Suspense>
+            ) : null}
+            {canEditProject ? (
+                <ChannelManagingProjectDialog
+                    channel={managingChannel}
+                    open={managingChannel !== null}
+                    projectId={project.id}
+                    onChanged={onRefreshProject}
                     onOpenChange={open => {
-                        if (!open) setProfileChannel(null)
+                        if (!open) setManagingChannel(null)
                     }}
-                    onRefreshProject={onRefreshProject}
                 />
             ) : null}
             {canEditProject ? (
@@ -266,7 +302,7 @@ export function ChannelManagementPage({
                     }}
                 />
             ) : null}
-        </ProjectPage>
+        </PageFrame>
     )
 }
 
@@ -349,7 +385,7 @@ function PublisherCallbackFeedback({
                 ) : null}
             </AlertDescription>
             {onDismiss ? (
-                <div className="absolute top-2 right-2">
+                <div className="absolute top-2 end-2">
                     <IconButton
                         label={m.common_close()}
                         onClick={() => void onDismiss()}

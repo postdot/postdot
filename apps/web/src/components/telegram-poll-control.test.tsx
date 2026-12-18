@@ -70,7 +70,7 @@ test('keeps a persisted closing period that is outside the offered list', () => 
         />
     )
 
-    expect(html).toContain('>12345 seconds<')
+    expect(html).toContain('>12,345 seconds<')
 })
 
 test('offers no automatic closing until a period is chosen', () => {

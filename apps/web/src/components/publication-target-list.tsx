@@ -1,5 +1,7 @@
+import { nextBestTimeInstant } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
-import { Field as UiField, FieldLabel } from '@postdot/ui/components/field'
+import { Disclosure } from '@postdot/ui/components/disclosure'
+import { Field as UiField, FieldLabel, FieldTitle } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import {
     Select,
@@ -12,8 +14,8 @@ import { cn } from '@postdot/ui/lib/utils'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { LayersMinimalisticIcon } from '@solar-icons/react/linear/layers-minimalistic'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { LayoutGroup, motion, useReducedMotion } from 'motion/react'
 import {
     useEffect,
     useRef,
@@ -26,13 +28,23 @@ import {
 import { DateTimePicker } from '@/components/date-time-picker'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { postSharedScopeId } from '@/components/post-composer/use-post-composition'
-import type { Channel, ChannelListItem, PublisherConnection } from '@/lib/api'
+import { api, type Channel, type ChannelListItem, type PublisherConnection } from '@/lib/api'
 import { channelVariant } from '@/lib/channel-identity'
 import { useChannelIdentityPeers } from '@/lib/channel-identity-context'
+import {
+    composerBestTimeQueryKey,
+    composerCadenceQueryKey,
+    composerChannelIds,
+    composerSlotQueryKey,
+    freeSlotOwners,
+} from '@/lib/composer-schedule'
+import { projectZoneName, toDateTimeLocal } from '@/lib/date-time'
+import { formatInstant } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import {
     createPublicationTarget,
     type DeliveryMode,
+    isPastSchedule,
     type PublicationTargetDraft,
 } from '@/lib/publication-authoring'
 import * as m from '@/paraglide/messages.js'
@@ -101,7 +113,9 @@ export function PublicationChannelRail({
                             disabled={disabled}
                             onClick={() => onActiveChannelChange(channel.id)}
                             className={cn(
-                                'h-9 min-w-0 max-w-56 shrink-0 gap-2 rounded-full ps-1.5 pe-3 text-sm',
+                                // A chip may shrink (its name then truncates) instead of
+                                // running past the edge when the rail runs out of row (P6).
+                                'h-9 min-w-0 max-w-56 shrink gap-2 rounded-full ps-1.5 pe-3 text-sm',
                                 active
                                     ? 'bg-primary/12 text-primary ring-2 ring-primary/70 hover:bg-primary/16'
                                     : selected
@@ -113,7 +127,9 @@ export function PublicationChannelRail({
                                 size="sm"
                                 className={cn('rounded-full', !selected && 'opacity-70')}
                             />
-                            <span className="min-w-0 truncate">{channel.name}</span>
+                            <span className="min-w-0 truncate" dir="auto">
+                                {channel.name}
+                            </span>
                         </Button>
                     )
                 })}
@@ -123,10 +139,18 @@ export function PublicationChannelRail({
     )
 }
 
+export interface ComposerChannelSet {
+    readonly id: string
+    readonly name: string
+    /** What one click on the set selects; archived channels are already skipped. */
+    readonly activeChannelIds: readonly string[]
+}
+
 export interface PublicationChannelTabsProps {
     readonly createChannel?: ReactNode
     readonly activeTabId: string
     readonly channels: readonly ChannelListItem[]
+    readonly channelSets?: readonly ComposerChannelSet[]
     readonly defaultDeliveryMode: DeliveryMode
     readonly defaultScheduledAt: string
     readonly disabled: boolean
@@ -144,6 +168,7 @@ export function PublicationChannelTabs({
     createChannel,
     activeTabId,
     channels,
+    channelSets,
     defaultDeliveryMode,
     defaultScheduledAt,
     disabled,
@@ -160,16 +185,13 @@ export function PublicationChannelTabs({
     const identityPeers = useChannelIdentityPeers()
     function channelLabel(channel: Channel) {
         const variant = channelVariant(channel.id, identityPeers)
-        return variant === undefined ? channel.name : `${channel.name} · ${variant}`
+        return variant === undefined ? channel.name : `${channel.name} (${variant})`
     }
-    const reduceMotion = useReducedMotion()
     const railRef = useRef<HTMLDivElement>(null)
     const pendingFocus = useRef<{ channelId: string; selected: boolean } | null>(null)
-    const movement = reduceMotion
-        ? { duration: 0 }
-        : { type: 'spring' as const, stiffness: 420, damping: 38 }
     function addChannel(channelId: string) {
         const channel = channels.find(item => item.id === channelId)
+        if (channel === undefined) return
         if (targets.some(target => target.channelId === channelId)) return
         const deliveryMode = supportsAutomaticDelivery(channel) ? defaultDeliveryMode : 'manual'
         const nextTarget = {
@@ -179,6 +201,11 @@ export function PublicationChannelTabs({
         }
         pendingFocus.current = { channelId, selected: true }
         onChange(current => [...current.filter(target => target.channelId !== ''), nextTarget])
+    }
+
+    /** One click on a set adds every channel it still selects; the person can then adjust. */
+    function applySet(set: ComposerChannelSet) {
+        for (const channelId of set.activeChannelIds) addChannel(channelId)
     }
 
     function removeChannel(target: PublicationTargetDraft) {
@@ -226,7 +253,7 @@ export function PublicationChannelTabs({
     }
 
     return (
-        <LayoutGroup id="new-publication-channels">
+        <>
             {/* P1 to P3: labelled chips. The pressed chip is what the editor edits; "All channels"
                 edits the text every channel shares. Channels not yet chosen follow, then
                 channel creation closes the list. */}
@@ -258,13 +285,11 @@ export function PublicationChannelTabs({
                         if (channel === undefined) return null
                         const active = activeTabId === target.id
                         return (
-                            <motion.div
+                            <div
                                 key={target.id}
-                                layoutId={`channel-${channel.id}`}
-                                transition={movement}
                                 data-channel-selected="true"
                                 className={cn(
-                                    'flex h-9 min-w-0 max-w-64 items-center overflow-hidden rounded-full',
+                                    'publication-channel-chip flex h-9 min-w-0 max-w-64 items-center overflow-hidden rounded-full',
                                     active
                                         ? 'bg-primary/12 text-primary ring-2 ring-primary/70'
                                         : 'bg-surface-control shadow-control'
@@ -283,7 +308,7 @@ export function PublicationChannelTabs({
                                         size="sm"
                                         className="rounded-full"
                                     />
-                                    <span className="min-w-0 truncate">
+                                    <span className="min-w-0 truncate" dir="auto">
                                         {channelLabel(channel)}
                                     </span>
                                 </Button>
@@ -292,7 +317,9 @@ export function PublicationChannelTabs({
                                     variant="ghost"
                                     size="icon-sm"
                                     className={cn(
-                                        'me-1 size-7 shrink-0 rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground',
+                                        // P3: a full control inside the chip, not a mark on its
+                                        // corner: 32 px of target for the pointer and the thumb.
+                                        'me-1 size-8 shrink-0 rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground',
                                         // On touch and narrow screens only the active chip offers removal.
                                         !active &&
                                             'max-page-sm:hidden [@media(pointer:coarse)]:hidden'
@@ -306,21 +333,43 @@ export function PublicationChannelTabs({
                                     onClick={() => removeChannel(target)}>
                                     <CloseIcon aria-hidden="true" className="size-3.5" />
                                 </IconButton>
-                            </motion.div>
+                            </div>
                         )
                     })}
                 </div>
-                {availableChannels.length > 0 || createChannel !== undefined ? (
+                {availableChannels.length > 0 ||
+                createChannel !== undefined ||
+                (channelSets !== undefined && channelSets.length > 0) ? (
                     <div
                         className="flex min-w-0 flex-wrap items-center gap-2"
                         role="group"
                         aria-label={m.publication_new_destinations()}>
+                        {channelSets?.map(set => (
+                            <div key={set.id} className="min-w-0 shrink-0">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    disabled={
+                                        disabled || readOnly || set.activeChannelIds.length === 0
+                                    }
+                                    data-channel-set={set.id}
+                                    aria-label={m.channel_set_apply({ name: set.name })}
+                                    onClick={() => applySet(set)}
+                                    className="h-8 max-w-56 gap-1.5 rounded-full border border-dashed border-border ps-2.5 pe-2.5 text-xs text-muted-foreground hover:border-solid hover:bg-surface-control-hover hover:text-foreground">
+                                    <LayersMinimalisticIcon
+                                        aria-hidden="true"
+                                        className="size-3.5 shrink-0"
+                                    />
+                                    <span className="min-w-0 truncate" dir="auto">
+                                        {set.name}
+                                    </span>
+                                </Button>
+                            </div>
+                        ))}
                         {availableChannels.map(channel => (
-                            <motion.div
+                            <div
                                 key={channel.id}
-                                layoutId={`channel-${channel.id}`}
-                                transition={movement}
-                                className="min-w-0 shrink-0">
+                                className="publication-channel-chip min-w-0 shrink-0">
                                 <Button
                                     type="button"
                                     variant="ghost"
@@ -337,18 +386,18 @@ export function PublicationChannelTabs({
                                         size="xs"
                                         className="size-6 rounded-full opacity-80"
                                     />
-                                    <span className="min-w-0 truncate">
+                                    <span className="min-w-0 truncate" dir="auto">
                                         {channelLabel(channel)}
                                     </span>
                                     <AddIcon aria-hidden="true" className="size-3.5 shrink-0" />
                                 </Button>
-                            </motion.div>
+                            </div>
                         ))}
                         {createChannel}
                     </div>
                 ) : null}
             </div>
-        </LayoutGroup>
+        </>
     )
 }
 
@@ -358,6 +407,8 @@ export interface PublicationChannelSettingsProps {
     readonly connections: readonly PublisherConnection[]
     readonly customizedTargetIds: ReadonlySet<string>
     readonly defaultDeliveryMode: DeliveryMode
+    /** No channel here publishes itself: the time is when Postdot reminds the person. */
+    readonly defaultPublishesByHand: boolean
     readonly defaultScheduledAt: string
     readonly disabled: boolean
     readonly onDefaultDeliveryModeChange: (deliveryMode: DeliveryMode) => void
@@ -375,6 +426,7 @@ export function PublicationChannelSettings({
     connections,
     customizedTargetIds,
     defaultDeliveryMode,
+    defaultPublishesByHand,
     defaultScheduledAt,
     disabled,
     onDefaultDeliveryModeChange,
@@ -408,6 +460,100 @@ export function PublicationChannelSettings({
         supportsAutomaticDelivery(channels.find(channel => channel.id === target.channelId))
     )
     const automaticDeliveryAllowedForActiveTarget = supportsAutomaticDelivery(activeChannel)
+    // ADR-103 §6: the picker never accepts a time that already passed. Days in the past are
+    // disabled; a past clock time today is named at the field (QA1A-18).
+    const defaultSchedulePast = isPastSchedule(defaultScheduledAt, timeZone)
+    const defaultScheduleDescriptionIds = [
+        defaultPublishesByHand ? 'publication-default-schedule-hint' : null,
+        defaultSchedulePast ? 'publication-default-schedule-error' : null,
+    ].filter((id): id is string => id !== null)
+    const activeTargetSchedulePast =
+        activeTarget !== undefined && isPastSchedule(activeTarget.scheduledAt, timeZone)
+    // "Next free slot" is the first schedule choice when the selected channels
+    // define posting times (0.8 candidate 1). The lookup answers hasSlots so
+    // the choice stays hidden for channels without slots.
+    const freeSlotChannelIds = composerChannelIds(targets)
+    const freeSlotQuery = useQuery({
+        queryKey: composerSlotQueryKey(projectId, freeSlotChannelIds),
+        queryFn: () => api.findFreeChannelSlots(projectId, freeSlotChannelIds),
+        enabled: freeSlotChannelIds.length > 0,
+    })
+    const freeSlotAt = freeSlotQuery.data?.slots[0]?.at
+    // The best-time hint reads each selected channel's own engagement history.
+    // Exactly one channel selected: its hint, or the honest "not enough data"
+    // line. Several selected: every channel is asked whether it has a hint;
+    // when at least one does, a single muted line says to pick one channel,
+    // and when none does nothing shows (RC-080 pass 2). A hint naming one
+    // channel's best hour on a post going to several would mislead.
+    const bestTimeQueries = useQueries({
+        queries: freeSlotChannelIds.map(channelId => ({
+            queryKey: composerBestTimeQueryKey(projectId, channelId),
+            queryFn: () => api.getChannelBestTime(projectId, channelId),
+            enabled: !disabled,
+            retry: 1,
+            staleTime: 60 * 60 * 1000,
+        })),
+    })
+    const singleBestTime = freeSlotChannelIds.length === 1 ? bestTimeQueries[0]?.data : undefined
+    const severalChannelsHaveHint =
+        freeSlotChannelIds.length > 1 && bestTimeQueries.some(query => query.data?.status === 'ok')
+    // A jump with no word is what made this look broken (QA 0.8.0 P2): the line
+    // below names the channel whose posting time the slot is and the weekday it
+    // falls on, read from the same cadence the calendar draws its slots with.
+    const slotChannels = channels.filter(channel => freeSlotChannelIds.includes(channel.id))
+    const slotCadenceQueries = useQueries({
+        queries: slotChannels.map(channel => ({
+            queryKey: composerCadenceQueryKey(projectId, channel.id),
+            queryFn: () => api.getChannelCadence(projectId, channel.id),
+            enabled: !disabled && freeSlotAt !== undefined,
+            retry: 1,
+            staleTime: Number.POSITIVE_INFINITY,
+        })),
+    })
+    const [freeSlotReason, setFreeSlotReason] = useState<string | null>(null)
+    // The line describes the slot the field holds, so it goes the moment the
+    // field holds another time.
+    useEffect(() => {
+        if (freeSlotAt === undefined) {
+            setFreeSlotReason(null)
+            return
+        }
+        if (defaultScheduledAt !== toDateTimeLocal(freeSlotAt, timeZone)) setFreeSlotReason(null)
+    }, [defaultScheduledAt, freeSlotAt, timeZone])
+
+    function chooseFreeSlot() {
+        if (freeSlotAt === undefined) return
+        onDefaultScheduledAtChange(toDateTimeLocal(freeSlotAt, timeZone))
+        const owners = freeSlotOwners({
+            at: freeSlotAt,
+            channels: slotChannels.flatMap((channel, index) => {
+                const rules = slotCadenceQueries[index]?.data?.rules
+                if (rules === null || rules === undefined) return []
+                return [
+                    {
+                        channelId: channel.id,
+                        name: channel.name,
+                        slots: rules.slots,
+                        timeZone: rules.timeZone,
+                    },
+                ]
+            }),
+        })
+        const lead = owners[0]
+        setFreeSlotReason(
+            lead === undefined
+                ? null
+                : m.calendar_drag_slot_hint({
+                      channel: owners.map(owner => owner.name).join(', '),
+                      time: formatInstant(freeSlotAt, {
+                          locale,
+                          timeZone: lead.timeZone,
+                          parts: 'time',
+                          weekday: true,
+                      }),
+                  })
+        )
+    }
 
     function updateTarget(id: string, patch: Partial<PublicationTargetDraft>) {
         onChange(currentTargets =>
@@ -419,43 +565,80 @@ export function PublicationChannelSettings({
         <div data-publication-settings="true" className="min-w-0">
             <section data-publication-shared-settings="true">
                 <div className="grid gap-3 page-sm:grid-cols-2">
-                    <TargetField
-                        htmlFor="publication-default-delivery"
-                        label={m.publication_new_default_delivery()}>
-                        <Select
-                            items={{
-                                manual: m.publication_new_manual_publication(),
-                                ...(automaticDeliveryAllowedForDefaults
-                                    ? { automatic: m.publication_new_automatic_publication() }
-                                    : {}),
-                            }}
-                            value={
-                                automaticDeliveryAllowedForDefaults ? defaultDeliveryMode : 'manual'
-                            }
-                            onValueChange={value =>
-                                onDefaultDeliveryModeChange(value as DeliveryMode)
-                            }
-                            disabled={disabled}>
-                            <SelectTrigger id="publication-default-delivery">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent align="start">
-                                <SelectItem value="manual">
-                                    {m.publication_new_manual_publication()}
-                                </SelectItem>
-                                {automaticDeliveryAllowedForDefaults ? (
+                    {automaticDeliveryAllowedForDefaults ? (
+                        <TargetField
+                            htmlFor="publication-default-delivery"
+                            label={m.publication_new_default_delivery()}>
+                            <Select
+                                items={{
+                                    manual: m.publication_new_manual_publication(),
+                                    automatic: m.publication_new_automatic_publication(),
+                                }}
+                                value={defaultDeliveryMode}
+                                onValueChange={value =>
+                                    onDefaultDeliveryModeChange(value as DeliveryMode)
+                                }
+                                disabled={disabled}>
+                                <SelectTrigger id="publication-default-delivery">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent align="start">
+                                    <SelectItem value="manual">
+                                        {m.publication_new_manual_publication()}
+                                    </SelectItem>
                                     <SelectItem value="automatic">
                                         {m.publication_new_automatic_publication()}
                                     </SelectItem>
-                                ) : null}
-                            </SelectContent>
-                        </Select>
-                    </TargetField>
+                                </SelectContent>
+                            </Select>
+                        </TargetField>
+                    ) : (
+                        // P7: no channel here can be delivered automatically, so publishing by
+                        // hand is stated rather than offered as the only choice of a menu.
+                        <TargetFieldValue
+                            id="publication-default-delivery"
+                            label={m.publication_new_default_delivery()}
+                            value={m.publication_new_manual_publication()}
+                        />
+                    )}
                     <TargetField
                         htmlFor="publication-default-schedule"
-                        label={m.publication_new_default_schedule()}>
+                        label={
+                            defaultPublishesByHand
+                                ? m.composer_manual_schedule_label()
+                                : m.publication_new_default_schedule()
+                        }>
+                        {freeSlotQuery.data?.hasSlots === true ? (
+                            freeSlotAt !== undefined ? (
+                                <div className="mb-2 flex flex-col items-start gap-1">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="xs"
+                                        disabled={disabled}
+                                        onClick={chooseFreeSlot}>
+                                        {m.composer_next_free_slot_button()}
+                                    </Button>
+                                    {freeSlotReason === null ? null : (
+                                        // One quiet line saying whose slot the field
+                                        // took and which weekday it lands on (P2).
+                                        <p
+                                            className="text-xs text-muted-foreground"
+                                            data-free-slot-reason="true">
+                                            {freeSlotReason}
+                                        </p>
+                                    )}
+                                </div>
+                            ) : (
+                                <p className="mb-2 text-xs text-muted-foreground">
+                                    {m.composer_no_free_slot_hint()}
+                                </p>
+                            )
+                        ) : null}
                         <DateTimePicker
                             id="publication-default-schedule"
+                            ariaDescribedBy={defaultScheduleDescriptionIds.join(' ') || undefined}
+                            ariaInvalid={defaultSchedulePast}
                             value={defaultScheduledAt}
                             disabled={disabled}
                             onChange={onDefaultScheduledAtChange}
@@ -466,6 +649,99 @@ export function PublicationChannelSettings({
                             timeLabel={m.date_time_picker_time()}
                             timeZone={timeZone}
                         />
+                        {singleBestTime !== undefined && singleBestTime.status === 'ok' ? (
+                            <p
+                                className="mt-1 text-xs text-muted-foreground"
+                                data-best-time-hint="true">
+                                <span>{m.composer_best_time_label()}</span>{' '}
+                                {(() => {
+                                    const slots = singleBestTime.slots.flatMap(slot => {
+                                        const instant = nextBestTimeInstant(
+                                            Date.now(),
+                                            { weekday: slot.weekday, hour: slot.hour },
+                                            singleBestTime.timeZone
+                                        )
+                                        if (instant === null) return []
+                                        const label = formatInstant(instant, {
+                                            locale,
+                                            timeZone: singleBestTime.timeZone,
+                                            parts: 'time',
+                                            weekday: true,
+                                        })
+                                        return [{ instant, label }]
+                                    })
+                                    // The locale's own list shape: "a, b et c", "a، وb".
+                                    const parts = new Intl.ListFormat(locale, {
+                                        type: 'conjunction',
+                                    }).formatToParts(slots.map(slot => slot.label))
+                                    let element = 0
+                                    return parts.map((part, index) => {
+                                        if (part.type === 'literal') {
+                                            return (
+                                                <span key={`literal-${index}`}>{part.value}</span>
+                                            )
+                                        }
+                                        const slot = slots[element++]!
+                                        return (
+                                            <button
+                                                key={`slot-${index}`}
+                                                type="button"
+                                                className="underline underline-offset-2 hover:text-foreground"
+                                                disabled={disabled}
+                                                aria-label={m.composer_best_time_set_label({
+                                                    time: slot.label,
+                                                })}
+                                                onClick={() =>
+                                                    onDefaultScheduledAtChange(
+                                                        toDateTimeLocal(slot.instant, timeZone)
+                                                    )
+                                                }>
+                                                {slot.label}
+                                            </button>
+                                        )
+                                    })
+                                })()}{' '}
+                                <span>
+                                    (
+                                    {m.composer_best_time_note({
+                                        count: singleBestTime.sampleSize,
+                                    })}
+                                    )
+                                </span>
+                            </p>
+                        ) : null}
+                        {singleBestTime !== undefined &&
+                        singleBestTime.status === 'insufficient' ? (
+                            <p
+                                className="mt-1 text-xs text-muted-foreground"
+                                data-best-time-hint="true">
+                                {m.composer_best_time_empty()}
+                            </p>
+                        ) : null}
+                        {severalChannelsHaveHint ? (
+                            <p
+                                className="mt-1 text-xs text-muted-foreground"
+                                data-best-time-hint="true">
+                                {m.composer_best_time_pick_hint()}
+                            </p>
+                        ) : null}
+                        {defaultPublishesByHand ? (
+                            <p
+                                id="publication-default-schedule-hint"
+                                className="text-xs text-muted-foreground">
+                                {m.composer_manual_schedule_hint({
+                                    timezone: projectZoneName(timeZone, locale),
+                                })}
+                            </p>
+                        ) : null}
+                        {defaultSchedulePast ? (
+                            <p
+                                id="publication-default-schedule-error"
+                                role="alert"
+                                className="text-xs text-destructive">
+                                {m.composer_schedule_past()}
+                            </p>
+                        ) : null}
                     </TargetField>
                 </div>
             </section>
@@ -485,19 +761,20 @@ export function PublicationChannelSettings({
             ) : null}
 
             {activeChannel !== undefined && activeTarget !== undefined ? (
-                <details
+                <Disclosure
                     data-publication-active-channel-settings="true"
                     className="mt-3 rounded-lg bg-surface-raised/70 p-3"
                     open={deliveryDetailsOpen}
-                    onToggle={event => setDeliveryDetailsOpen(event.currentTarget.open)}>
-                    <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
-                        {m.publication_new_customize_delivery()}
-                    </summary>
+                    onToggle={event => setDeliveryDetailsOpen(event.currentTarget.open)}
+                    summary={<>{m.publication_new_customize_delivery()}</>}
+                    summaryClassName="cursor-pointer text-xs font-medium text-muted-foreground">
                     <div className="flex min-w-0 items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-3">
                             <ChannelAvatar channel={activeChannel} size="md" />
                             <div className="min-w-0">
-                                <p className="truncate text-sm font-medium">{activeChannel.name}</p>
+                                <p className="truncate text-sm font-medium" dir="auto">
+                                    {activeChannel.name}
+                                </p>
                                 {activeStatus ? (
                                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                                         <span className={activeStatus.className}>
@@ -520,47 +797,54 @@ export function PublicationChannelSettings({
 
                     {customizedTargetIds.has(activeTarget.id) ? (
                         <div className="mt-3 grid gap-3 page-sm:grid-cols-2">
-                            <TargetField
-                                htmlFor={`publication-target-${activeTarget.id}-delivery`}
-                                label={m.publication_new_delivery_mode()}>
-                                <Select
-                                    items={{
-                                        manual: m.publication_new_manual_publication(),
-                                        ...(automaticDeliveryAllowedForActiveTarget
-                                            ? {
-                                                  automatic:
-                                                      m.publication_new_automatic_publication(),
-                                              }
-                                            : {}),
-                                    }}
-                                    value={activeTarget.deliveryMode}
-                                    onValueChange={value =>
-                                        updateTarget(activeTarget.id, {
-                                            deliveryMode: value as DeliveryMode,
-                                        })
-                                    }
-                                    disabled={disabled}>
-                                    <SelectTrigger
-                                        id={`publication-target-${activeTarget.id}-delivery`}>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent align="start">
-                                        <SelectItem value="manual">
-                                            {m.publication_new_manual_publication()}
-                                        </SelectItem>
-                                        {automaticDeliveryAllowedForActiveTarget ? (
+                            {automaticDeliveryAllowedForActiveTarget ? (
+                                <TargetField
+                                    htmlFor={`publication-target-${activeTarget.id}-delivery`}
+                                    label={m.publication_new_delivery_mode()}>
+                                    <Select
+                                        items={{
+                                            manual: m.publication_new_manual_publication(),
+                                            automatic: m.publication_new_automatic_publication(),
+                                        }}
+                                        value={activeTarget.deliveryMode}
+                                        onValueChange={value =>
+                                            updateTarget(activeTarget.id, {
+                                                deliveryMode: value as DeliveryMode,
+                                            })
+                                        }
+                                        disabled={disabled}>
+                                        <SelectTrigger
+                                            id={`publication-target-${activeTarget.id}-delivery`}>
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent align="start">
+                                            <SelectItem value="manual">
+                                                {m.publication_new_manual_publication()}
+                                            </SelectItem>
                                             <SelectItem value="automatic">
                                                 {m.publication_new_automatic_publication()}
                                             </SelectItem>
-                                        ) : null}
-                                    </SelectContent>
-                                </Select>
-                            </TargetField>
+                                        </SelectContent>
+                                    </Select>
+                                </TargetField>
+                            ) : (
+                                <TargetFieldValue
+                                    id={`publication-target-${activeTarget.id}-delivery`}
+                                    label={m.publication_new_delivery_mode()}
+                                    value={m.publication_new_manual_publication()}
+                                />
+                            )}
                             <TargetField
                                 htmlFor={`publication-target-${activeTarget.id}-schedule`}
                                 label={m.publication_new_scheduled_for()}>
                                 <DateTimePicker
                                     id={`publication-target-${activeTarget.id}-schedule`}
+                                    ariaDescribedBy={
+                                        activeTargetSchedulePast
+                                            ? `publication-target-${activeTarget.id}-schedule-error`
+                                            : undefined
+                                    }
+                                    ariaInvalid={activeTargetSchedulePast}
                                     required
                                     value={activeTarget.scheduledAt}
                                     disabled={disabled}
@@ -574,6 +858,14 @@ export function PublicationChannelSettings({
                                     timeLabel={m.date_time_picker_time()}
                                     timeZone={timeZone}
                                 />
+                                {activeTargetSchedulePast ? (
+                                    <p
+                                        id={`publication-target-${activeTarget.id}-schedule-error`}
+                                        role="alert"
+                                        className="text-xs text-destructive">
+                                        {m.composer_schedule_past()}
+                                    </p>
+                                ) : null}
                             </TargetField>
                             <div className="page-sm:col-span-2 flex justify-end">
                                 <Button
@@ -603,7 +895,7 @@ export function PublicationChannelSettings({
                             </Button>
                         </div>
                     )}
-                </details>
+                </Disclosure>
             ) : null}
         </div>
     )
@@ -674,6 +966,26 @@ function TargetField({
                 {label}
             </FieldLabel>
             {children}
+        </UiField>
+    )
+}
+
+/** A value the person cannot choose between: stated like a field, never offered as a menu. */
+function TargetFieldValue({
+    id,
+    label,
+    value,
+}: {
+    readonly id: string
+    readonly label: string
+    readonly value: string
+}) {
+    return (
+        <UiField className="min-w-0 gap-1.5">
+            <FieldTitle className="text-muted-foreground">{label}</FieldTitle>
+            <p id={id} className="flex h-10 min-w-0 items-center text-sm">
+                {value}
+            </p>
         </UiField>
     )
 }

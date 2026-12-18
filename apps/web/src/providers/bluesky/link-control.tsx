@@ -1,3 +1,4 @@
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import { Input } from '@postdot/ui/components/input'
 import { Textarea } from '@postdot/ui/components/textarea'
 
@@ -41,11 +42,11 @@ export function BlueskyLinkControl({
             <label
                 htmlFor={`${fieldId}-enabled`}
                 className="flex items-center gap-2 text-sm font-medium">
-                <input
+                <Checkbox
                     id={`${fieldId}-enabled`}
-                    type="checkbox"
                     checked={value !== undefined}
-                    onChange={event => onChange(event.target.checked ? initialCard() : undefined)}
+                    disabled={disabled}
+                    onCheckedChange={checked => onChange(checked ? initialCard() : undefined)}
                 />
                 {m.bluesky_link_card()}
             </label>

@@ -1,0 +1,8 @@
+{
+    "title": "डेवलपमेंट",
+    "description": "क्लाइंट, इंटीग्रेशन और योगदान बनाएँ।",
+    "root": true,
+    "pages": ["development", "(clients)", "(architecture)"],
+    "pagesIndex": "development",
+    "icon": "code"
+}

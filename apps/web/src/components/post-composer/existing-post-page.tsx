@@ -1,6 +1,8 @@
 import { detectStructuredText, plainStructuredText, profileSupportsThread } from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { Dialog, DialogContent, DialogTitle, DialogFooter } from '@postdot/ui/components/dialog'
+import { Disclosure } from '@postdot/ui/components/disclosure'
+import { DropdownMenuItem, DropdownMenuSeparator } from '@postdot/ui/components/dropdown-menu'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import {
     Select,
@@ -12,23 +14,34 @@ import {
 import { toast } from '@postdot/ui/components/toast'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
-import { useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useBlocker } from '@tanstack/react-router'
+import { ForbiddenIcon } from '@solar-icons/react/linear/forbidden'
+import { ShareIcon } from '@solar-icons/react/linear/share'
+import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate, useBlocker, useRouterState } from '@tanstack/react-router'
 import { lazy, Suspense, useMemo, useState, useEffect, useRef, type SetStateAction } from 'react'
 
-import { DashboardPageHeader } from '@/components/dashboard-page-header'
-import { PublicationStatus, formatSchedule } from '@/components/dashboard-publication-parts'
+import {
+    PublicationStatus,
+    formatSchedule,
+    publicationMoment,
+} from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { LanguageCombobox } from '@/components/language-combobox'
+import { PageFrame } from '@/components/page-frame'
+import { PageLoadingSkeleton } from '@/components/page-loading-skeleton'
 import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
 import { PostDeletionDialog } from '@/components/post-deletion-dialog'
 import { PostSourceReview } from '@/components/post-source-review'
+import { PublicationActivityTimeline } from '@/components/publication-activity-timeline'
 import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
 import { PublicationEditorStatus } from '@/components/publication-editor-status'
+import type { ReviewLinkDestination } from '@/components/publication-review-link-dialog'
 import { PublicationTargetEditor } from '@/components/publication-target-editor'
 import { useProjectLifecycle } from '@/components/resource-lifecycle-section'
 import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError, formatApiError } from '@/lib/api'
+import { client, unwrap } from '@/lib/api-transport'
 import {
     applyPostToChannel,
     channelVersionFollowsSource,
@@ -37,6 +50,7 @@ import {
 import { useDashboardUserId, useProjectDashboard } from '@/lib/dashboard-context'
 import { formatProjectTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { countStaleChannelVersions } from '@/lib/post-source-review'
 import {
     useProjectPostPolicy,
@@ -45,6 +59,7 @@ import {
 } from '@/lib/project-publication-actions'
 import type { PublicationCalendarView } from '@/lib/publication-calendar-events'
 import { shortExcerpt } from '@/lib/publication-identity'
+import { isManualPublicationDue } from '@/lib/publication-lifecycle'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
 import { getTargetEditorFields } from '@/lib/target-editor'
 import { type MediaSelection } from '@/lib/target-media'
@@ -53,12 +68,17 @@ import { providerRegistry } from '@/providers/registry'
 
 import { ChannelContinuation } from './channel-options'
 import { ExistingPostChannels } from './existing-post-channels'
-import { compositionChannelContent, compositionSource } from './existing-post-composition'
+import {
+    compositionChannelContent,
+    compositionSource,
+    isCompositionChannelLocked,
+} from './existing-post-composition'
 import { ExistingPostTags } from './existing-post-tags'
 import { loadExistingPost } from './load-existing-post'
 import { keepQuotesThenRewrite } from './pending-quote-keeping'
 import { PostChannelPreview } from './post-channel-preview'
 import { PostComposer } from './post-composer'
+import { PostPageMenu } from './post-page-menu'
 import { forgetPendingQuotes, keepPendingQuotes, PostPendingQuotes } from './post-pending-quotes'
 import { SharedThreadHint } from './thread-split-overview'
 import { useExistingPostComposition, type ExistingPostData } from './use-existing-post-composition'
@@ -66,6 +86,11 @@ import { usePostEditorAccess } from './use-post-editor-access'
 
 const PostChannelPanel = lazy(() =>
     import('./post-channel-panel').then(module => ({ default: module.PostChannelPanel }))
+)
+const PublicationReviewLinkDialog = lazy(() =>
+    import('@/components/publication-review-link-dialog').then(module => ({
+        default: module.PublicationReviewLinkDialog,
+    }))
 )
 
 export function ExistingPostPage(props: {
@@ -78,7 +103,15 @@ export function ExistingPostPage(props: {
     const { project } = useProjectDashboard()
     const userId = useDashboardUserId()
     const lifecycle = useProjectLifecycle(project.id)
-    if (!lifecycle.data) return null
+    // The lifecycle read is part of loading this page: while it is open the page shows
+    // its skeleton, never a blank screen that silently swallows clicks. A refetch of
+    // an already-loaded lifecycle keeps its data and never brings the skeleton back.
+    if (!lifecycle.data)
+        return (
+            <div className="px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
+                <PageLoadingSkeleton rows={4} />
+            </div>
+        )
     return (
         <ExistingPostEditor key={userId} {...props} archived={lifecycle.data.state !== 'active'} />
     )
@@ -101,6 +134,16 @@ function ExistingPostEditor({
 }) {
     const { locale } = useLanguage()
     const { project, channels, connections } = useProjectDashboard()
+    // RC-080 pass 2: the existing-post composer never received the project
+    // signatures, so Insert signature was unreachable here even when the
+    // project has them. Same query the new-post page runs.
+    const signaturesQuery = useQuery({
+        queryKey: ['project-signatures', project.id],
+        queryFn: async () =>
+            unwrap(await client.api.projects({ projectId: project.id }).signatures.get()),
+    })
+    const signatures = signaturesQuery.data?.signatures
+    const defaultSignature = signatures?.find(signature => signature.isDefault)?.text
     const access = usePostEditorAccess(project.id)
     const readOnly = access.role === 'viewer' || archived
     const userId = useDashboardUserId()
@@ -124,11 +167,25 @@ function ExistingPostEditor({
     const [cancelAllOpen, setCancelAllOpen] = useState(false)
     const [deleteOpen, setDeleteOpen] = useState(false)
     const [scheduleOpen, setScheduleOpen] = useState(false)
+    const [reviewLinkOpen, setReviewLinkOpen] = useState(false)
     const [scheduling, setScheduling] = useState(false)
     const policy = useProjectPostPolicy(project.id, !readOnly)
     const trash = useTrashedPosts(project.id, deleteOpen)
     const scheduledEditors = data.editors.filter(editor => editor.publication.state === 'scheduled')
     const draftEditors = data.editors.filter(editor => editor.publication.state === 'draft')
+    // Destinations a review link can be shared for: the post's unpublished publications,
+    // in project channel order, each with its provider mark.
+    const reviewDestinations: ReviewLinkDestination[] = data.editors
+        .filter(editor =>
+            (['draft', 'planned', 'scheduled', 'ready', 'failed'] as readonly string[]).includes(
+                editor.publication.state
+            )
+        )
+        .map(editor => ({
+            publicationId: editor.publication.id,
+            channelName: editor.channel.name,
+            channel: editor.channel,
+        }))
     // Nothing on "All channels" can reach a channel any more: show the post, offer reuse.
     const everyChannelLocked =
         composition.publicationTargets.length > 0 &&
@@ -140,6 +197,11 @@ function ExistingPostEditor({
     const everyChannelCancelled =
         data.editors.length > 0 &&
         data.editors.every(editor => editor.publication.state === 'cancelled')
+    // The client decisions the summary carries, by publication: the detail shows a
+    // destination's own decision, and a reload refreshes them with the editors.
+    const clientReviews = new Map(
+        data.publications.map(publication => [publication.id, publication.clientReview] as const)
+    )
     const activeEditor = data.editors.find(
         editor => editor.publication.id === composition.activeContentScopeId
     )
@@ -386,20 +448,42 @@ function ExistingPostEditor({
         enableBeforeUnload: leaveGuarded,
         withResolver: true,
     })
+    const pathname = useRouterState({ select: state => state.location.pathname })
+    const onPublicationRoute = pathname.includes('/publications/')
+    // The selected channel is the URL, not reducer state alone: a reload or a cold open must
+    // land on the same tab with the same sections (QA2A-2). While edits are unsaved the URL
+    // stays put, because crossing routes would remount the page and lose them; the local
+    // recovery copy keeps the scope instead.
     const select = (id: string) => {
         composition.selectContentScope(id)
-        if (
-            activePublicationId &&
-            id !== 'shared' &&
-            !session.dirty &&
-            session.pendingIds.size === 0
-        )
-            void navigate({
-                to: '/dashboard/projects/$projectId/publications/$publicationId',
-                params: { projectId: project.id, publicationId: id },
-                search: backToCalendar ? { ...backToCalendar, from: 'calendar' } : undefined,
-                replace: true,
-            })
+        if (session.dirty || session.pendingIds.size > 0) return
+        if (onPublicationRoute) {
+            if (id === 'shared')
+                void navigate({
+                    to: '/dashboard/projects/$projectId/posts/$postId',
+                    params: { projectId: project.id, postId: data.post.id },
+                    search: backToCalendar ? { ...backToCalendar, from: 'calendar' } : undefined,
+                    replace: true,
+                })
+            else if (id !== activePublicationId)
+                void navigate({
+                    to: '/dashboard/projects/$projectId/publications/$publicationId',
+                    params: { projectId: project.id, publicationId: id },
+                    search: backToCalendar ? { ...backToCalendar, from: 'calendar' } : undefined,
+                    replace: true,
+                })
+            return
+        }
+        void navigate({
+            to: '/dashboard/projects/$projectId/posts/$postId',
+            params: { projectId: project.id, postId: data.post.id },
+            search: {
+                ...(!configuredEditor ? { editor: 'legacy' as const } : {}),
+                ...(backToCalendar ? { ...backToCalendar, from: 'calendar' as const } : {}),
+                ...(id === 'shared' ? {} : { publicationId: id }),
+            },
+            replace: true,
+        })
     }
     if (access.status === 'denied')
         return <main className="px-4 py-8 page-sm:px-6 page-lg:px-8">{access.notice}</main>
@@ -449,7 +533,10 @@ function ExistingPostEditor({
             if (scheduled === drafts.length) return true
             if (scheduled > 0) {
                 toast.add({
-                    title: m.post_schedule_message({ scheduled, total: drafts.length }),
+                    title: m.post_schedule_message({
+                        scheduled: formatMessageNumber(scheduled),
+                        total: formatMessageNumber(drafts.length),
+                    }),
                     type: 'error',
                 })
                 return true
@@ -461,8 +548,135 @@ function ExistingPostEditor({
         }
     }
     const draftStatus = session.draftSaving ? m.editor_saving() : m.editor_saved()
+    // The save contract for every editable publication, not only drafts (audit D2):
+    // each publication that saves itself while the person writes — a draft channel, or
+    // the post text its channels follow — says "Saving…" then "Saved". Changes waiting
+    // for the pending-changes bar are not saved yet, so the line stays out of its way.
+    const pendingInScope =
+        activeEditor === undefined
+            ? pendingCount > 0
+            : session.pendingIds.has(activeEditor.publication.id)
+    const saveStatusVisible =
+        !blocked &&
+        !pendingInScope &&
+        (session.hasDrafts || pendingCount === 0) &&
+        session.saveState !== 'conflict' &&
+        session.saveState !== 'error' &&
+        data.editors.some(editor => !isCompositionChannelLocked(editor))
+    // The page frame owns the padding, the header and the column (ADR-103 §2); this page only
+    // supplies its four parts.
+    const pageTitle =
+        // Named as the queue names it (publicationIdentityLabel).
+        data.post.title ||
+        shortExcerpt(composition.postContent || composition.postTitle) ||
+        (composition.sourceMedia.length > 0
+            ? m.publication_media_count({
+                  count: formatMessageNumber(composition.sourceMedia.length),
+              })
+            : m.search_untitled_post())
+    const pageAction = readOnly ? undefined : (
+        <>
+            {everyChannelLocked && everyChannelFinished ? (
+                <Button
+                    variant="outline"
+                    data-post-duplicate-action
+                    disabled={blocked || postActions.pending}
+                    onClick={() => void duplicatePost()}>
+                    {m.post_duplicate_as_draft()}
+                </Button>
+            ) : null}
+            {draftEditors.length > 0 ? (
+                <Button
+                    variant="outline"
+                    data-post-schedule-action
+                    disabled={blocked || postActions.pending || scheduling}
+                    onClick={() => setScheduleOpen(true)}>
+                    <CalendarMinimalisticIcon aria-hidden="true" />
+                    {m.publication_new_schedule_settings()}
+                </Button>
+            ) : null}
+            {/* Cancelling and deleting are rare and destructive: they
+                belong in the page menu, never beside the next step
+                (ADR-103 §5, audit D4). */}
+            <PostPageMenu disabled={blocked || postActions.pending || postChangesPending}>
+                {reviewDestinations.length > 0 ? (
+                    <>
+                        <DropdownMenuItem
+                            data-post-share-review-action
+                            disabled={blocked || postActions.pending}
+                            onClick={() => setReviewLinkOpen(true)}>
+                            <ShareIcon aria-hidden="true" />
+                            {m.approval_share_for_review()}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                    </>
+                ) : null}
+                {scheduledEditors.length > 0 ? (
+                    <>
+                        <DropdownMenuItem
+                            data-post-cancel-all-action
+                            onClick={() => setCancelAllOpen(true)}>
+                            <ForbiddenIcon aria-hidden="true" />
+                            {m.post_cancel_all()}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                    </>
+                ) : null}
+                <DropdownMenuItem
+                    variant="destructive"
+                    data-post-delete-action
+                    onClick={() => setDeleteOpen(true)}>
+                    <TrashBinTrashIcon aria-hidden="true" />
+                    {/* One name for this action, on this page and in the queue (QA2A-11). */}
+                    {m.post_move_to_trash()}
+                </DropdownMenuItem>
+            </PostPageMenu>
+        </>
+    )
+    const pageBack = (
+        <Link
+            className={buttonVariants({ size: 'sm', variant: 'ghost' })}
+            to={
+                backToCalendar
+                    ? '/dashboard/projects/$projectId/overview'
+                    : '/dashboard/projects/$projectId/queue'
+            }
+            params={{ projectId: project.id }}
+            search={
+                backToCalendar ?? {
+                    filter: undefined,
+                    sort: undefined,
+                    tagIds: undefined,
+                }
+            }>
+            <AltArrowLeftIcon aria-hidden="true" />
+            {backToCalendar ? m.editor_back_to_calendar() : m.editor_back_to_queue()}
+        </Link>
+    )
+    // A publication page names its channel and its state once, under the title: the page is
+    // opened to answer "where is this and what happened". The time stays on the channel chip,
+    // where DESIGN.md puts it (audit D1).
+    const publicationContext = activeEditor ? (
+        <div
+            data-publication-context="true"
+            className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            <ChannelAvatar channel={activeEditor.channel} size="sm" />
+            <span className="min-w-0 truncate font-medium text-foreground" dir="auto">
+                {activeEditor.channel.name}
+            </span>
+            <PublicationStatus
+                due={isManualPublicationDue(activeEditor.publication)}
+                state={activeEditor.publication.state}
+            />
+        </div>
+    ) : null
     return (
-        <main className="min-w-0 px-4 py-6 page-sm:px-6 page-lg:px-8 page-lg:py-7">
+        <PageFrame
+            action={pageAction}
+            back={pageBack}
+            column="management"
+            headerChildren={publicationContext}
+            title={pageTitle}>
             {access.notice}
             <Dialog
                 open={blocker.status === 'blocked'}
@@ -485,348 +699,329 @@ function ExistingPostEditor({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-            <div>
-                <DashboardPageHeader
-                    title={
-                        // Named as the queue names it (publicationIdentityLabel).
-                        data.post.title ||
-                        shortExcerpt(composition.postContent || composition.postTitle) ||
-                        (composition.sourceMedia.length > 0
-                            ? m.publication_media_count({ count: composition.sourceMedia.length })
-                            : m.search_untitled_post())
-                    }
-                    action={
-                        readOnly ? undefined : (
-                            <>
-                                {everyChannelLocked && everyChannelFinished ? (
-                                    <Button
-                                        variant="secondary"
-                                        data-post-duplicate-action
-                                        disabled={blocked || postActions.pending}
-                                        onClick={() => void duplicatePost()}>
-                                        {m.post_duplicate_as_draft()}
-                                    </Button>
-                                ) : null}
-                                {draftEditors.length > 0 ? (
-                                    <Button
-                                        variant="secondary"
-                                        data-post-schedule-action
-                                        disabled={blocked || postActions.pending || scheduling}
-                                        onClick={() => setScheduleOpen(true)}>
-                                        <CalendarMinimalisticIcon aria-hidden="true" />
-                                        {m.publication_new_schedule_settings()}
-                                    </Button>
-                                ) : null}
-                                <Button
-                                    variant="ghost"
-                                    data-post-delete-action
-                                    disabled={blocked || postActions.pending || postChangesPending}
-                                    onClick={() => setDeleteOpen(true)}>
-                                    {m.post_delete()}
-                                </Button>
-                                {scheduledEditors.length > 0 ? (
-                                    <Button
-                                        variant="ghost"
-                                        data-post-cancel-all-action
-                                        disabled={
-                                            blocked || postActions.pending || postChangesPending
-                                        }
-                                        onClick={() => setCancelAllOpen(true)}>
-                                        {m.post_cancel_all()}
-                                    </Button>
-                                ) : null}
-                            </>
-                        )
-                    }
-                    back={
-                        <Link
-                            className={buttonVariants({ size: 'sm', variant: 'ghost' })}
-                            to={
-                                backToCalendar
-                                    ? '/dashboard/projects/$projectId/overview'
-                                    : '/dashboard/projects/$projectId/queue'
-                            }
-                            params={{ projectId: project.id }}
-                            search={
-                                backToCalendar ?? {
-                                    filter: undefined,
-                                    sort: undefined,
-                                    tagIds: undefined,
-                                }
-                            }>
-                            <AltArrowLeftIcon aria-hidden="true" />
-                            {backToCalendar
-                                ? m.editor_back_to_calendar()
-                                : m.editor_back_to_queue()}
-                        </Link>
-                    }
-                />
-                {everyChannelLocked && everyChannelFinished && !readOnly ? (
-                    <p data-post-locked-notice className="mb-3 text-sm text-muted-foreground">
-                        {everyChannelCancelled
-                            ? m.post_all_cancelled_notice()
-                            : m.post_all_locked_notice()}
-                    </p>
-                ) : null}
-                {postActions.error && !cancelAllOpen && !deleteOpen ? (
-                    <p role="alert" className="mb-3 text-sm text-state-failed">
-                        {postActions.error}
-                    </p>
-                ) : null}
-                <PublicationBulkScheduleDialog
-                    open={scheduleOpen}
-                    onOpenChange={setScheduleOpen}
-                    onSchedule={scheduleAllDrafts}
-                    pending={scheduling || postActions.pending}
-                    selectedCount={draftEditors.length}
-                    timeZone={project.timeZone}
-                    title={m.publication_new_schedule_settings()}
-                />
-                <PostCancellationDialog
-                    open={cancelAllOpen}
-                    onOpenChange={setCancelAllOpen}
-                    pending={postActions.pending}
-                    error={postActions.error}
-                    channels={scheduledEditors.map(editor => ({
-                        publicationId: editor.publication.id,
-                        channel: editor.channel,
-                    }))}
-                    onConfirm={async () => {
-                        const epoch = access.getAccessEpoch()
-                        const cancelled = await postActions.onCancelPost(
-                            data.post.id,
-                            scheduledEditors.map(editor => editor.publication.id)
-                        )
-                        if (epoch === access.getAccessEpoch()) await session.reload()
-                        return cancelled
-                    }}
-                />
-                <PostDeletionDialog
-                    open={deleteOpen}
-                    onOpenChange={setDeleteOpen}
-                    pending={postActions.pending}
-                    error={postActions.error}
-                    canRemovePublished={policy.data?.permissions.canRemovePublishedPosts ?? false}
-                    complete={policy.data !== undefined}
-                    retentionDays={trash.data?.retentionDays}
-                    channels={data.editors.map(editor => ({
-                        publication: editor.publication,
-                        channel: editor.channel,
-                    }))}
-                    onConfirm={async publishedIds => {
-                        const deleted = await postActions.onDeletePost(data.post.id, publishedIds)
-                        if (deleted)
-                            await navigate({
-                                to: '/dashboard/projects/$projectId/queue',
-                                params: { projectId: project.id },
-                                search: { filter: undefined, sort: undefined, tagIds: undefined },
-                            })
-                        return deleted
-                    }}
-                />
-                {/* A background update is told after the work it updated, never above it.
-                    A conflict is told once, by the card below with its choices. */}
-                {session.passive ||
-                session.sessionEnded ||
-                session.saveState === 'conflict' ? null : (
-                    <PublicationEditorStatus
-                        message={session.message}
-                        passive={session.passive}
-                        saveState={session.saveState}
-                    />
-                )}
-                {!readOnly ? (
-                    <PostSourceReview
+            {everyChannelLocked && everyChannelFinished && !readOnly ? (
+                <p data-post-locked-notice className="mb-3 text-sm text-muted-foreground">
+                    {everyChannelCancelled
+                        ? m.post_all_cancelled_notice()
+                        : m.post_all_locked_notice()}
+                </p>
+            ) : null}
+            {postActions.error && !cancelAllOpen && !deleteOpen ? (
+                <p role="alert" className="mb-3 text-sm text-state-failed">
+                    {postActions.error}
+                </p>
+            ) : null}
+            <PublicationBulkScheduleDialog
+                open={scheduleOpen}
+                onOpenChange={setScheduleOpen}
+                onSchedule={scheduleAllDrafts}
+                pending={scheduling || postActions.pending}
+                selectedCount={draftEditors.length}
+                timeZone={project.timeZone}
+                title={m.publication_new_schedule_settings()}
+            />
+            {reviewDestinations.length > 0 ? (
+                <Suspense fallback={null}>
+                    <PublicationReviewLinkDialog
+                        open={reviewLinkOpen}
+                        onOpenChange={setReviewLinkOpen}
                         projectId={project.id}
-                        postId={data.post.id}
-                        staleCount={staleCount}
-                        accessEpoch={access.epoch}
-                        // The refresh after each updated channel must not stop the review
-                        // half way; every update is checked against its expected revision.
-                        disabled={blocked || session.dirty}
-                        onApplied={() => void session.reload()}
-                        onRefresh={() => void session.reload()}
+                        destinations={reviewDestinations}
+                        requestId={null}
+                        timeZone={project.timeZone}
                     />
-                ) : null}
-                {session.sessionEnded ? (
-                    <div role="alert" className="my-3 flex flex-wrap items-center gap-3 text-sm">
-                        <p>
-                            {session.sessionEnded === 'session'
-                                ? m.composer_session_ended_notice()
-                                : m.composer_account_changed_notice()}
-                        </p>
-                        <Button
-                            variant="secondary"
-                            onClick={() => {
-                                if (session.sessionEnded === 'session')
-                                    void navigate({
-                                        to: '/login',
-                                        search: {
-                                            continue:
-                                                window.location.pathname + window.location.search,
-                                        },
-                                    })
-                                else window.location.reload()
-                            }}>
-                            {session.sessionEnded === 'session'
-                                ? m.composer_session_ended_sign_in()
-                                : m.composer_account_changed_reload()}
-                        </Button>
-                    </div>
-                ) : null}
-                {session.conflictAt !== null && !session.sessionEnded ? (
-                    <div className="my-3 flex flex-wrap items-center gap-3 text-sm">
-                        <p role="alert">
-                            {m.editor_foreign_change({
-                                time: formatProjectTime(
-                                    session.conflictAt,
-                                    project.timeZone,
-                                    locale
-                                ),
-                            })}
-                        </p>
-                        <Button disabled={blocked} onClick={() => session.resolveConflict(true)}>
-                            {m.editor_keep_changes()}
-                        </Button>
-                        <Button
-                            variant="secondary"
-                            disabled={blocked}
-                            onClick={() => session.resolveConflict(false)}>
-                            {m.editor_see_their_version()}
-                        </Button>
-                    </div>
-                ) : null}
-                {session.hasDrafts &&
-                !blocked &&
-                (activeEditor ? activeEditor.publication.state === 'draft' : pendingCount === 0) &&
-                session.saveState !== 'conflict' &&
-                session.saveState !== 'error' ? (
-                    <p
-                        role="status"
-                        aria-label={draftStatus}
-                        className="mx-auto max-w-6xl text-xs text-muted-foreground">
-                        {draftStatus}
+                </Suspense>
+            ) : null}
+            <PostCancellationDialog
+                open={cancelAllOpen}
+                onOpenChange={setCancelAllOpen}
+                pending={postActions.pending}
+                error={postActions.error}
+                channels={scheduledEditors.map(editor => ({
+                    publicationId: editor.publication.id,
+                    channel: editor.channel,
+                }))}
+                onConfirm={async () => {
+                    const epoch = access.getAccessEpoch()
+                    const cancelled = await postActions.onCancelPost(
+                        data.post.id,
+                        scheduledEditors.map(editor => editor.publication.id)
+                    )
+                    if (epoch === access.getAccessEpoch()) await session.reload()
+                    return cancelled
+                }}
+            />
+            <PostDeletionDialog
+                open={deleteOpen}
+                onOpenChange={setDeleteOpen}
+                pending={postActions.pending}
+                error={postActions.error}
+                canRemovePublished={policy.data?.permissions.canRemovePublishedPosts ?? false}
+                complete={policy.data !== undefined}
+                retentionDays={trash.data?.retentionDays}
+                channels={data.editors.map(editor => ({
+                    publication: editor.publication,
+                    channel: editor.channel,
+                }))}
+                onConfirm={async publishedIds => {
+                    const deleted = await postActions.onDeletePost(data.post.id, publishedIds)
+                    if (deleted)
+                        await navigate({
+                            to: '/dashboard/projects/$projectId/queue',
+                            params: { projectId: project.id },
+                            search: { filter: undefined, sort: undefined, tagIds: undefined },
+                        })
+                    return deleted
+                }}
+            />
+            {/* A background update is told after the work it updated, never above it.
+                    A conflict is told once, by the card below with its choices. */}
+            {session.passive || session.sessionEnded || session.saveState === 'conflict' ? null : (
+                <PublicationEditorStatus
+                    message={session.message}
+                    passive={session.passive}
+                    saveState={session.saveState}
+                />
+            )}
+            {!readOnly ? (
+                <PostSourceReview
+                    projectId={project.id}
+                    postId={data.post.id}
+                    staleCount={staleCount}
+                    accessEpoch={access.epoch}
+                    // The refresh after each updated channel must not stop the review
+                    // half way; every update is checked against its expected revision.
+                    disabled={blocked || session.dirty}
+                    onApplied={() => void session.reload()}
+                    onRefresh={() => void session.reload()}
+                />
+            ) : null}
+            {session.sessionEnded ? (
+                <div role="alert" className="my-3 flex flex-wrap items-center gap-3 text-sm">
+                    <p>
+                        {session.sessionEnded === 'session'
+                            ? m.composer_session_ended_notice()
+                            : m.composer_account_changed_notice()}
                     </p>
-                ) : null}
-                <PostComposer
-                    configuredEditor={configuredEditor}
-                    composition={surfaceComposition}
-                    headlineVisible={(activeEditor ? [activeEditor] : data.editors).some(editor =>
-                        getTargetEditorFields(editor.profile.profile).some(
-                            field => field.semantic === 'headline'
-                        )
-                    )}
-                    preview={
-                        previewEditor && previewContent ? (
-                            <PostChannelPreview
-                                editor={previewEditor}
-                                content={previewContent}
-                                locked={
-                                    composition.publicationTargets.find(
-                                        target => target.id === previewEditor.publication.id
-                                    )?.locked === true
-                                }
-                            />
-                        ) : null
-                    }
-                    channelTitle={target => {
-                        if (!activeEditor || !previewContent) return null
-                        const fields = getTargetEditorFields(activeEditor.profile.profile)
-                        if (!fields.some(field => field.semantic === 'headline')) return null
-                        return (
-                            <div className="mb-4" data-channel-title>
-                                <PublicationTargetEditor
-                                    profile={activeEditor.profile.profile}
-                                    target={previewContent}
-                                    validationIssues={activeEditor.draft.validationIssues}
-                                    omitPaths={fields
-                                        .filter(field => field.semantic !== 'headline')
-                                        .map(field => field.path)}
-                                    onTargetChange={changeTarget}
-                                    disabled={blocked || target.locked === true}
-                                    readOnly={blocked || target.locked === true}
-                                    compact
-                                />
-                            </div>
-                        )
-                    }}
-                    channelContinuation={target =>
-                        activeEditor && previewContent ? (
-                            <ChannelContinuation
-                                key={`continuation:${target.id}`}
+                    <Button
+                        variant="secondary"
+                        onClick={() => {
+                            if (session.sessionEnded === 'session')
+                                void navigate({
+                                    to: '/login',
+                                    search: {
+                                        continue: window.location.pathname + window.location.search,
+                                    },
+                                })
+                            else window.location.reload()
+                        }}>
+                        {session.sessionEnded === 'session'
+                            ? m.composer_session_ended_sign_in()
+                            : m.composer_account_changed_reload()}
+                    </Button>
+                </div>
+            ) : null}
+            {session.conflictAt !== null && !session.sessionEnded ? (
+                <div className="my-3 flex flex-wrap items-center gap-3 text-sm">
+                    <p role="alert">
+                        {m.editor_foreign_change({
+                            time: formatProjectTime(session.conflictAt, project.timeZone, locale),
+                        })}
+                    </p>
+                    <Button disabled={blocked} onClick={() => session.resolveConflict(true)}>
+                        {m.editor_keep_changes()}
+                    </Button>
+                    <Button
+                        variant="secondary"
+                        disabled={blocked}
+                        onClick={() => session.resolveConflict(false)}>
+                        {m.editor_see_their_version()}
+                    </Button>
+                </div>
+            ) : null}
+            {saveStatusVisible ? (
+                <p role="status" aria-label={draftStatus} className="text-xs text-muted-foreground">
+                    {draftStatus}
+                </p>
+            ) : null}
+            <PostComposer
+                configuredEditor={configuredEditor}
+                composition={surfaceComposition}
+                signatures={signatures?.map(signature => signature.text)}
+                defaultSignature={defaultSignature}
+                headlineVisible={(activeEditor ? [activeEditor] : data.editors).some(editor =>
+                    getTargetEditorFields(editor.profile.profile).some(
+                        field => field.semantic === 'headline'
+                    )
+                )}
+                preview={
+                    previewEditor && previewContent ? (
+                        <PostChannelPreview
+                            editor={previewEditor}
+                            content={previewContent}
+                            locked={
+                                composition.publicationTargets.find(
+                                    target => target.id === previewEditor.publication.id
+                                )?.locked === true
+                            }
+                        />
+                    ) : null
+                }
+                channelTitle={target => {
+                    if (!activeEditor || !previewContent) return null
+                    const fields = getTargetEditorFields(activeEditor.profile.profile)
+                    if (!fields.some(field => field.semantic === 'headline')) return null
+                    return (
+                        <div className="mb-4" data-channel-title>
+                            <PublicationTargetEditor
                                 profile={activeEditor.profile.profile}
                                 target={previewContent}
                                 validationIssues={activeEditor.draft.validationIssues}
-                                publicationId={activeEditor.publication.id}
-                                context={{
-                                    projectId: project.id,
-                                    channelId: activeEditor.channel.id,
-                                }}
-                                quoteUnavailable={
-                                    activeEditor.quoteUnavailable
-                                        ? providerRegistry
-                                              .forExecution(activeEditor.profile.profile.execution)
-                                              ?.quote?.unavailable?.(activeEditor.quoteUnavailable)
-                                        : undefined
-                                }
-                                disabled={blocked || target.locked === true}
+                                omitPaths={fields
+                                    .filter(field => field.semantic !== 'headline')
+                                    .map(field => field.path)}
                                 onTargetChange={changeTarget}
-                                threadSplit={{
-                                    postId: data.post.id,
-                                    postText: postTextDetection
-                                        ? {
-                                              quotes: postTextDetection.quotes,
-                                              keepsOthers: threadFollowers(target.id).length > 0,
-                                              clean: () => cleanPostText(target.id),
-                                          }
-                                        : undefined,
-                                    openRequested: splitRequest === target.id,
-                                    onOpenRequestHandled: () => setSplitRequest(null),
-                                }}
+                                disabled={blocked || target.locked === true}
+                                readOnly={blocked || target.locked === true}
+                                compact
                             />
-                        ) : null
-                    }
-                    sharedContinuation={
-                        (postTextDetection || markedChannels.length > 0) &&
-                        !blocked &&
-                        !everyChannelLocked ? (
-                            <SharedThreadHint
-                                postTextMarked={postTextDetection !== null}
-                                channels={markedChannels}
-                                disabled={session.applying || cleaning}
-                                onSplit={requestSplit}
-                                onCleanPostText={() => void cleanPostTextFromShared()}
-                            />
-                        ) : null
-                    }
-                    postPanel={
-                        <PostPendingQuotes
-                            projectId={project.id}
-                            postId={data.post.id}
-                            links={publishedLinks}
-                            readOnly={blocked}
+                        </div>
+                    )
+                }}
+                channelContinuation={target =>
+                    activeEditor && previewContent ? (
+                        <ChannelContinuation
+                            key={`continuation:${target.id}`}
+                            profile={activeEditor.profile.profile}
+                            target={previewContent}
+                            validationIssues={activeEditor.draft.validationIssues}
+                            publicationId={activeEditor.publication.id}
+                            context={{
+                                projectId: project.id,
+                                channelId: activeEditor.channel.id,
+                            }}
+                            quoteUnavailable={
+                                activeEditor.quoteUnavailable
+                                    ? providerRegistry
+                                          .forExecution(activeEditor.profile.profile.execution)
+                                          ?.quote?.unavailable?.(activeEditor.quoteUnavailable)
+                                    : undefined
+                            }
+                            disabled={blocked || target.locked === true}
+                            onTargetChange={changeTarget}
+                            threadSplit={{
+                                postId: data.post.id,
+                                postText: postTextDetection
+                                    ? {
+                                          quotes: postTextDetection.quotes,
+                                          keepsOthers: threadFollowers(target.id).length > 0,
+                                          clean: () => cleanPostText(target.id),
+                                      }
+                                    : undefined,
+                                openRequested: splitRequest === target.id,
+                                onOpenRequestHandled: () => setSplitRequest(null),
+                            }}
                         />
-                    }
-                    channelTextMode={false}
-                    channelReadView={target =>
-                        activeReading && activeEditor && previewContent ? (
-                            <div className="min-w-0 max-w-[40rem]" data-channel-read-view>
-                                <PostChannelPreview
-                                    editor={activeEditor}
-                                    content={previewContent}
-                                    locked={target.locked === true}
-                                />
-                            </div>
-                        ) : null
-                    }
-                    channelStatus={target =>
-                        activeEditor ? (
+                    ) : null
+                }
+                sharedContinuation={
+                    (postTextDetection || markedChannels.length > 0) &&
+                    !blocked &&
+                    !everyChannelLocked ? (
+                        <SharedThreadHint
+                            postTextMarked={postTextDetection !== null}
+                            channels={markedChannels}
+                            disabled={session.applying || cleaning}
+                            onSplit={requestSplit}
+                            onCleanPostText={() => void cleanPostTextFromShared()}
+                        />
+                    ) : null
+                }
+                postPanel={
+                    <PostPendingQuotes
+                        projectId={project.id}
+                        postId={data.post.id}
+                        links={publishedLinks}
+                        readOnly={blocked}
+                    />
+                }
+                channelTextMode={false}
+                channelReadView={target =>
+                    activeReading && activeEditor && previewContent ? (
+                        <div className="min-w-0 max-w-[40rem]" data-channel-read-view>
+                            <PostChannelPreview
+                                editor={activeEditor}
+                                content={previewContent}
+                                locked={target.locked === true}
+                            />
+                        </div>
+                    ) : null
+                }
+                channelStatus={target =>
+                    activeEditor ? (
+                        <PostChannelPanel
+                            part="status"
+                            key={`status:${target.id}`}
+                            editor={activeEditor}
+                            reading={activeReading}
+                            onReadingChange={canSwitchReading ? changeReading : undefined}
+                            content={previewContent!}
+                            locked={target.locked === true}
+                            blocked={blocked}
+                            pendingChanges={
+                                session.dirty || mediaPending || session.saving || session.applying
+                            }
+                            onContentChange={changeTarget}
+                            onRefresh={() => session.reload()}
+                            onAccessRefused={access.onAccessRefused}
+                            getAccessEpoch={access.getAccessEpoch}
+                            timeZone={project.timeZone}
+                            clientReview={clientReviews.get(activeEditor.publication.id) ?? null}
+                        />
+                    ) : null
+                }
+                channelPanel={target =>
+                    activeEditor ? (
+                        <Suspense fallback={<p role="status">{m.common_loading()}</p>}>
+                            {session.applyResults[target.id] &&
+                            !(
+                                target.locked &&
+                                session.applyResults[target.id]!.state === 'applied'
+                            ) ? (
+                                <div
+                                    data-channel-apply-result={
+                                        session.applyResults[target.id]!.state
+                                    }
+                                    className="mt-4 flex flex-wrap items-center gap-3 text-sm"
+                                    role="status">
+                                    <p>
+                                        {session.applyResults[target.id]!.message ??
+                                            m.editor_saved()}
+                                    </p>
+                                    {session.applyResults[target.id]!.state !== 'applied' ? (
+                                        <Button
+                                            variant="secondary"
+                                            size="sm"
+                                            disabled={blocked || session.applying}
+                                            onClick={() =>
+                                                session.applyResults[target.id]!.state ===
+                                                'unconfirmed'
+                                                    ? void session.checkApplication(target.id)
+                                                    : void session.save(target.id)
+                                            }>
+                                            {session.applyResults[target.id]!.state ===
+                                            'unconfirmed'
+                                                ? m.editor_check_server()
+                                                : m.common_retry()}
+                                        </Button>
+                                    ) : null}
+                                </div>
+                            ) : null}
                             <PostChannelPanel
-                                part="status"
-                                key={`status:${target.id}`}
+                                part="details"
+                                key={target.id}
                                 editor={activeEditor}
                                 reading={activeReading}
-                                onReadingChange={canSwitchReading ? changeReading : undefined}
                                 content={previewContent!}
                                 locked={target.locked === true}
                                 blocked={blocked}
@@ -842,248 +1037,217 @@ function ExistingPostEditor({
                                 getAccessEpoch={access.getAccessEpoch}
                                 timeZone={project.timeZone}
                             />
-                        ) : null
-                    }
-                    channelPanel={target =>
-                        activeEditor ? (
-                            <Suspense fallback={<p role="status">{m.common_loading()}</p>}>
-                                {session.applyResults[target.id] &&
-                                !(
-                                    target.locked &&
-                                    session.applyResults[target.id]!.state === 'applied'
-                                ) ? (
-                                    <div
-                                        data-channel-apply-result={
-                                            session.applyResults[target.id]!.state
+                        </Suspense>
+                    ) : null
+                }
+                project={project}
+                activeChannels={channels}
+                connections={connections}
+                pending={session.applying}
+                disabled={access.status !== 'confirmed' || session.sessionEnded !== null}
+                readOnly={readOnly}
+                sharedReadOnly={everyChannelLocked}
+                mediaDisabled={blocked}
+                mediaReadOnly={readOnly}
+                onMediaPreparationChange={setMediaPending}
+                onError={session.reportError}
+                pickerTags={[]}
+                tags={
+                    <ExistingPostTags
+                        session={session}
+                        blocked={blocked}
+                        projectId={project.id}
+                        getAccessEpoch={access.getAccessEpoch}
+                    />
+                }
+                settings={null}
+                sharedPanel={
+                    <>
+                        {session.sourceRequired ? (
+                            <p
+                                role="alert"
+                                data-post-source-required
+                                className="mt-2 text-sm text-state-failed">
+                                {m.publication_new_source_required()}
+                            </p>
+                        ) : null}
+                        <Disclosure
+                            className="mt-4 rounded-lg border border-border px-3"
+                            summary={<>{m.editor_content_options()}</>}
+                            summaryClassName="cursor-pointer py-3 text-sm font-medium">
+                            <div className="grid gap-4 pb-4 page-sm:grid-cols-2">
+                                <Field>
+                                    <FieldLabel htmlFor="source-format">
+                                        {m.editor_source_format()}
+                                    </FieldLabel>
+                                    <Select
+                                        items={{
+                                            plain_text: m.editor_plain_text(),
+                                            markdown: m.editor_markdown(),
+                                        }}
+                                        value={composition.sourceFormat ?? 'plain_text'}
+                                        onValueChange={value =>
+                                            composition.restoreComposition({
+                                                ...composition,
+                                                sourceFormat: value as 'plain_text' | 'markdown',
+                                            })
+                                        }>
+                                        <SelectTrigger
+                                            id="source-format"
+                                            disabled={blocked || everyChannelLocked}>
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="plain_text">
+                                                {m.editor_plain_text()}
+                                            </SelectItem>
+                                            <SelectItem value="markdown">
+                                                {m.editor_markdown()}
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                                <Field>
+                                    <FieldLabel htmlFor="source-language">
+                                        {m.editor_source_language()}
+                                    </FieldLabel>
+                                    <LanguageCombobox
+                                        id="source-language"
+                                        value={composition.sourceLanguage ?? ''}
+                                        onValueChange={value =>
+                                            composition.restoreComposition({
+                                                ...composition,
+                                                sourceLanguage: value,
+                                            })
                                         }
-                                        className="mt-4 flex flex-wrap items-center gap-3 text-sm"
-                                        role="status">
-                                        <p>
-                                            {session.applyResults[target.id]!.message ??
-                                                m.editor_saved()}
-                                        </p>
-                                        {session.applyResults[target.id]!.state !== 'applied' ? (
-                                            <Button
-                                                variant="secondary"
-                                                size="sm"
-                                                disabled={blocked || session.applying}
-                                                onClick={() =>
-                                                    session.applyResults[target.id]!.state ===
-                                                    'unconfirmed'
-                                                        ? void session.checkApplication(target.id)
-                                                        : void session.save(target.id)
-                                                }>
-                                                {session.applyResults[target.id]!.state ===
-                                                'unconfirmed'
-                                                    ? m.editor_check_server()
-                                                    : m.common_retry()}
-                                            </Button>
-                                        ) : null}
-                                    </div>
-                                ) : null}
-                                <PostChannelPanel
-                                    part="details"
-                                    key={target.id}
-                                    editor={activeEditor}
-                                    reading={activeReading}
-                                    content={previewContent!}
-                                    locked={target.locked === true}
-                                    blocked={blocked}
-                                    pendingChanges={
-                                        session.dirty ||
-                                        mediaPending ||
-                                        session.saving ||
-                                        session.applying
-                                    }
-                                    onContentChange={changeTarget}
-                                    onRefresh={() => session.reload()}
-                                    onAccessRefused={access.onAccessRefused}
-                                    getAccessEpoch={access.getAccessEpoch}
-                                    timeZone={project.timeZone}
-                                />
-                            </Suspense>
-                        ) : null
-                    }
-                    project={project}
-                    activeChannels={channels}
-                    connections={connections}
-                    pending={session.applying}
-                    disabled={access.status !== 'confirmed' || session.sessionEnded !== null}
-                    readOnly={readOnly}
-                    sharedReadOnly={everyChannelLocked}
-                    mediaDisabled={blocked}
-                    mediaReadOnly={readOnly}
-                    onMediaPreparationChange={setMediaPending}
-                    onError={session.reportError}
-                    pickerTags={[]}
-                    tags={
-                        <ExistingPostTags
-                            session={session}
-                            blocked={blocked}
-                            projectId={project.id}
-                            getAccessEpoch={access.getAccessEpoch}
-                        />
-                    }
-                    settings={null}
-                    sharedPanel={
-                        <>
-                            {session.sourceRequired ? (
-                                <p
-                                    role="alert"
-                                    data-post-source-required
-                                    className="mt-2 text-sm text-state-failed">
-                                    {m.publication_new_source_required()}
+                                        disabled={blocked || everyChannelLocked}
+                                    />
+                                </Field>
+                            </div>
+                        </Disclosure>
+                    </>
+                }
+
+                channelNavigation={
+                    <ExistingPostChannels
+                        session={session}
+                        blocked={blocked}
+                        getAccessEpoch={access.getAccessEpoch}
+                        onAccessRefused={access.onAccessRefused}
+                        onSelect={select}
+                    />
+                }
+            />
+            {session.passive ? (
+                <PublicationEditorStatus
+                    message={session.message}
+                    onDismiss={session.dismissMessage}
+                    passive={session.passive}
+                    saveState={session.saveState}
+                />
+            ) : null}
+            {!activeEditor ? (
+                <section className="mt-6 min-w-0" aria-label={m.post_destinations()}>
+                    <h2 className="mb-3 text-sm font-medium">{m.post_destinations()}</h2>
+                    {data.editors.map(editor => (
+                        <div
+                            key={editor.publication.id}
+                            className="flex min-w-0 flex-wrap items-center gap-3 py-2">
+                            <Link
+                                className={buttonVariants({
+                                    variant: 'ghost',
+                                    className: 'min-w-0 max-w-full shrink',
+                                })}
+                                data-publication-edit-link="true"
+                                to="/dashboard/projects/$projectId/publications/$publicationId"
+                                params={{
+                                    projectId: project.id,
+                                    publicationId: editor.publication.id,
+                                }}
+                                search={
+                                    backToCalendar
+                                        ? { ...backToCalendar, from: 'calendar' as const }
+                                        : undefined
+                                }>
+                                <ChannelAvatar channel={editor.channel} size="sm" />
+                                <span className="truncate" dir="auto">
+                                    {editor.channel.name}
+                                </span>
+                            </Link>
+                            <PublicationStatus
+                                due={isManualPublicationDue(editor.publication)}
+                                state={editor.publication.state}
+                            />
+                            <span className="text-xs text-muted-foreground">
+                                {formatSchedule(
+                                    publicationMoment(editor.publication),
+                                    project.timeZone,
+                                    locale
+                                )}
+                            </span>
+                            {editor.publication.state === 'draft' && !blocked ? (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    data-post-draft-schedule={editor.publication.id}
+                                    onClick={() => select(editor.publication.id)}>
+                                    <CalendarMinimalisticIcon aria-hidden="true" />
+                                    {m.publication_new_schedule_settings()}
+                                </Button>
+                            ) : null}
+                            {editor.publication.errorMessage ? (
+                                <p data-publication-error className="text-sm text-state-failed">
+                                    {editor.publication.errorMessage}
                                 </p>
                             ) : null}
-                            <details className="mt-4 rounded-lg border border-border px-3">
-                                <summary className="cursor-pointer py-3 text-sm font-medium">
-                                    {m.editor_content_options()}
-                                </summary>
-                                <div className="grid gap-4 pb-4 page-sm:grid-cols-2">
-                                    <Field>
-                                        <FieldLabel htmlFor="source-format">
-                                            {m.editor_source_format()}
-                                        </FieldLabel>
-                                        <Select
-                                            items={{
-                                                plain_text: m.editor_plain_text(),
-                                                markdown: m.editor_markdown(),
-                                            }}
-                                            value={composition.sourceFormat ?? 'plain_text'}
-                                            onValueChange={value =>
-                                                composition.restoreComposition({
-                                                    ...composition,
-                                                    sourceFormat: value as
-                                                        | 'plain_text'
-                                                        | 'markdown',
-                                                })
-                                            }>
-                                            <SelectTrigger
-                                                id="source-format"
-                                                disabled={blocked || everyChannelLocked}>
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="plain_text">
-                                                    {m.editor_plain_text()}
-                                                </SelectItem>
-                                                <SelectItem value="markdown">
-                                                    {m.editor_markdown()}
-                                                </SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </Field>
-                                    <Field>
-                                        <FieldLabel htmlFor="source-language">
-                                            {m.editor_source_language()}
-                                        </FieldLabel>
-                                        <LanguageCombobox
-                                            id="source-language"
-                                            value={composition.sourceLanguage ?? ''}
-                                            onValueChange={value =>
-                                                composition.restoreComposition({
-                                                    ...composition,
-                                                    sourceLanguage: value,
-                                                })
-                                            }
-                                            disabled={blocked || everyChannelLocked}
-                                        />
-                                    </Field>
-                                </div>
-                            </details>
-                        </>
-                    }
-
-                    channelNavigation={
-                        <ExistingPostChannels
-                            session={session}
-                            blocked={blocked}
-                            getAccessEpoch={access.getAccessEpoch}
-                            onAccessRefused={access.onAccessRefused}
-                            onSelect={select}
-                        />
-                    }
-                />
-                {session.passive ? (
-                    <PublicationEditorStatus
-                        message={session.message}
-                        onDismiss={session.dismissMessage}
-                        passive={session.passive}
-                        saveState={session.saveState}
+                            {editor.publication.externalUrl ? (
+                                <a
+                                    className="text-sm text-link"
+                                    href={editor.publication.externalUrl}
+                                    target="_blank"
+                                    rel="noreferrer">
+                                    {m.common_view()}
+                                </a>
+                            ) : null}
+                        </div>
+                    ))}
+                </section>
+            ) : null}
+            {!activeEditor ? (
+                // The history belongs to the post, so the shared scope shows it too: the page
+                // keeps the same sections whichever tab it opens on (QA2A-2).
+                <Disclosure
+                    className="mt-6 rounded-lg border border-border bg-surface-raised px-3"
+                    summary={<>{m.editor_activity_details()}</>}
+                    summaryClassName="cursor-pointer py-3 text-sm font-medium">
+                    <PublicationActivityTimeline
+                        projectId={project.id}
+                        publicationIds={data.editors.map(editor => editor.publication.id)}
+                        publicationChannels={
+                            new Map(
+                                data.editors.map(editor => [
+                                    editor.publication.id,
+                                    editor.channel.name,
+                                ])
+                            )
+                        }
+                        refreshKey={Math.max(
+                            0,
+                            ...data.editors.map(editor => editor.publication.updatedAt)
+                        )}
+                        timeZone={project.timeZone}
                     />
-                ) : null}
-                {!activeEditor ? (
-                    <section
-                        className="mx-auto mt-6 min-w-0 max-w-6xl"
-                        aria-label={m.post_destinations()}>
-                        <h2 className="mb-3 text-sm font-medium">{m.post_destinations()}</h2>
-                        {data.editors.map(editor => (
-                            <div
-                                key={editor.publication.id}
-                                className="flex min-w-0 flex-wrap items-center gap-3 py-2">
-                                <Link
-                                    className={buttonVariants({
-                                        variant: 'ghost',
-                                        className: 'min-w-0 max-w-full shrink',
-                                    })}
-                                    data-publication-edit-link="true"
-                                    to="/dashboard/projects/$projectId/publications/$publicationId"
-                                    params={{
-                                        projectId: project.id,
-                                        publicationId: editor.publication.id,
-                                    }}
-                                    search={
-                                        backToCalendar
-                                            ? { ...backToCalendar, from: 'calendar' as const }
-                                            : undefined
-                                    }>
-                                    <ChannelAvatar channel={editor.channel} size="sm" />
-                                    <span className="truncate">{editor.channel.name}</span>
-                                </Link>
-                                <PublicationStatus state={editor.publication.state} />
-                                <span className="text-xs text-muted-foreground">
-                                    {formatSchedule(
-                                        editor.publication.scheduledAt,
-                                        project.timeZone,
-                                        locale
-                                    )}
-                                </span>
-                                {editor.publication.state === 'draft' && !blocked ? (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        data-post-draft-schedule={editor.publication.id}
-                                        onClick={() => select(editor.publication.id)}>
-                                        <CalendarMinimalisticIcon aria-hidden="true" />
-                                        {m.publication_new_schedule_settings()}
-                                    </Button>
-                                ) : null}
-                                {editor.publication.errorMessage ? (
-                                    <p data-publication-error className="text-sm text-state-failed">
-                                        {editor.publication.errorMessage}
-                                    </p>
-                                ) : null}
-                                {editor.publication.externalUrl ? (
-                                    <a
-                                        className="text-sm text-link"
-                                        href={editor.publication.externalUrl}
-                                        target="_blank"
-                                        rel="noreferrer">
-                                        {m.common_view()}
-                                    </a>
-                                ) : null}
-                            </div>
-                        ))}
-                    </section>
-                ) : null}
-            </div>
+                </Disclosure>
+            ) : null}
             {pendingCount > 0 && !readOnly ? (
                 <UnsavedChangesBar
                     message={
                         session.sourceRequired
                             ? m.publication_new_source_required()
-                            : m.editor_pending_channels({ count: pendingCount })
+                            : m.editor_pending_channels({
+                                  count: pendingCount,
+                              })
                     }>
                     <Button
                         variant="ghost"
@@ -1112,10 +1276,10 @@ function ExistingPostEditor({
                         }
                         aria-busy={session.applying}
                         onClick={() => void session.save()}>
-                        {session.applying ? m.editor_applying() : m.editor_apply()}
+                        {session.applying ? m.editor_saving() : m.editor_apply_draft()}
                     </Button>
                 </UnsavedChangesBar>
             ) : null}
-        </main>
+        </PageFrame>
     )
 }

@@ -7,9 +7,13 @@ import {
 } from '@postdot/ui/components/field'
 import { Switch } from '@postdot/ui/components/switch'
 
+import { SetupGuideLink } from '@/components/setup-guide-link'
 import * as m from '@/paraglide/messages.js'
 
-import type { ProviderApplicationDefinition } from '../application-contract'
+import type {
+    ProviderApplicationDefinition,
+    ProviderApplicationFieldsProps,
+} from '../application-contract'
 import { oauthApplicationRules } from '../oauth-application'
 import { OAuthApplicationFields } from '../oauth-application-fields'
 
@@ -17,21 +21,29 @@ import { OAuthApplicationFields } from '../oauth-application-fields'
 export const application: ProviderApplicationDefinition = {
     ...oauthApplicationRules,
     label: m.provider_apps_provider_x,
+    subtitle: m.provider_apps_provider_x_description,
     input: form => ({
         ...oauthApplicationRules.input(form),
         meteredReadsEnabled: form.meteredReadsEnabled,
         quotePostsEnabled: form.quotePostsEnabled,
     }),
     Fields: props => (
+        <OAuthApplicationFields
+            {...props}
+            fields={{
+                callback: 'x',
+                callbackLabel: m.provider_apps_x_callback_uri,
+                callbackHelp: m.provider_apps_x_callback_help,
+            }}
+        />
+    ),
+    Options: XOptions,
+    Guide: () => <SetupGuideLink provider="x" />,
+}
+
+function XOptions(props: ProviderApplicationFieldsProps) {
+    return (
         <>
-            <OAuthApplicationFields
-                {...props}
-                fields={{
-                    callback: 'x',
-                    callbackLabel: m.provider_apps_x_callback_uri,
-                    callbackHelp: m.provider_apps_x_callback_help,
-                }}
-            />
             <Field orientation="horizontal" className="items-start">
                 <Switch
                     id="provider-application-x-quote-posts"
@@ -68,5 +80,5 @@ export const application: ProviderApplicationDefinition = {
                 </FieldContent>
             </Field>
         </>
-    ),
+    )
 }

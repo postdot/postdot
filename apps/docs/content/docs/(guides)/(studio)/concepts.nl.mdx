@@ -1,0 +1,114 @@
+---
+title: Berichten en bestemmingen
+description: Hoe gedeelde inhoud, kanaalaanpassingen en levering samenhangen.
+---
+
+Een aankondiging van een collectie kan een kort Bluesky-bericht en een langer LinkedIn-bericht
+nodig hebben. In Postdot schrijf je één gedeelde aankondiging en geef je daarna elke publicatie
+haar eigen inhoud en datum.
+
+## Eén bericht, meerdere publicaties
+
+Het **bericht** bevat de gedeelde bron: de titel, tekst en media. Elke bestemming krijgt een
+**publicatie** met haar eigen aanpassing, planning en uitvoeringsgeschiedenis.
+
+| Item                | Voorbeeld van een collectieaankondiging               |
+| ------------------- | ----------------------------------------------------- |
+| Bericht             | De gedeelde tekst en afbeeldingen van de aankondiging |
+| Bluesky-publicatie  | Een kort bericht gepland voor vrijdagochtend          |
+| LinkedIn-publicatie | Een langere introductie gepland voor vrijdagmiddag    |
+
+In de gezamenlijke composer bevat het tabblad **Alle kanalen** de gedeelde tekst. Elk kanaal dat
+de gedeelde tekst nog volgt, werkt ermee mee. Als je een kanaaltabblad bewerkt, krijgt dat kanaal
+zijn eigen tekst zonder de andere of eerdere publicaties te wijzigen. De bron opslaan verstuurt
+niets.
+
+## Concepten voor nieuwe berichten
+
+Studio slaat automatisch één onafgemaakt concept per auteur in elk project op en toont het onder
+**Wachtrij → Concepten**. Open het om verder te schrijven. Kies **Opnieuw beginnen** en bevestig
+om het opgeslagen concept te verwijderen.
+
+Als een ander tabblad opslaat terwijl jij bewerkt, bewaart Studio beide versies en vraagt je ze te
+vergelijken voordat je kiest welke je behoudt. Kies **Plannen** om één bericht te maken van het
+opgeslagen concept. Daarna verwijdert Studio de automatisch opgeslagen rij uit **Concepten**.
+**Opslaan als concept** maakt een bericht met niet-geplande publicaties.
+
+Je kunt ook een bestemming toevoegen aan een bestaand bericht. De nieuwe bestemming begint als
+concept uit de opgeslagen bron. Bestaande publicaties blijven ongewijzigd. Als het bericht een
+kanaal al gebruikt, bevestig je de extra bestemming expliciet. Niet-opgeslagen lokale tekst is
+niet de bron voor deze bewerking.
+
+## Een gepubliceerde kanaalversie vastzetten of losmaken
+
+1. Open een gepubliceerd bericht en selecteer het kanaal.
+2. Open **Kanaalacties** en kies **Vastzetten op het platform** of **Losmaken op het platform**.
+3. Bevestig de wijziging. Studio toont **Vastgezet op het platform** zodra het vastzetten is bevestigd.
+
+**Kanaalacties** openen controleert ook het platform wanneer het de vastzetstatus kan melden.
+Telegram meldt alleen het nieuwste vastgezette bericht. Als Telegram een ander bericht noemt,
+bewaart Studio de laatst bevestigde status voor dit bericht. Als de uitkomst onzeker is,
+controleer het bericht op het platform voordat je het opnieuw probeert.
+
+Zie [vereisten voor vastzetten](/nl/docs/providers/provider-capabilities#pin-a-published-post)
+voor ondersteunde kanalen en stappen om opnieuw te verbinden.
+
+## Een bestaand bericht bewerken
+
+Tekstbewerkingen aan concepten worden opgeslagen terwijl je typt. Kies voor een geplande
+publicatie **Toepassen** in de onderste balk om de tekst bij te werken, of **Wijzigingen
+weggooien** om de wachtende bewerkingen te laten vallen. Wijzigingen in de planning of
+leveringsmodus gelden meteen en bieden **Ongedaan maken**.
+
+## Waar kanalen en uitgevers passen
+
+Een **kanaal** beschrijft de bestemming en zijn inhoudsvereisten. Een verbonden **uitgever**
+levert de verbinding voor automatische levering. Een handmatig kanaal heeft geen uitgever: je
+levert de inhoud zelf en legt het resultaat vast in Postdot.
+
+De werkruimte bezit kanalen, profielen en verbindingen. Een project gebruikt een kanaal via een
+expliciete koppeling. Het beherende project regelt de gedeelde configuratie. Elk project bewaart
+haar eigen berichten, media en publicatiegeschiedenis. Verbindingen blijven beschikbaar als de
+persoon die ze verbond vertrekt. Zie [een kanaal delen](/nl/docs/shared-channels) voor toegang
+en zichtbaarheid in de kalender.
+
+Afbeeldingen van vóór `0.1.0-alpha.3` gebruiken kanaal- en verbindingsmodellen van het project zelf en
+omvatten geen workflows voor gedeelde kanalen.
+
+## Een opgeslagen concept is geen leveringsresultaat
+
+Een publicatie kan een concept zijn, gepland staan voor levering, of een gepubliceerd of mislukt
+resultaat hebben. Controleer de leveringsstatus in plaats van aan te nemen dat inhoud opslaan of
+het geplande tijdstip bereiken betekent dat de bestemming het heeft ontvangen.
+
+Een onduidelijke uitkomst betekent dat het resultaat van de aanbieder onzeker is. Controleer wat
+er gebeurde voordat je het opnieuw probeert, want een tweede poging kan de inhoud dubbel
+versturen.
+
+Volg [je eerste publicatie](/nl/docs/first-publication) om deze workflow in Studio te proberen,
+of [verbind een aanbieder](/nl/docs/providers) om een bestemming in te stellen.
+
+## Een gepubliceerde kanaalversie bewerken
+
+Open de gepubliceerde kanaalversie in Studio en kies **Bewerken op** gevolgd door de platformnaam
+vanuit **Kanaalacties**. Bekijk de wijzigingen en kies daarna **Bewerken toepassen**. De wijziging
+geldt voor dat kanaal op het platform. Het gedeelde bericht en de andere kanaalversies behouden
+hun eigen inhoud.
+
+| Platform      | Bewerkbare inhoud                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mastodon      | Berichttekst. Zichtbaarheid, bijlagen, inhoudswaarschuwing en peiling blijven zoals gepubliceerd. Een gesloten peiling blokkeert de bewerking.          |
+| DEV Community | Titel, Markdown-body, tags, URL van de coverafbeelding, canonicale URL en serie.                                                                        |
+| Discord       | Tekst van een bericht dat de verbonden bot verstuurde.                                                                                                  |
+| Telegram      | Tekst van een bericht dat de verbonden bot verstuurde, of het bijschrift van de media of het album. Gepubliceerde peilingen kunnen niet worden bewerkt. |
+| LinkedIn      | Commentaar. Gepubliceerde media blijven vast.                                                                                                           |
+| Facebook Page | Berichttekst van de pagina.                                                                                                                             |
+
+Bij een draad verandert alleen het eerste bericht. Latere berichten blijven zoals gepubliceerd.
+Het platform past haar huidige inhoudslimieten toe. Bluesky, X en Instagram bieden geen
+bewerking van gepubliceerde berichten via hun API's. Pas bij handmatige kanalen en met de hand
+gepubliceerde versies wijzigingen rechtstreeks op het platform toe.
+
+Het kanaal moet nog steeds verbonden zijn met het account dat de versie publiceerde. Als Postdot
+het resultaat niet kan bevestigen, controleer het gepubliceerde bericht op het platform voordat
+je het opnieuw bewerkt.

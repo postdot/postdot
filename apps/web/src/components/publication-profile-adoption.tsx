@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { useEffect, useRef, useState } from 'react'
 
 import {
@@ -8,8 +9,30 @@ import {
 import { api, type PublicationEditorState } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { compareAdoptionFields } from '@/lib/profile-adoption-fields'
-import { getTargetEditorFields, readTargetField, updateTargetField } from '@/lib/target-editor'
+import {
+    getTargetEditorFields,
+    readTargetField,
+    updateTargetField,
+    type TargetEditorField,
+} from '@/lib/target-editor'
+import { validationField } from '@/lib/target-validation'
 import * as m from '@/paraglide/messages.js'
+
+/**
+ * The fields an adaptation issue names, in the person's words (ADR-103 §1): a rejected
+ * value is told by its field, never by its storage path.
+ */
+function issueFieldLabels(
+    fields: readonly TargetEditorField[],
+    issues: readonly Record<string, unknown>[]
+): string[] {
+    const labels = new Set<string>()
+    for (const issue of issues) {
+        const field = validationField(fields, issue)
+        if (field) labels.add(field.label)
+    }
+    return [...labels]
+}
 
 interface Props {
     projectId: string
@@ -204,10 +227,10 @@ export function PublicationProfileAdoption({
                                     target={previous}
                                 />
                                 {change.next && change.next.path !== change.previous.path ? (
-                                    <p className="mt-2 break-all text-xs text-muted-foreground">
+                                    <p className="mt-2 text-xs text-muted-foreground">
                                         {m.profile_adoption_path_changed({
-                                            previous: change.previous.path,
-                                            current: change.next.path,
+                                            previous: change.previous.label,
+                                            current: change.next.label,
                                         })}
                                     </p>
                                 ) : null}
@@ -250,26 +273,25 @@ export function PublicationProfileAdoption({
                         onTargetChange={next => update(JSON.stringify(next, null, 2))}
                     />
                     {assessment?.issues.length ? (
-                        <ul role="alert" className="space-y-1 text-sm text-state-attention">
-                            {assessment.issues.map((issue, index) => (
-                                <li key={index}>
-                                    {String(issue.path ?? '')}{' '}
-                                    {String(issue.message ?? issue.code ?? '')}
-                                </li>
-                            ))}
-                        </ul>
+                        <div role="alert" className="space-y-1 text-sm text-state-attention">
+                            <p>{m.editor_target_validation_issue()}</p>
+                            <ul className="space-y-1">
+                                {issueFieldLabels(fields, assessment.issues).map(label => (
+                                    <li key={label}>{label}</li>
+                                ))}
+                            </ul>
+                        </div>
                     ) : null}
-                    <details>
-                        <summary className="cursor-pointer text-sm font-medium">
-                            {m.profile_adoption_previous()}
-                        </summary>
+                    <Disclosure
+                        summary={<>{m.profile_adoption_previous()}</>}
+                        summaryClassName="cursor-pointer text-sm font-medium">
                         <PublicationTargetEditor
                             readOnly
                             profile={baseEditor.profile.profile}
                             target={previous}
                             onTargetChange={() => {}}
                         />
-                    </details>
+                    </Disclosure>
                     <div className="flex flex-wrap gap-2">
                         <Button
                             variant="secondary"

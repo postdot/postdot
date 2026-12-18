@@ -60,6 +60,8 @@ export const userApiKeyCapabilitySchema = Type.Union([
     Type.Literal('conversation:approve'),
     Type.Literal('memory:read'),
     Type.Literal('memory:write'),
+    Type.Literal('notifications:read'),
+    Type.Literal('notifications:write'),
     Type.Literal('guidelines:read'),
     Type.Literal('guidelines:write'),
     Type.Literal('browser:read'),

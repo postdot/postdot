@@ -1,16 +1,20 @@
-import { DomainInvariantError } from '@postdot/core'
+import { DomainInvariantError, publishedLinkDecision } from '@postdot/core'
 import type { AccessStore, PublicationDestinationState } from '@postdot/db'
 import { Type } from 'typebox'
 
 import type { createQuoteValidation } from '../../providers/quote-validation'
 import { apiKeyHasCapability } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
+import { publicationCsvDocument } from './csv-export'
+import { parseImportTimestamp } from './csv-import'
 import { copyFirstComments } from './duplicate-first-comments'
 import {
     duePublicationSchema,
     contentErrorResponse,
     errorResponse,
+    invalidPublishedLink,
     projectParams,
+    publicationCsvExportQuery,
     publicationParams,
     publicationEditorStateSchema,
     publicationListQuery,
@@ -25,6 +29,8 @@ import {
     adoptPublicationDraftProfileBody,
     publicationWorkingDraftSchema,
     rebasePublicationDraftBody,
+    bulkEditPublicationsBody,
+    bulkEditRefusalSchema,
     cancelPublicationsBody,
     deleteDraftPublicationResponseSchema,
     duplicateDraftPublicationResponseSchema,
@@ -69,6 +75,18 @@ export interface PublicationRouteOptions {
     readonly onWorkScheduled?: () => void
     readonly quotes?: ReturnType<typeof createQuoteValidation>
     readonly firstComments?: Pick<PublicationFirstCommentService, 'get' | 'save'>
+}
+
+/** The filename a browser saves the publication export under. */
+const publicationCsvFilename = 'postdot-publications.csv'
+
+function invalidExportBound(value: string, bound: 'from' | 'to') {
+    return {
+        error: {
+            code: 'invalid_input',
+            message: `"${value}" is not a valid ISO 8601 ${bound === 'from' ? 'start' : 'end'} date. Use a date like 2026-02-01 or a date-time like 2026-02-01T09:00:00Z.`,
+        },
+    } as const
 }
 
 export function registerPublicationRoutes<const Routes extends Record<string, unknown>>(
@@ -225,6 +243,80 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 })
                 options.onWorkScheduled?.()
                 return result
+            }
+        )
+        .put(
+            '/api/projects/:projectId/publications/:publicationId/recurrence',
+            {
+                auth: true,
+                params: publicationParams,
+                body: Type.Object(
+                    {
+                        enabled: Type.Boolean(),
+                        intervalDays: Type.Optional(Type.Integer({ minimum: 7, maximum: 365 })),
+                        maxRuns: Type.Optional(
+                            Type.Union([Type.Integer({ minimum: 1 }), Type.Null()])
+                        ),
+                    },
+                    { additionalProperties: false }
+                ),
+                response: {
+                    200: Type.Object({ publication: publicationSchema }),
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                },
+                detail: {
+                    operationId: 'setPublicationRecurrence',
+                    summary:
+                        'Enable or disable evergreen recycling: republish this publication every N days after it publishes, up to an optional maximum number of runs. Requires publication:manage, plus publication:dispatch when enabling recurrence, for API keys.',
+                    tags: ['Publications'],
+                },
+            },
+            async ({ params, body, user, status, authMethod, apiKeyPermissions }) => {
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'editor',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                )
+                    return status(403, forbiddenProjectMutation())
+                if (
+                    authMethod === 'user_api_key' &&
+                    !apiKeyHasCapability(apiKeyPermissions ?? null, 'publication:manage')
+                )
+                    return status(403, {
+                        error: {
+                            code: 'insufficient_api_key_permissions',
+                            message: 'Changing recurrence requires publication manage permission',
+                        },
+                    })
+                if (
+                    body.enabled &&
+                    authMethod === 'user_api_key' &&
+                    !apiKeyHasCapability(apiKeyPermissions ?? null, 'publication:dispatch')
+                )
+                    return status(403, {
+                        error: {
+                            code: 'insufficient_api_key_permissions',
+                            message: 'Enabling recurrence requires publication dispatch permission',
+                        },
+                    })
+                const publication = await manualStore.setPublicationRecurrence({
+                    ...params,
+                    ...body,
+                    subjectId: user.id,
+                })
+                if (!publication)
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Publication not found' },
+                    })
+                return { publication }
             }
         )
         .get(
@@ -494,6 +586,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         postId: query.postId,
                         filter: parsePublicationTagFilter(query.tagIds),
                         from: query.from,
+                        includeSummary: query.includeSummary,
                         limit: query.limit,
                         sort: query.sort,
                         state: query.state,
@@ -506,6 +599,67 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     })
                 }
                 return page
+            }
+        )
+        .get(
+            '/api/projects/:projectId/publications/export.csv',
+            {
+                auth: true,
+                params: projectParams,
+                query: publicationCsvExportQuery,
+                response: {
+                    200: Type.String(),
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    422: errorResponse,
+                },
+                detail: {
+                    operationId: 'exportProjectPublicationsCsv',
+                    summary: 'Download project publications as a spreadsheet-ready CSV file',
+                    tags: ['Publications'],
+                    description:
+                        'Returns one RFC 4180 CSV row per publication with the columns id, channel, status, scheduled_at, published_at, title, body, tags and platform_url. Timestamps are ISO 8601 in UTC and an absent time is an empty cell. body holds the text that channel sends: its own channel version when a person tailored it, otherwise the post text. tags holds the tag names separated by semicolons. A cell that a spreadsheet could read as a formula, including one that starts with a line feed or spaces before the trigger, is written as plain text. status accepts every stored publication state, channelId limits the rows to one channel, and from and to are ISO 8601 bounds on the time the publication is due: its scheduled time, or its publish time when it has no schedule. limit defaults to 1000 and accepts at most 5000. The file is UTF-8, sent as text/csv; charset=utf-8, and is never cached. Reading needs project:read access.',
+                },
+            },
+            async ({ params, query, set, status, user }) => {
+                const from = query.from === undefined ? undefined : parseImportTimestamp(query.from)
+                if (from === null) {
+                    return status(422, invalidExportBound(query.from ?? '', 'from'))
+                }
+                const to = query.to === undefined ? undefined : parseImportTimestamp(query.to)
+                if (to === null) {
+                    return status(422, invalidExportBound(query.to ?? '', 'to'))
+                }
+                if (from !== undefined && to !== undefined && to <= from) {
+                    return status(422, {
+                        error: {
+                            code: 'invalid_input',
+                            message: 'The to date must be after the from date.',
+                        },
+                    })
+                }
+                const rows = await manualStore.listPublicationCsvExportRows(
+                    params.projectId,
+                    user.id,
+                    {
+                        channelId: query.channelId,
+                        state: query.status,
+                        from,
+                        to,
+                        limit: query.limit ?? 1000,
+                    }
+                )
+                if (rows === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Project not found' },
+                    })
+                }
+                set.headers['content-type'] = 'text/csv; charset=utf-8'
+                set.headers['content-disposition'] =
+                    `attachment; filename="${publicationCsvFilename}"`
+                set.headers['cache-control'] = 'no-store'
+                return publicationCsvDocument(rows)
             }
         )
         .get(
@@ -572,16 +726,26 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         },
                     })
                 }
-                const requests = await manualStore.listPendingPublicationApprovalRequests(
+                const pending = await manualStore.listPendingPublicationApprovalRequests(
                     params.projectId,
                     user.id
                 )
-                if (requests === null) {
+                if (pending === null) {
                     return status(404, {
                         error: { code: 'not_found', message: 'Project not found' },
                     })
                 }
-                return { requests }
+                return {
+                    requests: pending.map(entry => ({
+                        ...entry.request,
+                        requestedByCaller: entry.requestedByCaller,
+                        canDecide: entry.canDecide,
+                    })),
+                    otherApproverCount: await access.countProjectApprovers(
+                        params.projectId,
+                        user.id
+                    ),
+                }
             }
         )
         .patch(
@@ -626,6 +790,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     publicationIds: body.publicationIds,
                     scheduledAt: body.scheduledAt,
                     cadenceConfirmation: body.cadenceConfirmation,
+                    recurrenceScope: body.recurrenceScope,
                     subjectId: user.id,
                 })
                 if (publications === null) {
@@ -636,6 +801,70 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
 
                 options.onWorkScheduled?.()
                 return { publications }
+            }
+        )
+        .patch(
+            '/api/projects/:projectId/publications/bulk-edit',
+            {
+                auth: true,
+                body: bulkEditPublicationsBody,
+                params: projectParams,
+                response: {
+                    200: Type.Object({
+                        appliedPostIds: Type.Array(Type.String()),
+                        refused: Type.Array(bulkEditRefusalSchema),
+                    }),
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                    422: errorResponse,
+                },
+                detail: {
+                    operationId: 'bulkEditPublications',
+                    summary:
+                        'Edit tags, channels and times across posts; each post applies atomically or is refused with its reason',
+                    tags: ['Publications'],
+                },
+            },
+            async ({ authMethod, body, params, status, user }) => {
+                if (body.expectedUserId !== undefined && body.expectedUserId !== user.id)
+                    return status(409, accountChanged())
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'editor',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                ) {
+                    return status(403, forbiddenProjectMutation())
+                }
+
+                const result = await manualStore.bulkEditPublications({
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    postIds: body.postIds,
+                    addTagIds: body.addTagIds,
+                    removeTagIds: body.removeTagIds,
+                    addChannelIds: body.addChannelIds,
+                    removeChannelIds: body.removeChannelIds,
+                    shift: body.shift,
+                })
+                if (result === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Publication not found' },
+                    })
+                }
+                if (result.appliedPostIds.length > 0) options.onWorkScheduled?.()
+                return {
+                    appliedPostIds: [...result.appliedPostIds],
+                    refused: result.refused.map(refusal => ({
+                        postId: refusal.postId,
+                        code: refusal.code,
+                    })),
+                }
             }
         )
         .patch(
@@ -751,6 +980,22 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                                 Type.Literal('es'),
                                 Type.Literal('de'),
                                 Type.Literal('it'),
+                                Type.Literal('pt'),
+                                Type.Literal('nl'),
+                                Type.Literal('pl'),
+                                Type.Literal('ja'),
+                                Type.Literal('zh'),
+                                Type.Literal('ko'),
+                                Type.Literal('id'),
+                                Type.Literal('ru'),
+                                Type.Literal('tr'),
+                                Type.Literal('vi'),
+                                Type.Literal('th'),
+                                Type.Literal('hi'),
+                                Type.Literal('pt-pt'),
+                                Type.Literal('ar'),
+                                Type.Literal('fa'),
+                                Type.Literal('ur'),
                             ])
                         ),
                     })
@@ -906,16 +1151,19 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         },
                     })
                 }
-                const requests = await manualStore.listPendingPublicationApprovalRequests(
+                const pending = await manualStore.listPendingPublicationApprovalRequests(
                     params.projectId,
                     user.id
                 )
-                const request = requests?.find(item => item.publicationId === params.publicationId)
-                if (requests === null || request === undefined) {
+                const entry = pending?.find(
+                    item => item.request.publicationId === params.publicationId
+                )
+                if (pending === null || entry === undefined) {
                     return status(404, {
                         error: { code: 'not_found', message: 'Approval request not found' },
                     })
                 }
+                const request = entry.request
                 await options.quotes?.checkDraft(
                     params.projectId,
                     params.publicationId,
@@ -979,16 +1227,19 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         },
                     })
                 }
-                const requests = await manualStore.listPendingPublicationApprovalRequests(
+                const pending = await manualStore.listPendingPublicationApprovalRequests(
                     params.projectId,
                     user.id
                 )
-                const request = requests?.find(item => item.publicationId === params.publicationId)
-                if (requests === null || request === undefined) {
+                const entry = pending?.find(
+                    item => item.request.publicationId === params.publicationId
+                )
+                if (pending === null || entry === undefined) {
                     return status(404, {
                         error: { code: 'not_found', message: 'Approval request not found' },
                     })
                 }
+                const request = entry.request
                 const rejected = await manualStore.rejectPublicationApprovalRequest({
                     projectId: params.projectId,
                     publicationId: params.publicationId,
@@ -1398,6 +1649,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     expectedPublicationUpdatedAt: body.expectedPublicationUpdatedAt,
                     deliveryMode: body.deliveryMode,
                     scheduledAt: body.scheduledAt,
+                    planned: body.planned,
                     cadenceConfirmation: body.cadenceConfirmation,
                 })
                 if (publication === null) {
@@ -1430,6 +1682,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 params: publicationParams,
                 response: {
                     200: Type.Object({ publication: publicationSchema }),
+                    400: errorResponse,
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
@@ -1453,12 +1706,14 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 ) {
                     return status(403, forbiddenProjectMutation())
                 }
+                const link = publishedLinkDecision(body.externalUrl)
+                if (link.kind === 'refuse') return status(400, invalidPublishedLink)
                 const publication = await manualStore.publishManualPublication({
                     projectId: params.projectId,
                     publicationId: params.publicationId,
                     subjectId: user.id,
                     externalId: body.externalId,
-                    externalUrl: body.externalUrl,
+                    externalUrl: link.externalUrl,
                 })
                 if (publication === null) {
                     return status(404, {
@@ -1592,6 +1847,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 params: publicationParams,
                 response: {
                     200: Type.Object({ publication: publicationSchema }),
+                    400: errorResponse,
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
@@ -1615,6 +1871,9 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 ) {
                     return status(403, forbiddenProjectMutation())
                 }
+                const link = publishedLinkDecision(body.externalUrl)
+                if (body.resolution === 'published' && link.kind === 'refuse')
+                    return status(400, invalidPublishedLink)
                 const result = await manualStore.reconcileAmbiguousPublication({
                     projectId: params.projectId,
                     publicationId: params.publicationId,
@@ -1623,7 +1882,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     threadMessagePosition: body.threadMessagePosition,
                     externalCid: body.externalCid,
                     externalId: body.externalId,
-                    externalUrl: body.externalUrl,
+                    externalUrl: link.kind === 'record' ? link.externalUrl : undefined,
                     errorMessage: body.errorMessage,
                 })
                 if (result.kind === 'not_found') {

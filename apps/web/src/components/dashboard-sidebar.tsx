@@ -15,8 +15,10 @@ import {
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
+import { BellIcon } from '@solar-icons/react/linear/bell'
 import { BookIcon } from '@solar-icons/react/linear/book'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
+import { ChatDotsIcon } from '@solar-icons/react/linear/chat-dots'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
@@ -42,7 +44,10 @@ import {
     AssistantModeSwitch,
     CollapsedAssistantModeSwitch,
 } from '@/components/assistant-workspace-controls'
-import { DashboardProjectCategory } from '@/components/dashboard-project-context'
+import {
+    DashboardProjectCategory,
+    DashboardWorkspaceSelector,
+} from '@/components/dashboard-project-context'
 import type {
     Channel,
     Project,
@@ -62,6 +67,7 @@ import * as m from '@/paraglide/messages.js'
 
 export type DashboardSection =
     | 'overview'
+    | 'inbox'
     | 'performance'
     | 'new-publication'
     | 'queue'
@@ -83,6 +89,7 @@ export type DashboardSection =
     | 'preferences-api-keys'
     | 'preferences-account'
     | 'preferences-assistant-memory'
+    | 'preferences-notifications'
 
 interface DashboardSidebarProps {
     readonly activeSection: DashboardSection
@@ -119,7 +126,7 @@ export function DashboardSidebar({
 }: DashboardSidebarProps) {
     useLanguage()
     const { pathname } = useLocation()
-    const { setOpenMobile } = useSidebar()
+    const { isMobile, setOpenMobile } = useSidebar()
     const previousPathname = useRef(pathname)
     // The phone drawer closes itself on navigation; the sheet's own close
     // button and scrim keep their usual behavior.
@@ -153,7 +160,7 @@ export function DashboardSidebar({
                         <Link
                             to="/dashboard"
                             aria-label={m.nav_aria_label()}
-                            className="-ml-0.5 flex h-8 min-w-0 items-center gap-2 rounded-md pr-2 pl-0.5 text-foreground hover:text-foreground/75 group-data-[collapsible=icon]:size-full! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:rounded-none group-data-[collapsible=icon]:p-0">
+                            className="-ms-0.5 flex h-8 min-w-0 items-center gap-2 rounded-md pe-2 ps-0.5 text-foreground hover:text-foreground/75 group-data-[collapsible=icon]:size-full! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:ms-0 group-data-[collapsible=icon]:rounded-none group-data-[collapsible=icon]:p-0">
                             <PostdotLogo className="size-7 shrink-0" />
                             <span className="truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">
                                 Postdot
@@ -164,7 +171,7 @@ export function DashboardSidebar({
                             to="/dashboard/projects/$projectId/overview"
                             params={{ projectId: selectedProjectId }}
                             aria-label={m.nav_aria_label()}
-                            className="-ml-0.5 flex h-8 min-w-0 items-center gap-2 rounded-md pr-2 pl-0.5 text-foreground hover:text-foreground/75 group-data-[collapsible=icon]:size-full! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:rounded-none group-data-[collapsible=icon]:p-0">
+                            className="-ms-0.5 flex h-8 min-w-0 items-center gap-2 rounded-md pe-2 ps-0.5 text-foreground hover:text-foreground/75 group-data-[collapsible=icon]:size-full! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:ms-0 group-data-[collapsible=icon]:rounded-none group-data-[collapsible=icon]:p-0">
                             <PostdotLogo className="size-7 shrink-0" />
                             <span className="truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">
                                 Postdot
@@ -172,6 +179,16 @@ export function DashboardSidebar({
                         </Link>
                     )}
                 </div>
+                {/* The workspace switcher is the one header job the phone drawer takes over:
+                    its list is a combobox, which keeps working inside the sheet, unlike the
+                    floating panels the header's other actions open. In the settings state
+                    a single workspace still offers creating a second one. */}
+                {isMobile ? (
+                    <DashboardWorkspaceSelector
+                        className="pt-1"
+                        variant={isSettingsShell ? 'settings' : 'drawer'}
+                    />
+                ) : null}
             </SidebarHeader>
             <div className="hidden md:contents">
                 <AssistantModeSwitch />
@@ -194,15 +211,15 @@ export function DashboardSidebar({
             {!isSettingsShell && selectedProjectId !== null && canEditProject ? (
                 <div
                     className={
-                        assistant && !phonePage
+                        assistant && !phonePage && !isMobile
                             ? 'hidden'
                             : 'px-3 pb-1 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2'
                     }>
                     <SidebarMenu>
                         <SidebarMenuItem>
                             <SidebarMenuButton
-                                className="bg-action text-action-foreground hover:bg-action/90 hover:text-action-foreground"
                                 isActive={activeSection === 'new-publication'}
+                                variant="action"
                                 render={workspaceLink(
                                     'new-publication',
                                     selectedProjectId,
@@ -223,7 +240,10 @@ export function DashboardSidebar({
                 </div>
             ) : null}
 
-            <SidebarContent className={assistant && !phonePage ? 'hidden' : undefined}>
+            {/* In Assistant mode the desktop rail gives its content to the
+                conversation history, but the phone drawer is the only way
+                around on a narrow screen, so it keeps the destinations. */}
+            <SidebarContent className={assistant && !phonePage && !isMobile ? 'hidden' : undefined}>
                 {isSettingsShell ? (
                     <>
                         <SidebarGroup className="px-3 pb-2 group-data-[collapsible=icon]:px-2">
@@ -252,7 +272,10 @@ export function DashboardSidebar({
                                             tooltip={
                                                 selectedProject?.name ?? m.nav_back_to_projects()
                                             }>
-                                            <AltArrowLeftIcon aria-hidden="true" />
+                                            <AltArrowLeftIcon
+                                                aria-hidden="true"
+                                                className="rtl:-scale-x-100"
+                                            />
                                             <span className="truncate font-medium group-data-[collapsible=icon]:hidden">
                                                 {selectedProject?.name ?? m.nav_back_to_projects()}
                                             </span>
@@ -267,6 +290,14 @@ export function DashboardSidebar({
                             data-settings-title="true">
                             {m.nav_settings()}
                         </h2>
+                        {/* Workspace switching lives in the settings state, beside the
+                            workspace settings below. A phone reaches it in the drawer
+                            header instead, so this renders only above the phone width. */}
+                        {!isMobile ? (
+                            <div className="px-3 py-1 group-data-[collapsible=icon]:hidden">
+                                <DashboardWorkspaceSelector variant="settings" />
+                            </div>
+                        ) : null}
                         <SidebarGroup className="px-3 py-1 group-data-[collapsible=icon]:px-2">
                             <SidebarGroupLabel className="px-2">
                                 {m.nav_personal_settings()}
@@ -305,6 +336,14 @@ export function DashboardSidebar({
                                             destination="preferences-assistant-memory"
                                             icon={<NotebookBookmarkIcon aria-hidden="true" />}
                                             label={m.nav_preferences_assistant_memory()}
+                                            projectId={selectedProjectId}
+                                            workspaceId={selectedWorkspaceId}
+                                        />
+                                        <WorkspaceMenuItem
+                                            active={activeSection === 'preferences-notifications'}
+                                            destination="preferences-notifications"
+                                            icon={<BellIcon aria-hidden="true" />}
+                                            label={m.notifications_title()}
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
                                         />
@@ -456,6 +495,14 @@ export function DashboardSidebar({
                                             workspaceId={selectedWorkspaceId}
                                         />
                                         <WorkspaceMenuItem
+                                            active={activeSection === 'inbox'}
+                                            destination="inbox"
+                                            icon={<ChatDotsIcon aria-hidden="true" />}
+                                            label={m.inbox_title()}
+                                            projectId={selectedProjectId}
+                                            workspaceId={selectedWorkspaceId}
+                                        />
+                                        <WorkspaceMenuItem
                                             active={activeSection === 'performance'}
                                             destination="performance"
                                             icon={<ChartIcon aria-hidden="true" />}
@@ -470,11 +517,16 @@ export function DashboardSidebar({
 
                         {selectedProjectId !== null || selectedWorkspaceId !== null ? (
                             <SidebarGroup className="px-3 py-1 group-data-[collapsible=icon]:px-2">
-                                <SidebarGroupLabel className="px-2">
-                                    {selectedProjectId === null
-                                        ? m.nav_workspace()
-                                        : m.nav_project()}
-                                </SidebarGroupLabel>
+                                {/* Without a project the group holds only the
+                                    workspace-wide Channels row, and the
+                                    workspace switcher above already names the
+                                    scope: a second "Workspace" heading would
+                                    label the drawer twice (QA1B-15). */}
+                                {selectedProjectId === null ? null : (
+                                    <SidebarGroupLabel className="px-2">
+                                        {m.nav_project()}
+                                    </SidebarGroupLabel>
+                                )}
                                 <SidebarGroupContent>
                                     <nav
                                         aria-label={
@@ -560,14 +612,24 @@ export function DashboardSidebar({
 
             {isSettingsShell ? null : (
                 <SidebarFooter
-                    hidden={assistant && !phonePage}
+                    hidden={assistant && !phonePage && !isMobile}
                     className="gap-3 p-3 group-data-[collapsible=icon]:p-2">
                     <AgentConnectPill />
+                    {/* The foot of the sidebar carries the two things a person looks for
+                        when a page is not the answer: settings and help. Sign out stays in
+                        the account menu (audit S4). */}
                     <SidebarMenu>
                         <WorkspaceMenuItem
                             destination="preferences"
                             icon={<SettingsIcon aria-hidden="true" />}
                             label={m.nav_preferences()}
+                            projectId={selectedProjectId}
+                            workspaceId={selectedWorkspaceId}
+                        />
+                        <WorkspaceMenuItem
+                            destination="settings-help"
+                            icon={<BookIcon aria-hidden="true" />}
+                            label={m.help_title()}
                             projectId={selectedProjectId}
                             workspaceId={selectedWorkspaceId}
                         />
@@ -583,6 +645,7 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
     if (pathname === '/dashboard/preferences/api-keys') return 'preferences-api-keys'
     if (pathname === '/dashboard/preferences/assistant-memory')
         return 'preferences-assistant-memory'
+    if (pathname === '/dashboard/preferences/notifications') return 'preferences-notifications'
     if (pathname === '/dashboard/preferences') return 'preferences'
     if (pathname === '/dashboard/settings/archives') return 'settings-archives'
     if (pathname === '/dashboard/settings/help') return 'settings-help'
@@ -604,6 +667,7 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
     if (fromCalendar && (pathname.includes('/publications/') || pathname.includes('/posts/')))
         return 'overview'
     if (pathname.includes('/publications/') || pathname.includes('/posts/')) return 'queue'
+    if (pathname.includes('/inbox')) return 'inbox'
     if (pathname.includes('/performance')) return 'performance'
     if (pathname.includes('/queue')) return 'queue'
     if (pathname.includes('/channels')) return 'channels'
@@ -616,6 +680,7 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
 
 export function workspaceSectionLabel(section: DashboardSection) {
     if (section === 'new-publication') return m.nav_new_publication()
+    if (section === 'inbox') return m.inbox_title()
     if (section === 'performance') return m.nav_performance()
     if (section === 'queue') return m.nav_queue()
     if (section === 'channels') return m.nav_channels()
@@ -636,6 +701,7 @@ export function workspaceSectionLabel(section: DashboardSection) {
     if (section === 'preferences-account') return m.nav_preferences_account()
     if (section === 'preferences-api-keys') return m.nav_preferences_api_keys()
     if (section === 'preferences-assistant-memory') return m.nav_preferences_assistant_memory()
+    if (section === 'preferences-notifications') return m.notifications_title()
     return m.nav_overview()
 }
 
@@ -657,6 +723,7 @@ function WorkspaceMenuItem({
     const requiresProject =
         projectId === null &&
         (destination === 'new-publication' ||
+            destination === 'inbox' ||
             destination === 'performance' ||
             destination === 'queue' ||
             (destination === 'channels' && workspaceId === null) ||
@@ -688,7 +755,7 @@ function WorkspaceMenuItem({
                 }
                 render={workspaceLink(destination, projectId, workspaceId, label, active)}
                 isActive={active}
-                className="h-auto min-h-9 py-2 [&>span:last-child]:leading-snug [&>span:last-child]:whitespace-normal"
+                className="h-auto min-h-9 py-2 pointer-coarse:min-h-11 [&>span:last-child]:leading-snug [&>span:last-child]:whitespace-normal"
                 tooltip={label}>
                 {icon}
                 <span className="group-data-[collapsible=icon]:hidden">{label}</span>
@@ -850,6 +917,21 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/preferences/api-keys"
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
+                activeOptions={{ exact: true }}
+                aria-label={ariaLabel}
+                aria-current={active ? 'page' : undefined}
+            />
+        )
+    }
+
+    if (destination === 'preferences-notifications') {
+        return (
+            <Link
+                to="/dashboard/preferences/notifications"
                 search={{
                     workspaceId: workspaceId ?? undefined,
                     projectId: projectId ?? 'none',

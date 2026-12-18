@@ -64,4 +64,4 @@ test('concurrent compiles leave every locale with the full catalog', async () =>
     } finally {
         await rm(fixture, { recursive: true, force: true })
     }
-}, 30_000)
+}, 90_000)

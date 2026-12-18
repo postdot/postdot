@@ -43,6 +43,29 @@ import {
     type MastodonPublisher,
 } from '@postdot/mastodon'
 import {
+    MEDIUM_PROVIDER,
+    mediumChannelProfile,
+    type MediumPublishOutcome,
+    type MediumPublisher,
+} from '@postdot/medium'
+import {
+    PINTEREST_PROVIDER,
+    pinterestChannelProfile,
+    type PinterestPublisher,
+} from '@postdot/pinterest'
+import {
+    PIXELFED_PROVIDER,
+    pixelfedChannelProfile,
+    type PixelfedPublishOutcome,
+    type PixelfedPublisher,
+} from '@postdot/pixelfed'
+import {
+    REDDIT_PROVIDER,
+    redditChannelProfile,
+    type RedditPublishOutcome,
+    type RedditPublisher,
+} from '@postdot/reddit'
+import {
     X_PROVIDER,
     X_QUOTE_POSTS_OFF_MESSAGE,
     xChannelProfile,
@@ -58,6 +81,10 @@ import { createDevtoProviderAdapter } from '../../../providers/devto/worker'
 import { createDiscordProviderAdapter } from '../../../providers/discord/worker'
 import { createLinkedInProviderAdapter } from '../../../providers/linkedin/worker'
 import { createMastodonProviderAdapter } from '../../../providers/mastodon/worker'
+import { createMediumProviderAdapter } from '../../../providers/medium/worker'
+import { createPinterestProviderAdapter } from '../../../providers/pinterest/worker'
+import { createPixelfedProviderAdapter } from '../../../providers/pixelfed/worker'
+import { createRedditProviderAdapter } from '../../../providers/reddit/worker'
 import { createXProviderAdapter } from '../../../providers/x/worker'
 import {
     createBuiltInProviderRegistry,
@@ -120,7 +147,33 @@ interface AdapterConformanceCase {
     readonly externalAccountId: string
     readonly providerSession: string | null
     readonly endpointUrl: string | null
+    readonly media?: readonly PublisherExecutionMedia[]
+    readonly resolveMediaUrl?: BuiltInProviderExecutionInput['resolveMediaUrl']
     createAdapter(outcome: ExternalEffectOutcome, onDispatch: () => void): BuiltInProviderAdapter
+}
+
+const conformanceMedia: PublisherExecutionMedia = {
+    id: 'execution-media-1',
+    projectId: 'project-conformance',
+    executionRevisionId: 'execution-revision-1',
+    targetRevisionMediaId: 'target-media-1',
+    assetId: 'asset-1',
+    representationId: 'representation-1',
+    position: 0,
+    contentPath: '/media/0',
+    role: null,
+    accessibilityText: 'A conformance image',
+    threadPosition: null,
+    originalFilename: 'conformance.png',
+    contentType: 'image/png',
+    family: 'image',
+    byteSize: 4,
+    sha256: 'sha256:conformance',
+    width: 1,
+    height: 1,
+    durationMs: null,
+    storeId: 'local',
+    objectKey: 'projects/project-conformance/media/representation-1',
 }
 
 const adapterCases: readonly AdapterConformanceCase[] = [
@@ -339,6 +392,74 @@ const adapterCases: readonly AdapterConformanceCase[] = [
         },
     },
     {
+        name: 'Medium',
+        providerId: MEDIUM_PROVIDER,
+        profile: mediumChannelProfile,
+        content: {
+            title: 'A conformance post',
+            content_markdown: 'A conformance publication',
+            media: [],
+        },
+        destination: { type: 'account', id: 'user-conformance', name: 'conformance' },
+        externalAccountId: 'user-conformance',
+        providerSession: null,
+        endpointUrl: null,
+        createAdapter(outcome, onDispatch) {
+            const publisher: MediumPublisher = {
+                async verifyConnection() {
+                    return {
+                        kind: 'success',
+                        value: {
+                            accountId: 'user-conformance',
+                            username: 'conformance',
+                            name: 'Conformance',
+                            url: null,
+                            publicationId: null,
+                            publicationName: null,
+                            publicationUrl: null,
+                        },
+                    }
+                },
+                async publishPost() {
+                    onDispatch()
+                    return outcome as MediumPublishOutcome
+                },
+            }
+            return createMediumProviderAdapter({ createPublisher: () => publisher })
+        },
+    },
+    {
+        name: 'Reddit',
+        providerId: REDDIT_PROVIDER,
+        profile: redditChannelProfile,
+        content: { title: 'A conformance post', text: 'A conformance publication', media: [] },
+        destination: { type: 'channel', id: 'postdot', name: 'r/postdot' },
+        externalAccountId: 't2_conformance',
+        providerSession: null,
+        endpointUrl: null,
+        createAdapter(outcome, onDispatch) {
+            const publisher: RedditPublisher = {
+                async verifyConnection() {
+                    return {
+                        kind: 'success',
+                        value: {
+                            accountId: 't2_conformance',
+                            username: 'postdot_bot',
+                            subreddit: 'postdot',
+                            subredditName: 'r/postdot',
+                            subredditType: 'public',
+                        },
+                    }
+                },
+                async publishPost() {
+                    onDispatch()
+                    return outcome as RedditPublishOutcome
+                },
+            }
+            return createRedditProviderAdapter({ createPublisher: () => publisher })
+        },
+    },
+    {
         name: 'X',
         providerId: X_PROVIDER,
         profile: xChannelProfile,
@@ -375,30 +496,43 @@ const adapterCases: readonly AdapterConformanceCase[] = [
             return createXProviderAdapter({ publisher })
         },
     },
+    {
+        name: 'Pinterest',
+        providerId: PINTEREST_PROVIDER,
+        profile: pinterestChannelProfile,
+        content: {
+            title: 'A conformance pin',
+            content: 'A conformance description',
+            media: [{ assetId: 'asset-1' }],
+        },
+        destination: { type: 'channel', id: '549755885166', name: 'Conformance board' },
+        externalAccountId: 'postdot',
+        providerSession: null,
+        endpointUrl: null,
+        media: [conformanceMedia],
+        resolveMediaUrl: async () => 'https://media.example.test/conformance.png',
+        createAdapter(outcome, onDispatch) {
+            const publisher: PinterestPublisher = {
+                async verifyConnection() {
+                    return {
+                        kind: 'success',
+                        value: {
+                            accountId: 'postdot',
+                            username: 'postdot',
+                            boardId: '549755885166',
+                            boardName: 'Conformance board',
+                        },
+                    }
+                },
+                async publishPin() {
+                    onDispatch()
+                    return outcome as never
+                },
+            }
+            return createPinterestProviderAdapter({ createPublisher: () => publisher })
+        },
+    },
 ]
-
-const conformanceMedia: PublisherExecutionMedia = {
-    id: 'execution-media-1',
-    projectId: 'project-conformance',
-    executionRevisionId: 'execution-revision-1',
-    targetRevisionMediaId: 'target-media-1',
-    assetId: 'asset-1',
-    representationId: 'representation-1',
-    position: 0,
-    contentPath: '/media/0',
-    role: null,
-    accessibilityText: 'A conformance image',
-    originalFilename: 'conformance.png',
-    contentType: 'image/png',
-    family: 'image',
-    byteSize: 4,
-    sha256: 'sha256:conformance',
-    width: 1,
-    height: 1,
-    durationMs: null,
-    storeId: 'local',
-    objectKey: 'projects/project-conformance/media/representation-1',
-}
 
 function createTarget(
     provider: AdapterConformanceCase,
@@ -409,12 +543,13 @@ function createTarget(
         >
     > = {}
 ): PublisherExecutionTarget {
-    const media = overrides.media ?? []
+    const media = overrides.media ?? provider.media ?? []
     return {
         jobId: 'job-conformance',
         projectId: 'project-conformance',
         publicationId: 'publication-conformance',
         scheduledAt: now,
+        executionStartedAt: now,
         executionRevisionId: 'execution-revision-1',
         profileVersionId: 'profile-version-1',
         mediaReferenceCount: overrides.mediaReferenceCount ?? media.length,
@@ -543,6 +678,7 @@ function createExecutionFixture(
     provider: AdapterConformanceCase,
     options: {
         readonly credentialsAvailable?: boolean
+        readonly resolveMediaUrl?: BuiltInProviderExecutionInput['resolveMediaUrl'] | null
         readonly target?: Partial<
             Pick<
                 PublisherExecutionTarget,
@@ -560,11 +696,14 @@ function createExecutionFixture(
         providerSession: provider.providerSession,
         providerApplicationId: options.target?.providerApplicationId,
     })
+    const resolveMediaUrl =
+        options.resolveMediaUrl === undefined ? provider.resolveMediaUrl : options.resolveMediaUrl
     const input: BuiltInProviderExecutionInput = {
         target: createTarget(provider, options.target),
         now,
         credentials: credentials.port,
         providerMediaDeliveryStore: createUncalledMediaDeliveryPort(),
+        ...(resolveMediaUrl === undefined || resolveMediaUrl === null ? {} : { resolveMediaUrl }),
     }
     return { credentials, input }
 }
@@ -676,6 +815,7 @@ describe('built-in provider adapter conformance', () => {
                     dispatched = true
                 })
                 const fixture = createExecutionFixture(provider, {
+                    resolveMediaUrl: null,
                     target: {
                         content: {
                             ...provider.content,
@@ -1681,5 +1821,246 @@ it('passes durable thread ancestry to each native writer without reusing the roo
     })
     expect(sent.pop()).toMatchObject({
         reply: { root: { uri: '100', cid: 'root-cid' }, parent: { uri: '200', cid: 'parent-cid' } },
+    })
+})
+
+describe('Pixelfed adapter conformance', () => {
+    const photoBytes = new TextEncoder().encode('conformance-photo')
+    const photoSha256 = createHash('sha256').update(photoBytes).digest('hex')
+    const photo: PublisherExecutionMedia = {
+        id: 'execution-media-pixelfed',
+        projectId: 'project-conformance',
+        executionRevisionId: 'execution-revision-1',
+        targetRevisionMediaId: 'target-media-pixelfed',
+        assetId: 'asset-pixelfed',
+        representationId: 'representation-pixelfed',
+        position: 0,
+        contentPath: '/media/0',
+        role: null,
+        accessibilityText: 'A conformance photo',
+        threadPosition: null,
+        originalFilename: 'conformance.jpg',
+        contentType: 'image/jpeg',
+        family: 'image',
+        byteSize: photoBytes.byteLength,
+        sha256: photoSha256,
+        width: 1,
+        height: 1,
+        durationMs: null,
+        storeId: 'local',
+        objectKey: 'projects/project-conformance/media/representation-pixelfed',
+    }
+
+    function createPixelfedDeliveryPort(): ProviderMediaDeliveryPort {
+        const current = {
+            id: 'delivery-pixelfed',
+            projectId: 'project-conformance',
+            executionMediaId: photo.id,
+            publisherId: 'publisher-conformance',
+            providerId: PIXELFED_PROVIDER,
+            state: 'uploading' as const,
+            attempts: 1,
+            remoteMediaId: 'provider-media-1',
+            remoteMediaUrl: 'https://photos.example.test/storage/1.jpg',
+            remoteMediaExpiresAt: null,
+            lastAttemptAt: now,
+            completedAt: null,
+            errorCode: null,
+            errorMessage: null,
+            createdAt: now,
+            updatedAt: now,
+        }
+        return {
+            async reserve() {
+                return { ...current, state: 'reserved' } as never
+            },
+            async start() {
+                return current as never
+            },
+            async recordRemoteMediaId() {
+                return current as never
+            },
+            async complete() {
+                return { ...current, state: 'uploaded' } as never
+            },
+            async fail() {
+                return { ...current, state: 'failed' } as never
+            },
+            async retry() {
+                return { ...current, state: 'reserved' } as never
+            },
+        }
+    }
+
+    function createPixelfedFixture(options: {
+        readonly outcome: ExternalEffectOutcome
+        readonly onDispatch: () => void
+        readonly credentialsAvailable?: boolean
+        readonly destination?: PublisherConnectionDestination
+    }) {
+        let resolveCalls = 0
+        const target: PublisherExecutionTarget = {
+            jobId: 'job-conformance',
+            projectId: 'project-conformance',
+            publicationId: 'publication-conformance',
+            scheduledAt: now,
+            executionStartedAt: now,
+            executionRevisionId: 'execution-revision-1',
+            profileVersionId: 'profile-version-1',
+            mediaReferenceCount: 1,
+            profile: pixelfedChannelProfile,
+            content: {
+                text: 'A conformance publication',
+                media: [{ assetId: photo.assetId }],
+                visibility: 'private',
+            },
+            publisherId: 'publisher-conformance',
+            channelId: 'channel-conformance',
+            channelName: 'Pixelfed conformance channel',
+            kind: PIXELFED_PROVIDER,
+            credentialId: 'credential-conformance',
+            externalAccountId: 'pixelfed-account-1',
+            destination: options.destination ?? {
+                type: 'account',
+                id: 'pixelfed-account-1',
+                name: 'Conformance account',
+            },
+            providerId: PIXELFED_PROVIDER,
+            credentialState: 'active',
+            credentialExpiresAt: null,
+            endpointUrl: 'https://photos.example.test',
+            authentication: null,
+            attempt: 1,
+            media: [photo],
+        }
+        const credentials: PublisherCredentialExecutionPort = {
+            withPublisherCredentialRefresh: async () => {
+                throw new Error('Pixelfed must not renew credentials')
+            },
+            async resolvePublisherCredentialSecrets() {
+                resolveCalls += 1
+                return options.credentialsAvailable === false
+                    ? null
+                    : { accessToken: credentialSecret, refreshToken: null, providerSession: null }
+            },
+            async replacePublisherCredentialTokens() {
+                return { kind: 'conflict' }
+            },
+            async markPublisherCredentialReconnectRequired() {
+                return undefined
+            },
+        }
+        const publisher: PixelfedPublisher = {
+            async verifyAccount() {
+                return {
+                    kind: 'success',
+                    value: {
+                        accountId: 'pixelfed-account-1',
+                        handle: 'postdot',
+                        displayName: 'Conformance account',
+                        instanceUrl: 'https://photos.example.test',
+                    },
+                }
+            },
+            async uploadMedia() {
+                return {
+                    type: 'uploaded',
+                    remoteMediaId: 'provider-media-1',
+                    remoteMediaUrl: 'https://photos.example.test/storage/1.jpg',
+                }
+            },
+            async publishStatus() {
+                options.onDispatch()
+                return options.outcome as PixelfedPublishOutcome
+            },
+        }
+        const input: BuiltInProviderExecutionInput = {
+            target,
+            now,
+            credentials,
+            media: {
+                async openRepresentationContent() {
+                    return {
+                        representation: { storeId: photo.storeId, objectKey: photo.objectKey },
+                        size: photo.byteSize,
+                        contentType: photo.contentType,
+                        sha256: photo.sha256,
+                        stream: new Blob([photoBytes]).stream(),
+                    } as never
+                },
+            },
+            providerMediaDeliveryStore: createPixelfedDeliveryPort(),
+        }
+        return {
+            adapter: createPixelfedProviderAdapter({ createPublisher: () => publisher }),
+            input,
+            get resolveCalls() {
+                return resolveCalls
+            },
+        }
+    }
+
+    it('registers the adapter under its exact provider and execution identity', () => {
+        let dispatched = false
+        const fixture = createPixelfedFixture({
+            outcome: outcomes[0]!,
+            onDispatch: () => {
+                dispatched = true
+            },
+        })
+        const registry = createBuiltInProviderRegistry([fixture.adapter])
+
+        expect(
+            registry.resolve({
+                providerId: PIXELFED_PROVIDER,
+                kind: PIXELFED_PROVIDER,
+                execution: pixelfedChannelProfile.execution,
+            })
+        ).toBe(fixture.adapter)
+        expect(dispatched).toBe(false)
+    })
+
+    it('forwards published, retryable, permanent and ambiguous outcomes', async () => {
+        for (const outcome of outcomes) {
+            let dispatched = false
+            const fixture = createPixelfedFixture({
+                outcome,
+                onDispatch: () => {
+                    dispatched = true
+                },
+            })
+
+            await expect(fixture.adapter.execute(fixture.input)).resolves.toEqual(outcome)
+            expect(dispatched).toBe(true)
+            expect(fixture.resolveCalls).toBe(1)
+            expect(JSON.stringify(outcome)).not.toContain(credentialSecret)
+        }
+    })
+
+    it('fails closed when the project credential or destination is unavailable', async () => {
+        let dispatched = false
+        const noCredential = createPixelfedFixture({
+            outcome: outcomes[0]!,
+            onDispatch: () => {
+                dispatched = true
+            },
+            credentialsAvailable: false,
+        })
+        await expect(noCredential.adapter.execute(noCredential.input)).resolves.toMatchObject({
+            type: 'permanent_failure',
+        })
+        expect(dispatched).toBe(false)
+
+        const noDestination = createPixelfedFixture({
+            outcome: outcomes[0]!,
+            onDispatch: () => {
+                dispatched = true
+            },
+            destination: { type: 'account', id: 'other-account', name: 'Other account' },
+        })
+        await expect(noDestination.adapter.execute(noDestination.input)).resolves.toMatchObject({
+            type: 'permanent_failure',
+        })
+        expect(dispatched).toBe(false)
     })
 })

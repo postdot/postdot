@@ -137,6 +137,7 @@ export function registerProjectAccessGrantRoutes<const Routes extends Record<str
                     projectId: params.projectId,
                     userId: body.userId,
                     role: body.role,
+                    actorUserId: user.id,
                 })
                 if (grant === null) return status(409, projectGrantInvalidResponse())
                 return status(201, { grant })
@@ -176,10 +177,24 @@ export function registerProjectAccessGrantRoutes<const Routes extends Record<str
                 ) {
                     return status(404, projectGrantInvalidResponse())
                 }
-                const grant = await access.grantProjectUserAccess({
+                const granted = await access.grantProjectUserAccess({
                     projectId: params.projectId,
                     userId: params.userId,
                     role: body.role,
+                    actorUserId: user.id,
+                })
+                if (granted === null) return status(409, projectGrantInvalidResponse())
+                if (body.canApprove === undefined && body.requiresApproval === undefined) {
+                    return { grant: granted }
+                }
+                const grant = await access.updateProjectMemberApprovalPolicy({
+                    projectId: params.projectId,
+                    userId: params.userId,
+                    actorUserId: user.id,
+                    ...(body.canApprove === undefined ? {} : { canApprove: body.canApprove }),
+                    ...(body.requiresApproval === undefined
+                        ? {}
+                        : { requiresApproval: body.requiresApproval }),
                 })
                 if (grant === null) return status(409, projectGrantInvalidResponse())
                 return { grant }
@@ -218,7 +233,13 @@ export function registerProjectAccessGrantRoutes<const Routes extends Record<str
                 ) {
                     return status(404, projectGrantInvalidResponse())
                 }
-                if (!(await access.removeProjectUserAccess(params.projectId, params.userId))) {
+                if (
+                    !(await access.removeProjectUserAccess(
+                        params.projectId,
+                        params.userId,
+                        user.id
+                    ))
+                ) {
                     return status(409, projectGrantInvalidResponse())
                 }
                 return { removed: true as const }
@@ -369,7 +390,7 @@ export function registerProjectAccessGrantRoutes<const Routes extends Record<str
                 ) {
                     return status(404, projectGrantInvalidResponse())
                 }
-                await access.removeProjectTeamAccess(params.projectId, params.teamId)
+                await access.removeProjectTeamAccess(params.projectId, params.teamId, user.id)
                 return { removed: true as const }
             }
         )

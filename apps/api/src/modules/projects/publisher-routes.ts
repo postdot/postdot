@@ -13,6 +13,7 @@ import {
 import type { PublisherRuntime } from '../publishers/runtime'
 import { canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import { createChannelAccessPolicy } from './channel-access-policy'
+import { registerChannelComposerRoutes } from './channel-composer-routes'
 import {
     errorResponse,
     customHttpConnectionBody,
@@ -33,6 +34,7 @@ export function registerPublisherRoutes<const Routes extends Record<string, unkn
         readonly access: AccessStore
         readonly logger?: Logger
         readonly onWorkScheduled?: () => void
+        readonly now?: () => number
     } & ProviderConnectionFetchers
 ) {
     const { publisherStore } = publisher
@@ -240,7 +242,11 @@ export function registerPublisherRoutes<const Routes extends Record<string, unkn
         },
     }
 
-    return registerProviderPublisherRoutes(routes, publisher, providerOptions).delete(
+    const withDisconnect = registerProviderPublisherRoutes(
+        routes,
+        publisher,
+        providerOptions
+    ).delete(
         '/api/projects/:projectId/channels/:channelId/publisher',
         {
             auth: true,
@@ -297,4 +303,13 @@ export function registerPublisherRoutes<const Routes extends Record<string, unkn
             return { disconnected: true as const }
         }
     )
+
+    return registerChannelComposerRoutes(withDisconnect, publisher, {
+        access: options.access,
+        channels: options.channels,
+        ...(options.composerFetcher === undefined
+            ? {}
+            : { composerFetcher: options.composerFetcher }),
+        ...(options.now === undefined ? {} : { now: options.now }),
+    })
 }

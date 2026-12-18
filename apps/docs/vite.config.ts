@@ -9,8 +9,15 @@ import Icons from 'unplugin-icons/vite'
 import { defineConfig } from 'vite'
 
 import { latestPublishedRelease, parseReleaseSections } from '../../scripts/release/pins'
-import { collectDocsSlugs, collectEditorialPages, markdownOutputPath } from './scripts/docs-paths'
+import {
+    collectDocsSlugs,
+    collectEditorialPages,
+    collectLocalizedDocsSlugs,
+    collectLocalizedEditorialPages,
+    markdownOutputPath,
+} from './scripts/docs-paths'
 import { fetchGitHubStars } from './scripts/github-stars'
+import { translatedLocales } from './src/lib/i18n'
 import { githubRepository } from './src/lib/project-links'
 
 const slugs = collectDocsSlugs()
@@ -64,6 +71,11 @@ export default defineConfig({
             },
             pages: [
                 { path: '/', prerender: { enabled: true } },
+                // The localized landing pages, one per prefixed language.
+                ...translatedLocales.map(locale => ({
+                    path: `/${locale}`,
+                    prerender: { enabled: true },
+                })),
                 { path: '/legal', prerender: { enabled: true } },
                 { path: '/privacy', prerender: { enabled: true } },
                 ...['blog', 'alternatives', 'features'].map(section => ({
@@ -76,6 +88,23 @@ export default defineConfig({
                         path: `/llms-page/editorial/${page.section}/${page.slug}`,
                         prerender: { enabled: true, outputPath: `${page.url}.md` },
                     },
+                ]),
+                // Localized public pages: indexes, legal/privacy, editorial
+                // articles and their Markdown exports, per prefixed locale.
+                ...translatedLocales.flatMap(locale => [
+                    { path: `/${locale}/legal`, prerender: { enabled: true } },
+                    { path: `/${locale}/privacy`, prerender: { enabled: true } },
+                    ...['blog', 'alternatives', 'features'].map(section => ({
+                        path: `/${locale}/${section}`,
+                        prerender: { enabled: true },
+                    })),
+                    ...collectLocalizedEditorialPages(locale).flatMap(page => [
+                        { path: page.url, prerender: { enabled: true } },
+                        {
+                            path: `/llms-page/${locale}/editorial/${page.section}/${page.slug}`,
+                            prerender: { enabled: true, outputPath: `${page.url}.md` },
+                        },
+                    ]),
                 ]),
                 { path: '/feed-rss', prerender: { enabled: true, outputPath: '/blog/rss.xml' } },
                 { path: '/404', prerender: { enabled: true, outputPath: '/404.html' } },
@@ -92,6 +121,21 @@ export default defineConfig({
                         path: `/llms-page/docs${slug ? `/${slug}` : ''}`,
                         prerender: { enabled: true, outputPath: markdownOutputPath(slug) },
                     },
+                ]),
+                // Localized trees: every page renders (English fallback where
+                // untranslated), but only real translations export Markdown.
+                ...translatedLocales.flatMap(locale => [
+                    ...slugs.map(slug => ({
+                        path: `/${locale}/docs${slug ? `/${slug}` : ''}`,
+                        prerender: { enabled: true },
+                    })),
+                    ...collectLocalizedDocsSlugs(locale).map(slug => ({
+                        path: `/llms-page/${locale}/docs${slug ? `/${slug}` : ''}`,
+                        prerender: {
+                            enabled: true,
+                            outputPath: markdownOutputPath(slug, locale),
+                        },
+                    })),
                 ]),
             ],
         }),

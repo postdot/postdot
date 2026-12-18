@@ -1,0 +1,7 @@
+{
+    "title": "Panduan",
+    "description": "Gunakan Postdot dan kelola publikasi Anda.",
+    "root": true,
+    "pages": ["index", "(getting-started)", "(studio)"],
+    "icon": "book"
+}

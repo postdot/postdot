@@ -34,6 +34,84 @@ export interface AuthorizedCustomHttpEndpoint extends NormalizedCustomHttpEndpoi
     readonly selectedAddress: ResolvedNetworkAddress
 }
 
+/** The parts of a destination the private-destination policy judges. */
+export interface PrivateDestinationEndpoint {
+    readonly hostname: string
+    readonly port: number
+    readonly scheme: 'http' | 'https'
+}
+
+export type PrivateDestinationDecision =
+    | { readonly allowed: true }
+    | {
+          readonly allowed: false
+          readonly reason: 'metadata' | 'outside_policy' | 'public_plaintext'
+          /**
+           * The restricted addresses behind the refusal, so a caller can
+           * name what the destination resolved to. Empty when every
+           * address is public and only the plaintext scheme is wrong.
+           */
+          readonly deniedAddresses: readonly string[]
+      }
+
+/**
+ * The one private-destination rule every outbound connection in Postdot
+ * applies, judged on the resolved addresses rather than the name. The HTTP
+ * endpoint authorizer and transports that do not go through the HTTP
+ * fetcher (such as a Nostr relay socket) share this decision instead of
+ * restating the ranges or the rule matching: a metadata address is always
+ * refused, every restricted address must match a rule on hostname or CIDR
+ * plus port and scheme, a host that also resolves publicly needs a
+ * hostname rule for its public addresses, and a purely public destination
+ * must use the encrypted scheme.
+ */
+export function evaluatePrivateDestinationPolicy(input: {
+    readonly endpoint: PrivateDestinationEndpoint
+    readonly addresses: readonly ResolvedNetworkAddress[]
+    readonly privateDestinations: readonly PrivateDestinationRule[]
+}): PrivateDestinationDecision {
+    const { endpoint, addresses, privateDestinations } = input
+    const classifications = addresses.map(address => classifyAddress(address.address))
+    const metadata = addresses.filter((_, index) => classifications[index] === 'metadata')
+    if (metadata.length > 0) {
+        return {
+            allowed: false,
+            reason: 'metadata',
+            deniedAddresses: metadata.map(address => address.address),
+        }
+    }
+
+    const restricted = addresses.filter((_, index) => classifications[index] !== 'public')
+    if (restricted.length === 0) {
+        return endpoint.scheme === 'http'
+            ? { allowed: false, reason: 'public_plaintext', deniedAddresses: [] }
+            : { allowed: true }
+    }
+
+    const hasPublicAddress = classifications.some(classification => classification === 'public')
+    const hostnameRuleMatches = privateDestinations.some(
+        rule =>
+            rule.kind === 'hostname' &&
+            normalizeRuleHostname(rule.hostname) === endpoint.hostname &&
+            rule.port === endpoint.port &&
+            rule.schemes.includes(endpoint.scheme)
+    )
+    const restrictedAddressesAllowed = addresses.every((address, index) => {
+        const classification = classifications[index]
+        if (classification === 'public') return hostnameRuleMatches
+        return matchesPrivateRule(privateDestinations, endpoint, address)
+    })
+
+    if (!restrictedAddressesAllowed || (hasPublicAddress && !hostnameRuleMatches)) {
+        return {
+            allowed: false,
+            reason: 'outside_policy',
+            deniedAddresses: restricted.map(address => address.address),
+        }
+    }
+    return { allowed: true }
+}
+
 export function normalizeCustomHttpEndpoint(value: string): NormalizedCustomHttpEndpoint {
     if (typeof value !== 'string' || value.trim() !== value || value.length === 0) {
         throw new TypeError('Custom HTTP endpoint must be a non-blank URL')
@@ -100,41 +178,23 @@ export function createCustomHttpEndpointAuthorizer(options: CustomHttpEgressOpti
                 )
             }
 
-            const classifications = addresses.map(address => classifyAddress(address.address))
-            if (classifications.some(classification => classification === 'metadata')) {
-                throw new CustomHttpPolicyError(
-                    'Custom HTTP delivery cannot target infrastructure metadata endpoints'
-                )
-            }
-
-            const hasRestrictedAddress = classifications.some(
-                classification => classification !== 'public'
-            )
-            const hasPublicAddress = classifications.some(
-                classification => classification === 'public'
-            )
-            const hostnameRuleMatches = privateDestinations.some(
-                rule =>
-                    rule.kind === 'hostname' &&
-                    normalizeRuleHostname(rule.hostname) === endpoint.hostname &&
-                    rule.port === endpoint.port &&
-                    rule.schemes.includes(endpoint.scheme)
-            )
-
-            if (hasRestrictedAddress) {
-                const restrictedAddressesAllowed = addresses.every((address, index) => {
-                    const classification = classifications[index]
-                    if (classification === 'public') return hostnameRuleMatches
-                    return matchesPrivateRule(privateDestinations, endpoint, address)
-                })
-
-                if (!restrictedAddressesAllowed || (hasPublicAddress && !hostnameRuleMatches)) {
+            const decision = evaluatePrivateDestinationPolicy({
+                endpoint,
+                addresses,
+                privateDestinations,
+            })
+            if (!decision.allowed) {
+                if (decision.reason === 'metadata') {
                     throw new CustomHttpPolicyError(
-                        `Custom HTTP endpoint ${endpoint.hostname}:${endpoint.port} is outside the operator private-destination policy`
+                        'Custom HTTP delivery cannot target infrastructure metadata endpoints'
                     )
                 }
-            } else if (endpoint.scheme === 'http') {
-                throw new CustomHttpPolicyError('Public custom HTTP delivery must use HTTPS')
+                if (decision.reason === 'public_plaintext') {
+                    throw new CustomHttpPolicyError('Public custom HTTP delivery must use HTTPS')
+                }
+                throw new CustomHttpPolicyError(
+                    `Custom HTTP endpoint ${endpoint.hostname}:${endpoint.port} is outside the operator private-destination policy`
+                )
             }
 
             return {
@@ -200,7 +260,7 @@ function parsePrivateDestinationRule(value: unknown, index: number): PrivateDest
 
 function matchesPrivateRule(
     rules: readonly PrivateDestinationRule[],
-    endpoint: NormalizedCustomHttpEndpoint,
+    endpoint: PrivateDestinationEndpoint,
     address: ResolvedNetworkAddress
 ): boolean {
     return rules.some(rule => {
@@ -236,6 +296,16 @@ function isValidResolvedAddress(value: ResolvedNetworkAddress): boolean {
 
 type AddressClassification = 'public' | 'restricted' | 'metadata'
 
+/**
+ * The one address policy every outbound connection in Postdot applies: only a
+ * public address is a legitimate destination. Exported so a transport that
+ * does not go through the HTTP fetcher, such as a Nostr relay socket, applies
+ * the same ranges instead of restating them.
+ */
+export function classifyNetworkAddress(value: string): AddressClassification {
+    return classifyAddress(value)
+}
+
 function classifyAddress(value: string): AddressClassification {
     const family = isIP(value)
     if (family === 0) return 'restricted'
@@ -245,6 +315,8 @@ function classifyAddress(value: string): AddressClassification {
 
     const mappedIpv4 = ipv4FromMappedIpv6(normalized)
     if (mappedIpv4 !== null) return classifyIpv4(mappedIpv4)
+    const embeddedIpv4 = ipv4FromEmbeddedIpv6(normalized)
+    if (embeddedIpv4 !== null) return classifyIpv4(embeddedIpv4)
     if (isIpv6Metadata(normalized)) return 'metadata'
     if (
         isIpv6InPrefix(normalized, '::', 128) ||
@@ -382,7 +454,28 @@ function ipv4ToNumber(value: string): number {
 function ipv4FromMappedIpv6(value: string): string | null {
     if (!isIpv6InPrefix(value, '::ffff:0:0', 96)) return null
     const words = ipv6Words(value)
-    return [words[6]! >> 8, words[6]! & 0xff, words[7]! >> 8, words[7]! & 0xff].join('.')
+    return ipv4FromWords(words[6]!, words[7]!)
+}
+
+function ipv4FromWords(high: number, low: number): string {
+    return [high >> 8, high & 0xff, low >> 8, low & 0xff].join('.')
+}
+
+/**
+ * The IPv4 address three IPv6 forms carry in their low bits, or null when
+ * the address is none of them: NAT64 (`64:ff9b::/96`) and the deprecated
+ * IPv4-compatible `::/96` hold it in the last 32 bits, and 6to4
+ * (`2002::/16`) in bits 16 to 47. Judging the address by its IPv6 shape
+ * alone would call `64:ff9b::10.0.0.5` public while the socket reaches
+ * 10.0.0.5, so these classify by the embedded IPv4, like the mapped form.
+ */
+function ipv4FromEmbeddedIpv6(value: string): string | null {
+    const words = ipv6Words(value)
+    if (isIpv6InPrefix(value, '64:ff9b::', 96) || isIpv6InPrefix(value, '::', 96)) {
+        return ipv4FromWords(words[6]!, words[7]!)
+    }
+    if (words[0] === 0x2002) return ipv4FromWords(words[1]!, words[2]!)
+    return null
 }
 
 function isIpv6InPrefix(value: string, prefixValue: string, prefix: number): boolean {

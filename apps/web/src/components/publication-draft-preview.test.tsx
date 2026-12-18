@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
+import { instagramChannelProfile } from '@postdot/instagram'
+import { linkedinChannelProfile } from '@postdot/linkedin'
+import { xChannelProfile } from '@postdot/x'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { PublicationDraftPreview } from '@/components/publication-draft-preview'
@@ -121,5 +124,190 @@ describe('publication preview action rows', () => {
             const html = renderPreview({ kind: 'built_in', contractId })
             expect(visibleText(html), contractId).not.toMatch(/\d/)
         }
+    })
+})
+
+function renderFidelity(input: {
+    contractId: string
+    profile: unknown
+    text: string
+    media?: readonly Record<string, unknown>[]
+}) {
+    return renderToStaticMarkup(
+        <LanguageProvider>
+            <PublicationDraftPreview
+                channel={channel}
+                execution={{ kind: 'built_in', contractId: input.contractId }}
+                profile={input.profile}
+                media={[]}
+                postContent={input.text}
+                postTitle=""
+                targetContent={input.text}
+                target={{ media: input.media ?? [] }}
+            />
+        </LanguageProvider>
+    )
+}
+
+// ADR-103 §8: the preview cuts text where the platform does and says, once, what will
+// not publish. Both readings come from the channel's profile, which is what the publish
+// validation compiles, so the preview cannot disagree with publishing.
+describe('preview fidelity', () => {
+    test('X cuts a long post at its weighted limit and names the rest', () => {
+        const text = '日'.repeat(150)
+        const html = renderFidelity({ contractId: 'x', profile: xChannelProfile, text })
+
+        expect(html).toContain('data-preview-left-out="true"')
+        expect(visibleText(html)).toContain('What will not publish:')
+        // 150 CJK characters weigh 300, so 20 weighted characters stay behind.
+        expect(visibleText(html)).toContain('20 characters past the 280-character limit')
+        // 140 CJK characters fill X's 280 weighted characters; the rest is hidden.
+        expect(visibleText(html)).toContain('日'.repeat(140))
+        expect(visibleText(html)).not.toContain('日'.repeat(141))
+    })
+
+    test('X shows a post inside its limit in full and stays quiet', () => {
+        const html = renderFidelity({
+            contractId: 'x',
+            profile: xChannelProfile,
+            text: 'Short post',
+        })
+        expect(html).not.toContain('data-preview-left-out')
+        expect(visibleText(html)).toContain('Short post')
+    })
+
+    test('X names the images past its four-image limit', () => {
+        const media = Array.from({ length: 6 }, (_, index) => ({ assetId: `asset-${index}` }))
+        const html = renderFidelity({
+            contractId: 'x',
+            profile: xChannelProfile,
+            text: 'Four is the limit',
+            media,
+        })
+        expect(visibleText(html)).toContain('2 images past the 4-image limit')
+    })
+
+    test('LinkedIn folds where its feed folds, not where its limit refuses', () => {
+        const text = 'a'.repeat(300)
+        const html = renderFidelity({
+            contractId: 'linkedin',
+            profile: linkedinChannelProfile,
+            text,
+        })
+
+        expect(visibleText(html)).toContain('a'.repeat(210))
+        expect(visibleText(html)).not.toContain('a'.repeat(211))
+        // A fold hides nothing from publishing, so nothing is left out.
+        expect(html).not.toContain('data-preview-left-out')
+    })
+})
+
+// The feed counts its images and draws its own card: five images with a four-image feed show
+// four and a count, and a platform without cards keeps the link as plain text.
+describe('preview media and links', () => {
+    test('every preview offers its own narrow frame', () => {
+        for (const contractId of ['x', 'linkedin', 'instagram']) {
+            const html = renderFidelity({ contractId, profile: xChannelProfile, text: 'Hello' })
+            expect(html).toContain('data-preview-mobile-toggle')
+            expect(html).toContain('aria-pressed="false"')
+        }
+    })
+
+    test('X shows a link card for the first link in the text', () => {
+        const html = renderFidelity({
+            contractId: 'x',
+            profile: xChannelProfile,
+            text: 'Read https://example.com/notes/2026 today',
+        })
+        expect(html).toContain('data-link-card')
+        expect(visibleText(html)).toContain('example.com')
+    })
+
+    test('Instagram keeps a link as plain text', () => {
+        const html = renderFidelity({
+            contractId: 'instagram',
+            profile: instagramChannelProfile,
+            text: 'Read https://example.com/notes/2026 today',
+        })
+        expect(html).not.toContain('data-link-card')
+    })
+})
+
+// A thread message is a post of its own: it carries its own attachments, draws them under
+// its own text, and is named on its own when they go past its limit.
+describe('preview thread media', () => {
+    function renderThread(input: {
+        readonly thread: readonly Record<string, unknown>[]
+        readonly threadMedia?: readonly (readonly Record<string, unknown>[])[]
+    }) {
+        return renderToStaticMarkup(
+            <LanguageProvider>
+                <PublicationDraftPreview
+                    channel={channel}
+                    execution={
+                        {
+                            kind: 'built_in',
+                            contractId: 'x',
+                            revision: 'post-v3',
+                        } as unknown as ChannelListItem['execution']
+                    }
+                    profile={xChannelProfile}
+                    media={[]}
+                    threadMedia={input.threadMedia as never}
+                    postContent="First message"
+                    postTitle=""
+                    targetContent="First message"
+                    target={{ media: [], thread: input.thread }}
+                />
+            </LanguageProvider>
+        )
+    }
+
+    function imageReference(assetId: string) {
+        return {
+            asset: {
+                id: assetId,
+                projectId: 'relay-project',
+                originalFilename: `${assetId}.png`,
+                defaultAccessibilityText: null,
+                state: 'ready',
+            },
+            representations: [
+                {
+                    id: `${assetId}-original`,
+                    kind: 'original',
+                    state: 'ready',
+                    family: 'image',
+                    contentType: 'image/png',
+                    width: 400,
+                    height: 400,
+                    byteSize: 1,
+                    processorId: null,
+                    recipeJson: null,
+                    isAnimated: false,
+                },
+            ],
+        }
+    }
+
+    test('draws each message’s own attachment under its own text', () => {
+        const html = renderThread({
+            thread: [{ text: 'Second message' }, { text: 'Third message' }],
+            threadMedia: [[imageReference('asset-2')], []],
+        })
+        const second = html.indexOf('data-thread-message="2"')
+        const strip = html.indexOf('data-thread-message-media="true"')
+        const third = html.indexOf('data-thread-message="3"')
+        expect(second).toBeGreaterThan(-1)
+        // The strip belongs to the second message alone: it sits between the two messages.
+        expect(strip).toBeGreaterThan(second)
+        expect(strip).toBeLessThan(third)
+        expect(html).toContain('/media/asset-2/content')
+    })
+
+    test('names the message whose own attachments go past its limit', () => {
+        const media = Array.from({ length: 5 }, (_, index) => ({ assetId: `asset-${index}` }))
+        const html = renderThread({ thread: [{ text: 'Second message', media }] })
+        expect(visibleText(html)).toContain('1 images past the 4-image limit in message 2')
     })
 })

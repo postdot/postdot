@@ -1,38 +1,53 @@
 import { Button } from '@postdot/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
-import { useMotionValueEvent, useScroll } from 'motion/react'
+import { useRouterState } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
+
+import { isLocalizablePathname, localeFromPathname, localizePath } from '@/lib/i18n'
+import { useSiteCopy } from '@/lib/site-copy'
 
 import { PostdotLogo } from './brand'
 import { GitHubStarButton } from './github-star-button'
+import { LanguageMenu } from './language-menu'
 import { PublicThemeToggle } from './public-theme-toggle'
 import { PublicWordmark } from './public-wordmark'
 import { Link } from './site-link'
 
-const links = [
-    { href: '/features', label: 'Product' },
-    { href: '/alternatives', label: 'Alternatives' },
-    { href: '/blog', label: 'Blog' },
-    { href: '/docs', label: 'Documentation' },
-]
-
 export function PublicHeader() {
-    const { scrollY } = useScroll()
     const [raised, setRaised] = useState(false)
     const [menuOpen, setMenuOpen] = useState(false)
-    useEffect(() => setRaised(window.scrollY > 24), [])
-    useMotionValueEvent(scrollY, 'change', () => setRaised(window.scrollY > 24))
+    const pathname = useRouterState({ select: state => state.location.pathname })
+    const locale = localeFromPathname(pathname)
+    const copy = useSiteCopy(locale).header
+    // English-only pages have no localized twin to switch to, so the menu
+    // only renders where switching lands on a real localized page.
+    const showLanguageMenu = isLocalizablePathname(pathname)
+    useEffect(() => {
+        const update = () => setRaised(window.scrollY > 24)
+        update()
+        window.addEventListener('scroll', update, { passive: true })
+        return () => window.removeEventListener('scroll', update)
+    }, [])
+    const links = [
+        { href: localizePath('/features', locale), label: copy.product },
+        { href: localizePath('/alternatives', locale), label: copy.alternatives },
+        { href: localizePath('/blog', locale), label: copy.blog },
+        { href: localizePath('/docs', locale), label: copy.documentation },
+    ]
     return (
         <header className="home-header-shell" data-raised={raised}>
             <a href="#main-content" className="home-skip-link">
-                Skip to content
+                {copy.skipToContent}
             </a>
             <div className="home-header">
-                <Link href="/" className="home-brand" aria-label="Postdot home">
+                <Link
+                    href={localizePath('/', locale)}
+                    className="home-brand"
+                    aria-label={copy.home}>
                     <PostdotLogo className="home-logo" />
                     <PublicWordmark />
                 </Link>
-                <nav aria-label="Main navigation">
+                <nav aria-label={copy.primaryNavigation}>
                     {links.map(link => (
                         <Link href={link.href} key={link.href}>
                             {link.label}
@@ -41,18 +56,19 @@ export function PublicHeader() {
                 </nav>
                 <div className="home-header-actions">
                     <GitHubStarButton className="home-header-star" />
+                    {showLanguageMenu ? <LanguageMenu className="home-header-language" /> : null}
                     <PublicThemeToggle />
                     <Button
                         nativeButton={false}
                         className="home-action home-header-install"
-                        render={<Link href="/docs/installation" />}>
-                        Install
+                        render={<Link href={localizePath('/docs/installation', locale)} />}>
+                        {copy.install}
                     </Button>
                     <div className="home-mobile-menu">
                         <Popover open={menuOpen} onOpenChange={setMenuOpen}>
                             <PopoverTrigger
                                 render={<Button variant="ghost" className="home-menu-trigger" />}
-                                aria-label="Menu">
+                                aria-label={copy.menu}>
                                 <span className="home-burger" aria-hidden="true">
                                     <i />
                                     <i />
@@ -63,7 +79,9 @@ export function PublicHeader() {
                                 align="end"
                                 sideOffset={10}
                                 className="home-navigation-popup">
-                                <nav aria-label="Main navigation" className="home-navigation-list">
+                                <nav
+                                    aria-label={copy.primaryNavigation}
+                                    className="home-navigation-list">
                                     {links.map(link => (
                                         <Link
                                             href={link.href}
@@ -74,17 +92,22 @@ export function PublicHeader() {
                                         </Link>
                                     ))}
                                 </nav>
+                                {showLanguageMenu ? (
+                                    <div className="home-navigation-locale">
+                                        <LanguageMenu />
+                                    </div>
+                                ) : null}
                                 <GitHubStarButton className="home-navigation-star" />
                                 <Button
                                     nativeButton={false}
                                     className="home-action home-navigation-install"
                                     render={
                                         <Link
-                                            href="/docs/installation"
+                                            href={localizePath('/docs/installation', locale)}
                                             onClick={() => setMenuOpen(false)}
                                         />
                                     }>
-                                    Install
+                                    {copy.install}
                                 </Button>
                             </PopoverContent>
                         </Popover>

@@ -10,9 +10,15 @@ import logos from '@iconify-json/logos/icons.json'
 import { getIconData } from '@iconify/utils'
 import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
 import { Resvg } from '@resvg/resvg-js'
-import satori from 'satori'
+import satori, { type SatoriOptions } from 'satori'
 
-import { appRoot, collectDocsSlugs, collectEditorialPages } from './docs-paths'
+import { isRtlLocale, translatedLocales, type DocsLanguage } from '../src/lib/i18n'
+import {
+    appRoot,
+    collectDocsSlugs,
+    collectEditorialPages,
+    collectLocalizedDocsSlugs,
+} from './docs-paths'
 
 /** Network logos from the same Iconify set the pages use, read from the local package. */
 const logo = (name: string) => {
@@ -44,6 +50,116 @@ interface Card {
     description?: string
     section: string
     home?: boolean
+    /** Locale of the card, which picks the face its script needs; Latin uses Host Grotesk. */
+    locale?: DocsLanguage
+}
+
+/**
+ * Single-file Noto faces for the scripts Host Grotesk does not cover (dev-only,
+ * build time).
+ *
+ * Host Grotesk ships the Latin subset alone, so a Cyrillic, Thai, Devanagari,
+ * Vietnamese or Turkish title rendered with it alone is a row of tofu boxes.
+ * The `@fontsource` Noto packages ship hundreds of unicode-range subset files,
+ * and satori picks one face per weight instead of falling back per glyph, so
+ * subsets still tofu. The Expo packages ship one full TTF per weight, which
+ * satori renders; a comma-separated family lists them after Host Grotesk so
+ * Latin text keeps its own face and only the missing glyphs fall through.
+ */
+const scriptFamilies: Partial<
+    Record<DocsLanguage, { family: string; regular: string; semibold: string }>
+> = {
+    ja: {
+        family: 'Noto Sans JP',
+        regular: 'noto-sans-jp/400Regular/NotoSansJP_400Regular.ttf',
+        semibold: 'noto-sans-jp/600SemiBold/NotoSansJP_600SemiBold.ttf',
+    },
+    zh: {
+        family: 'Noto Sans SC',
+        regular: 'noto-sans-sc/400Regular/NotoSansSC_400Regular.ttf',
+        semibold: 'noto-sans-sc/600SemiBold/NotoSansSC_600SemiBold.ttf',
+    },
+    ko: {
+        family: 'Noto Sans KR',
+        regular: 'noto-sans-kr/400Regular/NotoSansKR_400Regular.ttf',
+        semibold: 'noto-sans-kr/600SemiBold/NotoSansKR_600SemiBold.ttf',
+    },
+    // Cyrillic, Vietnamese and the Turkish dotted letters are all in Noto Sans.
+    ru: {
+        family: 'Noto Sans',
+        regular: 'noto-sans/400Regular/NotoSans_400Regular.ttf',
+        semibold: 'noto-sans/600SemiBold/NotoSans_600SemiBold.ttf',
+    },
+    tr: {
+        family: 'Noto Sans',
+        regular: 'noto-sans/400Regular/NotoSans_400Regular.ttf',
+        semibold: 'noto-sans/600SemiBold/NotoSans_600SemiBold.ttf',
+    },
+    vi: {
+        family: 'Noto Sans',
+        regular: 'noto-sans/400Regular/NotoSans_400Regular.ttf',
+        semibold: 'noto-sans/600SemiBold/NotoSans_600SemiBold.ttf',
+    },
+    th: {
+        family: 'Noto Sans Thai',
+        regular: 'noto-sans-thai/400Regular/NotoSansThai_400Regular.ttf',
+        semibold: 'noto-sans-thai/600SemiBold/NotoSansThai_600SemiBold.ttf',
+    },
+    hi: {
+        family: 'Noto Sans Devanagari',
+        regular: 'noto-sans-devanagari/400Regular/NotoSansDevanagari_400Regular.ttf',
+        semibold: 'noto-sans-devanagari/600SemiBold/NotoSansDevanagari_600SemiBold.ttf',
+    },
+    // Arabic, Persian and Urdu share the Arabic script and one face, so they
+    // share the cache key and the font file is read once for all three.
+    ar: {
+        family: 'Noto Sans Arabic',
+        regular: 'noto-sans-arabic/400Regular/NotoSansArabic_400Regular.ttf',
+        semibold: 'noto-sans-arabic/600SemiBold/NotoSansArabic_600SemiBold.ttf',
+    },
+    fa: {
+        family: 'Noto Sans Arabic',
+        regular: 'noto-sans-arabic/400Regular/NotoSansArabic_400Regular.ttf',
+        semibold: 'noto-sans-arabic/600SemiBold/NotoSansArabic_600SemiBold.ttf',
+    },
+    ur: {
+        family: 'Noto Sans Arabic',
+        regular: 'noto-sans-arabic/400Regular/NotoSansArabic_400Regular.ttf',
+        semibold: 'noto-sans-arabic/600SemiBold/NotoSansArabic_600SemiBold.ttf',
+    },
+}
+
+type CardFonts = {
+    family: string
+    fonts: NonNullable<SatoriOptions['fonts']>
+}
+const fontCache = new Map<string, Promise<CardFonts>>()
+
+/** The font faces of one card: Host Grotesk, plus the Noto face of its script. */
+function fontsFor(locale: Card['locale']): Promise<CardFonts> {
+    const base: CardFonts['fonts'] = [
+        { name: 'Host Grotesk', data: regular, weight: 400 },
+        { name: 'Host Grotesk', data: semibold, weight: 600 },
+    ]
+    const spec = locale ? scriptFamilies[locale] : undefined
+    if (!spec) return Promise.resolve({ family: 'Host Grotesk', fonts: base })
+    // ru, tr, vi and the three Arabic-script locales share a face each, so the
+    // cache is keyed by family, not by locale.
+    const cached = fontCache.get(spec.family)
+    if (cached) return cached
+    const promise = Promise.all([
+        readFile(join(appRoot, 'node_modules/@expo-google-fonts', spec.regular)),
+        readFile(join(appRoot, 'node_modules/@expo-google-fonts', spec.semibold)),
+    ]).then(([notoRegular, notoSemibold]): CardFonts => ({
+        family: `Host Grotesk, ${spec.family}`,
+        fonts: [
+            ...base,
+            { name: spec.family, data: notoRegular, weight: 400 },
+            { name: spec.family, data: notoSemibold, weight: 600 },
+        ],
+    }))
+    fontCache.set(spec.family, promise)
+    return promise
 }
 
 /** The title is dark text on the light left half; a layer painted over it leaves only background. */
@@ -59,8 +175,22 @@ function assertTitleVisible(rgba: Uint8Array, title: string) {
 }
 
 async function render(card: Card) {
-    const { title, description, section, home = false } = card
+    const { title, description, section, home = false, locale } = card
+    const { family, fonts } = await fontsFor(locale)
     const size = home ? 72 : title.length > 65 ? 50 : title.length > 42 ? 58 : 72
+    // Arabic-script cards are shaped right to left: `direction` is what joins
+    // the cursive letters and orders the words. The block itself stays on the
+    // left, over the light half of the material, so the title keeps its
+    // contrast; shrinking it to 620 keeps a right-aligned line off the pigment.
+    // Negative tracking breaks a cursive join, so it is Latin-only.
+    const rtl = isRtlLocale(locale)
+    const titleStyle = {
+        direction: rtl ? ('rtl' as const) : undefined,
+        alignSelf: rtl ? ('flex-start' as const) : undefined,
+        letterSpacing: rtl ? 0 : '-2.5px',
+        lineHeight: rtl ? 1.3 : 1.05,
+        maxWidth: rtl ? 620 : 870,
+    }
     const svg = await satori(
         <div
             style={{
@@ -74,7 +204,7 @@ async function render(card: Card) {
                 backgroundImage: `url(${home ? homeMaterial : material})`,
                 backgroundSize: '1200px 630px',
                 color: '#1c1c1c',
-                fontFamily: 'Host Grotesk',
+                fontFamily: family,
                 position: 'relative',
             }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -98,10 +228,8 @@ async function render(card: Card) {
                         display: 'flex',
                         fontSize: size,
                         fontWeight: 600,
-                        lineHeight: 1.05,
-                        letterSpacing: '-2.5px',
+                        ...titleStyle,
                         whiteSpace: 'pre-wrap',
-                        maxWidth: 870,
                     }}>
                     {title}
                 </div>
@@ -144,7 +272,8 @@ async function render(card: Card) {
                             fontSize: 27,
                             lineHeight: 1.35,
                             color: '#555555',
-                            maxWidth: 740,
+                            maxWidth: rtl ? 620 : 740,
+                            direction: rtl ? 'rtl' : undefined,
                         }}>
                         {description}
                     </div>
@@ -155,10 +284,7 @@ async function render(card: Card) {
         {
             width: 1200,
             height: 630,
-            fonts: [
-                { name: 'Host Grotesk', data: regular, weight: 400 },
-                { name: 'Host Grotesk', data: semibold, weight: 600 },
-            ],
+            fonts,
         }
     )
     const image = new Resvg(svg).render()
@@ -175,12 +301,20 @@ async function write(file: string, card: Card) {
 const contentRoot = join(appRoot, 'content/docs')
 
 /** Locates the MDX file of a slug, wherever its folders are grouped. */
-async function frontmatterOf(slug: string) {
+async function frontmatterOf(slug: string, locale: DocsLanguage = 'en') {
     const names = new Bun.Glob('**/*.mdx').scanSync({ cwd: contentRoot })
+    // Longest tag first: `pt-pt` must be matched as itself, never as `pt`.
+    const localeSuffix = new RegExp(
+        `\\.(${[...translatedLocales].sort((a, b) => b.length - a.length).join('|')})$`
+    )
     for (const name of names) {
         const bare = name.replace(/\([^)/]+\)\//g, '').replace(/\.mdx$/, '')
-        const resolved = bare.replace(/(^|\/)index$/, '').replace(/\/$/, '')
-        if (resolved !== slug) continue
+        const fileLocale = localeSuffix.exec(bare)?.[1] ?? 'en'
+        const resolved = bare
+            .replace(localeSuffix, '')
+            .replace(/(^|\/)index$/, '')
+            .replace(/\/$/, '')
+        if (resolved !== slug || fileLocale !== locale) continue
         const source = await readFile(join(contentRoot, name), 'utf8')
         const block = /^---\n([\s\S]*?)\n---/.exec(source)?.[1] ?? ''
         const data = Bun.YAML.parse(block) as { title?: string; description?: string } | null
@@ -211,7 +345,24 @@ for (const slug of slugs) {
         section: `Documentation / ${sectionOf(path)}`,
     })
 }
-console.log(`OG images: home and ${slugs.length} documentation pages.`)
+/** Every localized page gets the card its `og:image` tag points at, in its own folder. */
+for (const locale of translatedLocales) {
+    for (const slug of collectLocalizedDocsSlugs(locale)) {
+        const { path, title, description } = await frontmatterOf(slug, locale)
+        const segments = slug ? slug.split('/').map(encodeURIComponent) : []
+        await write(`${locale}/docs/${[...segments, 'image.png'].join('/')}`, {
+            title: title ?? 'Documentation',
+            description,
+            section: `Documentation / ${sectionOf(path)}`,
+            locale,
+        })
+    }
+}
+console.log(
+    `OG images: home, ${slugs.length} documentation pages and ${translatedLocales
+        .map(locale => `${collectLocalizedDocsSlugs(locale).length} ${locale}`)
+        .join(', ')} translated pages.`
+)
 
 for (const section of ['blog', 'alternatives', 'features']) {
     await write(`${section}/image.png`, {

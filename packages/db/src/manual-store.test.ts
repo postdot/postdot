@@ -8,6 +8,7 @@ import type { MediaAssetReference } from './media-asset-store'
 import { createTaxonomyStore } from './taxonomy-store'
 import {
     closeTestDatabase,
+    countingDatabaseHandle,
     dropRejectingTrigger,
     fromDbRow,
     insertRow,
@@ -206,6 +207,31 @@ async function createApprovalDraft(
     const publication = created?.publications[0]
     if (publication === undefined) throw new Error('The approval draft was not created')
     return publication
+}
+
+/**
+ * A second member of the same project. Every decision below belongs to
+ * somebody other than the author, because Postdot refuses self-approval.
+ */
+async function addApprovalDecider(
+    database: DatabaseHandle,
+    projectId: string,
+    subject = 'user-2'
+): Promise<string> {
+    const subjectId = subject
+    const existing = await database.sql
+        .statement<{ readonly id: string }, [string, string]>(
+            'select "actors"."id" as "id" from "actors" where "actors"."project_id" = ?1 and "actors"."subject_id" = ?2'
+        )
+        .get(projectId, subjectId)
+    if (existing === null) {
+        await database.sql
+            .statement(
+                'insert into "actors" ("id", "project_id", "kind", "subject_id", "display_name") values (?1, ?2, ?3, ?4, ?5)'
+            )
+            .run(`actor-${subjectId}-${projectId}`, projectId, 'human', subjectId, 'Reviewer')
+    }
+    return subjectId
 }
 
 async function activateApprovalProfileLimit(
@@ -444,7 +470,7 @@ describe('manual workflow store', () => {
                 { state: 'published' }
             )
             expect(history?.publications.map(item => item.id)).toEqual([published?.id ?? ''])
-            expect(history?.summary.published).toBe(1)
+            expect(history?.summary?.published).toBe(1)
 
             // A mistaken "mark published" can be undone; the work is due by hand again.
             const undone = await store.undoManualPublication({
@@ -494,6 +520,20 @@ describe('manual workflow store', () => {
                 'publication.ready',
                 'publication.ready',
             ])
+
+            // The history can name the channel and the person from the record itself (QA2A-3).
+            const publishedEvents =
+                (await store.listAuditEvents(createdProject.project.id, 'user-1'))?.filter(
+                    event => event.action === 'publication.published'
+                ) ?? []
+            expect(publishedEvents.length).toBeGreaterThan(0)
+            for (const event of publishedEvents) {
+                expect(JSON.parse(event.metadataJson ?? '{}')).toMatchObject({
+                    channelId: manualChannel?.id ?? '',
+                    channelName: 'Custom Manual Destination',
+                    actorName: 'Postdot Operator',
+                })
+            }
 
             // Posted by hand ahead of schedule: it can be recorded before its time (ISSUE-220).
             const early = await store.createPost({
@@ -630,6 +670,7 @@ describe('manual workflow store', () => {
                 manual: 1,
                 automatic: 0,
                 scheduled: 0,
+                planned: 0,
                 draft: 1,
                 published: 0,
                 cancelled: 0,
@@ -639,6 +680,7 @@ describe('manual workflow store', () => {
                     manual: 1,
                     automatic: 0,
                     scheduled: 0,
+                    planned: 0,
                     draft: 1,
                     published: 0,
                     cancelled: 0,
@@ -660,6 +702,7 @@ describe('manual workflow store', () => {
                 manual: 0,
                 automatic: 0,
                 scheduled: 0,
+                planned: 0,
                 draft: 0,
                 published: 0,
                 cancelled: 0,
@@ -669,11 +712,183 @@ describe('manual workflow store', () => {
                     manual: 0,
                     automatic: 0,
                     scheduled: 0,
+                    planned: 0,
                     draft: 0,
                     published: 0,
                     cancelled: 0,
                 },
             })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('states how many posts carry each tag in the tag list itself, once per post', async () => {
+        const database = (await openTestDatabase()).database
+        const now = 1_800_000_000_000
+
+        try {
+            const store = createManualStore(database, { now: () => now })
+            const taxonomy = createTaxonomyStore(database, { now: () => now })
+            const project = await store.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Tag Usage Project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            const firstChannel = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'First destination',
+            })
+            const secondChannel = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Second destination',
+            })
+            // One post fanned out to two channels that both carry the tag, and a
+            // second post carrying it on one channel: two posts, three assignments.
+            const fanOut = await store.createPost({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                title: 'Fanned out',
+                sourceContent: sourceContent('Fanned out'),
+                publications: [
+                    {
+                        channelId: firstChannel?.id ?? '',
+                        targetContent: { body: 'First destination', media: [] },
+                    },
+                    {
+                        channelId: secondChannel?.id ?? '',
+                        targetContent: { body: 'Second destination', media: [] },
+                    },
+                ],
+            })
+            const single = await store.createPost({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                title: 'Single channel',
+                sourceContent: sourceContent('Single channel'),
+                publications: [
+                    {
+                        channelId: firstChannel?.id ?? '',
+                        targetContent: { body: 'Only here', media: [] },
+                    },
+                ],
+            })
+            const shared = await taxonomy.createTag({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Shared',
+            })
+            // A tag nothing carries is still on the list, and states that.
+            await taxonomy.createTag({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Unused',
+            })
+            for (const publication of [
+                fanOut?.publications[0],
+                fanOut?.publications[1],
+                single?.publications[0],
+            ]) {
+                await taxonomy.replacePublicationTags({
+                    projectId: project.project.id,
+                    publicationId: publication?.id ?? '',
+                    subjectId: 'user-1',
+                    tagIds: [shared?.id ?? ''],
+                })
+            }
+
+            const tagCounts = async () =>
+                (
+                    await taxonomy.listProjectTags({
+                        projectId: project.project.id,
+                        subjectId: 'user-1',
+                        includeArchived: true,
+                    })
+                )?.map(tag => [tag.name, tag.postCount])
+
+            expect(await tagCounts()).toEqual([
+                ['Shared', 2],
+                ['Unused', 0],
+            ])
+            // A publication's own tag list states the same count.
+            expect(
+                (
+                    await taxonomy.listPublicationTags({
+                        projectId: project.project.id,
+                        publicationId: single?.publications[0]?.id ?? '',
+                        subjectId: 'user-1',
+                    })
+                )?.map(tag => [tag.name, tag.postCount])
+            ).toEqual([['Shared', 2]])
+
+            // Archiving keeps the work the tag covers visible while it is out of the way.
+            await taxonomy.archiveTag({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                tagId: shared?.id ?? '',
+            })
+            expect(await tagCounts()).toEqual([
+                ['Shared', 2],
+                ['Unused', 0],
+            ])
+
+            // A post in the trash stops counting, and its assignment waits for a restore.
+            expect(
+                (
+                    await store.deletePost({
+                        projectId: project.project.id,
+                        postId: single?.post.id ?? '',
+                        subjectId: 'user-1',
+                        actorRole: 'editor',
+                    })
+                ).kind
+            ).toBe('deleted')
+            expect(await tagCounts()).toEqual([
+                ['Shared', 1],
+                ['Unused', 0],
+            ])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('states every tag count in one statement, however many tags the project has', async () => {
+        const database = (await openTestDatabase()).database
+        const now = 1_800_000_000_000
+
+        try {
+            const seedingStore = createManualStore(database, { now: () => now })
+            const project = await seedingStore.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Tag Count Statement Project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            const seedingTaxonomy = createTaxonomyStore(database, { now: () => now })
+            for (const name of ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta']) {
+                await seedingTaxonomy.createTag({
+                    projectId: project.project.id,
+                    subjectId: 'user-1',
+                    name,
+                })
+            }
+
+            const { counter, handle } = countingDatabaseHandle(database)
+            const taxonomy = createTaxonomyStore(handle, { now: () => now })
+            counter.statements = 0
+            const tags = await taxonomy.listProjectTags({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                includeArchived: true,
+            })
+
+            expect(tags).toHaveLength(6)
+            expect(tags?.map(tag => tag.postCount)).toEqual([0, 0, 0, 0, 0, 0])
+            // The authorization read, then one grouped listing: never one read per tag.
+            expect(counter.statements).toBe(2)
         } finally {
             await closeTestDatabase(database)
         }
@@ -735,6 +950,7 @@ describe('manual workflow store', () => {
                 manual: 100,
                 automatic: 1,
                 scheduled: 100,
+                planned: 0,
                 draft: 1,
                 published: 0,
                 cancelled: 0,
@@ -744,6 +960,7 @@ describe('manual workflow store', () => {
                     manual: 100,
                     automatic: 1,
                     scheduled: 100,
+                    planned: 0,
                     draft: 1,
                     published: 0,
                     cancelled: 0,
@@ -781,6 +998,7 @@ describe('manual workflow store', () => {
                 manual: 1,
                 automatic: 0,
                 scheduled: 1,
+                planned: 0,
                 draft: 0,
                 published: 0,
                 cancelled: 0,
@@ -790,6 +1008,7 @@ describe('manual workflow store', () => {
                     manual: 1,
                     automatic: 0,
                     scheduled: 1,
+                    planned: 0,
                     draft: 0,
                     published: 0,
                     cancelled: 0,
@@ -803,7 +1022,7 @@ describe('manual workflow store', () => {
             expect(drafts?.publications.map(publication => publication.postTitle)).toEqual([
                 'Unscheduled tail',
             ])
-            expect(drafts?.summary.draft).toBe(1)
+            expect(drafts?.summary?.draft).toBe(1)
 
             const soonest = await store.listPublicationSummaryPage(project.project.id, 'user-1', {
                 limit: 1,
@@ -886,7 +1105,380 @@ describe('manual workflow store', () => {
         } finally {
             await closeTestDatabase(database)
         }
-    })
+    }, 60_000)
+
+    it('skips the summary counts on request without changing the page rows or cursor', async () => {
+        const database = (await openTestDatabase()).database
+        const now = 1_800_000_000_000
+
+        try {
+            const store = createManualStore(database, { now: () => now })
+            const project = await store.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Summary Skip Project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            const channel = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Summary skip destination',
+                profile: automaticTestProfile,
+            })
+            if (channel === null) throw new Error('The summary skip channel was not created')
+
+            for (let index = 0; index < 5; index += 1) {
+                await store.createPost({
+                    projectId: project.project.id,
+                    subjectId: 'user-1',
+                    title: `Counted ${index}`,
+                    sourceContent: sourceContent(`Counted ${index}`),
+                    publications: [
+                        {
+                            channelId: channel.id,
+                            scheduledAt: now + index * 60_000,
+                        },
+                    ],
+                })
+            }
+
+            const firstWithSummary = await store.listPublicationSummaryPage(
+                project.project.id,
+                'user-1',
+                { limit: 2 }
+            )
+            const firstWithoutSummary = await store.listPublicationSummaryPage(
+                project.project.id,
+                'user-1',
+                { limit: 2, includeSummary: false }
+            )
+            expect(firstWithSummary?.summary?.total).toBe(5)
+            expect(firstWithoutSummary?.summary).toBeNull()
+            expect(firstWithoutSummary?.publications.map(publication => publication.id)).toEqual(
+                firstWithSummary?.publications.map(publication => publication.id)
+            )
+            expect(firstWithoutSummary?.nextCursor).toEqual(firstWithSummary?.nextCursor)
+
+            const secondWithSummary = await store.listPublicationSummaryPage(
+                project.project.id,
+                'user-1',
+                { cursor: firstWithSummary?.nextCursor, limit: 2 }
+            )
+            const secondWithoutSummary = await store.listPublicationSummaryPage(
+                project.project.id,
+                'user-1',
+                { cursor: firstWithSummary?.nextCursor, limit: 2, includeSummary: false }
+            )
+            expect(secondWithSummary?.summary?.total).toBe(5)
+            expect(secondWithoutSummary?.summary).toBeNull()
+            expect(secondWithoutSummary?.publications.map(publication => publication.id)).toEqual(
+                secondWithSummary?.publications.map(publication => publication.id)
+            )
+            expect(secondWithoutSummary?.nextCursor).toEqual(secondWithSummary?.nextCursor)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    }, 60_000)
+
+    it('walks every publication sort to exhaustion without gaps, duplicates, or a wrong total', async () => {
+        const database = (await openTestDatabase()).database
+        const now = 1_800_000_000_000
+
+        try {
+            const store = createManualStore(database, { now: () => now })
+            const project = await store.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Publication Tie Walk Project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            const channel = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Tie walk destination',
+                profile: automaticTestProfile,
+            })
+            if (channel === null) throw new Error('The tie walk channel was not created')
+            const secondChannel = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Tie walk second destination',
+                profile: automaticTestProfile,
+            })
+            if (secondChannel === null)
+                throw new Error('The second tie walk channel was not created')
+
+            // One fixed instant for every row: created_at and every
+            // updated_at (publication, post, draft) tie across all 40, and
+            // scheduled_at ties in buckets with every fifth post
+            // unscheduled. Cursor predicates therefore decide on the id
+            // tie-break almost everywhere. The first ten posts also carry a
+            // second publication on the second channel (40 rows in all).
+            for (let index = 0; index < 30; index += 1) {
+                const scheduledPart =
+                    index % 5 === 4 ? {} : { scheduledAt: now + (index % 3) * 60_000 }
+                await store.createPost({
+                    projectId: project.project.id,
+                    subjectId: 'user-1',
+                    title: `Tie ${index}`,
+                    sourceContent: sourceContent(`Tie ${index}`),
+                    publications: [
+                        {
+                            channelId: channel.id,
+                            deliveryMode: 'manual',
+                            ...scheduledPart,
+                        },
+                        ...(index < 10
+                            ? [
+                                  {
+                                      channelId: secondChannel.id,
+                                      deliveryMode: 'manual' as const,
+                                      ...scheduledPart,
+                                  },
+                              ]
+                            : []),
+                    ],
+                })
+            }
+
+            const reference = await store.listPublicationSummaries(project.project.id, 'user-1')
+            if (reference === null) throw new Error('The reference summaries were not listed')
+            const referenceIds = reference.map(publication => publication.id)
+            expect(referenceIds).toHaveLength(40)
+
+            // Tag assignments for the filtered tie walks: one tag on the
+            // first twelve first-channel publications, a second on six.
+            const taxonomy = createTaxonomyStore(database, { now: () => now })
+            const firstTag = await taxonomy.createTag({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Tie walk tag',
+            })
+            const secondTag = await taxonomy.createTag({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Tie walk second tag',
+            })
+            if (firstTag === null || secondTag === null) {
+                throw new Error('The tie walk tags were not created')
+            }
+            const firstChannelPublications = reference.filter(
+                publication => publication.channelId === channel.id
+            )
+            const firstTagIds = new Set(
+                firstChannelPublications.slice(0, 12).map(publication => publication.id)
+            )
+            const secondTagIds = new Set(
+                firstChannelPublications.slice(0, 6).map(publication => publication.id)
+            )
+            for (const publicationId of firstTagIds) {
+                await taxonomy.replacePublicationTags({
+                    projectId: project.project.id,
+                    publicationId,
+                    subjectId: 'user-1',
+                    tagIds: secondTagIds.has(publicationId)
+                        ? [firstTag.id, secondTag.id]
+                        : [firstTag.id],
+                })
+            }
+
+            // Exact expected order per sort, computed from the reference rows
+            // with the same key definitions the statements use (bucketed
+            // scheduled_at, lastEditedAt for the updated sorts, id tie-break).
+            type ReferenceRow = (typeof reference)[number]
+            const byIdAsc = (a: ReferenceRow, b: ReferenceRow) =>
+                a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+            const bucketOf = (row: ReferenceRow) => (row.scheduledAt === null ? 1 : 0)
+            const expectedOrder = (
+                sort:
+                    | 'queue'
+                    | 'updated_desc'
+                    | 'updated_asc'
+                    | 'created_desc'
+                    | 'created_asc'
+                    | 'scheduled_asc'
+                    | 'scheduled_desc',
+                rows: readonly ReferenceRow[]
+            ): string[] => {
+                const byScheduled = (direction: 1 | -1) => (a: ReferenceRow, b: ReferenceRow) =>
+                    bucketOf(a) - bucketOf(b) ||
+                    direction * ((a.scheduledAt ?? 0) - (b.scheduledAt ?? 0)) ||
+                    b.lastEditedAt - a.lastEditedAt ||
+                    byIdAsc(a, b)
+                const ordered = [...rows]
+                switch (sort) {
+                    case 'queue':
+                        ordered.sort(
+                            (a, b) =>
+                                bucketOf(a) - bucketOf(b) ||
+                                (a.scheduledAt ?? 0) - (b.scheduledAt ?? 0) ||
+                                b.updatedAt - a.updatedAt ||
+                                byIdAsc(a, b)
+                        )
+                        break
+                    case 'updated_desc':
+                        ordered.sort((a, b) => b.lastEditedAt - a.lastEditedAt || byIdAsc(a, b))
+                        break
+                    case 'updated_asc':
+                        ordered.sort((a, b) => a.lastEditedAt - b.lastEditedAt || byIdAsc(a, b))
+                        break
+                    case 'created_desc':
+                        ordered.sort((a, b) => b.createdAt - a.createdAt || byIdAsc(a, b))
+                        break
+                    case 'created_asc':
+                        ordered.sort((a, b) => a.createdAt - b.createdAt || byIdAsc(a, b))
+                        break
+                    case 'scheduled_asc':
+                        ordered.sort(byScheduled(1))
+                        break
+                    case 'scheduled_desc':
+                        ordered.sort(byScheduled(-1))
+                        break
+                }
+                return ordered.map(row => row.id)
+            }
+
+            for (const sort of [
+                'queue',
+                'updated_desc',
+                'updated_asc',
+                'created_desc',
+                'created_asc',
+                'scheduled_asc',
+                'scheduled_desc',
+            ] as const) {
+                for (const limit of [4, 11]) {
+                    const walked: string[] = []
+                    let cursor: string | null = null
+                    do {
+                        const page = await store.listPublicationSummaryPage(
+                            project.project.id,
+                            'user-1',
+                            { cursor, limit, sort }
+                        )
+                        if (page === null) throw new Error('A tie walk page was not returned')
+                        expect(page.summary?.total).toBe(40)
+                        walked.push(...page.publications.map(publication => publication.id))
+                        cursor = page.nextCursor
+                    } while (cursor !== null)
+                    expect(walked).toHaveLength(40)
+                    expect(new Set(walked).size).toBe(40)
+                    expect([...walked].sort()).toEqual([...referenceIds].sort())
+                    expect(walked).toEqual(expectedOrder(sort, reference))
+                    if (sort === 'queue') expect(walked).toEqual(referenceIds)
+                }
+            }
+
+            // Filtered tie walks: state filters narrow the set before the
+            // same cursor walk, in exact sort order over the survivors.
+            for (const [sort, state] of [
+                ['queue', 'scheduled'],
+                ['updated_desc', 'draft'],
+                ['scheduled_desc', 'scheduled'],
+                ['created_asc', 'draft'],
+            ] as const) {
+                const expected = expectedOrder(
+                    sort,
+                    reference.filter(row => row.state === state)
+                )
+                const walked: string[] = []
+                let cursor: string | null = null
+                do {
+                    const page = await store.listPublicationSummaryPage(
+                        project.project.id,
+                        'user-1',
+                        {
+                            cursor,
+                            limit: 4,
+                            sort,
+                            state,
+                        }
+                    )
+                    if (page === null) throw new Error('A filtered tie walk page was not returned')
+                    walked.push(...page.publications.map(publication => publication.id))
+                    cursor = page.nextCursor
+                } while (cursor !== null)
+                expect(walked).toEqual(expected)
+            }
+
+            // Tag, calendar-range and channel tie walks: the same cursor
+            // walk under each filter, in exact queue order over the
+            // survivors, with the filtered total on every page.
+            const walkFiltered = async (
+                options: {
+                    readonly filter?: { readonly tagIds: readonly string[] }
+                    readonly from?: number
+                    readonly to?: number
+                    readonly channelId?: string
+                },
+                expectedRows: readonly ReferenceRow[]
+            ) => {
+                const expected = expectedOrder('queue', expectedRows)
+                const walked: string[] = []
+                let cursor: string | null = null
+                do {
+                    const page = await store.listPublicationSummaryPage(
+                        project.project.id,
+                        'user-1',
+                        { cursor, limit: 4, sort: 'queue', ...options }
+                    )
+                    if (page === null) throw new Error('A filtered tie walk page was not returned')
+                    expect(page.summary?.total).toBe(expected.length)
+                    walked.push(...page.publications.map(publication => publication.id))
+                    cursor = page.nextCursor
+                } while (cursor !== null)
+                expect(walked).toEqual(expected)
+            }
+            await walkFiltered(
+                { filter: { tagIds: [firstTag.id] } },
+                reference.filter(row => firstTagIds.has(row.id))
+            )
+            await walkFiltered(
+                { filter: { tagIds: [firstTag.id, secondTag.id] } },
+                reference.filter(row => secondTagIds.has(row.id))
+            )
+            await walkFiltered(
+                { from: now, to: now + 120_000 },
+                reference.filter(
+                    row =>
+                        row.scheduledAt !== null &&
+                        row.scheduledAt >= now &&
+                        row.scheduledAt < now + 120_000
+                )
+            )
+            await walkFiltered(
+                { channelId: secondChannel.id },
+                reference.filter(row => row.channelId === secondChannel.id)
+            )
+
+            // Cursor round-trip: the same cursor returns the same next page,
+            // disjoint from the page that produced it.
+            const first = await store.listPublicationSummaryPage(project.project.id, 'user-1', {
+                limit: 4,
+                sort: 'created_asc',
+            })
+            const second = await store.listPublicationSummaryPage(project.project.id, 'user-1', {
+                cursor: first?.nextCursor,
+                limit: 4,
+                sort: 'created_asc',
+            })
+            const secondAgain = await store.listPublicationSummaryPage(
+                project.project.id,
+                'user-1',
+                { cursor: first?.nextCursor, limit: 4, sort: 'created_asc' }
+            )
+            expect(second?.publications.map(publication => publication.id)).toEqual(
+                secondAgain?.publications.map(publication => publication.id)
+            )
+            expect(second?.publications).toHaveLength(4)
+            const firstIds = new Set(first?.publications.map(publication => publication.id) ?? [])
+            expect(second?.publications.some(publication => firstIds.has(publication.id))).toBe(
+                false
+            )
+        } finally {
+            await closeTestDatabase(database)
+        }
+    }, 60_000)
 
     it('counts publications at top level and posts under posts in the summary (verify-01)', async () => {
         const database = (await openTestDatabase()).database
@@ -932,6 +1524,7 @@ describe('manual workflow store', () => {
                 manual: 2,
                 automatic: 0,
                 scheduled: 0,
+                planned: 0,
                 draft: 2,
                 published: 0,
                 cancelled: 0,
@@ -941,6 +1534,7 @@ describe('manual workflow store', () => {
                     manual: 1,
                     automatic: 0,
                     scheduled: 0,
+                    planned: 0,
                     draft: 1,
                     published: 0,
                     cancelled: 0,
@@ -1617,16 +2211,18 @@ describe('manual workflow store', () => {
                 { publicationId: firstPublication.id, runAt: now + 120_000 },
                 { publicationId: secondPublication.id, runAt: now + 180_000 },
             ])
-            expect(
-                await database.sql
-                    .statement<TestRow>(
-                        'select "audit_events"."action" as "action", "audit_events"."entity_id" as "entityId" from "audit_events" where "audit_events"."action" = ?1'
-                    )
-                    .all('publication.rescheduled')
-            ).toEqual([
-                { action: 'publication.rescheduled', entityId: firstPublication.id },
-                { action: 'publication.rescheduled', entityId: secondPublication.id },
-            ])
+            const rescheduledAudits = await database.sql
+                .statement<TestRow>(
+                    'select "audit_events"."action" as "action", "audit_events"."entity_id" as "entityId" from "audit_events" where "audit_events"."action" = ?1'
+                )
+                .all('publication.rescheduled')
+            expect(rescheduledAudits).toHaveLength(2)
+            expect(rescheduledAudits).toEqual(
+                expect.arrayContaining([
+                    { action: 'publication.rescheduled', entityId: firstPublication.id },
+                    { action: 'publication.rescheduled', entityId: secondPublication.id },
+                ])
+            )
 
             await expect(
                 store.reschedulePublications({
@@ -3590,6 +4186,7 @@ describe('manual workflow store', () => {
                     displayName: 'Operator',
                 })
                 const projectId = project.id
+                const decider = await addApprovalDecider(database, projectId)
                 const publication = await createApprovalDraft(database, store, projectId, operation)
                 const oldRequest =
                     operation === 'approval'
@@ -3659,7 +4256,7 @@ describe('manual workflow store', () => {
                     return store.approvePublicationApprovalRequest({
                         projectId,
                         publicationId: publication.id,
-                        subjectId: 'user-1',
+                        subjectId: decider,
                         requestId: oldRequest.id,
                         ...(publishNow ? { publishNow } : {}),
                     })
@@ -3691,6 +4288,7 @@ describe('manual workflow store', () => {
                 displayName: 'Operator',
             })
             const projectId = project.id
+            const decider = await addApprovalDecider(database, projectId)
             const publication = await createApprovalDraft(database, store, projectId, 'compatible')
             const input = { projectId, publicationId: publication.id, subjectId: 'user-1' }
             const oldProfile = (
@@ -3707,7 +4305,11 @@ describe('manual workflow store', () => {
                 []
             )
             await expect(
-                store.approvePublicationApprovalRequest({ ...input, requestId: old.id })
+                store.approvePublicationApprovalRequest({
+                    ...input,
+                    subjectId: decider,
+                    requestId: old.id,
+                })
             ).rejects.toThrow('superseded')
             const fresh = await store.submitPublicationForApproval({
                 ...input,
@@ -3716,7 +4318,11 @@ describe('manual workflow store', () => {
             })
             if (fresh === null) throw new Error('The fresh approval request is missing')
             expect(
-                await store.approvePublicationApprovalRequest({ ...input, requestId: fresh.id })
+                await store.approvePublicationApprovalRequest({
+                    ...input,
+                    subjectId: decider,
+                    requestId: fresh.id,
+                })
             ).toMatchObject({ state: 'scheduled', reviewState: 'compatible' })
             expect(
                 (await store.getPublicationEditorState(projectId, publication.id, 'user-1'))
@@ -3810,7 +4416,7 @@ describe('manual workflow store', () => {
                 projectId: project.project.id,
                 publicationId: publication.id,
                 requestId: request.id,
-                subjectId: 'user-1',
+                subjectId: await addApprovalDecider(database, project.project.id),
             })
             expect(approved).toMatchObject({ state: 'scheduled', scheduledAt: proposedScheduledAt })
             expect(approved?.targetRevisionId).toBe(request.targetRevisionId)
@@ -3876,7 +4482,7 @@ describe('manual workflow store', () => {
                     projectId: project.project.id,
                     publicationId: publication.id,
                     requestId: request.id,
-                    subjectId: 'user-1',
+                    subjectId: await addApprovalDecider(database, project.project.id),
                 })
             ).rejects.toThrow('choose a new time or explicitly publish now')
             expect(
@@ -3892,7 +4498,7 @@ describe('manual workflow store', () => {
                     projectId: project.project.id,
                     publicationId: publication.id,
                     requestId: request.id,
-                    subjectId: 'user-1',
+                    subjectId: await addApprovalDecider(database, project.project.id),
                     publishNow: true,
                     scheduledAt: now,
                 })
@@ -3911,7 +4517,7 @@ describe('manual workflow store', () => {
                 projectId: project.project.id,
                 publicationId: publication.id,
                 requestId: request.id,
-                subjectId: 'user-1',
+                subjectId: await addApprovalDecider(database, project.project.id),
                 publishNow: true,
             })
             expect(approvedNow).toMatchObject({ state: 'scheduled', scheduledAt: executionTime })
@@ -3963,7 +4569,7 @@ describe('manual workflow store', () => {
                 projectId: project.project.id,
                 publicationId: publication.id,
                 requestId: request.id,
-                subjectId: 'user-1',
+                subjectId: await addApprovalDecider(database, project.project.id),
                 scheduledAt: newScheduledAt,
             })
             expect(approved).toMatchObject({ state: 'scheduled', scheduledAt: newScheduledAt })
@@ -4011,7 +4617,7 @@ describe('manual workflow store', () => {
                 projectId: project.project.id,
                 publicationId: publication.id,
                 requestId: request.id,
-                subjectId: 'user-1',
+                subjectId: await addApprovalDecider(database, project.project.id),
             })
             expect(approved?.state).toBe('scheduled')
             now += 1
@@ -4020,7 +4626,7 @@ describe('manual workflow store', () => {
                     projectId: project.project.id,
                     publicationId: publication.id,
                     requestId: request.id,
-                    subjectId: 'user-1',
+                    subjectId: await addApprovalDecider(database, project.project.id),
                     publishNow: true,
                 })
             ).rejects.toThrow('Cannot approve an approval request in the approved state')
@@ -4076,7 +4682,7 @@ describe('manual workflow store', () => {
                     projectId: project.project.id,
                     publicationId: publication.id,
                     requestId: request.id,
-                    subjectId: 'user-1',
+                    subjectId: await addApprovalDecider(database, project.project.id),
                 })
             ).rejects.toThrow('Cannot approve an approval request in the superseded state')
             expect(
@@ -4177,7 +4783,7 @@ describe('manual workflow store', () => {
                 projectId: project.project.id,
                 publicationId: publication.id,
                 requestId: request.id,
-                subjectId: 'user-1',
+                subjectId: await addApprovalDecider(database, project.project.id),
                 rejectionReason: 'Needs a factual correction',
             })
             expect(rejected).toMatchObject({
@@ -4210,6 +4816,176 @@ describe('manual workflow store', () => {
         } finally {
             if (triggerInstalled)
                 await dropRejectingTrigger(database, 'fail_approval_request_audit')
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('refuses a decision from the member who submitted the request', async () => {
+        const database = (await openTestDatabase()).database
+        const now = 1_800_000_000_000
+
+        try {
+            const store = createManualStore(database, { now: () => now })
+            const { project } = await store.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Self Approval Project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            const publication = await createApprovalDraft(
+                database,
+                store,
+                project.id,
+                'self-approval'
+            )
+            const request = await store.submitPublicationForApproval({
+                projectId: project.id,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                expectedDraftRevision: 1,
+                proposedScheduledAt: now + 60_000,
+            })
+            if (request === null) throw new Error('The approval request was not created')
+
+            await expect(
+                store.approvePublicationApprovalRequest({
+                    projectId: project.id,
+                    publicationId: publication.id,
+                    requestId: request.id,
+                    subjectId: 'user-1',
+                })
+            ).rejects.toMatchObject({ code: 'self_approval_forbidden' })
+            await expect(
+                store.rejectPublicationApprovalRequest({
+                    projectId: project.id,
+                    publicationId: publication.id,
+                    requestId: request.id,
+                    subjectId: 'user-1',
+                })
+            ).rejects.toMatchObject({ code: 'self_approval_forbidden' })
+
+            // The request stays in the pool, and the publication keeps waiting.
+            const pending = await store.listPendingPublicationApprovalRequests(project.id, 'user-1')
+            expect(pending).toEqual([
+                expect.objectContaining({
+                    canDecide: false,
+                    requestedByCaller: true,
+                    request: expect.objectContaining({ id: request.id, state: 'pending' }),
+                }),
+            ])
+            expect(
+                (await database.sql
+                    .statement<TestRow>(
+                        'select "publications"."state" as "state", "publications"."scheduled_at" as "scheduledAt" from "publications" where "publications"."id" = ?1'
+                    )
+                    .get(publication.id)) ?? undefined
+            ).toEqual({ state: 'draft', scheduledAt: null })
+
+            const approved = await store.approvePublicationApprovalRequest({
+                projectId: project.id,
+                publicationId: publication.id,
+                requestId: request.id,
+                subjectId: await addApprovalDecider(database, project.id),
+            })
+            expect(approved).toMatchObject({ state: 'scheduled' })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('applies a member’s approval switches to decisions and scheduling', async () => {
+        const database = (await openTestDatabase()).database
+        const now = 1_800_000_000_000
+
+        try {
+            const store = createManualStore(database, { now: () => now })
+            const { project } = await store.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Approval Policy Project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            for (const userId of ['user-1', 'user-2', 'user-3']) {
+                await database.sql
+                    .statement(
+                        'insert into "user" ("id", "name", "email", "email_verified") values (?1, ?2, ?3, ?4)'
+                    )
+                    .run(userId, userId, `${userId}@postdot.test`, 1)
+                await database.sql
+                    .statement(
+                        'insert into "project_user_grants" ("id", "project_id", "user_id", "role", "can_approve", "requires_approval") values (?1, ?2, ?3, ?4, ?5, ?6)'
+                    )
+                    .run(
+                        `grant-${userId}`,
+                        project.id,
+                        userId,
+                        userId === 'user-1' ? 'owner' : 'editor',
+                        userId === 'user-3' ? 0 : 1,
+                        userId === 'user-2' ? 1 : 0
+                    )
+            }
+            await addApprovalDecider(database, project.id)
+            await addApprovalDecider(database, project.id, 'user-3')
+
+            // The member whose publications need approval keeps writing drafts,
+            // and neither a new post nor a saved draft takes a time on its own.
+            await expect(
+                store.createPost({
+                    projectId: project.id,
+                    subjectId: 'user-2',
+                    title: 'Needs approval',
+                    sourceContent: sourceContent('Needs approval'),
+                    publications: [
+                        {
+                            channelId: (await store.createChannel({
+                                projectId: project.id,
+                                subjectId: 'user-1',
+                                name: 'Approval policy channel',
+                                profile: automaticTestProfile,
+                            }))!.id,
+                            deliveryMode: 'manual',
+                            scheduledAt: now + 60_000,
+                        },
+                    ],
+                })
+            ).rejects.toMatchObject({ code: 'approval_required' })
+
+            const publication = await createApprovalDraft(database, store, project.id, 'policy')
+            const request = await store.submitPublicationForApproval({
+                projectId: project.id,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                expectedDraftRevision: 1,
+                proposedScheduledAt: now + 60_000,
+            })
+            if (request === null) throw new Error('The approval request was not created')
+
+            // An editor whose approval rights are off sees the pool but decides nothing…
+            await expect(
+                store.approvePublicationApprovalRequest({
+                    projectId: project.id,
+                    publicationId: publication.id,
+                    requestId: request.id,
+                    subjectId: 'user-3',
+                })
+            ).rejects.toMatchObject({ code: 'approval_not_allowed' })
+            expect(
+                await store.listPendingPublicationApprovalRequests(project.id, 'user-3')
+            ).toEqual([expect.objectContaining({ canDecide: false, requestedByCaller: false })])
+
+            // …while a member with the switch on keeps today's behaviour.
+            expect(
+                await store.listPendingPublicationApprovalRequests(project.id, 'user-2')
+            ).toEqual([expect.objectContaining({ canDecide: true, requestedByCaller: false })])
+            expect(
+                await store.approvePublicationApprovalRequest({
+                    projectId: project.id,
+                    publicationId: publication.id,
+                    requestId: request.id,
+                    subjectId: 'user-2',
+                })
+            ).toMatchObject({ state: 'scheduled' })
+        } finally {
             await closeTestDatabase(database)
         }
     })

@@ -23,6 +23,7 @@ const apiComposition = new Set([
     'providers/diagnostic-hosts.ts',
     'providers/edit-registry.ts',
     'providers/engagement-registry.ts',
+    'providers/operation-exclusions.ts',
     'providers/operation-registry.ts',
     'providers/pin-registry.ts',
     'providers/post-engagement-registry.ts',
@@ -30,6 +31,7 @@ const apiComposition = new Set([
     'providers/registry.ts',
     'providers/removal-registry.ts',
     'providers/routes.ts',
+    'providers/worker-context.ts',
 ])
 
 // Generated localization catalogs contain provider copy and message identifiers.
@@ -42,6 +44,10 @@ const webComposition = new Set([
     'providers/dispatch-example.ts',
     'providers/editor-dialects.ts',
     'providers/identity-logos.ts',
+    // The lightweight identity table is composition data like the registry:
+    // it names providers in one owned place while shared modules only call
+    // the neutral lookup functions.
+    'providers/meta.ts',
     'providers/registry.ts',
 ])
 

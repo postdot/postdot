@@ -1,300 +1,769 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+// cspell:ignore أيام آخر ديسمبر فاشل فاشلان فاشلات فاشلة فاشلتان مؤكد مؤكدان مؤكدات مجدولة مجدولتان مجدولات منشور منشورات منشوران يوم يومان يومًا
+import { LegendList, type LegendListRenderItemProps } from '@legendapp/list/react-native'
+import * as Haptics from 'expo-haptics'
+import { useRouter } from 'expo-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 
+import { channelAvatarSource } from '../components/brand/channel-avatar-source'
+import { SolarIcon } from '../components/Icon'
+import { ActionButton } from '../components/primitives/ActionButton'
+import { hasCardThumbnail } from '../components/queue/publication-card'
+import { PublicationCard } from '../components/queue/PublicationCard'
+import { ComposerFab, FAB_CLEARANCE } from '../components/tabs/ComposerFab'
+import { ErrorBanner, LoadingRow, Screen, TitleRow } from '../components/ui'
 import {
-    AppButton,
-    Card,
-    ChannelMark,
-    EmptyState,
-    ErrorBanner,
-    LoadingRow,
-    MutedText,
-    Screen,
-    StateChip,
-    TitleRow,
-} from '../components/ui'
-import { isAuthenticationError, isTimeoutError, listPublicationsPage } from '../lib/api'
-import { formatDateTime } from '../lib/dates'
+    isAuthenticationError,
+    isTimeoutError,
+    channelImageUrl,
+    listAllPublications,
+    listChannels,
+    listPublicationsPage,
+    type PublicationsPage,
+} from '../lib/api'
+import { parseDateTimeLocal } from '../lib/date-time'
+import { formatDay, formatLocaleNumber } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
-import { platformMark } from '../lib/publication-detail'
-import { deliveredAt, groupQueue, publicationTitle, type QueuePublication } from '../lib/queue'
+import { agreedArabicLabel } from '../lib/plural'
+import { isQueryCanceled, queryCache, queryKeys } from '../lib/query-cache'
+import { dayKey, groupQueue, mergePage, tomorrowDayKey, type QueuePublication } from '../lib/queue'
+import {
+    flattenQueue,
+    overviewCounts,
+    queueFilterCounts,
+    queueRowType,
+    type QueueFilter,
+    type QueueRow,
+    type QueueSectionId,
+} from '../lib/queue-feed'
 import { useApp } from '../lib/state'
-import { fontFor } from '../lib/theme'
+import { fontFor, RADIUS_SM } from '../lib/theme'
+import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
 
-const stateKeys: Record<string, MessageKey> = {
-    draft: 'state_draft',
-    scheduled: 'state_scheduled',
-    ready: 'state_ready',
-    publishing: 'state_publishing',
-    published: 'state_published',
-    failed: 'state_failed',
-    ambiguous: 'state_ambiguous',
-    cancelled: 'state_cancelled',
+const sectionTitles: Record<QueueSectionId, MessageKey> = {
+    attention: 'queue_attention',
+    planned: 'state_planned',
+    drafts: 'queue_no_date',
+    published: 'queue_published',
 }
 
-function stateColor(state: string, theme: ReturnType<typeof useApp>['theme']): string {
-    switch (state) {
-        case 'published':
-            return theme.published
-        case 'failed':
-        case 'ambiguous':
-            return theme.failed
-        case 'scheduled':
-        case 'ready':
-        case 'publishing':
-            return theme.queued
-        default:
-            return theme.draft
-    }
+const filterKeys: Record<Exclude<QueueFilter, 'all'>, MessageKey> = {
+    scheduled: 'queue_filter_scheduled',
+    planned: 'state_planned',
+    drafts: 'queue_filter_drafts',
+    attention: 'queue_attention',
 }
 
-function PublicationRow({
-    item,
+const filterOrder: readonly QueueFilter[] = ['all', 'scheduled', 'planned', 'drafts', 'attention']
+
+function filterLabel(value: QueueFilter, t: (key: MessageKey) => string): string {
+    return value === 'all' ? t('queue_filter_all') : t(filterKeys[value])
+}
+
+/** Arabic scheduled/failed forms by CLDR category (Studio #514). */
+const arabicScheduledForms = {
+    zero: 'مجدولة',
+    one: 'مجدولة',
+    two: 'مجدولتان',
+    few: 'مجدولات',
+    many: 'مجدولة',
+    other: 'مجدولة',
+} as const
+
+const arabicFailedForms = {
+    zero: 'فاشلة',
+    one: 'فاشلة',
+    two: 'فاشلتان',
+    few: 'فاشلات',
+    many: 'فاشلة',
+    other: 'فاشلة',
+} as const
+
+/**
+ * One overview figure: a muted label and its count, opening the matching
+ * queue filter. Right-to-left locales put the count first, where Arabic
+ * grammar wants it ("4 scheduled").
+ */
+function OverviewFigure({
+    label,
+    count,
+    danger = false,
     onPress,
 }: {
-    readonly item: QueuePublication
-    readonly onPress: (item: QueuePublication) => void
+    readonly label: string
+    readonly count: number
+    readonly danger?: boolean
+    readonly onPress: () => void
 }) {
-    const { t, theme, locale, projectTimeZone } = useApp()
-    const stateKey = stateKeys[item.state] ?? 'state_draft'
-    const when = deliveredAt(item)
-    const heading = publicationTitle(item) || item.channelName
-    const mark = platformMark(item.channelProfileId)
+    const { theme, locale, rtl } = useApp()
+    const shownCount = formatLocaleNumber(locale, count)
+    const countText = (
+        <Text
+            style={{
+                color: danger ? theme.danger : theme.ink,
+                fontFamily: fontFor(600, locale),
+                fontSize: 14,
+                fontVariant: ['tabular-nums'],
+            }}>
+            {shownCount}
+        </Text>
+    )
+    const labelText = (
+        <Text
+            style={{
+                color: theme.muted,
+                fontFamily: fontFor(500, locale),
+                fontSize: 12,
+            }}>
+            {label}
+        </Text>
+    )
     return (
         <Pressable
             accessibilityRole="button"
-            accessibilityLabel={
-                mark === null
-                    ? `${heading}, ${item.channelName}`
-                    : `${heading}, ${mark.label}, ${item.channelName}`
-            }
-            onPress={() => onPress(item)}
-            style={({ pressed }: { pressed: boolean }) => ({ opacity: pressed ? 0.82 : 1 })}>
-            <Card>
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 8,
-                        flexWrap: 'wrap',
-                    }}>
-                    <StateChip label={t(stateKey)} color={stateColor(item.state, theme)} />
-                    {item.draftReviewState === 'review_required' ? (
-                        <StateChip label={t('review_required')} color={theme.attention} />
-                    ) : null}
-                    {when !== null ? (
-                        <MutedText>{formatDateTime(locale, when, projectTimeZone)}</MutedText>
-                    ) : null}
-                </View>
+            accessibilityLabel={`${label} ${shownCount}`}
+            onPress={() => {
+                if (process.env.EXPO_OS !== 'web') {
+                    void Haptics.selectionAsync().catch(() => undefined)
+                }
+                onPress()
+            }}
+            style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: 44,
+                paddingHorizontal: 4,
+                opacity: pressed ? 0.7 : 1,
+            })}>
+            {rtl ? countText : labelText}
+            {rtl ? labelText : countText}
+        </Pressable>
+    )
+}
+
+/**
+ * One underline tab: the label, its plain count, and a 2 px rule under the
+ * active one. Counts stay muted numbers rather than filled badges, so the
+ * tab bar reads as one line of text instead of four capsules.
+ */
+function FilterTab({
+    label,
+    count,
+    selected,
+    onPress,
+}: {
+    readonly label: string
+    readonly count: number
+    readonly selected: boolean
+    readonly onPress: () => void
+}) {
+    const { theme, locale } = useApp()
+    const shownCount = formatLocaleNumber(locale, count)
+    return (
+        <Pressable
+            accessibilityRole="tab"
+            accessibilityLabel={count > 0 ? `${label} ${shownCount}` : label}
+            accessibilityState={{ selected }}
+            onPress={() => {
+                if (process.env.EXPO_OS !== 'web') {
+                    void Haptics.selectionAsync().catch(() => undefined)
+                }
+                onPress()
+            }}
+            style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                minHeight: 48,
+                paddingHorizontal: 14,
+                opacity: pressed ? 0.7 : 1,
+            })}>
+            <Text
+                style={{
+                    color: selected ? theme.ink : theme.muted,
+                    fontFamily: fontFor(selected ? 600 : 500, locale),
+                    fontSize: 14,
+                }}>
+                {label}
+            </Text>
+            {count > 0 ? (
                 <Text
                     style={{
-                        color: theme.foreground,
-                        fontFamily: fontFor(600),
-                        fontSize: 16,
-                    }}
-                    numberOfLines={2}>
-                    {publicationTitle(item) || item.channelName}
+                        color: theme.muted,
+                        fontFamily: fontFor(500, locale),
+                        fontSize: 13,
+                        fontVariant: ['tabular-nums'],
+                    }}>
+                    {shownCount}
                 </Text>
-                <MutedText numberOfLines={3}>{item.sourceExcerpt ?? item.channelName}</MutedText>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <ChannelMark initial={mark?.initial ?? null} />
-                    <Text
-                        style={{
-                            color: theme.foreground,
-                            fontFamily: fontFor(500),
-                            fontSize: 13,
-                        }}>
-                        {item.channelName}
-                    </Text>
-                    {item.mediaCount > 0 ? <MutedText>{`· ${item.mediaCount}`}</MutedText> : null}
-                </View>
-                {item.errorMessage !== null && item.errorMessage.length > 0 ? (
-                    <Text
-                        style={{
-                            color: theme.destructive,
-                            fontFamily: fontFor(),
-                            fontSize: 13,
-                        }}>
-                        {item.errorMessage}
-                    </Text>
-                ) : null}
-            </Card>
+            ) : null}
+            <View
+                style={{
+                    position: 'absolute',
+                    start: 14,
+                    end: 14,
+                    bottom: 0,
+                    height: 2,
+                    backgroundColor: selected ? theme.ink : 'transparent',
+                }}
+            />
         </Pressable>
     )
 }
 
 export function QueueScreen() {
-    const { t, client, projectId, theme, expireSession } = useApp()
-    const [items, setItems] = useState<readonly QueuePublication[] | null>(null)
-    const [nextCursor, setNextCursor] = useState<string | null>(null)
-    const [error, setError] = useState<'error' | 'timeout' | null>(null)
-    const [refreshing, setRefreshing] = useState(false)
+    const {
+        t,
+        client,
+        projectId,
+        theme,
+        connection,
+        locale,
+        projectTimeZone,
+        expireSession,
+        pendingPublication,
+        clearPendingPublication,
+        deepLinkNotice,
+        setDeepLinkNotice,
+    } = useApp()
+    const router = useRouter()
     const [loadingMore, setLoadingMore] = useState(false)
+    const [loadMoreFailed, setLoadMoreFailed] = useState<'error' | 'timeout' | null>(null)
     const [selected, setSelected] = useState<QueuePublication | null>(null)
+    const [filter, setFilter] = useState<QueueFilter>('all')
+
+    const loadPage = useCallback(
+        async (signal: AbortSignal): Promise<PublicationsPage> => {
+            if (client === null || projectId === null) return { publications: [], nextCursor: null }
+            // The queue reads rows only, never the page summary.
+            return listPublicationsPage(client, projectId, { signal, includeSummary: false })
+        },
+        [client, projectId]
+    )
+    const queue = useCachedQuery(
+        projectId === null ? null : queryKeys.publications(projectId),
+        loadPage
+    )
+    // Publication summaries carry no channel image, so the rows take the
+    // channel's real profile picture from the channels list, shared with
+    // the composer cache. A failed read only costs the initials fallback.
+    const loadChannels = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listChannels(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const channelList = useCachedQuery(
+        projectId === null ? null : queryKeys.channels(projectId),
+        loadChannels
+    )
+    const avatarByChannelId = useMemo(() => {
+        const map = new Map(
+            (channelList.data ?? []).map(channel => [
+                channel.id,
+                channelAvatarSource({
+                    channelId: channel.id,
+                    imageUrl: channelImageUrl(channel),
+                    serverUrl: connection?.serverUrl ?? null,
+                    credentials: connection?.credentials ?? null,
+                }),
+            ])
+        )
+        return map
+    }, [channelList.data, connection])
+    const { refresh, revalidate, mutate } = queue
+    const page = queue.data ?? null
+    const items = page === null ? null : page.publications
+    const nextCursor = page === null ? null : page.nextCursor
+    const error = queue.error === null ? null : isTimeoutError(queue.error) ? 'timeout' : 'error'
     const selectedItem =
         selected === null ? null : (items?.find(item => item.id === selected.id) ?? selected)
 
-    const load = useCallback(async () => {
-        if (client === null || projectId === null) return false
-        try {
-            const page = await listPublicationsPage(client, projectId)
-            setItems(page.publications)
-            setNextCursor(page.nextCursor)
-            setError(null)
-            return true
-        } catch (caught) {
-            if (isAuthenticationError(caught)) {
-                void expireSession()
-                return false
-            }
-            setError(isTimeoutError(caught) ? 'timeout' : 'error')
-            return false
+    useEffect(() => {
+        if (isAuthenticationError(queue.error)) void expireSession()
+    }, [queue.error, expireSession])
+
+    // A deep link (push tap or incoming link) asks for one publication by
+    // id. It usually sits in the loaded page; when it does not, one sweep
+    // of the remaining pages finds it. Either way the request is consumed
+    // once decided, and a miss lands on the calm notice above the list
+    // instead of an error screen.
+    const deepLinkAttempt = useRef<string | null>(null)
+    useEffect(() => {
+        if (pendingPublication === null || client === null || projectId === null) return
+        if (projectId !== pendingPublication.projectId) return
+        if (items === null) return
+        const found = items.find(item => item.id === pendingPublication.publicationId)
+        if (found !== undefined) {
+            setSelected(found)
+            clearPendingPublication()
+            return
         }
-    }, [client, projectId, expireSession])
+        const requestKey = `${pendingPublication.projectId}:${pendingPublication.publicationId}`
+        if (deepLinkAttempt.current === requestKey) return
+        deepLinkAttempt.current = requestKey
+        const controller = new AbortController()
+        let decided = false
+        void (async () => {
+            try {
+                const all = await listAllPublications(client, projectId, {
+                    signal: controller.signal,
+                })
+                if (controller.signal.aborted) return
+                const hit = all.find(item => item.id === pendingPublication.publicationId)
+                if (hit !== undefined) setSelected(hit)
+                else setDeepLinkNotice('deep_link_unavailable')
+            } catch (caught) {
+                if (controller.signal.aborted || isQueryCanceled(caught)) return
+                if (isAuthenticationError(caught)) void expireSession()
+                else setDeepLinkNotice('deep_link_unavailable')
+            } finally {
+                if (!controller.signal.aborted) {
+                    decided = true
+                    clearPendingPublication()
+                }
+            }
+        })()
+        return () => {
+            controller.abort()
+            if (!decided) deepLinkAttempt.current = null
+        }
+    }, [
+        pendingPublication,
+        client,
+        projectId,
+        items,
+        clearPendingPublication,
+        setDeepLinkNotice,
+        expireSession,
+    ])
+
+    // A page-two read belongs to the screen and the project that asked for it.
+    const loadMoreRequest = useRef<AbortController | null>(null)
+    useEffect(() => {
+        return () => {
+            loadMoreRequest.current?.abort()
+        }
+    }, [client, projectId])
 
     const loadMore = useCallback(async () => {
-        if (client === null || projectId === null || nextCursor === null || items === null) return
+        if (client === null || projectId === null) return
+        const current = queue.data
+        if (current === undefined || current.nextCursor === null) return
+        loadMoreRequest.current?.abort()
+        const controller = new AbortController()
+        loadMoreRequest.current = controller
+        const key = queryKeys.publications(projectId)
+        // A mutation makes this page stale while it is in flight, so the read
+        // stops instead of merging into an answer that moved on.
+        const stopOnInvalidate = queryCache.subscribe(prefix => {
+            if (prefix !== '' && key.startsWith(prefix)) controller.abort()
+        })
         setLoadingMore(true)
+        setLoadMoreFailed(null)
         try {
-            const page = await listPublicationsPage(client, projectId, { cursor: nextCursor })
-            const seen = new Set(items.map(item => item.id))
-            setItems([...items, ...page.publications.filter(item => !seen.has(item.id))])
-            setNextCursor(page.nextCursor)
+            const next = await listPublicationsPage(client, projectId, {
+                cursor: current.nextCursor,
+                signal: controller.signal,
+                // The merged page keeps the first page's shape; the phone
+                // never reads the summary, so the cursor page skips it.
+                includeSummary: false,
+            })
+            if (controller.signal.aborted) return
+            // Merge only into the page this request started from. A mutation,
+            // a revalidation or a project switch owns the key now, and its
+            // answer is newer than this one.
+            if (queryCache.peek<PublicationsPage>(key) !== current) return
+            if (!queryCache.isFresh(key)) return
+            stopOnInvalidate()
+            mutate(mergePage(current, next))
         } catch (caught) {
+            if (controller.signal.aborted || isQueryCanceled(caught)) return
             if (isAuthenticationError(caught)) {
                 void expireSession()
                 return
             }
-            setError(isTimeoutError(caught) ? 'timeout' : 'error')
+            setLoadMoreFailed(isTimeoutError(caught) ? 'timeout' : 'error')
         } finally {
+            stopOnInvalidate()
+            if (loadMoreRequest.current === controller) loadMoreRequest.current = null
             setLoadingMore(false)
         }
-    }, [client, projectId, nextCursor, items, expireSession])
+    }, [client, projectId, queue.data, mutate, expireSession])
 
-    useEffect(() => {
-        void load()
-    }, [load])
+    const groups = useMemo(
+        () => (items === null ? null : groupQueue(items, Date.now(), projectTimeZone)),
+        [items, projectTimeZone]
+    )
+    const counts = useMemo(
+        () =>
+            groups === null
+                ? { all: 0, scheduled: 0, planned: 0, drafts: 0, attention: 0 }
+                : queueFilterCounts(groups),
+        [groups]
+    )
+    const rows = useMemo(
+        () => (groups === null ? [] : flattenQueue(groups, filter)),
+        [groups, filter]
+    )
+    const overview = useMemo(
+        () => (groups === null ? { scheduled: 0, planned: 0, failed: 0 } : overviewCounts(groups)),
+        [groups]
+    )
+    const showOverview = overview.scheduled > 0 || overview.planned > 0 || overview.failed > 0
+    const isEmptyAll = groups !== null && counts.all === 0
+    const isFilterEmpty = groups !== null && !isEmptyAll && rows.length === 0
 
-    const groups = items === null ? null : groupQueue(items)
-    const isEmpty =
-        groups !== null &&
-        groups.attention.length === 0 &&
-        groups.upcoming.length === 0 &&
-        groups.drafts.length === 0 &&
-        groups.published.length === 0
+    const openPublication = useCallback((item: QueuePublication) => {
+        setSelected(item)
+    }, [])
 
-    async function refresh() {
-        setRefreshing(true)
-        await load()
-        setRefreshing(false)
-    }
+    const renderRow = useCallback(
+        ({ item: row }: LegendListRenderItemProps<QueueRow>) => {
+            if (row.kind === 'header') {
+                const nowDay = dayKey(Date.now(), projectTimeZone)
+                const tomorrow = tomorrowDayKey(Date.now(), projectTimeZone)
+                const parsed =
+                    row.section === 'day'
+                        ? parseDateTimeLocal(`${row.dayKey}T12:00`, projectTimeZone)
+                        : null
+                const heading =
+                    row.section === 'day'
+                        ? row.dayKey === nowDay
+                            ? t('calendar_today')
+                            : row.dayKey === tomorrow
+                              ? t('queue_tomorrow')
+                              : typeof parsed === 'number'
+                                ? formatDay(locale, parsed, projectTimeZone)
+                                : row.dayKey
+                        : t(sectionTitles[row.section])
+                return (
+                    <Text
+                        key={row.key}
+                        accessibilityRole="header"
+                        style={{
+                            backgroundColor: theme.background,
+                            color: theme.muted,
+                            fontFamily: fontFor(600, locale),
+                            fontSize: 12,
+                            paddingHorizontal: 16,
+                            paddingTop: 16,
+                            paddingBottom: 8,
+                            borderBottomWidth: StyleSheet.hairlineWidth,
+                            borderBottomColor: theme.border,
+                        }}>
+                        {heading}
+                    </Text>
+                )
+            }
+            return (
+                <PublicationCard
+                    item={row.item}
+                    onPress={openPublication}
+                    channelImageSource={avatarByChannelId.get(row.item.channelId) ?? null}
+                />
+            )
+        },
+        [
+            theme.background,
+            theme.muted,
+            theme.border,
+            t,
+            openPublication,
+            avatarByChannelId,
+            projectTimeZone,
+            locale,
+        ]
+    )
+
+    const renderEmpty = useCallback(() => {
+        if (isEmptyAll) {
+            return (
+                <View
+                    style={{
+                        alignItems: 'center',
+                        paddingVertical: 48,
+                        paddingHorizontal: 24,
+                        gap: 12,
+                    }}>
+                    <SolarIcon name="inbox" color={theme.muted} size={32} />
+                    <Text
+                        accessibilityRole="header"
+                        style={{
+                            color: theme.ink,
+                            fontFamily: fontFor(600, locale),
+                            fontSize: 17,
+                            textAlign: 'center',
+                        }}>
+                        {t('queue_empty_title')}
+                    </Text>
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 14,
+                            textAlign: 'center',
+                        }}>
+                        {t('queue_empty_description')}
+                    </Text>
+                    <ActionButton
+                        label={t('queue_empty_cta')}
+                        icon="pen"
+                        onPress={() => router.push('/compose')}
+                    />
+                </View>
+            )
+        }
+        if (isFilterEmpty) {
+            return (
+                <View
+                    style={{
+                        alignItems: 'center',
+                        paddingVertical: 48,
+                        paddingHorizontal: 24,
+                        gap: 12,
+                    }}>
+                    <SolarIcon name="inbox" color={theme.muted} size={32} />
+                    <Text
+                        accessibilityRole="header"
+                        style={{
+                            color: theme.ink,
+                            fontFamily: fontFor(600, locale),
+                            fontSize: 17,
+                            textAlign: 'center',
+                        }}>
+                        {t('queue_filter_empty_title')}
+                    </Text>
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 14,
+                            textAlign: 'center',
+                        }}>
+                        {t('queue_filter_empty_description')}
+                    </Text>
+                    <ActionButton
+                        label={t('queue_filter_all')}
+                        variant="ghost"
+                        onPress={() => setFilter('all')}
+                    />
+                </View>
+            )
+        }
+        return null
+    }, [isEmptyAll, isFilterEmpty, theme, t, router])
+
+    const renderFooter = useCallback(() => {
+        if (nextCursor === null && loadMoreFailed === null) return null
+        return (
+            <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
+                {loadMoreFailed !== null ? (
+                    <ErrorBanner
+                        message={
+                            loadMoreFailed === 'timeout'
+                                ? t('request_timeout')
+                                : t('queue_load_failed')
+                        }
+                        onRetry={() => void loadMore()}
+                    />
+                ) : null}
+                {nextCursor !== null ? (
+                    <ActionButton
+                        label={loadingMore ? t('common_loading') : t('common_load_more')}
+                        variant="secondary"
+                        loading={loadingMore}
+                        disabled={loadingMore}
+                        onPress={() => void loadMore()}
+                    />
+                ) : null}
+            </View>
+        )
+    }, [nextCursor, loadMoreFailed, loadingMore, t, loadMore])
 
     return (
         <Screen>
-            <ScrollView
-                contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={refreshing}
-                        onRefresh={() => void refresh()}
-                        tintColor={theme.action}
-                    />
-                }>
-                <TitleRow title={t('queue_title')} />
-                {items === null && !error ? <LoadingRow label={t('common_loading')} /> : null}
-                {error ? (
-                    <ErrorBanner
-                        message={
-                            error === 'timeout' ? t('request_timeout') : t('queue_load_failed')
+            <View style={{ flex: 1 }}>
+                <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+                    <TitleRow title={t('queue_title')} />
+                </View>
+                {showOverview ? (
+                    <View
+                        accessibilityLabel={t('overview_summary_aria')}
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 20,
+                            paddingHorizontal: 16,
+                            paddingTop: 4,
+                            paddingBottom: 2,
+                        }}>
+                        {overview.scheduled > 0 ? (
+                            <OverviewFigure
+                                label={
+                                    locale === 'ar'
+                                        ? agreedArabicLabel(
+                                              overview.scheduled,
+                                              arabicScheduledForms
+                                          )
+                                        : t('overview_status_scheduled')
+                                }
+                                count={overview.scheduled}
+                                onPress={() => setFilter('scheduled')}
+                            />
+                        ) : null}
+                        {overview.planned > 0 ? (
+                            <OverviewFigure
+                                label={t('state_planned')}
+                                count={overview.planned}
+                                onPress={() => setFilter('planned')}
+                            />
+                        ) : null}
+                        {overview.failed > 0 ? (
+                            <OverviewFigure
+                                label={
+                                    locale === 'ar'
+                                        ? agreedArabicLabel(overview.failed, arabicFailedForms)
+                                        : t('overview_status_failed')
+                                }
+                                count={overview.failed}
+                                danger
+                                onPress={() => setFilter('attention')}
+                            />
+                        ) : null}
+                        <View style={{ flex: 1 }} />
+                    </View>
+                ) : null}
+                <View
+                    style={{
+                        backgroundColor: theme.surface,
+                        borderBottomWidth: StyleSheet.hairlineWidth,
+                        borderBottomColor: theme.border,
+                    }}>
+                    <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={{ paddingHorizontal: 2 }}>
+                        {filterOrder.map(value => (
+                            <FilterTab
+                                key={value}
+                                label={filterLabel(value, t)}
+                                count={counts[value]}
+                                selected={filter === value}
+                                onPress={() => setFilter(value)}
+                            />
+                        ))}
+                    </ScrollView>
+                </View>
+
+                {deepLinkNotice !== null ? (
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 8,
+                            marginHorizontal: 16,
+                            marginTop: 12,
+                            paddingHorizontal: 12,
+                            paddingVertical: 10,
+                            borderRadius: RADIUS_SM,
+                            borderCurve: 'continuous',
+                            backgroundColor: theme.recessed,
+                        }}>
+                        <Text
+                            accessibilityLiveRegion="polite"
+                            style={{
+                                flex: 1,
+                                color: theme.ink,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 14,
+                                lineHeight: 19,
+                            }}>
+                            {t(deepLinkNotice)}
+                        </Text>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('common_close')}
+                            onPress={() => setDeepLinkNotice(null)}
+                            hitSlop={8}
+                            style={({ pressed }) => ({
+                                minHeight: 36,
+                                justifyContent: 'center',
+                                paddingHorizontal: 8,
+                                borderRadius: RADIUS_SM,
+                                opacity: pressed ? 0.6 : 1,
+                            })}>
+                            <SolarIcon name="close" color={theme.muted} size={16} />
+                        </Pressable>
+                    </View>
+                ) : null}
+
+                {error !== null && items !== null ? (
+                    <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+                        <ErrorBanner
+                            message={
+                                error === 'timeout' ? t('request_timeout') : t('queue_load_failed')
+                            }
+                            onRetry={() => void refresh()}
+                        />
+                    </View>
+                ) : null}
+
+                {items === null ? (
+                    <View style={{ paddingHorizontal: 16, paddingTop: 24 }}>
+                        {queue.isLoading ? (
+                            <LoadingRow label={t('common_loading')} />
+                        ) : error !== null ? (
+                            <ErrorBanner
+                                message={
+                                    error === 'timeout'
+                                        ? t('request_timeout')
+                                        : t('queue_load_failed')
+                                }
+                                onRetry={() => void refresh()}
+                            />
+                        ) : (
+                            <LoadingRow label={t('common_loading')} />
+                        )}
+                    </View>
+                ) : (
+                    // Recycled cells keep headers worded in the first-render
+                    // locale; remount the list per locale.
+                    <LegendList
+                        key={locale}
+                        data={rows}
+                        keyExtractor={(row: QueueRow) => row.key}
+                        getItemType={(row: QueueRow) => queueRowType(row, hasCardThumbnail)}
+                        recycleItems
+                        estimatedItemSize={68}
+                        renderItem={renderRow}
+                        ListEmptyComponent={renderEmpty}
+                        ListFooterComponent={renderFooter}
+                        contentContainerStyle={{ paddingBottom: FAB_CLEARANCE }}
+                        refreshControl={
+                            <RefreshControl
+                                refreshing={queue.isRefreshing}
+                                onRefresh={() => void refresh()}
+                                tintColor={theme.action}
+                            />
                         }
-                        onRetry={() => void load()}
                     />
-                ) : null}
-                {isEmpty ? (
-                    <EmptyState
-                        icon="layers"
-                        title={t('queue_empty_title')}
-                        description={t('queue_empty_description')}
-                    />
-                ) : null}
-                {groups !== null ? (
-                    <>
-                        {groups.attention.length > 0 ? (
-                            <Section
-                                title={t('queue_attention')}
-                                items={groups.attention}
-                                onOpen={setSelected}
-                            />
-                        ) : null}
-                        {groups.upcoming.length > 0 ? (
-                            <Section
-                                title={t('queue_upcoming')}
-                                items={groups.upcoming}
-                                onOpen={setSelected}
-                            />
-                        ) : null}
-                        {groups.drafts.length > 0 ? (
-                            <Section
-                                title={t('state_draft')}
-                                items={groups.drafts}
-                                onOpen={setSelected}
-                            />
-                        ) : null}
-                        {groups.published.length > 0 ? (
-                            <Section
-                                title={t('queue_published')}
-                                items={groups.published}
-                                onOpen={setSelected}
-                            />
-                        ) : null}
-                        {nextCursor !== null ? (
-                            <AppButton
-                                label={loadingMore ? t('common_loading') : t('common_load_more')}
-                                variant="secondary"
-                                disabled={loadingMore}
-                                onPress={() => void loadMore()}
-                            />
-                        ) : null}
-                    </>
-                ) : null}
-            </ScrollView>
+                )}
+            </View>
+
+            <ComposerFab />
+
             {selectedItem !== null ? (
                 <PublicationSheet
                     key={selectedItem.id}
                     item={selectedItem}
                     onClose={() => setSelected(null)}
-                    onChanged={load}
+                    onChanged={revalidate}
                 />
             ) : null}
         </Screen>
-    )
-}
-
-function Section({
-    title,
-    items,
-    onOpen,
-}: {
-    readonly title: string
-    readonly items: readonly QueuePublication[]
-    readonly onOpen: (item: QueuePublication) => void
-}) {
-    const { theme } = useApp()
-    return (
-        <View style={{ gap: 10 }}>
-            <Text
-                accessibilityRole="header"
-                style={{
-                    color: theme.foreground,
-                    fontFamily: fontFor(600),
-                    fontSize: 15,
-                }}>
-                {title}
-            </Text>
-            {items.map(item => (
-                <PublicationRow key={item.id} item={item} onPress={onOpen} />
-            ))}
-        </View>
     )
 }

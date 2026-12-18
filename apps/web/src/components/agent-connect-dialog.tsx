@@ -9,6 +9,7 @@ import {
     DialogTitle,
 } from '@postdot/ui/components/dialog'
 import { Switch } from '@postdot/ui/components/switch'
+import { Tabs, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
 import { toast } from '@postdot/ui/components/toast'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CheckIcon } from '@solar-icons/react/linear/check'
@@ -35,12 +36,13 @@ import {
 } from '@/lib/agent-connect-prompts'
 import { api, formatApiError, type UserApiKeyCapability } from '@/lib/api'
 import { getBrowserTimeZone } from '@/lib/date-time'
+import { buildDocsUrl, DOCS_PATHS } from '@/lib/docs-links'
 import { formatTime } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { createUserRealtimeClient } from '@/lib/project-realtime'
 import * as m from '@/paraglide/messages.js'
 
-const guideUrl = 'https://postdot.app/docs/connect-your-agent'
+const guideUrl = buildDocsUrl(DOCS_PATHS.connectYourAgent)
 const draftCapabilities: UserApiKeyCapability[] = ['project:read', 'publication:manage']
 
 function StepIndicator({ connected, step }: { readonly connected: boolean; readonly step: Step }) {
@@ -130,35 +132,19 @@ export function AgentChoiceTile({
 
 /**
  * The setup prompt preview. Text wraps inside the dialog width and never
- * scrolls sideways: long tokens break, and height is bounded with vertical
- * scroll only.
+ * scrolls on its own: long tokens break, and the dialog body is the only
+ * scroll region, so a normal desktop viewport needs no scroll at all.
  */
-export function PromptPreview({
-    label,
-    showFull,
-    text,
-}: {
-    readonly label: string
-    readonly showFull: boolean
-    readonly text: string
-}) {
+export function PromptPreview({ label, text }: { readonly label: string; readonly text: string }) {
     return (
         <div className="relative min-w-0">
             <pre
                 tabIndex={0}
                 aria-label={label}
                 data-prompt-preview="true"
-                className={`max-w-full min-w-0 overflow-x-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-md bg-surface-inset px-3 py-3 text-xs leading-5 text-foreground ${
-                    showFull ? 'overflow-y-visible' : 'max-h-32 overflow-y-auto'
-                }`}>
+                className="max-w-full min-w-0 overflow-x-hidden overflow-y-visible whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-md bg-surface-inset px-3 py-3 text-xs leading-5 text-foreground">
                 {text}
             </pre>
-            {showFull ? null : (
-                <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-10 rounded-b-md bg-gradient-to-t from-surface-inset to-transparent"
-                />
-            )}
         </div>
     )
 }
@@ -242,7 +228,7 @@ export function WaitingStepFooter({
                           })}
                 </p>
             ) : null}
-            <DialogFooter className="sticky bottom-0 flex-col-reverse gap-2 bg-surface-raised pb-1 pt-3 sm:flex-row sm:justify-between">
+            <DialogFooter className="shrink-0 flex-col-reverse gap-2 bg-surface-raised pb-1 pt-3 sm:flex-row sm:justify-between">
                 <div className="flex gap-2">
                     <Button type="button" variant="ghost" onClick={onBack}>
                         {m.agent_connect_back()}
@@ -251,9 +237,9 @@ export function WaitingStepFooter({
                         {m.publication_new_recovery_start_over()}
                     </Button>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                     <a
-                        className="text-sm text-link hover:underline"
+                        className="self-start text-sm text-link hover:underline sm:self-auto"
                         href={guideUrl}
                         rel="noreferrer"
                         target="_blank">
@@ -305,9 +291,12 @@ export function AgentConnectDialog({
     const [minted, setMinted] = useState<MintedKey | null>(null)
     const [minting, setMinting] = useState(false)
     const [mintError, setMintError] = useState<string | null>(null)
+    const [startOverConfirming, setStartOverConfirming] = useState(false)
+    const [startingOver, setStartingOver] = useState(false)
+    const [startOverError, setStartOverError] = useState<string | null>(null)
     const [togglePending, setTogglePending] = useState(false)
     const [showFullPrompt, setShowFullPrompt] = useState(false)
-    const [showApiKeyPath, setShowApiKeyPath] = useState(false)
+    const [connectMethod, setConnectMethod] = useState<'oauth' | 'api-key'>('oauth')
     const [connectedClient, setConnectedClient] = useState<string | null>(null)
     const [checking, setChecking] = useState(false)
     const [checkedOnce, setCheckedOnce] = useState(false)
@@ -324,6 +313,16 @@ export function AgentConnectDialog({
     const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const stepHeadingRef = useRef<HTMLHeadingElement | null>(null)
     const firstStepRenderRef = useRef(true)
+    // The step entrance travels towards the new step: forward steps arrive
+    // from the right, a step back arrives from the left. It only plays when
+    // the step actually changed, never on the opening mount, so it cannot
+    // stack a sideways slide on top of the dialog entrance.
+    const previousStepRef = useRef(step)
+    const stepDirection = step >= previousStepRef.current ? 'forward' : 'back'
+    const isStepTransition = step !== previousStepRef.current
+    useEffect(() => {
+        previousStepRef.current = step
+    }, [step])
     const baseUrl = window.location.origin
 
     async function mint(selected: AgentId) {
@@ -375,6 +374,7 @@ export function AgentConnectDialog({
     async function enterStep2(selected: AgentId) {
         setAgent(selected)
         setStep(2)
+        setConnectMethod(agentSupportsOAuthSignIn(selected) ? 'oauth' : 'api-key')
         if (minted !== null) {
             // The same key now serves the newly picked agent; keep its name honest.
             try {
@@ -434,12 +434,36 @@ export function AgentConnectDialog({
         setMintError(null)
         setTogglePending(false)
         setShowFullPrompt(false)
-        setShowApiKeyPath(false)
+        setConnectMethod('oauth')
         setConnectedClient(null)
         setChecking(false)
         setCheckedOnce(false)
         setLastCheckedAt(null)
         setShowFixes(false)
+        setStartOverConfirming(false)
+        setStartingOver(false)
+        setStartOverError(null)
+    }
+
+    /**
+     * Confirmed start-over from the prompt-unavailable state: the revoke is
+     * awaited, and only its success resets the flow, so step 1 never shows
+     * clean while the key is still live. A failure keeps this state and
+     * shows its error beside the confirm row.
+     */
+    async function confirmStartOver() {
+        if (startingOver) return
+        setStartingOver(true)
+        setStartOverError(null)
+        try {
+            const keyId = minted?.id ?? null
+            if (keyId !== null) await api.revokeUserApiKey(keyId)
+            resetConnection()
+        } catch (caughtError) {
+            setStartOverError(formatApiError(caughtError))
+        } finally {
+            setStartingOver(false)
+        }
     }
 
     /** Abandons this connection: the minted quick-start key is revoked, then the flow resets. */
@@ -657,7 +681,7 @@ export function AgentConnectDialog({
               ? buildAgentPrompt(promptInput)
               : maskedAgentPrompt(promptInput)
     const oauthFirst = agent !== null && agentSupportsOAuthSignIn(agent)
-    const apiKeyPathOpen = !oauthFirst || showApiKeyPath
+    const apiKeyPathOpen = !oauthFirst || connectMethod === 'api-key'
     const pasteText = agent !== null ? oauthPasteText(agent, baseUrl) : null
 
     function oauthStepOne(): string {
@@ -670,6 +694,14 @@ export function AgentConnectDialog({
                 return m.agent_connect_oauth_step_chatgpt()
             case 'claude':
                 return m.agent_connect_oauth_step_claude()
+            case 'cursor':
+                return m.agent_connect_oauth_step_cursor_body()
+            case 'vscode':
+                return m.agent_connect_oauth_step_vscode_body()
+            case 'gemini-cli':
+                return m.agent_connect_oauth_step_gemini_cli_body()
+            case 'mistral':
+                return m.agent_connect_oauth_step_mistral_body()
             default:
                 return m.agent_connect_oauth_step_other()
         }
@@ -702,7 +734,9 @@ export function AgentConnectDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-xl">
+            <DialogContent
+                size="form"
+                className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden">
                 <DialogHeader className="shrink-0">
                     <DialogTitle>{m.agent_connect_title()}</DialogTitle>
                     <DialogDescription>{m.agent_connect_description()}</DialogDescription>
@@ -711,7 +745,7 @@ export function AgentConnectDialog({
                     <StepIndicator step={step} connected={connectedClient !== null} />
                 </div>
                 <ScrollRegion
-                    className="min-h-0 flex-1"
+                    className={`min-h-0 flex-1${isStepTransition ? ` postdot-step-enter${stepDirection === 'back' ? ' postdot-step-enter-back' : ''}` : ''}`}
                     key={step}
                     rootClassName="flex min-h-0 flex-1 flex-col">
                     {step === 1 ? (
@@ -753,17 +787,6 @@ export function AgentConnectDialog({
                                     {m.agent_connect_choose_first()}
                                 </p>
                             ) : null}
-                            <DialogFooter className="sticky bottom-0 bg-surface-raised pb-1 pt-3">
-                                <Button
-                                    type="button"
-                                    aria-describedby={
-                                        agent === null ? 'agent-connect-choose-first' : undefined
-                                    }
-                                    disabled={agent === null}
-                                    onClick={() => agent !== null && void enterStep2(agent)}>
-                                    {m.common_continue()}
-                                </Button>
-                            </DialogFooter>
                         </div>
                     ) : null}
 
@@ -793,7 +816,29 @@ export function AgentConnectDialog({
                                     <AlertDescription>{mintError}</AlertDescription>
                                 </Alert>
                             ) : null}
-                            {oauthFirst && agent !== null ? (
+                            {oauthFirst ? (
+                                <Tabs
+                                    value={connectMethod}
+                                    onValueChange={value => {
+                                        const next = value === 'api-key' ? 'api-key' : 'oauth'
+                                        setConnectMethod(next)
+                                        if (next === 'api-key' && agent !== null) {
+                                            void ensureKeyMinted(agent)
+                                        }
+                                    }}>
+                                    <TabsList
+                                        aria-label={m.agent_connect_method_label()}
+                                        className="w-full">
+                                        <TabsTrigger value="oauth">
+                                            {m.agent_connect_method_sign_in_tab()}
+                                        </TabsTrigger>
+                                        <TabsTrigger value="api-key">
+                                            {m.agent_connect_method_api_key_tab()}
+                                        </TabsTrigger>
+                                    </TabsList>
+                                </Tabs>
+                            ) : null}
+                            {oauthFirst && connectMethod === 'oauth' && agent !== null ? (
                                 <div className="grid min-w-0 gap-2 rounded-md bg-surface-inset px-3 py-3">
                                     <div className="flex items-center gap-1">
                                         <p className="text-sm font-medium">
@@ -828,52 +873,37 @@ export function AgentConnectDialog({
                                         }
                                         text={pasteText?.instruction ?? ''}
                                     />
-                                    <ol className="grid list-decimal gap-1 pl-5 text-sm text-muted-foreground">
+                                    <ol className="grid list-decimal gap-1 ps-5 text-sm text-muted-foreground">
                                         <li>{oauthStepOne()}</li>
                                         <li>{m.agent_connect_oauth_step_signin()}</li>
                                     </ol>
                                 </div>
                             ) : null}
-                            {oauthFirst ? (
-                                <button
-                                    type="button"
-                                    aria-expanded={showApiKeyPath}
-                                    onClick={() => {
-                                        setShowApiKeyPath(current => !current)
-                                        if (!showApiKeyPath && agent !== null) {
-                                            void ensureKeyMinted(agent)
-                                        }
-                                    }}
-                                    className="flex w-fit items-center gap-1 rounded-md text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50">
-                                    {m.agent_connect_use_api_key()}
-                                    <AltArrowDownIcon
-                                        aria-hidden="true"
-                                        className={`size-4 transition-transform motion-reduce:transition-none ${showApiKeyPath ? 'rotate-180' : ''}`}
-                                    />
-                                </button>
-                            ) : null}
                             {apiKeyPathOpen ? (
                                 <div className="grid min-w-0 gap-2">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <p className="text-sm font-medium">
-                                            {m.agent_connect_prompt_label()}
-                                        </p>
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="ghost"
-                                            disabled={promptInput === null}
-                                            onClick={() => setShowFullPrompt(current => !current)}>
-                                            {showFullPrompt ? (
-                                                <EyeClosedIcon aria-hidden="true" />
-                                            ) : (
-                                                <EyeIcon aria-hidden="true" />
-                                            )}
-                                            {showFullPrompt
-                                                ? m.agent_connect_hide_full_prompt()
-                                                : m.agent_connect_show_full_prompt()}
-                                        </Button>
-                                    </div>
+                                    {promptInput !== null ? (
+                                        <div className="flex items-center justify-between gap-2">
+                                            <p className="text-sm font-medium">
+                                                {m.agent_connect_prompt_label()}
+                                            </p>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="ghost"
+                                                onClick={() =>
+                                                    setShowFullPrompt(current => !current)
+                                                }>
+                                                {showFullPrompt ? (
+                                                    <EyeClosedIcon aria-hidden="true" />
+                                                ) : (
+                                                    <EyeIcon aria-hidden="true" />
+                                                )}
+                                                {showFullPrompt
+                                                    ? m.agent_connect_hide_full_prompt()
+                                                    : m.agent_connect_show_full_prompt()}
+                                            </Button>
+                                        </div>
+                                    ) : null}
                                     {minting || minted === null ? (
                                         <p
                                             className="flex items-center gap-2 rounded-md bg-surface-inset px-3 py-3 text-sm text-muted-foreground"
@@ -885,193 +915,258 @@ export function AgentConnectDialog({
                                             {m.agent_connect_creating_key()}
                                         </p>
                                     ) : promptUnavailable ? (
-                                        <p
-                                            className="rounded-md bg-surface-inset px-3 py-3 text-sm text-muted-foreground"
-                                            role="status">
-                                            {m.agent_connect_prompt_unavailable_message()}
-                                        </p>
+                                        <div className="grid gap-2">
+                                            <p
+                                                className="rounded-md bg-surface-inset px-3 py-3 text-sm text-muted-foreground"
+                                                role="status">
+                                                {m.agent_connect_prompt_unavailable_message()}
+                                            </p>
+                                            {startOverConfirming ? (
+                                                <div className="grid gap-2">
+                                                    <p className="text-sm text-muted-foreground">
+                                                        {m.agent_connect_start_over_message()}
+                                                    </p>
+                                                    <div className="flex gap-2">
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            disabled={startingOver}
+                                                            onClick={() => void confirmStartOver()}>
+                                                            {m.publication_new_recovery_start_over()}
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            disabled={startingOver}
+                                                            onClick={() =>
+                                                                setStartOverConfirming(false)
+                                                            }>
+                                                            {m.common_cancel()}
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        onClick={() => {
+                                                            setStartOverError(null)
+                                                            setStartOverConfirming(true)
+                                                        }}>
+                                                        {m.publication_new_recovery_start_over()}
+                                                    </Button>
+                                                </div>
+                                            )}
+                                            {startOverError !== null ? (
+                                                <p
+                                                    className="text-sm text-state-failed"
+                                                    role="alert">
+                                                    {startOverError}
+                                                </p>
+                                            ) : null}
+                                        </div>
                                     ) : (
                                         <PromptPreview
                                             label={m.agent_connect_prompt_label()}
-                                            showFull={showFullPrompt}
                                             text={visiblePrompt}
                                         />
                                     )}
-                                    {promptUnavailable ? null : (
+                                    {promptInput !== null ? (
                                         <p className="text-sm text-muted-foreground">
                                             {showFullPrompt
                                                 ? m.agent_connect_prompt_full_note()
                                                 : m.agent_connect_prompt_masked_note()}
                                         </p>
-                                    )}
-                                    <div className="flex items-start gap-3">
-                                        <Switch
-                                            aria-label={m.agent_connect_allow_publishing()}
-                                            checked={allowPublishing}
-                                            disabled={minted === null || togglePending}
-                                            onCheckedChange={next => void handlePublishToggle(next)}
-                                        />
-                                        <div className="min-w-0">
-                                            <p className="text-sm font-medium">
-                                                {m.agent_connect_allow_publishing()}
-                                            </p>
-                                            <p className="text-sm text-muted-foreground">
-                                                {m.agent_connect_allow_publishing_description()}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            ) : null}
-                            <DialogFooter className="sticky bottom-0 flex-col-reverse gap-2 bg-surface-raised pb-1 pt-3 sm:flex-row sm:justify-between">
-                                <Button type="button" variant="ghost" onClick={() => setStep(1)}>
-                                    {m.agent_connect_back()}
-                                </Button>
-                                <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
-                                    <Button
-                                        type="button"
-                                        variant="secondary"
-                                        className="w-full sm:w-auto"
-                                        disabled={apiKeyPathOpen && (minted === null || minting)}
-                                        onClick={() => setStep(3)}>
-                                        {m.common_continue()}
-                                    </Button>
-                                    {apiKeyPathOpen ? (
-                                        <CopyButton
-                                            className="w-full sm:w-auto"
-                                            copiedLabel={m.agent_connect_copied_button()}
-                                            disabled={promptInput === null || minting}
-                                            failedLabel={m.agent_connect_copy_unavailable()}
-                                            label={m.agent_connect_copy_prompt()}
-                                            onCopied={() => {
-                                                toast.add({
-                                                    id: 'agent-connect-copied',
-                                                    title: m.agent_connect_copied(),
-                                                    type: 'success',
-                                                })
-                                                if (copiedTimerRef.current !== null) {
-                                                    clearTimeout(copiedTimerRef.current)
+                                    ) : null}
+                                    {minted !== null ? (
+                                        <div className="flex items-start gap-3">
+                                            <Switch
+                                                aria-label={m.agent_connect_allow_publishing()}
+                                                checked={allowPublishing}
+                                                disabled={togglePending}
+                                                onCheckedChange={next =>
+                                                    void handlePublishToggle(next)
                                                 }
-                                                copiedTimerRef.current = setTimeout(() => {
-                                                    copiedTimerRef.current = null
-                                                    setStep(3)
-                                                }, 900)
-                                            }}
-                                            onFailed={() => setShowFullPrompt(true)}
-                                            text={
-                                                promptInput === null
-                                                    ? ''
-                                                    : buildAgentPrompt(promptInput)
-                                            }
-                                        />
+                                            />
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-medium">
+                                                    {m.agent_connect_allow_publishing()}
+                                                </p>
+                                                <p className="text-sm text-muted-foreground">
+                                                    {m.agent_connect_allow_publishing_description()}
+                                                </p>
+                                            </div>
+                                        </div>
                                     ) : null}
                                 </div>
-                            </DialogFooter>
+                            ) : null}
                         </div>
                     ) : null}
 
-                    {step === 3 ? (
-                        connectedClient !== null ? (
-                            <div className="grid gap-4">
-                                <div className="flex items-start gap-3">
-                                    <CheckIcon
-                                        aria-hidden="true"
-                                        className="mt-0.5 size-6 shrink-0 text-state-published"
-                                    />
-                                    <div className="min-w-0">
-                                        <p className="font-medium">
-                                            {m.agent_connect_connected({ client: connectedClient })}
-                                        </p>
-                                        <p className="mt-1 text-sm text-muted-foreground">
-                                            {m.agent_connect_connected_description()}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="grid gap-1 text-sm text-muted-foreground">
-                                    <p>{m.agent_connect_next_draft()}</p>
-                                    <p>
-                                        {minted === null
-                                            ? m.oauth_grants_description()
-                                            : m.agent_connect_next_review()}
+                    {step === 3 && connectedClient !== null ? (
+                        <div className="grid gap-4">
+                            <div className="flex items-start gap-3">
+                                <CheckIcon
+                                    aria-hidden="true"
+                                    className="mt-0.5 size-6 shrink-0 text-state-published"
+                                />
+                                <div className="min-w-0">
+                                    <p className="font-medium">
+                                        {m.agent_connect_connected({ client: connectedClient })}
+                                    </p>
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        {m.agent_connect_connected_description()}
                                     </p>
                                 </div>
-                                <DialogFooter className="sticky bottom-0 bg-surface-raised pb-1 pt-3">
-                                    <a
-                                        className="text-sm text-link hover:underline"
-                                        href={guideUrl}
-                                        rel="noreferrer"
-                                        target="_blank">
-                                        {m.agent_connect_read_guide()}
-                                    </a>
-                                    <Button type="button" onClick={() => onOpenChange(false)}>
-                                        {m.common_done()}
-                                    </Button>
-                                </DialogFooter>
                             </div>
-                        ) : (
-                            <div className="grid gap-4">
-                                <h3
-                                    ref={stepHeadingRef}
-                                    tabIndex={-1}
-                                    className="flex items-center gap-2.5 text-sm font-medium outline-none"
-                                    role="status">
-                                    <span
-                                        aria-hidden="true"
-                                        className="relative flex size-2.5 shrink-0">
-                                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-foreground opacity-40 motion-reduce:animate-none" />
-                                        <span className="relative inline-flex size-2.5 rounded-full bg-foreground" />
-                                    </span>
-                                    {agent !== null
-                                        ? m.agent_connect_waiting_for({
-                                              agent: agentDisplayName(agent),
-                                          })
-                                        : m.agent_connect_steps_connected()}
-                                </h3>
-                                <p className="text-sm text-muted-foreground">
-                                    {minted === null && oauthFirst
-                                        ? m.agent_connect_oauth_step_signin()
-                                        : m.agent_connect_waiting_description()}
+                            <div className="grid gap-1 text-sm text-muted-foreground">
+                                <p>{m.agent_connect_next_draft()}</p>
+                                <p>
+                                    {minted === null
+                                        ? m.oauth_grants_description()
+                                        : m.agent_connect_next_review()}
                                 </p>
-                                {minted !== null ? (
-                                    <div className="grid gap-2">
-                                        <button
-                                            type="button"
-                                            aria-expanded={showFixes}
-                                            onClick={() => setShowFixes(current => !current)}
-                                            className="flex w-fit items-center gap-1 rounded-md text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50">
-                                            {m.agent_connect_not_connecting()}
-                                            <AltArrowDownIcon
-                                                aria-hidden="true"
-                                                className={`size-4 transition-transform motion-reduce:transition-none ${showFixes ? 'rotate-180' : ''}`}
-                                            />
-                                        </button>
-                                        {showFixes ? (
-                                            <div className="grid gap-2">
-                                                <ul className="grid list-disc gap-1 pl-5 text-sm text-muted-foreground">
-                                                    <li>{m.agent_connect_fix_full_prompt()}</li>
-                                                    <li>{m.agent_connect_fix_store_key()}</li>
-                                                    <li>{m.agent_connect_fix_address()}</li>
-                                                </ul>
-                                            </div>
-                                        ) : null}
-                                    </div>
-                                ) : null}
-                                <WaitingStepFooter
-                                    checkedAt={checking ? null : lastCheckedAt}
-                                    checkedOnce={checkedOnce}
-                                    checking={checking}
-                                    onBack={() => setStep(2)}
-                                    onCheckNow={() => {
-                                        setLastCheckedAt(null)
-                                        void checkConnected().then(() =>
-                                            setLastCheckedAt(Date.now())
-                                        )
-                                    }}
-                                    onStartOver={abandonConnection}
-                                />
                             </div>
-                        )
+                        </div>
+                    ) : null}
+
+                    {step === 3 && connectedClient === null ? (
+                        <div className="grid gap-4">
+                            <h3
+                                ref={stepHeadingRef}
+                                tabIndex={-1}
+                                className="flex items-center gap-2.5 text-sm font-medium outline-none"
+                                role="status">
+                                <span
+                                    aria-hidden="true"
+                                    className="relative flex size-2.5 shrink-0">
+                                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-foreground opacity-40 motion-reduce:animate-none" />
+                                    <span className="relative inline-flex size-2.5 rounded-full bg-foreground" />
+                                </span>
+                                {agent !== null
+                                    ? m.agent_connect_waiting_for({
+                                          agent: agentDisplayName(agent),
+                                      })
+                                    : m.agent_connect_steps_connected()}
+                            </h3>
+                            <p className="text-sm text-muted-foreground">
+                                {minted === null && oauthFirst
+                                    ? m.agent_connect_oauth_step_signin()
+                                    : m.agent_connect_waiting_description()}
+                            </p>
+                            {minted !== null ? (
+                                <div className="grid gap-2">
+                                    <button
+                                        type="button"
+                                        aria-expanded={showFixes}
+                                        onClick={() => setShowFixes(current => !current)}
+                                        className="flex w-fit items-center gap-1 rounded-md text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50">
+                                        {m.agent_connect_not_connecting()}
+                                        <AltArrowDownIcon
+                                            aria-hidden="true"
+                                            className={`size-4 transition-transform motion-reduce:transition-none ${showFixes ? 'rotate-180' : ''}`}
+                                        />
+                                    </button>
+                                    {showFixes ? (
+                                        <div className="grid gap-2">
+                                            <ul className="grid list-disc gap-1 ps-5 text-sm text-muted-foreground">
+                                                <li>{m.agent_connect_fix_full_prompt()}</li>
+                                                <li>{m.agent_connect_fix_store_key()}</li>
+                                                <li>{m.agent_connect_fix_address()}</li>
+                                            </ul>
+                                        </div>
+                                    ) : null}
+                                </div>
+                            ) : null}
+                        </div>
                     ) : null}
                 </ScrollRegion>
+                {step === 1 ? (
+                    <DialogFooter className="shrink-0 bg-surface-raised pb-1 pt-3">
+                        <Button
+                            type="button"
+                            aria-describedby={
+                                agent === null ? 'agent-connect-choose-first' : undefined
+                            }
+                            disabled={agent === null}
+                            onClick={() => agent !== null && void enterStep2(agent)}>
+                            {m.common_continue()}
+                        </Button>
+                    </DialogFooter>
+                ) : null}
+                {step === 2 ? (
+                    <DialogFooter className="shrink-0 flex-col-reverse gap-2 bg-surface-raised pb-1 pt-3 sm:flex-row sm:justify-between">
+                        <Button type="button" variant="ghost" onClick={() => setStep(1)}>
+                            {m.agent_connect_back()}
+                        </Button>
+                        <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                className="w-full sm:w-auto"
+                                disabled={apiKeyPathOpen && (minted === null || minting)}
+                                onClick={() => setStep(3)}>
+                                {m.common_continue()}
+                            </Button>
+                            {apiKeyPathOpen ? (
+                                <CopyButton
+                                    className="w-full sm:w-auto"
+                                    copiedLabel={m.agent_connect_copied_button()}
+                                    disabled={promptInput === null || minting}
+                                    failedLabel={m.agent_connect_copy_unavailable()}
+                                    label={m.agent_connect_copy_prompt()}
+                                    onCopied={() => {
+                                        toast.add({
+                                            id: 'agent-connect-copied',
+                                            title: m.agent_connect_copied(),
+                                            type: 'success',
+                                        })
+                                        if (copiedTimerRef.current !== null) {
+                                            clearTimeout(copiedTimerRef.current)
+                                        }
+                                        copiedTimerRef.current = setTimeout(() => {
+                                            copiedTimerRef.current = null
+                                            setStep(3)
+                                        }, 900)
+                                    }}
+                                    onFailed={() => setShowFullPrompt(true)}
+                                    text={promptInput === null ? '' : buildAgentPrompt(promptInput)}
+                                />
+                            ) : null}
+                        </div>
+                    </DialogFooter>
+                ) : null}
+                {step === 3 && connectedClient !== null ? (
+                    <DialogFooter className="shrink-0 bg-surface-raised pb-1 pt-3">
+                        <a
+                            className="text-sm text-link hover:underline"
+                            href={guideUrl}
+                            rel="noreferrer"
+                            target="_blank">
+                            {m.agent_connect_read_guide()}
+                        </a>
+                        <Button type="button" onClick={() => onOpenChange(false)}>
+                            {m.common_done()}
+                        </Button>
+                    </DialogFooter>
+                ) : null}
+                {step === 3 && connectedClient === null ? (
+                    <WaitingStepFooter
+                        checkedAt={checking ? null : lastCheckedAt}
+                        checkedOnce={checkedOnce}
+                        checking={checking}
+                        onBack={() => setStep(2)}
+                        onCheckNow={() => {
+                            setLastCheckedAt(null)
+                            void checkConnected().then(() => setLastCheckedAt(Date.now()))
+                        }}
+                        onStartOver={abandonConnection}
+                    />
+                ) : null}
             </DialogContent>
         </Dialog>
     )

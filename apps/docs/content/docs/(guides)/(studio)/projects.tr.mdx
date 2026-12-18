@@ -1,0 +1,115 @@
+---
+title: Proje ve çalışma alanı ayarları
+description: Proje ve çalışma alanı görsellerini, zamanlama tercihlerini ayarlayın ya da işleri arşivleyip geri yükleyin.
+---
+
+Bir projeyi kullanımdan kaldırmak için **Proje ayarları** bölümünü açın. Bütün bir çalışma alanını
+kullanımdan kaldırmak için **Çalışma alanı ayarları** bölümünü açın. Bir çalışma alanını kullanımdan
+kaldırmak projelerini de kullanımdan kaldırır ve Postdot onları onaylamadan önce listeler.
+
+Proje saat dilimi, web sitesi ve görsel, Proje ayarlarında düzenlendiğinde tek bir alt çubukta
+görünür. Bekleyen değişiklikleri uygulamak için **Kaydet**, onları sıfırlamak için
+**Değişiklikleri at** seçeneğini seçin.
+
+## Arşivleyin ve geri yükleyin
+
+Bir kaynağı, içeriğini, taslaklarını, medyasını, yayın geçmişini, bağlantılarını ve erişim
+izinlerini koruyarak normal seçimden çıkarmak için arşivleyin. Arşivlenmiş projeler okunabilir
+kalır ve yeni düzenlemeleri veya yayın isteklerini reddeder. Var olan API anahtarları kullanıcıya
+ait kalır ve izin verilen diğer projelere erişimlerini sürdürür.
+
+Etki ekranı, etkilenen kayıtları ve bekleyen işleri gösterir. İş zamanlanmışsa iptalini bu ekranda
+onaylayın. Postdot bekleyen OAuth denemelerini geçersiz kılar ve yeni yürütmeleri engeller. Dış
+etki sınırını aşmamış, üstlenilmiş işleri iptal eder ve çoktan başlamış işlemlerin bitmesini bekler.
+Çözümlenmemiş bir yayın sonucu, saklanan geçmişte görünür kalır.
+
+Bir kaynağı geri yüklemek için aynı ayar bölümünden **Arşivlenmiş kaynaklar** bölümünü açın.
+Projelerini geri yüklemeden önce çalışma alanını geri yükleyin. Bir çalışma alanını geri yüklemek
+projelerini otomatik olarak geri yüklemez ve bir projeyi geri yüklemek iptal edilen işleri yeniden
+zamanlamaz. Yeniden yayınlamadan önce projeyi gözden geçirin.
+
+## Kalıcı olarak silin
+
+**Kalıcı olarak sil** seçeneğini seçin, etkiyi gözden geçirin ve kaynağın adını yazın. Etkin veya
+arşivlenmiş bir kaynağı silebilirsiniz. Bekleyen işlerin iptalini onaylayın ve ekran istediğinde
+çözümlenmemiş dış sonuçları kabul edin. Bir sağlayıcı isteği kabul edip kesin bir yanıt döndürmediği
+için sonuç belirsiz olabilir.
+
+Silme, yerel proje içeriğini, taslakları, yayın geçmişini ve medyayı kaldırır. Hayatta kalan
+projelerin kullandığı çalışma alanına ait kanallar, bağlantılar ve kimlik bilgileri, bu projelerin
+saklanan geçmişinin ihtiyaç duyduğu kaynaklar dahil, kullanılabilir kalır. Silinen proje hayatta
+kalan bir kanalı yönetiyorsa çalışma alanı yöneticileri o kanalın yönetimini devralır. Onaylamadan
+önce kaynağın etkisini gözden geçirin. Çalışma alanını silmek ortak kanal kaynaklarını da kaldırır.
+
+Silme işlemi hesapları veya harici platformlarda zaten yayınlanmış içeriği silmez. Bu içeriği
+gerektiğinde hedefin kendi arayüzü üzerinden kaldırın. Postdot, yayın içeriği veya sağlayıcı sırları
+olmadan; kimlikleri, kaynak adlarını, işlemi yapanı, zamanı ve etki sayılarını içeren asgari bir
+kaldırma makbuzu saklar.
+
+Postdot, medya temizliğini SQL sahiplik satırlarını kaldırmadan önce kaydeder, sonra nesne silmeyi
+arka planda yeniden dener. Bir depolama hatası veya yeniden başlatma kuyruğu korur.
+**Arşivlenmiş kaynaklar**, temizlik ilerlemesi dahil, başlattığınız bekleyen kaldırmaları gösterir.
+Temizlik bitene kadar özgün depolama arka ucunu ve depo tanımlayıcısını yapılandırılmış hâlde tutun.
+Farklı bir arka uç, bir nesnenin silindiğinin kanıtı değildir. Eksiksiz bir yedek, fiziksel
+temizliği geçici olarak bekletir.
+
+Silmeden önce alınan yedekler eski verileri hâlâ içerir. Bunların saklanması ve makine dışı
+kopyaları işletmecinin sorumluluğundadır; [yedekleme ve kurtarma](/tr/docs/operations) sayfasına
+bakın.
+
+## Kimlik görselleri [#identity-images]
+
+**Proje ayarları** veya **Çalışma alanı ayarları** bölümünü açın, ardından **Görsel** alanını
+bulun. Bir **Web sitesi** girip kaydederek simgesini otomatik olarak kullanabilirsiniz. Yüklenmiş
+bir görsel veya bir URL’den içe aktarılmış görsel, web sitesini değiştirdiğinizde öncelik alır.
+
+**Görseli değiştir** seçeneği **Yükle…**, **Görsel URL’sinden…**, **Web sitesinin simgesini
+kullan** ve **Kaldır** seçeneklerini sunar. Değişiklikler kaydettiğinizde yürürlüğe girer. Görseli
+kaldırmak monogramı geri getirir ve web sitesini korur; simgesini yeniden seçmek açık bir işlemdir.
+Desteklenen bir simge bulunamazsa web sitesi kaydedilir ve bir görsel yükleyebilir ya da URL’sini
+verebilirsiniz.
+
+En fazla 2 MB boyutunda PNG, JPEG, WebP, GIF veya ICO dosyaları kullanın. Postdot, en fazla 256
+piksel genişliğinde kare bir WebP görseli saklar; animasyon ve üst veriler atılır. URL’lerden içe
+aktarılan görseller ve web sitesi simgeleri Postdot’a kopyalanır. Studio bunları özgün web
+sitesinden yüklemek zorunda kalmaz. Kurulumun giden ağ politikası bu hedefe açıkça izin vermediği
+sürece özel ağ adresleri reddedilir.
+
+Proje sahipleri ve editörler proje görsellerini değiştirebilir. Çalışma alanı sahipleri ve
+yöneticileri çalışma alanı görsellerini değiştirebilir. Aynı işlemler
+[CLI](/tr/docs/cli-reference#identity-images) ve [MCP](/tr/docs/mcp) üzerinden de kullanılabilir.
+
+## Zamanlama saat dilimi
+
+Projenin IANA saat dilimini görmek veya değiştirmek için
+**Proje ayarları → Zamanlama saat dilimi** bölümünü açın. Yeni projeler Studio’da oluşturulduğunda
+varsayılan olarak tarayıcınızın saat dilimini kullanır ve oluşturma sırasında veya sonradan proje
+ayarlarından bu değer değiştirilebilir. Saat dilimini değiştirmek, var olan zaman damgalarını
+kaydırmadan yaklaşan zamanlanmış saatlerin nasıl girileceğini ve gösterileceğini etkiler.
+
+Studio zamanlanmış saatleri projenin saat diliminde gösterir. O saatte projenin UTC farkı sizinkinden
+farklıysa Studio saati proje saat dilimiyle etiketler.
+
+Proje sahipleri ve editörler projenin zamanlama saat dilimini Studio’da veya `project:manage`
+iznini içeren kapsamlı bir API anahtarıyla güncelleyebilir.
+
+## Çalışma alanları ve izinler
+
+Proje sahipleri ile çalışma alanı sahipleri ve yöneticileri projeleri kullanımdan kaldırabilir.
+Çalışma alanı sahipleri ve yöneticileri kendi çalışma alanlarını ve projelerini kullanımdan
+kaldırabilir. Editörler ve görüntüleyiciler kaynakları kullanımdan kaldıramaz. Kurulum yöneticiliği,
+başka bir çalışma alanının içeriğine olağan erişim sağlamaz.
+
+Varsayılan çalışma alanını kullanımdan kaldırmadan önce onay ekranında yönettiğiniz etkin bir yerine
+koyma çalışma alanı seçin. Postdot varsayılan işaretçiyi aynı işlem içinde günceller. Çalışma
+alanını silmek yerel üyeliklerini, gruplarını ve davetlerini de kaldırır; kişilerin hesapları ve
+diğer çalışma alanları kalır.
+
+API anahtarları, sahibin geçerli rolünü, izin verilen proje kapsamını ve uygun işlem yeteneğini
+gerektirir: proje oluşturma (Tüm projeler anahtar kapsamıyla), zamanlama saat dilimi güncellemeleri
+ve arşivleme/geri yükleme için `project:manage`; kalıcı silme için
+`project:permanently_delete`; proje üyeliği, kullanıcı ve ekip izinleri ve davetler için
+`project:access_manage`; etki önizlemeleri için `project:read`; çalışma alanlarını, ekipleri ve
+çalışma alanı davetlerini oluşturma, yapılandırma, arşivleme, geri yükleme ve yönetme için
+`workspace:manage` (Tüm projeler anahtar kapsamıyla). Yeteneklerin tam listesi için
+[kimlik doğrulama](/tr/docs/reference/authentication) sayfasına bakın.

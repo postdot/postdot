@@ -63,13 +63,15 @@ export function SharedScopeLabel({ scope }: { readonly scope: SharedScope }) {
                     channel ? (
                         <bdi>
                             {channel}
-                            {named[0] ? ` · ${named[0]}` : ''}
+                            {named[0] ? `, ${named[0]}` : ''}
                         </bdi>
                     ) : (
                         label()
                     )
                 ) : (
-                    m.shared_pill_project_count({ count: scope.projectIds.length })
+                    m.shared_pill_project_count({
+                        count: scope.projectIds.length,
+                    })
                 )}
             </span>
         </span>
@@ -79,7 +81,7 @@ export function SharedScopeLabel({ scope }: { readonly scope: SharedScope }) {
         <Popover>
             <PopoverTrigger
                 render={
-                    <button type="button" className="min-w-0 cursor-pointer rounded-sm text-left">
+                    <button type="button" className="min-w-0 cursor-pointer rounded-sm text-start">
                         {text}
                     </button>
                 }
@@ -192,7 +194,9 @@ export function SharedScopePill({
               ? (projectName(scope.projectId) ?? scopes.project.label())
               : scope.kind === 'channel'
                 ? (scopeChannelName ?? scopes.channel.label())
-                : m.shared_pill_project_count({ count: scope.projectIds.length })
+                : m.shared_pill_project_count({
+                      count: scope.projectIds.length,
+                  })
     const TriggerIcon = scopes[scope.kind].Icon
 
     const query = search.trim().toLowerCase()
@@ -351,7 +355,7 @@ export function SharedScopePill({
         busy || disabled || !scopeReady(staged) || (mode === 'existing-shared' && equal)
 
     const rowClass =
-        'flex w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-checked:bg-surface-hover'
+        'flex w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-start text-sm text-foreground transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-checked:bg-surface-hover'
 
     return (
         <Popover

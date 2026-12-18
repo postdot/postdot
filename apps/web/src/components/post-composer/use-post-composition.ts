@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
 
+import { documentThreadMessages } from '@/lib/composer-thread'
 import type { DeliveryMode, PublicationTargetDraft } from '@/lib/publication-authoring'
 import type { MediaSelection } from '@/lib/target-media'
 
@@ -89,7 +90,11 @@ export function reducePostComposition(
     if (targetId !== undefined && state.publicationTargets.find(t => t.id === targetId)?.locked)
         return state
     switch (action.type) {
-        case 'targetDocument':
+        case 'targetDocument': {
+            // The document is where the split writes its replies, so the target carries them
+            // from here: the create payload, the autosaved draft and the editor all read the
+            // same list instead of each guessing at the document (QA N2).
+            const thread = documentThreadMessages(action.document)
             return {
                 ...state,
                 publicationTargets: state.publicationTargets.map(target =>
@@ -99,11 +104,12 @@ export function reducePostComposition(
                               contentDocument: action.document,
                               content: action.content,
                               customized: action.customized,
+                              thread: thread.length > 0 ? thread : undefined,
                           }
                         : target
                 ),
             }
-
+        }
         case 'editText': {
             if (action.scopeId === postSharedScopeId)
                 return { ...state, postContent: action.content }

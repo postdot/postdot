@@ -1,0 +1,33 @@
+{
+    "title": "Connexions des fournisseurs",
+    "defaultOpen": false,
+    "pages": [
+        "index",
+        "setup-effort",
+        "bluesky",
+        "mastodon",
+        "misskey",
+        "pixelfed",
+        "linkedin",
+        "x",
+        "instagram",
+        "youtube",
+        "tiktok",
+        "discord",
+        "slack",
+        "reddit",
+        "medium",
+        "devto",
+        "ghost",
+        "hashnode",
+        "wordpress",
+        "matrix",
+        "discourse",
+        "pinterest",
+        "micropub",
+        "threads",
+        "lemmy",
+        "nostr",
+        "provider-capabilities"
+    ]
+}

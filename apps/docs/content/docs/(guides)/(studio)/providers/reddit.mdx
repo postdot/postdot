@@ -1,0 +1,112 @@
+---
+title: Reddit
+description: Connect a Reddit account and subreddit so Postdot can publish posts there.
+---
+
+To publish to a subreddit from Postdot, connect a Reddit account with a direct
+OAuth access token and the name of the destination subreddit. Postdot verifies
+the account with Reddit `api/v1/me` and verifies the subreddit with its
+`about` page before saving the connection. The subreddit name is stored on the
+channel destination, separate from the encrypted token.
+
+## Create a Reddit app and get an access token
+
+In [Reddit app preferences](https://www.reddit.com/prefs/apps), create an app
+for your account. A script app suits a personal account. An authorization
+confirms the account behind the token, so use an account that may post in the
+destination subreddit, and use a separate account if your community rules ask
+for one.
+
+Authorize the app for the `identity` and `submit` scopes, then exchange the
+authorization code for an access token at the Reddit token endpoint
+(`https://www.reddit.com/api/v1/access_token`) using the app client ID and
+secret with HTTP Basic authentication. Postdot integrators can use the
+`buildRedditAuthorizeUrl`, `exchangeRedditCode`, and `refreshRedditToken`
+helpers from `@postdot/reddit` for these steps. Keep the client secret and the
+access token private: anyone who has the token can act as the account.
+
+Reddit access tokens expire after about an hour. The Studio connection stores
+the access token only, so reconnect the channel with a fresh token when Reddit
+starts rejecting it. Postdot marks the credential as needing reconnection
+after its next rejected publish attempt.
+
+## Find the subreddit name
+
+Use the plain name without the `r/` prefix, for example `AskReddit`. A leading
+`r/` is accepted and removed. The name has 3 to 21 letters, digits, or
+underscores. Postdot checks that the subreddit exists and is not private,
+quarantined, or archived before it saves the connection. Private, quarantined,
+and archived subreddits cannot receive posts through this connection.
+
+## Connect in Studio
+
+1. Open your Reddit channel in **Channels** and start its connection with
+   **Connect Reddit**.
+2. Enter the **Subreddit** name and the **Reddit access token**.
+3. Save the connection and check the account and destination that Postdot
+   shows after verification.
+
+Verification proves that the token belongs to the shown account and that the
+subreddit exists. It does not prove that every future post will be accepted:
+account age, karma, subreddit rules, and rate limits can still reject a post
+at publish time.
+
+## Publish a post
+
+Use the Reddit post profile and review its fields in Studio. The title is
+required, at most 300 characters.
+
+- **Text post:** when no link URL is set, the post text becomes the body of a
+  self post, at most 40,000 characters. Markdown is supported.
+- **Link post:** when you set **Link URL**, Postdot submits a link post to
+  that HTTP or HTTPS address instead of a text post.
+- **Flair ID** (`flairId`): an optional subreddit flair identifier. Some
+  subreddits require flair on every post.
+- **NSFW** (`nsfw`) and **Spoiler** (`spoiler`): mark the post accordingly
+  when the subreddit requires it.
+
+This profile sends text and links only. A publication that carries media
+fails instead of creating the post. Add images on Reddit after publishing, or
+publish a link to the media.
+
+## If the connection or delivery fails
+
+An invalid or expired token is rejected before anything is stored, or marks
+the credential as needing reconnection when a later publish attempt fails.
+Get a fresh access token for the same app and reconnect the channel.
+
+A `RATELIMIT` result means Reddit asked Postdot to slow down. Postdot treats
+it as a retryable failure and retries later. Do not resend the same post by
+hand while a rate-limited delivery is pending.
+
+Reddit reports validation problems such as a missing subreddit, missing text,
+a bad link URL, or required flair in its response body even though the request
+itself succeeded. Postdot shows the rejected reason, for example
+`SUBREDDIT_NOEXIST`, `NO_TEXT`, `BAD_URL`, or `FLAIR_REQUIRED`. Fix the post
+or the subreddit name, then retry.
+
+A `USER_REQUIRED` result means Reddit needs a signed-in account for the
+request. Reconnect the channel with a fresh token from an account that can
+post in the subreddit.
+
+If a publish attempt fails after Reddit may have accepted the post, Postdot
+marks the outcome uncertain. Check the subreddit on Reddit before you retry,
+so you do not create a duplicate. Saving a connection does not itself create
+or publish a post.
+
+{/* provider-setup:start */}
+
+## Same steps in Studio
+
+Studio lists this platform under **Settings > Platforms > Setup checklist** with
+the callback to register, each scope to enable and one state word for what is
+left. The scopes below are the ones this package requests at runtime, so the
+guide and Studio cannot disagree.
+
+- Callback: The platform’s own flow issues the token, so this installation serves no redirect for it.
+- Scopes: `identity`, `submit`
+- Review: No review stands between the application and a connection.
+- Test: **Test this setup** asks the platform the cheapest question it allows,
+  or `postdot providers test <provider>`
+
+{/* provider-setup:end */}

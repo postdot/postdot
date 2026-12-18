@@ -6,6 +6,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import en from '../../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../../apps/web/messages/fr.json' with { type: 'json' }
+import { renderCatalogMessage } from '../support/catalog'
 import { experienceRoutes, type ExperienceContext } from './route-registry'
 
 /**
@@ -167,11 +168,13 @@ for (const scenario of [
             await page
                 .locator(`[data-channel-row="${channel.id}"]`)
                 .getByRole('button', {
-                    name: scenario.copy.channel_manage.replace('{channel}', 'Shared bulletin'),
+                    name: renderCatalogMessage(scenario.copy.channel_manage, scenario.locale, {
+                        channel: 'Shared bulletin',
+                    }),
                 })
                 .click()
             await page
-                .getByRole('menuitem', { name: scenario.copy.nav_projects, exact: true })
+                .getByRole('menuitem', { name: scenario.copy.channel_share_action, exact: true })
                 .click()
             await settle(page)
             observations.push(await observe(page, 'shared-channel-inspection'))
@@ -187,7 +190,9 @@ for (const scenario of [
             await page.goto(`/dashboard/projects/${projectId}/channels`)
             await page
                 .getByRole('button', {
-                    name: scenario.copy.channel_manage.replace('{channel}', 'Shared bulletin'),
+                    name: renderCatalogMessage(scenario.copy.channel_manage, scenario.locale, {
+                        channel: 'Shared bulletin',
+                    }),
                     exact: true,
                 })
                 .click()

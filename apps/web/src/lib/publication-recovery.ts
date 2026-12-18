@@ -209,7 +209,14 @@ function isPublicationTargetArray(value: unknown): value is PublicationTargetDra
                 typeof item.channelId === 'string' &&
                 typeof item.content === 'string' &&
                 isDeliveryMode(item.deliveryMode) &&
-                typeof item.scheduledAt === 'string'
+                typeof item.scheduledAt === 'string' &&
+                // Replies written in the composer are part of the draft: a recovery that dropped
+                // them would publish half of what the person wrote (QA N2).
+                (item.thread === undefined ||
+                    (Array.isArray(item.thread) &&
+                        item.thread.every(
+                            message => isRecord(message) && typeof message.text === 'string'
+                        )))
         )
     )
 }

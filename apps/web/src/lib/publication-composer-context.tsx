@@ -13,6 +13,7 @@ import {
 
 import { usePostComposition } from '@/components/post-composer/use-post-composition'
 import { api, type Publication } from '@/lib/api'
+import { withThreadMessages } from '@/lib/composer-thread'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import {
     dateTimeLocalErrorMessage,
@@ -25,9 +26,9 @@ import { refreshPublicationResources } from '@/lib/project-resources'
 import { useProjectTagActions } from '@/lib/project-tags'
 import { createPublicationTarget } from '@/lib/publication-authoring'
 import * as m from '@/paraglide/messages.js'
-import { providerRegistry } from '@/providers/registry'
+import { preservesEmptyHeadline } from '@/providers/preserve-empty-headline'
 
-export type PublicationCreationMode = 'draft' | 'schedule'
+export type PublicationCreationMode = 'draft' | 'planned' | 'schedule'
 
 export interface ComposerDraftConsumption {
     readonly expectedRevision: number
@@ -126,7 +127,7 @@ function useComposerSession() {
         let scheduleError: DateTimeLocalError | null = null
         const publicationInputs = publicationTargets.map(target => {
             let scheduledTimestamp: number | null = null
-            if (mode === 'schedule') {
+            if (mode === 'schedule' || mode === 'planned') {
                 const parsedSchedule = parseDateTimeLocal(target.scheduledAt, project.timeZone)
                 if (typeof parsedSchedule !== 'number') {
                     if (typeof parsedSchedule === 'string') scheduleError = parsedSchedule
@@ -146,6 +147,7 @@ function useComposerSession() {
                 channelId: target.channelId,
                 deliveryMode: target.deliveryMode,
                 scheduledAt: scheduledTimestamp,
+                ...(mode === 'planned' ? { planned: true } : {}),
             }
         })
 
@@ -175,29 +177,38 @@ function useComposerSession() {
                         const channel = activeChannels.find(item => item.id === input.channelId)!
                         const copy = target.content.trim()
                         // Preserve the existing article override, including title-only drafts.
-                        const preserveEmptyHeadline =
-                            providerRegistry.forExecution(channel.execution)?.authoring
-                                ?.preserveEmptyHeadline === true
+                        const preserveEmptyHeadline = await preservesEmptyHeadline(
+                            channel.execution
+                        )
                         if (copy === '' && !preserveEmptyHeadline) return input
                         const { active } = await api.getChannelProfileState(
                             project.id,
                             input.channelId
                         )
+                        const projected = adaptSourceContentToProfile(
+                            {
+                                ...(postTitle.trim() === '' && !preserveEmptyHeadline
+                                    ? {}
+                                    : { headline: postTitle.trim() }),
+                                body: {
+                                    text: copy === '' ? postContent : copy,
+                                    format: 'plain_text',
+                                },
+                                media: sourceMedia,
+                            },
+                            active.profile
+                        )
+                        // The replies the split wrote while composing belong to this channel
+                        // as much as its first message does (QA N2).
+                        const thread = (target.thread ?? [])
+                            .map(message => ({ text: message.text }))
+                            .filter(message => message.text.trim() !== '')
                         return {
                             ...input,
-                            targetContent: adaptSourceContentToProfile(
-                                {
-                                    ...(postTitle.trim() === '' && !preserveEmptyHeadline
-                                        ? {}
-                                        : { headline: postTitle.trim() }),
-                                    body: {
-                                        text: copy === '' ? postContent : copy,
-                                        format: 'plain_text',
-                                    },
-                                    media: sourceMedia,
-                                },
-                                active.profile
-                            ),
+                            targetContent:
+                                thread.length === 0
+                                    ? projected
+                                    : withThreadMessages(active.profile, projected, thread),
                         }
                     })
                 )

@@ -1,0 +1,87 @@
+---
+title: TikTok
+description: Connect a TikTok creator account, publish a video or photo carousel from Postdot, and choose who can watch it.
+---
+
+Connect a TikTok creator account to publish videos and photo carousels from
+Postdot with the TikTok Content Posting API v2. You connect with an access
+token from your own TikTok developer app. Postdot verifies the token and the
+creator posting options before it saves the connection.
+
+## Create the TikTok app
+
+1. In the [TikTok developer portal](https://developers.tiktok.com/), create an
+   app and add the **Content Posting API** product. Note the app client key and
+   client secret.
+2. Add the scopes `video.publish`, `video.upload` and `user.info.basic`. Postdot
+   uses them to read the creator profile, check posting options and publish.
+3. Complete TikTok app review for the access your app needs. Until review
+   passes, TikTok limits posts to the creator account and routes them to the
+   creator inbox for confirmation. Postdot records those posts as delivered to
+   TikTok and keeps the publish identity TikTok returns.
+4. Generate an access token for the creator account (for example through the
+   Login Kit OAuth flow) and copy it. If you also copy the refresh token, add
+   the client key and client secret in Studio so Postdot can renew access when
+   the access token expires. Access tokens last 24 hours. Refresh tokens last
+   up to a year and rotate on each renewal.
+
+## Connect the channel
+
+Open **Channels**, add a **TikTok** channel and start the connection from that
+channel. Paste the access token (and, when you have them, the refresh token,
+client key and client secret), then confirm. Studio verifies the account and
+shows the connected creator name. Verify it matches the intended account
+before scheduling, and reconnect with the same account if Studio asks you to.
+
+You can also connect from the terminal with
+`postdot publishers connect-tiktok --channel <id> --access-token-file <file>`,
+adding `--refresh-token-file`, `--client-key` and `--client-secret-file` when
+you want automatic renewal.
+
+## Schedule a post
+
+1. Prepare a post and add the connected TikTok channel for **Automatic**
+   delivery. Attach either one video (MP4 or MOV) or one to 35 photos
+   (JPEG, PNG or WebP). Postdot sends the media from its own storage: it asks
+   TikTok to pull signed media URLs when available and uploads the bytes in
+   chunks otherwise.
+2. On the TikTok channel tab, review the **Title** (up to 90 characters) and
+   **Caption** (up to 2200 characters). Choose **Who can watch**: everyone,
+   mutual friends, followers, or only you. Private (only you) is the default.
+3. Set **Disable comments**, **Disable duets** and **Disable Stitch** for video
+   posts when you want those interactions off. TikTok creator settings can
+   force some of these on.
+4. Turn on **AI-generated content** whenever the media was generated or altered
+   with AI. TikTok labels the post natively. Use **Branded content** or
+   **Branded organic content** for commercial posts. The two brand choices
+   cannot be on together.
+5. Follow [your first publication](/docs/first-publication) to schedule the
+   post. Long or large uploads continue in the background across checks, and
+   Postdot waits for TikTok to confirm the post before recording delivery.
+   Unaudited apps send the post to the creator inbox instead. Confirm it in the
+   TikTok app to make it live.
+
+Restrictions TikTok reports for the connected creator, such as a privacy level
+the creator cannot use, fail the post before anything is uploaded. If Studio
+reports an uncertain delivery, check the creator account in TikTok before
+scheduling another copy.
+
+Use a [manual channel](/docs/first-publication) when you publish in the TikTok
+app yourself and only want Postdot to record the delivery.
+
+{/* provider-setup:start */}
+
+## Same steps in Studio
+
+Studio lists this platform under **Settings > Platforms > Setup checklist** with
+the callback to register, each scope to enable and one state word for what is
+left. The scopes below are the ones this package requests at runtime, so the
+guide and Studio cannot disagree.
+
+- Callback: The platform’s own flow issues the token, so this installation serves no redirect for it.
+- Scopes: `user.info.basic`, `video.publish`, `video.upload`
+- Review: Assets you manage connect now. Assets you do not manage need the platform’s review first.
+- Test: **Test this setup** asks the platform the cheapest question it allows,
+  or `postdot providers test <provider>`
+
+{/* provider-setup:end */}

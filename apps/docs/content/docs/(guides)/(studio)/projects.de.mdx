@@ -1,0 +1,127 @@
+---
+title: Projekt- und Arbeitsbereich-Einstellungen
+description: Legen Sie Bilder und Planungs-Einstellungen für Projekt und Arbeitsbereich fest oder archivieren und stellen Sie Arbeit wieder her.
+---
+
+Um ein Projekt stillzulegen, öffnen Sie **Projekteinstellungen**. Um einen ganzen
+Arbeitsbereich stillzulegen, öffnen Sie **Arbeitsbereich-Einstellungen**. Das Stilllegen
+eines Arbeitsbereichs legt auch seine Projekte still, und Postdot führt sie auf, bevor Sie
+bestätigen.
+
+Zeitzone, Website und Identität des Projekts teilen eine untere Leiste, wenn Sie sie in den
+Projekteinstellungen bearbeiten. Wählen Sie **Speichern**, um die ausstehenden Änderungen
+anzuwenden, oder **Änderungen verwerfen**, um sie zurückzusetzen.
+
+## Archivieren und wiederherstellen
+
+Archivieren Sie eine Ressource, um sie aus der gewöhnlichen Auswahl zu entfernen, während
+Sie ihre Inhalte, Entwürfe, Medien, Veröffentlichungs-Historie, Verbindungen und
+Zugriffs-Berechtigungen behalten. Archivierte Projekte bleiben lesbar und weisen neue
+Bearbeitungen oder Veröffentlichungs-Anfragen ab. Vorhandene API-Schlüssel bleiben
+benutzer-eigen und behalten den Zugang zu anderen erlaubten Projekten.
+
+Der Auswirkungs-Bildschirm zeigt die betroffenen Datensätze und ausstehenden Arbeiten.
+Falls Arbeit geplant ist, bestätigen Sie ihre Absage auf diesem Bildschirm. Postdot macht
+ausstehende OAuth-Versuche ungültig und verhindert neue Ausführungen. Es bricht
+beanspruchte Arbeit ab, die die Grenze für externe Wirkungen noch nicht überschritten hat,
+und wartet, bis bereits gestartete Vorgänge fertig werden. Ein ungelöstes
+Veröffentlichungs-Ergebnis bleibt in der behaltenen Historie sichtbar.
+
+Öffnen Sie **Archivierte Ressourcen** aus demselben Einstellungs-Abschnitt, um eine Ressource
+wiederherzustellen. Stellen Sie den Arbeitsbereich wieder her, bevor Sie seine Projekte
+wiederherstellen. Das Wiederherstellen eines Arbeitsbereichs stellt seine Projekte nicht
+automatisch wieder her, und das Wiederherstellen eines Projekts plant abgesagte Arbeit nicht
+neu. Prüfen Sie das Projekt, bevor Sie erneut veröffentlichen.
+
+## Endgültig löschen
+
+Wählen Sie **Endgültig löschen**, prüfen Sie die Auswirkungen und tippen Sie den Namen der
+Ressource. Sie können eine aktive oder archivierte Ressource löschen. Bestätigen Sie die
+Absage ausstehender Arbeit und bestätigen Sie ungelöste externe Ergebnisse, wenn der
+Bildschirm dies verlangt. Ein Ergebnis kann ungewiss sein, weil ein Anbieter eine Anfrage
+akzeptiert hat, ohne eine schlüssige Antwort zurückzugeben.
+
+Das Löschen entfernt lokale Projekt-Inhalte, Entwürfe, Veröffentlichungs-Historie und Medien.
+Arbeitsbereich-eigene Kanäle, Verbindungen und Anmeldedaten, die überlebende Projekte nutzen,
+bleiben verfügbar, einschließlich Ressourcen, die ihre behaltene Historie benötigt. Wenn das
+gelöschte Projekt einen überlebenden Kanal verwaltete, übernehmen Arbeitsbereich-Administratoren
+seine Verwaltung. Prüfen Sie die Ressourcen-Auswirkungen, bevor Sie bestätigen. Das Löschen
+eines Arbeitsbereichs entfernt auch seine gemeinsamen Kanal-Ressourcen.
+
+Das Löschen löscht keine Konten oder bereits auf externen Plattformen veröffentlichte
+Inhalte. Entfernen Sie diese Inhalte bei Bedarf über die eigene Oberfläche des Ziels. Postdot
+behält einen minimalen Entfernungs-Beleg mit Identifiern, Ressourcen-Namen, Akteur, Zeit und
+Auswirkungs-Zahlen, ohne Veröffentlichungs-Inhalte oder Anbieter-Geheimnisse.
+
+Postdot zeichnet die Medien-Bereinigung auf, bevor es seine SQL-Eigentums-Zeilen entfernt, und
+wiederholt dann das Löschen von Objekten im Hintergrund. Ein Speicher-Fehler oder Neustart
+bewahrt die Warteschlange. **Archivierte Ressourcen** zeigt ausstehende Stilllegungen, die Sie
+eingeleitet haben, einschließlich des Bereinigungs-Fortschritts. Behalten Sie das ursprüngliche
+Speicher-Backend und die Speicher-Identifier-Konfiguration bei, bis die Bereinigung fertig ist.
+Ein anderes Backend ist kein Beweis, dass ein Objekt gelöscht wurde. Eine vollständige Sicherung
+sperrt die physische Bereinigung vorübergehend ab.
+
+Sicherungen, die vor dem Löschen erstellt wurden, enthalten weiterhin die alten Daten. Ihre
+Aufbewahrung und Kopien außerhalb der Maschine bleiben Verantwortung des Betreibers; siehe
+[Sicherung und Wiederherstellung](/de/docs/operations).
+
+## Identitäts-Bilder [#identity-images]
+
+Öffnen Sie **Projekteinstellungen** oder **Arbeitsbereich-Einstellungen** und finden Sie
+**Bild**. Geben Sie eine **Website** ein und speichern Sie, um ihr Icon automatisch zu
+verwenden. Ein hochgeladenes Bild oder ein aus einer URL importiertes Bild hat Vorrang, wenn
+Sie die Website ändern.
+
+**Bild ändern** bietet **Hochladen…**, **Aus einer Bild-URL…**, **Icon der Website
+verwenden** und **Entfernen**. Änderungen gelten, wenn Sie speichern. Das Entfernen des Bildes
+stellt das Monogramm wieder her und behält die Website; das erneute Wählen ihres Icons ist
+ausdrücklich. Falls kein unterstütztes Icon gefunden wird, wird die Website gespeichert und
+Sie können ein Bild hochladen oder seine URL angeben.
+
+Verwenden Sie PNG-, JPEG-, WebP-, GIF- oder ICO-Dateien bis zu 2 MB. Postdot speichert ein
+quadratisches WebP-Bild, höchstens 256 Pixel breit; Animation und Metadaten werden verworfen.
+Aus URLs importierte Bilder und Website-Icons werden in Postdot kopiert. Studio muss sie
+niemals von der ursprünglichen Website laden. Private Netzwerk-Adressen werden verweigert,
+außer die ausgehende Richtlinie der Installation erlaubt dieses Ziel ausdrücklich.
+
+Projekteigentümer und Bearbeiter können Projekt-Bilder ändern. Arbeitsbereich-Eigentümer und
+Administratoren können Arbeitsbereich-Bilder ändern. Dieselben Vorgänge sind über die
+[CLI](/de/docs/cli-reference#identity-images) und [MCP](/de/docs/mcp) verfügbar.
+
+## Planungs-Zeitzone
+
+Öffnen Sie **Projekteinstellungen → Planungs-Zeitzone**, um die IANA-Zeitzone des Projekts
+anzuzeigen oder zu ändern. Neue Projekte übernehmen bei der Erstellung in Studio standardmäßig
+die Zeitzone Ihres Browsers und können sie bei der Erstellung oder später in den
+Projekteinstellungen überschreiben. Das Ändern der Zeitzone beeinflusst, wie bevorstehende
+geplante Zeiten eingegeben und angezeigt werden, ohne vorhandene Zeitstempel zu verschieben.
+
+Studio zeigt geplante Zeiten in der Projekt-Zeitzone. Wenn sich ihr UTC-Offset zu dieser Zeit
+von Ihrem unterscheidet, kennzeichnet Studio die Zeit mit der Projekt-Zone.
+
+Projekteigentümer und Bearbeiter können die Planungs-Zeitzone des Projekts in Studio oder mit
+einem begrenzten API-Schlüssel mit `project:manage` aktualisieren.
+
+## Arbeitsbereiche und Berechtigungen
+
+Projekteigentümer und Arbeitsbereich-Eigentümer/-Administratoren können Projekte stilllegen.
+Arbeitsbereich-Eigentümer/-Administratoren können ihren eigenen Arbeitsbereich und seine
+Projekte stilllegen. Bearbeiter und Betrachter können Ressourcen nicht stilllegen. Die
+Installations-Administration gewährt keinen routinemäßigen Zugang zu Inhalten eines anderen
+Arbeitsbereichs.
+
+Wählen Sie vor dem Stilllegen des Standard-Arbeitsbereichs im Bestätigungs-Bildschirm einen
+aktiven Ersatz, den Sie verwalten. Postdot aktualisiert den Standard-Zeiger in derselben
+Transaktion. Das Löschen eines Arbeitsbereichs entfernt auch seine lokalen Mitgliedschaften,
+Gruppen und Einladungen; die Konten der Personen und andere Arbeitsbereiche bleiben.
+
+API-Schlüssel erfordern die aktuelle Rolle des Eigentümers, den erlaubten Projekt-Bereich und
+die passende Aktions-Fähigkeit: `project:manage` für die Projekt-Erstellung (mit
+Schlüssel-Bereich für alle Projekte), Aktualisierungen der Planungs-Zeitzone und
+Archivieren/Wiederherstellen; `project:permanently_delete` für das endgültige Löschen;
+`project:access_manage` für Projekt-Mitgliedschaft, Benutzer-/Team-Berechtigungen und
+Einladungen; `project:read` für Auswirkungs-Vorschauen; und `workspace:manage` (mit
+Schlüssel-Bereich für alle Projekte) für das Erstellen, Konfigurieren, Archivieren,
+Wiederherstellen und Administrieren von Arbeitsbereichen, Teams und
+Arbeitsbereich-Einladungen. Siehe [Authentifizierung](/de/docs/reference/authentication) für
+die vollständige Fähigkeits-Matrix.

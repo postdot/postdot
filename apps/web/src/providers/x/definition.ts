@@ -1,6 +1,8 @@
+import { X_MAX_IMAGES } from '@postdot/x/contract'
 import {
     X_MAX_WEIGHTED_POST_LENGTH,
     X_TEXT_COUNTING_ALGORITHM,
+    measureXPostText,
     parseXPostText,
 } from '@postdot/x/text'
 
@@ -16,18 +18,25 @@ import { XWeightedTextCount } from './text-count'
 export const xProvider = {
     id: 'x',
     fields: [
-        threadField('x', ['post-v2', 'post-v3'], text => {
-            const result = parseXPostText(text)
-            return {
-                count: result.weightedLength,
-                limit: X_MAX_WEIGHTED_POST_LENGTH,
-                invalid:
-                    !text.trim() ||
-                    !result.valid ||
-                    result.weightedLength === null ||
-                    result.weightedLength > X_MAX_WEIGHTED_POST_LENGTH,
-            }
-        }),
+        threadField(
+            'x',
+            ['post-v2', 'post-v3'],
+            text => {
+                const result = parseXPostText(text)
+                return {
+                    count: result.weightedLength,
+                    limit: X_MAX_WEIGHTED_POST_LENGTH,
+                    unit: 'weighted',
+                    invalid:
+                        !text.trim() ||
+                        !result.valid ||
+                        result.weightedLength === null ||
+                        result.weightedLength > X_MAX_WEIGHTED_POST_LENGTH,
+                }
+            },
+            [],
+            X_MAX_IMAGES
+        ),
         quoteField('x', ['post-v3']),
     ],
     quote: {
@@ -62,6 +71,7 @@ export const xProvider = {
                   account: connection.externalAccountName ?? connection.externalAccountId,
               }),
     analytics: {
+        assistantHistory: true,
         disabledHelp: () => m.performance_x_metered_reads_required(),
         listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
             const read = reader.listXProviderAnalytics
@@ -138,6 +148,9 @@ export const xProvider = {
         layout: 'social',
         accountDriven: true,
         Footer,
+        text: { count: measureXPostText, unit: 'weighted' },
         mediaClassName: 'rounded-2xl border border-[#cfd9de] dark:border-[#2f3336]',
+        gallery: { maxVisible: 4 },
+        linkCard: 'card',
     },
 } as const satisfies ProviderDefinition

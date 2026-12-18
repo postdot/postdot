@@ -80,7 +80,12 @@ export const Route = createFileRoute('/dashboard')({
         workspaceId: search.workspaceId,
     }),
     loader: async ({ location, deps }) => {
-        const session = await api.getSession()
+        // Session and instance access are independent reads: asking for them one after the other
+        // put two round trips before any dashboard data on a 4G phone.
+        const [session, instanceAccess] = await Promise.all([
+            api.getSession(),
+            api.getInstanceAccess(),
+        ])
         if (session === null) {
             const continuation = createLoginContinuation(
                 location.pathname,
@@ -92,9 +97,8 @@ export const Route = createFileRoute('/dashboard')({
                 search: { continue: continuation },
             })
         }
-
-        // The API refuses Studio calls until a required two-factor setup is done.
-        const instanceAccess = await api.getInstanceAccess()
+        // The API refuses Studio calls until a required two-factor setup is done, so the lists
+        // below still wait for this answer; only the two reads above run together.
         if (instanceAccess.twoFactorSetupRequired) {
             throw redirect({ to: '/two-factor-setup' })
         }
@@ -610,8 +614,9 @@ function EmptyProjectContent({ global }: { readonly global: DashboardGlobalConte
                     />
                     <PageColumn variant="management">
                         <Suspense fallback={null}>
+                            {/* No checklist create button: the page header already
+                                carries the one create action for this page. */}
                             <FirstRunChecklist
-                                onCreateProject={() => setCreateProjectOpen(true)}
                                 state={checklistQuery.data}
                                 workspaceId={global.selectedWorkspaceId}
                             />
@@ -724,7 +729,9 @@ function ProjectDirectoryList({
                 const hiddenChannelCount = projectChannels.length - visibleChannels.length
                 const scheduledText =
                     project.upcomingScheduledCount > 0
-                        ? m.common_scheduled_count({ count: project.upcomingScheduledCount })
+                        ? m.common_scheduled_count({
+                              count: project.upcomingScheduledCount,
+                          })
                         : m.queue_no_scheduled_title()
                 return (
                     <Link
@@ -758,7 +765,7 @@ function ProjectDirectoryList({
                                                     />
                                                 ))}
                                                 {hiddenChannelCount > 0 ? (
-                                                    <span className="pl-1 text-xs font-medium text-muted-foreground tabular-nums">
+                                                    <span className="ps-1 text-xs font-medium text-muted-foreground tabular-nums">
                                                         +{hiddenChannelCount}
                                                     </span>
                                                 ) : null}
@@ -852,13 +859,18 @@ function ProjectSelectionContent() {
                                 {m.nav_create_project()}
                             </Button>
                         }
-                        description={m.dashboard_select_project_description()}
+                        description={
+                            projects.length === 0
+                                ? undefined
+                                : m.dashboard_select_project_description()
+                        }
                         title={m.nav_projects()}
                     />
                     <PageColumn variant="management">
                         <Suspense fallback={null}>
+                            {/* No checklist create button: the page header already
+                                carries the one create action for this page. */}
                             <FirstRunChecklist
-                                onCreateProject={() => setCreateProjectOpen(true)}
                                 state={checklistQuery.data}
                                 workspaceId={global.selectedWorkspaceId}
                             />

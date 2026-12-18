@@ -57,7 +57,7 @@ export function TimeZoneCombobox({
                 id={id}>
                 <ComboboxValue placeholder="UTC">
                     {(selected: string | null) => (
-                        <span className="min-w-0 flex-1 truncate text-left">
+                        <span className="min-w-0 flex-1 truncate text-start">
                             {selected ?? value}
                         </span>
                     )}
@@ -70,14 +70,14 @@ export function TimeZoneCombobox({
                         <div className="relative p-2 pb-1">
                             <MagnifierIcon
                                 aria-hidden="true"
-                                className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
+                                className="pointer-events-none absolute top-1/2 start-4 size-4 -translate-y-1/2 text-muted-foreground"
                             />
                             <ComboboxInput
                                 aria-label={m.project_timezone_search()}
-                                className="pr-12 pl-8"
+                                className="pe-12 ps-8"
                                 placeholder={m.project_timezone_search()}
                             />
-                            <Kbd className="absolute top-1/2 right-4 -translate-y-1/2">Esc</Kbd>
+                            <Kbd className="absolute top-1/2 end-4 -translate-y-1/2">Esc</Kbd>
                         </div>
                         <ComboboxList className="pt-0">
                             {(item, index) => {

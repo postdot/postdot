@@ -1,0 +1,108 @@
+---
+title: Conecta tu agente
+description: Conecta tu asistente de IA a Postdot iniciando sesión con OAuth, o con una clave ya creada.
+---
+
+Tu asistente de IA puede leer tus proyectos y preparar borradores para ti cuando se
+conecte a Postdot. Studio te guía por esa conexión en menos de un
+minuto. Según el agente, inicias sesión en Postdot en el navegador o
+usas una clave creada para la conexión. En ninguno de los dos casos necesitas gestionar un secreto a mano.
+
+<Steps>
+<Step>
+
+## Elige tu agente
+
+Abre **Conecta tu agente** en Studio. Encuéntralo en tu menú de cuenta, en
+**Configuración → Claves de API**, o en la búsqueda: pulsa Ctrl+K (⌘K en un Mac) y elige
+**Conecta tu agente**. La píldora del panel lateral también lo abre. Mientras la lista de
+**Primeros pasos** esté visible, usa su paso de conectar el agente porque la píldora
+se retira. Elige Claude Code, Codex, ChatGPT, Claude, Grok, n8n u Otro.
+
+</Step>
+<Step>
+
+## Inicia sesión o copia el texto de configuración
+
+OAuth va primero para los clientes que lo admiten. Studio muestra la dirección MCP de tu
+instalación y el paso de configuración para tu agente. Claude Code, Codex, ChatGPT y
+Claude usan el inicio de sesión en el navegador. Otros clientes MCP pueden hacerlo si admiten OAuth.
+No se necesita ninguna clave. Ejecuta `/mcp` en Claude Code o `codex mcp login postdot` en Codex
+para terminar el inicio de sesión tras añadir el servidor. En el navegador, elige los proyectos
+y las acciones que la conexión puede usar. La publicación permanece desactivada hasta que la permites.
+
+Para los agentes que usan una clave de API, Studio crea una clave pensada para este agente y
+escribe un texto breve de configuración a su alrededor. Por defecto, la clave puede leer
+tus proyectos y preparar borradores para tu revisión. No puede publicar,
+programar, mover trabajo programado ni eliminar nada. Activa **Avanzado: dejar que
+publique por ti** solo cuando quieres que el agente publique y programe a
+tu petición.
+
+Para la vía de la clave, copia el texto y pégalo en tu agente. El agente
+guarda la clave en su propia configuración segura o entorno, hace una
+llamada de prueba inofensiva que enumera tus proyectos, e informa.
+
+</Step>
+<Step>
+
+## Ve la conexión
+
+Mantén abierto el último paso mientras tu agente hace su primera llamada. Studio confirma
+la conexión cuando llega la llamada. Cerrar el diálogo deja la conexión
+pendiente para que puedas volver desde tu menú de cuenta, pero Studio borra la clave del
+texto. Elige **Empezar de nuevo** en el asistente o **Cancelar esta conexión**
+en **Configuración → Claves de API** para cancelar una conexión por clave sin terminar y revocar
+su clave.
+
+</Step>
+</Steps>
+
+## Agentes conectados
+
+Los inicios de sesión en el navegador aparecen en **Configuración → Claves de API** bajo **Agentes
+conectados**, con el nombre del cliente, los proyectos y acciones que aprobaste, y la
+hora y el cliente de la llamada más reciente. Revoca uno allí y el agente
+pierde el acceso en su siguiente llamada. El agente puede iniciar sesión otra vez después cuando tú
+apruebes una solicitud nueva.
+
+## Cómo funciona la clave de inicio rápido
+
+La clave aparece en **Configuración → Claves de API** con su nombre (por ejemplo,
+"Claude Code (inicio rápido)"), una etiqueta **Clave de inicio rápido**, y la hora y el
+cliente de su llamada más reciente. Actúa solo dentro de tus propios derechos. Puede
+leer tus proyectos y crear y editar borradores y sus etiquetas. Una clave de inicio rápido
+sin usar caduca a los 7 días. Cuando tu agente se conecta, la clave dura
+180 días desde su creación. Crear una clave de inicio rápido nueva para el mismo agente
+revoca la anterior mientras siga sin usar. Revoca una clave con un clic
+desde la misma lista, y el agente pierde el acceso en su siguiente llamada. La API, MCP
+y la CLI muestran la misma hora y cliente de último uso que Studio.
+
+El texto también lleva la propia clave, porque la idea es que nunca
+tengas que copiar una clave a mano. Studio mantiene visible ese compromiso:
+
+- El texto empieza contraído con la clave enmascarada, mostrando solo su
+  prefijo y sus últimos cuatro caracteres. **Mostrar texto completo** lo revela, y
+  **Copiar** envía el texto real.
+- El texto dice al agente que guarde la clave en su configuración segura o
+  entorno, y que nunca la repita ni la imprima en el chat.
+- Cualquiera que lea el texto completo puede usar la clave hasta que la revoques, como
+  cualquier clave de API. Trata un texto pegado como una credencial: úsalo en tu propio
+  agente, no en chats compartidos, y revoca la clave si una copia se escapa.
+
+Si prefieres crear tú mismo una clave y configurar el agente a mano, la
+[referencia de autenticación de la API](/es/docs/reference/authentication) cubre cada
+acción que una clave puede tener. La [guía de MCP](/es/docs/mcp), la [referencia de la CLI](/es/docs/cli-reference),
+la [guía de n8n](/es/docs/n8n) y la [guía de Grok Bot](/es/docs/grok-bot) describen cada
+método de conexión en detalle.
+
+## ¿No se conecta?
+
+Estas comprobaciones se aplican a la vía de la clave de API:
+
+- Copia el texto completo con la clave real. La vista enmascarada es solo una vista previa.
+- Guarda la clave en la configuración segura del agente y luego ejecuta otra vez su llamada de prueba.
+- Comprueba que el agente usó la dirección de tu instalación y su URL `/mcp`.
+
+Ocultar el texto solo lo oculta en Studio. Sigue disponible desde tu
+menú de cuenta, desde **Configuración → Claves de API** y desde la búsqueda (Ctrl+K o ⌘K),
+y la elección se recuerda para tu cuenta en cada dispositivo.

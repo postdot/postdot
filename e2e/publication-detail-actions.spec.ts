@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test, type Page } from '@playwright/test'
 
+import { accounts } from './composer-account-fixture'
 import { frenchTranslation, openLanguageMenu, switchTheme } from './locale'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 import { composerText, editActiveChannel, saveButton } from './support/post-editor'
 import { fulfillEditedJson } from './support/route'
@@ -93,7 +95,7 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     await expect(page.getByRole('button', { name: 'Mark published', exact: true })).toBeVisible()
 
     await page.setViewportSize({ width: 390, height: 844 })
-    await expect(page.getByRole('link', { name: 'Back to queue' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Back to Queue' })).toBeVisible()
     const detailWidth = await page.locator('[data-dashboard-scroll]').evaluate(region => ({
         client: region.clientWidth,
         scroll: region.scrollWidth,
@@ -181,7 +183,7 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     await expect(editorNotice).toHaveAttribute('role', 'status')
     await expect(editorNotice).toContainText('The publication changed in the background.')
     await expect(editorNotice).not.toContainText('Editor status')
-    await expect(page.locator('[data-channel-active]')).toContainText('Publish by hand')
+    await expect(page.locator('[data-channel-active]')).toContainText('Scheduled')
 
     await captureEvidenceScreenshot(page, testInfo, 'manual-detail-desktop.png', { fullPage: true })
     lifecycleState = 'failed'
@@ -465,13 +467,17 @@ test('adapts a draft explicitly without changing its source or selecting a publi
     })
     await expect(
         frenchAdaptation.getByText(
-            frenchTranslation('profile_adoption_type_changed').replace('{field}', 'Rating'),
+            renderCatalogMessage(frenchTranslation('profile_adoption_type_changed'), 'fr', {
+                field: 'Rating',
+            }),
             { exact: false }
         )
     ).toBeVisible()
     await expect(
         frenchAdaptation.getByText(
-            frenchTranslation('profile_adoption_unmapped').replace('{field}', 'Editorial note'),
+            renderCatalogMessage(frenchTranslation('profile_adoption_unmapped'), 'fr', {
+                field: 'Editorial note',
+            }),
             { exact: false }
         )
     ).toBeVisible()
@@ -647,9 +653,10 @@ test('requires destination confirmation after reconnecting while retaining the s
     connect(true)
     await page.goto(`/dashboard/projects/${projectId}/publications/${publication.id}`)
     const section = page.locator('[data-publication-destination]')
-    await expect(section).toContainText(
-        'Current account: Replacement destination · replacement-account'
-    )
+    // The account is named as the platform shows it; its storage ids stay out of Studio
+    // (ADR-103 §1, audit D3).
+    await expect(section).toContainText('Current account: Replacement destination')
+    await expect(section).not.toContainText('replacement-account')
     await expect(section.locator('[data-target-readonly]')).toContainText(
         'Keep this target and schedule'
     )
@@ -713,4 +720,147 @@ test('requires destination confirmation after reconnecting while retaining the s
     await expect(
         page.getByRole('button', { name: frenchTranslation('destination_confirm'), exact: true })
     ).toHaveCount(0)
+})
+
+test('copies a canonical internal link from Queue and publication details', async ({ page }) => {
+    const fixture = await accounts(page)
+    try {
+        const { channels } = await (
+            await page.request.get(`/api/projects/${fixture.project.id}/channels`)
+        ).json()
+        const created = await page.request.post(`/api/projects/${fixture.project.id}/posts`, {
+            data: {
+                sourceContent: {
+                    body: { format: 'plain_text', text: 'A publication to share with the team' },
+                    media: [],
+                },
+                publications: [{ channelId: channels[0].id, deliveryMode: 'manual' }],
+            },
+        })
+        expect(created.status()).toBe(201)
+        const { publications } = await created.json()
+        await page.addInitScript(() => {
+            Object.defineProperty(navigator, 'clipboard', {
+                configurable: true,
+                value: {
+                    writeText: async (value: string) => {
+                        Object.assign(window, { copiedPublicationUrl: value })
+                    },
+                },
+            })
+        })
+        const path = `/dashboard/projects/${fixture.project.id}/publications/${publications[0].id}`
+        await page.goto(`/dashboard/projects/${fixture.project.id}/queue?filter=all`)
+        const expected = new URL(path, page.url()).href
+        await expect(
+            page.getByRole('button', { name: 'Copy publication link', exact: true })
+        ).toHaveCount(0)
+        await page.locator('[data-publication-row-actions="true"]').click()
+        await page.getByRole('menuitem', { name: 'Copy publication link', exact: true }).click()
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () =>
+                        (window as unknown as { copiedPublicationUrl: string }).copiedPublicationUrl
+                )
+            )
+            .toBe(expected)
+        await expect(page.getByText('Publication link copied', { exact: true })).toBeVisible()
+        await page.goto(expected)
+        await expect(
+            page.getByRole('heading', { name: 'A publication to share with the team', exact: true })
+        ).toBeVisible()
+        // In the post editor the link is copied from the channel's menu (SPEC-013).
+        await page
+            .locator(
+                `[data-publication-id="${publications[0].id}"] [data-publication-row-actions="true"]`
+            )
+            .click()
+        await page.getByRole('menuitem', { name: 'Copy publication link', exact: true }).click()
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () =>
+                        (window as unknown as { copiedPublicationUrl: string }).copiedPublicationUrl
+                )
+            )
+            .toBe(expected)
+    } finally {
+        await fixture.close()
+    }
+})
+
+test('readers can copy manually when clipboard permission is denied, in French', async ({
+    page,
+}, testInfo) => {
+    const fixture = await accounts(page)
+    try {
+        const { channels } = await (
+            await page.request.get(`/api/projects/${fixture.project.id}/channels`)
+        ).json()
+        const created = await page.request.post(`/api/projects/${fixture.project.id}/posts`, {
+            data: {
+                sourceContent: {
+                    body: { format: 'plain_text', text: 'A publication for a reader' },
+                    media: [],
+                },
+                publications: [{ channelId: channels[0].id, deliveryMode: 'manual' }],
+            },
+        })
+        expect(created.status()).toBe(201)
+        const { publications } = await created.json()
+        const { members } = await (
+            await fixture.admin.request.get(`/api/projects/${fixture.project.id}/members`)
+        ).json()
+        const member = members.find((item: { userId: string }) => item.userId === fixture.second.id)
+        expect(
+            (
+                await fixture.admin.request.patch(
+                    `/api/projects/${fixture.project.id}/members/${member.id}`,
+                    { data: { role: 'viewer' } }
+                )
+            ).status()
+        ).toBe(200)
+        await fixture.member.addInitScript(() => {
+            Object.defineProperty(navigator, 'clipboard', {
+                configurable: true,
+                value: {
+                    writeText: async () => {
+                        throw new DOMException('Clipboard unavailable', 'NotAllowedError')
+                    },
+                },
+            })
+        })
+        const reader = await fixture.member.newPage()
+        const path = `/dashboard/projects/${fixture.project.id}/publications/${publications[0].id}`
+        await reader.goto(path)
+        await openLanguageMenu(reader)
+        await reader.getByRole('menuitem', { name: 'Français', exact: true }).click()
+        await reader
+            .locator(
+                `[data-publication-id="${publications[0].id}"] [data-publication-row-actions="true"]`
+            )
+            .click()
+        await reader
+            .getByRole('menuitem', { name: 'Copier le lien de la publication', exact: true })
+            .click()
+        const dialog = reader.getByRole('dialog', {
+            name: 'Copier le lien de la publication',
+            exact: true,
+        })
+        await expect(dialog).toBeVisible()
+        const input = dialog.getByRole('textbox', { name: 'Lien de la publication', exact: true })
+        await expect(input).toHaveValue(new URL(path, reader.url()).href)
+        await expect(input).toHaveJSProperty('readOnly', true)
+        await expect(input).toBeFocused()
+        await captureEvidenceScreenshot(reader, testInfo, 'manual-copy-fr.png')
+        // The footer button; the corner one has the same name but no visible text.
+        await dialog
+            .getByRole('button', { name: 'Fermer', exact: true }) // cspell:disable-line
+            .filter({ hasText: 'Fermer' }) // cspell:disable-line
+            .click()
+        await expect(dialog).toHaveCount(0)
+    } finally {
+        await fixture.close()
+    }
 })

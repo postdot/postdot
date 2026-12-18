@@ -6,6 +6,7 @@ import { useState } from 'react'
 import {
     SettingsCard,
     SettingsErrorState,
+    SettingsLoadingState,
     SettingsRow,
     SettingsSection,
 } from '@/components/settings-layout'
@@ -18,6 +19,28 @@ import { parseLocalizedNumber } from '@/lib/localized-number'
 import * as m from '@/paraglide/messages.js'
 
 const queryKey = ['project-guideline-limits']
+
+/**
+ * What a keystroke leaves in state: the digits with no locale marks, so the field can
+ * re-render them grouped. Clearing the box keeps it empty instead of reading as 0.
+ */
+function entryText(raw: string, locale: string): string {
+    if (raw.trim() === '') return ''
+    const parsed = parseLocalizedNumber(raw, locale)
+    return Number.isFinite(parsed) ? String(Math.trunc(parsed)) : raw
+}
+
+/**
+ * What the field shows for the text it holds: the locale's grouping, and nothing at
+ * all while it is empty. An empty box stays empty so a person can clear it and type
+ * again; `Number('')` reads as 0 and would snap the field back to "0".
+ */
+function limitFieldValue(text: string, locale: string): string {
+    if (text.trim() === '') return ''
+    const parsed = parseLocalizedNumber(text, locale)
+    return Number.isFinite(parsed) ? formatNumber(parsed, locale) : text
+}
+
 const route = lazyClient(() => client.api.settings.assistant['guideline-limits'])
 type Limits = { maxEntries: number; maxCharacters: number }
 
@@ -59,14 +82,16 @@ function LimitsFields({ limits }: { readonly limits: Limits }) {
         !Number.isFinite(charactersValue) ||
         Math.trunc(charactersValue) < projectGuidelineLimitRanges.maxCharacters.minimum ||
         Math.trunc(charactersValue) > projectGuidelineLimitRanges.maxCharacters.maximum
-    const changed =
-        Number(maxEntries) !== limits.maxEntries || Number(maxCharacters) !== limits.maxCharacters
+    // Typed digits carry the locale's marks, so only the parsed number says whether the
+    // field differs from what is saved.
+    const changed = entriesValue !== limits.maxEntries || charactersValue !== limits.maxCharacters
     return (
         <form
             id="guideline-limits-form"
             noValidate
             onSubmit={event => {
                 event.preventDefault()
+                if (entriesInvalid || charactersInvalid) return
                 save.mutate()
             }}>
             <SettingsCard>
@@ -80,19 +105,8 @@ function LimitsFields({ limits }: { readonly limits: Limits }) {
                             type="text"
                             inputMode="numeric"
                             aria-invalid={entriesInvalid}
-                            value={
-                                Number.isFinite(Number(maxEntries))
-                                    ? formatNumber(Number(maxEntries), locale)
-                                    : maxEntries
-                            }
-                            onChange={event => {
-                                const parsed = parseLocalizedNumber(event.target.value, locale)
-                                setMaxEntries(
-                                    Number.isFinite(parsed)
-                                        ? String(Math.trunc(parsed))
-                                        : event.target.value
-                                )
-                            }}
+                            value={limitFieldValue(maxEntries, locale)}
+                            onChange={event => setMaxEntries(entryText(event.target.value, locale))}
                         />
                     }
                 />
@@ -106,19 +120,10 @@ function LimitsFields({ limits }: { readonly limits: Limits }) {
                             type="text"
                             inputMode="numeric"
                             aria-invalid={charactersInvalid}
-                            value={
-                                Number.isFinite(Number(maxCharacters))
-                                    ? formatNumber(Number(maxCharacters), locale)
-                                    : maxCharacters
+                            value={limitFieldValue(maxCharacters, locale)}
+                            onChange={event =>
+                                setMaxCharacters(entryText(event.target.value, locale))
                             }
-                            onChange={event => {
-                                const parsed = parseLocalizedNumber(event.target.value, locale)
-                                setMaxCharacters(
-                                    Number.isFinite(parsed)
-                                        ? String(Math.trunc(parsed))
-                                        : event.target.value
-                                )
-                            }}
                         />
                     }
                 />
@@ -130,6 +135,7 @@ function LimitsFields({ limits }: { readonly limits: Limits }) {
             ) : null}
             {changed ? (
                 <UnsavedChangesBar
+                    canSave={!entriesInvalid && !charactersInvalid}
                     error={save.isError ? m.assistant_settings_save_failed() : null}
                     message={m.common_unsaved_changes()}
                     pending={save.isPending}
@@ -153,11 +159,7 @@ export function ProjectGuidelineLimitsForm() {
             title={m.guideline_settings_title()}
             info={m.guideline_settings_description()}>
             {limits.data ? <LimitsFields limits={limits.data} /> : null}
-            {limits.isPending ? (
-                <p role="status" className="text-sm text-muted-foreground">
-                    {m.common_loading()}
-                </p>
-            ) : null}
+            {limits.isPending ? <SettingsLoadingState label={m.common_loading()} /> : null}
             {limits.isError ? (
                 <SettingsErrorState
                     message={m.guideline_load_error()}

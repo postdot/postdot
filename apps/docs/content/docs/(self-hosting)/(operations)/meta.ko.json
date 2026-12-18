@@ -1,0 +1,18 @@
+{
+    "title": "운영",
+    "defaultOpen": true,
+    "pages": [
+        "operations",
+        "upgrade",
+        "troubleshooting",
+        "browser-service",
+        "diagnostics",
+        "postgresql",
+        "transfer",
+        "metrics",
+        "opentelemetry",
+        "error-reporting",
+        "usage-telemetry"
+    ],
+    "icon": "server"
+}

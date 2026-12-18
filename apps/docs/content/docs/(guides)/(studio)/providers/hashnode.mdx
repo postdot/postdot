@@ -1,0 +1,93 @@
+---
+title: Hashnode
+description: Connect a Hashnode publication with a Personal Access Token.
+---
+
+To publish articles to Hashnode, add a Hashnode article channel to your Postdot
+project and connect it with a Personal Access Token and the publication host.
+Postdot uses that token without an OAuth redirect. There is no developer app
+review and no callback to configure.
+
+Hashnode gates its GraphQL API behind a paid plan. The publication needs an
+active Pro plan for API access at `gql-beta.hashnode.com`. Without it, Hashnode
+rejects verification and publishing for that publication.
+
+## Create the Personal Access Token
+
+In Hashnode, open **Settings → Developer settings** and create a Personal
+Access Token. Copy the token and store it privately. Postdot sends the token
+itself in the `Authorization` header of each GraphQL request.
+
+This Hashnode token is different from a Postdot API key: one authorizes the
+Hashnode account, while the other authorizes clients of your Postdot
+installation.
+
+## Connect in Studio
+
+1. Open your Hashnode channel in **Channels** and start its connection with
+   **Connect Hashnode**.
+2. Enter the **Hashnode publication host**, for example
+   `username.hashnode.dev` or a custom domain such as `blog.example.com`.
+3. Enter the **Hashnode Personal Access Token** and save.
+4. Check the publication name shown after verification.
+
+Enter the bare host name. Postdot lowercases it and strips any scheme and
+trailing slashes. An explicit port stays part of the host. The host is at most
+253 characters and must contain a dot, so enter the publication address rather
+than a plain name.
+
+Postdot verifies the token with a GraphQL query at
+`https://gql-beta.hashnode.com` for the `publication(host: ...)` you entered.
+Verification also reads the token account's publications and memberships. The
+account must belong to the publication, as a member or as its owner, or
+Postdot refuses the connection. Credentials remain on the server after
+submission.
+
+## Prepare an article
+
+Use the Hashnode article profile and review its fields in Studio. Title and
+Markdown body are required. Postdot sends the body as Markdown, without HTML
+conversion. Publishing creates a live post on Hashnode. This profile has no
+draft option, so schedule the post in Postdot for the moment you want it live,
+or publish it yourself on Hashnode instead.
+
+- **Subtitle** (`subtitle`): short subtitle shown under the post title, at most
+  255 characters. Leave it unset to omit it.
+- **Tags** (`tags`): up to 5 tag names, each at most 50 characters. Tags must
+  be unique. Postdot derives a slug from each name, using lowercase letters,
+  numbers and hyphens, at most 100 characters.
+- **Original article URL** (`original_article_url`): original HTTP or HTTPS
+  URL if the post was published elsewhere first, at most 2,048 characters and
+  without embedded credentials. Postdot sends it as `originalArticleURL`.
+- **Cover image** (`media`): at most one image, as a JPEG, PNG, WebP or GIF.
+  Postdot sends a signed public media URL as the cover image, so Hashnode
+  must be able to fetch that URL.
+
+Limits in the shipped profile: the title is at most 255 characters and the
+Markdown body is at most 1,000,000 characters.
+
+Publishing uses the GraphQL `publishPost` mutation with `title`,
+`contentMarkdown` and the verified publication ID, plus the optional fields
+above.
+
+## If the connection fails
+
+A token error can mean the token was rejected or no longer works. Generate a
+replacement in the Hashnode developer settings if needed. The token must not
+be blank and must not contain whitespace.
+
+An access-denied error means one of two things. Either the token account is
+not a member or the owner of the publication, or the publication has no
+active Pro plan for GraphQL API access. Make the account a publication member
+and turn on Pro for that publication, then reconnect.
+
+Check the host spelling against the publication address. Hashnode resolves the
+publication from the host alone, so a wrong subdomain or a removed custom
+domain fails verification. A provider-unavailable error can also reflect a
+network or remote service failure; replacing a valid token repeatedly will not
+resolve that.
+
+If a publish attempt fails after Hashnode may have accepted the post, Postdot
+marks the outcome uncertain. Check the publication for the post before you
+retry, so you do not create a duplicate. Saving a connection does not itself
+create or publish an article.

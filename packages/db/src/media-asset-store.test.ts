@@ -103,6 +103,89 @@ function jpegHasExifSegment(bytes: Uint8Array): boolean {
     return false
 }
 
+function webpChunk(type: string, data: Uint8Array): Uint8Array {
+    const out = new Uint8Array(8 + data.byteLength + (data.byteLength % 2))
+    out.set(new TextEncoder().encode(type), 0)
+    new DataView(out.buffer).setUint32(4, data.byteLength, true)
+    out.set(data, 8)
+    return out
+}
+
+function webpChunkTypes(bytes: Uint8Array): string[] {
+    const types: string[] = []
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    let offset = 12
+    while (offset + 8 <= bytes.byteLength) {
+        const type = new TextDecoder().decode(bytes.subarray(offset, offset + 4))
+        const size = view.getUint32(offset + 4, true)
+        types.push(type)
+        offset += 8 + size + (size % 2)
+    }
+    return types
+}
+
+function webpVp8xFlags(bytes: Uint8Array): number {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    let offset = 12
+    while (offset + 8 <= bytes.byteLength) {
+        const type = new TextDecoder().decode(bytes.subarray(offset, offset + 4))
+        const size = view.getUint32(offset + 4, true)
+        if (type === 'VP8X') return bytes[offset + 8]!
+        offset += 8 + size + (size % 2)
+    }
+    throw new Error('no VP8X chunk')
+}
+
+/**
+ * An animated WebP (VP8X animation flag, one ANMF frame) carrying a GPS EXIF
+ * chunk with a non-upright orientation: stripping must remove the EXIF
+ * chunk without re-encoding the animation away.
+ */
+async function animatedWebpWithGps(): Promise<Uint8Array> {
+    const still = new Uint8Array(
+        await (
+            await new Bun.Image(new Blob([previewFixturePng(3, 2)])).webp({ quality: 95 }).blob()
+        ).arrayBuffer()
+    )
+    const view = new DataView(still.buffer, still.byteOffset, still.byteLength)
+    const stillChunks: Uint8Array[] = []
+    let offset = 12
+    while (offset + 8 <= still.byteLength) {
+        const size = view.getUint32(offset + 4, true)
+        stillChunks.push(still.subarray(offset, offset + 8 + size + (size % 2)))
+        offset += 8 + size + (size % 2)
+    }
+    const vp8xData = new Uint8Array(10)
+    vp8xData[0] = 0x02 | 0x08 | 0x04
+    vp8xData[4] = 2
+    vp8xData[7] = 1
+    const frameHeader = new Uint8Array(16)
+    const frame = new Uint8Array(16 + stillChunks.reduce((sum, chunk) => sum + chunk.byteLength, 0))
+    frame.set(frameHeader, 0)
+    let at = 16
+    for (const chunk of stillChunks) {
+        frame.set(chunk, at)
+        at += chunk.byteLength
+    }
+    const chunks = [
+        webpChunk('VP8X', vp8xData),
+        webpChunk('ANIM', new Uint8Array(6)),
+        webpChunk('ANMF', frame),
+        webpChunk('EXIF', exifTiffWithGps(6)),
+    ]
+    const body = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0) + 4
+    const out = new Uint8Array(8 + body)
+    out.set(new TextEncoder().encode('RIFF'), 0)
+    new DataView(out.buffer).setUint32(4, body, true)
+    out.set(new TextEncoder().encode('WEBP'), 8)
+    let cursor = 12
+    for (const chunk of chunks) {
+        out.set(chunk, cursor)
+        cursor += chunk.byteLength
+    }
+    return out
+}
+
 async function seedProject(database: DatabaseHandle, suffix: string) {
     const projectId = `project-${suffix}`
     const actorId = `actor-${suffix}`
@@ -1659,6 +1742,47 @@ describe('upload metadata stripping', () => {
         })
     })
 
+    it('strips before the first write, so no stored byte carries metadata', async () => {
+        await withFixture(async ({ media, store, projectId, subjectId }) => {
+            const bytes = await jpegWithGps(1)
+            const reservation = (await media.reserveUpload({
+                projectId,
+                subjectId,
+                originalFilename: 'photo.jpg',
+                contentType: 'image/jpeg',
+                expectedSize: bytes.byteLength,
+            }))!
+            const uploaded = await media.upload({
+                projectId,
+                subjectId,
+                intentId: reservation.intent.id,
+                source: streamOf(bytes),
+            })
+            expect(uploaded.kind).toBe('uploaded')
+            if (uploaded.kind !== 'uploaded') return
+
+            // The object already holds the stripped bytes: no EXIF or GPS
+            // segment waits in storage between the upload and its finalization.
+            const stored = await storedOriginal(store, uploaded.reservation.representation)
+            expect(jpegHasExifSegment(stored)).toBe(false)
+            expect(stored.byteLength).toBeLessThan(bytes.byteLength)
+            expect(uploaded.reservation.representation.byteSize).toBe(stored.byteLength)
+
+            const result = await media.finalizeUpload({
+                projectId,
+                subjectId,
+                intentId: reservation.intent.id,
+            })
+            expect(result.kind).toBe('ready')
+            if (result.kind !== 'ready') return
+            // Finalization records the stripped bytes, not the upload it received.
+            expect(result.reservation.representation.byteSize).toBe(stored.byteLength)
+            expect(result.reservation.representation.sha256).toBe(
+                createHash('sha256').update(stored).digest('hex')
+            )
+        })
+    })
+
     it('applies orientation before recording dimensions and deriving previews', async () => {
         await withFixture(async ({ media, store, projectId, subjectId }) => {
             const bytes = await jpegWithGps(6)
@@ -1681,13 +1805,70 @@ describe('upload metadata stripping', () => {
         })
     })
 
+    it('strips an animated WebP losslessly, keeping its frames', async () => {
+        await withFixture(async ({ media, store, projectId, subjectId }) => {
+            const bytes = await animatedWebpWithGps()
+            const reservation = (await media.reserveUpload({
+                projectId,
+                subjectId,
+                originalFilename: 'animation.webp',
+                contentType: 'image/webp',
+                expectedSize: bytes.byteLength,
+            }))!
+            await media.upload({
+                projectId,
+                subjectId,
+                intentId: reservation.intent.id,
+                source: streamOf(bytes),
+            })
+            const result = await media.finalizeUpload({
+                projectId,
+                subjectId,
+                intentId: reservation.intent.id,
+            })
+            expect(result.kind).toBe('ready')
+            if (result.kind !== 'ready') return
+            const representation = result.reservation.representation
+            expect(representation.isAnimated).toBe(true)
+            const stored = await storedOriginal(store, representation)
+            expect(webpChunkTypes(stored)).not.toContain('EXIF')
+            expect(webpChunkTypes(stored)).toContain('ANMF')
+            const flags = webpVp8xFlags(stored)
+            expect(flags & 0x02).not.toBe(0)
+            expect(flags & (0x08 | 0x04)).toBe(0)
+            expect(representation.byteSize).toBe(stored.byteLength)
+            expect(representation.sha256).toBe(createHash('sha256').update(stored).digest('hex'))
+        })
+    })
+
     it('fails visibly when a truncated image cannot be stripped', async () => {
         const failures: Array<{ readonly code: string; readonly source: string }> = []
         await withFixture(
-            async ({ media, projectId, subjectId }) => {
+            async ({ media, store, projectId, subjectId }) => {
                 const bytes = await jpegWithGps(1)
                 const truncated = bytes.subarray(0, Math.floor(bytes.byteLength * 0.6))
-                const result = await uploadJpeg(media, projectId, subjectId, truncated)
+                const reservation = (await media.reserveUpload({
+                    projectId,
+                    subjectId,
+                    originalFilename: 'photo.jpg',
+                    contentType: 'image/jpeg',
+                    expectedSize: truncated.byteLength,
+                }))!
+                const uploaded = await media.upload({
+                    projectId,
+                    subjectId,
+                    intentId: reservation.intent.id,
+                    source: streamOf(truncated),
+                })
+                expect(uploaded.kind).toBe('uploaded')
+                // Fail closed before the first write: an image whose metadata
+                // cannot be removed leaves nothing in storage to read.
+                expect(await store.stat(reservation.representation.objectKey)).toBeNull()
+                const result = await media.finalizeUpload({
+                    projectId,
+                    subjectId,
+                    intentId: reservation.intent.id,
+                })
                 expect(result.kind).toBe('failed')
                 if (result.kind === 'failed') {
                     expect(result.reservation.representation.failureCode).toBe(

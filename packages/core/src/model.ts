@@ -11,6 +11,7 @@ import { requireProjectTimeZone, type ProjectTimeZone } from './time-zone'
 export const actorKinds = ['human', 'agent', 'api_token', 'system'] as const
 export const publicationStates = [
     'draft',
+    'planned',
     'scheduled',
     'ready',
     'publishing',
@@ -33,6 +34,8 @@ export const publicationApprovalRequestStates = [
     'rejected',
     'superseded',
 ] as const
+export const publicationReviewLinkDecisions = ['approved', 'changes_requested'] as const
+export const publicationReviewLinkStates = ['active', 'decided', 'revoked', 'expired'] as const
 
 export type ActorKind = (typeof actorKinds)[number]
 export type PublicationState = (typeof publicationStates)[number]
@@ -44,6 +47,8 @@ export type DeliveryMode = (typeof deliveryModes)[number]
 export type ChannelExecutionMode = (typeof channelExecutionModes)[number]
 export type PublicationReviewState = (typeof publicationReviewStates)[number]
 export type PublicationApprovalRequestState = (typeof publicationApprovalRequestStates)[number]
+export type PublicationReviewLinkDecision = (typeof publicationReviewLinkDecisions)[number]
+export type PublicationReviewLinkState = (typeof publicationReviewLinkStates)[number]
 export type Timestamp = number
 
 interface Entity {
@@ -61,6 +66,8 @@ export interface Project extends Entity {
     readonly timeZone: ProjectTimeZone
     readonly workspaceId: string | null
     readonly primaryCategoryId: string | null
+    /** The workspace client this project is labelled with, when one is assigned. */
+    readonly clientId: string | null
     readonly websiteUrl?: string | null
     readonly imageUrl?: string | null
     readonly imageSource?: IdentityImageSource | null
@@ -119,6 +126,21 @@ export interface Post extends ProjectEntity {
     readonly createdByActorId: string
 }
 
+/**
+ * Evergreen recycling: this publication republishes itself every
+ * `intervalDays` days after it publishes, until the chain reaches `maxRuns`
+ * total occurrences (null means unlimited). `runCount` counts the successors
+ * already spawned by this occurrence's chain and `active` is cleared on an
+ * occurrence once it has spawned its successor, so a completion retry can
+ * never spawn a duplicate.
+ */
+export interface PublicationRecurrence {
+    readonly intervalDays: number
+    readonly maxRuns: number | null
+    readonly runCount: number
+    readonly active: boolean
+}
+
 export interface Publication extends ProjectEntity {
     readonly postId: string
     readonly channelId: string
@@ -138,6 +160,7 @@ export interface Publication extends ProjectEntity {
     readonly lastAssessedProfileVersionId: string | null
     readonly profileAssessmentIssues: readonly Record<string, unknown>[]
     readonly remoteRemoval?: PublicationRemoteRemoval | null
+    readonly recurrence?: PublicationRecurrence | null
 }
 
 export interface PublicationApprovalRequest extends ProjectEntity {
@@ -151,6 +174,44 @@ export interface PublicationApprovalRequest extends ProjectEntity {
     readonly decidedAt: Timestamp | null
     readonly scheduledAt: Timestamp | null
     readonly rejectionReason: string | null
+}
+
+/**
+ * One expiring link an editor shared with a reviewer outside the project.
+ *
+ * The token itself is never stored, only its hash, so this record is what an
+ * editor sees: who the link is for, when it dies and what came back from it.
+ *
+ * `requestId` is set when the link was shared from a pending team approval
+ * request and null when it stands on the post alone. Either way the reviewer's
+ * decision only records feedback on the post; it never decides the request.
+ */
+export interface PublicationApprovalReviewLink extends ProjectEntity {
+    readonly publicationId: string
+    readonly requestId: string | null
+    readonly reviewerName: string
+    readonly reviewerEmail: string | null
+    readonly expiresAt: Timestamp
+    /** The request revision the reviewer was shown; a newer draft kills the link. */
+    readonly draftRevision: number
+    readonly revokedAt: Timestamp | null
+    readonly revokedByActorId: string | null
+    readonly decidedAt: Timestamp | null
+    readonly decidedByActorId: string | null
+    readonly decision: PublicationReviewLinkDecision | null
+    readonly comment: string | null
+    readonly createdByActorId: string
+}
+
+/** The link's own state, without asking whether its approval request still waits. */
+export function publicationReviewLinkState(
+    link: PublicationApprovalReviewLink,
+    now: Timestamp
+): PublicationReviewLinkState {
+    if (link.revokedAt !== null) return 'revoked'
+    if (link.decision !== null) return 'decided'
+    if (link.expiresAt <= now) return 'expired'
+    return 'active'
 }
 
 export interface Job extends ProjectEntity {
@@ -204,6 +265,7 @@ export function createProject(
         timeZone: requireProjectTimeZone(input.timeZone),
         workspaceId: requireNonBlank(input.workspaceId, 'workspaceId'),
         primaryCategoryId: null,
+        clientId: null,
         websiteUrl: null,
         imageUrl: null,
         imageSource: null,
@@ -366,6 +428,8 @@ export function createPublication(
         readonly deliveryMode?: DeliveryMode
         readonly reviewState?: PublicationReviewState
         readonly scheduledAt?: Timestamp | null
+        /** A dated publication that never publishes until confirmed to Scheduled. Needs scheduledAt. */
+        readonly planned?: boolean
     }
 ): Publication {
     requireSameProject(input.project.id, input.post.projectId, 'post')
@@ -417,6 +481,12 @@ export function createPublication(
     if (scheduledAt !== null && scheduledAt < input.now) {
         throw new DomainInvariantError('invalid_time', 'scheduledAt must not be before now')
     }
+    if (input.planned === true && scheduledAt === null) {
+        throw new DomainInvariantError(
+            'invalid_input',
+            'A planned publication needs a scheduled time'
+        )
+    }
 
     return {
         ...projectEntityFields(input, input.project),
@@ -425,7 +495,7 @@ export function createPublication(
         targetRevisionId,
         deliveryMode,
         reviewState,
-        state: scheduledAt === null ? 'draft' : 'scheduled',
+        state: scheduledAt === null ? 'draft' : input.planned === true ? 'planned' : 'scheduled',
         scheduledAt,
         publishedAt: null,
         externalId: null,

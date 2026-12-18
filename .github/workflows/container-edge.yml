@@ -58,17 +58,28 @@ jobs:
               env:
                   IMAGE_VERSION: ${{ steps.meta.outputs.image_version }}
                   IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+                  BUILD_OUTCOME: ${{ steps.build.outcome }}
                   SOURCE_SHA: ${{ github.sha }}
               run: |
                   docker logout ghcr.io
+                  if [[ "$BUILD_OUTCOME" == success && -z "$IMAGE_DIGEST" ]]; then
+                      echo '::error::The image build reported success without a manifest digest; the edge tag state is unknown.'
+                      exit 1
+                  fi
+                  if [[ "$BUILD_OUTCOME" != success ]]; then
+                      {
+                        echo '# Postdot edge container image'
+                        echo
+                        echo "**Not published.** The image build did not complete for source commit \`$SOURCE_SHA\`, so \`ghcr.io/postdot/postdot:edge\` still points at the last successful build and does not contain this commit."
+                      } >> "$GITHUB_STEP_SUMMARY"
+                      exit 0
+                  fi
                   {
                     echo '# Postdot edge container image'
                     echo
                     echo "Moving tag: \`ghcr.io/postdot/postdot:edge\`"
                     echo "Immutable tag: \`ghcr.io/postdot/postdot:$IMAGE_VERSION\`"
                     echo "Source commit: $SOURCE_SHA"
-                    if [ -n "$IMAGE_DIGEST" ]; then
-                      echo "Manifest digest: $IMAGE_DIGEST"
-                    fi
+                    echo "Manifest digest: $IMAGE_DIGEST"
                     echo 'Built from main for testing without the release upgrade acceptance suite. Not for production installations.'
                   } >> "$GITHUB_STEP_SUMMARY"

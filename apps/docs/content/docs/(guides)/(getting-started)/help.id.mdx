@@ -1,0 +1,137 @@
+---
+title: Dapatkan bantuan
+description: Laporkan masalah, minta fitur yang belum ada atau ajukan pertanyaan, dan ketahui apa yang diharapkan.
+---
+
+Postdot tumbuh bersama orang-orang yang menggunakannya. Jika sesuatu tidak bekerja seperti yang Anda harapkan, atau Anda membutuhkan sesuatu yang belum dilakukan Postdot, beri tahu kami di GitHub. Kami membaca setiap isu dan berusaha sebaik mungkin untuk merespons dengan cepat dan memperbaiki yang rusak. Laporan, saran dan pertanyaan Anda membentuk apa yang datang berikutnya, secara terbuka di tempat Anda dapat mengikutinya.
+
+## Buka isu
+
+[Buka isu di GitHub](https://github.com/postdot/postdot/issues/new/choose) dan pilih formulir yang cocok:
+
+<Cards>
+    <Card
+        title="Sesuatu tidak bekerja"
+        href="https://github.com/postdot/postdot/issues/new?template=bug_report.yml">
+        Langkah gagal, postingan tidak terkirim, atau Studio menunjukkan sesuatu yang salah.
+    </Card>
+    <Card
+        title="Sesuatu hilang"
+        href="https://github.com/postdot/postdot/issues/new?template=feature_request.yml">
+        Jaringan, format, tindakan atau pengaturan yang Anda butuhkan untuk pekerjaan Anda.
+    </Card>
+    <Card
+        title="Pertanyaan"
+        href="https://github.com/postdot/postdot/issues/new?template=question.yml">
+        Cara melakukan sesuatu, atau apakah Postdot cocok dengan yang Anda pikirkan.
+    </Card>
+</Cards>
+
+Isu pendek lebih baik daripada tidak ada. Anda tidak perlu tahu penyebabnya: jelaskan apa yang Anda lakukan, apa yang Anda harapkan dan apa yang terjadi sebagai gantinya.
+
+## Apa yang harus disertakan
+
+- Versi Postdot. Studio menunjukkannya di pengaturan instalasi, dan `docker compose run --rm --no-deps postdot --version` mencetaknya ([identifikasi rilis yang terinstal](/id/docs/installation#identify-the-installed-release)).
+- Cara Anda menjalankannya: Docker Compose, Kubernetes atau Docker Swarm, dengan SQLite atau PostgreSQL.
+- Untuk masalah, langkah-langkah yang mengarah ke sana dan kesalahan yang Anda lihat.
+- Jika membantu, laporan [Diagnostics](/id/docs/diagnostics). Laporan itu tidak menyertakan secret dan konten postingan, tetapi bacalah sebelum Anda membagikannya.
+
+Hapus kunci API, kata sandi, token dan konten pribadi dari apa pun yang Anda tempel. [Daftar periksa di bawah](#before-you-submit) mencantumkan apa yang harus ditinggalkan.
+
+## Laporkan dengan agen Anda
+
+Menemukan langkah yang membingungkan atau masalah? Anda dapat membagikan laporan singkat kepada pemelihara Postdot di GitHub. Isu dan nama pengguna GitHub Anda bersifat publik. Periksa teksnya dan hapus detail pribadi sebelum Anda mengirimkannya.
+
+Jika Anda bekerja dengan agen AI, agen itu dapat membantu Anda menulis laporan itu. Skill agen Postdot menyarankan satu cara, dan itu tetap pilihan Anda di setiap langkah:
+
+1. Ketika agen Anda menemukan masalah Postdot yang konkret, seperti langkah instalasi yang gagal, versi yang tidak cocok dengan dokumen, panduan yang hilang, bug atau fitur yang hilang, agen itu dapat menawarkan sekali untuk membantu Anda melaporkannya. Jika Anda mengatakan tidak atau tidak menjawab, agen itu melanjutkan tugas Anda.
+2. Jika Anda setuju, agen itu menulis draf di komputer Anda: versi Postdot, apa yang Anda harapkan, apa yang terjadi sebagai gantinya dan bukti terkecil yang menunjukkannya, dengan detail pribadi dihapus.
+3. Agen itu menunjukkan teks persisnya, ke mana teks itu akan pergi dan siapa yang akan mempostingnya: isu publik di [postdot/postdot](https://github.com/postdot/postdot/issues), di bawah akun GitHub yang Anda gunakan untuk masuk.
+4. Anda mengedit draf, membuka formulir yang cocok, menempelkannya dan mengirimkannya sendiri. Agen Anda tidak mengirimkannya untuk Anda.
+
+Masalah keamanan tidak pernah masuk ke isu publik: ikuti [kebijakan keamanan](https://github.com/postdot/postdot/security/policy) sebagai gantinya.
+
+### Pilih formulir
+
+- Langkah instalasi gagal, versi tidak cocok, atau sesuatu rusak: [Sesuatu tidak bekerja](https://github.com/postdot/postdot/issues/new?template=bug_report.yml).
+- Jaringan, format, tindakan atau pengaturan yang Anda butuhkan: [Sesuatu hilang](https://github.com/postdot/postdot/issues/new?template=feature_request.yml).
+- Panduan yang Anda cari dan tidak ditemukan, atau langkah yang tidak dijelaskan dokumen: [Pertanyaan](https://github.com/postdot/postdot/issues/new?template=question.yml).
+
+### Templat draf
+
+Setiap judul cocok dengan bidang formulir, sehingga Anda dapat menempelkan setiap bagian ke kotaknya.
+
+```markdown title="Something doesn't work"
+Title: <short symptom, for example "Bluesky publication fails after rescheduling">
+
+## What happened?
+
+I did: <the action>
+I expected: <the result you wanted>
+I saw instead: <what happened, with the exact error message if there is one>
+
+## Steps to reproduce
+
+1. <first step>
+2. <next step>
+
+## Postdot version
+
+<for example 0.1.0-alpha.16>
+
+## How do you run Postdot?
+
+<Docker Compose with SQLite, Docker Compose with PostgreSQL, Kubernetes, Docker Swarm,
+built from source, or something else>
+
+## Anything else
+
+<a workaround you found, what you are unsure about, one short sanitized error line>
+```
+
+```markdown title="Something is missing"
+Title: <the work you are trying to do>
+
+## What do you need?
+
+<what you are trying to do, and where Postdot stops you today>
+
+## What would good look like?
+
+<how you would know it works for you>
+
+## Anything else
+
+<Postdot version, a link to the platform's public API docs, examples from other tools>
+```
+
+```markdown title="A question"
+Title: <the question in one line>
+
+## Your question
+
+<what you want to do, or the guide you looked for>
+
+## Context
+
+<Postdot version, how you run it, what you tried, the docs page you were reading>
+```
+
+Tulis "unknown" atau "not tested" daripada tebakan.
+
+### Sebelum Anda mengirim [#before-you-submit]
+
+Baca seluruh draf sekali lagi dan hapus:
+
+- Kunci API, kata sandi, token, cookie, kunci enkripsi dan tautan undangan.
+- Apa pun dari file `.env` Anda atau konfigurasi lengkap.
+- Nama host pribadi, URL internal, tautan media bertanda tangan dan jalur file dengan nama pengguna Anda. Tautkan hanya halaman dokumen publik, tanpa apa yang mengikuti `?` atau `#`.
+- Alamat email, nama dan detail pribadi lain.
+- Log mentah, transkrip agen dan lampiran. Simpan satu baris kesalahan pendek jika itu penting.
+- Konten postingan, media dan data pelanggan.
+
+## Cara lain menghubungi kami
+
+- [GitHub Discussions](https://github.com/postdot/postdot/discussions) untuk ide dan percakapan terbuka.
+- Masalah keamanan melalui laporan pribadi, tidak pernah isu publik: ikuti [kebijakan keamanan](https://github.com/postdot/postdot/security/policy).
+- Ikuti rilis dan berita di [X](https://x.com/postdotapp) dan [YouTube](https://www.youtube.com/@postdotapp).

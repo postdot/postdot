@@ -4,6 +4,7 @@ import { withThreadExecution } from '../../modules/workflow/providers/thread'
 import type { ProviderWorkerContext } from '../worker-context'
 import { blueskyApplicationPolicy } from './application-policy'
 import { blueskyCommentPolicy } from './comment-policy'
+import { blueskyComposerReads } from './composer'
 import { blueskyPublisherConnectionPolicy } from './connection-policy'
 import { quotePolicy, quoteProfile, quoteRevision } from './quote'
 import { createBlueskyProviderAdapter } from './worker'
@@ -15,6 +16,7 @@ export const blueskyModule = {
     quote: quotePolicy,
     application: blueskyApplicationPolicy,
     comments: blueskyCommentPolicy,
+    composer: blueskyComposerReads,
 } as const
 export const createBlueskyAdapters = ({ publisher }: ProviderWorkerContext) => [
     ...(['post-v4', quoteRevision] as const).map(revision =>

@@ -24,6 +24,7 @@ import {
 } from '@/lib/api'
 import { templatesFromPresets } from '@/lib/channel-profile-presets'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { profileIssueMessage } from '@/lib/profile-validation-feedback'
 import * as m from '@/paraglide/messages.js'
 import { providerForProfile } from '@/providers/registry'
@@ -358,9 +359,11 @@ export function ChannelProfileEditorDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[min(46rem,calc(100dvh-2rem))] max-w-[calc(100vw_-_2rem)] flex min-h-0 flex-col overflow-hidden sm:max-w-5xl">
+            <DialogContent
+                size="wide"
+                className="max-h-[min(46rem,calc(100dvh-2rem))] flex min-h-0 flex-col overflow-hidden">
                 <DialogHeader className="shrink-0">
-                    <DialogTitle ref={titleRef} tabIndex={-1} className="pr-6 outline-none">
+                    <DialogTitle ref={titleRef} tabIndex={-1} className="pe-6 outline-none">
                         {stage === 'confirm'
                             ? m.profile_activation_confirm_title({
                                   channel: currentChannel.name,
@@ -378,7 +381,7 @@ export function ChannelProfileEditorDialog({
 
                 <div
                     data-channel-dialog-body
-                    className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain pr-1">
+                    className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain pe-1">
                     {stage === 'edit' &&
                     draftId === null &&
                     (shippedTemplateText !== null || latestTemplateAvailable) ? (
@@ -445,9 +448,10 @@ export function ChannelProfileEditorDialog({
                                         {definitionIssueCount > definitionIssues.length ? (
                                             <p className="mt-2">
                                                 {m.profile_issue_more({
-                                                    count:
+                                                    count: formatMessageNumber(
                                                         definitionIssueCount -
-                                                        definitionIssues.length,
+                                                            definitionIssues.length
+                                                    ),
                                                 })}
                                             </p>
                                         ) : null}

@@ -1,0 +1,80 @@
+---
+title: Medium
+description: Connect a Medium account so Postdot can publish posts to your profile or a publication.
+---
+
+To publish to Medium from Postdot, connect a Medium account with a direct
+integration token. Postdot verifies the account with the Medium `me` endpoint
+before saving the connection. When you also give a publication ID, Postdot
+checks that the publication belongs to the account and stores the publication
+on the channel destination, separate from the encrypted token.
+
+## Create an integration token
+
+In [Medium security settings](https://medium.com/me/settings/security), create
+an integration token for your account and copy it right away. Medium shows the
+token once. Keep the token private: anyone who has it can publish as your
+account.
+
+The token belongs to one Medium account. Use the account that should own the
+posts, and the same account that can publish in the publication when you set a
+publication ID.
+
+## Connect in Studio
+
+1. Open your Medium channel in **Channels** and start its connection with
+   **Connect Medium**.
+2. Enter the **Medium integration token**.
+3. Leave **Publication ID** empty to publish on your profile, or enter a
+   publication ID to publish in that publication.
+4. Save the connection and check the account and destination that Postdot
+   shows after verification.
+
+Verification proves that the token belongs to the shown account and, when you
+set one, that the publication belongs to that account. It does not prove that
+every future post will be accepted: Medium membership and contributor rules
+for a publication can still reject a post at publish time.
+
+## Find a publication ID
+
+Medium does not show the publication ID in its web interface. Read it through
+the Medium API instead: call `GET /v1/users/{userId}/publications` with your
+integration token and copy the `id` of the publication. Postdot matches the ID
+exactly against the publications Medium returns for the connected account.
+
+## Publish a post
+
+Use the Medium post profile and review its fields in Studio. The title is
+required, at most 100 characters, and the Markdown body is at most 100,000
+characters.
+
+- **Tags** (`tags`): up to 5 tags, each at most 50 characters.
+- **Canonical URL** (`canonical_url`): the original HTTP or HTTPS address when
+  the post first appeared elsewhere. Postdot accepts public addresses only.
+- **Publish status** (`publish_status`): `public`, `draft`, or `unlisted`.
+  The default follows Medium when the field stays empty.
+- **Notify followers** (`notify_followers`): tell followers about the post
+  when Medium publishes it.
+
+This profile sends Markdown text only. A publication that carries attached
+media fails instead of creating the post. Put images in the Markdown body at
+their public addresses, or add them on Medium after publishing.
+
+## If the connection or delivery fails
+
+An invalid token is rejected before anything is stored, or marks the
+credential as needing reconnection when a later publish attempt fails. Create
+a fresh integration token for the same account and reconnect the channel.
+
+A rate-limited result means Medium asked Postdot to slow down. Postdot treats
+it as a retryable failure and retries later. Do not resend the same post by
+hand while a rate-limited delivery is pending.
+
+Medium reports validation problems such as a missing title, too many tags, or
+an invalid canonical URL in its response body. Postdot shows the rejected
+reason. Fix the post, then retry.
+
+If a publish attempt fails after Medium may have accepted the post, Postdot
+marks the outcome uncertain. Check your profile or publication on Medium
+before you retry, so you do not create a duplicate. Saving a connection does
+not itself create or publish a post.

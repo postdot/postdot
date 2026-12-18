@@ -44,12 +44,14 @@ import {
 import { AssistantUserMessage } from '@/components/assistant-message-parts'
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { EmptyState } from '@/components/empty-state'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
 import { SharedScopePill } from '@/components/shared-assistant-scope'
 import { assistantTranscriptRows, type EntryView } from '@/lib/assistant-conversation'
 import type { AssistantReasoningLevel } from '@/lib/assistant-history'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -61,6 +63,10 @@ const actionLabels: Record<string, () => string> = {
     list_manual_due: m.assistant_action_list_manual_due,
     read_publication: m.assistant_action_read_publication,
     search: m.assistant_action_search,
+    list_tags: m.assistant_action_list_tags_label,
+    list_channel_sets: m.assistant_action_list_channel_sets_label,
+    list_signatures: m.assistant_action_list_signatures_label,
+    list_clients: m.assistant_action_list_clients_label,
     create_draft: m.assistant_action_create_draft,
     attach_media: m.assistant_action_attach_media,
     schedule_publications: m.assistant_action_schedule_publications,
@@ -72,6 +78,29 @@ const actionLabels: Record<string, () => string> = {
     mark_published: m.assistant_action_mark_published,
     retry_failed: m.assistant_action_retry_failed,
     delete_draft: m.assistant_action_delete_draft,
+    create_tag: m.assistant_action_create_tag_label,
+    rename_tag: m.assistant_action_rename_tag_label,
+    archive_tag: m.assistant_action_archive_tag_label,
+    assign_tags: m.assistant_action_assign_tags_label,
+    create_channel_set: m.assistant_action_create_channel_set_label,
+    rename_channel_set: m.assistant_action_rename_channel_set_label,
+    delete_channel_set: m.assistant_action_delete_channel_set_label,
+    create_signature: m.assistant_action_create_signature_label,
+    edit_signature: m.assistant_action_edit_signature_label,
+    delete_signature: m.assistant_action_delete_signature_label,
+    create_client: m.assistant_action_create_client_label,
+    rename_client: m.assistant_action_rename_client_label,
+    delete_client: m.assistant_action_delete_client_label,
+    assign_client: m.assistant_action_assign_client_label,
+    list_notifications: m.assistant_action_notifications_list,
+    mark_notifications_read: m.assistant_action_mark_notifications_read,
+    list_approval_requests: m.assistant_action_approval_requests_list,
+    submit_for_approval: m.assistant_action_submit_for_approval,
+    approve_publication_request: m.assistant_action_approve_publication_request,
+    reject_publication_request: m.assistant_action_reject_publication_request,
+    list_review_links: m.assistant_action_list_review_links,
+    create_review_link: m.assistant_action_create_review_link,
+    revoke_review_link: m.assistant_action_revoke_review_link,
     browser_submit: m.assistant_action_browser_submit,
     browser_click: m.assistant_action_browser_click,
     browser_press: m.assistant_action_browser_press,
@@ -92,6 +121,13 @@ const readTools = new Set([
     'read_publication',
     'search',
     'list_memories',
+    'list_tags',
+    'list_channel_sets',
+    'list_signatures',
+    'list_clients',
+    'list_notifications',
+    'list_approval_requests',
+    'list_review_links',
 ])
 
 async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST') {
@@ -346,7 +382,6 @@ export function AssistantConversation({
         activityReasoningDurationMs,
         state.reasoningPartial,
     ])
-    const formatCount = new Intl.NumberFormat(locale)
     const latestReplyOrChoice = state.entries.findLast(
         entry => entry.role === 'user' || entry.block?.kind === 'choices'
     )
@@ -539,7 +574,7 @@ export function AssistantConversation({
                 }}>
                 <div className="mx-auto max-w-[46rem] px-4 py-5 sm:px-6" role="log">
                     {state.entries.length === 0 && state.partial === '' && !workspace.working ? (
-                        <p className="text-sm text-muted-foreground">{m.assistant_empty()}</p>
+                        <EmptyState layout="compact" title={m.assistant_empty()} />
                     ) : null}
                     <ol className="flex flex-col gap-3">
                         {transcriptRows.map(row => {
@@ -562,7 +597,7 @@ export function AssistantConversation({
                                         label={actionLabel(call.name)}
                                         isReadTool={readTools.has(call.name)}
                                         count={count}
-                                        formattedCount={formatCount.format(count)}
+                                        formattedCount={formatNumber(count, locale)}
                                         status={status}
                                     />
                                 )
@@ -832,7 +867,7 @@ function EntryRow({
             <li
                 data-assistant-message={entry.id}
                 tabIndex={-1}
-                className="ml-8 flex flex-col items-end gap-1.5 self-end">
+                className="ms-8 flex flex-col items-end gap-1.5 self-end">
                 <AssistantUserMessage text={entry.text} />
             </li>
         )
@@ -907,7 +942,7 @@ function placeAssistantActions(origin: string) {
 function AssistantMarkdown({ text }: { readonly text: string }) {
     const workspace = useAssistantWorkspace()
     return (
-        <div className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:pl-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono">
+        <div className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:ps-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono">
             <Markdown
                 {...assistantMarkdownOptions}
                 rehypePlugins={[[placeAssistantActions, window.location.origin]]}

@@ -4,6 +4,7 @@ import {
     readMastodonPoll,
 } from '@postdot/mastodon/poll'
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import { Input } from '@postdot/ui/components/input'
 import {
     Select,
@@ -13,6 +14,7 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 import { mastodonPollDuration } from './poll-format'
@@ -46,13 +48,13 @@ export function MastodonPollControl({
             <label
                 className="flex items-center gap-2 text-sm font-medium"
                 htmlFor={`${fieldId}-enabled`}>
-                <input
+                <Checkbox
                     id={`${fieldId}-enabled`}
-                    type="checkbox"
                     checked={enabled}
-                    onChange={event =>
+                    disabled={disabled}
+                    onCheckedChange={checked =>
                         onChange(
-                            event.target.checked
+                            checked
                                 ? {
                                       options: ['', ''],
                                       expiresIn: 86400,
@@ -72,7 +74,7 @@ export function MastodonPollControl({
                         {options.map((option, index) => (
                             <div key={index} className="space-y-1">
                                 <label htmlFor={`${fieldId}-option-${index}`} className="text-xs">
-                                    {m.poll_option({ number: index + 1 })}
+                                    {m.poll_option({ number: formatMessageNumber(index + 1) })}
                                 </label>
                                 <div className="flex items-center gap-2">
                                     <Input
@@ -97,7 +99,9 @@ export function MastodonPollControl({
                                             type="button"
                                             size="sm"
                                             variant="ghost"
-                                            aria-label={m.poll_remove_option({ number: index + 1 })}
+                                            aria-label={m.poll_remove_option({
+                                                number: formatMessageNumber(index + 1),
+                                            })}
                                             onClick={() =>
                                                 patch({
                                                     options: options.filter(
@@ -151,18 +155,18 @@ export function MastodonPollControl({
                         </Select>
                     </div>
                     <label className="flex items-center gap-2 text-sm">
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             checked={poll?.multiple ?? false}
-                            onChange={event => patch({ multiple: event.target.checked })}
+                            disabled={disabled}
+                            onCheckedChange={checked => patch({ multiple: checked })}
                         />
                         {m.poll_multiple()}
                     </label>
                     <label className="flex items-center gap-2 text-sm">
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             checked={poll?.hideTotals ?? false}
-                            onChange={event => patch({ hideTotals: event.target.checked })}
+                            disabled={disabled}
+                            onCheckedChange={checked => patch({ hideTotals: checked })}
                         />
                         {m.poll_hide_totals()}
                     </label>

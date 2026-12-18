@@ -1,0 +1,39 @@
+name: Mirror Docker Hub pulls
+description: Point the Docker daemon at a public Docker Hub cache so anonymous pulls are not rate limited
+
+# Docker Hub rate limits anonymous pulls per client IP, which shared GitHub-hosted
+# runner addresses exhaust. The pull-through cache serves the same tags and
+# digests, so image names stay unchanged for local development, and a cache miss
+# simply falls back to Docker Hub. Buildx daemons do not inherit this daemon
+# setting; workflows also pass `buildkitd-config-inline` with the same mirror.
+runs:
+    using: composite
+    steps:
+        - name: Configure the Docker daemon registry mirror
+          shell: bash
+          run: |
+              set -euo pipefail
+              readonly host='mirror.gcr.io'
+
+              # Write only the key this action owns; keep the rest of the runner image's file.
+              existing="$(sudo cat /etc/docker/daemon.json 2>/dev/null || echo '{}')"
+              [[ -n "${existing//[[:space:]]/}" ]] || existing='{}'
+              jq --arg mirror "https://${host}" '.["registry-mirrors"] = [$mirror]' <<<"${existing}" |
+                  sudo tee /etc/docker/daemon.json >/dev/null
+
+              sudo systemctl restart docker || sudo service docker restart
+              for attempt in {1..60}; do
+                  if docker info >/dev/null 2>&1; then break; fi
+                  if [[ "${attempt}" == 60 ]]; then
+                      echo 'The Docker daemon did not return after the registry mirror restart' >&2
+                      exit 1
+                  fi
+                  sleep 1
+              done
+
+              # A rejected configuration would silently put pulls back on the limit.
+              mirrors="$(docker info --format '{{json .RegistryConfig.Mirrors}}')"
+              if [[ "${mirrors}" != *"${host}"* ]]; then
+                  echo "The Docker daemon did not report the Docker Hub mirror: ${mirrors}" >&2
+                  exit 1
+              fi

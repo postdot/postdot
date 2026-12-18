@@ -1,4 +1,4 @@
-import { MAX_THREAD_MESSAGES } from '@postdot/core'
+import { MAX_THREAD_MESSAGES, type TextCountUnit, type ThreadMediaItem } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { cn } from '@postdot/ui/lib/utils'
@@ -6,8 +6,11 @@ import { AddIcon } from '@solar-icons/react/linear/add'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { AltArrowUpIcon } from '@solar-icons/react/linear/alt-arrow-up'
 import { CloseIcon } from '@solar-icons/react/linear/close'
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { GalleryIcon } from '@solar-icons/react/linear/gallery'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
+import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderFieldProps } from './contract'
@@ -24,8 +27,20 @@ function ThreadControl({
     onChange,
     error,
     measure,
-}: ProviderFieldProps & { readonly measure: ThreadMeasurement }) {
-    const messages: readonly { text: string }[] = Array.isArray(value) ? value : []
+    maxMedia,
+    context,
+}: ProviderFieldProps & {
+    readonly measure: ThreadMeasurement
+    /** One message's attachment count, from the provider package that declares it. */
+    readonly maxMedia?: number
+}) {
+    const messages: readonly ThreadMessage[] = Array.isArray(value)
+        ? value.filter(
+              (item): item is ThreadMessage =>
+                  !!item && typeof item === 'object' && typeof item.text === 'string'
+          )
+        : []
+    const [picking, setPicking] = useState<number | null>(null)
     const nextKey = useRef(0)
     const keys = useRef<number[]>([])
     while (keys.current.length < messages.length) keys.current.push(nextKey.current++)
@@ -70,6 +85,18 @@ function ThreadControl({
         move(index, event.key === 'ArrowUp' ? -1 : 1)
     }
 
+    function writeMedia(index: number, media: readonly ThreadMediaItem[]) {
+        onChange(
+            messages.map((message, position) =>
+                position === index
+                    ? // A message without media keeps the shape a thread had before media, so
+                      // an emptied picker leaves no empty array in the content.
+                      { text: message.text, ...(media.length > 0 ? { media } : {}) }
+                    : message
+            )
+        )
+    }
+
     return (
         <fieldset
             disabled={disabled}
@@ -95,7 +122,7 @@ function ThreadControl({
                         </div>
                         <div className="min-w-0 pb-3">
                             <label className="sr-only" htmlFor={id}>
-                                {m.thread_message({ number })}
+                                {m.thread_message({ number: formatMessageNumber(number) })}
                             </label>
                             <textarea
                                 id={id}
@@ -129,7 +156,11 @@ function ThreadControl({
                                                 ? 'text-destructive'
                                                 : 'text-muted-foreground'
                                         )}>
-                                        {m.thread_count({ count: count ?? '-', limit })}
+                                        {m.thread_count({
+                                            count:
+                                                count === null ? '-' : formatMessageNumber(count),
+                                            limit: formatMessageNumber(limit),
+                                        })}
                                     </span>
                                     {invalid && message.text.trim() ? (
                                         <span id={`${id}-error`} className="text-destructive">
@@ -144,7 +175,9 @@ function ThreadControl({
                                         variant="ghost"
                                         size="icon-xs"
                                         disabled={disabled || index === 0}
-                                        label={m.thread_move_up({ number })}
+                                        label={m.thread_move_up({
+                                            number: formatMessageNumber(number),
+                                        })}
                                         onClick={() => move(index, -1)}>
                                         <AltArrowUpIcon aria-hidden="true" />
                                     </IconButton>
@@ -155,7 +188,9 @@ function ThreadControl({
                                         variant="ghost"
                                         size="icon-xs"
                                         disabled={disabled || index === messages.length - 1}
-                                        label={m.thread_move_down({ number })}
+                                        label={m.thread_move_down({
+                                            number: formatMessageNumber(number),
+                                        })}
                                         onClick={() => move(index, 1)}>
                                         <AltArrowDownIcon aria-hidden="true" />
                                     </IconButton>
@@ -165,12 +200,26 @@ function ThreadControl({
                                         variant="ghost"
                                         size="icon-xs"
                                         disabled={disabled}
-                                        label={m.thread_remove({ number })}
+                                        label={m.thread_remove({
+                                            number: formatMessageNumber(number),
+                                        })}
                                         onClick={() => remove(index)}>
                                         <CloseIcon aria-hidden="true" />
                                     </IconButton>
                                 </div>
                             </div>
+                            {maxMedia === undefined || context === undefined ? null : (
+                                <ThreadMessageMedia
+                                    projectId={context.projectId}
+                                    number={number}
+                                    media={message.media ?? []}
+                                    maxMedia={maxMedia}
+                                    disabled={disabled}
+                                    picking={picking === key}
+                                    onPick={next => setPicking(next ? key : null)}
+                                    onChange={media => writeMedia(index, media)}
+                                />
+                            )}
                         </div>
                     </div>
                 )
@@ -180,7 +229,7 @@ function ThreadControl({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="-ml-2 text-muted-foreground"
+                    className="-ms-2 text-muted-foreground"
                     disabled={disabled || full}
                     onClick={add}>
                     <AddIcon aria-hidden="true" />
@@ -188,7 +237,7 @@ function ThreadControl({
                 </Button>
                 {full ? (
                     <p className="text-xs text-muted-foreground">
-                        {m.thread_limit({ limit: MAX_THREAD_MESSAGES })}
+                        {m.thread_limit({ limit: formatMessageNumber(MAX_THREAD_MESSAGES) })}
                     </p>
                 ) : null}
             </div>
@@ -201,14 +250,97 @@ function ThreadControl({
     )
 }
 
+/** One message of the thread as the editor writes it: its text, and its own attachments. */
+interface ThreadMessage {
+    readonly text: string
+    readonly media?: readonly ThreadMediaItem[]
+}
+
+/**
+ * What one message attaches on its own. The first message's picker already draws attachments
+ * as tiles with their reorder, accessible text and remove controls, so this message uses the
+ * same picker rather than a second, smaller copy of the same picture: one tile, one shape.
+ *
+ * The picker mounts once the message has something to show, or when the writer asks for it.
+ */
+function ThreadMessageMedia({
+    projectId,
+    number,
+    media,
+    maxMedia,
+    disabled,
+    picking,
+    onPick,
+    onChange,
+}: {
+    readonly projectId: string
+    readonly number: number
+    readonly media: readonly ThreadMediaItem[]
+    readonly maxMedia: number
+    readonly disabled: boolean
+    readonly picking: boolean
+    readonly onPick: (picking: boolean) => void
+    readonly onChange: (media: readonly ThreadMediaItem[]) => void
+}) {
+    const atLimit = media.length >= maxMedia
+    const open = picking || media.length > 0
+    return (
+        <div className="mt-1" data-thread-message-media={number}>
+            {open ? (
+                <div className="mt-2 rounded-md bg-surface-inset/40 p-2">
+                    <MediaAttachmentPicker
+                        variant="publication-new-inline"
+                        projectId={projectId}
+                        value={media}
+                        onChange={next =>
+                            onChange(
+                                next.map(selection => ({
+                                    assetId: selection.assetId,
+                                    ...(selection.accessibilityText === undefined
+                                        ? {}
+                                        : { accessibilityText: selection.accessibilityText }),
+                                }))
+                            )
+                        }
+                        disabled={disabled}
+                        emptyDescription={m.thread_media_empty({
+                            number: formatMessageNumber(number),
+                        })}
+                    />
+                </div>
+            ) : (
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="-ms-2 h-7 text-xs text-muted-foreground"
+                    disabled={disabled}
+                    onClick={() => onPick(true)}>
+                    <GalleryIcon aria-hidden="true" />
+                    {m.thread_media_add({ number: formatMessageNumber(number) })}
+                </Button>
+            )}
+            {atLimit ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                    {m.thread_media_limit({ limit: formatMessageNumber(maxMedia) })}
+                </p>
+            ) : null}
+        </div>
+    )
+}
+
 export type ThreadMeasurement = (text: string) => {
     count: number | null
     limit: number
     invalid: boolean
+    /** The destination's own unit, so a split counts in the same one. */
+    unit: TextCountUnit
 }
 
-export function threadControl(measure: ThreadMeasurement) {
+export function threadControl(measure: ThreadMeasurement, maxMedia?: number) {
     return {
-        default: (props: ProviderFieldProps) => <ThreadControl {...props} measure={measure} />,
+        default: (props: ProviderFieldProps) => (
+            <ThreadControl {...props} measure={measure} maxMedia={maxMedia} />
+        ),
     }
 }

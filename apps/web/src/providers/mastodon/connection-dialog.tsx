@@ -15,7 +15,9 @@ import { useState } from 'react'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface MastodonConnectionDialogProps {
     readonly channel: Channel
@@ -34,36 +36,43 @@ export function MastodonConnectionDialog({
     const [open, setOpen] = useState(false)
     const [instanceUrl, setInstanceUrl] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'instance'>()
 
     function reset() {
         setInstanceUrl('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedInstanceUrl = instanceUrl.trim()
-        if (normalizedInstanceUrl === '') {
-            setError(m.provider_instance_required())
-            return
-        }
-
-        let parsed: URL
+        let parsed: URL | null = null
         try {
             parsed = new URL(normalizedInstanceUrl)
         } catch {
-            setError(m.provider_instance_invalid())
-            return
+            parsed = null
         }
+        const originAccepted =
+            parsed !== null &&
+            parsed.protocol === 'https:' &&
+            !parsed.username &&
+            !parsed.password &&
+            (parsed.pathname === '/' || parsed.pathname === '')
         if (
-            parsed.protocol !== 'https:' ||
-            parsed.username ||
-            parsed.password ||
-            (parsed.pathname !== '/' && parsed.pathname !== '')
-        ) {
-            setError(m.provider_instance_origin())
+            issues.report({
+                instance:
+                    normalizedInstanceUrl === ''
+                        ? m.provider_instance_required()
+                        : parsed === null
+                          ? m.provider_instance_invalid()
+                          : originAccepted
+                            ? undefined
+                            : m.provider_instance_origin(),
+            })
+        )
             return
-        }
+        if (parsed === null) return
 
         setError(null)
         await run(() => onConnect(channel.id, parsed.origin))
@@ -89,7 +98,7 @@ export function MastodonConnectionDialog({
                     setOpen(nextOpen)
                     if (!nextOpen) reset()
                 }}>
-                <DialogContent className="max-h-[min(42rem,calc(100dvh-2rem))] w-[calc(100%-2rem)] max-w-sm overflow-x-hidden overflow-y-auto bg-background sm:max-w-sm">
+                <DialogContent className="max-h-[min(42rem,calc(100dvh-2rem))] overflow-x-hidden overflow-y-auto bg-background">
                     <form
                         className="grid gap-4"
                         onSubmit={event => {
@@ -112,6 +121,7 @@ export function MastodonConnectionDialog({
                                 {m.provider_instance()}
                             </FieldLabel>
                             <Input
+                                dir="ltr"
                                 disabled={disabled || submitting}
                                 id={`mastodon-instance-${channel.id}`}
                                 autoFocus
@@ -121,15 +131,25 @@ export function MastodonConnectionDialog({
                                 onChange={event => {
                                     setInstanceUrl(event.target.value)
                                     setError(null)
+                                    issues.clear('instance')
                                 }}
                                 placeholder={m.provider_instance_placeholder()}
+                                {...connectionFieldLink(
+                                    issues.at('instance'),
+                                    undefined,
+                                    `mastodon-instance-error-${channel.id}`
+                                )}
                             />
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
+                            <ConnectionFieldError
+                                id={`mastodon-instance-error-${channel.id}`}
+                                message={issues.at('instance')}
+                            />
                         </Field>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"

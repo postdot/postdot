@@ -1360,12 +1360,22 @@ test('reviews an ambiguous quote using the frozen execution and the publication 
         ])
         const done = { action: 'quote', attemptId: actions[0]!.id, observed: 'done' }
         expect((await f.request(path, f.owner.cookie, done)).status).toBe(400)
+        // The API checks the quote link with the same rule as the field that sends it (#471).
+        const badLink = await f.request(path, f.owner.cookie, {
+            ...done,
+            externalId: '101',
+            externalUrl: 'not-a-url',
+        })
+        expect(badLink.status).toBe(400)
+        expect(await badLink.json()).toMatchObject({
+            error: { code: 'invalid_input', field: 'externalUrl' },
+        })
         expect(
             await (
                 await f.request(path, f.owner.cookie, {
                     ...done,
                     externalId: '101',
-                    externalUrl: 'https://social.example/101',
+                    externalUrl: '  HTTPS://Social.Example/101  ',
                 })
             ).json()
         ).toEqual({ resolved: true })
@@ -1373,11 +1383,15 @@ test('reviews an ambiguous quote using the frozen execution and the publication 
             409
         )
         const result = await sql
-            .statement<{ state: string; externalId: string }, [string]>(`
-            select state, external_id as "externalId" from publications where id = ?1
+            .statement<{ state: string; externalId: string; externalUrl: string }, [string]>(`
+            select state, external_id as "externalId", external_url as "externalUrl" from publications where id = ?1
         `)
             .get(f.publicationId)
-        expect(result).toEqual({ state: 'published', externalId: '101' })
+        expect(result).toEqual({
+            state: 'published',
+            externalId: '101',
+            externalUrl: 'https://social.example/101',
+        })
     } finally {
         await closeTestDatabase(f.database)
     }

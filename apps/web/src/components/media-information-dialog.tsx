@@ -20,8 +20,10 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { publicationStateLabel } from '@/components/dashboard-publication-parts'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaAssetUsage, type MediaReference } from '@/lib/api'
-import { formatBytes, formatDateTime, formatNumber } from '@/lib/format'
+import { formatViewerDateTime, getBrowserTimeZone } from '@/lib/date-time'
+import { formatBytes, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { mediaFormatLabel } from '@/lib/media-format-label'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
 import * as m from '@/paraglide/messages.js'
 
@@ -73,7 +75,7 @@ export function MediaInformationDialog({
     if (asset === null) return null
 
     const representation = readyRepresentation(asset)
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+    const timeZone = getBrowserTimeZone()
     const dimensions =
         representation?.width !== null &&
         representation?.width !== undefined &&
@@ -81,13 +83,12 @@ export function MediaInformationDialog({
         representation.height !== undefined
             ? `${formatNumber(representation.width, locale)} × ${formatNumber(representation.height, locale)}`
             : null
-    const contentType =
-        representation?.detectedContentType ?? representation?.declaredContentType ?? null
-    const format = (
-        representation?.detectedFormat ??
-        contentType?.split('/')[1] ??
+    const format =
+        mediaFormatLabel(
+            representation?.detectedContentType ?? representation?.declaredContentType
+        ) ??
+        representation?.detectedFormat?.toUpperCase() ??
         null
-    )?.toUpperCase()
     const hasAccessibilityText =
         asset.asset.defaultAccessibilityText !== null &&
         asset.asset.defaultAccessibilityText.trim() !== ''
@@ -100,11 +101,13 @@ export function MediaInformationDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
+                size="form"
+                padding="none"
                 showCloseButton={false}
                 data-media-info-dialog="true"
-                className="max-h-[min(46rem,calc(100dvh-2rem))] gap-0 overflow-hidden bg-surface-raised p-0 sm:max-w-3xl">
+                className="max-h-[min(46rem,calc(100dvh-2rem))] gap-0 overflow-hidden">
                 <DialogHeader className="px-5 pt-5 pb-3 sm:px-6">
-                    <DialogTitle className="flex min-w-0 items-center gap-2 pr-8">
+                    <DialogTitle className="flex min-w-0 items-center gap-2 pe-8">
                         {m.media_info_title()}
                     </DialogTitle>
                     <DialogDescription className="truncate">
@@ -119,7 +122,7 @@ export function MediaInformationDialog({
                             variant="ghost"
                             size="icon-sm"
                             label={m.common_close()}
-                            className="absolute top-2 right-2"
+                            className="absolute top-2 end-2"
                         />
                     }>
                     <CloseIcon aria-hidden="true" />
@@ -165,13 +168,24 @@ export function MediaInformationDialog({
                                         locale={locale}
                                     />
                                 ) : null}
+                                {/* When the file was added belongs to the reader, not to a
+                                    schedule: it prints in the reader's own zone and needs no
+                                    zone label (the rule lives in lib/format). */}
                                 <InfoRow
                                     label={m.media_info_created()}
-                                    value={formatDateTime(asset.asset.createdAt, timeZone, locale)}
+                                    value={formatViewerDateTime(
+                                        asset.asset.createdAt,
+                                        locale,
+                                        timeZone
+                                    )}
                                 />
                                 <InfoRow
                                     label={m.media_info_updated()}
-                                    value={formatDateTime(asset.asset.updatedAt, timeZone, locale)}
+                                    value={formatViewerDateTime(
+                                        asset.asset.updatedAt,
+                                        locale,
+                                        timeZone
+                                    )}
                                 />
                                 {hasAccessibilityText ? (
                                     <InfoRow
@@ -226,7 +240,7 @@ function VideoRetention({
     const { temporary, retentionMs, expiresAt } = policy.data
     const fieldId = `video-retention-${assetId}`
 
-    const days = formatNumber(Math.max(1, Math.round(retentionMs / 86_400_000)), locale)
+    const days = Math.max(1, Math.round(retentionMs / 86_400_000))
 
     return (
         <section className="mt-7 grid gap-2" aria-labelledby={`${fieldId}-heading`}>
@@ -246,9 +260,11 @@ function VideoRetention({
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <p className="text-foreground" data-video-retention-notice="true">
                         {expiresAt === null
-                            ? m.media_video_retention_scheduled({ days })
+                            ? m.media_video_retention_scheduled({
+                                  days: formatNumber(days, locale),
+                              })
                             : m.media_video_retention_date({
-                                  date: formatDateTime(expiresAt, timeZone, locale),
+                                  date: formatViewerDateTime(expiresAt, locale, timeZone),
                               })}
                     </p>
                     {canEdit ? (
@@ -263,7 +279,7 @@ function VideoRetention({
                 </div>
             ) : (
                 <p className="text-sm text-muted-foreground">
-                    {m.media_video_retention_hint({ days })}
+                    {m.media_video_retention_hint({ days: formatNumber(days, locale) })}
                 </p>
             )}
             {update.isError ? (
@@ -279,7 +295,7 @@ function InfoRow({ label, value }: { readonly label: string; readonly value: Rea
     return (
         <div className="grid min-w-0 grid-cols-[minmax(6.5rem,auto)_minmax(0,1fr)] items-start gap-3 text-sm">
             <dt className="text-muted-foreground">{label}</dt>
-            <dd className="min-w-0 break-words text-right">{value}</dd>
+            <dd className="min-w-0 break-words text-end">{value}</dd>
         </div>
     )
 }
@@ -369,7 +385,9 @@ function MediaUsageSection({
                     ) : null}
                     {usage.auditEventCount > 0 ? (
                         <p className="text-xs text-muted-foreground">
-                            {m.media_usage_audit({ count: usage.auditEventCount })}
+                            {m.media_usage_audit({
+                                count: usage.auditEventCount,
+                            })}
                         </p>
                     ) : null}
                 </div>
@@ -419,7 +437,7 @@ function UsageReference({
         reference.publicationState === null
             ? null
             : publicationStateLabel(reference.publicationState)
-    const locations = reference.locations.map(mediaUsageLocationLabel).join(' · ')
+    const locations = reference.locations.map(mediaUsageLocationLabel).join(', ')
 
     const content = (
         <>
@@ -431,7 +449,7 @@ function UsageReference({
             </div>
             <p className="mt-1 truncate text-xs text-muted-foreground">
                 {context}
-                {state === null ? '' : ` · ${state}`}
+                {state === null ? '' : ` (${state})`}
             </p>
             <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                 <LinkIcon aria-hidden="true" className="size-3.5 shrink-0" />

@@ -63,6 +63,17 @@ function fieldBindings(definition: JsonRecord | null): readonly FieldBinding[] {
  */
 const editableStates = new Set(['draft', 'scheduled', 'failed'])
 
+/**
+ * The working draft's revision, which confirming a planned post sends back
+ * as `expectedRevision`. The editor payload carries it at runtime even
+ * though the client type narrows the draft to its content, so it is read
+ * defensively and a missing or malformed value reads as unknown.
+ */
+export function editorDraftRevision(editor: PublicationEditorState | null): number | undefined {
+    const draft = editor?.draft as unknown as { readonly revision?: unknown } | undefined
+    return typeof draft?.revision === 'number' ? draft.revision : undefined
+}
+
 function channelVersionContent(editor: PublicationEditorState): Readonly<Record<string, unknown>> {
     if (editableStates.has(editor.publication.state)) return editor.draft.content
     return editor.selectedTarget?.content ?? editor.draft.content
@@ -99,10 +110,32 @@ export function channelVersionText(editor: PublicationEditorState): ChannelVersi
     }
 }
 
+export interface ChannelTextBlock {
+    readonly kind: 'headline' | 'body'
+    readonly text: string
+}
+
+/**
+ * The text blocks a hand-published channel is copied from, in the order the
+ * channel shows them. One block at a time, as in Studio: a headline is never
+ * pasted along with the body. Blank blocks are dropped, so a channel that
+ * binds only a headline still offers something to copy.
+ */
+export function channelTextBlocks(text: ChannelVersionText): readonly ChannelTextBlock[] {
+    const blocks: ChannelTextBlock[] = []
+    const headline = text.headline.trim()
+    const body = text.body.trim()
+    if (headline.length > 0) blocks.push({ kind: 'headline', text: headline })
+    if (body.length > 0) blocks.push({ kind: 'body', text: body })
+    return blocks
+}
+
 /**
  * Media asset ids in channel order, from the ordered-media binding only.
  * A channel that binds no media shows none, never the post source media,
- * matching the text rule above.
+ * matching the text rule above. Each thread reply carries its own media at
+ * `/thread/<n>/media` in the same item shape, so replies show theirs too,
+ * after the first message's.
  */
 export function channelMediaAssetIds(editor: PublicationEditorState): readonly string[] {
     const content = channelVersionContent(editor)
@@ -113,13 +146,24 @@ export function channelMediaAssetIds(editor: PublicationEditorState): readonly s
         seen.add(value)
         ids.push(value)
     }
+    const pushItems = (items: unknown, assetIdPath: string) => {
+        if (!Array.isArray(items)) return
+        for (const item of items) {
+            const viaBinding = readJsonPointer(item, assetIdPath)
+            push(viaBinding ?? (isRecord(item) ? item.assetId : undefined))
+        }
+    }
     for (const binding of fieldBindings(profileDefinition(editor))) {
         if (binding.semantic !== 'ordered_media' || binding.item === undefined) continue
         const assetIdPath = binding.item.assetIdPath
         if (typeof assetIdPath !== 'string') continue
-        const items = readJsonPointer(content, binding.path)
-        if (!Array.isArray(items)) continue
-        for (const item of items) push(readJsonPointer(item, assetIdPath))
+        pushItems(readJsonPointer(content, binding.path), assetIdPath)
+        const thread = readJsonPointer(content, '/thread')
+        if (!Array.isArray(thread)) continue
+        for (const entry of thread) {
+            if (!isRecord(entry) || typeof entry.text !== 'string') continue
+            pushItems(entry.media, assetIdPath)
+        }
     }
     return ids
 }
@@ -160,6 +204,7 @@ export function platformMark(profileId: string): PlatformMark | null {
 export interface PublicationActionFlags {
     readonly canCopyText: boolean
     readonly needsReview: boolean
+    readonly canConfirmPlanned: boolean
     readonly canMarkPublished: boolean
     /** Marking a future-scheduled manual post published now needs a confirmation (PUB-22). */
     readonly needsMarkConfirm: boolean
@@ -188,12 +233,13 @@ export function publicationActionFlags(
     return {
         canCopyText: hasText,
         needsReview,
+        canConfirmPlanned: publication.state === 'planned',
         canMarkPublished,
         needsMarkConfirm:
             canMarkPublished && publication.scheduledAt !== null && publication.scheduledAt > now,
         canUndoPublish: publication.deliveryMode === 'manual' && publication.state === 'published',
         canRetry: publication.deliveryMode === 'automatic' && publication.state === 'failed',
         canReschedule: publication.state === 'scheduled',
-        canCancel: publication.state === 'scheduled',
+        canCancel: publication.state === 'scheduled' || publication.state === 'planned',
     }
 }

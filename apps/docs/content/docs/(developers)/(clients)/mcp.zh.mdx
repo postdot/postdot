@@ -1,0 +1,226 @@
+---
+title: 通过 MCP 连接智能体
+description: 让兼容 MCP 的助手通过 OAuth 登录或使用限定范围的 API 密钥，读取并准备你的 Postdot 工作。
+---
+
+将你的智能体连接到 Postdot 安装实例上的 `/mcp`。Postdot 直接提供 Model Context Protocol 端点。如果你的客户端支持 OAuth，请使用浏览器登录。如果需要 Bearer 凭证，请使用限定范围的 API 密钥。[连接你的智能体指南](/zh/docs/connect-your-agent)会介绍这两种方式。
+
+智能体在已批准的连接或[API](/zh/docs/automation)密钥适用的相同项目和操作限制内，以你的账户身份行事。
+
+## 连接
+
+### 使用 Postdot 登录 (OAuth)
+
+支持 OAuth 的客户端只需凭 MCP 地址即可登录。Postdot 会在你的安装实例源站发布发现文档，因此客户端能自行找到登录流程：
+
+1. 使用地址 `https://postdot.example.com/mcp` 添加自定义 MCP 服务器。
+2. 当客户端询问如何验证身份时，选择使用 OAuth 登录。
+3. 在打开的浏览器窗口中，登录 Postdot，并批准显示的项目和操作。默认情况下，此连接可以读取项目并准备草稿。除非你在批准页面允许，否则发布功能将保持关闭。
+4. 返回智能体。它会在连接过期前续订连接。
+
+你可以在 Studio 的 **Settings > API keys > Connected agents** 下管理这些连接。撤销某个连接后，其访问权限在下一次调用时结束。
+
+### 使用 API 密钥
+
+在 Studio 的 **Settings** 下，然后在 **API keys** 下创建密钥。将密钥限制在智能体需要的项目范围内，并且只授予它应有的操作。限制为 `project:read` 和 `publication:manage` 的密钥可以读取并准备草稿，但不能排期或发布。每个操作的具体说明请参阅[身份验证](/zh/docs/reference/authentication)。
+
+通过 HTTP 添加服务器，并通过 Bearer 标头传递密钥。将 `https://postdot.example.com` 替换为你的地址。将密钥保存在客户端的密钥设置中，不要放在共享的配置文件中。当智能体不再需要它时，在 Studio 中撤销该密钥。
+
+<Tabs
+    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', '其他']}
+    className="agent-tabs">
+    <Tab value="Claude Code">
+        对于 OAuth，请添加 Postdot，然后在 Claude Code 中运行 `/mcp` 进行登录：
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp
+        ```
+
+        对于 API 密钥，请通过服务器的 Bearer 标头传递它：
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp \
+          --header "Authorization: Bearer $POSTDOT_API_KEY"
+        ```
+
+        将以下内容粘贴到 Claude Code：
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot to Claude Code with `claude mcp add --transport http postdot https://postdot.example.com/mcp`, run `/mcp`, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Codex">
+        对于 OAuth，请使用
+        `codex mcp add postdot --url https://postdot.example.com/mcp` 添加服务器，然后运行
+        `codex mcp login postdot` 登录。
+
+        对于 API 密钥，请将服务器添加到 `~/.codex/config.toml`，并通过你的安全配置设置环境变量：
+
+        ```toml
+        [mcp_servers.postdot]
+        url = "https://postdot.example.com/mcp"
+        bearer_token_env_var = "POSTDOT_API_KEY"
+        ```
+
+        Codex 会将命名的环境变量作为 `Authorization` 标头发送，因此密钥会保存在你的 shell 中。`codex mcp list` 会列出已配置的服务器。
+
+        将以下内容粘贴到 Codex：
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot with `codex mcp add postdot --url https://postdot.example.com/mcp`, then run `codex mcp login postdot` and approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="ChatGPT">
+        网页版 ChatGPT 可以从
+        [Plugins](https://chatgpt.com/plugins) 添加自定义 MCP 服务器：选择加号按钮，选择
+        **Add custom MCP server**，将其命名为 Postdot，在 **Connection** 下输入
+        `https://postdot.example.com/mcp`，并选择 OAuth 身份验证。然后选择 **Create as a plugin**，并在打开的浏览器窗口中批准连接。无需复制任何密钥。
+
+        将以下内容粘贴到 ChatGPT：
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with OAuth, then approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Claude">
+        Claude 通过 Anthropic 的网络访问远程 MCP 服务器，因此端点需要在端口 443 上使用公开的 HTTPS 地址。私有网络需要将 Anthropic 的地址加入允许列表。在 Claude 应用中：
+
+        1. 打开 **Customize**，然后打开 **Connectors**，并选择 **Add custom connector**。
+           所有者可以在 **Organization settings** 下，然后在 **Connectors** 下添加它。
+        2. 输入 `https://postdot.example.com/mcp`。
+        3. 对于 **Sign-in method**，请选择 **OAuth**。Claude 会打开一个浏览器窗口：
+           登录 Postdot，并批准显示的项目和操作。旧的配置仍可以选择 **API key**，粘贴密钥，并将 **Send as**
+           设置为 **Authorization: Bearer**。
+        4. 选择 **Add**，然后在对话中通过 **+** 连接此连接器，再选择
+           **Connectors**。
+
+        将以下内容粘贴到 Claude：
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Grok">
+        Grok 从其 `mcp.json` 配置中读取服务器条目。远程服务器需要填写 `url`，身份验证标头放在 `headers` 下：
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer [REDACTED]…" }
+                }
+            }
+        }
+        ```
+
+        将以下内容粘贴到 Grok：
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with an API key in the Authorization Bearer header. Keep the key in this connector. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="n8n">
+        n8n 通过 MCP Client Tool 节点访问 MCP 服务器。添加包含你的 Postdot 密钥的 Bearer 凭证，然后将端点设置为 `https://postdot.example.com/mcp`。
+
+        对于仅准备草稿的工作流，[Postdot 节点](/zh/docs/n8n)可在没有 MCP 客户端的情况下覆盖相同的操作。
+
+        将以下内容粘贴到使用该节点的 AI Agent 的系统消息中：
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Prepare drafts in Postdot and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="其他">
+        对于 OAuth，请使用此地址添加远程 MCP 服务器，并用 Postdot 登录：
+
+        ```text
+        https://postdot.example.com/mcp
+        ```
+
+        如果客户端需要 API 密钥，请使用 Bearer 标头：
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }
+                }
+            }
+        }
+        ```
+
+        对于支持 OAuth 的客户端，请将以下内容粘贴给智能体：
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add a remote MCP server named postdot at https://postdot.example.com/mcp, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+
+</Tabs>
+
+## 智能体能做什么
+
+Postdot 仅公开连接功能和你当前账户角色允许的工具。限定项目范围的密钥不能管理工作区或安装设置。
+
+| 领域             | 示例                                                          |
+| ---------------- | ------------------------------------------------------------- |
+| 工作区与访问权限 | 管理工作区、项目、成员、团队和邀请                            |
+| 渠道与连接       | 读取渠道和连接，管理非 OAuth 凭证和渠道资料                   |
+| 帖子和发布       | 创建草稿，编辑和排期工作，发布，重试，或解决结果不确定的情况  |
+| 标签、媒体与分析 | 管理标签和媒体，读取已保存的指标，或请求受支持的刷新          |
+| 安装             | 在所需权限下，管理 API 密钥、成员、电子邮件、恢复和提供商应用 |
+
+使用工具架构查看每个操作的准确参数、权限、外部影响和确认要求。
+
+### 确认与密钥处理
+
+对已发布内容、排期、访问权限、API 密钥、工作区成员身份、提供商连接、审批和安装设置的更改都需要 `confirm: true`。创建未排期的草稿则不需要。凭证和邀请工具会在对话中仅返回一次其新密钥。仅将 `api_key:manage` 或 `instance:admin` 授予值得信任的操作员，如果有人分享了包含其记录的对话，请撤销该凭证。
+
+## 项目、工作区和渠道图片
+
+对项目、工作区和项目渠道使用 `set_*_website`、`upload_*_image`、`import_*_image_url`、`use_*_website_icon` 和 `remove_*_image`。上传接受不带数据 URL 前缀的 base64，并且上限为 2 MB。PNG、JPEG、WebP、GIF 和 ICO 文件会成为宽度不超过 256 像素的方形 WebP 图片。服务器在导入远程图片时，每次重定向都会检查其出站网络策略。项目、工作区和渠道角色仍然适用；工作区图片更改需要确认。
+
+## 使用共享对话 [#work-with-shared-conversations]
+
+在 **Settings → Installation → General → Labs** 中开启 **Shared Assistant conversations**。为智能体授予所需的 `conversation:read`、`conversation:write`、`conversation:manage` 或 `conversation:approve` 操作，并授予其对相关项目的访问权限。每次调用都会检查当前访问权限。只有一轮对话的作者才能批准其操作，并且写入或管理权限并不授予批准权限。
+
+| 工作       | MCP 工具                                                                                                                                                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 读取和轮询 | `list_shared_assistant_conversations`, `get_shared_assistant_conversation`, `get_shared_assistant_conversation_history`, `get_shared_assistant_conversation_status`                                                                                                             |
+| 搜索       | `search_shared_assistant_conversations`；限定项目范围的密钥还会使用 `list_project_shared_assistant_conversations` 和 `search_project_shared_assistant_conversations`                                                                                                            |
+| 提及人员   | `list_shared_assistant_mention_candidates`, `list_shared_assistant_mentions`, `read_shared_assistant_mentions`                                                                                                                                                                  |
+| 写入和管理 | `create_shared_assistant_conversation`, `send_shared_assistant_message`, `join_shared_assistant_conversation`, `leave_shared_assistant_conversation`, `update_shared_assistant_conversation`, `set_shared_assistant_conversation_state`, `delete_shared_assistant_conversation` |
+| 决定或停止 | `decide_shared_assistant_effect`, `stop_shared_assistant_turn`                                                                                                                                                                                                                  |
+
+对话范围在创建时设定，并且只能缩小。搜索会在排序、分页、片段和计数之前先按范围筛选。删除对话要求该对话已归档。[Studio 指南](/zh/docs/assistant#share-an-assistant-conversation)会说明谁可以读取共享历史记录。
+
+## 不提供的功能
+
+- 通过 Studio 或 CLI 上传发布媒体。MCP 可以从公开 URL 导入媒体，并上传身份图片。
+- 连接 LinkedIn、Bluesky、X、Facebook、Instagram 或 Mastodon 等第三方发布账户。请在 Studio 中连接它们；MCP 可以管理提供商应用凭证和非 OAuth 渠道。
+- 读取审计日志，或使用仅限会话的浏览器路由进行密码更改、接受邀请或事件流操作。
+- 使用浏览器会话 Cookie 验证调用。托管客户端使用 OAuth 或 API 密钥。
+
+## 运维
+
+`/mcp` 端点默认开启。将 `POSTDOT_MCP_ENABLED=false` 设置为关闭它。它不保存会话状态，并且可以在任何 Postdot 服务器上位于代理之后运行。请求和响应均有上限；响应不能超过 100,000 个字符。
+
+## 配置 Studio 的助手模型
+
+设置步骤和环境变量请参阅 [设置助手](/zh/docs/assistant-setup)。安装管理员需要 `instance:admin`；写入和移除操作需要 `confirm: true`。
+
+| 任务           | MCP 工具                                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 提供商连接     | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection` |
+| 模型和安装设置 | `list_assistant_models`, `get_assistant_settings`, `save_assistant_settings`                                                                           |
+| 听写           | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings`                                                             |
+
+使用 Studio 查看对话。设置工具会更改提供商连接和安装设置；它们不会读取对话历史记录。
+
+## 应用用户已保存的偏好
+
+起草前，请使用项目 ID 调用 `list_assistant_memories`。使用该人员的全项目偏好和项目偏好来确定风格，如果当前请求不同，请遵循当前请求。偏好不会授予操作权限。
+
+经该人员同意后，使用 `save_assistant_memory`、`update_assistant_memory`、`delete_assistant_memory` 或 `clear_assistant_memories` 来更改偏好。使用 `get_assistant_memory_settings` 和 `save_assistant_memory_settings` 来设置该人员自己的记忆开关。除非 API 密钥允许每个操作，否则它需要 `memory:read` 或 `memory:write`。请参阅[记住你的偏好](/zh/docs/assistant#remember-your-preferences)和[助手设置](/zh/docs/assistant-setup#turn-on-memory)。

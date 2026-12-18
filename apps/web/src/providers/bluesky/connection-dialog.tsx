@@ -16,7 +16,9 @@ import { ProviderApplicationSelect } from '@/components/provider-application-sel
 import { type Channel, type ProviderApplication } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface BlueskyConnectionDialogProps {
     readonly channel: Channel
@@ -45,19 +47,23 @@ export function BlueskyConnectionDialog({
     const [open, setOpen] = useState(false)
     const [handle, setHandle] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'handle'>()
 
     function reset() {
         setHandle('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedHandle = handle.trim().replace(/^@+/, '')
-        if (normalizedHandle === '') {
-            setError(m.provider_handle_required())
+        if (
+            issues.report({
+                handle: normalizedHandle === '' ? m.provider_handle_required() : undefined,
+            })
+        )
             return
-        }
 
         await run(() => onConnect(channel.id, normalizedHandle, providerApplicationId))
     }
@@ -82,7 +88,7 @@ export function BlueskyConnectionDialog({
                     setOpen(nextOpen)
                     if (!nextOpen) reset()
                 }}>
-                <DialogContent className="max-h-[min(42rem,calc(100dvh-2rem))] w-[calc(100%-2rem)] max-w-sm overflow-x-hidden overflow-y-auto bg-background sm:max-w-sm">
+                <DialogContent className="max-h-[min(42rem,calc(100dvh-2rem))] overflow-x-hidden overflow-y-auto bg-background">
                     <form
                         className="grid gap-4"
                         onSubmit={event => {
@@ -105,6 +111,7 @@ export function BlueskyConnectionDialog({
                                 {m.provider_handle()}
                             </FieldLabel>
                             <Input
+                                dir="ltr"
                                 disabled={disabled || submitting}
                                 id={`bluesky-handle-${channel.id}`}
                                 autoFocus
@@ -113,9 +120,18 @@ export function BlueskyConnectionDialog({
                                 onChange={event => {
                                     setHandle(event.target.value)
                                     setError(null)
+                                    issues.clear('handle')
                                 }}
                                 placeholder={m.provider_handle_placeholder()}
-                                aria-invalid={error !== null}
+                                {...connectionFieldLink(
+                                    issues.at('handle'),
+                                    undefined,
+                                    `bluesky-handle-error-${channel.id}`
+                                )}
+                            />
+                            <ConnectionFieldError
+                                id={`bluesky-handle-error-${channel.id}`}
+                                message={issues.at('handle')}
                             />
                         </Field>
                         <ProviderApplicationSelect

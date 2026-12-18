@@ -43,7 +43,19 @@ secret settings, not a shared configuration file. Revoke it in Studio when the
 agent no longer needs it.
 
 <Tabs
-    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'Other']}
+    items={[
+        'Claude Code',
+        'Codex',
+        'ChatGPT',
+        'Claude',
+        'Cursor',
+        'VS Code',
+        'Gemini CLI',
+        'Mistral',
+        'Grok',
+        'n8n',
+        'Other',
+    ]}
     className="agent-tabs">
     <Tab value="Claude Code">
         For OAuth, add Postdot and then run `/mcp` in Claude Code to sign in:
@@ -96,6 +108,10 @@ agent no longer needs it.
         OAuth authentication. Then select **Create as a plugin** and approve
         the connection in the browser window that opens. No key to copy.
 
+        This needs Postdot 0.9.0 or later. On an older release the connection
+        stops before the consent screen with `invalid_client_metadata: That
+        client name is reserved`; update the installation.
+
         Paste this to ChatGPT:
 
         ```text
@@ -114,6 +130,10 @@ agent no longer needs it.
            sign in to Postdot and approve the projects and actions shown. Older
            setups can still choose **API key**, paste the key, and set **Send as**
            to **Authorization: Bearer**.
+
+           OAuth needs Postdot 0.9.0 or later. On an older release Claude's
+           registration is refused with `invalid_client_metadata: That client
+           name is reserved`; update the installation.
         4. Choose **Add**, then connect the connector in a conversation from **+**, then
            **Connectors**.
 
@@ -121,6 +141,84 @@ agent no longer needs it.
 
         ```text
         Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Cursor">
+        Cursor reads remote servers from its MCP settings. For OAuth, give the address
+        alone and Cursor discovers the sign-in:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp"
+                }
+            }
+        }
+        ```
+
+        For a key, add the header instead. Cursor then skips discovery:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }
+                }
+            }
+        }
+        ```
+
+        Paste this to Cursor:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add my Postdot installation at https://postdot.example.com/mcp as a remote MCP server, sign in with OAuth, and prepare drafts only. Ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="VS Code">
+        In VS Code, run **Chat: Open Customizations**, choose **MCP Servers**, **Add
+        Server**, **HTTP**, and enter the address. VS Code reads the sign-in it needs
+        from the installation and stores the credentials with your user configuration.
+
+        Paste this to Copilot:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add my Postdot installation at https://postdot.example.com/mcp as an HTTP MCP server, sign in with OAuth, and prepare drafts only. Ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Gemini CLI">
+        Gemini CLI needs `httpUrl` for a streamable HTTP server. `url` selects the older
+        SSE transport and fails here:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "httpUrl": "https://postdot.example.com/mcp"
+                }
+            }
+        }
+        ```
+
+        Then run `/mcp auth postdot` in the session to sign in. For a key, add
+        `"headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }` to the entry.
+
+        Paste this to Gemini CLI:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add my Postdot installation to my mcpServers config as httpUrl https://postdot.example.com/mcp, then run /mcp auth postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Mistral">
+        Mistral adds remote servers from **Connectors**, **Add Connector**, on the
+        **Custom MCP Connector** tab, and detects the sign-in method from the address.
+        An administrator adds it for an organization.
+
+        Paste this to Mistral:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add my Postdot installation at https://postdot.example.com/mcp as a custom MCP connector, sign in with OAuth, and prepare drafts only. Ask before anything publishes.
         ```
     </Tab>
     <Tab value="Grok">
@@ -191,16 +289,33 @@ agent no longer needs it.
 Postdot exposes only tools allowed by the connection's capabilities and your current account
 roles. Project-scoped keys cannot manage workspaces or installation settings.
 
-| Area                       | Examples                                                                                         |
-| -------------------------- | ------------------------------------------------------------------------------------------------ |
-| Workspaces and access      | Manage workspaces, projects, members, teams, and invitations                                     |
-| Channels and connections   | Read channels and connections, manage non-OAuth credentials and channel profiles                 |
-| Posts and publications     | Create drafts, edit and schedule work, publish, retry, or resolve an uncertain result            |
-| Tags, media, and analytics | Manage tags and media, read saved metrics, or request supported refreshes                        |
-| Installation               | Manage API keys, members, email, recovery, and provider applications with the required authority |
+| Area                        | Examples                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------ |
+| Workspaces and access       | Manage workspaces, projects, members, teams, and invitations                                     |
+| Channels and connections    | Read channels and connections, manage non-OAuth credentials and channel profiles                 |
+| Posts and publications      | Create drafts, edit and schedule work, publish, retry, or resolve an uncertain result            |
+| Tags, media, and analytics  | Manage tags and media, read saved metrics, or request supported refreshes                        |
+| Installation                | Manage API keys, members, email, recovery, and provider applications with the required authority |
+| Notifications               | Read the inbox, mark a notice read or archived, and choose which kinds of notices appear         |
+| Import, export, and history | Download the import template or the project export as CSV, and read the project audit events     |
 
 Use the tool schemas for each operation's exact arguments, permissions, external effects, and
 confirmation requirement.
+
+`export_project_publications_csv` and `download_post_import_template_csv` return the
+document itself as text, not JSON: hand it to the person as a file and let them edit
+the template rows before `import_project_posts_csv`. `list_project_audit_events` is a
+read-only history, newest first, capped at 100 events per call; the same bound applies
+to a key limited to some projects, which reads the history of those projects only.
+
+The notification inbox is the key owner's own. `list_user_notifications` returns their notices
+with the unread counts, and `mark_user_notification_read` with `archive_user_notification`
+changes one, both requiring `confirm: true`. `list_user_notification_preferences` and
+`update_user_notification_preference` choose which kinds appear. A key limited to some projects
+uses the project inbox instead: `list_project_notifications`,
+`mark_project_notification_read`, `archive_project_notification` and the matching preference
+tools name one project the key may read, because the personal inbox spans every project its
+owner can read.
 
 ### Confirmation and secret handling
 

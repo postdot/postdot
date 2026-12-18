@@ -9,6 +9,7 @@ import {
     type AssistantMemoryScope,
 } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { useState, type ReactNode } from 'react'
 
@@ -112,7 +113,7 @@ export function MemoryApprovalCard({
                             <bdi>{entry.statement}</bdi>
                             <span className="block text-xs text-muted-foreground">
                                 {guidelineTopicLabel(entry.topic)}
-                                {' · '}
+                                {', '}
                                 {memoryScopeLabel(
                                     entry.projectId === null ? 'all_projects' : 'project',
                                     entry.projectName
@@ -190,16 +191,16 @@ export function MemoryApprovalCard({
             <p className="mt-1 text-xs text-muted-foreground">
                 {snapshot.topic === undefined ? null : guidelineTopicLabel(snapshot.topic)}
                 {snapshot.channels !== undefined && snapshot.channels.length > 0 && sameScope
-                    ? ` · ${snapshot.channels.map(channel => channel.name).join(', ')}`
+                    ? `, ${snapshot.channels.map(channel => channel.name).join(', ')}`
                     : null}
                 {snapshot.expiresAt !== undefined && snapshot.expiresAt !== null
-                    ? ` · ${m.memory_until({ date: formatProjectDate(snapshot.expiresAt - 1, 'UTC') })}`
+                    ? `, ${m.memory_until({ date: formatProjectDate(snapshot.expiresAt - 1, 'UTC') })}`
                     : null}
             </p>
             {guideline ? null : project === null ? (
                 <p className="mt-2 text-sm text-muted-foreground">
                     {m.memory_scope_label()}
-                    {' · '}
+                    {': '}
                     {m.memory_scope_all()}
                 </p>
             ) : (
@@ -256,11 +257,11 @@ export function MemoryApprovalCard({
                         {(review.scopeEntries ?? []).map(entry => (
                             <li key={entry.id}>
                                 <label className="flex cursor-pointer items-start gap-2">
-                                    <input
-                                        type="checkbox"
-                                        className="mt-0.5 size-4 shrink-0 accent-primary"
+                                    <Checkbox
+                                        className="mt-0.5 shrink-0"
                                         checked={remove.includes(entry.id)}
-                                        onChange={() =>
+                                        disabled={pending !== null}
+                                        onCheckedChange={() =>
                                             setRemove(current =>
                                                 current.includes(entry.id)
                                                     ? current.filter(id => id !== entry.id)
@@ -301,7 +302,7 @@ export function MemoryApprovalCard({
                     </>
                 )}
                 {snapshot.optIn === undefined || preferences === undefined ? null : (
-                    <div className="ml-auto">{preferences}</div>
+                    <div className="ms-auto">{preferences}</div>
                 )}
             </div>
         </section>
@@ -340,7 +341,7 @@ export function AssistantMemorySaved({
             <p
                 className={`mt-1 break-words text-muted-foreground ${state === 'undone' ? 'line-through' : ''}`}>
                 <bdi>{block.statement}</bdi>
-                {' · '}
+                {', '}
                 <bdi>
                     {guideline
                         ? block.projectName

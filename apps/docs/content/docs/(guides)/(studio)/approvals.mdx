@@ -1,0 +1,104 @@
+---
+title: Approvals and review links
+description: Ask a project member to approve a post, and share an unpublished post with a client who has no account.
+---
+
+A publication can wait for a person's decision before it is scheduled. That
+team decision comes from a project member with approval rights. Separately, a
+client review collects feedback from a reviewer outside the project who opens an
+expiring link. The two never mix: a client decision never satisfies a team
+approval.
+
+## Who decides a request
+
+Nobody decides their own request. The person who submitted it sees the request
+as waiting work, and somebody else decides it.
+
+Approval rights live on each member's grant. A project owner decides every
+request. For everybody else, **People** carries two switches per member: whether
+they may approve other people's requests, and whether their own publications need
+approval before they can be scheduled. A member who holds the project through a
+team keeps the defaults, so the switches appear only on a direct grant.
+
+A request that nobody else can decide stays pending. Studio says so on the row
+and links to **People**.
+
+## Share an unpublished post with a reviewer
+
+The reviewer does not need a Postdot account. Any member who may edit the post
+sees **Share for review** on it, author included, on any unpublished post, with
+or without a pending approval request behind it. Enter the reviewer's name,
+optionally their email for your own reference, and pick how long the link lives:
+one day, one week or one month. The dialog shows the link once, ready to copy,
+and lists every link already shared for that post with its reviewer, expiry and
+state. The address is built from the public address of your installation, the
+same one your notification emails link to, so a Studio opened on a local address
+still hands out a link a client can reach.
+
+The link opens a page with the project's name and avatar, the post as the channel
+will publish it, and the scheduled time in the project time zone when the post
+has one. It reads in the reviewer's own language, in Studio's faces and in the
+digits that language writes dates in, so an Arabic page writes its date in
+Arabic-Indic digits rather than a Latin fallback the machine happened to pick.
+The comment box stays shut until the reviewer asks for changes. The reviewer has
+two choices:
+
+- **Approve** records that the client approved the post. It shows on the post as
+  feedback for the team.
+- **Request changes** needs a comment. The comment is recorded on the post as
+  feedback for the team.
+
+Neither choice schedules the post, returns it to its author, or decides a team
+approval request. If the project policy requires a member approval, the post
+still needs one afterwards, so an author cannot approve their own post through a
+link. Each link decides once. Afterwards the page shows the decision and the
+comment.
+
+## Who hears about a decision
+
+A decision reaches the member who shared the link and the post's author, once
+when they are the same person. It arrives in the inbox, and on every personal
+channel that member turned on for **Client review decisions** in their
+notification settings: email, ntfy, Telegram and the mobile app, each following
+its own switch like the other kinds. The line names the reviewer and the post;
+the comment stays on the post for the team to read.
+
+## When a link stops working
+
+A link opens nothing beyond its own post, and it dies in five cases:
+
+- It reaches its expiry date.
+- An editor turns it off in the same dialog.
+- The post changes after the link was created, because the reviewer must judge the
+  text that will publish. The page then says the post changed, and an editor sends
+  a new link.
+- The post is no longer unpublished: it goes out or is cancelled.
+- The member who shared it loses the edit right the link depends on: their role
+  drops below editor, they leave the project or the workspace, their user is
+  disabled, or a group grant that carried their access is removed. The revocation
+  is recorded in the audit trail with the reason, in the same transaction as the
+  access change. Switching off a member's approval right revokes nothing, because
+  a client decision never decides a request.
+
+Only a hash of the link token is stored, the page asks search engines to stay out,
+and the API rate limits link lookups.
+
+## From the API, MCP and the CLI
+
+The same three operations exist outside Studio. `createPublicationReviewLink`
+returns the token, its path and the full address once, `listPublicationReviewLinks`
+lists the links of a publication, and `revokePublicationReviewLink` turns one off. The
+`requestId` on creation is optional: set it to hang the link on a pending approval
+request, or leave it out to stand on the post alone. An API key needs
+`publication:manage` to create a link, `publication:manage` to revoke one, and
+`project:read` to list them. Any member who may edit the post may create a link.
+
+```bash
+postdot publications review-links create --project <id> \
+    --publication <id> --reviewer "Camille Roux" --days 7
+```
+
+Add `--request <approval request id>` to hang the link on a waiting request. The
+returned `url` is the address to send, built from the public address of your
+installation. `path` is the same page relative to that address, for a caller that
+builds its own.

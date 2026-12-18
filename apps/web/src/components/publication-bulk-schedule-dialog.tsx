@@ -26,6 +26,7 @@ export function PublicationBulkScheduleDialog({
     onSchedule,
     open,
     pending,
+    publicationCount,
     selectedCount,
     timeZone,
     title,
@@ -36,6 +37,12 @@ export function PublicationBulkScheduleDialog({
     readonly onSchedule: (scheduledAt: number) => Promise<boolean>
     readonly open: boolean
     readonly pending: boolean
+    /**
+     * Channel publications the action will move. The title names the selected
+     * posts (what the selection bar counted); when the posts fan out to more
+     * channel publications, one muted line reconciles the two counts (P3).
+     */
+    readonly publicationCount?: number
     readonly selectedCount: number
     readonly timeZone: string
     /** First scheduling (PUB-11) is not a reschedule: the caller names it. */
@@ -76,11 +83,16 @@ export function PublicationBulkScheduleDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md">
+            <DialogContent>
                 <DialogHeader>
                     <DialogTitle>
                         {title ?? m.queue_reschedule_title({ count: selectedCount })}
                     </DialogTitle>
+                    {publicationCount !== undefined && publicationCount !== selectedCount ? (
+                        <p className="text-sm text-muted-foreground">
+                            {m.queue_reschedule_together_message({ count: publicationCount })}
+                        </p>
+                    ) : null}
                 </DialogHeader>
 
                 <Field className="gap-1.5">

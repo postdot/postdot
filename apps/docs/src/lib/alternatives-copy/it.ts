@@ -1,0 +1,185 @@
+import type { AlternativesTexts } from './types'
+
+const texts: AlternativesTexts = {
+    groupTitles: [
+        'Pianificazione e collaborazione',
+        'Connessioni e automazione',
+        'Proprietà e gestione',
+    ],
+    dimensions: {
+        organization: 'Progetti e spazi di lavoro',
+        sharing: 'Condividere una destinazione',
+        manual: 'Destinazioni manuali',
+        people: 'Utenti e permessi',
+        review: 'Revisione e approvazione',
+        networks: 'Reti e formati',
+        languages: 'Lingue dell’interfaccia',
+        agents: 'Agenti e API',
+        n8n: 'Integrazione n8n',
+        insights: 'Analisi e coinvolgimento',
+        model: 'Modello software e commerciale',
+        hosting: 'Distribuzione',
+    },
+    postdotTexts: {
+        organization: 'Spazi di lavoro con progetti, gruppi e accesso limitato ai progetti.',
+        sharing:
+            'Un canale e una connessione riutilizzati tra progetti, con cadenza condivisa e orari occupati.',
+        manual: 'Prepara, programma e registra le pubblicazioni che consegni tu stesso.',
+        people: 'Proprietario, amministratore o membro dello spazio; proprietario, editor o spettatore del progetto; gruppi e inviti.',
+        review: 'Revisione delle bozze in Studio, programmazione esplicita e pubblicazione controllata dai permessi.',
+        networks:
+            'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook e Instagram; i formati variano per fornitore.',
+        languages: 'Inglese, francese, spagnolo, tedesco e italiano in Studio.',
+        agents: 'CLI, API HTTP, MCP e skill per agenti installabili.',
+        n8n: 'Nodo community per n8n auto-ospitato: elenca progetti e canali, crea bozze di testo e leggi le pubblicazioni.',
+        insights:
+            'Osservazioni dei fornitori salvate per Bluesky, Mastodon e DEV.to; conversazioni Bluesky e Mastodon.',
+        model: 'Applicazione AGPL-3.0-only, senza edizione a pagamento né licenza per posto.',
+        hosting:
+            'Un unico servizio applicativo. SQLite o PostgreSQL; media locali o compatibili S3, scelti in modo indipendente.',
+    },
+    alternatives: {
+        postiz: {
+            angle: 'Pianificare progetti separati intorno alle stesse destinazioni',
+            summary:
+                'Confronta accesso ai progetti, riutilizzo dei canali, pubblicazione manuale, report e automazione tra due scheduler open source.',
+            postdotFit: [
+                'Riutilizza una destinazione tra più progetti senza duplicare la connessione.',
+                'Pianifica invii manuali accanto a pubblicazioni automatizzate.',
+                'Dai accesso limitato ai collaboratori e usa Studio in inglese, francese, spagnolo, tedesco o italiano.',
+            ],
+            otherFit: [
+                'Pubblica verso un catalogo di reti più ampio, inclusi YouTube, TikTok e Pinterest.',
+                'Usa link di anteprima per clienti e analisi di account più ampie.',
+                'Scegli un servizio Cloud gestito invece di gestire un’installazione.',
+            ],
+            values: {
+                organization: ['Organizzazioni con canali organizzati in gruppi clienti.'],
+                sharing: ['Ogni canale appartiene a al massimo un gruppo clienti.'],
+                manual: ['Non confermato.'],
+                people: [
+                    'Ruoli User, Admin e Super Admin. Le installazioni auto-ospitate includono i membri del team.',
+                ],
+                review: [
+                    'Link di anteprima pubblici con commenti. La programmazione resta un’azione separata; l’approvazione non è uno stato bloccante.',
+                ],
+                networks: [
+                    'Documenta 34 destinazioni, inclusi video, social network, community e piattaforme di pubblicazione.',
+                ],
+                languages: [
+                    'Inglese, francese, spagnolo, tedesco e altre lingue nella configurazione locale attiva.',
+                ],
+                agents: ['CLI, API REST e MCP, con guide di configurazione per agenti.'],
+                n8n: ['Nodo community per programmare post da flussi n8n.'],
+                insights: ['Analisi per account e per post per reti e tipi di account supportati.'],
+                model: ['Applicazione AGPL auto-ospitata e piani Cloud a pagamento.'],
+                hosting: [
+                    'L’auto-hosting usa PostgreSQL, Redis e Temporal; è disponibile anche il Cloud.',
+                ],
+            },
+        },
+        mixpost: {
+            angle: 'Spazi di lavoro, lingue e integrazioni nell’app gratuita',
+            summary:
+                'Vedi quali funzionalità appartengono a Mixpost Lite, quali richiedono Pro, e come Postdot tratta team, fornitori e integrazioni.',
+            postdotFit: [
+                'Usa tutte e nove le connessioni documentate dei fornitori nella stessa app gratuita.',
+                'Tieni insieme progetti, destinazioni condivise e canali manuali.',
+                'Usa quattro lingue di Studio e accesso CLI, API e MCP senza acquistare un’edizione a pagamento.',
+            ],
+            otherFit: [
+                'Usa i flussi di approvazione Pro, la casella di coinvolgimento e report avanzati.',
+                'Lavora con il suo catalogo a pagamento più ampio di fornitori e lingue.',
+                'Scegli il suo supporto commerciale, il servizio Cloud o le funzionalità Enterprise SaaS.',
+            ],
+            values: {
+                organization: [
+                    'Set essenziale di pianificazione e gestione media.',
+                    'Spazi di lavoro multi-tenant per clienti e marchi.',
+                ],
+                sharing: [
+                    'Non confermato.',
+                    'Spazi di lavoro isolati; riutilizzo dei canali tra progetti non confermato.',
+                ],
+                manual: ['Non confermato.', 'Non confermato.'],
+                people: [
+                    'La pagina dei prezzi colloca la collaborazione di team in Pro.',
+                    'Utenti, ruoli e permessi di approvazione per spazio di lavoro.',
+                ],
+                review: [
+                    'Il flusso di approvazione è elencato in Pro.',
+                    'Flussi di approvazione con commenti di revisione e cronologia attività.',
+                ],
+                networks: [
+                    'Pagine Facebook, X e Mastodon.',
+                    'Catalogo più ampio inclusi Instagram, LinkedIn, YouTube, TikTok e Pinterest.',
+                ],
+                languages: [
+                    'L’interfaccia multilingue è elencata in Pro.',
+                    'Più lingue di interfaccia, inclusi inglese, francese, spagnolo e tedesco; preferenza per utente.',
+                ],
+                agents: [
+                    'La guida per agenti esclude esplicitamente l’accesso agente da Lite.',
+                    'MCP, CLI e API REST inclusi in Pro auto-ospitato.',
+                ],
+                n8n: ['Non confermato.', 'La documentazione API include un nodo community n8n.'],
+                insights: ['Analisi di base.', 'Analisi avanzate e casella di coinvolgimento.'],
+                model: [
+                    'Repository pubblico Lite gratuito con licenza MIT.',
+                    'Licenza commerciale una tantum; un anno di aggiornamenti e uso perpetuo della versione acquistata.',
+                ],
+                hosting: [
+                    'Auto-ospitato: Docker, installazione PHP o applicazione Laravel esistente.',
+                    'Applicazione commerciale auto-ospitata; è disponibile un’offerta Cloud separata.',
+                ],
+            },
+        },
+        postfast: {
+            angle: 'Il tuo spazio di pubblicazione o un servizio gestito',
+            summary:
+                'Confronta organizzazione dei progetti, approvazioni di team, accesso degli agenti, n8n e limiti di account con il prodotto ospitato su postfa.st.',
+            postdotFit: [
+                'Gestisci l’applicazione e scegli come archiviare dati e media.',
+                'Riutilizza i canali tra progetti e includi destinazioni manuali nel piano.',
+                'Gestisci spazi di lavoro, persone e ruoli di progetto senza posti software o livelli di account.',
+            ],
+            otherFit: [
+                'Inizia con un servizio gestito e connessioni preconfigurate.',
+                'Richiedi uno stato Approvato prima della pubblicazione, con permessi di team regolabili.',
+                'Usa un nodo n8n verificato con operazioni di pubblicazione, media e analisi.',
+            ],
+            values: {
+                organization: [
+                    'Spazi di lavoro isolati per account, calendari, contenuti e membri.',
+                ],
+                sharing: ['Ogni spazio di lavoro ha i suoi account e contenuti.'],
+                manual: ['Non confermato.'],
+                people: [
+                    'Ruoli Admin, Editor e Client con permessi per utente; i revisori invitati occupano slot utente nel loro spazio.',
+                ],
+                review: [
+                    'Vengono pubblicati solo i post nello stato Approvato. Il cancello si applica ai post creati da persone o integrazioni.',
+                ],
+                networks: [
+                    'Ne pubblicizza 11, inclusi YouTube, TikTok, Pinterest, Threads e Google Business Profile.',
+                ],
+                languages: ['Non confermato.'],
+                agents: ['API REST, MCP e connettori ospitati per client AI.'],
+                n8n: [
+                    'Nodo verificato per n8n Cloud e auto-ospitato, inclusi post, analisi e URL di caricamento media.',
+                ],
+                insights: [
+                    'Analisi e Social Inbox; l’ambito dipende dal piano e dalla piattaforma.',
+                ],
+                model: [
+                    'Piani in abbonamento ospitati con quote di account, spazi, utenti e code.',
+                ],
+                hosting: [
+                    'Servizio PostFast gestito; l’operatore non distribuisce l’applicazione di pubblicazione.',
+                ],
+            },
+        },
+    },
+}
+
+export default texts

@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test'
 import { createAuth } from '@postdot/auth'
 import type { DatabaseHandle } from '@postdot/db'
 import { createAccessStore } from '@postdot/db'
-import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+import { closeTestDatabase, countingDatabaseHandle, openTestDatabase } from '@postdot/db/testing'
 
 import { createApp } from '../../app'
 import { createPublisherRuntime } from '../publishers/runtime'
@@ -21,20 +21,25 @@ async function fixture(
             database: DatabaseHandle
             access: ReturnType<typeof createAccessStore>
             app: ReturnType<typeof createApp>
+            counter: { statements: number }
         }
     ) => Promise<void>,
     allowAdditionalSignups = false
 ) {
-    const database = (await openTestDatabase()).database
+    const opened = await openTestDatabase()
+    const database = opened.database
+    // Counting wraps the handle the app reads through, so a test can assert how a
+    // read scales with its rows; `database` stays the handle tests seed directly.
+    const { counter, handle } = countingDatabaseHandle(database)
     const baseURL = 'http://localhost:3000'
-    const access = createAccessStore(database)
-    const auth = createAuth(database, {
+    const access = createAccessStore(handle)
+    const auth = createAuth(handle, {
         baseURL,
         secret: 'lifecycle-test-secret-over-thirty-two-characters',
         access,
         allowAdditionalSignups,
     })
-    const publisher = createPublisherRuntime(database, {
+    const publisher = createPublisherRuntime(handle, {
         apiOrigin: baseURL,
         webOrigin: baseURL,
         publisherEncryptionKey: new Uint8Array(32).fill(9),
@@ -44,7 +49,7 @@ async function fixture(
             handleResolver: 'https://bsky.social',
         },
     })
-    const app = createApp({ database, access, auth, publisher, allowAdditionalSignups })
+    const app = createApp({ database: handle, access, auth, publisher, allowAdditionalSignups })
     let cookie = ''
     const request = (method: string, path: string, body?: unknown, token?: string) =>
         app.handle(
@@ -69,7 +74,7 @@ async function fixture(
             .getSetCookie()
             .map(value => value.split(';')[0])
             .join('; ')
-        await run(request, cookie, { database, access, app })
+        await run(request, cookie, { database, access, app, counter })
     } finally {
         await closeTestDatabase(database)
     }
@@ -390,5 +395,51 @@ it('includes upcomingScheduledCount across multiple, empty, and archived project
                 allList.projects.map(project => [project.id, project.upcomingScheduledCount])
             )
         ).toEqual({ [activeProject.id]: 2, [emptyProject.id]: 0, [archivedProject.id]: 0 })
+    })
+})
+
+it('reads a page of retired resources without paying per row', async () => {
+    await fixture(async (request, _cookie, { counter }) => {
+        const archive = async (name: string) => {
+            const created = await request('POST', '/api/projects', { name })
+            expect(created.status).toBe(201)
+            const { project } = (await created.json()) as { project: { id: string } }
+            const channel = await request('POST', `/api/projects/${project.id}/channels`, {
+                name: `${name} channel`,
+            })
+            expect(channel.status).toBe(201)
+            const path = `/api/projects/${project.id}/lifecycle`
+            const impact = (await (await request('GET', path)).json()) as { fingerprint: string }
+            const archived = await request('POST', `${path}/archive`, {
+                fingerprint: impact.fingerprint,
+                cancelPending: true,
+            })
+            expect(archived.status).toBe(200)
+            return project.id
+        }
+        const measure = async () => {
+            counter.statements = 0
+            const response = await request('GET', '/api/resource-removals')
+            expect(response.status).toBe(200)
+            const body = (await response.json()) as { resources: { id: string }[] }
+            return { cost: counter.statements, ids: body.resources.map(item => item.id) }
+        }
+
+        // The first request of a session also touches request bookkeeping, which is
+        // not what this test measures.
+        await measure()
+
+        const retired = [await archive('Retired first')]
+        const narrow = await measure()
+        expect(narrow.ids).toEqual(retired)
+
+        for (const name of ['Retired second', 'Retired third', 'Retired fourth', 'Retired fifth'])
+            retired.push(await archive(name))
+        const wide = await measure()
+        expect([...wide.ids].sort()).toEqual([...retired].sort())
+
+        // Five retired resources with their own channels cost what one costs: the
+        // snapshot and the permission decision answer the whole page at once.
+        expect(wide.cost).toBe(narrow.cost)
     })
 })

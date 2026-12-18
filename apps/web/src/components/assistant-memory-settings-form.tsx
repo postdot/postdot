@@ -197,7 +197,9 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                             ) : null}
                         </div>
                         <SettingsRow
-                            title={m.memory_settings_count({ count: saved.entryCount })}
+                            title={m.memory_settings_count({
+                                count: saved.entryCount,
+                            })}
                             control={
                                 <Button
                                     type="button"
@@ -238,7 +240,7 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                 />
             ) : null}
             <Dialog open={confirming} onOpenChange={open => !open && setConfirming(false)}>
-                <DialogContent className="bg-surface-raised">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{m.memory_settings_delete_all_title()}</DialogTitle>
                         <DialogDescription>

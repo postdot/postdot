@@ -4,15 +4,14 @@ import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 
 import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState } from '@/components/empty-state'
 import { ActiveFilters, FilterMenu } from '@/components/filter-controls'
-import { ProjectPage } from '@/components/project-page'
+import { PageFrame } from '@/components/page-frame'
 import { PublicationBulkCancellationDialog } from '@/components/publication-bulk-cancellation-dialog'
 import { PublicationBulkMoveDialog } from '@/components/publication-bulk-move-dialog'
-import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
 import { PublicationCalendar } from '@/components/publication-calendar'
 import { calendarFilterGroups, calendarFilterState } from '@/components/publication-calendar-filter'
 import { PublicationSummaryBar } from '@/components/publication-summary-bar'
@@ -37,6 +36,15 @@ import {
 import { uniformScheduledAt } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
 import { Route } from '@/routes/dashboard/projects/$projectId/overview'
+
+// Rescheduling a selection opens a dialog that builds the date-time picker, its
+// calendar and its clock. The page owns only the menu item that asks for it, so
+// the dialog stays out of this route's chunk until the page is running.
+const PublicationBulkScheduleDialog = lazy(() =>
+    import('@/components/publication-bulk-schedule-dialog').then(module => ({
+        default: module.PublicationBulkScheduleDialog,
+    }))
+)
 
 export function PublicationCalendarPage({
     initialCalendarDateKey,
@@ -77,8 +85,8 @@ export function PublicationCalendarPage({
         [calendarDateKey, project.timeZone]
     )
     const calendarRange = useMemo(
-        () => getCalendarViewportTimestampRange(calendarCursor, project.timeZone),
-        [calendarCursor, project.timeZone]
+        () => getCalendarViewportTimestampRange(calendarCursor, project.timeZone, locale),
+        [calendarCursor, locale, project.timeZone]
     )
     const calendarPublicationsQuery = useQuery({
         queryKey: [
@@ -223,8 +231,7 @@ export function PublicationCalendarPage({
     const readOnly = !canEditProject
 
     return (
-        <ProjectPage
-            width="full"
+        <PageFrame
             action={
                 noChannels || !canEditProject ? undefined : (
                     <Button
@@ -275,7 +282,6 @@ export function PublicationCalendarPage({
                             ariaLabel={m.overview_summary_aria()}
                             calendarDate={calendarDateKey}
                             calendarView={initialCalendarView}
-                            dueCount={due.length}
                             failedCount={failedCount}
                             locale={locale}
                             nextChannel={
@@ -389,11 +395,12 @@ export function PublicationCalendarPage({
                                         if (readOnly) return
                                         setSelectedPublicationIds(new Set(publicationIds))
                                     }}
-                                    onReschedule={async times => {
+                                    onReschedule={async (times, options) => {
                                         const moved = await onReschedulePublications(
                                             Object.keys(times),
                                             Math.min(...Object.values(times)),
-                                            times
+                                            times,
+                                            options?.recurrenceScope
                                         )
                                         if (moved) await refreshCalendarPublications()
                                         return moved
@@ -423,15 +430,21 @@ export function PublicationCalendarPage({
                 timeZone={project.timeZone}
                 onMove={times => rescheduleSelection(Math.min(...Object.values(times)), times)}
             />
-            <PublicationBulkScheduleDialog
-                open={scheduleDialogOpen}
-                onOpenChange={setScheduleDialogOpen}
-                onSchedule={rescheduleSelection}
-                pending={pending}
-                currentScheduledAt={uniformScheduledAt(selectedCalendarPublications)}
-                selectedCount={selectedCount}
-                timeZone={project.timeZone}
-            />
+            <Suspense fallback={null}>
+                <PublicationBulkScheduleDialog
+                    open={scheduleDialogOpen}
+                    onOpenChange={setScheduleDialogOpen}
+                    onSchedule={rescheduleSelection}
+                    pending={pending}
+                    currentScheduledAt={uniformScheduledAt(selectedCalendarPublications)}
+                    publicationCount={selectedCount}
+                    selectedCount={
+                        new Set(selectedCalendarPublications.map(publication => publication.postId))
+                            .size
+                    }
+                    timeZone={project.timeZone}
+                />
+            </Suspense>
             <PublicationBulkCancellationDialog
                 open={cancelDialogOpen}
                 onCancel={cancelSelection}
@@ -439,7 +452,7 @@ export function PublicationCalendarPage({
                 pending={pending}
                 selectedCount={selectedCount}
             />
-        </ProjectPage>
+        </PageFrame>
     )
 }
 
@@ -456,6 +469,10 @@ async function loadCalendarPublications(
             from: range.from,
             limit: 100,
             to: range.to,
+            // The traversal never reads the per-page summary; the calendar's
+            // counts come from the project's first page. Skipping the counts
+            // read saves a scan of the whole filtered set on every page.
+            includeSummary: false,
         })
         publications.push(...page.publications)
         cursor = page.nextCursor ?? undefined
