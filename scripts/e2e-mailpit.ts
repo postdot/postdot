@@ -1,5 +1,6 @@
 import { basename, resolve } from 'node:path'
 
+import { runWithNetworkRetry } from './docker-network-retry'
 import { isSafeE2EDataDirectory, type E2ERuntimeResources } from './e2e-runtime'
 
 export async function startE2EMailpit(
@@ -40,14 +41,34 @@ export async function startE2EMailpit(
         if (code !== 0) throw new Error(`Could not stop the Mailpit E2E service (exit ${code})`)
     }
 
-    const startup = Bun.spawn([...composePrefix, 'up', '--detach', 'mailpit'], {
-        cwd: repositoryRoot,
-        env: composeEnvironment,
-        stderr: 'inherit',
-        stdout: 'inherit',
-    })
-    const startupCode = await startup.exited
+    // The first start pulls the Mailpit image. A registry connection that drops mid-pull
+    // is infrastructure, so the same command is attempted again a bounded number of times;
+    // any other failure keeps its single attempt and its output.
+    const startup = await runWithNetworkRetry(
+        async () => {
+            const command = Bun.spawn([...composePrefix, 'up', '--detach', 'mailpit'], {
+                cwd: repositoryRoot,
+                env: composeEnvironment,
+                stderr: 'pipe',
+                stdout: 'pipe',
+            })
+            const [stdout, stderr, status] = await Promise.all([
+                new Response(command.stdout).text(),
+                new Response(command.stderr).text(),
+                command.exited,
+            ])
+            return { status, output: `${stdout}${stderr}` }
+        },
+        {
+            onRetry: (attempt, output) =>
+                console.warn(
+                    `Retrying the Mailpit start after a registry connection failure (attempt ${attempt}): ${output.trim().slice(0, 400)}`
+                ),
+        }
+    )
+    const startupCode = startup.status
     if (startupCode !== 0) {
+        console.error(startup.output.trim())
         await shutdown()
         throw new Error(`Could not start the Mailpit E2E service (exit ${startupCode})`)
     }
