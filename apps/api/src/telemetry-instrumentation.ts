@@ -20,6 +20,7 @@ const tokenPathPrefixes = [
     '/api/access/invitations/',
     '/api/auth/reset-password/',
     '/review/',
+    '/share/',
 ] as const
 // Fixed segments that share a token prefix but carry no secret.
 const literalTokenSegments = new Set(['accept', 'fonts'])
