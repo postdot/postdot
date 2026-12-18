@@ -94,6 +94,12 @@ export interface PublicationEditorState {
         readonly publishedAt: number | null
         readonly externalUrl: string | null
         readonly errorMessage: string | null
+        readonly recurrence?: {
+            readonly intervalDays: number
+            readonly maxRuns: number | null
+            readonly runCount: number
+            readonly active: boolean
+        } | null
     }
     readonly post: {
         readonly title: string | null
@@ -497,6 +503,13 @@ interface ProjectPublicationsRoute {
                 args?: ReadOptions
             ): Promise<TreatyResult<{ readonly editor: PublicationEditorState }>>
         }
+        readonly recurrence: {
+            put(body: {
+                readonly enabled: boolean
+                readonly intervalDays?: number
+                readonly maxRuns?: number | null
+            }): Promise<TreatyResult<unknown>>
+        }
         readonly publish: {
             post(body: PublishManualBody): Promise<TreatyResult<unknown>>
             readonly undo: {
@@ -594,6 +607,20 @@ export interface ProjectChannelSet {
     readonly activeChannelIds: readonly string[]
 }
 
+export interface BestTimeSlot {
+    readonly weekday: number
+    readonly hour: number
+    readonly score: number
+    readonly sampleSize: number
+}
+
+export interface BestTimeResponse {
+    readonly timeZone: string
+    readonly status: 'ok' | 'insufficient'
+    readonly sampleSize: number
+    readonly slots: readonly BestTimeSlot[]
+}
+
 export interface ProviderAnalyticsObservation {
     readonly id: string
     readonly metricName: string
@@ -679,6 +706,9 @@ interface ProjectRoute {
                 get(
                     args?: ReadOptions
                 ): Promise<TreatyResult<{ readonly active: { readonly profile: unknown } }>>
+            }
+            readonly 'best-time': {
+                get(args?: ReadOptions): Promise<TreatyResult<BestTimeResponse>>
             }
         }
     }

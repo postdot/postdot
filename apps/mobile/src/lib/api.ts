@@ -17,6 +17,7 @@ import {
     type SavePostCompositionBody,
     type SourcePost,
     type ProjectAnalytics,
+    type BestTimeResponse,
     type ProviderAnalyticsPage,
     type ProjectInboxComment,
     type ProjectInboxPage,
@@ -886,6 +887,42 @@ export async function listPublicationsPage(
     )
 }
 
+/** The best-time hint for one channel: ranked weekday and hour slots, or the honest insufficient line. */
+export async function getChannelBestTime(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string,
+    signal?: AbortSignal
+): Promise<BestTimeResponse> {
+    return withReadSignal(signal, async () =>
+        unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels({ channelId })
+                ['best-time'].get(readOptions(signal))
+        )
+    )
+}
+
+/** Turn evergreen repetition on or off for one publication, with its interval and run cap. */
+export async function setPublicationRecurrence(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    body: {
+        readonly enabled: boolean
+        readonly intervalDays?: number
+        readonly maxRuns?: number | null
+    }
+) {
+    unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            .recurrence.put(body)
+    )
+}
+
 /** One provider's analytics observations for a publication (the assistant chart block). */
 export async function listProviderAnalytics(
     client: PostdotClient,
@@ -1031,7 +1068,7 @@ export async function rejectRequest(
 }
 
 /** One inbox page and its comments, as the Studio inbox reads them. */
-export type { ProjectAnalytics, ProjectInboxComment, ProjectInboxPage }
+export type { BestTimeResponse, ProjectAnalytics, ProjectInboxComment, ProjectInboxPage }
 
 export interface ListProjectInboxOptions {
     readonly status?: 'all' | 'unreplied' | 'replied'

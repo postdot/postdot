@@ -21,6 +21,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { BestTimeLine } from '../components/best-time-line'
 import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { SolarIcon } from '../components/Icon'
@@ -2023,6 +2024,15 @@ export function ComposeScreen({
                 onClose={() => setScheduleOpen(false)}
                 title={t('schedule_label')}>
                 <DateTimePickerFields civil={draftCivil} onChange={setDraftCivil} disabled={busy} />
+                <BestTimeLine
+                    channelIds={(channels ?? [])
+                        .map(channel => channel.id)
+                        .filter(id => selected.has(id))}
+                    disabled={busy}
+                    onPick={instant => {
+                        setDraftCivil(civilFromTimestamp(instant, projectTimeZone))
+                    }}
+                />
                 <ActionButton label={t('picker_done')} onPress={confirmSchedule} />
                 {editing ? null : (
                     <>
