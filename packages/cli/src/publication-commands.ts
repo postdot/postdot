@@ -340,6 +340,156 @@ export function registerPublicationCommands(program: Command) {
             )
         })
 
+    posts
+        .command('comments-list')
+        .description('List the comment thread on a post, oldest first.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--post <id>', 'Post identifier')
+        .option('--publication <id>', 'Only comments on this channel version')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & { post: string; publication?: string }
+            >()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .posts({ postId: options.post })
+                    .comments.get({
+                        query: options.publication ? { publicationId: options.publication } : {},
+                    })
+            )
+            output(
+                body,
+                body.comments.length === 0
+                    ? 'No comments yet.'
+                    : body.comments
+                          .map(
+                              comment =>
+                                  `${comment.id}  ${comment.authorName}${comment.authorKind === 'external' ? ' (external)' : ''}${comment.resolvedAt !== null ? '  [resolved]' : ''}\n  ${comment.body}`
+                          )
+                          .join('\n'),
+                options
+            )
+        })
+
+    posts
+        .command('comments-add')
+        .description('Add a comment to a post thread, optionally mentioning members.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--post <id>', 'Post identifier')
+        .requiredOption('--body <text>', 'Comment text')
+        .option('--publication <id>', 'Comment on this channel version')
+        .option(
+            '--mentions <userIds>',
+            'Comma-separated member user ids to mention',
+            commaSeparatedIds
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & {
+                    post: string
+                    body: string
+                    publication?: string
+                    mentions?: string[]
+                }
+            >()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .posts({ postId: options.post })
+                    .comments.post({
+                        body: options.body,
+                        publicationId: options.publication ?? null,
+                        mentionUserIds: options.mentions,
+                    })
+            )
+            output(body, `Comment ${body.comment.id} added.`, options)
+        })
+
+    posts
+        .command('comments-edit')
+        .description('Edit your own comment on a post.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--post <id>', 'Post identifier')
+        .requiredOption('--comment <id>', 'Comment identifier')
+        .requiredOption('--body <text>', 'New comment text')
+        .option(
+            '--mentions <userIds>',
+            'Comma-separated member user ids to mention',
+            commaSeparatedIds
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & {
+                    post: string
+                    comment: string
+                    body: string
+                    mentions?: string[]
+                }
+            >()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .posts({ postId: options.post })
+                    .comments({ commentId: options.comment })
+                    .patch({ body: options.body, mentionUserIds: options.mentions })
+            )
+            output(body, `Comment ${body.comment.id} updated.`, options)
+        })
+
+    posts
+        .command('comments-delete')
+        .description('Delete your own comment on a post forever.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--post <id>', 'Post identifier')
+        .requiredOption('--comment <id>', 'Comment identifier')
+        .addOption(
+            new Option('--confirm', 'Acknowledge that this cannot be undone').makeOptionMandatory()
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { post: string; comment: string }>()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .posts({ postId: options.post })
+                    .comments({ commentId: options.comment })
+                    .delete()
+            )
+            output(body, `Comment ${body.comment.id} deleted.`, options)
+        })
+
+    for (const [name, resolved, label] of [
+        ['comments-resolve', true, 'resolved'],
+        ['comments-reopen', false, 'reopened'],
+    ] as const) {
+        posts
+            .command(name)
+            .description(
+                resolved ? 'Resolve a comment on a post.' : 'Reopen a resolved comment on a post.'
+            )
+            .option('--project <id>', 'Project identifier (or profile default)')
+            .requiredOption('--post <id>', 'Post identifier')
+            .requiredOption('--comment <id>', 'Comment identifier')
+            .action(async (_options, command: Command) => {
+                const options = command.optsWithGlobals<
+                    Options & { post: string; comment: string }
+                >()
+                const { client, projectId } = projectConnection(options)
+                const body = await result(
+                    client.api
+                        .projects({ projectId })
+                        .posts({ postId: options.post })
+                        .comments({ commentId: options.comment })
+                        .resolution.post({ resolved })
+                )
+                output(body, `Comment ${body.comment.id} ${label}.`, options)
+            })
+    }
+
     const publications = program
         .command('publications')
         .description('Inspect, prepare and control destination publications.')

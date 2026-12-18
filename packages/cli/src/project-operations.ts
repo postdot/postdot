@@ -702,4 +702,57 @@ export function registerProjectOperations(program: Command) {
             output(body, lines.join('\n') || 'No audit events.', options)
         })
     }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'projects activity',
+                'Read the named project activity feed, newest first.'
+            )
+        )
+        command.option('--limit <n>', 'Entries to return, 1 to 100', positiveInteger, 100)
+        command.option('--person <userId>', 'Only entries by this project member')
+        command.addOption(
+            new Option('--kind <kind>', 'Only this kind of activity').choices([
+                'post',
+                'publication',
+                'comment',
+                'approval',
+                'channel',
+            ])
+        )
+        command.action(async (_local, current: Command) => {
+            const options = current.optsWithGlobals<
+                Options & {
+                    limit: number
+                    person?: string
+                    kind?: 'post' | 'publication' | 'comment' | 'approval' | 'channel'
+                }
+            >()
+            if (options.limit > 100)
+                throw new CliError('--limit must be between 1 and 100.', 'invalid_input', 2)
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api.projects({ projectId }).activity.get({
+                    query: {
+                        limit: options.limit,
+                        personUserId: options.person,
+                        kind: options.kind,
+                    },
+                })
+            )
+            const lines = body.entries.map(entry =>
+                [
+                    new Date(entry.createdAt).toISOString(),
+                    entry.actorName,
+                    entry.action,
+                    entry.postTitle ?? entry.postId ?? '',
+                    entry.channelName ?? '',
+                ]
+                    .filter(part => part !== '')
+                    .join('  ')
+            )
+            output(body, lines.join('\n') || 'No activity yet.', options)
+        })
+    }
 }

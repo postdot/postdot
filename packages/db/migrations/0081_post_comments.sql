@@ -9,6 +9,8 @@
 -- new table.
 
 -- postdot:common
+CREATE UNIQUE INDEX "publication_approval_review_links_project_id_id_uidx" ON "publication_approval_review_links" ("project_id","id");
+
 CREATE TABLE "post_comments" (
 	"id" text PRIMARY KEY NOT NULL,
 	"project_id" text NOT NULL,

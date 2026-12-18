@@ -832,6 +832,11 @@ export function requiredApiKeyCapability(
         return 'project:read'
     }
 
+    // The named activity feed is the same bounded audit read, enriched.
+    if (resource === 'activity' && detail.length === 0 && normalizedMethod === 'GET') {
+        return 'project:read'
+    }
+
     if (resource === 'publishers' && detail.length === 0 && normalizedMethod === 'GET') {
         return 'project:read'
     }
@@ -861,6 +866,23 @@ export function requiredApiKeyCapability(
         if (detail.length === 2 && detail[1] === 'pending-quotes') {
             if (normalizedMethod === 'GET') return 'project:read'
             return normalizedMethod === 'POST' ? 'publication:manage' : null
+        }
+        // Comment threads: reading is project data; writing (including
+        // deleting your own comment) is publication management.
+        if (detail.length === 2 && detail[1] === 'comments') {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'POST' ? 'publication:manage' : null
+        }
+        if (detail.length === 3 && detail[1] === 'comments') {
+            return ['PATCH', 'DELETE'].includes(normalizedMethod) ? 'publication:manage' : null
+        }
+        if (
+            detail.length === 4 &&
+            detail[1] === 'comments' &&
+            detail[3] === 'resolution' &&
+            normalizedMethod === 'POST'
+        ) {
+            return 'publication:manage'
         }
         if (detail.length === 3 && detail[1] === 'pending-quotes' && normalizedMethod === 'DELETE')
             return 'publication:manage'

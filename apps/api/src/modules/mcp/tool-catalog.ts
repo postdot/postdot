@@ -981,6 +981,31 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Starts a new post with unscheduled drafts from an existing one; use it to reuse a cancelled or published post.',
     },
+    {
+        operationId: 'listPostComments',
+        guidance:
+            'Reads the team thread on a post: whole-post comments plus the comments scoped to one channel version when publicationId is given. External reviewer comments are included and marked with authorKind external.',
+    },
+    {
+        operationId: 'createPostComment',
+        guidance:
+            'Adds a comment to the post thread, optionally scoped to one channel version (publicationId) and mentioning editors or owners by user id. The mentioned members get a notification.',
+    },
+    {
+        operationId: 'updatePostComment',
+        guidance: 'Edits your own comment on a post. Only the author can edit a comment.',
+    },
+    {
+        operationId: 'deletePostComment',
+        destructive: true,
+        confirm: true,
+        guidance: 'Deletes your own comment on a post forever. Only the author can delete it.',
+    },
+    {
+        operationId: 'setPostCommentResolved',
+        guidance:
+            'Resolves or reopens a comment: resolved true settles it, false reopens it. Any editor can settle a thread.',
+    },
     { operationId: 'listPublicationSummaries' },
     {
         operationId: 'exportProjectPublicationsCsv',
@@ -1148,6 +1173,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     ...providerAnalyticsDetailTools,
 
     // Audit
+    {
+        operationId: 'listProjectActivity',
+        guidance:
+            'The named project activity feed: who did what to which post or channel, newest first, with actor, post and channel names resolved. Filter by personUserId or by kind (post, publication, comment, approval, channel). Prefer this over raw audit events when telling a person what changed.',
+    },
     {
         operationId: 'listProjectAuditEvents',
         guidance:

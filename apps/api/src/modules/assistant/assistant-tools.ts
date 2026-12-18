@@ -1621,6 +1621,96 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         },
     },
     {
+        name: 'list_post_comments',
+        description:
+            'Read the team comment thread on one post: whole-post comments and, when publication is given, only that channel version’s. External reviewer comments are marked (external); settled ones (resolved).',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                post: { type: 'string', minLength: 1, description: 'The post id.' },
+                publication: {
+                    type: 'string',
+                    description: 'Optional publication id: only comments on that channel version.',
+                },
+            },
+            required: ['project', 'post'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const query =
+                typeof input.publication === 'string'
+                    ? `?publicationId=${encode(input.publication)}`
+                    : ''
+            const body = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/posts/${encode(String(input.post))}/comments${query}`
+            )
+            const comments = Array.isArray(body.comments) ? body.comments : []
+            if (comments.length === 0) return 'No comments on this post.'
+            return [
+                `Comments on post ${String(input.post)}:`,
+                ...comments.map(comment =>
+                    [
+                        `${comment.authorName ?? 'Someone'}${comment.authorKind === 'external' ? ' (external)' : ''}${comment.resolvedAt !== null && comment.resolvedAt !== undefined ? ' (resolved)' : ''}:`,
+                        String(comment.body ?? ''),
+                        `(${String(comment.id ?? '')})`,
+                    ].join(' ')
+                ),
+            ].join('\n')
+        },
+    },
+    {
+        name: 'add_post_comment',
+        description:
+            'Add a comment to a post’s team thread, optionally on one channel version (publication) and mentioning members by user id. Mentioned editors and owners get a notification. Use list_post_comments first when the conversation matters.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                post: { type: 'string', minLength: 1, description: 'The post id.' },
+                body: {
+                    type: 'string',
+                    minLength: 1,
+                    maxLength: 2000,
+                    description: 'The comment text.',
+                },
+                publication: {
+                    type: 'string',
+                    description: 'Optional publication id: comment on that channel version.',
+                },
+                mentions: {
+                    type: 'array',
+                    items: { type: 'string' },
+                    description: 'Optional project user ids to mention.',
+                },
+            },
+            required: ['project', 'post', 'body'],
+            additionalProperties: false,
+        },
+        approval: false,
+        write: true,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            await ok(
+                api,
+                'POST',
+                `/api/projects/${encode(project.id)}/posts/${encode(String(input.post))}/comments`,
+                {
+                    body: String(input.body),
+                    publicationId: typeof input.publication === 'string' ? input.publication : null,
+                    mentionUserIds: Array.isArray(input.mentions)
+                        ? input.mentions.map(String)
+                        : undefined,
+                }
+            )
+            return `Comment added on post ${String(input.post)}. | ${studioProjectPath(project.id)}/posts/${encode(String(input.post))}`
+        },
+    },
+    {
         name: 'list_manual_due',
         description:
             'List what the person must post themselves on channels published by hand: due now, and coming up in the next 7 days.',
