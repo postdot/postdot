@@ -81,19 +81,19 @@ async function setup() {
 
 test('create, edit and delete a signature', async () => {
     await fixture(async ({ call, root, list }) => {
-        const created = await call(`${root}/signatures`, 'POST', { text: '#fieldnotes' })
+        const created = await call(`${root}/signatures`, 'POST', { text: '#weekly' })
         expect(created.status).toBe(201)
         const signature = (await created.json()) as SignatureItem
-        expect(signature.text).toBe('#fieldnotes')
+        expect(signature.text).toBe('#weekly')
         expect(signature.isDefault).toBe(false)
 
         const edited = await call(`${root}/signatures/${signature.id}`, 'PATCH', {
-            text: '#fieldnotes #weekly',
+            text: '#weekly #notes',
             revision: signature.revision,
         })
         expect(edited.status).toBe(200)
         const updated = (await edited.json()) as SignatureItem
-        expect(updated.text).toBe('#fieldnotes #weekly')
+        expect(updated.text).toBe('#weekly #notes')
         expect(updated.revision).toBe(2)
 
         const stale = await call(`${root}/signatures/${signature.id}`, 'PATCH', {

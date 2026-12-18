@@ -1,3 +1,4 @@
+/* cspell:disable — the paragraph words this spec types and asserts are Arabic. */
 import { randomUUID } from 'node:crypto'
 
 import { expect, test } from '@playwright/test'

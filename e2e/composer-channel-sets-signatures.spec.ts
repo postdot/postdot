@@ -35,7 +35,7 @@ test('a new post starts with the default signature and a set selects its channel
     })
     expect(setResponse.status()).toBe(201)
 
-    const signatureText = '#fieldnotes'
+    const signatureText = '#weekly'
     const signatureResponse = await page.request.post(`/api/projects/${projectId}/signatures`, {
         data: { text: signatureText, isDefault: true },
     })
