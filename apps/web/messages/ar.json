@@ -133,12 +133,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=zero": "{cA} مجدول",
-                "countPlural=one": "{cA} مجدول",
-                "countPlural=two": "{cA} مجدولان",
-                "countPlural=few": "{cA} مجدول",
-                "countPlural=many": "{cA} مجدول",
-                "countPlural=other": "{cA} مجدول"
+                "countPlural=zero": "{cA} مجدولة",
+                "countPlural=one": "{cA} مجدولة",
+                "countPlural=two": "{cA} مجدولتان",
+                "countPlural=few": "{cA} مجدولات",
+                "countPlural=many": "{cA} مجدولة",
+                "countPlural=other": "{cA} مجدولة"
             }
         }
     ],
@@ -772,6 +772,28 @@
     "queue_bulk_edit_no_changes_message": "اختر تغييرًا لتطبيقه.",
     "queue_bulk_edit_cannot_title": "لا يمكنه قبول هذا التغيير",
     "queue_bulk_edit_applied_message": "تم تحديث {count} منشورات.",
+    "queue_bulk_edit_already_tagged": "موسوم مسبقًا",
+    "queue_bulk_edit_already_on_channel": "موجود مسبقًا على هذه القناة",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "و{cA} أخرى",
+                "countPlural=one": "و{cA} أخرى",
+                "countPlural=two": "و{cA} أخريان",
+                "countPlural=few": "و{cA} أخريات",
+                "countPlural=many": "و{cA} أخرى",
+                "countPlural=other": "و{cA} أخرى"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged": "غير موسوم",
+    "queue_bulk_edit_not_on_channel": "غير موجود على هذه القناة",
     "queue_bulk_edit_reason_published_message": "منشور بالفعل",
     "queue_bulk_edit_reason_approval_message": "يحتاج إلى موافقة أولاً",
     "queue_bulk_edit_reason_cadence_message": "سيتجاوز حد القناة",
@@ -4023,9 +4045,57 @@
     "lifecycle_posts_deleted": "ستُحذف كل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة.",
     "theme_option_system": "النظام",
     "overview_status_nothing_next": "لا شيء مجدول بعد",
-    "overview_status_scheduled": "مجدول",
-    "overview_status_failed": "فشل",
-    "overview_status_unscheduled": "بلا وقت بعد",
+    "overview_status_scheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "مجدولة",
+                "countPlural=one": "مجدولة",
+                "countPlural=two": "مجدولتان",
+                "countPlural=few": "مجدولات",
+                "countPlural=many": "مجدولة",
+                "countPlural=other": "مجدولة"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "فاشلة",
+                "countPlural=one": "فاشلة",
+                "countPlural=two": "فاشلتان",
+                "countPlural=few": "فاشلات",
+                "countPlural=many": "فاشلة",
+                "countPlural=other": "فاشلة"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "بلا وقت بعد",
+                "countPlural=one": "منشور بلا وقت بعد",
+                "countPlural=two": "منشوران بلا وقت بعد",
+                "countPlural=few": "منشورات بلا وقت بعد",
+                "countPlural=many": "منشورًا بلا وقت بعد",
+                "countPlural=other": "منشور بلا وقت بعد"
+            }
+        }
+    ],
     "delivery_empty_description": "تظهر النتائج هنا بعد نشر منشور.",
     "api_keys_manage": "إدارة {name}",
     "lifecycle_empty_description": "تظهر هنا المشاريع ومساحات العمل المؤرشفة، جاهزة للاستعادة.",

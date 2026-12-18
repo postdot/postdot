@@ -1930,11 +1930,23 @@ function MediaAttachmentPickerView({
                                     </div>
                                 ) : null}
                                 {inline ? (
-                                    triggerContainer === undefined ? (
-                                        attachmentTrigger
-                                    ) : triggerContainer ? (
+                                    triggerContainer ? (
                                         createPortal(attachmentTrigger, triggerContainer)
-                                    ) : null
+                                    ) : selectedAssets.length === 0 ? (
+                                        // P9: a message's media area is one target, not a box
+                                        // whose only live spot is the paperclip in its corner.
+                                        <button
+                                            type="button"
+                                            data-media-inline-dropzone="true"
+                                            disabled={interactionLocked}
+                                            onClick={openAttachmentLibrary}
+                                            className="flex w-full items-center justify-center gap-2 rounded-md border border-dashed border-border bg-surface-raised/50 px-3 py-4 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/25 hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none">
+                                            <GalleryAddIcon aria-hidden="true" />
+                                            {m.media_upload()}
+                                        </button>
+                                    ) : (
+                                        attachmentTrigger
+                                    )
                                 ) : (
                                     <Button
                                         type="button"

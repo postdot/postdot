@@ -700,6 +700,24 @@
     "queue_bulk_edit_no_changes_message": "Choose a change to apply.",
     "queue_bulk_edit_cannot_title": "Can’t take this change",
     "queue_bulk_edit_applied_message": "{count} posts updated.",
+    "queue_bulk_edit_already_tagged": "already tagged",
+    "queue_bulk_edit_already_on_channel": "already on this channel",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "and {c} more",
+                "countPlural=other": "and {c} more"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged": "not tagged",
+    "queue_bulk_edit_not_on_channel": "not on this channel",
     "queue_bulk_edit_reason_published_message": "already published",
     "queue_bulk_edit_reason_approval_message": "needs approval first",
     "queue_bulk_edit_reason_cadence_message": "would go over the channel limit",
@@ -3731,9 +3749,45 @@
     "lifecycle_posts_deleted": "All local posts will be permanently deleted. Published posts stay online.",
     "theme_option_system": "System",
     "overview_status_nothing_next": "Nothing scheduled yet",
-    "overview_status_scheduled": "Scheduled",
-    "overview_status_failed": "Failed",
-    "overview_status_unscheduled": "No time yet",
+    "overview_status_scheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Scheduled",
+                "countPlural=other": "Scheduled"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Failed",
+                "countPlural=other": "Failed"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "No time yet",
+                "countPlural=other": "No time yet"
+            }
+        }
+    ],
     "delivery_empty_description": "Results appear here once a post has gone out.",
     "api_keys_manage": "Manage {name}",
     "lifecycle_empty_description": "Archived projects and workspaces appear here, ready to restore.",

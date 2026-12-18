@@ -700,6 +700,24 @@
     "queue_bulk_edit_no_changes_message": "लागू करने के लिए बदलाव चुनें।",
     "queue_bulk_edit_cannot_title": "यह बदलाव नहीं ले सकता",
     "queue_bulk_edit_applied_message": "{count} पोस्ट अपडेट किए गए।",
+    "queue_bulk_edit_already_tagged": "पहले से टैग है",
+    "queue_bulk_edit_already_on_channel": "पहले से इस चैनल पर है",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "और {c} और",
+                "countPlural=other": "और {c} और"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged": "टैग नहीं है",
+    "queue_bulk_edit_not_on_channel": "इस चैनल पर नहीं है",
     "queue_bulk_edit_reason_published_message": "पहले से प्रकाशित",
     "queue_bulk_edit_reason_approval_message": "पहले अनुमोदन आवश्यक है",
     "queue_bulk_edit_reason_cadence_message": "चैनल सीमा से अधिक होगा",
@@ -3731,9 +3749,45 @@
     "lifecycle_posts_deleted": "सभी स्थानीय पोस्ट हमेशा के लिए हटा दिए जाएँगे। प्रकाशित पोस्ट ऑनलाइन रहते हैं।",
     "theme_option_system": "सिस्टम",
     "overview_status_nothing_next": "अभी कुछ शेड्यूल नहीं",
-    "overview_status_scheduled": "शेड्यूल किया",
-    "overview_status_failed": "विफल",
-    "overview_status_unscheduled": "अभी समय नहीं",
+    "overview_status_scheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "शेड्यूल किया",
+                "countPlural=other": "शेड्यूल किया"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "विफल",
+                "countPlural=other": "विफल"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "अभी समय नहीं",
+                "countPlural=other": "अभी समय नहीं"
+            }
+        }
+    ],
     "delivery_empty_description": "पोस्ट जाने के बाद परिणाम यहाँ दिखते हैं।",
     "api_keys_manage": "{name} प्रबंधित करें",
     "lifecycle_empty_description": "संग्रहित प्रोजेक्ट और वर्कस्पेस यहाँ दिखते हैं, बहाली के लिए तैयार।",

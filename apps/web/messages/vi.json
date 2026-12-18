@@ -700,6 +700,23 @@
     "queue_bulk_edit_no_changes_message": "Chọn thay đổi để áp dụng.",
     "queue_bulk_edit_cannot_title": "Không thể nhận thay đổi này",
     "queue_bulk_edit_applied_message": "Đã cập nhật {count} bài viết.",
+    "queue_bulk_edit_already_tagged": "đã gắn thẻ",
+    "queue_bulk_edit_already_on_channel": "đã có trên kênh này",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "và {c} mục khác"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged": "chưa gắn thẻ",
+    "queue_bulk_edit_not_on_channel": "không có trên kênh này",
     "queue_bulk_edit_reason_published_message": "đã xuất bản",
     "queue_bulk_edit_reason_approval_message": "cần phê duyệt trước",
     "queue_bulk_edit_reason_cadence_message": "sẽ vượt giới hạn kênh",
@@ -3731,9 +3748,42 @@
     "lifecycle_posts_deleted": "Mọi bài cục bộ sẽ bị xóa vĩnh viễn. Bài đã đăng vẫn ở trên mạng.",
     "theme_option_system": "Hệ thống",
     "overview_status_nothing_next": "Chưa lên lịch gì",
-    "overview_status_scheduled": "Đã lên lịch",
-    "overview_status_failed": "Thất bại",
-    "overview_status_unscheduled": "Chưa có thời gian",
+    "overview_status_scheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "Đã lên lịch"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "Thất bại"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "Chưa có thời gian"
+            }
+        }
+    ],
     "delivery_empty_description": "Kết quả hiện ở đây khi một bài đã được đăng.",
     "api_keys_manage": "Quản lý {name}",
     "lifecycle_empty_description": "Dự án và không gian làm việc đã lưu trữ hiện ở đây, sẵn sàng khôi phục.",

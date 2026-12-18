@@ -700,6 +700,23 @@
     "queue_bulk_edit_no_changes_message": "적용할 변경 사항을 선택하세요.",
     "queue_bulk_edit_cannot_title": "이 변경 사항을 적용할 수 없습니다",
     "queue_bulk_edit_applied_message": "게시물 {count}개를 업데이트했습니다.",
+    "queue_bulk_edit_already_tagged": "이미 태그됨",
+    "queue_bulk_edit_already_on_channel": "이미 이 채널에 있습니다",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "외 {c}개"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged": "태그 없음",
+    "queue_bulk_edit_not_on_channel": "이 채널에 없음",
     "queue_bulk_edit_reason_published_message": "이미 게시됨",
     "queue_bulk_edit_reason_approval_message": "먼저 승인이 필요합니다",
     "queue_bulk_edit_reason_cadence_message": "채널 한도를 초과합니다",
@@ -3731,9 +3748,42 @@
     "lifecycle_posts_deleted": "모든 로컬 게시물이 영구 삭제됩니다. 게시된 게시물은 온라인에 남습니다.",
     "theme_option_system": "시스템",
     "overview_status_nothing_next": "아직 예약된 항목이 없습니다",
-    "overview_status_scheduled": "예약됨",
-    "overview_status_failed": "실패",
-    "overview_status_unscheduled": "시간 미정",
+    "overview_status_scheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "예약됨"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "실패"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "시간 미정"
+            }
+        }
+    ],
     "delivery_empty_description": "게시물이 나가면 여기에 결과가 표시됩니다.",
     "api_keys_manage": "{name} 관리",
     "lifecycle_empty_description": "보관된 프로젝트와 워크스페이스가 여기에 표시되며 언제든 복원할 수 있습니다.",

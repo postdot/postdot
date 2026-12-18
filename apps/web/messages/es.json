@@ -718,6 +718,25 @@
     "queue_bulk_edit_no_changes_message": "Elija un cambio para aplicar.",
     "queue_bulk_edit_cannot_title": "No puede recibir este cambio",
     "queue_bulk_edit_applied_message": "{count} publicaciones actualizadas.",
+    "queue_bulk_edit_already_tagged": "ya está etiquetado",
+    "queue_bulk_edit_already_on_channel": "ya está en este canal",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "y {c} más",
+                "countPlural=many": "y {c} más",
+                "countPlural=other": "y {c} más"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged": "sin etiqueta",
+    "queue_bulk_edit_not_on_channel": "no está en este canal",
     "queue_bulk_edit_reason_published_message": "ya publicada",
     "queue_bulk_edit_reason_approval_message": "necesita aprobación previa",
     "queue_bulk_edit_reason_cadence_message": "superaría el límite del canal",
@@ -3804,9 +3823,48 @@
     "lifecycle_posts_deleted": "Todas las publicaciones locales se eliminarán definitivamente. Las publicadas siguen en línea.",
     "theme_option_system": "Sistema",
     "overview_status_nothing_next": "Nada programado por ahora",
-    "overview_status_scheduled": "Programadas",
-    "overview_status_failed": "Fallidas",
-    "overview_status_unscheduled": "Sin hora",
+    "overview_status_scheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Programadas",
+                "countPlural=many": "Programadas",
+                "countPlural=other": "Programadas"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Fallidas",
+                "countPlural=many": "Fallidas",
+                "countPlural=other": "Fallidas"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Sin hora",
+                "countPlural=many": "Sin hora",
+                "countPlural=other": "Sin hora"
+            }
+        }
+    ],
     "delivery_empty_description": "Los resultados aparecen aquí en cuanto se publica un post.",
     "api_keys_manage": "Gestionar {name}",
     "lifecycle_empty_description": "Los proyectos y espacios de trabajo archivados aparecen aquí, listos para restaurar.",

@@ -718,6 +718,25 @@
     "queue_bulk_edit_no_changes_message": "Escolha uma alteração para aplicar.",
     "queue_bulk_edit_cannot_title": "Não pode receber esta alteração",
     "queue_bulk_edit_applied_message": "{count} publicações atualizadas.",
+    "queue_bulk_edit_already_tagged": "já etiquetado",
+    "queue_bulk_edit_already_on_channel": "já neste canal",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "e mais {c}",
+                "countPlural=many": "e mais {c}",
+                "countPlural=other": "e mais {c}"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged": "sem etiqueta",
+    "queue_bulk_edit_not_on_channel": "fora deste canal",
     "queue_bulk_edit_reason_published_message": "já publicada",
     "queue_bulk_edit_reason_approval_message": "precisa de aprovação primeiro",
     "queue_bulk_edit_reason_cadence_message": "excederia o limite do canal",
@@ -3602,9 +3621,48 @@
     "lifecycle_posts_deleted": "Todos os posts locais serão excluídos permanentemente. Posts publicados ficam no ar.",
     "theme_option_system": "Sistema",
     "overview_status_nothing_next": "Nada agendado ainda",
-    "overview_status_scheduled": "Agendada",
-    "overview_status_failed": "Falhou",
-    "overview_status_unscheduled": "Sem hora ainda",
+    "overview_status_scheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Agendada",
+                "countPlural=many": "Agendada",
+                "countPlural=other": "Agendada"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Falhou",
+                "countPlural=many": "Falhou",
+                "countPlural=other": "Falhou"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Sem hora ainda",
+                "countPlural=many": "Sem hora ainda",
+                "countPlural=other": "Sem hora ainda"
+            }
+        }
+    ],
     "delivery_empty_description": "Resultados aparecem aqui quando um post for publicado.",
     "api_keys_manage": "Gerenciar {name}",
     "lifecycle_empty_description": "Projetos e espaços de trabalho arquivados aparecem aqui, prontos para restaurar.",

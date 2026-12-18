@@ -34,28 +34,41 @@ const nostrIcon = {
     height: 213,
 }
 
+/**
+ * The ink a mark draws when its icon set ships the brand without one. A channel mark sits on a
+ * white tile in both themes (ADR-103 §3), so a glyph left on `currentColor` takes the page's ink
+ * and turns white on white in the dark theme — which is how Misskey, Pixelfed, Threads, Lemmy and
+ * Nostr emptied out (QA 0.8.0 P7). Every mark carries its own paint, as the brand-coloured sets
+ * already do, so a mark looks the same wherever it is placed.
+ */
+const MARK_INK = '#171717'
+
+function inked<T extends { readonly body: string }>(icon: T): T {
+    return { ...icon, body: icon.body.replaceAll('currentColor', MARK_INK) }
+}
+
 export const channelIcons = {
-    bluesky: blueskyIcon,
-    devto: devIcon,
-    ghost: ghostIcon,
-    hashnode: hashnodeIcon,
-    wordpress: wordpressIcon,
-    discord: discordIcon,
-    facebook: facebookIcon,
-    instagram: instagramIcon,
-    telegram: telegramIcon,
-    linkedin: linkedinIcon,
-    mastodon: mastodonIcon,
-    misskey: misskeyIcon,
-    pinterest: pinterestIcon,
-    pixelfed: pixelfedIcon,
-    reddit: redditIcon,
-    medium: mediumIcon,
-    slack: slackIcon,
-    threads: threadsIcon,
-    x: xIcon,
-    youtube: youtubeIcon,
-    tiktok: tiktokIcon,
-    lemmy: lemmyIcon,
-    nostr: nostrIcon,
+    bluesky: inked(blueskyIcon),
+    devto: inked(devIcon),
+    ghost: inked(ghostIcon),
+    hashnode: inked(hashnodeIcon),
+    wordpress: inked(wordpressIcon),
+    discord: inked(discordIcon),
+    facebook: inked(facebookIcon),
+    instagram: inked(instagramIcon),
+    telegram: inked(telegramIcon),
+    linkedin: inked(linkedinIcon),
+    mastodon: inked(mastodonIcon),
+    misskey: inked(misskeyIcon),
+    pinterest: inked(pinterestIcon),
+    pixelfed: inked(pixelfedIcon),
+    reddit: inked(redditIcon),
+    medium: inked(mediumIcon),
+    slack: inked(slackIcon),
+    threads: inked(threadsIcon),
+    x: inked(xIcon),
+    youtube: inked(youtubeIcon),
+    tiktok: inked(tiktokIcon),
+    lemmy: inked(lemmyIcon),
+    nostr: inked(nostrIcon),
 } as const

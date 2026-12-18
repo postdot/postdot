@@ -700,6 +700,24 @@
     "queue_bulk_edit_no_changes_message": "Wählen Sie eine Änderung aus, die angewendet werden soll.",
     "queue_bulk_edit_cannot_title": "Kann diese Änderung nicht übernehmen",
     "queue_bulk_edit_applied_message": "{count} Beiträge wurden aktualisiert.",
+    "queue_bulk_edit_already_tagged": "bereits verschlagwortet",
+    "queue_bulk_edit_already_on_channel": "bereits in diesem Kanal",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "und {c} weiterer",
+                "countPlural=other": "und {c} weitere"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged": "nicht verschlagwortet",
+    "queue_bulk_edit_not_on_channel": "nicht in diesem Kanal",
     "queue_bulk_edit_reason_published_message": "bereits veröffentlicht",
     "queue_bulk_edit_reason_approval_message": "zuerst Genehmigung nötig",
     "queue_bulk_edit_reason_cadence_message": "würde das Kanallimit überschreiten",
@@ -3732,9 +3750,45 @@
     "lifecycle_posts_deleted": "Alle lokalen Beiträge werden endgültig gelöscht. Veröffentlichte Beiträge bleiben online.",
     "theme_option_system": "System",
     "overview_status_nothing_next": "Noch nichts geplant",
-    "overview_status_scheduled": "Geplant",
-    "overview_status_failed": "Fehlgeschlagen",
-    "overview_status_unscheduled": "Ohne Zeit",
+    "overview_status_scheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Geplant",
+                "countPlural=other": "Geplant"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Fehlgeschlagen",
+                "countPlural=other": "Fehlgeschlagen"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Ohne Zeit",
+                "countPlural=other": "Ohne Zeit"
+            }
+        }
+    ],
     "delivery_empty_description": "Ergebnisse erscheinen hier, sobald ein Beitrag veröffentlicht wurde.",
     "api_keys_manage": "{name} verwalten",
     "lifecycle_empty_description": "Archivierte Projekte und Arbeitsbereiche erscheinen hier und lassen sich wiederherstellen.",
