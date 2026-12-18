@@ -3,6 +3,7 @@ import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { LinkIcon } from '@solar-icons/react/linear/link'
+import { PenIcon } from '@solar-icons/react/linear/pen'
 import { SmileCircleIcon } from '@solar-icons/react/linear/smile-circle'
 import { Extension } from '@tiptap/core'
 import { closeHistory } from '@tiptap/pm/history'
@@ -41,6 +42,7 @@ export function ConfiguredPublicationEditor({
     maxLength,
     compact = false,
     onToolbarMount,
+    signatures,
 }: {
     readonly profile: EditorProfile
     readonly value: string
@@ -53,6 +55,8 @@ export function ConfiguredPublicationEditor({
     readonly maxLength?: number
     readonly compact?: boolean
     readonly onToolbarMount?: (node: HTMLDivElement | null) => void
+    /** Reusable text blocks offered in the toolbar, inserted at the caret. */
+    readonly signatures?: readonly string[]
 }) {
     const codec = useMemo(
         () => (profile === 'plain' ? undefined : markdownCodec(profile)),
@@ -67,6 +71,7 @@ export function ConfiguredPublicationEditor({
     }
     const sourceEntry = useRef(initial)
     const [emojiOpen, setEmojiOpen] = useState(false)
+    const [signaturesOpen, setSignaturesOpen] = useState(false)
     const [linkOpen, setLinkOpen] = useState(false)
     const [linkValue, setLinkValue] = useState('')
     const [linkError, setLinkError] = useState(false)
@@ -420,6 +425,59 @@ export function ConfiguredPublicationEditor({
                             </PopoverContent>
                         </Popover>
                     ) : null}
+                    {!source && signatures !== undefined && signatures.length > 0 ? (
+                        <Popover open={signaturesOpen} onOpenChange={setSignaturesOpen}>
+                            <PopoverTrigger
+                                render={
+                                    <IconButton
+                                        type="button"
+                                        size="icon"
+                                        variant="ghost"
+                                        disabled={disabled}
+                                        label={m.signatures_insert()}
+                                    />
+                                }>
+                                <PenIcon aria-hidden="true" />
+                            </PopoverTrigger>
+                            <PopoverContent
+                                padded={false}
+                                aria-label={m.signatures_insert()}
+                                side="bottom"
+                                align="start"
+                                className="w-72 max-w-[calc(100vw-2rem)]"
+                                finalFocus={() => {
+                                    editor.view.focus()
+                                    return false
+                                }}>
+                                <ul className="max-h-64 overflow-y-auto p-1">
+                                    {signatures.map((signature, index) => (
+                                        <li key={index}>
+                                            <button
+                                                type="button"
+                                                className="w-full rounded-sm px-2 py-1.5 text-left text-sm whitespace-pre-wrap wrap-anywhere hover:bg-surface-control-hover"
+                                                onClick={() => {
+                                                    // One undo step per insertion, like the emoji.
+                                                    editor
+                                                        .chain()
+                                                        .command(({ tr }) => {
+                                                            closeHistory(tr)
+                                                            return true
+                                                        })
+                                                        .insertContent({
+                                                            type: 'text',
+                                                            text: signature,
+                                                        })
+                                                        .run()
+                                                    setSignaturesOpen(false)
+                                                }}>
+                                                {signature}
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </PopoverContent>
+                        </Popover>
+                    ) : null}
                     {profile !== 'plain' ? (
                         <Button
                             type="button"
@@ -454,6 +512,7 @@ export function ConfiguredPublicationEditor({
                     <PublicationTextEditor
                         id={id}
                         maxLength={maxLength}
+                        signatures={signatures}
                         aria-label={m.editor_lab_raw()}
                         aria-describedby={describedBy}
                         aria-invalid={invalid || undefined}
