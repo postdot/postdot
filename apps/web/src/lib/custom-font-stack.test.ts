@@ -68,6 +68,12 @@ function literalStacks(source: string): string[] {
         const value = match[1] ?? ''
         if (value.includes(',')) stacks.push(value)
     }
+    // The font: shorthand carries the family last, after size and line-height.
+    for (const match of source.matchAll(/font:\s*([^;]+);/gu)) {
+        const value = match[1] ?? ''
+        // Only flag when a quoted family name with a comma follows the size.
+        if (/'[^']+',\s*\n?\s*[a-z]/u.test(value)) stacks.push(value)
+    }
     for (const match of source.matchAll(/fontFamily:\s*([^,}\n]+(?:,\s*[^,}\n]+)*)/gu)) {
         stacks.push(match[1] ?? '')
     }

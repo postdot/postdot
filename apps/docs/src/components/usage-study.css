@@ -1011,8 +1011,7 @@
 }
 .usage-workflow-art text {
     font:
-        11px 'Host Grotesk',
-        sans-serif;
+        11px var(--font-sans);
     fill: currentColor;
 }
 .dark .usage-workflow-art {

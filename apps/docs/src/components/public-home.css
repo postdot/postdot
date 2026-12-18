@@ -11,8 +11,7 @@
     display: flex;
     flex-direction: column;
     font:
-        16px/1.6 'Host Grotesk',
-        sans-serif;
+        16px/1.6 var(--font-sans);
 }
 .dark .public-home {
     --home-bg: #171717;
@@ -80,8 +79,7 @@
     background: var(--home-ink);
     color: var(--home-card);
     font:
-        500 14px/1.4 'Host Grotesk',
-        sans-serif;
+        500 14px/1.4 var(--font-sans);
     border-radius: 3px;
     border: 1px solid var(--home-ink);
     box-shadow: none;
@@ -127,8 +125,7 @@
     padding: 6px 10px;
     border-radius: 3px;
     font:
-        12px/1.5 'Host Grotesk',
-        sans-serif;
+        12px/1.5 var(--font-sans);
 }
 .home-theme-tooltip svg {
     display: none;
@@ -202,8 +199,7 @@
     border-radius: 3px;
     box-shadow: 0 16px 40px rgb(0 0 0 / 16%);
     font:
-        15px/1.5 'Host Grotesk',
-        sans-serif;
+        15px/1.5 var(--font-sans);
     transform-origin: top right;
     transition:
         opacity 0.2s ease,
@@ -248,8 +244,7 @@
     background: var(--color-fd-foreground);
     color: var(--color-fd-background);
     font:
-        500 15px/1.4 'Host Grotesk',
-        sans-serif;
+        500 15px/1.4 var(--font-sans);
     text-decoration: none;
 }
 .home-navigation-popup .home-navigation-install:hover {
@@ -602,8 +597,7 @@
     color: var(--home-ink);
     padding: 10px 14px;
     font:
-        12px/1.4 'Host Grotesk',
-        sans-serif;
+        12px/1.4 var(--font-sans);
     border-radius: 3px;
     opacity: 0;
     transition: opacity 0.15s;
@@ -803,8 +797,7 @@
 }
 .home-faq button {
     font:
-        500 16px/1.5 'Host Grotesk',
-        sans-serif;
+        500 16px/1.5 var(--font-sans);
     padding: 12px 0;
     color: var(--home-ink);
 }
