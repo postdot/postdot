@@ -537,9 +537,7 @@ export function createPublicationReviewLinkStore(
 
     return {
         /** A link is only ever created against a request that is still waiting. */
-        async createPublicationReviewLink(
-            input: CreatePublicationReviewLinkInput
-        ): Promise<{
+        async createPublicationReviewLink(input: CreatePublicationReviewLinkInput): Promise<{
             readonly link: PublicationApprovalReviewLink
             readonly token: string
         } | null> {

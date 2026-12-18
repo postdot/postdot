@@ -34,11 +34,11 @@ import {
 import { toWorkingDraft } from './mappers'
 import { PostCompositionConflictError } from './post-composition-conflict'
 import { createPublicationApprovalStore } from './publication-approval-store'
-import { createPublicationReviewLinkStore } from './publication-review-link-store'
 import { createPublicationProfileAdoptionStore } from './publication-profile-adoption-store'
 import type { PublicationPromotionDependencies } from './publication-promotion-store'
 import { createPublicationPromotionStore } from './publication-promotion-store'
 import { createPublicationReadStore } from './publication-read-store'
+import { createPublicationReviewLinkStore } from './publication-review-link-store'
 
 export interface PublicationAuthoringStoreOptions extends PublicationPromotionDependencies {
     readonly getPost: (projectId: string, postId: string, subjectId: string) => Promise<Post | null>
@@ -80,8 +80,7 @@ export function createPublicationAuthoringStore(
         loadPublicationEditorState: publicationReadStore.loadPublicationEditorState,
         approvePublicationApprovalRequest:
             publicationApprovalStore.approvePublicationApprovalRequest,
-        rejectPublicationApprovalRequest:
-            publicationApprovalStore.rejectPublicationApprovalRequest,
+        rejectPublicationApprovalRequest: publicationApprovalStore.rejectPublicationApprovalRequest,
     })
     const updatePostSourceStatement = sql.statement<
         { changes: number },

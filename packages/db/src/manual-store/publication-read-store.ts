@@ -1293,16 +1293,10 @@ export function createPublicationReadStore(
                 normalizedProjectId,
                 normalizedPublicationId
             )
-            const draftRow = await loadWorkingDraft(
-                normalizedProjectId,
-                normalizedPublicationId
-            )
+            const draftRow = await loadWorkingDraft(normalizedProjectId, normalizedPublicationId)
             if (publicationRow === null || draftRow === null) return null
 
-            const postRow = await loadPostStatement.get(
-                normalizedProjectId,
-                publicationRow.postId
-            )
+            const postRow = await loadPostStatement.get(normalizedProjectId, publicationRow.postId)
             const channelRow = await options.loadChannel(
                 normalizedProjectId,
                 publicationRow.channelId
@@ -1348,9 +1342,10 @@ export function createPublicationReadStore(
                               )
                           )?.content
                         : undefined,
-                threadMessages: await createPublicationThreadStore(
-                    database
-                ).listPublication(normalizedProjectId, normalizedPublicationId),
+                threadMessages: await createPublicationThreadStore(database).listPublication(
+                    normalizedProjectId,
+                    normalizedPublicationId
+                ),
                 publication: toPublication(publicationRow),
                 post: toPost(postRow),
                 channel: toChannel(channelRow),
@@ -1384,8 +1379,7 @@ export function createPublicationReadStore(
                                   )
                               return toProfileVersion(owned)
                           })(),
-                selectedTarget:
-                    selectedTarget === null ? null : toTargetRevision(selectedTarget),
+                selectedTarget: selectedTarget === null ? null : toTargetRevision(selectedTarget),
             }
         }, 'deferred')
 

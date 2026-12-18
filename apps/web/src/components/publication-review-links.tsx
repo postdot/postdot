@@ -1,5 +1,4 @@
 import { Button } from '@postdot/ui/components/button'
-import { ShareIcon } from '@solar-icons/react/linear/share'
 import { lazy, Suspense, useState } from 'react'
 
 import * as m from '@/paraglide/messages.js'
@@ -41,7 +40,6 @@ export function PublicationReviewLinkAction({
                 size="sm"
                 type="button"
                 variant="ghost">
-                <ShareIcon aria-hidden="true" className="size-3.5" />
                 {m.approval_share_for_review()}
             </Button>
             {hasOpened ? (
