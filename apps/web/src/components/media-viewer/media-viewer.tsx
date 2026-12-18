@@ -397,9 +397,14 @@ export function MediaViewer({
     }
 
     function clearSlideStyles(slide: HTMLElement) {
+        // Cancel the settle animation instead of letting its fill-forwards
+        // frame override later inline transforms. The CSS animation property
+        // is deliberately left alone: the grab set it to none, and restoring
+        // it would restart the entrance on a slide that is already mounted,
+        // flinging it offscreen until it slides back in.
+        slide.getAnimations().forEach(animation => animation.cancel())
         slide.style.transform = ''
         slide.style.opacity = ''
-        slide.style.animation = ''
         slide.style.willChange = ''
     }
 
