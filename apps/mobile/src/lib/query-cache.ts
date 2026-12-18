@@ -241,6 +241,7 @@ export const queryKeys = {
     analytics: (projectId: string, days: number) =>
         `${queryKeys.project(projectId)}analytics:${days}`,
     recentPublished: (projectId: string) => `${queryKeys.project(projectId)}recent-published`,
+    media: (projectId: string) => `${queryKeys.project(projectId)}media`,
     calendar: (projectId: string, from: number, to: number) =>
         `${queryKeys.project(projectId)}calendar:${from}:${to}`,
 } as const

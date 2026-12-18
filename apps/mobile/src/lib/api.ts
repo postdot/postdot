@@ -1,6 +1,9 @@
 import {
     createPostdotClient,
     type Channel,
+    type MediaListOptions,
+    type MediaListPage,
+    type MediaReference,
     type PostdotClient,
     type Project,
     type PublicationApprovalRequest,
@@ -933,6 +936,50 @@ export async function getProjectAnalytics(
             })
         )
     )
+}
+
+export interface ListMediaPageOptions {
+    readonly cursor?: string
+    readonly limit?: number
+    readonly signal?: AbortSignal
+}
+
+/** One page of the project media library, newest first (the Studio order). */
+export async function listMediaPage(
+    client: PostdotClient,
+    projectId: string,
+    options: ListMediaPageOptions = {}
+): Promise<MediaListPage> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).media.get({
+                query: {
+                    sort: 'newest',
+                    ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
+                    ...(options.limit === undefined ? {} : { limit: options.limit }),
+                } satisfies MediaListOptions,
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
+export type { MediaReference }
+
+/**
+ * Authenticated source for one asset's original bytes, for the library
+ * detail view. Thumbnails keep using `mediaThumbnailSource` below.
+ */
+export function mediaContentSource(
+    serverUrl: string,
+    credentials: MobileCredentials,
+    projectId: string,
+    assetId: string
+): MediaThumbnailSource {
+    return {
+        uri: `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/content`,
+        headers: { ...authHeaders(credentials) },
+    }
 }
 
 /** The publication editor state behind the publication sheet: the channel
