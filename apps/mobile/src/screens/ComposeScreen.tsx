@@ -1255,118 +1255,127 @@ export function ComposeScreen({
                 borderTopColor: theme.border,
                 backgroundColor: theme.surface,
             }}>
-            <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('media_add')}
-                accessibilityState={{ disabled: busy }}
-                disabled={busy}
-                hitSlop={6}
-                onPress={() => void pickMedia()}
-                style={({ pressed }) => ({
-                    ...toolbarButtonStyle,
-                    opacity: busy ? 0.45 : pressed ? 0.75 : 1,
-                })}>
-                <SolarIcon name="gallery" color={theme.ink} size={20} />
-            </Pressable>
-            <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('media_from_library')}
-                accessibilityState={{ disabled: busy }}
-                disabled={busy}
-                hitSlop={6}
-                onPress={() => setLibraryOpen(true)}
-                style={({ pressed }) => ({
-                    ...toolbarButtonStyle,
-                    opacity: busy ? 0.45 : pressed ? 0.75 : 1,
-                })}>
-                <SolarIcon name="layers" color={theme.ink} size={20} />
-            </Pressable>
-            <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('schedule_label')}
-                accessibilityState={{ disabled: busy, selected: scheduled }}
-                disabled={busy}
-                hitSlop={6}
-                onPress={openSchedule}
-                style={({ pressed }) => ({
-                    ...toolbarButtonStyle,
-                    borderColor: scheduled ? theme.action : theme.border,
-                    backgroundColor: scheduled ? theme.selected : theme.background,
-                    opacity: busy ? 0.45 : pressed ? 0.75 : 1,
-                })}>
-                <SolarIcon
-                    name={scheduled ? 'calendarCheck' : 'calendar'}
-                    color={theme.ink}
-                    size={20}
-                />
-            </Pressable>
-            <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('compose_signatures_title')}
-                accessibilityState={{
-                    disabled: busy || projectSignatures.length === 0,
-                }}
-                disabled={busy || projectSignatures.length === 0}
-                hitSlop={6}
-                onPress={() => setSignaturesOpen(true)}
-                style={({ pressed }) => ({
-                    ...toolbarButtonStyle,
-                    opacity: busy || projectSignatures.length === 0 ? 0.45 : pressed ? 0.75 : 1,
-                })}>
-                <SolarIcon name="pen" color={theme.ink} size={20} />
-            </Pressable>
-            <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('compose_tags_label')}
-                accessibilityState={{
-                    disabled: busy,
-                    selected: effectiveSelectedTagIds.length > 0,
-                }}
-                disabled={busy}
-                hitSlop={6}
-                onPress={() => setTagsOpen(true)}
-                style={({ pressed }) => ({
-                    ...toolbarButtonStyle,
-                    borderColor: effectiveSelectedTagIds.length > 0 ? theme.action : theme.border,
-                    backgroundColor:
-                        effectiveSelectedTagIds.length > 0 ? theme.selected : theme.background,
-                    opacity: busy ? 0.45 : pressed ? 0.75 : 1,
-                })}>
-                <SolarIcon name="tag" color={theme.ink} size={20} />
-            </Pressable>
-            {editing ? null : (
+            {/* Icon tools scroll sideways on narrow screens so the primary
+                action always fits (Arabic labels are wider). */}
+            <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ flexShrink: 1 }}
+                contentContainerStyle={{ alignItems: 'center', gap: 8, paddingRight: 8 }}>
                 <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={t('compose_sets_label')}
-                    accessibilityState={{
-                        disabled: busy || (channelSets.data?.length ?? 0) === 0,
-                    }}
-                    disabled={busy || (channelSets.data?.length ?? 0) === 0}
+                    accessibilityLabel={t('media_add')}
+                    accessibilityState={{ disabled: busy }}
+                    disabled={busy}
                     hitSlop={6}
-                    onPress={() => setSetsOpen(true)}
+                    onPress={() => void pickMedia()}
                     style={({ pressed }) => ({
                         ...toolbarButtonStyle,
-                        opacity:
-                            busy || (channelSets.data?.length ?? 0) === 0
-                                ? 0.45
-                                : pressed
-                                  ? 0.75
-                                  : 1,
+                        opacity: busy ? 0.45 : pressed ? 0.75 : 1,
                     })}>
-                    <SolarIcon name="folder" color={theme.ink} size={20} />
+                    <SolarIcon name="gallery" color={theme.ink} size={20} />
                 </Pressable>
-            )}
-            <Text
-                accessibilityLabel={counterText}
-                style={{
-                    color: counterColor,
-                    fontFamily: fontFor(500, locale),
-                    fontSize: 13,
-                    fontVariant: ['tabular-nums'],
-                    minWidth: 36,
-                }}>
-                {counterText}
-            </Text>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('media_from_library')}
+                    accessibilityState={{ disabled: busy }}
+                    disabled={busy}
+                    hitSlop={6}
+                    onPress={() => setLibraryOpen(true)}
+                    style={({ pressed }) => ({
+                        ...toolbarButtonStyle,
+                        opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                    })}>
+                    <SolarIcon name="layers" color={theme.ink} size={20} />
+                </Pressable>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('schedule_label')}
+                    accessibilityState={{ disabled: busy, selected: scheduled }}
+                    disabled={busy}
+                    hitSlop={6}
+                    onPress={openSchedule}
+                    style={({ pressed }) => ({
+                        ...toolbarButtonStyle,
+                        borderColor: scheduled ? theme.action : theme.border,
+                        backgroundColor: scheduled ? theme.selected : theme.background,
+                        opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                    })}>
+                    <SolarIcon
+                        name={scheduled ? 'calendarCheck' : 'calendar'}
+                        color={theme.ink}
+                        size={20}
+                    />
+                </Pressable>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('compose_signatures_title')}
+                    accessibilityState={{
+                        disabled: busy || projectSignatures.length === 0,
+                    }}
+                    disabled={busy || projectSignatures.length === 0}
+                    hitSlop={6}
+                    onPress={() => setSignaturesOpen(true)}
+                    style={({ pressed }) => ({
+                        ...toolbarButtonStyle,
+                        opacity: busy || projectSignatures.length === 0 ? 0.45 : pressed ? 0.75 : 1,
+                    })}>
+                    <SolarIcon name="pen" color={theme.ink} size={20} />
+                </Pressable>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('compose_tags_label')}
+                    accessibilityState={{
+                        disabled: busy,
+                        selected: effectiveSelectedTagIds.length > 0,
+                    }}
+                    disabled={busy}
+                    hitSlop={6}
+                    onPress={() => setTagsOpen(true)}
+                    style={({ pressed }) => ({
+                        ...toolbarButtonStyle,
+                        borderColor:
+                            effectiveSelectedTagIds.length > 0 ? theme.action : theme.border,
+                        backgroundColor:
+                            effectiveSelectedTagIds.length > 0 ? theme.selected : theme.background,
+                        opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                    })}>
+                    <SolarIcon name="tag" color={theme.ink} size={20} />
+                </Pressable>
+                {editing ? null : (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('compose_sets_label')}
+                        accessibilityState={{
+                            disabled: busy || (channelSets.data?.length ?? 0) === 0,
+                        }}
+                        disabled={busy || (channelSets.data?.length ?? 0) === 0}
+                        hitSlop={6}
+                        onPress={() => setSetsOpen(true)}
+                        style={({ pressed }) => ({
+                            ...toolbarButtonStyle,
+                            opacity:
+                                busy || (channelSets.data?.length ?? 0) === 0
+                                    ? 0.45
+                                    : pressed
+                                      ? 0.75
+                                      : 1,
+                        })}>
+                        <SolarIcon name="folder" color={theme.ink} size={20} />
+                    </Pressable>
+                )}
+                <Text
+                    accessibilityLabel={counterText}
+                    style={{
+                        color: counterColor,
+                        fontFamily: fontFor(500, locale),
+                        fontSize: 13,
+                        fontVariant: ['tabular-nums'],
+                        minWidth: 36,
+                    }}>
+                    {counterText}
+                </Text>
+            </ScrollView>
             <View style={{ flex: 1 }} />
             <ActionButton
                 testID="compose-primary-action"
@@ -1386,7 +1395,7 @@ export function ComposeScreen({
                     minHeight: 44,
                     paddingHorizontal: 16,
                     paddingVertical: 6,
-                    flexShrink: 1,
+                    flexShrink: 0,
                 }}
             />
         </View>
