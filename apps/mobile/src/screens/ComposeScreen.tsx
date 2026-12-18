@@ -44,6 +44,7 @@ import {
     isAuthenticationError,
     isCadenceConflict,
     isTimeoutError,
+    listChannelSets,
     listChannels,
     listMediaPage,
     listProjectTags,
@@ -56,6 +57,7 @@ import {
     type CreateIntent,
     type PickedMediaFile,
 } from '../lib/api'
+import { channelIdsForSet } from '../lib/channel-sets'
 import {
     composeSnapshot,
     createComposeDraftStore,
@@ -297,6 +299,17 @@ export function ComposeScreen({
     const tagCatalog = useCachedQuery(
         projectId === null ? null : queryKeys.projectTags(projectId),
         loadTagsCatalog
+    )
+    const loadChannelSets = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listChannelSets(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const channelSets = useCachedQuery(
+        editing || projectId === null ? null : queryKeys.projectChannelSets(projectId),
+        loadChannelSets
     )
     const projectTags = tagCatalog.data ?? []
     const [selectedTagIds, setSelectedTagIds] = useState<readonly string[]>([])
@@ -1379,6 +1392,74 @@ export function ComposeScreen({
                                 }}>
                                 {t('channels_label')}
                             </Text>
+                            {!editing && (channelSets.data?.length ?? 0) > 0 ? (
+                                <View style={{ gap: 8 }}>
+                                    <Text
+                                        style={{
+                                            color: theme.muted,
+                                            fontFamily: fontFor(400, locale),
+                                            fontSize: 13,
+                                        }}>
+                                        {t('compose_sets_label')}
+                                    </Text>
+                                    <ScrollView
+                                        horizontal
+                                        showsHorizontalScrollIndicator={false}
+                                        style={{ marginHorizontal: -16 }}
+                                        contentContainerStyle={{
+                                            gap: 8,
+                                            paddingHorizontal: 16,
+                                            alignItems: 'center',
+                                        }}>
+                                        {(channelSets.data ?? []).map(set => {
+                                            const setChannelIds = channelIdsForSet(
+                                                set,
+                                                (channels ?? []).map(channel => channel.id)
+                                            )
+                                            return (
+                                                <Pressable
+                                                    key={set.id}
+                                                    accessibilityRole="button"
+                                                    accessibilityLabel={set.name}
+                                                    disabled={setChannelIds.length === 0 || busy}
+                                                    onPress={() => {
+                                                        nativeHaptic(() => Haptics.selectionAsync())
+                                                        setSelected(current => {
+                                                            const next = new Set(current)
+                                                            for (const id of setChannelIds)
+                                                                next.add(id)
+                                                            return next
+                                                        })
+                                                    }}
+                                                    style={({ pressed }) => ({
+                                                        minHeight: 36,
+                                                        justifyContent: 'center',
+                                                        paddingHorizontal: 12,
+                                                        borderWidth: 1,
+                                                        borderColor: theme.border,
+                                                        borderRadius: RADIUS_SM,
+                                                        opacity:
+                                                            setChannelIds.length === 0
+                                                                ? 0.4
+                                                                : pressed
+                                                                  ? 0.7
+                                                                  : 1,
+                                                    })}>
+                                                    <Text
+                                                        style={{
+                                                            color: theme.ink,
+                                                            fontFamily: fontFor(400, locale),
+                                                            fontSize: 13,
+                                                            ...contentTextStyle(set.name),
+                                                        }}>
+                                                        {set.name}
+                                                    </Text>
+                                                </Pressable>
+                                            )
+                                        })}
+                                    </ScrollView>
+                                </View>
+                            ) : null}
                             {catalog.isLoading ? <LoadingRow label={t('common_loading')} /> : null}
                             <ScrollView
                                 horizontal

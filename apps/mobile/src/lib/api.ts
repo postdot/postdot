@@ -8,6 +8,7 @@ import {
     type MediaReference,
     type PostdotClient,
     type Project,
+    type ProjectChannelSet,
     type ProjectTag,
     type PublicationApprovalRequest,
     type PublicationEditorState,
@@ -680,6 +681,21 @@ export async function listChannels(
         async () =>
             unwrap(await client.api.projects({ projectId }).channels.get(readOptions(signal)))
                 .channels
+    )
+}
+
+/** The project's named channel sets, offered first in the composer picker. */
+export async function listChannelSets(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<readonly ProjectChannelSet[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.projects({ projectId })['channel-sets'].get(readOptions(signal))
+            ).channelSets
     )
 }
 

@@ -586,7 +586,23 @@ export interface ProjectTag {
     readonly archivedAt: number | null
 }
 
+export interface ProjectChannelSet {
+    readonly id: string
+    readonly name: string
+    readonly channelIds: readonly string[]
+    /** The stored channels that can still be published to; archived ones are skipped. */
+    readonly activeChannelIds: readonly string[]
+}
+
 interface ProjectRoute {
+    readonly 'channel-sets': {
+        get(args?: ReadOptions): Promise<
+            TreatyResult<{
+                readonly channelSets: readonly ProjectChannelSet[]
+                readonly canManage: boolean
+            }>
+        >
+    }
     readonly tags: {
         get(
             args?: {
