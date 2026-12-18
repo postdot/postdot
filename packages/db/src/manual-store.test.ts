@@ -124,6 +124,7 @@ function createReadyMedia(
             projectId,
             originalFilename: 'image.jpg',
             defaultAccessibilityText: null,
+            editorState: null,
             state: 'ready',
             archivedAt: null,
             deletionRequestedAt: null,
