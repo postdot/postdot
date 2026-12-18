@@ -3,10 +3,12 @@ import { lazy, Suspense, useState } from 'react'
 
 import * as m from '@/paraglide/messages.js'
 
+import type { ReviewLinkDestination } from './publication-review-link-dialog'
+
 /**
- * One quiet action on a waiting request: share it with somebody who has no account.
+ * One quiet action to share a post with somebody who has no account.
  *
- * The button is part of the queue's first load; the dialog behind it arrives the
+ * The button is part of the surface's first load; the dialog behind it arrives the
  * first time an editor opens it, so the form controls do not weigh on every visit.
  */
 
@@ -18,17 +20,19 @@ const PublicationReviewLinkDialog = lazy(() =>
 
 export function PublicationReviewLinkAction({
     projectId,
-    publicationId,
+    destinations,
     requestId,
     timeZone,
 }: {
     readonly projectId: string
-    readonly publicationId: string
-    readonly requestId: string
+    readonly destinations: readonly ReviewLinkDestination[]
+    /** Set when the link hangs on a pending approval request; omit to share the post alone. */
+    readonly requestId?: string | null
     readonly timeZone: string
 }) {
     const [open, setOpen] = useState(false)
     const [hasOpened, setHasOpened] = useState(false)
+    if (destinations.length === 0) return null
     return (
         <>
             <Button
@@ -48,8 +52,8 @@ export function PublicationReviewLinkAction({
                         onOpenChange={setOpen}
                         open={open}
                         projectId={projectId}
-                        publicationId={publicationId}
-                        requestId={requestId}
+                        destinations={destinations}
+                        requestId={requestId ?? null}
                         timeZone={timeZone}
                     />
                 </Suspense>
