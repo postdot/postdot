@@ -200,7 +200,8 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
                 security: sessionSecurity,
                 responses: {
                     200: {
-                        description: 'A reconnectable project event stream',
+                        description:
+                            'A reconnectable project event stream. Without a Last-Event-ID resume cursor the stream starts at the journal head; a resume cursor replays every event after it.',
                         content: {
                             'text/event-stream': {
                                 schema: {
@@ -239,6 +240,13 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
             ) {
                 return status(409, cursorAheadResponse)
             }
+            // A connection without a resume cursor starts at the journal head.
+            // Replaying the whole history on every fresh connect is an unbounded
+            // read: the events carry no payload, they only hint refetches the
+            // client has already done over REST, and at scale the replay kept
+            // the entire server busy for tens of seconds on each Studio page
+            // load. A resume cursor still replays everything after it.
+            if (after === null) after = latestCursor
 
             return new Response(
                 createProjectEventStream({
@@ -288,7 +296,8 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
                 security: sessionSecurity,
                 responses: {
                     200: {
-                        description: 'A reconnectable user notification event stream',
+                        description:
+                            'A reconnectable user notification event stream. Without a Last-Event-ID resume cursor the stream starts at the journal head; a resume cursor replays every event after it.',
                         content: {
                             'text/event-stream': {
                                 schema: {
@@ -320,6 +329,9 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
             ) {
                 return status(409, cursorAheadResponse)
             }
+            // Same rule as the project stream: no resume cursor means the
+            // journal head, not the whole history (see above).
+            if (after === null) after = latestCursor
 
             return new Response(
                 createUserEventStream({
@@ -531,6 +543,14 @@ export function createProjectEventStream({
                 } catch {
                     closeWithResync(controller, 'journal_error')
                     return
+                }
+
+                // A full batch means more journal history is pending. Yield one
+                // macrotask turn between batches so a long catch-up replay cannot
+                // starve sockets, timers and other requests (see yieldToEventLoop).
+                if (entries.length >= streamOptions.batchSize) {
+                    await yieldToEventLoop()
+                    if (closed) return
                 }
 
                 if (!(await ensureAuthorized(controller))) return
@@ -775,6 +795,12 @@ export function createUserEventStream({
                     return
                 }
 
+                // Same yield as the project stream: breathe between full batches.
+                if (entries.length >= streamOptions.batchSize) {
+                    await yieldToEventLoop()
+                    if (closed) return
+                }
+
                 const projectIds = new Set(await listProjectIds())
                 if (projectIds.size === 0) {
                     closeWithAccessRevoked(controller)
@@ -922,6 +948,18 @@ async function waitForChangeOrHeartbeat(input: {
             .then(() => finish(true))
             .catch(() => finish(true))
     })
+}
+
+/**
+ * One macrotask turn of the event loop. The stream pull loops read the journal
+ * in batches; between two full batches they would otherwise chain microtasks
+ * only, starving every socket, timer and request while a catch-up replay runs
+ * (measured at scale: replaying a 33k-event journal made the whole server
+ * unresponsive for tens of seconds). Short batches never yield, so live event
+ * latency is unchanged.
+ */
+function yieldToEventLoop(): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, 0))
 }
 
 function waitForHeartbeat(
