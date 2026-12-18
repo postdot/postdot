@@ -15,18 +15,20 @@ import {
     type ProjectAnalytics,
     type PublicationsPage,
 } from '../lib/api'
-import { formatLocaleNumber, localeTag, numberingSystemForLocale } from '../lib/dates'
+import { formatLocaleNumber } from '../lib/dates'
 import {
     deliveryCounters,
     deliveryCoverageIncomplete,
+    deliveryDayLabel,
     deliveryDays,
     deliveryDestinations,
+    deliveryPeriodLabel,
     isEmptyDeliveryReport,
     type DeliveryCounters,
 } from '../lib/performance'
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
-import { fontFor, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS_MD } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
 
@@ -34,35 +36,6 @@ const chartHeight = 96
 
 function nativeHaptic(run: () => Promise<void>) {
     if (process.env.EXPO_OS !== 'web') void run().catch(() => undefined)
-}
-
-function formatPeriodDays(
-    template: string,
-    days: number,
-    locale: Parameters<typeof formatLocaleNumber>[0]
-): string {
-    return template.replace('{days}', formatLocaleNumber(locale, days))
-}
-
-function formatDayLabel(
-    template: string,
-    locale: Parameters<typeof formatLocaleNumber>[0],
-    date: string,
-    published: number,
-    failed: number,
-    ambiguous: number
-): string {
-    const day = new Intl.DateTimeFormat(localeTag(locale), {
-        day: 'numeric',
-        month: 'short',
-        timeZone: 'UTC',
-        numberingSystem: numberingSystemForLocale(locale),
-    }).format(new Date(`${date}T12:00:00Z`))
-    return template
-        .replace('{date}', day)
-        .replace('{published}', formatLocaleNumber(locale, published))
-        .replace('{failed}', formatLocaleNumber(locale, failed))
-        .replace('{ambiguous}', formatLocaleNumber(locale, ambiguous))
 }
 
 function CounterCell({
@@ -221,11 +194,11 @@ export function PerformanceScreen() {
                     options={[
                         {
                             value: '7',
-                            label: formatPeriodDays(t('delivery_period_days'), 7, locale),
+                            label: deliveryPeriodLabel(locale, 7, t('delivery_period_days')),
                         },
                         {
                             value: '30',
-                            label: formatPeriodDays(t('delivery_period_days'), 30, locale),
+                            label: deliveryPeriodLabel(locale, 30, t('delivery_period_days')),
                         },
                     ]}
                 />
@@ -274,43 +247,45 @@ export function PerformanceScreen() {
                 ) : (
                     <>
                         {counters !== null ? (
-                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-                                <CounterCell
-                                    label={t('delivery_published')}
-                                    value={counters.published}
-                                />
-                                {counters.failed > 0 ? (
+                            <View style={{ gap: 6 }}>
+                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
                                     <CounterCell
-                                        label={t('delivery_failed')}
-                                        value={counters.failed}
-                                        danger
+                                        label={t('delivery_published')}
+                                        value={counters.published}
                                     />
-                                ) : null}
-                                {counters.ambiguous > 0 ? (
-                                    <CounterCell
-                                        label={t('delivery_ambiguous')}
-                                        value={counters.ambiguous}
-                                    />
-                                ) : null}
-                                {counters.retries > 0 ? (
-                                    <CounterCell
-                                        label={t('delivery_retries')}
-                                        value={counters.retries}
-                                    />
+                                    {counters.failed > 0 ? (
+                                        <CounterCell
+                                            label={t('delivery_failed')}
+                                            value={counters.failed}
+                                            danger
+                                        />
+                                    ) : null}
+                                    {counters.ambiguous > 0 ? (
+                                        <CounterCell
+                                            label={t('delivery_ambiguous')}
+                                            value={counters.ambiguous}
+                                        />
+                                    ) : null}
+                                    {counters.retries > 0 ? (
+                                        <CounterCell
+                                            label={t('delivery_retries')}
+                                            value={counters.retries}
+                                        />
+                                    ) : null}
+                                </View>
+                                {incomplete ? (
+                                    <Text
+                                        numberOfLines={2}
+                                        style={{
+                                            color: theme.muted,
+                                            fontFamily: fontFor(400, locale),
+                                            fontSize: 12,
+                                            lineHeight: 17,
+                                        }}>
+                                        {t('delivery_incomplete')}
+                                    </Text>
                                 ) : null}
                             </View>
-                        ) : null}
-
-                        {incomplete ? (
-                            <Text
-                                style={{
-                                    color: theme.muted,
-                                    fontFamily: fontFor(400, locale),
-                                    fontSize: 13,
-                                    lineHeight: 18,
-                                }}>
-                                {t('delivery_incomplete')}
-                            </Text>
                         ) : null}
 
                         <View style={{ gap: 8 }}>
@@ -339,9 +314,9 @@ export function PerformanceScreen() {
                                         <Pressable
                                             key={day.date}
                                             accessibilityRole="button"
-                                            accessibilityLabel={formatDayLabel(
-                                                t('delivery_day_label'),
+                                            accessibilityLabel={deliveryDayLabel(
                                                 locale,
+                                                t('delivery_day_label'),
                                                 day.date,
                                                 day.published,
                                                 day.failed,
@@ -390,9 +365,9 @@ export function PerformanceScreen() {
                                         fontSize: 13,
                                         fontVariant: ['tabular-nums'],
                                     }}>
-                                    {formatDayLabel(
-                                        t('delivery_day_label'),
+                                    {deliveryDayLabel(
                                         locale,
+                                        t('delivery_day_label'),
                                         selectedDay.date,
                                         selectedDay.published,
                                         selectedDay.failed,
@@ -416,9 +391,8 @@ export function PerformanceScreen() {
                                 <View
                                     style={{
                                         backgroundColor: theme.surface,
-                                        borderRadius: RADIUS_SM,
-                                        borderWidth: 1,
-                                        borderColor: theme.border,
+                                        borderRadius: RADIUS_MD,
+                                        borderCurve: 'continuous',
                                         overflow: 'hidden',
                                     }}>
                                     {destinations.map((destination, index) => (
@@ -485,9 +459,8 @@ export function PerformanceScreen() {
                         <View
                             style={{
                                 backgroundColor: theme.surface,
-                                borderRadius: RADIUS_SM,
-                                borderWidth: 1,
-                                borderColor: theme.border,
+                                borderRadius: RADIUS_MD,
+                                borderCurve: 'continuous',
                                 overflow: 'hidden',
                             }}>
                             {recentPublications.map(item => (
