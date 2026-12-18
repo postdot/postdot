@@ -44,7 +44,7 @@ async function seed(database: Database) {
     await database.sql
         .statement(
             `insert into actors (id, project_id, kind, subject_id, display_name, created_at, updated_at)
-             values ('actor-user-2', ?1, 'human', 'user-2', 'Bo Haddad', ?2, ?2)`
+             values ('actor-user-2', ?1, 'human', 'user-2', 'Bo Mercer', ?2, ?2)`
         )
         .run(projectId, now)
     return { store, clock, projectId, post: created.post, publications: created.publications }
@@ -85,7 +85,7 @@ describe('post comments', () => {
             })
             if (scoped.kind !== 'written') throw new Error(`Unexpected ${scoped.kind}`)
             expect(scoped.comment.publicationId).toBe(version.id)
-            expect(scoped.comment.authorName).toBe('Bo Haddad')
+            expect(scoped.comment.authorName).toBe('Bo Mercer')
 
             // A version from another post (or a missing one) is refused.
             const wrongScope = await store.createPostComment({
