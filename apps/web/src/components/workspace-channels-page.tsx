@@ -534,8 +534,8 @@ function WorkspaceChannelContent({
                         {clients.length > 0 ? (
                             <Select
                                 items={Object.fromEntries([
-                                    ['__all__', m.nav_all_clients()],
-                                    ['__none__', m.nav_no_client()],
+                                    ['__all__', m.nav_all_clients_label()],
+                                    ['__none__', m.nav_no_client_label()],
                                     ...clients.map(client => [client.id, client.name] as const),
                                 ])}
                                 value={clientFilter}
@@ -546,8 +546,12 @@ function WorkspaceChannelContent({
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent align="start">
-                                    <SelectItem value="__all__">{m.nav_all_clients()}</SelectItem>
-                                    <SelectItem value="__none__">{m.nav_no_client()}</SelectItem>
+                                    <SelectItem value="__all__">
+                                        {m.nav_all_clients_label()}
+                                    </SelectItem>
+                                    <SelectItem value="__none__">
+                                        {m.nav_no_client_label()}
+                                    </SelectItem>
                                     {clients.map(client => (
                                         <SelectItem key={client.id} value={client.id}>
                                             {client.name}

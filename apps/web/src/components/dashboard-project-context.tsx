@@ -484,8 +484,8 @@ export function DashboardProjectContext({
     const projectOptions = workspaceProjects.map<ContextSelectorItem>(project => ({
         groupLabel:
             project.clientId === null
-                ? m.nav_no_client()
-                : (clientNameById.get(project.clientId) ?? m.nav_no_client()),
+                ? m.nav_no_client_label()
+                : (clientNameById.get(project.clientId) ?? m.nav_no_client_label()),
         description: categories.find(category => category.id === project.primaryCategoryId)?.name,
         icon: (
             <ResourceAvatar
@@ -535,7 +535,7 @@ export function DashboardProjectContext({
                       return owned.length === 0 ? [] : [{ label: client.name, items: owned }]
                   }),
                   {
-                      label: m.nav_no_client(),
+                      label: m.nav_no_client_label(),
                       items: optionsByClientId.get(null) ?? [],
                   },
               ].filter(group => group.items.length > 0)

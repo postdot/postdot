@@ -71,26 +71,26 @@ export function ProjectClientSection() {
         <SettingsSection
             id="project-client-title"
             info={m.project_client_description()}
-            title={m.nav_client()}>
+            title={m.nav_client_label()}>
             <SettingsCard>
                 <SettingsRow
                     control={
                         <Select
                             items={Object.fromEntries([
-                                ['__none__', m.nav_no_client()],
+                                ['__none__', m.nav_no_client_label()],
                                 ...clients.map(client => [client.id, client.name] as const),
                             ])}
                             value={project.clientId ?? '__none__'}
                             onValueChange={value => void change(value)}>
                             <SelectTrigger
-                                aria-label={m.nav_client()}
+                                aria-label={m.nav_client_label()}
                                 className="w-52"
                                 disabled={!canEdit || pending}
                                 id="project-client">
-                                <SelectValue placeholder={m.nav_no_client()} />
+                                <SelectValue placeholder={m.nav_no_client_label()} />
                             </SelectTrigger>
                             <SelectContent align="end">
-                                <SelectItem value="__none__">{m.nav_no_client()}</SelectItem>
+                                <SelectItem value="__none__">{m.nav_no_client_label()}</SelectItem>
                                 {clients.map(client => (
                                     <SelectItem key={client.id} value={client.id}>
                                         {client.name}
@@ -102,7 +102,7 @@ export function ProjectClientSection() {
                     description={m.project_client_description()}
                     htmlFor="project-client"
                     icon={<UsersGroupTwoRoundedIcon />}
-                    title={m.nav_client()}
+                    title={m.nav_client_label()}
                 />
             </SettingsCard>
             {error ? <SettingsErrorState message={error} /> : null}
