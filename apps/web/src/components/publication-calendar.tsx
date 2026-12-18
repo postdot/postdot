@@ -420,7 +420,7 @@ export function PublicationCalendar({
     const reduceMotion = useReducedMotion()
     const [SettleComponent, setSettleComponent] = useState<ComponentType<{
         flight: CalendarSettleFlight
-        onDone: () => void
+        onDone: (id: number) => void
     }> | null>(null)
     const [pendingSettle, setPendingSettle] = useState<{
         key: string
@@ -428,6 +428,8 @@ export function PublicationCalendar({
     } | null>(null)
     const [settleFlight, setSettleFlight] = useState<CalendarSettleFlight | null>(null)
     const settlingChipRef = useRef<HTMLElement | null>(null)
+    const activeFlightIdRef = useRef(0)
+    const nextFlightIdRef = useRef(1)
     useEffect(() => {
         let live = true
         const load = () =>
@@ -462,6 +464,16 @@ export function PublicationCalendar({
         },
         [reduceMotion, SettleComponent]
     )
+    // Release the hidden chip and drop the flight, whatever state the gesture
+    // left. The chip already sits in its laid-out slot (the commit rendered it
+    // there), so restoring its opacity puts the card back at rest with no
+    // residual transform, by any path the gesture took.
+    const finishSettle = useCallback(() => {
+        settlingChipRef.current?.style.removeProperty('opacity')
+        settlingChipRef.current = null
+        activeFlightIdRef.current = 0
+        setSettleFlight(null)
+    }, [])
     useLayoutEffect(() => {
         if (pendingSettle === null || SettleComponent === null) return
         const chip =
@@ -472,16 +484,39 @@ export function PublicationCalendar({
             setPendingSettle(null)
             return
         }
+        // A previous flight may still be running: release its chip first so a
+        // fast second drop never leaves the first card hidden mid-column.
+        finishSettle()
         const toRect = chip.getBoundingClientRect()
+        const id = nextFlightIdRef.current++
         settlingChipRef.current = chip
+        activeFlightIdRef.current = id
         chip.style.opacity = '0'
-        setSettleFlight({ fromRect: pendingSettle.fromRect, toRect, content: chip })
+        setSettleFlight({ id, fromRect: pendingSettle.fromRect, toRect, content: chip })
         setPendingSettle(null)
-    }, [pendingSettle, SettleComponent])
-    const handleSettleDone = useCallback(() => {
-        settlingChipRef.current?.style.removeProperty('opacity')
-        settlingChipRef.current = null
-        setSettleFlight(null)
+    }, [pendingSettle, SettleComponent, finishSettle])
+    const handleSettleDone = useCallback(
+        (id: number) => {
+            // A superseded flight's ghost can still report done; only the live
+            // flight may release its chip.
+            if (id !== activeFlightIdRef.current) return
+            finishSettle()
+        },
+        [finishSettle]
+    )
+    // A new gesture anywhere in the calendar finishes any settle still in
+    // flight before the drag starts, so a re-grab during the spring never
+    // fights a running flight or strands its hidden chip.
+    const handleCalendarPointerDown = useCallback(() => {
+        if (activeFlightIdRef.current !== 0) finishSettle()
+    }, [finishSettle])
+    useEffect(() => {
+        // Leaving mid-flight unmounts the ghost without a done report; the
+        // hidden chip must not stay hidden if the calendar outlives it.
+        return () => {
+            settlingChipRef.current?.style.removeProperty('opacity')
+            settlingChipRef.current = null
+        }
     }, [])
     // The undo offer belongs to the move that produced it (QA 0.8.0 P3): it goes
     // when it is taken, and it goes when the reader leaves for another page, so a
@@ -561,34 +596,41 @@ export function PublicationCalendar({
             if (onReschedule === undefined) return
             const ids = members.map(publication => publication.id)
             showMovedTimes(next)
-            void onReschedule(next, { recurrenceScope }).then(moved => {
-                forgetMovedTimes(ids)
-                if (!moved) return
-                retireMoveToast()
-                moveToast.current = toast.add({
-                    actionProps: {
-                        children: m.common_undo(),
-                        onClick: () => {
-                            retireMoveToast()
-                            showMovedTimes(previous)
-                            // Undo restores the time and clears any anchor the
-                            // move set, so the chain follows the restored time.
-                            void onReschedule(previous, {
-                                recurrenceScope: 'following',
-                            }).finally(() => forgetMovedTimes(ids))
+            void onReschedule(next, { recurrenceScope })
+                .then(moved => {
+                    forgetMovedTimes(ids)
+                    if (!moved) return
+                    retireMoveToast()
+                    moveToast.current = toast.add({
+                        actionProps: {
+                            children: m.common_undo(),
+                            onClick: () => {
+                                retireMoveToast()
+                                showMovedTimes(previous)
+                                // Undo restores the time and clears any anchor the
+                                // move set, so the chain follows the restored time.
+                                void onReschedule(previous, {
+                                    recurrenceScope: 'following',
+                                }).finally(() => forgetMovedTimes(ids))
+                            },
                         },
-                    },
-                    timeout: 10_000,
-                    title: m.calendar_moved({
-                        time: formatProjectDateTime(
-                            Math.min(...Object.values(next)),
-                            timeZone,
-                            locale
-                        ),
-                    }),
-                    type: 'success',
+                        timeout: 10_000,
+                        title: m.calendar_moved({
+                            time: formatProjectDateTime(
+                                Math.min(...Object.values(next)),
+                                timeZone,
+                                locale
+                            ),
+                        }),
+                        type: 'success',
+                    })
                 })
-            })
+                .catch(() => {
+                    // A rejected save must not leave the entry frozen at its
+                    // dropped time: the optimistic override goes whatever the
+                    // outcome, so the card returns to its laid-out slot.
+                    forgetMovedTimes(ids)
+                })
         },
         [forgetMovedTimes, locale, onReschedule, retireMoveToast, showMovedTimes, timeZone]
     )
@@ -863,7 +905,12 @@ export function PublicationCalendar({
     // every cell until its entries fell into "+N more" (web-122). The marks are named
     // under the surface instead, beside the occupied-time note.
     const surface = (
-        <div className="min-w-0" data-calendar="reui" ref={calendarShellRef} tabIndex={-1}>
+        <div
+            className="min-w-0"
+            data-calendar="reui"
+            onPointerDownCapture={handleCalendarPointerDown}
+            ref={calendarShellRef}
+            tabIndex={-1}>
             <EventCalendar<PublicationCalendarEventData>
                 date={calendarDate}
                 // C3: the month fills the viewport instead of growing past the fold; its rows
@@ -1039,7 +1086,11 @@ export function PublicationCalendar({
                 />
             </EventCalendar>
             {SettleComponent !== null && settleFlight !== null ? (
-                <SettleComponent flight={settleFlight} onDone={handleSettleDone} />
+                <SettleComponent
+                    key={settleFlight.id}
+                    flight={settleFlight}
+                    onDone={handleSettleDone}
+                />
             ) : null}
             {pendingRecurringMove !== null ? (
                 <PublicationRecurringMoveDialog
