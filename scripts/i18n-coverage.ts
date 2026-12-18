@@ -388,6 +388,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         new Set([
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'review_links_link', // Link is the native word in this language too.
+            'share_links_kind_report', // Report is the loanword Italian uses, as on the public page.
             'publication_activity_changed_media_label', // Media is the loanword Italian uses.
             'queue_bulk_edit_diff_add_tag_message', // Tag is the loanword Italian uses.
             'queue_bulk_edit_diff_remove_tag_message',

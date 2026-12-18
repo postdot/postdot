@@ -13,10 +13,12 @@ import { Input } from '@postdot/ui/components/input'
 import { toast } from '@postdot/ui/components/toast'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { PenIcon } from '@solar-icons/react/linear/pen'
+import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
+import { ClientShareLinksDialog } from '@/components/client-share-links-dialog'
 import { ClientAvatar } from '@/components/identity-visuals'
 import {
     SettingsCard,
@@ -88,6 +90,7 @@ export function WorkspaceClientsSection({ workspaceId }: { readonly workspaceId:
     const [error, setError] = useState<string | null>(null)
     const [editing, setEditing] = useState<WorkspaceClient | null>(null)
     const [deleting, setDeleting] = useState<WorkspaceClient | null>(null)
+    const [sharing, setSharing] = useState<WorkspaceClient | null>(null)
 
     const clients = query.data?.clients ?? []
 
@@ -136,6 +139,13 @@ export function WorkspaceClientsSection({ workspaceId }: { readonly workspaceId:
                         title={client.name}
                         control={
                             <span className="flex items-center gap-1">
+                                <IconButton
+                                    label={m.share_links_title()}
+                                    size="icon-sm"
+                                    variant="ghost"
+                                    onClick={() => setSharing(client)}>
+                                    <ShareIcon aria-hidden="true" />
+                                </IconButton>
                                 <IconButton
                                     label={m.common_edit()}
                                     size="icon-sm"
@@ -197,6 +207,14 @@ export function WorkspaceClientsSection({ workspaceId }: { readonly workspaceId:
                 client={deleting}
                 onClose={() => setDeleting(null)}
                 onDeleted={refresh}
+                workspaceId={workspaceId}
+            />
+            <ClientShareLinksDialog
+                client={sharing}
+                onOpenChange={open => {
+                    if (!open) setSharing(null)
+                }}
+                open={sharing !== null}
                 workspaceId={workspaceId}
             />
         </SettingsSection>
