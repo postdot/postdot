@@ -131,6 +131,37 @@ const copy: PublicCopy = {
         rightsBody:
             'Você pode pedir acesso, correção ou exclusão dos dados sobre você, e se opor ao processamento deles, pelo canal de contato acima. Se você estiver na União Europeia, também pode reclamar à sua autoridade de proteção de dados (na França, a CNIL).',
     },
+    consent: {
+        intro: {
+            title: 'Ajude a melhorar este site?',
+            body: 'As visitas são anônimas e sempre contadas. Com sua permissão, também estudiamos uma amostra de visitas, ocultando tudo o que você digita.',
+            privacyLink: 'Privacidade',
+            allow: 'Permitir',
+            decline: 'Recusar',
+            choose: 'Escolher',
+        },
+        settings: {
+            title: 'Sua privacidade',
+            body: 'Escolha o que pode rodar neste site. Você pode mudar a qualquer momento.',
+            privacyLink: 'Política de privacidade',
+            save: 'Salvar opções',
+        },
+        categories: {
+            essential: {
+                label: 'Essencial',
+                description: 'Mantém o site funcionando e lembra suas escolhas.',
+                details:
+                    'Armazena esta escolha em um cookie chamado postdot-consent por 12 meses, e seu tema e avaliações de página no seu navegador. Nada sai do seu dispositivo.',
+            },
+            analytics: {
+                label: 'Análise',
+                description:
+                    'Nos ajuda a ver como os leitores se movem pelo site, para melhorá-lo.',
+                details:
+                    'Analisa uma amostra de visitas em nosso próprio servidor de análise, ocultando todo o texto digitado. As contagens anônimas de visitas não precisam de consentimento nem cookies; continuam ativas em ambos os casos.',
+            },
+        },
+    },
 }
 
 export default copy

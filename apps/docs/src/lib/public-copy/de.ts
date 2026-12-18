@@ -133,6 +133,37 @@ const copy: PublicCopy = {
         rightsBody:
             'Sie können über den oben genannten Kontaktkanal Auskunft, Berichtigung oder Löschung der Daten über Sie verlangen und der Verarbeitung widersprechen. Wenn Sie in der Europäischen Union sind, können Sie sich auch bei Ihrer Datenschutzaufsichtsbehörde beschweren (in Frankreich bei der CNIL).',
     },
+    consent: {
+        intro: {
+            title: 'Helfen Sie, diese Site zu verbessern?',
+            body: 'Besuchszählungen sind anonym und immer aktiv. Mit Ihrer Erlaubnis untersuchen wir auch eine Stichprobe von Besuchen, wobei alles Eingetippte maskiert wird.',
+            privacyLink: 'Datenschutz',
+            allow: 'Erlauben',
+            decline: 'Ablehnen',
+            choose: 'Auswählen',
+        },
+        settings: {
+            title: 'Ihre Privatsphäre',
+            body: 'Wählen Sie, was auf dieser Site laufen darf. Sie können es jederzeit ändern.',
+            privacyLink: 'Datenschutzerklärung',
+            save: 'Auswahl speichern',
+        },
+        categories: {
+            essential: {
+                label: 'Notwendig',
+                description: 'Hält die Site am Laufen und merkt sich Ihre Entscheidungen.',
+                details:
+                    'Speichert diese Entscheidung in einem Cookie namens postdot-consent für 12 Monate sowie Ihr Theme und Ihre Seitenbewertungen in Ihrem Browser. Nichts verlässt Ihr Gerät.',
+            },
+            analytics: {
+                label: 'Analytik',
+                description:
+                    'Hilft uns zu sehen, wie Leser durch die Site navigieren, um sie zu verbessern.',
+                details:
+                    'Analysiert eine Stichprobe von Besuchen auf unserem eigenen Analyseserver, wobei alle eingetippten Texte maskiert werden. Anonyme Besuchszählungen benötigen keine Einwilligung und keine Cookies; sie bleiben in beiden Fällen aktiv.',
+            },
+        },
+    },
 }
 
 export default copy

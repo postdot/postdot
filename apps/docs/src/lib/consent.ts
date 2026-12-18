@@ -28,25 +28,14 @@ export function writeConsent(consent: Consent) {
     window.dispatchEvent(new Event(EVENT))
 }
 
-/** What the reader can allow. Essential is always on; the others start off. */
+/** What the reader can allow. Essential is always on; the others start off.
+ *  Labels and descriptions live in the public-copy catalogs, keyed by `id`. */
 export const consentCategories = [
-    {
-        id: 'essential',
-        label: 'Essential',
-        required: true,
-        description: 'Keeps the site working and remembers your choices.',
-        details:
-            'Stores this choice in a cookie named postdot-consent for 12 months, and your theme and page ratings in your browser. Nothing leaves your device.',
-    },
-    {
-        id: 'analytics',
-        label: 'Analytics',
-        required: false,
-        description: 'Helps us see how readers move through the site, to improve it.',
-        details:
-            'Analyses a sample of visits on our own analytics server, with all typed text hidden. Anonymous visit counts need no consent and use no cookies; they stay on either way.',
-    },
+    { id: 'essential', required: true },
+    { id: 'analytics', required: false },
 ] as const
+
+export type ConsentCategoryId = (typeof consentCategories)[number]['id']
 
 /** Reopens the choices, e.g. from the footer or the floating button. */
 export function requestConsentPrompt() {

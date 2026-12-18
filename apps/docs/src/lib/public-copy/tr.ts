@@ -135,6 +135,37 @@ const copy: PublicCopy = {
         rightsBody:
             'Yukarıdaki iletişim kanalı üzerinden sizinle ilgili verilere erişim, bunların düzeltilmesi veya silinmesi talebinde bulunabilir ve işlenmesine itiraz edebilirsiniz. Avrupa Birliği’ndeyseniz veri koruma kurumunuza da şikâyette bulunabilirsiniz (Fransa’da CNIL).',
     },
+    consent: {
+        intro: {
+            title: 'Bu siteyi iyileştirmeye yardımcı olur musunuz?',
+            body: 'Ziyaret sayımları anonimdir ve her zaman açıktır. İzninizle, yazdığınız her şeyi gizleyerek ziyaret örneklerini de inceliyoruz.',
+            privacyLink: 'Gizlilik',
+            allow: 'İzin ver',
+            decline: 'Reddet',
+            choose: 'Seç',
+        },
+        settings: {
+            title: 'Gizliliğiniz',
+            body: 'Bu sitede neyin çalışabileceğini seçin. İstediğiniz zaman değiştirebilirsiniz.',
+            privacyLink: 'Gizlilik politikası',
+            save: 'Seçimleri kaydet',
+        },
+        categories: {
+            essential: {
+                label: 'Gerekli',
+                description: 'Siteyi çalışır tutar ve seçimlerinizi hatırlar.',
+                details:
+                    'Bu seçimi postdot-consent adlı bir çerezde 12 ay boyunca saklar ve temanız ile sayfa derecelendirmelerinizi tarayıcınızda tutar. Hiçbir şey cihazınızdan çıkmaz.',
+            },
+            analytics: {
+                label: 'Analitik',
+                description:
+                    'Okuyucuların site içinde nasıl hareket ettiğini görmemize yardımcı olur, böylece iyileştirebiliriz.',
+                details:
+                    'Kendi analitik sunucumuzda ziyaret örneklerini analiz eder, yazılan tüm metni gizler. Anonim ziyaret sayımları izin veya çerez gerektirmez; her iki durumda da açık kalır.',
+            },
+        },
+    },
 }
 
 export default copy
