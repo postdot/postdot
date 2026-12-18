@@ -589,20 +589,16 @@ const AgendaRow = memo(function AgendaRow({
                             <Tooltip>
                                 <TooltipTrigger
                                     render={
-                                        <span
-                                            tabIndex={0}
-                                            className="inline-flex rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                                        />
-                                    }>
-                                    <StatusText tone="attention" variant="chip">
-                                        <span data-publication-review-required="true">
-                                            {m.editor_target_review_required()}
-                                        </span>
-                                    </StatusText>
-                                </TooltipTrigger>
+                                        <StatusText tone="attention" variant="chip">
+                                            <span data-publication-review-required="true">
+                                                {m.editor_target_review_required()}
+                                            </span>
+                                        </StatusText>
+                                    }
+                                />
                                 <TooltipContent>
                                     <span className="block">
-                                        {m.publication_review_content_rules_reason()}
+                                        {m.publication_review_content_rules_note()}
                                     </span>
                                     <span className="mt-1 block opacity-80">
                                         {m.publication_review_open_channel_hint()}

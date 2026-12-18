@@ -32,9 +32,7 @@ export function withThreadMessages(
  * into the document, so reading the document is what keeps the create payload, the autosaved
  * draft and the editor saying the same thing (QA N2).
  */
-export function documentThreadMessages(
-    document: unknown
-): readonly PublicationThreadMessageDraft[] {
+export function documentThreadMessages(document: unknown): PublicationThreadMessageDraft[] {
     if (typeof document !== 'object' || document === null) return []
     const thread = (document as { thread?: unknown }).thread
     if (!Array.isArray(thread)) return []

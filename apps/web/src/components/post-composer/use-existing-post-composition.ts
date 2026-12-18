@@ -1007,7 +1007,7 @@ export function useExistingPostComposition({
                     previous.updatedAt
                 )
                 const publication = publications.find(item => item.id === publicationId)
-                if (!publication) return
+                if (!publication) return false
                 next = { ...editor, publication }
             } else {
                 const response = await api.promotePublicationDraft(

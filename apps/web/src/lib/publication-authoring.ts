@@ -16,7 +16,7 @@ export interface PublicationTargetDraft {
      * threads offers the split while the text is being written, so the replies belong to the
      * composition and survive a reload (QA N2).
      */
-    readonly thread?: readonly PublicationThreadMessageDraft[]
+    readonly thread?: PublicationThreadMessageDraft[]
 }
 
 /** One message after the first: its own words, and nothing else until the channel is added. */

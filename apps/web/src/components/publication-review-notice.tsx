@@ -77,7 +77,8 @@ export function PublicationReviewNotice({
                             className="text-link hover:underline"
                             data-publication-review-approve="true"
                             to="/dashboard/projects/$projectId/queue"
-                            params={{ projectId }}>
+                            params={{ projectId }}
+                            search={{ filter: undefined, sort: undefined, tagIds: undefined }}>
                             {m.publication_review_approve()}
                         </Link>
                     ) : (
