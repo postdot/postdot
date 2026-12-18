@@ -3323,6 +3323,24 @@
     "slots_add_time_short": "Tambah waktu",
     "composer_next_free_slot_button": "Slot bebas berikutnya",
     "composer_no_free_slot_hint": "Semua slot posting delapan minggu ke depan sudah terisi.",
+    "composer_best_time_prefix": "Sering berkinerja baik:",
+    "composer_best_time_insufficient": "Belum cukup data untuk menyarankan waktu.",
+    "composer_best_time_set_label": "Gunakan {time}",
+    "composer_best_time_sample": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "dari {c} postingan",
+                "countPlural=other": "dari {c} postingan"
+            }
+        }
+    ],
+    "cadence_best_time_suggestion": "Postingan di sini sering berkinerja baik sekitar {times}.",
     "publication_recurrence_title": "Ulangi otomatis (Evergreen)",
     "publication_recurrence_every_label": "Ulangi setiap",
     "publication_recurrence_days": "hari",

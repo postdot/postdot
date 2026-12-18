@@ -3323,6 +3323,22 @@
     "slots_add_time_short": "Thêm giờ",
     "composer_next_free_slot_button": "Khung giờ trống tiếp theo",
     "composer_no_free_slot_hint": "Mọi khung giờ đăng trong tám tuần tới đều đã kín.",
+    "composer_best_time_prefix": "Thường hoạt động tốt:",
+    "composer_best_time_insufficient": "Chưa đủ dữ liệu để đề xuất thời gian.",
+    "composer_best_time_set_label": "Dùng {time}",
+    "composer_best_time_sample": [
+        {
+            "declarations": [
+                "input count",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": [],
+            "match": {
+                "": "từ {c} bài đăng"
+            }
+        }
+    ],
+    "cadence_best_time_suggestion": "Bài đăng ở đây thường hoạt động tốt vào khoảng {times}.",
     "publication_recurrence_title": "Tự động lặp lại (Evergreen)",
     "publication_recurrence_every_label": "Lặp lại mỗi",
     "publication_recurrence_days": "ngày",

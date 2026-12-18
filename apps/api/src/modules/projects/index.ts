@@ -2,6 +2,7 @@ import type { PostdotAuth } from '@postdot/auth'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
 import {
     createAgentOnboardingStore,
+    createBestTimeStore,
     createOAuthStore,
     createAssistantConversationStore,
     createAssistantDueStore,
@@ -17,6 +18,7 @@ import type {
 import type {
     AgentOnboardingStore,
     AnalyticsStore,
+    BestTimeStore,
     ApiKeyUsageStore,
     OAuthStore,
     AssistantSearchStore,
@@ -103,6 +105,7 @@ import { registerProjectAccessGrantRoutes } from './access-grant-routes'
 import { registerAnalyticsRoutes } from './analytics-routes'
 import { canApiKeyAccessRequest, requiredApiKeyCapability } from './api-key-permissions'
 import { registerAuditEventRoutes } from './audit-event-routes'
+import { registerBestTimeRoutes } from './best-time-routes'
 import type { ProjectBrowserAccessGate } from './browser-access'
 import type { BrowserSessionQueue } from './browser-queue'
 import { createChannelAccessPolicy } from './channel-access-policy'
@@ -250,6 +253,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly personalNotifications?: PersonalNotificationRoutesOptions
     readonly notifications: NotificationStore
     readonly analytics: AnalyticsStore
+    readonly bestTime?: BestTimeStore
     readonly publicationFirstComments: PublicationFirstCommentService
     readonly publicationReplies: PublicationRepliesService
     readonly publicationRemoteEdit: PublicationRemoteEditService
@@ -723,7 +727,11 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.personalNotifications
     )
     const analyticsRoutes = registerAnalyticsRoutes(notificationRoutes, options.analytics)
-    const providerAnalyticsRoutes = registerProjectProviderAnalytics(analyticsRoutes, options)
+    const bestTimeRoutes = registerBestTimeRoutes(
+        analyticsRoutes,
+        options.bestTime ?? createBestTimeStore(options.database)
+    )
+    const providerAnalyticsRoutes = registerProjectProviderAnalytics(bestTimeRoutes, options)
     const commentRoutes = registerPublicationCommentsRoutes(providerAnalyticsRoutes, {
         store: options.publicationComments,
         manual: options.manualStore,

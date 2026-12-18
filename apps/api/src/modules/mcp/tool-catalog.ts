@@ -1015,6 +1015,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     // Analytics
     ...providerAnalyticsReadTools,
     { operationId: 'getProjectAnalytics' },
+    { operationId: 'getChannelBestTime' },
     ...providerAnalyticsDetailTools,
 
     // Webhooks

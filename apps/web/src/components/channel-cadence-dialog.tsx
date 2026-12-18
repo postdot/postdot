@@ -1,3 +1,4 @@
+import { nextBestTimeInstant } from '@postdot/core'
 import { Alert, AlertDescription } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import {
@@ -18,8 +19,9 @@ import { useEffect, useState } from 'react'
 
 import { TimeZoneCombobox } from '@/components/time-zone-combobox'
 import { api, ApiError, formatApiError, type Channel } from '@/lib/api'
+import { composerBestTimeQueryKey } from '@/lib/composer-schedule'
 import { formatClockTime, parseClockTime } from '@/lib/date-time'
-import { usesTwelveHourClock } from '@/lib/format'
+import { formatInstant, usesTwelveHourClock } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -137,6 +139,14 @@ export function ChannelCadenceDialog({
                 ? api.getWorkspaceChannelCadence(workspaceId, channel.id)
                 : api.getChannelCadence(projectId!, channel.id),
     })
+    // The best-time hint is project-scoped; workspace-only dialogs skip it.
+    const bestTimeQuery = useQuery({
+        queryKey: composerBestTimeQueryKey(projectId ?? '', channel.id),
+        queryFn: () => api.getChannelBestTime(projectId!, channel.id),
+        enabled: projectId !== undefined,
+        retry: 1,
+        staleTime: 60 * 60 * 1000,
+    })
     return (
         <Dialog
             open
@@ -168,6 +178,7 @@ export function ChannelCadenceDialog({
                         key={query.data.rules?.revision ?? 0}
                         data={query.data}
                         timeZone={timeZone}
+                        bestTime={bestTimeQuery.data}
                         onConfigure={input =>
                             workspaceId
                                 ? api.configureWorkspaceChannelCadence(
@@ -192,12 +203,14 @@ export function ChannelCadenceDialog({
 function CadenceForm({
     data,
     timeZone,
+    bestTime,
     onConfigure,
     onSaved,
     onReload,
 }: {
     data: Awaited<ReturnType<typeof api.getChannelCadence>>
     timeZone: string
+    bestTime?: Awaited<ReturnType<typeof api.getChannelBestTime>>
     onConfigure: (input: Parameters<typeof api.configureChannelCadence>[2]) => Promise<unknown>
     onReload: () => Promise<unknown>
     onSaved: () => Promise<void>
@@ -229,6 +242,30 @@ function CadenceForm({
     const [pending, setPending] = useState(false)
     const [stale, setStale] = useState(false)
     const disabled = pending || !data.canManage
+    // The best-time suggestion names the hours this channel's own posts did
+    // best in, as a hint for which slots to add. It stays silent when the
+    // channel has too few measured posts to say anything honest.
+    const bestTimeSuggestion =
+        bestTime !== undefined && bestTime.status === 'ok'
+            ? bestTime.slots
+                  .map(slot => {
+                      const instant = nextBestTimeInstant(
+                          Date.now(),
+                          { weekday: slot.weekday, hour: slot.hour },
+                          bestTime.timeZone
+                      )
+                      return instant === null
+                          ? null
+                          : formatInstant(instant, {
+                                locale,
+                                timeZone: bestTime.timeZone,
+                                parts: 'time',
+                                weekday: true,
+                            })
+                  })
+                  .filter((time): time is string => time !== null)
+                  .join(', ')
+            : null
     const limit = (
         id: string,
         label: string,
@@ -328,6 +365,13 @@ function CadenceForm({
                 <div className="space-y-2">
                     <Label>{m.slots_title()}</Label>
                     <p className="text-xs text-muted-foreground">{m.slots_description()}</p>
+                    {bestTimeSuggestion !== null && bestTimeSuggestion !== '' ? (
+                        <p
+                            className="text-xs text-muted-foreground"
+                            data-best-time-suggestion="true">
+                            {m.cadence_best_time_suggestion({ times: bestTimeSuggestion })}
+                        </p>
+                    ) : null}
                     <div className="grid gap-1.5">
                         {weekdayOrder.map(weekday => {
                             const day = weekdayName(weekday)

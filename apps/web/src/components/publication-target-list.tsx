@@ -1,3 +1,4 @@
+import { nextBestTimeInstant } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Field as UiField, FieldLabel, FieldTitle } from '@postdot/ui/components/field'
@@ -31,6 +32,7 @@ import { api, type Channel, type ChannelListItem, type PublisherConnection } fro
 import { channelVariant } from '@/lib/channel-identity'
 import { useChannelIdentityPeers } from '@/lib/channel-identity-context'
 import {
+    composerBestTimeQueryKey,
     composerCadenceQueryKey,
     composerChannelIds,
     composerSlotQueryKey,
@@ -438,6 +440,19 @@ export function PublicationChannelSettings({
         enabled: freeSlotChannelIds.length > 0,
     })
     const freeSlotAt = freeSlotQuery.data?.slots[0]?.at
+    // The best-time hint reads the channel's own engagement history. It shows
+    // only when exactly one channel is selected: with several channels the
+    // hours rarely agree, and a hint that names one channel's best hour on a
+    // post going to another would mislead.
+    const bestTimeChannelId = freeSlotChannelIds.length === 1 ? freeSlotChannelIds[0] : undefined
+    const bestTimeQuery = useQuery({
+        queryKey: composerBestTimeQueryKey(projectId, bestTimeChannelId ?? ''),
+        queryFn: () => api.getChannelBestTime(projectId, bestTimeChannelId!),
+        enabled: bestTimeChannelId !== undefined && !disabled,
+        retry: 1,
+        staleTime: 60 * 60 * 1000,
+    })
+    const bestTime = bestTimeQuery.data
     // A jump with no word is what made this look broken (QA 0.8.0 P2): the line
     // below names the channel whose posting time the slot is and the weekday it
     // falls on, read from the same cadence the calendar draws its slots with.
@@ -590,6 +605,56 @@ export function PublicationChannelSettings({
                             timeLabel={m.date_time_picker_time()}
                             timeZone={timeZone}
                         />
+                        {bestTime !== undefined && bestTime.status === 'ok' ? (
+                            <p
+                                className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground"
+                                data-best-time-hint="true">
+                                <span>{m.composer_best_time_prefix()}</span>
+                                {bestTime.slots.map((slot, index) => {
+                                    const instant = nextBestTimeInstant(
+                                        Date.now(),
+                                        { weekday: slot.weekday, hour: slot.hour },
+                                        bestTime.timeZone
+                                    )
+                                    if (instant === null) return null
+                                    const label = formatInstant(instant, {
+                                        locale,
+                                        timeZone: bestTime.timeZone,
+                                        parts: 'time',
+                                        weekday: true,
+                                    })
+                                    return (
+                                        <span key={`${slot.weekday}-${slot.hour}`}>
+                                            {index > 0 ? ', ' : null}
+                                            <button
+                                                type="button"
+                                                className="underline underline-offset-2 hover:text-foreground"
+                                                disabled={disabled}
+                                                aria-label={m.composer_best_time_set_label({
+                                                    time: label,
+                                                })}
+                                                onClick={() =>
+                                                    onDefaultScheduledAtChange(
+                                                        toDateTimeLocal(instant, timeZone)
+                                                    )
+                                                }>
+                                                {label}
+                                            </button>
+                                        </span>
+                                    )
+                                })}
+                                <span>
+                                    ({m.composer_best_time_sample({ count: bestTime.sampleSize })})
+                                </span>
+                            </p>
+                        ) : null}
+                        {bestTime !== undefined && bestTime.status === 'insufficient' ? (
+                            <p
+                                className="mt-1 text-xs text-muted-foreground"
+                                data-best-time-hint="true">
+                                {m.composer_best_time_insufficient()}
+                            </p>
+                        ) : null}
                         {defaultPublishesByHand ? (
                             <p
                                 id="publication-default-schedule-hint"

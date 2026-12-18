@@ -2203,6 +2203,11 @@ export const api = {
                 .channels['find-slots'].post({ channelIds: [...channelIds], count: 1 })
         )
     },
+    async getChannelBestTime(projectId: string, channelId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).channels({ channelId })['best-time'].get()
+        )
+    },
     async configureChannelCadence(
         projectId: string,
         channelId: string,

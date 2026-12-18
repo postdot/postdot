@@ -3323,6 +3323,22 @@
     "slots_add_time_short": "添加时间",
     "composer_next_free_slot_button": "下一个空闲时段",
     "composer_no_free_slot_hint": "未来八周的发布时间段都已排满。",
+    "composer_best_time_prefix": "效果较好的时间:",
+    "composer_best_time_insufficient": "数据尚不足以建议发布时间。",
+    "composer_best_time_set_label": "使用 {time}",
+    "composer_best_time_sample": [
+        {
+            "declarations": [
+                "input count",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": [],
+            "match": {
+                "": "来自 {c} 篇帖子"
+            }
+        }
+    ],
+    "cadence_best_time_suggestion": "这里的帖子通常在{times}左右效果较好。",
     "publication_recurrence_title": "自动重复（常青内容）",
     "publication_recurrence_every_label": "重复间隔",
     "publication_recurrence_days": "天",

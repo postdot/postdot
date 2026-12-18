@@ -3323,6 +3323,22 @@
     "slots_add_time_short": "เพิ่มเวลา",
     "composer_next_free_slot_button": "ช่องเวลาว่างถัดไป",
     "composer_no_free_slot_hint": "ช่องเวลาโพสต์ตลอดแปดสัปดาห์ข้างหน้าเต็มหมดแล้ว",
+    "composer_best_time_prefix": "มักได้ผลดี:",
+    "composer_best_time_insufficient": "ยังมีข้อมูลไม่เพียงพอที่จะแนะนำเวลา",
+    "composer_best_time_set_label": "ใช้ {time}",
+    "composer_best_time_sample": [
+        {
+            "declarations": [
+                "input count",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": [],
+            "match": {
+                "": "จาก {c} โพสต์"
+            }
+        }
+    ],
+    "cadence_best_time_suggestion": "โพสต์ที่นี่มักได้ผลดีประมาณ {times}",
     "publication_recurrence_title": "ทำซ้ำอัตโนมัติ (Evergreen)",
     "publication_recurrence_every_label": "ทำซ้ำทุก",
     "publication_recurrence_days": "วัน",
