@@ -207,10 +207,12 @@ export function channelChipEnterDelay(index: number, reduce: boolean) {
 
 /**
  * The M6 chip shell. A leaving chip keeps its exit slide, but the moment the
- * exit starts it leaves the accessibility tree and hit-testing (aria-hidden,
- * pointer-events none), so a remove followed quickly by a re-add never shows
- * two chips to a role query or a pointer while the first one slides out.
- * popLayout measures the shell, so the ref forwards to the motion.div.
+ * exit starts it leaves the accessibility tree, the tab order and
+ * hit-testing (aria-hidden for role queries, inert for focus and pointers),
+ * so a remove followed quickly by a re-add never shows two chips to a role
+ * query or a pointer while the first one slides out, and an audit never
+ * finds focusable content inside an aria-hidden subtree. popLayout measures
+ * the shell, so the ref forwards to the motion.div.
  */
 const ChipShell = forwardRef<
     HTMLDivElement,
@@ -227,7 +229,7 @@ const ChipShell = forwardRef<
             layout
             data-channel-selected="true"
             aria-hidden={isPresent ? undefined : true}
-            style={{ pointerEvents: isPresent ? undefined : 'none' }}
+            inert={!isPresent}
             initial={chipMotion.initial}
             animate={chipMotion.animate}
             exit={chipMotion.exit}
