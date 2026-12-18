@@ -499,6 +499,47 @@ it('filters a mixed read result before the model sees it', async () => {
     }
 })
 
+it('commits the blocks a display tool showed beside the answer text', async () => {
+    const fixture = await openFixture()
+    try {
+        const conversationId = await fixture.conversation({
+            kind: 'project',
+            projectId: 'project-a',
+        })
+        const block = {
+            kind: 'post-preview',
+            projectId: 'project-a',
+            publicationId: 'pub-1',
+            postId: 'post-1',
+        }
+        const runtime = fixture.runtime({
+            replies: [
+                {
+                    text: '',
+                    toolCalls: [
+                        {
+                            callId: 'call-1',
+                            name: 'show_post_preview',
+                            arguments: { project: 'Launch', publication: 'pub-1' },
+                        },
+                    ],
+                },
+                { text: 'Here is that post.' },
+            ],
+            execute: async () => ({ text: 'shown', details: { block } }),
+        })
+        await admit(fixture, conversationId, owner, 'Show me that post.')
+        expect(await runtime.run(conversationId)).toMatchObject({ kind: 'completed' })
+
+        const history = await fixture.turns.history(owner, conversationId, 0)
+        const answer = history?.find(message => message.role === 'assistant')
+        expect(answer?.content).toBe('Here is that post.')
+        expect(answer?.blocks).toEqual([block])
+    } finally {
+        await fixture.close()
+    }
+})
+
 it('withholds a tool result that is itself foreign or carries no structure to check', async () => {
     const fixture = await openFixture()
     try {

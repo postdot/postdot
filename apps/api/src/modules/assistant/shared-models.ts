@@ -1,3 +1,4 @@
+import { assistantBlockSchema } from '@postdot/core'
 import type { SharedAssistantActor, SharedAssistantPrincipal } from '@postdot/db'
 import { Type } from 'typebox'
 
@@ -66,6 +67,9 @@ export const sharedListedConversationSchema = Type.Object({
 
 export const sharedMessageSchema = Type.Object({
     position: Type.Integer({ minimum: 1 }),
+    // The rich blocks the answer's display tools showed, when any did. The
+    // text stays the fallback for every client that does not render them.
+    blocks: Type.Optional(Type.Array(assistantBlockSchema, { maxItems: 10 })),
     id: Type.String(),
     role: Type.Union([Type.Literal('user'), Type.Literal('assistant')]),
     content: Type.String(),

@@ -1,7 +1,9 @@
 import {
     appliesToSharedRequest,
     parseAssistantReferences,
+    readAssistantBlock,
     sharedScopeProjectIds,
+    type AssistantBlock,
     type ProjectGuideline,
     type AssistantApprovalSnapshot,
     type SharedConversationScope,
@@ -460,6 +462,10 @@ export function createSharedAssistantRuntime(options: {
                 )
 
             const toolResults: { name: string; text: string }[] = []
+            // Display-tool blocks ride along with the answer so clients that
+            // render them (Studio panel, phone) can show the rich card; the
+            // committed text stays the fallback for every other client.
+            const blocks: AssistantBlock[] = []
             // Once a shown tool result enters this turn, the model has read content other
             // people wrote there. A project rule may then no longer be saved in this turn:
             // it must come straight from the author's message (ADR-106 section 11a).
@@ -497,7 +503,7 @@ export function createSharedAssistantRuntime(options: {
                         reply.text.length > 0
                             ? reply.text
                             : 'I could not produce an answer for this request.'
-                    await options.turns.complete(run, text)
+                    await options.turns.complete(run, text, blocks.length > 0 ? blocks : undefined)
                     return { kind: 'completed', conversationId, text }
                 }
                 const scope = scopeOf(conversation, projects)
@@ -607,13 +613,21 @@ export function createSharedAssistantRuntime(options: {
                         })
                         continue
                     }
+                    const shownBlock = readAssistantBlock(
+                        checked.value !== null &&
+                            typeof checked.value === 'object' &&
+                            !Array.isArray(checked.value)
+                            ? (checked.value as { block?: unknown }).block
+                            : undefined
+                    )
+                    if (shownBlock !== undefined && blocks.length < 10) blocks.push(shownBlock)
                     toolResults.push({ name: call.name, text: JSON.stringify(checked.value) })
                     ingestedToolResult = true
                 }
             }
             const truncated =
                 'I stopped after several tool steps. Ask again with a narrower request.'
-            await options.turns.complete(run, truncated)
+            await options.turns.complete(run, truncated, blocks.length > 0 ? blocks : undefined)
             return { kind: 'completed', conversationId, text: truncated }
         },
 
