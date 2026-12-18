@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-18
 - Scope: media viewer paging and shared open, calendar drop settle, side
-  sheet travel and drag-to-dismiss, assistant container reflow. Any other
+  sheet drag and drag-to-dismiss, assistant container reflow. Any other
   surface needs a separate owner approval.
 - Supersedes: the runtime gate in [ADR-024](ADR-024-adopt-a-native-first-motion-policy.md)
   for the scoped interactions only; ADR-024 remains the default policy
@@ -24,8 +24,10 @@ transitions and the Web Animations API are insufficient:
 2. The calendar drop settle flies a clone from the drop point into the
    measured slot on a spring, then hands off to the in-flow chip in the same
    frame.
-3. The side sheet travels on a heavily damped spring and dismisses on a
-   distance/velocity decision with elastic follow during the drag.
+3. The side sheet dismisses on a distance/velocity decision with elastic
+   follow during the drag and a spring settle-back, which CSS transitions
+   cannot express; its enter and exit keep the previous CSS slide and fade
+   because fast-tap and navigation flows depend on that exact geometry.
 4. The assistant container must grow with an arriving message (layout
    reflow), which CSS cannot express without hand-animated heights.
 

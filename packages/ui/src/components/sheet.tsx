@@ -3,18 +3,18 @@ import { CloseIcon } from '@solar-icons/react/linear/close'
 import * as React from 'react'
 
 import { cn } from '../lib/utils'
-import { animate, useMotionValue, useMotionValueEvent } from '../motion'
+import { animate, useMotionValue, useMotionValueEvent, type Transition } from '../motion'
 import { SPRINGS, useMotionPrefs } from '../motion/springs'
 import { Button } from './button'
 import { resolveSheetDismiss } from './sheet-gesture'
 
 interface SheetPresence {
-    /** The panel registers its exit runner; null when no panel is mounted. */
+    /** The panel registers its drag-dismiss exit runner; null when no panel is mounted. */
     registerExit: (run: ((done: () => void) => void) | null) => void
+    /** The panel registers its flight reset, run when the sheet reopens mid-exit. */
+    registerReset: (reset: (() => void) | null) => void
     /** Close through the panel exit (drag-to-dismiss). */
     requestClose: () => void
-    /** Invalidated when the sheet reopens mid-exit, so a stale exit cannot finish the close. */
-    generationRef: React.RefObject<number>
 }
 
 const SheetPresenceContext = React.createContext<SheetPresence | null>(null)
@@ -27,7 +27,12 @@ function Sheet({
 }: SheetPrimitive.Root.Props) {
     const actionsRef = React.useRef<SheetPrimitive.Root.Actions | null>(null)
     const exitRef = React.useRef<((done: () => void) => void) | null>(null)
-    const generationRef = React.useRef(0)
+    const resetRef = React.useRef<(() => void) | null>(null)
+    // Set by the panel right before an imperative close, so the root can tell
+    // a drag-to-dismiss apart from every other close reason. Every other close
+    // (escape, scrim, close button, navigation) keeps the primitive's own
+    // CSS-timed unmount, which existing fast-tap and navigation flows rely on.
+    const dragDismissRef = React.useRef(false)
     const onOpenChangeRef = React.useRef(onOpenChange)
     onOpenChangeRef.current = onOpenChange
 
@@ -39,16 +44,18 @@ function Sheet({
     const handleOpenChange = React.useCallback(
         (nextOpen: boolean, eventDetails: SheetPrimitive.Root.ChangeEventDetails) => {
             if (nextOpen) {
-                // A reopen invalidates any exit still running.
-                generationRef.current += 1
-            } else if (exitRef.current !== null) {
-                // Keep the popup mounted while the panel runs its exit motion;
-                // the runner calls unmount() when the motion finishes.
-                eventDetails.preventUnmountOnClose()
-                const generation = generationRef.current
-                exitRef.current(() => {
-                    if (generation === generationRef.current) actionsRef.current?.unmount()
-                })
+                dragDismissRef.current = false
+                // A reopen mid-exit puts the panel back at rest.
+                resetRef.current?.()
+            } else if (dragDismissRef.current) {
+                dragDismissRef.current = false
+                const run = exitRef.current
+                if (run !== null) {
+                    // Keep the popup mounted while the panel flies back out;
+                    // the runner calls unmount() when the motion finishes.
+                    eventDetails.preventUnmountOnClose()
+                    run(() => actionsRef.current?.unmount())
+                }
             }
             onOpenChangeRef.current?.(nextOpen, eventDetails)
         },
@@ -60,8 +67,14 @@ function Sheet({
             registerExit: run => {
                 exitRef.current = run
             },
-            requestClose: () => actionsRef.current?.close(),
-            generationRef,
+            registerReset: reset => {
+                resetRef.current = reset
+            },
+            requestClose: () => {
+                if (actionsRef.current === null) return
+                dragDismissRef.current = true
+                actionsRef.current.close()
+            },
         }),
         []
     )
@@ -155,13 +168,12 @@ function SheetContent({
     overlay?: boolean
 }) {
     const presence = React.useContext(SheetPresenceContext)
-    const { reduce, spring, tween } = useMotionPrefs()
+    const { reduce, tween } = useMotionPrefs()
     const { vertical, dismissSign } = sideAxis(side)
     const panelRef = React.useRef<HTMLDivElement | null>(null)
     const track = useMotionValue(0)
     const dragRef = React.useRef<SheetDrag | null>(null)
-    const enteredRef = React.useRef(false)
-    const animationRef = React.useRef<{ stop: () => void } | null>(null)
+    const flightRef = React.useRef<{ stop: () => void } | null>(null)
 
     const panelSize = React.useCallback(() => {
         const panel = panelRef.current
@@ -169,56 +181,85 @@ function SheetContent({
         return vertical ? panel.offsetHeight : panel.offsetWidth
     }, [vertical])
 
-    // The panel transform is driven by the Motion value; the primitive keeps
-    // ownership of everything else (focus, escape, outside press).
+    // While Motion drives the transform the CSS transition must stay out of
+    // the way, otherwise every pointermove would be smeared over the transition
+    // duration. It is restored once the panel is back at rest so the
+    // primitive's own enter and exit transitions keep their timing.
+    const holdTransition = React.useCallback(() => {
+        const panel = panelRef.current
+        if (panel !== null) panel.style.transition = 'none'
+    }, [])
+
+    const releasePanel = React.useCallback(() => {
+        const panel = panelRef.current
+        if (panel === null) return
+        panel.style.transform = ''
+        panel.style.transition = ''
+    }, [])
+
+    // The panel transform is driven by the Motion value while a flight runs;
+    // the primitive keeps ownership of everything else (focus, escape, outside
+    // press, and the CSS enter and exit transitions).
     useMotionValueEvent(track, 'change', latest => {
         const panel = panelRef.current
         if (panel === null) return
         panel.style.transform = vertical ? `translateY(${latest}px)` : `translateX(${latest}px)`
     })
 
-    // Enter: start exactly at the edge, then spring to rest on the heavily damped
-    // sheet spring. Runs from the callback ref because the portal can mount
-    // the panel a frame after this component; skipped under reduced motion.
-    const scheduleEnter = React.useCallback(() => {
-        if (reduce || enteredRef.current) return
-        requestAnimationFrame(() => {
-            if (enteredRef.current) return
-            const size = panelSize()
-            if (size === 0) return
-            enteredRef.current = true
-            track.set(dismissSign * size)
-            animationRef.current = animate(track, 0, spring('sheet'))
-        })
-    }, [panelSize, reduce, spring, dismissSign, track])
-
-    const setPanelRef = React.useCallback(
-        (node: HTMLDivElement | null) => {
-            panelRef.current = node
-            if (node !== null) scheduleEnter()
+    // Fly the panel to a target and hand the panel back to CSS at rest. The
+    // identity check keeps a superseded flight from clearing a newer one.
+    const flyTo = React.useCallback(
+        (target: number, options: Transition, onRest?: () => void) => {
+            flightRef.current?.stop()
+            holdTransition()
+            const controls = animate(track, target, options)
+            flightRef.current = controls
+            const complete = () => {
+                if (flightRef.current !== controls) return
+                flightRef.current = null
+                if (target === 0) releasePanel()
+                onRest?.()
+            }
+            void controls.finished.then(complete, complete)
+            return controls
         },
-        [scheduleEnter]
+        [track, holdTransition, releasePanel]
     )
 
-    // Exit: registered with the root, which delays unmounting until the panel
-    // has traveled back out.
+    // Drag-dismiss exit: fly the panel back out, then report done. The done
+    // callback always runs asynchronously (animation frame or timer), never
+    // inside the close dispatch, so the consumer's open update commits first.
     React.useEffect(() => {
         if (!presence) return
         presence.registerExit(done => {
             const size = panelSize()
-            if (reduce || size === 0) {
-                done()
+            if (size === 0) {
+                setTimeout(done, 0)
                 return
             }
-            // The root decides whether this exit may still finish the close
-            // (a reopen mid-exit invalidates it); the panel always reports done.
-            void animate(track, dismissSign * size, {
-                duration: tween(0.2),
-                ease: [0.4, 0, 1, 1],
-            }).finished.then(done)
+            let settled = false
+            const complete = () => {
+                if (settled) return
+                settled = true
+                done()
+            }
+            flyTo(dismissSign * size, { duration: tween(0.2), ease: [0.4, 0, 1, 1] }, complete)
+            // Never wedge the popup open if the animation is interrupted.
+            setTimeout(complete, 500)
         })
         return () => presence.registerExit(null)
-    }, [presence, panelSize, reduce, tween, dismissSign, track])
+    }, [presence, panelSize, flyTo, tween, dismissSign])
+
+    // A reopen mid-exit flies the panel back to rest instead of leaving it
+    // stranded at the translated position.
+    React.useEffect(() => {
+        if (!presence) return
+        presence.registerReset(() => {
+            if (flightRef.current === null && track.get() === 0) return
+            flyTo(0, reduce ? { duration: 0.01 } : SPRINGS.crisp)
+        })
+        return () => presence.registerReset(null)
+    }, [presence, flyTo, reduce, track])
 
     // The gesture runs on window listeners instead of pointer capture:
     // capturing on pointerdown retargets the derived click to a common
@@ -255,6 +296,7 @@ function SheetContent({
             if (!drag.moved && Math.abs(delta) < 4) return
             if (!drag.moved) {
                 drag.moved = true
+                holdTransition()
                 // A native selection drag would cancel the pointer mid-gesture.
                 if (panelRef.current) panelRef.current.style.userSelect = 'none'
             }
@@ -298,7 +340,7 @@ function SheetContent({
             // Decide on the raw pointer travel, not the damped position: a 200px
             // drag only shows ~120px, and deciding on the damped value made the
             // gesture feel broken in the demo review.
-            animate(track, 0, reduce ? { duration: 0.01 } : { ...SPRINGS.sheet, velocity })
+            flyTo(0, reduce ? { duration: 0.01 } : { ...SPRINGS.sheet, velocity })
         }
         const onUp = (upEvent: PointerEvent) => onEnd(upEvent, false)
         const onCancel = (cancelEvent: PointerEvent) => onEnd(cancelEvent, true)
@@ -318,7 +360,7 @@ function SheetContent({
         <SheetPortal>
             {overlay ? <SheetOverlay /> : null}
             <SheetPrimitive.Popup
-                ref={setPanelRef}
+                ref={panelRef}
                 data-slot="sheet-content"
                 data-side={side}
                 onPointerDown={handlePointerDown}
@@ -328,7 +370,7 @@ function SheetContent({
                 }}
                 style={style}
                 className={cn(
-                    'fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-overlay outline-none data-ending-style:data-closed:pointer-events-none data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm',
+                    'fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-overlay transition duration-(--duration-normal) ease-(--ease-out-quart) data-ending-style:data-closed:pointer-events-none data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm',
                     className
                 )}
                 {...props}>
