@@ -1,5 +1,8 @@
 import type { ProjectAnalytics } from './api'
 import { getZonedDateTimeParts } from './date-time'
+import { formatLocaleNumber, localeTag, numberingSystemForLocale } from './dates'
+import type { MobileLocale } from './i18n'
+import { agreedArabicLabel } from './plural'
 
 /**
  * Pure shaping of the project analytics projection for the phone glance:
@@ -91,11 +94,105 @@ export function isEmptyDeliveryReport(counters: DeliveryCounters): boolean {
     )
 }
 
+/**
+ * Whether recorded events could not be interpreted: facts from an unknown
+ * event version, with unreadable metadata, or missing the fields the
+ * aggregation needs. Unsupported facts are excluded on purpose: they are
+ * recorded actions the projection deliberately does not count (editor
+ * saves and the like), present in every active project, so Studio's broader
+ * `skippedFactCount` test would flag almost any real workspace.
+ */
 export function deliveryCoverageIncomplete(coverage: {
-    readonly skippedFactCount: number
-    readonly dataQuality: Pick<ProjectAnalytics['coverage']['dataQuality'], 'invalidMetadata'>
+    readonly dataQuality: Pick<
+        ProjectAnalytics['coverage']['dataQuality'],
+        | 'unknownEventVersions'
+        | 'invalidMetadata'
+        | 'missingLifecycleState'
+        | 'missingAttemptMetadata'
+    >
 }): boolean {
-    return coverage.skippedFactCount > 0 || coverage.dataQuality.invalidMetadata > 0
+    const quality = coverage.dataQuality
+    return (
+        quality.unknownEventVersions > 0 ||
+        quality.invalidMetadata > 0 ||
+        quality.missingLifecycleState > 0 ||
+        quality.missingAttemptMetadata > 0
+    )
+}
+
+/** "Last 30 days", with the Arabic day count agreeing by CLDR category. */
+export function deliveryPeriodLabel(locale: MobileLocale, days: number, template: string): string {
+    if (locale === 'ar') {
+        const digits = formatLocaleNumber(locale, days)
+        const dayWord = agreedArabicLabel(days, {
+            zero: 'أيام',
+            one: 'يوم',
+            two: 'يومان',
+            few: 'أيام',
+            many: 'يومًا',
+            other: 'يومًا',
+        })
+        return `آخر ${digits} ${dayWord}`
+    }
+    return template.replace('{days}', formatLocaleNumber(locale, days))
+}
+
+/**
+ * One day's caption. Arabic counts agree with their outcome words by CLDR
+ * category (Studio #514); other locales fill the catalog template.
+ */
+export function deliveryDayLabel(
+    locale: MobileLocale,
+    template: string,
+    date: string,
+    published: number,
+    failed: number,
+    ambiguous: number
+): string {
+    const day = new Intl.DateTimeFormat(localeTag(locale), {
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+        numberingSystem: numberingSystemForLocale(locale),
+    }).format(new Date(`${date}T12:00:00Z`))
+    if (locale === 'ar') {
+        const forms = {
+            published: {
+                zero: 'منشور',
+                one: 'منشور',
+                two: 'منشوران',
+                few: 'منشورات',
+                many: 'منشور',
+                other: 'منشور',
+            },
+            failed: {
+                zero: 'فاشل',
+                one: 'فاشل',
+                two: 'فاشلان',
+                few: 'فاشلات',
+                many: 'فاشل',
+                other: 'فاشل',
+            },
+            ambiguous: {
+                zero: 'غير مؤكد',
+                one: 'غير مؤكد',
+                two: 'غير مؤكدان',
+                few: 'غير مؤكدات',
+                many: 'غير مؤكد',
+                other: 'غير مؤكد',
+            },
+        } as const
+        return (
+            `${day}: ${formatLocaleNumber(locale, published)} ${agreedArabicLabel(published, forms.published)}، ` +
+            `${formatLocaleNumber(locale, failed)} ${agreedArabicLabel(failed, forms.failed)}، ` +
+            `${formatLocaleNumber(locale, ambiguous)} ${agreedArabicLabel(ambiguous, forms.ambiguous)}`
+        )
+    }
+    return template
+        .replace('{date}', day)
+        .replace('{published}', formatLocaleNumber(locale, published))
+        .replace('{failed}', formatLocaleNumber(locale, failed))
+        .replace('{ambiguous}', formatLocaleNumber(locale, ambiguous))
 }
 
 /**

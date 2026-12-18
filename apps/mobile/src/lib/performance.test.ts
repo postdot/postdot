@@ -4,8 +4,10 @@ import type { ProjectAnalytics } from './api'
 import {
     deliveryCounters,
     deliveryCoverageIncomplete,
+    deliveryDayLabel,
     deliveryDays,
     deliveryDestinations,
+    deliveryPeriodLabel,
     isEmptyDeliveryReport,
     previousDeliveryRange,
 } from './performance'
@@ -150,14 +152,71 @@ describe('performance shaping', () => {
         expect(destinations[1]).toMatchObject({ published: 2, failed: 1 })
     })
 
-    it('flags incomplete coverage and the previous period', () => {
+    it('flags only uninterpretable coverage, not by-design unsupported facts', () => {
+        const clean = {
+            unknownEventVersions: 0,
+            invalidMetadata: 0,
+            missingLifecycleState: 0,
+            missingAttemptMetadata: 0,
+        }
+        expect(deliveryCoverageIncomplete({ dataQuality: clean })).toBe(false)
+        // The demo seed records unsupported editor actions; those are facts
+        // the projection deliberately does not count, not broken coverage.
         expect(
-            deliveryCoverageIncomplete({ skippedFactCount: 0, dataQuality: { invalidMetadata: 0 } })
+            deliveryCoverageIncomplete({
+                dataQuality: { ...clean, unknownEventVersions: 0 },
+            })
         ).toBe(false)
         expect(
-            deliveryCoverageIncomplete({ skippedFactCount: 2, dataQuality: { invalidMetadata: 0 } })
+            deliveryCoverageIncomplete({
+                dataQuality: { ...clean, unknownEventVersions: 1 },
+            })
+        ).toBe(true)
+        expect(deliveryCoverageIncomplete({ dataQuality: { ...clean, invalidMetadata: 2 } })).toBe(
+            true
+        )
+        expect(
+            deliveryCoverageIncomplete({ dataQuality: { ...clean, missingAttemptMetadata: 1 } })
         ).toBe(true)
         expect(previousDeliveryRange({ from: 100, to: 130 })).toEqual({ from: 70, to: 100 })
         expect(previousDeliveryRange({ from: 10, to: 130 })).toEqual({ from: 0, to: 10 })
+    })
+
+    it('reads the real projection shape: one bucket on the last day', () => {
+        // The shape the demo API returns for days=30: range is exact-ms
+        // window, buckets carry only days with facts, keyed YYYY-MM-DD.
+        const to = Date.UTC(2026, 11, 18, 2, 52, 37)
+        const days = deliveryDays({
+            range: { from: to - 30 * 86_400_000, to },
+            projectTimeZone: 'UTC',
+            historical: {
+                buckets: [
+                    {
+                        bucketDate: '2026-12-18',
+                        metrics: metrics({ publicationsPublished: 11, publicationsCreated: 33 }),
+                    },
+                ],
+            },
+        })
+        expect(days).toHaveLength(31)
+        expect(days.at(-1)).toEqual({
+            date: '2026-12-18',
+            published: 11,
+            failed: 0,
+            ambiguous: 0,
+        })
+        expect(days.filter(day => day.published > 0)).toHaveLength(1)
+    })
+
+    it('agrees Arabic day counts and period labels by CLDR category', () => {
+        expect(deliveryPeriodLabel('ar', 7, 'آخر {days} أيام')).toBe('آخر ٧ أيام')
+        expect(deliveryPeriodLabel('ar', 30, 'آخر {days} أيام')).toBe('آخر ٣٠ يومًا')
+        expect(deliveryPeriodLabel('en', 30, 'Last {days} days')).toBe('Last 30 days')
+        expect(deliveryDayLabel('ar', '', '2026-12-18', 11, 0, 0)).toBe(
+            '١٨ ديسمبر: ١١ منشور، ٠ فاشل، ٠ غير مؤكد'
+        )
+        expect(deliveryDayLabel('ar', '', '2026-12-18', 5, 2, 3)).toBe(
+            '١٨ ديسمبر: ٥ منشورات، ٢ فاشلان، ٣ غير مؤكدات'
+        )
     })
 })

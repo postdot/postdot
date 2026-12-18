@@ -191,7 +191,13 @@ export interface ProjectAnalytics {
     }
     readonly coverage: {
         readonly skippedFactCount: number
-        readonly dataQuality: { readonly invalidMetadata: number }
+        readonly dataQuality: {
+            readonly unknownEventVersions: number
+            readonly unsupportedFacts: number
+            readonly invalidMetadata: number
+            readonly missingLifecycleState: number
+            readonly missingAttemptMetadata: number
+        }
     }
 }
 
@@ -260,6 +266,7 @@ export interface PostdotClientOptions {
     readonly credentials?: RequestCredentials
     readonly redirect?: RequestRedirect
     readonly fetcher?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+    readonly parseDate?: boolean
 }
 
 export interface ApproveRequestBody {

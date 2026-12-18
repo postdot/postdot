@@ -424,6 +424,10 @@ export function createMobileClient(
     fetcher: Fetcher = fetch
 ): PostdotClient {
     return createPostdotClient(serverUrl, {
+        // Eden revives date-like strings into Date objects unless told not
+        // to, which silently breaks date-keyed fields such as the analytics
+        // bucketDate. Studio's transport sets the same opt-out.
+        parseDate: false,
         credentials: 'omit',
         redirect: 'error',
         cookie: credentials.kind === 'cookie' ? credentials.cookie : undefined,
