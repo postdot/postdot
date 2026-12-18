@@ -16,6 +16,7 @@ import {
 } from './crypto'
 import {
     isReservedOAuthClientName,
+    oauthConsentCapabilities,
     oauthOfflineAccessScope,
     oauthSupportedScopes,
     parseOAuthScope,
@@ -269,6 +270,9 @@ function metadataFor(issuer: string) {
         token_endpoint_auth_methods_supported: [...supportedTokenAuthMethods],
         revocation_endpoint_auth_methods_supported: [...supportedTokenAuthMethods],
         scopes_supported: [...oauthSupportedScopes],
+        // Every authorization response carries `iss`; the specification asks a
+        // server that does to say so here (RFC 9207).
+        authorization_response_iss_parameter_supported: true,
     }
 }
 
@@ -276,7 +280,10 @@ function protectedResourceFor(issuer: string) {
     return {
         resource: `${issuer}/mcp`,
         authorization_servers: [issuer],
-        scopes_supported: [...oauthSupportedScopes],
+        // Only what consent can grant. A client that finds no `scope` in the 401
+        // requests exactly this list, and `offline_access` is not a resource
+        // requirement, so it stays out of this document.
+        scopes_supported: [...oauthConsentCapabilities],
         bearer_methods_supported: ['header'],
         resource_name: 'Postdot MCP',
     }

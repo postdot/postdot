@@ -265,6 +265,17 @@ export function ApprovalCard({
                             ))}
                         </p>
                     ) : null}
+                    {(snapshot.summaryLines ?? []).length > 0 ? (
+                        <div className="space-y-1">
+                            {(snapshot.summaryLines ?? []).map((line, index) => (
+                                <p
+                                    key={`${index}-${line}`}
+                                    className="whitespace-pre-wrap text-muted-foreground">
+                                    <bdi>{line}</bdi>
+                                </p>
+                            ))}
+                        </div>
+                    ) : null}
                 </div>
             ) : null}
             {hasPublishedCopies ? (
