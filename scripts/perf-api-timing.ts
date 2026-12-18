@@ -407,6 +407,18 @@ async function main(): Promise<void> {
                 run: timed(`/api/projects/${project}/inbox?limit=50&q=reader-042`),
             },
             {
+                // The notification inbox reads suppress publish-undone notifications
+                // through a correlated EXISTS on audit_events; without migration 0074's
+                // covering index the project read is a ~56 s single query at this scale
+                // (it also runs as the event stream's access check on every connect).
+                name: 'notifications.project',
+                run: timed(`/api/projects/${project}/notifications?limit=25`),
+            },
+            {
+                name: 'notifications.user',
+                run: timed(`/api/notifications?limit=25&projectId=${project}`),
+            },
+            {
                 name: 'performance.30d',
                 run: timed(`/api/projects/${project}/analytics?days=30`),
             },
