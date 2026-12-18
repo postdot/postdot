@@ -48,8 +48,12 @@ function PostRoute() {
     const { editor, publicationId, from, date, view } = Route.useSearch()
     const { projectId, postId } = Route.useParams()
     const query = useQuery({
-        queryKey: [...projectQueryKeys.publicationEditors(projectId), 'post', postId],
+        queryKey: projectQueryKeys.postEditor(projectId, postId),
         queryFn: () => loadExistingPost(projectId, postId),
+        // A confirmation or a save changes the versions this page reads, and the queue reads
+        // the same change from the server. Reopening the post reads it again, so the page never
+        // shows a state the person already left (QA N4).
+        staleTime: 0,
         retry: false,
     })
     // Deleted meanwhile, here or elsewhere: say where the post went rather than refuse access.

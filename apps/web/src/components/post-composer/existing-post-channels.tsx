@@ -24,15 +24,17 @@ import { DateTimePicker } from '@/components/date-time-picker'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
 import { PublicationMoveDialog } from '@/components/publication-move-dialog'
+import { PublicationReviewNotice } from '@/components/publication-review-notice'
 import { StatusText } from '@/components/status-text'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { isManualPublicationDue } from '@/lib/publication-lifecycle'
+import { confirmedChannelProgress, showsConfirmProgress } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
 
 import { ChannelMenu } from './channel-menu'
-import { compositionChannelContent } from './existing-post-composition'
+import { compositionChannelContent, isCompositionChannelLocked } from './existing-post-composition'
 import type { useExistingPostComposition } from './use-existing-post-composition'
 
 export function ExistingPostChannels({
@@ -55,6 +57,16 @@ export function ExistingPostChannels({
     const [moveId, setMoveId] = useState<string | null>(null)
     const { composition, data } = session
     const moveEditor = data.editors.find(editor => editor.publication.id === moveId)
+    // One post, one state: a post is Planned while any channel waits, and the count says how
+    // much is left instead of a second state word beside the first (QA N3).
+    const progress = confirmedChannelProgress(data.publications)
+    const waiting = progress.total - progress.confirmed
+    const confirmAllDisabled =
+        blocked ||
+        session.changingSettings ||
+        session.saving ||
+        session.applying ||
+        data.editors.some(editor => isCompositionChannelLocked(editor))
     const disabled =
         blocked ||
         session.dirty ||
@@ -370,6 +382,31 @@ export function ExistingPostChannels({
                         </div>
                     )
                 })}
+                <PublicationReviewNotice editors={data.editors} projectId={project.id} />
+                {waiting > 0 ? (
+                    <div
+                        className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
+                        data-confirm-progress={waiting}>
+                        {showsConfirmProgress(progress) ? (
+                            <span className="text-xs tabular-nums text-muted-foreground">
+                                {m.publication_confirm_progress({
+                                    confirmed: progress.confirmed,
+                                    total: progress.total,
+                                })}
+                            </span>
+                        ) : null}
+                        {/* One channel or all of them: the same choice, said once beside the
+                            chips it applies to (QA N3). */}
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={confirmAllDisabled}
+                            onClick={() => void session.confirmAllPlanned()}>
+                            {m.publication_confirm_all()}
+                        </Button>
+                    </div>
+                ) : null}
                 {!blocked ? (
                     <span inert={disabled}>
                         <AddPostDestination

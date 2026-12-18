@@ -788,6 +788,44 @@
     "publication_new_plan_button": "Save as planned",
     "publication_confirm_schedule": "Confirm schedule",
     "publication_planned_hint": "Planned posts never publish on their own. Confirm the schedule when the time is right.",
+    "publication_confirm_progress": [
+        {
+            "declarations": [
+                "input confirmed",
+                "input total",
+                "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
+                "local c = total: number numberingSystem=latn"
+            ],
+            "selectors": ["totalPlural"],
+            "match": {
+                "totalPlural=one": "{m} of {c} channel confirmed",
+                "totalPlural=other": "{m} of {c} channels confirmed"
+            }
+        }
+    ],
+    "publication_confirm_all": "Confirm all",
+    "publication_confirm_all_done": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} channel confirmed",
+                "countPlural=other": "{c} channels confirmed"
+            }
+        }
+    ],
+    "publication_confirm_changed": "This post changed while you were confirming it. Reload and try again.",
+    "publication_review_content_rules_note": "This channel’s content rules changed after this version was written.",
+    "publication_review_open_channel": "Open the channel version",
+    "publication_review_open_channel_hint": "Open the post to adjust this channel.",
+    "publication_review_approval_note": "This project asks for someone else’s approval before a post is scheduled.",
+    "publication_review_approve": "Review the request",
+    "publication_review_approver_hint": "Ask a project owner or someone who can approve.",
     "calendar_slot_compose_label": "Compose at {time} on {channel}",
     "publication_state_ready": "Due",
     "publication_state_publishing": "Publishing",
@@ -3500,6 +3538,7 @@
     "publication_new_discard_description": "This draft is saved in your Drafts. Discarding deletes it.",
     "channel_platform_setup_missing": "{platform} needs a one-time setup on this installation before it can connect.",
     "common_undo": "Undo",
+    "common_reload": "Reload",
     "publication_marked_published": "Marked as published.",
     "publication_publish_undone": "Back to publish by hand.",
     "publication_undo_publish": "Not published after all",
@@ -3800,6 +3839,7 @@
     "mastodon_visibility_unlisted": "Quiet public",
     "mastodon_visibility_private": "Followers only",
     "mastodon_visibility_direct": "Mentioned people only",
+    "mastodon_thread_visibility": "Choose Public, Unlisted or Followers-only visibility for a thread.",
     "channel_options": "Channel options",
     "channel_option_default": "Default",
     "channel_option_none": "None",

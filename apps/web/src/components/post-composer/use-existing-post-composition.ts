@@ -1,8 +1,10 @@
 import { toast } from '@postdot/ui/components/toast'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { PublicationEditorSaveState } from '@/components/publication-editor-status'
 import { api, ApiError, formatApiError, type PublicationEditorState } from '@/lib/api'
+import { channelValidationRefusal } from '@/lib/channel-validation-refusal'
 import {
     formatProjectDateTime,
     parseDateTimeLocal,
@@ -11,6 +13,7 @@ import {
 } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import type { ProjectAccessStatus } from '@/lib/project-access-verification'
+import { projectQueryKeys } from '@/lib/project-query-keys'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
 import { isActiveChannelProfilePromotionError } from '@/lib/publication-promotion'
 import * as m from '@/paraglide/messages.js'
@@ -89,6 +92,7 @@ export function useExistingPostComposition({
     readonly onAccessReconciled: (succeeded: boolean) => void
 }) {
     const { locale } = useLanguage()
+    const queryClient = useQueryClient()
     const [data, setData] = useState(initialData)
     const composition = usePostComposition(() =>
         compositionFromPost(initialData.post, initialData.editors, timeZone, {
@@ -780,6 +784,9 @@ export function useExistingPostComposition({
         }
         current.current = { ...current.current, data: updated }
         setData(updated)
+        // The page's own query keeps what this session now knows, so reopening the post reads
+        // the version that was just acknowledged instead of the one it first loaded (QA N4).
+        queryClient.setQueryData(projectQueryKeys.postEditor(projectId, before.post.id), updated)
     }
     async function save(publicationId?: string) {
         if (
@@ -843,7 +850,10 @@ export function useExistingPostComposition({
                                 ? m.editor_application_unconfirmed()
                                 : isActiveChannelProfilePromotionError(error)
                                   ? m.editor_promotion_active_profile_mismatch()
-                                  : formatApiError(error),
+                                  : // A channel's own rule names the field it refused, never
+                                    // the generic sentence (ADR-103 §1).
+                                    (channelValidationRefusal(editor, locale) ??
+                                    formatApiError(error)),
                         },
                     }))
                 },
@@ -939,8 +949,14 @@ export function useExistingPostComposition({
             /** Confirm a planned publication to Scheduled at its planned time. */
             readonly confirmPlanned?: boolean
         },
-        undoFrom?: number
-    ) {
+        undoFrom?: number,
+        options: {
+            /** One toast covers a batch; a single confirm says its own sentence. */
+            readonly silent?: boolean
+            /** A conflict reloads once and confirms again before it gives up (QA N4). */
+            readonly retry?: boolean
+        } = {}
+    ): Promise<boolean> {
         if (
             settingsBusy.current ||
             request.current ||
@@ -952,13 +968,14 @@ export function useExistingPostComposition({
             uncertain.current.has(publicationId) ||
             !userId
         )
-            return
+            return false
         const editor = current.current.data.editors.find(
             item => item.publication.id === publicationId
         )
-        if (!editor || !['draft', 'planned', 'scheduled'].includes(editor.publication.state)) return
+        if (!editor || !['draft', 'planned', 'scheduled'].includes(editor.publication.state))
+            return false
         const previous = editor.publication
-        if (undoFrom !== undefined && previous.updatedAt !== undoFrom) return
+        if (undoFrom !== undefined && previous.updatedAt !== undoFrom) return false
         if (
             patch.confirmPlanned !== true &&
             Object.entries(patch).every(
@@ -967,10 +984,10 @@ export function useExistingPostComposition({
                     previous[key as 'scheduledAt' | 'deliveryMode'] === value
             )
         )
-            return
+            return false
         const epoch = current.current.accessEpoch
         if (previous.state === 'draft' && patch.scheduledAt != null) {
-            if (!(await flush()) || !validEpoch(epoch)) return
+            if (!(await flush()) || !validEpoch(epoch)) return false
         }
         try {
             settingsBusy.current = true
@@ -990,7 +1007,7 @@ export function useExistingPostComposition({
                     previous.updatedAt
                 )
                 const publication = publications.find(item => item.id === publicationId)
-                if (!publication) return
+                if (!publication) return false
                 next = { ...editor, publication }
             } else {
                 const response = await api.promotePublicationDraft(
@@ -1012,7 +1029,7 @@ export function useExistingPostComposition({
                 )
                 next = response.editor
             }
-            if (!validEpoch(epoch)) return
+            if (!validEpoch(epoch)) return false
             acknowledgeEditor(next)
             composition.onPublicationTargetsChange(targets =>
                 targets.map(target =>
@@ -1025,7 +1042,7 @@ export function useExistingPostComposition({
                         : target
                 )
             )
-            if (undoFrom === undefined) {
+            if (undoFrom === undefined && options.silent !== true) {
                 const at = next.publication.scheduledAt
                 const notice = toast.add({
                     title:
@@ -1063,18 +1080,117 @@ export function useExistingPostComposition({
                           }),
                 })
             }
+            return true
         } catch (error) {
-            if (!validEpoch(epoch)) return
+            if (!validEpoch(epoch)) return false
             reportError(error)
-            if (error instanceof ApiError && error.code === 'write_conflict') void reload()
-            toast.add({ title: formatApiError(error), type: 'error' })
+            if (error instanceof ApiError && error.code === 'write_conflict') {
+                // Somebody else changed the post while this was being confirmed. Reload it
+                // quietly and confirm again, unless reloading would throw away typing the
+                // person has not saved: then the notice offers Reload instead (QA N4).
+                if (
+                    options.retry !== false &&
+                    patch.confirmPlanned === true &&
+                    !dirtyRef.current &&
+                    (await reloadQuietly())
+                ) {
+                    const confirmed = await changeSettings(publicationId, patch, undoFrom, {
+                        ...options,
+                        retry: false,
+                    })
+                    if (confirmed) return true
+                }
+                toast.add({
+                    title: m.publication_confirm_changed(),
+                    type: 'error',
+                    timeout: 10_000,
+                    actionProps: {
+                        children: m.common_reload(),
+                        onClick: () => void reload(),
+                    },
+                })
+                return false
+            }
+            const currentEditor = current.current.data.editors.find(
+                item => item.publication.id === publicationId
+            )
+            toast.add({
+                title:
+                    (currentEditor ? channelValidationRefusal(currentEditor, locale) : null) ??
+                    formatApiError(error),
+                type: 'error',
+            })
+            return false
         } finally {
             settingsBusy.current = false
             if (mounted.current) setChangingSettings(false)
         }
     }
+    /**
+     * Reloads the post without a word, for a retry: only with nothing unsaved, so the refresh
+     * cannot discard anybody's typing.
+     */
+    async function reloadQuietly(): Promise<boolean> {
+        if (
+            dirtyRef.current ||
+            current.current.accessStatus !== 'confirmed' ||
+            request.current ||
+            paused.current
+        )
+            return false
+        const epoch = current.current.accessEpoch
+        try {
+            const fresh = await loadExistingPost(
+                projectId,
+                current.current.data.post.id,
+                undefined,
+                userId
+            )
+            if (!validEpoch(epoch)) return false
+            adopt(fresh)
+            return true
+        } catch (error) {
+            if (validEpoch(epoch)) reportError(error)
+            return false
+        }
+    }
     function confirmPlanned(publicationId: string) {
         void changeSettings(publicationId, { confirmPlanned: true })
+    }
+    /**
+     * Confirming one channel is a choice about that channel. "Confirm all" is the choice about
+     * the post: every channel still waiting is confirmed in turn, and one notice names how many
+     * went through, so the queue and the page can never say two things about the same post.
+     */
+    async function confirmAllPlanned(): Promise<void> {
+        if (
+            settingsBusy.current ||
+            request.current ||
+            applyingRef.current ||
+            paused.current ||
+            current.current.accessStatus !== 'confirmed' ||
+            current.current.readOnly
+        )
+            return
+        const waiting = current.current.data.editors.filter(
+            editor => editor.publication.state === 'planned' && !isCompositionChannelLocked(editor)
+        )
+        if (waiting.length === 0) return
+        let confirmed = 0
+        for (const editor of waiting) {
+            if (
+                await changeSettings(editor.publication.id, { confirmPlanned: true }, undefined, {
+                    silent: true,
+                })
+            )
+                confirmed += 1
+        }
+        if (confirmed === 0) return
+        toast.add({
+            title: m.publication_confirm_all_done({ count: confirmed }),
+            type: 'success',
+            timeout: 10_000,
+        })
     }
     function changeSchedule(publicationId: string, value: string) {
         try {
@@ -1098,6 +1214,7 @@ export function useExistingPostComposition({
         resolveConflict,
         changeSchedule,
         confirmPlanned,
+        confirmAllPlanned,
         changeDeliveryMode: (id: string, deliveryMode: 'manual' | 'automatic') =>
             void changeSettings(id, { deliveryMode }),
         changingSettings,

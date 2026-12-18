@@ -788,6 +788,44 @@
     "publication_new_plan_button": "تصدیق کے منتظر کے طور پر محفوظ کریں",
     "publication_confirm_schedule": "شیڈول کی تصدیق کریں",
     "publication_planned_hint": "تصدیق کے منتظر پوسٹیں کبھی خودکار شائع نہیں ہوتیں۔ مناسب وقت پر شیڈول کی تصدیق کریں۔",
+    "publication_confirm_progress": [
+        {
+            "declarations": [
+                "input confirmed",
+                "input total",
+                "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
+                "local c = total: number numberingSystem=latn"
+            ],
+            "selectors": ["totalPlural"],
+            "match": {
+                "totalPlural=one": "{c} چینل میں سے {m} کی تصدیق ہو گئی",
+                "totalPlural=other": "{c} چینل میں سے {m} کی تصدیق ہو گئی"
+            }
+        }
+    ],
+    "publication_confirm_all": "سب کی تصدیق کریں",
+    "publication_confirm_all_done": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} چینل کی تصدیق ہو گئی",
+                "countPlural=other": "{c} چینل کی تصدیق ہو گئی"
+            }
+        }
+    ],
+    "publication_confirm_changed": "تصدیق کے دوران یہ پوسٹ تبدیل ہو گئی۔ دوبارہ لوڈ کر کے کوشش کریں۔",
+    "publication_review_content_rules_note": "یہ ورژن لکھے جانے کے بعد اس چینل کے مواد کے قواعد بدل گئے ہیں۔",
+    "publication_review_open_channel": "چینل ورژن کھولیں",
+    "publication_review_open_channel_hint": "اس چینل کو درست کرنے کے لیے پوسٹ کھولیں۔",
+    "publication_review_approval_note": "یہ پروجیکٹ پوسٹ شیڈول ہونے سے پہلے کسی اور کی منظوری مانگتا ہے۔",
+    "publication_review_approve": "درخواست کا جائزہ لیں",
+    "publication_review_approver_hint": "پروجیکٹ کے مالک یا منظوری دینے والے شخص سے کہیں۔",
     "calendar_slot_compose_label": "{channel} پر {time} کے لیے لکھیں",
     "publication_state_ready": "باقی",
     "publication_state_publishing": "شائع ہو رہی ہے",
@@ -3500,6 +3538,7 @@
     "publication_new_discard_description": "یہ مسودہ آپ کے مسودوں میں محفوظ ہے۔ رد کرنے سے یہ حذف ہو جائے گا۔",
     "channel_platform_setup_missing": "{platform} کو جڑنے سے پہلے اس انسٹالیشن پر ایک بار سیٹ اپ کرنا ہوگا۔",
     "common_undo": "واپس کریں",
+    "common_reload": "دوبارہ لوڈ کریں",
     "publication_marked_published": "شائع شدہ قرار دی گئی۔",
     "publication_publish_undone": "دوبارہ ہاتھ سے شائع کرنے پر واپس۔",
     "publication_undo_publish": "درحقیقت شائع نہیں ہوئی",
@@ -3800,6 +3839,7 @@
     "mastodon_visibility_unlisted": "پوشیدہ عوامی",
     "mastodon_visibility_private": "صرف فالوورز",
     "mastodon_visibility_direct": "صرف زیر ذکر افراد",
+    "mastodon_thread_visibility": "تھریڈ کے لیے عوامی، غیر فہرست شدہ یا صرف پیروکاروں کی نمائش منتخب کریں۔",
     "channel_options": "چینل کے اختیارات",
     "channel_option_default": "طے شدہ",
     "channel_option_none": "کوئی نہیں",

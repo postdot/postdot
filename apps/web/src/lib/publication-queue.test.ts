@@ -3,11 +3,13 @@ import { describe, expect, test } from 'bun:test'
 import type { PublicationSummary } from '@/lib/api'
 import {
     agendaSections,
+    confirmedChannelProgress,
     groupQueuePublicationsByPost,
     filterQueueByTags,
     filterQueuePublications,
     isQueueFilter,
     prioritizeQueuePublications,
+    showsConfirmProgress,
 } from '@/lib/publication-queue'
 
 type TestPublicationSummary = PublicationSummary & {
@@ -247,4 +249,33 @@ test('breaks a shared-slot queue tie by publication creation order', () => {
     expect(groupQueuePublicationsByPost([later, earlier])).toEqual([
         { postId: 'shared', publications: [earlier, later] },
     ])
+})
+
+// QA N3: a post is Planned while any of its channels waits, so the queue says how much of it is
+// confirmed rather than showing a second state word that hides what is left.
+describe('confirmed channel progress', () => {
+    test('counts the channels a post no longer has to confirm', () => {
+        expect(
+            confirmedChannelProgress([
+                publication('confirmed', { state: 'scheduled' }),
+                publication('waiting-a', { state: 'planned' }),
+                publication('waiting-b', { state: 'planned' }),
+                publication('waiting-c', { state: 'planned' }),
+            ])
+        ).toEqual({ confirmed: 1, total: 4 })
+        expect(
+            confirmedChannelProgress([
+                publication('a', { state: 'planned' }),
+                publication('b', { state: 'planned' }),
+            ])
+        ).toEqual({ confirmed: 0, total: 2 })
+    })
+
+    test('states progress only for a partly confirmed post', () => {
+        expect(showsConfirmProgress({ confirmed: 1, total: 4 })).toBe(true)
+        // Nothing to confirm yet: the chips already say Planned, so a "0 of 4" would add noise.
+        expect(showsConfirmProgress({ confirmed: 0, total: 4 })).toBe(false)
+        // Fully confirmed: the post is simply Scheduled.
+        expect(showsConfirmProgress({ confirmed: 4, total: 4 })).toBe(false)
+    })
 })

@@ -10,6 +10,7 @@ import {
 import {
     mastodonChannelProfile,
     mastodonImageChannelProfile,
+    mastodonThreadChannelProfile,
     mastodonVideoChannelProfile,
 } from './profile'
 import { createMastodonPublisher } from './publisher'
@@ -143,4 +144,21 @@ test('does not send invalid combinations and refuses missing configuration or po
     expect(
         mastodonPollError(poll, { ...MASTODON_POLL_LIMITS, maxCharactersPerOption: 3 })
     ).not.toBeNull()
+})
+
+// N1: an edited version that gained a thread was refused for a visibility it never chose.
+// The channel's own default publishes it, exactly as a single status without one publishes.
+test('publishes a thread whose version left the visibility unset, and still refuses direct', () => {
+    const compiler = new ChannelProfileCompiler({
+        validationAdapters: [mastodonChannelProfileValidationAdapter],
+    })
+    const compiled = compiler.compile(mastodonThreadChannelProfile)
+    expect(compiled.ok).toBe(true)
+    if (!compiled.ok) throw new Error('Thread profile compilation failed')
+    const thread = { text: 'First', media: [], thread: [{ text: 'Second' }] }
+    expect(compiled.value.validate(thread).ok).toBe(true)
+    expect(compiled.value.validate({ ...thread, visibility: 'unlisted' }).ok).toBe(true)
+    expect(compiled.value.validate({ ...thread, visibility: 'direct' }).issues).toContainEqual(
+        expect.objectContaining({ path: '/visibility', code: 'mastodon.thread_visibility' })
+    )
 })

@@ -872,6 +872,52 @@
     "publication_new_plan_button": "حفظ بانتظار التأكيد",
     "publication_confirm_schedule": "تأكيد الجدولة",
     "publication_planned_hint": "المنشورات بانتظار التأكيد لا تُنشر أبدًا تلقائيًا. أكّد الجدولة عندما يحين الوقت.",
+    "publication_confirm_progress": [
+        {
+            "declarations": [
+                "input confirmed",
+                "input total",
+                "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
+                "local cA = total: number numberingSystem=arab"
+            ],
+            "selectors": ["totalPlural"],
+            "match": {
+                "totalPlural=zero": "تم تأكيد {m} من {cA} قنوات",
+                "totalPlural=one": "تم تأكيد {m} من {cA} قناة",
+                "totalPlural=two": "تم تأكيد {m} من {cA} قناتين",
+                "totalPlural=few": "تم تأكيد {m} من {cA} قنوات",
+                "totalPlural=many": "تم تأكيد {m} من {cA} قناة",
+                "totalPlural=other": "تم تأكيد {m} من {cA} قناة"
+            }
+        }
+    ],
+    "publication_confirm_all": "تأكيد الكل",
+    "publication_confirm_all_done": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "لم يتم تأكيد أي قناة",
+                "countPlural=one": "{cA} قناة مؤكدة",
+                "countPlural=two": "{cA} قناتان مؤكدتان",
+                "countPlural=few": "{cA} قنوات مؤكدة",
+                "countPlural=many": "{cA} قناة مؤكدة",
+                "countPlural=other": "{cA} قناة مؤكدة"
+            }
+        }
+    ],
+    "publication_confirm_changed": "تغيّر هذا المنشور أثناء تأكيده. أعد التحميل وحاول مرة أخرى.",
+    "publication_review_content_rules_note": "تغيّرت قواعد المحتوى لهذه القناة بعد كتابة هذه النسخة.",
+    "publication_review_open_channel": "فتح نسخة القناة",
+    "publication_review_open_channel_hint": "افتح المنشور لتعديل هذه القناة.",
+    "publication_review_approval_note": "يطلب هذا المشروع موافقة شخص آخر قبل جدولة منشور.",
+    "publication_review_approve": "مراجعة الطلب",
+    "publication_review_approver_hint": "اطلب من مالك المشروع أو من يستطيع الموافقة.",
     "calendar_slot_compose_label": "إنشاء منشور لـ {time} على {channel}",
     "publication_state_ready": "مستحق",
     "publication_state_publishing": "جارٍ النشر",
@@ -3752,6 +3798,7 @@
     "publication_new_discard_description": "هذه المسودة محفوظة في مسوداتك. تجاهلها يحذفها.",
     "channel_platform_setup_missing": "يحتاج {platform} إلى إعداد لمرة واحدة في هذا التنصيب قبل أن يتصل.",
     "common_undo": "تراجع",
+    "common_reload": "إعادة التحميل",
     "publication_marked_published": "عُلّم كمنشور.",
     "publication_publish_undone": "أُعيد إلى النشر اليدوي.",
     "publication_undo_publish": "التراجع عن النشر",
@@ -4088,6 +4135,7 @@
     "mastodon_visibility_unlisted": "عام هادئ",
     "mastodon_visibility_private": "المتابعون فقط",
     "mastodon_visibility_direct": "الأشخاص المذكورون فقط",
+    "mastodon_thread_visibility": "لخيط، اختر الظهور عامًا أو غير مُدرج أو للمتابعين فقط.",
     "channel_options": "خيارات القناة",
     "channel_option_default": "افتراضي",
     "channel_option_none": "لا شيء",

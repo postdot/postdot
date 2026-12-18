@@ -788,6 +788,44 @@
     "publication_new_plan_button": "Onay bekliyor olarak kaydet",
     "publication_confirm_schedule": "Programı onayla",
     "publication_planned_hint": "Onay bekleyen gönderiler asla kendiliğinden yayınlanmaz. Zamanı geldiğinde programı onaylayın.",
+    "publication_confirm_progress": [
+        {
+            "declarations": [
+                "input confirmed",
+                "input total",
+                "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
+                "local c = total: number numberingSystem=latn"
+            ],
+            "selectors": ["totalPlural"],
+            "match": {
+                "totalPlural=one": "{c} kanaldan {m} tanesi onaylandı",
+                "totalPlural=other": "{c} kanaldan {m} tanesi onaylandı"
+            }
+        }
+    ],
+    "publication_confirm_all": "Tümünü onayla",
+    "publication_confirm_all_done": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} kanal onaylandı",
+                "countPlural=other": "{c} kanal onaylandı"
+            }
+        }
+    ],
+    "publication_confirm_changed": "Bu gönderi siz onaylarken değişti. Yenileyip tekrar deneyin.",
+    "publication_review_content_rules_note": "Bu sürüm yazıldıktan sonra bu kanalın içerik kuralları değişti.",
+    "publication_review_open_channel": "Kanal sürümünü aç",
+    "publication_review_open_channel_hint": "Bu kanalı düzeltmek için gönderiyi açın.",
+    "publication_review_approval_note": "Bu proje, gönderi planlanmadan önce başka birinin onayını ister.",
+    "publication_review_approve": "İsteği incele",
+    "publication_review_approver_hint": "Proje sahibinden veya onaylayabilecek birinden isteyin.",
     "calendar_slot_compose_label": "{time} için {channel} gönderisi oluştur",
     "publication_state_ready": "Zamanı geldi",
     "publication_state_publishing": "Yayınlanıyor",
@@ -3500,6 +3538,7 @@
     "publication_new_discard_description": "Bu taslak Taslaklar’da kayıtlı. Atmak onu siler.",
     "channel_platform_setup_missing": "{platform} bağlanmadan önce bu kurulumda bir kez ayarlanmalıdır.",
     "common_undo": "Geri al",
+    "common_reload": "Yenile",
     "publication_marked_published": "Yayınlandı olarak işaretlendi.",
     "publication_publish_undone": "Elle yayınlamaya dönüldü.",
     "publication_undo_publish": "Sonunda yayınlanmadı",
@@ -3800,6 +3839,7 @@
     "mastodon_visibility_unlisted": "Sessiz genel",
     "mastodon_visibility_private": "Yalnızca takipçiler",
     "mastodon_visibility_direct": "Yalnızca anılan kişiler",
+    "mastodon_thread_visibility": "Bir başlık için Herkese açık, Listelenmemiş veya Yalnızca takipçiler görünürlüğünü seçin.",
     "channel_options": "Kanal seçenekleri",
     "channel_option_default": "Varsayılan",
     "channel_option_none": "Yok",

@@ -10,6 +10,20 @@ import { mastodonCommentPolicy } from './comment-policy'
 import { mastodonPublisherConnectionPolicy } from './connection-policy'
 import { quotePolicy, quoteProfile, quoteRevision } from './quote'
 import { createMastodonProviderAdapter } from './worker'
+
+/**
+ * A thread publishes as public, unlisted or followers-only. An absent visibility is the
+ * channel's default, the same one a single status publishes with, so it never blocks a
+ * thread that was written without choosing one.
+ */
+const threadVisibilityRefusal = (content: Readonly<Record<string, unknown>>) => {
+    const { visibility } = content
+    if (visibility === undefined) return null
+    return typeof visibility === 'string' && ['public', 'unlisted', 'private'].includes(visibility)
+        ? null
+        : 'Choose public, unlisted or followers-only visibility for the thread'
+}
+
 export const mastodonModule = {
     id: 'mastodon',
     thread: {
@@ -26,10 +40,7 @@ export const createMastodonAdapters = ({ fetcher: mastodonFetcher }: ProviderWor
         quoteRevision,
         text => text.length <= 500,
         {
-            validateContent: content =>
-                ['public', 'unlisted', 'private'].includes(String(content.visibility))
-                    ? null
-                    : 'Choose public, unlisted or followers-only visibility for the thread',
+            validateContent: threadVisibilityRefusal,
             validateReceipt: mastodonModule.thread.validateReceipt,
             // Only the first message quotes; every message keeps who may quote it.
             continuationContent: content => ({
@@ -47,10 +58,7 @@ export const createMastodonAdapters = ({ fetcher: mastodonFetcher }: ProviderWor
         'status-v4',
         text => text.length <= 500,
         {
-            validateContent: content =>
-                ['public', 'unlisted', 'private'].includes(String(content.visibility))
-                    ? null
-                    : 'Choose public, unlisted or followers-only visibility for the thread',
+            validateContent: threadVisibilityRefusal,
             validateReceipt: mastodonModule.thread.validateReceipt,
             continuationContent: content => ({
                 text: content.text,

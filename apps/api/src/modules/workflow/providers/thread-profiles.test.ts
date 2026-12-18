@@ -98,7 +98,10 @@ it('excludes direct Mastodon threads without losing poll validation', () => {
     const compiled = compiler.compile(mastodonThreadChannelProfile)
     if (!compiled.ok) throw new Error('Profile did not compile')
     const content = { text: 'First', media: [], visibility: 'public', thread: [{ text: 'Second' }] }
-    expect(compiled.value.validate({ ...content, visibility: undefined }).ok).toBe(false)
+    // No visibility chosen: the channel's own default publishes the thread, as it does for
+    // a single status. A choice a thread cannot publish as is still refused.
+    const noVisibility = { text: content.text, media: content.media, thread: content.thread }
+    expect(compiled.value.validate(noVisibility).ok).toBe(true)
     expect(compiled.value.validate({ ...content, visibility: 'direct' }).issues).toContainEqual(
         expect.objectContaining({ path: '/visibility', code: 'mastodon.thread_visibility' })
     )

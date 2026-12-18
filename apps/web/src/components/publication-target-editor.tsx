@@ -14,9 +14,8 @@ import {
     updateTargetField,
 } from '@/lib/target-editor'
 import { getTargetMediaSelections, updateTargetMedia } from '@/lib/target-media'
-import { validationField } from '@/lib/target-validation'
+import { fieldValidationMessage, validationField } from '@/lib/target-validation'
 import * as m from '@/paraglide/messages.js'
-import { providerRegistry } from '@/providers/registry'
 import { providerField } from '@/providers/registry'
 
 interface PublicationTargetEditorProps {
@@ -214,36 +213,6 @@ function formatReadOnlyScalar(value: unknown): string | null {
 function targetFieldId(field: TargetEditorField, index: number): string {
     const suffix = field.bindingId.replaceAll(/[^a-zA-Z0-9_-]/g, '-')
     return `target-field-${index}-${suffix}`
-}
-
-function fieldValidationMessage(
-    field: TargetEditorField,
-    issues: readonly Record<string, unknown>[],
-    value: unknown
-): string | undefined {
-    const issue = issues[0]
-    if (issue === undefined) return undefined
-    if (
-        issue.code === 'schema.required' ||
-        (issue.code === 'schema.minLength' && (value === undefined || value === ''))
-    )
-        return m.editor_field_required({ field: field.label })
-    if (issue.code === 'schema.minLength' && field.minLength !== null)
-        return m.editor_field_min_length({ count: formatMessageNumber(field.minLength) })
-    if (issue.code === 'schema.maxLength' && field.maxLength !== null)
-        return m.editor_field_max_length({ count: formatMessageNumber(field.maxLength) })
-    if (issue.code === 'schema.minItems' && field.minItems !== null)
-        return m.editor_field_min_items({ count: field.minItems })
-    if (issue.code === 'schema.maxItems' && field.maxItems !== null)
-        return m.editor_field_max_items({ count: field.maxItems })
-    if (issue.code === 'schema.minimum' && field.minimum !== null)
-        return m.editor_field_minimum({ count: formatMessageNumber(field.minimum) })
-    if (typeof issue.code === 'string') {
-        const provider = providerRegistry.get(issue.code.split('.')[0])
-        const message = provider?.validationMessages?.[issue.code]
-        if (message) return message()
-    }
-    return m.editor_field_invalid()
 }
 
 function TargetMediaField({

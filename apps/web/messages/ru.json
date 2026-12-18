@@ -830,6 +830,48 @@
     "publication_new_plan_button": "Сохранить как намеченное",
     "publication_confirm_schedule": "Подтвердить расписание",
     "publication_planned_hint": "Намеченные публикации никогда не публикуются сами. Подтвердите расписание в нужный момент.",
+    "publication_confirm_progress": [
+        {
+            "declarations": [
+                "input confirmed",
+                "input total",
+                "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
+                "local c = total: number numberingSystem=latn"
+            ],
+            "selectors": ["totalPlural"],
+            "match": {
+                "totalPlural=one": "Подтверждено {m} из {c} канала",
+                "totalPlural=few": "Подтверждено {m} из {c} каналов",
+                "totalPlural=many": "Подтверждено {m} из {c} каналов",
+                "totalPlural=other": "Подтверждено {m} из {c} канала"
+            }
+        }
+    ],
+    "publication_confirm_all": "Подтвердить все",
+    "publication_confirm_all_done": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} канал подтверждён",
+                "countPlural=few": "{c} канала подтверждено",
+                "countPlural=many": "{c} каналов подтверждено",
+                "countPlural=other": "{c} канала подтверждено"
+            }
+        }
+    ],
+    "publication_confirm_changed": "Этот пост изменился во время подтверждения. Обновите и повторите попытку.",
+    "publication_review_content_rules_note": "Правила содержимого этого канала изменились после сохранения этой версии.",
+    "publication_review_open_channel": "Открыть версию канала",
+    "publication_review_open_channel_hint": "Откройте пост, чтобы поправить этот канал.",
+    "publication_review_approval_note": "В этом проекте публикацию планирует кто-то другой после согласования.",
+    "publication_review_approve": "Рассмотреть запрос",
+    "publication_review_approver_hint": "Попросите владельца проекта или того, кто может согласовать.",
     "calendar_slot_compose_label": "Составить на {time} в {channel}",
     "publication_state_ready": "Срок подошёл",
     "publication_state_publishing": "Публикуется",
@@ -3626,6 +3668,7 @@
     "publication_new_discard_description": "Этот черновик сохранён в «Черновиках». Удаление сотрёт его.",
     "channel_platform_setup_missing": "{platform} требует однократной настройки в этой установке, прежде чем подключиться.",
     "common_undo": "Отменить",
+    "common_reload": "Обновить",
     "publication_marked_published": "Отмечено как опубликованное.",
     "publication_publish_undone": "Снова публикация вручную.",
     "publication_undo_publish": "Так и не опубликовано",
@@ -3944,6 +3987,7 @@
     "mastodon_visibility_unlisted": "Тихий публичный",
     "mastodon_visibility_private": "Только подписчики",
     "mastodon_visibility_direct": "Только упомянутые",
+    "mastodon_thread_visibility": "Для треда выберите видимость «Публично», «Вне лент» или «Подписчики».",
     "channel_options": "Настройки канала",
     "channel_option_default": "По умолчанию",
     "channel_option_none": "Нет",

@@ -69,6 +69,16 @@ export function mastodonPollError(
         return 'The poll duration exceeds the supported range'
     return null
 }
+/**
+ * A thread publishes as public, unlisted or followers-only. An absent visibility is the
+ * channel's own default, which the worker applies to a single status the same way, so it is
+ * never a refusal: a person must not be blocked by a default they did not choose.
+ */
+function threadVisibilityAccepted(visibility: unknown): boolean {
+    if (visibility === undefined) return true
+    return typeof visibility === 'string' && ['public', 'unlisted', 'private'].includes(visibility)
+}
+
 export const mastodonChannelProfileValidationAdapter: ChannelProfileValidationAdapter = {
     contractId: 'mastodon',
     validate(profile, content) {
@@ -79,11 +89,14 @@ export const mastodonChannelProfileValidationAdapter: ChannelProfileValidationAd
             )
                 ? threadValidationIssues(content, text => text.length <= 500)
                 : []
+        // A version that never set a visibility publishes with the channel's default, exactly
+        // as a single status does. Only a choice a thread cannot publish as is refused, so an
+        // edit never dead-ends on a default the product itself applied (ADR-103 §5).
         if (
             threads.length === 0 &&
             Array.isArray(content.thread) &&
             content.thread.length &&
-            !['public', 'unlisted', 'private'].includes(String(content.visibility))
+            !threadVisibilityAccepted(content.visibility)
         )
             threads.push({
                 path: '/visibility',

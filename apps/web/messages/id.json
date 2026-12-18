@@ -788,6 +788,44 @@
     "publication_new_plan_button": "Simpan sebagai menunggu konfirmasi",
     "publication_confirm_schedule": "Konfirmasi jadwal",
     "publication_planned_hint": "Postingan yang menunggu konfirmasi tidak pernah diterbitkan otomatis. Konfirmasi jadwal saat waktunya tepat.",
+    "publication_confirm_progress": [
+        {
+            "declarations": [
+                "input confirmed",
+                "input total",
+                "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
+                "local c = total: number numberingSystem=latn"
+            ],
+            "selectors": ["totalPlural"],
+            "match": {
+                "totalPlural=one": "{m} dari {c} kanal dikonfirmasi",
+                "totalPlural=other": "{m} dari {c} kanal dikonfirmasi"
+            }
+        }
+    ],
+    "publication_confirm_all": "Konfirmasi semua",
+    "publication_confirm_all_done": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} kanal dikonfirmasi",
+                "countPlural=other": "{c} kanal dikonfirmasi"
+            }
+        }
+    ],
+    "publication_confirm_changed": "Post ini berubah saat Anda mengonfirmasi. Muat ulang lalu coba lagi.",
+    "publication_review_content_rules_note": "Aturan konten kanal ini berubah setelah versi ini ditulis.",
+    "publication_review_open_channel": "Buka versi kanal",
+    "publication_review_open_channel_hint": "Buka post untuk menyesuaikan kanal ini.",
+    "publication_review_approval_note": "Proyek ini meminta persetujuan orang lain sebelum post dijadwalkan.",
+    "publication_review_approve": "Tinjau permintaan",
+    "publication_review_approver_hint": "Minta pemilik proyek atau orang yang dapat menyetujui.",
     "calendar_slot_compose_label": "Tulis untuk {time} di {channel}",
     "publication_state_ready": "Jatuh tempo",
     "publication_state_publishing": "Sedang dipublikasikan",
@@ -3500,6 +3538,7 @@
     "publication_new_discard_description": "Draf ini tersimpan di Draf Anda. Membuangnya berarti menghapus.",
     "channel_platform_setup_missing": "{platform} perlu disiapkan sekali di instalasi ini sebelum dapat terhubung.",
     "common_undo": "Urungkan",
+    "common_reload": "Muat ulang",
     "publication_marked_published": "Ditandai sebagai dipublikasikan.",
     "publication_publish_undone": "Kembali ke mode publikasikan manual.",
     "publication_undo_publish": "Ternyata belum dipublikasikan",
@@ -3800,6 +3839,7 @@
     "mastodon_visibility_unlisted": "Publik tenang",
     "mastodon_visibility_private": "Hanya pengikut",
     "mastodon_visibility_direct": "Hanya yang disebut",
+    "mastodon_thread_visibility": "Pilih visibilitas Publik, Tidak terdaftar, atau Hanya pengikut untuk utas.",
     "channel_options": "Opsi kanal",
     "channel_option_default": "Bawaan",
     "channel_option_none": "Tidak ada",

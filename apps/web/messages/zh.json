@@ -788,6 +788,44 @@
     "publication_new_plan_button": "保存为待确认",
     "publication_confirm_schedule": "确认日程",
     "publication_planned_hint": "待确认的帖子永远不会自动发布。请在合适的时间确认日程。",
+    "publication_confirm_progress": [
+        {
+            "declarations": [
+                "input confirmed",
+                "input total",
+                "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
+                "local c = total: number numberingSystem=latn"
+            ],
+            "selectors": ["totalPlural"],
+            "match": {
+                "totalPlural=one": "{c} 个频道中已确认 {m} 个",
+                "totalPlural=other": "{c} 个频道中已确认 {m} 个"
+            }
+        }
+    ],
+    "publication_confirm_all": "全部确认",
+    "publication_confirm_all_done": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "已确认 {c} 个频道",
+                "countPlural=other": "已确认 {c} 个频道"
+            }
+        }
+    ],
+    "publication_confirm_changed": "确认期间该帖子已变更。请重新加载后再试。",
+    "publication_review_content_rules_note": "该频道的内容规则在此版本写入后已变更。",
+    "publication_review_open_channel": "打开频道版本",
+    "publication_review_open_channel_hint": "打开帖子以调整此频道。",
+    "publication_review_approval_note": "该项目需要他人批准后才能安排帖子。",
+    "publication_review_approve": "查看请求",
+    "publication_review_approver_hint": "请项目所有者或可批准的人处理。",
     "calendar_slot_compose_label": "在{channel}上为{time}撰写",
     "publication_state_ready": "到期",
     "publication_state_publishing": "发布中",
@@ -3500,6 +3538,7 @@
     "publication_new_discard_description": "此草稿已保存在草稿箱中，丢弃后将删除。",
     "channel_platform_setup_missing": "{platform} 需要先在此安装中完成一次性设置，然后才能连接。",
     "common_undo": "撤销",
+    "common_reload": "重新加载",
     "publication_marked_published": "已标记为已发布。",
     "publication_publish_undone": "已恢复为手动发布。",
     "publication_undo_publish": "标记为未发布",
@@ -3800,6 +3839,7 @@
     "mastodon_visibility_unlisted": "公开但不列出",
     "mastodon_visibility_private": "仅关注者",
     "mastodon_visibility_direct": "仅被提及的人",
+    "mastodon_thread_visibility": "为串文选择公开、不列出或仅关注者的可见范围。",
     "channel_options": "渠道选项",
     "channel_option_default": "默认",
     "channel_option_none": "无",
