@@ -2,7 +2,6 @@ import type { OAuthClientRecord, OAuthGrantRecord, OAuthStore } from '@postdot/d
 import { Elysia } from 'elysia'
 
 import { FixedWindowRateLimiter, rateLimitKey } from '../rate-limit'
-
 import {
     formatUserCode,
     generateUserCode,

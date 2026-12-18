@@ -119,7 +119,8 @@ export const reviewPageText: Readonly<Record<ReviewPageLocale, ReviewPageText>> 
         approve: 'Freigeben',
         requestChanges: 'Änderungen anfragen',
         commentLabel: 'Was soll geändert werden?',
-        commentRequired: 'Schreiben Sie einen Kommentar, damit die Autorin weiß, was zu ändern ist.',
+        commentRequired:
+            'Schreiben Sie einen Kommentar, damit die Autorin weiß, was zu ändern ist.',
         approvedTitle: 'Freigegeben',
         approvedBody: 'Die Autorin weiß, dass Sie diesen Beitrag freigegeben haben.',
         changesTitle: 'Änderungen angefragt',
