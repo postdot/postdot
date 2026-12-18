@@ -63,14 +63,42 @@ const copy: SiteCopy = {
         intro: 'Tulis postingan Anda berikutnya, atau biarkan agen menyiapkannya. Tinjau kontennya, sesuaikan setiap tujuan, dan kelola apa yang akan diterbitkan.',
         primaryCta: 'Jalankan Postdot sendiri',
         secondaryCta: 'Jelajahi dokumentasi',
-        releaseSuffix: '. Image Docker untuk Linux AMD64 dan ARM64.',
+        releaseSuffix: 'Image Docker untuk Linux AMD64 dan ARM64.',
+        releasePillAria: (version, released) =>
+            `Catatan rilis Postdot ${version}${released ? `, dirilis ${released}` : ''}`,
+        channelsAria: 'Kanal yang didukung',
+        channelsMore: '+16 lainnya',
     },
-    destinations: {
-        ariaLabel: 'Integrasi jaringan sosial',
-        caption: 'Hubungkan jaringan Anda.',
-        groupLabel: 'Kanal terhubung yang didukung',
-        marqueeLabel:
-            'Integrasi jaringan. Fokuskan atau arahkan kursor untuk menghentikan pengguliran.',
+    steps: {
+        heading: 'Mulai dengan Postdot.',
+        items: [
+            {
+                title: 'Instal',
+                summary:
+                    'Satu image Docker. Postingan dan media Anda tetap di volume yang Anda cadangkan.',
+            },
+            {
+                title: 'Hubungkan kanal',
+                summary: 'Dua puluh enam jaringan bawaan, ditambah kanal manual dan HTTP kustom.',
+            },
+            {
+                title: 'Tulis dan jadwalkan',
+                summary:
+                    'Sesuaikan teks, media, dan waktu untuk setiap kanal, lalu ikuti kalender dan antrean.',
+            },
+            {
+                title: 'Biarkan agen menyusun',
+                summary: 'Beri agen Anda kunci terbatas untuk menyiapkan draf yang Anda tinjau.',
+            },
+        ],
+    },
+    agent: {
+        heading: 'Bawa agen Anda.',
+        description:
+            'Tambahkan alamat Postdot ke agen Anda, masuk, dan tinjau setiap draf sebelum diterbitkan.',
+        linkLabel: 'Hubungkan agen Anda',
+        logosAria: 'Agen yang dapat Anda hubungkan',
+        more: 'dan lainnya',
     },
     product: {
         ariaLabel: 'Jelajahi tiga tampilan Postdot Studio',

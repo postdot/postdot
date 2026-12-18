@@ -28,7 +28,6 @@ import { DashboardFormField } from '@/components/dashboard-form-field'
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { PublicationComposer } from '@/components/publication-composer'
 import { PublicationDraftPreview } from '@/components/publication-draft-preview'
-import { PublicationGifPicker } from '@/components/publication-gif-picker'
 import { PublicationTagPicker } from '@/components/publication-tag-picker'
 import {
     PublicationChannelSettings,
@@ -56,6 +55,21 @@ import { providerRegistry } from '@/providers/registry'
 
 import { useThreadPreviewMedia } from './thread-preview-media'
 import type { PostComposition, PostCompositionTarget } from './use-post-composition'
+
+/**
+ * The GIF surfaces load only when the composer shows them.
+ *
+ * The picker brings its own query plumbing and the tile is only ever rendered for a post that
+ * already carries a GIF, so neither belongs in the route's static closure.
+ */
+const PublicationGifPicker = lazy(() =>
+    import('@/components/publication-gif-picker').then(module => ({
+        default: module.PublicationGifPicker,
+    }))
+)
+const GifAttachmentTile = lazy(() =>
+    import('./gif-attachment-tile').then(module => ({ default: module.GifAttachmentTile }))
+)
 
 const ConfiguredPublicationEditor = lazy(() =>
     import('@/components/configured-publication-editor').then(module => ({
@@ -168,6 +182,7 @@ export function PostComposer({
         postTitle,
         postContent,
         sourceMedia,
+        sourceGif,
         publicationTargets,
         publicationTagIds,
         defaultDeliveryMode,
@@ -182,6 +197,7 @@ export function PostComposer({
         activeText,
         onPostTitleChange,
         onSourceMediaChange,
+        onSourceGifChange,
         onPublicationTagIdsChange,
         onPublicationTargetsChange,
         selectContentScope,
@@ -207,10 +223,6 @@ export function PostComposer({
         staleTime: 60_000,
     })
     const gifPickerEnabled = gifAvailability.data?.enabled === true
-    function insertGifLink(gif: { readonly url: string }) {
-        const separator = activeText.trim() === '' ? '' : ' '
-        editActiveText(`${activeText}${separator}${gif.url}`)
-    }
     const [availableMedia, setAvailableMedia] = useState<MediaReference[]>([])
     const [scheduleDetailsOpen, setScheduleDetailsOpen] = useState(() =>
         publicationTargets.some(
@@ -716,12 +728,37 @@ export function PostComposer({
                                     disabled={mediaDisabled || contentReadOnly}
                                     readOnly={mediaReadOnly || contentReadOnly}
                                 />
-                                <PublicationGifPicker
-                                    disabled={mediaDisabled || contentReadOnly}
-                                    enabled={gifPickerEnabled}
-                                    triggerContainer={mediaToolbar}
-                                    onInsert={insertGifLink}
-                                />
+                                <Suspense fallback={null}>
+                                    <PublicationGifPicker
+                                        disabled={mediaDisabled || contentReadOnly}
+                                        enabled={gifPickerEnabled}
+                                        triggerContainer={mediaToolbar}
+                                        onInsert={gif =>
+                                            onSourceGifChange({
+                                                provider: 'klipy',
+                                                id: gif.id,
+                                                url: gif.url,
+                                                title: gif.title,
+                                                previewUrl: gif.previewUrl,
+                                                ...(gif.width === undefined
+                                                    ? {}
+                                                    : { width: gif.width }),
+                                                ...(gif.height === undefined
+                                                    ? {}
+                                                    : { height: gif.height }),
+                                            })
+                                        }
+                                    />
+                                    {sourceGif == null ? null : (
+                                        <div className="mt-2 flex items-start gap-2">
+                                            <GifAttachmentTile
+                                                gif={sourceGif}
+                                                readOnly={mediaReadOnly || contentReadOnly}
+                                                onRemove={() => onSourceGifChange(null)}
+                                            />
+                                        </div>
+                                    )}
+                                </Suspense>
                                 {activeContentTarget && channelContinuation
                                     ? channelContinuation(activeContentTarget)
                                     : null}

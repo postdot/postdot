@@ -127,6 +127,36 @@ const copy: PublicCopy = {
         rightsBody:
             '你可以通过上面的联系渠道，要求访问、更正或删除关于你的数据，并反对对其进行处理。如果你位于欧盟，你也可以向你的数据保护机构投诉（在法国是 CNIL）。',
     },
+    consent: {
+        intro: {
+            title: '帮助我们改进此网站？',
+            body: '访问计数是匿名的且始终开启。经您允许，我们还会研究访问样本，并隐藏您输入的任何内容。',
+            privacyLink: '隐私',
+            allow: '允许',
+            decline: '拒绝',
+            choose: '选择',
+        },
+        settings: {
+            title: '您的隐私',
+            body: '选择此网站上可以运行的内容。您可以随时更改。',
+            privacyLink: '隐私政策',
+            save: '保存选择',
+        },
+        categories: {
+            essential: {
+                label: '必要',
+                description: '保持网站运行并记住您的选择。',
+                details:
+                    '将此选择存储在名为 postdot-consent 的 Cookie 中 12 个月，并将您的主题和页面评分存储在浏览器中。任何内容都不会离开您的设备。',
+            },
+            analytics: {
+                label: '分析',
+                description: '帮助我们了解读者如何浏览网站，以便改进。',
+                details:
+                    '在我们自己的分析服务器上分析访问样本，隐藏所有输入的文本。匿名访问计数不需要同意且不使用 Cookie；两种情况下都保持开启。',
+            },
+        },
+    },
 }
 
 export default copy

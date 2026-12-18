@@ -231,6 +231,7 @@ describe('mobile client contract', () => {
             draftSourceRevision: 1,
             draftReviewState: 'compatible',
             draftDiffersFromTarget: false,
+            gif: null,
             clientReview: null,
             tagIds: [],
         }

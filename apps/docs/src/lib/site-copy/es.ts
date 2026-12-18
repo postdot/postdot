@@ -63,14 +63,42 @@ const copy: SiteCopy = {
         intro: 'Escribe tu próxima publicación o deja que un agente la prepare. Revisa el contenido, adapta cada destino y gestiona lo que se publica.',
         primaryCta: 'Autohospeda Postdot',
         secondaryCta: 'Explorar la documentación',
-        releaseSuffix: '. Una imagen Docker para Linux AMD64 y ARM64.',
+        releaseSuffix: 'Una imagen Docker para Linux AMD64 y ARM64.',
+        releasePillAria: (version, released) =>
+            `Notas de versión de Postdot ${version}${released ? `, publicado el ${released}` : ''}`,
+        channelsAria: 'Canales compatibles',
+        channelsMore: '+16 más',
     },
-    destinations: {
-        ariaLabel: 'Integraciones con redes sociales',
-        caption: 'Conecta tus redes.',
-        groupLabel: 'Canales conectados compatibles',
-        marqueeLabel:
-            'Integraciones de red. Enfoca o pasa el cursor para detener el desplazamiento.',
+    steps: {
+        heading: 'Empieza con Postdot.',
+        items: [
+            {
+                title: 'Instalar',
+                summary:
+                    'Una imagen Docker. Tus publicaciones y medios permanecen en un volumen del que haces copia.',
+            },
+            {
+                title: 'Conectar canales',
+                summary: 'Veintiséis redes integradas, más canales manuales y HTTP personalizados.',
+            },
+            {
+                title: 'Escribir y programar',
+                summary:
+                    'Adapta texto, medios y hora para cada canal y sigue el calendario y la cola.',
+            },
+            {
+                title: 'Deja que los agentes redacten',
+                summary: 'Da a tu agente una clave limitada para preparar borradores que revises.',
+            },
+        ],
+    },
+    agent: {
+        heading: 'Trae a tu agente.',
+        description:
+            'Añade tu dirección de Postdot a tu agente, inicia sesión y revisa cada borrador antes de publicar.',
+        linkLabel: 'Conecta tu agente',
+        logosAria: 'Agentes que puedes conectar',
+        more: 'y otros',
     },
     product: {
         ariaLabel: 'Explora tres vistas de Postdot Studio',

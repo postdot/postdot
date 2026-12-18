@@ -23,6 +23,7 @@ import type {
     OAuthStore,
     AssistantSearchStore,
     AccessStore,
+    ChannelGifSettingsStore,
     EventJournalStore,
     DatabaseHandle,
     IdentityImageStore,
@@ -84,6 +85,7 @@ import { registerDiagnosticsRoutes } from '../diagnostics/routes'
 import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
 import { registerErrorReportingRoutes } from '../error-reporting/routes'
+import { registerChannelGifRoutes } from '../gif/channel-routes'
 import { createKlipyClient, type KlipyClient } from '../gif/klipy'
 import { registerGifRoutes } from '../gif/routes'
 import type { GifSettingsService } from '../gif/settings'
@@ -242,6 +244,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly labsSettings: InstallationLabsSettingsStore
     /** The GIF picker setting; absent in minimal test apps, which then serve no GIF routes. */
     readonly gifSettings?: GifSettingsService
+    readonly channelGifSettings?: ChannelGifSettingsStore
     /** Replaces the Klipy client in tests, so no request leaves the machine. */
     readonly gifClient?: (apiKey: string) => KlipyClient
     readonly updateSettings: InstallationUpdateSettingsStore
@@ -570,7 +573,15 @@ export function createProjectModule(input: ProjectModuleOptions) {
         ...(options.gifSettings === undefined ? {} : { settings: options.gifSettings }),
         client: options.gifClient ?? (apiKey => createKlipyClient(apiKey)),
     })
-    const usageTelemetryRoutes = registerUsageTelemetryRoutes(gifRoutes, {
+    const channelGifRoutes = registerChannelGifRoutes(gifRoutes, {
+        access: options.access,
+        ...(options.channelGifSettings === undefined
+            ? {}
+            : { settings: options.channelGifSettings }),
+        listChannels: async (projectId, subjectId) =>
+            await options.manualStore.listChannels(projectId, subjectId),
+    })
+    const usageTelemetryRoutes = registerUsageTelemetryRoutes(channelGifRoutes, {
         access: options.access,
         ...(options.usageTelemetry === undefined ? {} : { usageTelemetry: options.usageTelemetry }),
     })

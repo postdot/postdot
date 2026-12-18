@@ -88,6 +88,11 @@ const PublicationReviewLinkDialog = lazy(() =>
     }))
 )
 
+// Same reason as the review dialog: the omission note is rare, and its text rides with it.
+const QueueGifNote = lazy(() =>
+    import('@/components/queue-gif-note').then(module => ({ default: module.QueueGifNote }))
+)
+
 /** A post can be shared for review while it has not gone out. */
 const shareableForReview = new Set(['draft', 'planned', 'scheduled', 'ready', 'failed'])
 
@@ -119,6 +124,12 @@ export interface QueueAgendaActions {
  * action in view, the one that needs doing; everything else is in its menu. Checkboxes appear
  * on hover, on focus, and for every row once something is selected.
  */
+/**
+ * The GIF decision the API attaches to a publication summary. The generated client type lags a
+ * schema field until the next generation run, so the read is typed here.
+ */
+type PublicationGif = { readonly delivery?: string; readonly omittedReason?: string | null }
+
 export function QueueAgenda({
     actions,
     browserSignedOutPublicationIds,
@@ -457,6 +468,11 @@ const AgendaRow = memo(function AgendaRow({
         browserSignedOutPublicationIds?.has(publication.id)
     )
     const rowState = queueRowState(item.publications, duePublicationIds)
+    // A channel that published without the post's GIF says so here, where its result is read.
+    const rowGifOmitted =
+        item.publications
+            .map(publication => (publication as { readonly gif?: PublicationGif | null }).gif)
+            .find(gif => gif?.delivery === 'omitted') ?? null
     // A post row holds several channels: the newest decision speaks for the row,
     // and a channel row has exactly one to speak for itself.
     const rowReview = latestClientReview(
@@ -643,6 +659,11 @@ const AgendaRow = memo(function AgendaRow({
                         <TooltipContent>{m.queue_browser_signed_out()}</TooltipContent>
                     </Tooltip>
                 ) : null}
+                {rowGifOmitted === null ? null : (
+                    <Suspense fallback={null}>
+                        <QueueGifNote reason={rowGifOmitted.omittedReason ?? null} />
+                    </Suspense>
+                )}
                 {rowState === 'planned' && showsConfirmProgress(confirmProgress) ? (
                     <span
                         data-queue-confirm-progress="true"

@@ -1,4 +1,4 @@
-import type { ChannelExecutionContract, ExternalEffectOutcome } from '@postdot/core'
+import type { ChannelExecutionContract, ExternalEffectOutcome, GifReference } from '@postdot/core'
 import type { PublicationThreadPort } from '@postdot/db'
 import type {
     CompleteProviderMediaDeliveryInput,
@@ -61,6 +61,18 @@ export interface ProviderMediaDeliveryPort {
     retry(input: RetryProviderMediaDeliveryInput): Promise<ProviderMediaDelivery | null>
 }
 
+/**
+ * A provider GIF downloaded for this publish attempt. It is held in memory and handed to the
+ * platform's media upload; no file is written and nothing is stored as a media asset.
+ */
+export interface ProviderGifInput {
+    readonly reference: GifReference
+    readonly bytes: Uint8Array
+    readonly contentType: string
+    readonly filename: string
+    readonly accessibilityText: string
+}
+
 export interface BuiltInProviderExecutionInput {
     readonly claimToken?: string
     readonly threadStore?: PublicationThreadPort
@@ -68,6 +80,15 @@ export interface BuiltInProviderExecutionInput {
     readonly signal?: AbortSignal
     readonly assertActive?: () => Promise<void>
     readonly target: PublisherExecutionTarget
+    /** Present only on a channel that opted in and whose platform accepts an uploaded file. */
+    readonly gif?: ProviderGifInput
+    /**
+     * Records that the GIF was left out after all, so the publication result can say why. The
+     * adapter publishes the rest of the post either way.
+     */
+    readonly reportGifOmission?: (
+        reason: 'reupload_failed' | 'attachment_conflict'
+    ) => Promise<void>
     readonly now: number
     readonly credentials: PublisherCredentialExecutionPort
     readonly media?: ProviderMediaContentStore

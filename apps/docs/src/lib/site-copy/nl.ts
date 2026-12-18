@@ -63,13 +63,43 @@ const copy: SiteCopy = {
         intro: 'Schrijf je volgende bericht, of laat een agent het voorbereiden. Controleer de inhoud, pas elke bestemming aan en beheer wat live gaat.',
         primaryCta: 'Host Postdot zelf',
         secondaryCta: 'Verken de documentatie',
-        releaseSuffix: '. Een Docker-image voor Linux AMD64 en ARM64.',
+        releaseSuffix: 'Een Docker-image voor Linux AMD64 en ARM64.',
+        releasePillAria: (version, released) =>
+            `Postdot ${version} release-opmerkingen${released ? `, gepubliceerd op ${released}` : ''}`,
+        channelsAria: 'Ondersteunde kanalen',
+        channelsMore: '+16 meer',
     },
-    destinations: {
-        ariaLabel: 'Integraties met sociale netwerken',
-        caption: 'Verbind je netwerken.',
-        groupLabel: 'Ondersteunde verbonden kanalen',
-        marqueeLabel: 'Netwerkintegraties. Focus of beweeg eroverheen om het scrollen te stoppen.',
+    steps: {
+        heading: 'Begin met Postdot.',
+        items: [
+            {
+                title: 'Installeren',
+                summary:
+                    'Eén Docker-image. Je posts en media blijven in een volume waarvan je een back-up maakt.',
+            },
+            {
+                title: 'Kanalen verbinden',
+                summary:
+                    'Zesentwintig ingebouwde netwerken, plus handmatige en aangepaste HTTP-kanalen.',
+            },
+            {
+                title: 'Schrijven en plannen',
+                summary: 'Pas tekst, media en tijd aan per kanaal en volg de kalender en wachtrij.',
+            },
+            {
+                title: 'Laat agents schrijven',
+                summary:
+                    'Geef je agent een beperkte sleutel om concepten voor te bereiden ter beoordeling.',
+            },
+        ],
+    },
+    agent: {
+        heading: 'Breng je agent mee.',
+        description:
+            'Voeg je Postdot-adres toe aan je agent, log in en beoordeel elk concept voordat het wordt gepubliceerd.',
+        linkLabel: 'Verbind je agent',
+        logosAria: 'Agents die je kunt verbinden',
+        more: 'en anderen',
     },
     product: {
         ariaLabel: 'Verken drie weergaven van Postdot Studio',

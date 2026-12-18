@@ -64,12 +64,42 @@ const copy: SiteCopy = {
         primaryCta: 'Postdotをセルフホストする',
         secondaryCta: 'ドキュメントを見る',
         releaseSuffix: '。Linux AMD64およびARM64向けのDockerイメージです。',
+        releasePillAria: (version, released) =>
+            `Postdot ${version} リリースノート${released ? `、${released} リリース` : ''}`,
+        channelsAria: 'サポートされているチャンネル',
+        channelsMore: '他16件',
     },
-    destinations: {
-        ariaLabel: 'ソーシャルネットワーク連携',
-        caption: 'ネットワークを接続します。',
-        groupLabel: 'サポート対象の接続済みチャンネル',
-        marqueeLabel: 'ネットワーク連携です。フォーカスするかホバーするとスクロールが止まります。',
+    steps: {
+        heading: 'Postdotを始めましょう。',
+        items: [
+            {
+                title: 'インストール',
+                summary:
+                    'Dockerイメージ1つ。投稿とメディアはバックアップするボリュームに残ります。',
+            },
+            {
+                title: 'チャンネルを接続',
+                summary: '26の組み込みネットワークに加え、手動およびカスタムHTTPチャンネル。',
+            },
+            {
+                title: '作成してスケジュール',
+                summary:
+                    'チャンネルごとにテキスト、メディア、時間を調整し、カレンダーとキューを確認。',
+            },
+            {
+                title: 'エージェントに下書きさせる',
+                summary:
+                    'エージェントにスコープ付きキーを渡して、レビュー用の下書きを準備させます。',
+            },
+        ],
+    },
+    agent: {
+        heading: 'エージェントを連れてきてください。',
+        description:
+            'Postdotのアドレスをエージェントに追加し、サインインして、公開前にすべての下書きをレビューします。',
+        linkLabel: 'エージェントを接続',
+        logosAria: '接続できるエージェント',
+        more: 'など',
     },
     product: {
         ariaLabel: 'Postdot Studioの3つのビューを見る',

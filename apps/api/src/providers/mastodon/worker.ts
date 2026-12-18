@@ -26,10 +26,16 @@ import {
     retryableFailure,
 } from '../../modules/workflow/outcomes'
 import { effectFetcher } from '../../modules/workflow/providers/effect-fetcher'
+import {
+    gifUploadAllowed,
+    gifUploadFile,
+    type GifPlatformLimits,
+} from '../../modules/workflow/providers/gif-upload'
 import { openVerifiedPinnedMedia } from '../../modules/workflow/providers/media-integrity'
 import type {
     BuiltInProviderAdapter,
     BuiltInProviderExecutionInput,
+    ProviderGifInput,
     ProviderMediaDeliveryPort,
 } from '../../modules/workflow/providers/registry'
 import { quotePolicy } from './quote'
@@ -232,6 +238,13 @@ async function executeMastodonPublication(input: {
         return mediaResult.outcome
     }
 
+    const gifMediaIds = await uploadMastodonGif({
+        gif: execution.gif,
+        reportGifOmission: execution.reportGifOmission,
+        accessToken,
+        publisher,
+    })
+
     let outcome: MastodonPublishOutcome
     try {
         outcome = await publisher.publishStatus({
@@ -246,7 +259,7 @@ async function executeMastodonPublication(input: {
                   }
                 : {}),
             ...(poll === undefined ? {} : { poll }),
-            mediaIds: mediaResult.mediaIds,
+            mediaIds: [...mediaResult.mediaIds, ...gifMediaIds],
             quoteId,
             quoteApprovalPolicy: readQuoteApprovalPolicy(target.content.quoteApprovalPolicy),
             ...readMastodonStatusOptions(target.content),
@@ -263,6 +276,53 @@ async function executeMastodonPublication(input: {
         await prepared.markReconnectRequired()
     }
     return outcome
+}
+
+const mastodonGifLimits: GifPlatformLimits = {
+    maxBytes: 16 * 1024 * 1024,
+    contentTypes: ['image/gif'],
+}
+
+/**
+ * Uploads the channel's GIF through the instance's own media pipeline, at publish time.
+ *
+ * The bytes were downloaded moments ago inside the same claimed effect and exist only for this
+ * request. A file the instance will not take is reported and the status goes out without the
+ * GIF, never holding the post hostage to an animation.
+ */
+export async function uploadMastodonGif(input: {
+    readonly gif?: ProviderGifInput
+    readonly reportGifOmission?: (
+        reason: 'reupload_failed' | 'attachment_conflict'
+    ) => Promise<void>
+    readonly accessToken: string
+    readonly publisher: MastodonPublisher
+}): Promise<readonly string[]> {
+    const { gif } = input
+    if (gif === undefined) return []
+    if (!gifUploadAllowed(gif, mastodonGifLimits)) {
+        await input.reportGifOmission?.('reupload_failed')
+        return []
+    }
+    const file = gifUploadFile(gif)
+    let upload: Awaited<ReturnType<MastodonPublisher['uploadMedia']>>
+    try {
+        upload = await input.publisher.uploadMedia(input.accessToken, {
+            contentType: 'image/gif',
+            size: file.size,
+            filename: file.filename,
+            accessibilityText: file.accessibilityText,
+            stream: file.stream,
+        })
+    } catch {
+        await input.reportGifOmission?.('reupload_failed')
+        return []
+    }
+    if (upload.type !== 'uploaded') {
+        await input.reportGifOmission?.('reupload_failed')
+        return []
+    }
+    return [upload.remoteMediaId]
 }
 
 async function prepareMastodonMedia(input: {

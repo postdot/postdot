@@ -105,7 +105,7 @@ function RootDocument({ children }: { children: ReactNode }) {
             <body>
                 <Providers>{children}</Providers>
                 <Analytics />
-                <CookieConsent />
+                <CookieConsent locale={lang} />
                 <Scripts />
             </body>
         </html>

@@ -25,6 +25,8 @@ const repositoryRoot = join(import.meta.dir, '../../../..')
 const designSystemCss = join(repositoryRoot, 'packages/ui/src/styles/globals.css')
 const reviewStylesheet = join(repositoryRoot, 'apps/api/src/modules/review/styles.ts')
 const reviewSourceRoot = join(repositoryRoot, 'apps/api/src/modules/review')
+const docsStylesheet = join(repositoryRoot, 'apps/docs/src/styles/globals.css')
+const docsSourceRoot = join(repositoryRoot, 'apps/docs/src')
 
 /** Generated from the catalogs: its own text proves nothing, and it declares no stack. */
 const skippedDirectories = new Set(['paraglide'])
@@ -65,6 +67,12 @@ function literalStacks(source: string): string[] {
     for (const match of source.matchAll(/font-family:\s*([^;'"`\n]+)/gu)) {
         const value = match[1] ?? ''
         if (value.includes(',')) stacks.push(value)
+    }
+    // The font: shorthand carries the family last, after size and line-height.
+    for (const match of source.matchAll(/font:\s*([^;]+);/gu)) {
+        const value = match[1] ?? ''
+        // Only flag when a quoted family name with a comma follows the size.
+        if (/'[^']+',\s*\n?\s*[a-z]/u.test(value)) stacks.push(value)
     }
     for (const match of source.matchAll(/fontFamily:\s*([^,}\n]+(?:,\s*[^,}\n]+)*)/gu)) {
         stacks.push(match[1] ?? '')
@@ -131,7 +139,11 @@ function scriptFaceProblems(sheet: string, required: readonly string[]): string[
 describe('custom font stacks', () => {
     it('never names a literal family list, so every stack can carry the script faces', () => {
         const offenders: string[] = []
-        for (const file of [...sourceFiles(sourceRoot), ...sourceFiles(reviewSourceRoot)]) {
+        for (const file of [
+            ...sourceFiles(sourceRoot),
+            ...sourceFiles(reviewSourceRoot),
+            ...sourceFiles(docsSourceRoot),
+        ]) {
             const source = readFileSync(file, 'utf8')
             for (const stack of literalStacks(source)) {
                 if (stack.includes('var(--font-')) continue
@@ -146,6 +158,7 @@ describe('custom font stacks', () => {
             scriptFaceProblems(designSystemCss, ['--font-body', '--font-display', '--font-preview'])
         ).toEqual([])
         expect(scriptFaceProblems(reviewStylesheet, ['--font-body'])).toEqual([])
+        expect(scriptFaceProblems(docsStylesheet, ['--font-sans'])).toEqual([])
     })
 
     it('reaches an Arabic face in every locale, since Arabic posts appear in any UI', () => {
@@ -153,6 +166,7 @@ describe('custom font stacks', () => {
         for (const [sheet, tokens] of [
             [designSystemCss, ['--font-body', '--font-display', '--font-preview']],
             [reviewStylesheet, ['--font-body']],
+            [docsStylesheet, ['--font-sans']],
         ] as const) {
             const base = fontTokens(blocksOf(readFileSync(sheet, 'utf8'), ':root'))
             for (const token of tokens)

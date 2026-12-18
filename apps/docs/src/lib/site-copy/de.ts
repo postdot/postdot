@@ -63,14 +63,44 @@ const copy: SiteCopy = {
         intro: 'Schreiben Sie Ihren nächsten Beitrag oder lassen Sie einen Agenten ihn vorbereiten. Prüfen Sie den Inhalt, passen Sie jedes Ziel an und verwalten Sie, was veröffentlicht wird.',
         primaryCta: 'Postdot selbst hosten',
         secondaryCta: 'Dokumentation entdecken',
-        releaseSuffix: '. Ein Docker-Image für Linux AMD64 und ARM64.',
+        releaseSuffix: 'Ein Docker-Image für Linux AMD64 und ARM64.',
+        releasePillAria: (version, released) =>
+            `Postdot-${version}-Versionshinweise${released ? `, veröffentlicht am ${released}` : ''}`,
+        channelsAria: 'Unterstützte Kanäle',
+        channelsMore: '+16 weitere',
     },
-    destinations: {
-        ariaLabel: 'Integrationen sozialer Netzwerke',
-        caption: 'Verbinden Sie Ihre Netzwerke.',
-        groupLabel: 'Unterstützte verbundene Kanäle',
-        marqueeLabel:
-            'Netzwerk-Integrationen. Fokussieren oder darüberfahren, um das Scrollen anzuhalten.',
+    steps: {
+        heading: 'Starten Sie mit Postdot.',
+        items: [
+            {
+                title: 'Installieren',
+                summary:
+                    'Ein Docker-Image. Ihre Beiträge und Medien bleiben in einem Volume, das Sie sichern.',
+            },
+            {
+                title: 'Kanäle verbinden',
+                summary:
+                    'Sechsundzwanzig integrierte Netzwerke, plus manuelle und benutzerdefinierte HTTP-Kanäle.',
+            },
+            {
+                title: 'Schreiben und planen',
+                summary:
+                    'Passen Sie Text, Medien und Zeit für jeden Kanal an und folgen Sie Kalender und Warteschlange.',
+            },
+            {
+                title: 'Agenten entwerfen lassen',
+                summary:
+                    'Geben Sie Ihrem Agenten einen begrenzten Schlüssel, um Entwürfe zur Prüfung vorzubereiten.',
+            },
+        ],
+    },
+    agent: {
+        heading: 'Bringen Sie Ihren Agenten mit.',
+        description:
+            'Fügen Sie Ihre Postdot-Adresse zu Ihrem Agenten hinzu, melden Sie sich an und prüfen Sie jeden Entwurf vor der Veröffentlichung.',
+        linkLabel: 'Agenten verbinden',
+        logosAria: 'Agenten, die Sie verbinden können',
+        more: 'und weitere',
     },
     product: {
         ariaLabel: 'Drei Ansichten von Postdot Studio entdecken',

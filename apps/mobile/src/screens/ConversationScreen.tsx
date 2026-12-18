@@ -276,7 +276,7 @@ export function ConversationScreen({
                     <FlatList
                         ref={listRef}
                         data={messages}
-                        keyExtractor={message => `${message.position}`}
+                        keyExtractor={message => message.id}
                         contentContainerStyle={{
                             paddingHorizontal: 16,
                             paddingTop: 12,

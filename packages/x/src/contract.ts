@@ -9,6 +9,7 @@ export const X_OAUTH_ISSUER = 'https://twitter.com'
 export const X_OAUTH_AUTHORIZATION_ENDPOINT = 'https://x.com/i/oauth2/authorize'
 export const X_OAUTH_TOKEN_ENDPOINT = 'https://api.x.com/2/oauth2/token'
 export const X_MEDIA_CATEGORY_TWEET_IMAGE = 'tweet_image' as const
+export const X_MEDIA_CATEGORY_TWEET_GIF = 'tweet_gif' as const
 export const X_REQUIRED_SCOPES = [
     'tweet.read',
     'tweet.write',
@@ -107,7 +108,9 @@ export interface XUser {
 }
 
 export interface XMediaInput {
-    readonly contentType: 'image/jpeg' | 'image/png'
+    readonly contentType: 'image/jpeg' | 'image/png' | 'image/gif'
+    /** X needs the animated category for a GIF; images keep the default. */
+    readonly mediaCategory?: typeof X_MEDIA_CATEGORY_TWEET_IMAGE | typeof X_MEDIA_CATEGORY_TWEET_GIF
     readonly size: number
     readonly filename: string
     readonly accessibilityText?: string | null

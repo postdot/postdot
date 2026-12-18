@@ -23,6 +23,11 @@ import {
     retryableFailure,
 } from '../../modules/workflow/outcomes'
 import { effectFetcher } from '../../modules/workflow/providers/effect-fetcher'
+import {
+    gifUploadAllowed,
+    gifUploadFile,
+    type GifPlatformLimits,
+} from '../../modules/workflow/providers/gif-upload'
 import { openVerifiedPinnedMedia } from '../../modules/workflow/providers/media-integrity'
 import type {
     BuiltInProviderAdapter,
@@ -129,34 +134,50 @@ async function executeLinkedInPublication(input: {
         }
     }
 
-    const outcome =
-        target.media.length === 0
-            ? await publishLinkedInText({
+    // A provider GIF rides LinkedIn's existing image pipeline, but only where the post has no
+    // image or video of its own and carries no quote: publishImage has no quote field, so
+    // spending the GIF's slot on it would silently drop the quote.
+    const gifOutcome =
+        execution.gif === undefined
+            ? null
+            : await publishLinkedInGif({
+                  execution,
                   accessToken,
                   destination,
-                  content: target.content,
-                  publisher: textPublisher,
-                  quoteUrn,
+                  publisher: imagePublisher,
+                  blocked: target.media.length > 0 || quoteUrn !== undefined,
               })
-            : target.media.some(item => item.family === 'video')
-              ? input.allowVideo
-                  ? await publishLinkedInVideo({
-                        execution,
-                        accessToken,
-                        destination,
-                        publisher: input.videoPublisher,
-                    })
-                  : permanentFailure('The LinkedIn execution revision does not support video')
-              : await publishLinkedInImage({
+
+    const outcome =
+        gifOutcome !== null
+            ? gifOutcome
+            : target.media.length === 0
+              ? await publishLinkedInText({
                     accessToken,
                     destination,
-                    target,
-                    media: execution.media,
-                    publisher: imagePublisher,
-                    providerMediaDeliveryStore: execution.providerMediaDeliveryStore,
-                    now: execution.now,
-                    maxImages: input.maxImages,
+                    content: target.content,
+                    publisher: textPublisher,
+                    quoteUrn,
                 })
+              : target.media.some(item => item.family === 'video')
+                ? input.allowVideo
+                    ? await publishLinkedInVideo({
+                          execution,
+                          accessToken,
+                          destination,
+                          publisher: input.videoPublisher,
+                      })
+                    : permanentFailure('The LinkedIn execution revision does not support video')
+                : await publishLinkedInImage({
+                      accessToken,
+                      destination,
+                      target,
+                      media: execution.media,
+                      publisher: imagePublisher,
+                      providerMediaDeliveryStore: execution.providerMediaDeliveryStore,
+                      now: execution.now,
+                      maxImages: input.maxImages,
+                  })
     if (
         outcome.type === 'permanent_failure' &&
         'code' in outcome &&
@@ -184,6 +205,60 @@ async function publishLinkedInText(input: {
         destination: input.destination,
         commentary,
         quoteUrn: input.quoteUrn,
+    })
+}
+
+const linkedInGifLimits: GifPlatformLimits = {
+    // LinkedIn's image upload accepts GIF up to 8 MB, its documented image ceiling.
+    maxBytes: 8 * 1024 * 1024,
+    contentTypes: ['image/gif'],
+}
+
+/**
+ * Uploads the channel's GIF through LinkedIn's image pipeline and publishes it as the post.
+ *
+ * The bytes were downloaded moments ago inside the same claimed effect. Anything that keeps
+ * LinkedIn from taking it leaves the post as plain text and records why, never a failed
+ * publication over an animation.
+ */
+async function publishLinkedInGif(input: {
+    readonly execution: BuiltInProviderExecutionInput
+    readonly accessToken: string
+    readonly destination: LinkedInDestination
+    readonly publisher: LinkedInImagePublisher
+    readonly blocked: boolean
+}): Promise<ExternalEffectOutcome | null> {
+    const gif = input.execution.gif
+    if (gif === undefined) return null
+    if (input.blocked || !gifUploadAllowed(gif, linkedInGifLimits)) {
+        await input.execution.reportGifOmission?.(
+            input.blocked ? 'attachment_conflict' : 'reupload_failed'
+        )
+        return null
+    }
+    const commentary = readLinkedInTextContent(input.execution.target.content)
+    if (commentary === null) return null
+    const file = gifUploadFile(gif)
+    let upload: Awaited<ReturnType<LinkedInImagePublisher['uploadImage']>>
+    try {
+        upload = await input.publisher.uploadImage({
+            accessToken: input.accessToken,
+            destination: input.destination,
+            media: { contentType: 'image/gif', size: file.size, stream: file.stream },
+        })
+    } catch {
+        await input.execution.reportGifOmission?.('reupload_failed')
+        return null
+    }
+    if (upload.type !== 'uploaded') {
+        await input.execution.reportGifOmission?.('reupload_failed')
+        return null
+    }
+    return input.publisher.publishImage({
+        accessToken: input.accessToken,
+        destination: input.destination,
+        commentary,
+        imageId: upload.remoteMediaId,
     })
 }
 

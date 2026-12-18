@@ -18,7 +18,6 @@ import { ActiveFilters, type FilterGroup, FilterMenu, SortMenu } from '@/compone
 import { PageFrame } from '@/components/page-frame'
 import { PostCsvImportDialog } from '@/components/post-csv-import-dialog'
 import { PostTrashList } from '@/components/post-trash-list'
-import { PublicationApprovalRequests } from '@/components/publication-approval-requests'
 import { PublicationBulkEditDialog } from '@/components/publication-bulk-edit-dialog'
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
 import { PublicationListSkeleton } from '@/components/publication-list-skeleton'
@@ -61,6 +60,13 @@ const PublicationBulkScheduleDialog = lazy(() =>
 const PublicationBulkCancellationDialog = lazy(() =>
     import('@/components/publication-bulk-cancellation-dialog').then(module => ({
         default: module.PublicationBulkCancellationDialog,
+    }))
+)
+
+// The approval list carries a date picker and appears on request, so it loads after the rows.
+const PublicationApprovalRequests = lazy(() =>
+    import('@/components/publication-approval-requests').then(module => ({
+        default: module.PublicationApprovalRequests,
     }))
 )
 import { channelOrderOf } from '@/lib/publication-order'
@@ -699,7 +705,12 @@ export function PublicationQueuePage({
             }
             title={m.queue_title()}>
             {canEditProject ? (
-                <PublicationApprovalRequests projectId={project.id} timeZone={project.timeZone} />
+                <Suspense fallback={null}>
+                    <PublicationApprovalRequests
+                        projectId={project.id}
+                        timeZone={project.timeZone}
+                    />
+                </Suspense>
             ) : null}
 
             {/* Q5: no tabs or filters while there is nothing to filter. */}

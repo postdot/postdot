@@ -63,13 +63,42 @@ const copy: SiteCopy = {
         intro: 'Viết bài tiếp theo, hoặc để agent chuẩn bị. Duyệt nội dung, điều chỉnh cho từng nơi đăng và quản lý những gì được công bố.',
         primaryCta: 'Tự lưu trữ Postdot',
         secondaryCta: 'Xem tài liệu',
-        releaseSuffix: '. Một image Docker cho Linux AMD64 và ARM64.',
+        releaseSuffix: 'Một image Docker cho Linux AMD64 và ARM64.',
+        releasePillAria: (version, released) =>
+            `Ghi chú phát hành Postdot ${version}${released ? `, phát hành ngày ${released}` : ''}`,
+        channelsAria: 'Kênh được hỗ trợ',
+        channelsMore: '+16 kênh nữa',
     },
-    destinations: {
-        ariaLabel: 'Tích hợp mạng xã hội',
-        caption: 'Kết nối các mạng xã hội.',
-        groupLabel: 'Các kênh đã kết nối được hỗ trợ',
-        marqueeLabel: 'Tích hợp mạng xã hội. Đưa tiêu điểm hoặc rê chuột để dừng cuộn.',
+    steps: {
+        heading: 'Bắt đầu với Postdot.',
+        items: [
+            {
+                title: 'Cài đặt',
+                summary:
+                    'Một image Docker. Bài đăng và media của bạn nằm trong volume bạn sao lưu.',
+            },
+            {
+                title: 'Kết nối kênh',
+                summary: 'Hai mươi sáu mạng tích hợp, cùng kênh thủ công và HTTP tùy chỉnh.',
+            },
+            {
+                title: 'Viết và lên lịch',
+                summary:
+                    'Điều chỉnh văn bản, media và thời gian cho từng kênh, rồi theo dõi lịch và hàng đợi.',
+            },
+            {
+                title: 'Để tác nhân soạn thảo',
+                summary: 'Cấp cho tác nhân của bạn khóa giới hạn để chuẩn bị bản nháp bạn xem xét.',
+            },
+        ],
+    },
+    agent: {
+        heading: 'Mang theo tác nhân của bạn.',
+        description:
+            'Thêm địa chỉ Postdot vào tác nhân, đăng nhập và xem xét mọi bản nháp trước khi xuất bản.',
+        linkLabel: 'Kết nối tác nhân',
+        logosAria: 'Tác nhân bạn có thể kết nối',
+        more: 'và các tác nhân khác',
     },
     product: {
         ariaLabel: 'Xem ba góc nhìn của Postdot Studio',

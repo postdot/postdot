@@ -118,4 +118,32 @@ export interface PublicCopy {
         rightsHeading: string
         rightsBody: string
     }
+    consent: {
+        intro: {
+            title: string
+            body: string
+            privacyLink: string
+            allow: string
+            decline: string
+            choose: string
+        }
+        settings: {
+            title: string
+            body: string
+            privacyLink: string
+            save: string
+        }
+        categories: {
+            essential: {
+                label: string
+                description: string
+                details: string
+            }
+            analytics: {
+                label: string
+                description: string
+                details: string
+            }
+        }
+    }
 }

@@ -64,12 +64,41 @@ const copy: SiteCopy = {
         primaryCta: 'Postdot خود میزبان کریں',
         secondaryCta: 'دستاویزات دیکھیں',
         releaseSuffix: '۔ Linux AMD64 اور ARM64 کے لیے ایک Docker امیج۔',
+        releasePillAria: (version, released) =>
+            `Postdot ${version} ریلیز نوٹس${released ? `، ${released} کو جاری شدہ` : ''}`,
+        channelsAria: 'معاون چینلز',
+        channelsMore: '+16 مزید',
     },
-    destinations: {
-        ariaLabel: 'سوشل نیٹ ورک انٹیگریشنز',
-        caption: 'اپنے نیٹ ورک جوڑیں۔',
-        groupLabel: 'معاون منسلک چینل',
-        marqueeLabel: 'نیٹ ورک انٹیگریشنز۔ اسکرول روکنے کے لیے فوکس یا ہوور کریں۔',
+    steps: {
+        heading: 'Postdot کے ساتھ شروع کریں.',
+        items: [
+            {
+                title: 'انسٹال کریں',
+                summary:
+                    'ایک Docker امیج. آپ کی پوسٹس اور میڈیا اس والیوم میں رہتے ہیں جس کا آپ بیک اپ لیتے ہیں.',
+            },
+            {
+                title: 'چینلز منسلک کریں',
+                summary: 'چھبیس بلٹ اِن نیٹ ورکس، نیز دستی اور کسٹم HTTP چینلز.',
+            },
+            {
+                title: 'لکھیں اور شیڈول کریں',
+                summary:
+                    'ہر چینل کے لیے متن، میڈیا اور وقت کو ڈھالیں، پھر کیلنڈر اور قطار کی پیروی کریں.',
+            },
+            {
+                title: 'ایجنٹس سے ڈرافٹ کروائیں',
+                summary: 'اپنے ایجنٹ کو محدود کلید دیں تاکہ وہ جائزے کے لیے ڈرافٹس تیار کرے.',
+            },
+        ],
+    },
+    agent: {
+        heading: 'اپنا ایجنٹ لائیں.',
+        description:
+            'اپنا Postdot پتہ اپنے ایجنٹ میں شامل کریں، سائن اِن کریں اور شائع کرنے سے پہلے ہر ڈرافٹ کا جائزہ لیں.',
+        linkLabel: 'اپنا ایجنٹ منسلک کریں',
+        logosAria: 'وہ ایجنٹس جنہیں آپ منسلک کر سکتے ہیں',
+        more: 'اور دیگر',
     },
     product: {
         ariaLabel: 'Postdot Studio کے تین منظر دیکھیں',

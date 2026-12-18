@@ -33,10 +33,12 @@
 }
 
 @theme {
-    --font-sans: 'Host Grotesk', system-ui, sans-serif;
+    --font-sans: 'Host Grotesk', 'Noto Sans Arabic', system-ui, sans-serif;
 }
 
 :root {
+    --font-sans: 'Host Grotesk', 'Noto Sans Arabic', system-ui, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
     --color-fd-background: #f4f4f4;
     --color-fd-foreground: #1c1c1c;
     --color-fd-card: #ffffff;
@@ -59,7 +61,7 @@
     --color-fd-primary-foreground: #171717;
 }
 body {
-    font-family: 'Host Grotesk', system-ui, sans-serif;
+    font-family: var(--font-sans);
 }
 /* Arabic-script locales add their face after Host Grotesk (see Studio). */
 :lang(ar),
@@ -68,13 +70,6 @@ body {
 }
 :lang(fa) {
     --font-sans: 'Host Grotesk', 'Vazirmatn', system-ui, sans-serif;
-}
-:lang(ar) body,
-:lang(ur) body {
-    font-family: 'Host Grotesk', 'Noto Sans Arabic', system-ui, sans-serif;
-}
-:lang(fa) body {
-    font-family: 'Host Grotesk', 'Vazirmatn', system-ui, sans-serif;
 }
 
 /* Smooth in-page navigation (replaces the removed smooth-scroll library);

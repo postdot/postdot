@@ -743,6 +743,10 @@ export function requiredApiKeyCapability(
             return 'channel:manage'
         }
 
+        // Accepting the provider GIF terms is an installation administrator decision, so a
+        // delegated key only ever reads the switch.
+        if (detail[1] === 'gif' && detail.length === 2)
+            return normalizedMethod === 'GET' ? 'project:read' : null
         // Sharing is its own capability: it grants no connection management, dispatch or secret access.
         if (['cadence', 'assistant-instruction'].includes(detail[1] ?? '') && detail.length === 2)
             return normalizedMethod === 'GET'

@@ -3,7 +3,7 @@ import { channelVersionFollowsSource, postFromChannelVersion } from '@/lib/chann
 import { toDateTimeLocal } from '@/lib/date-time'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
 
-import { channelHasPendingChanges, compositionSource } from './existing-post-composition'
+import { channelHasPendingChanges, compositionSource, gifOf } from './existing-post-composition'
 import { type PostCompositionState } from './use-post-composition'
 
 export interface ChannelApplyResult {
@@ -74,6 +74,7 @@ export function discardCompositionChanges(
         postContent: source.body?.text ?? '',
         postTitle: source.headline ?? '',
         sourceMedia: [...source.media],
+        sourceGif: gifOf(source),
         sourceLanguage: source.language ?? '',
         sourceFormat: source.body?.format ?? 'plain_text',
         publicationTargets: state.publicationTargets.map(target => {

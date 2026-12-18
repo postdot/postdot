@@ -63,13 +63,44 @@ const copy: SiteCopy = {
         intro: 'Napisz kolejny post lub pozwól agentowi go przygotować. Przejrzyj treść, dostosuj każde miejsce docelowe i zarządzaj tym, co trafia do odbiorców.',
         primaryCta: 'Hostuj Postdot samodzielnie',
         secondaryCta: 'Przeglądaj dokumentację',
-        releaseSuffix: '. Obraz Docker dla Linuxa AMD64 i ARM64.',
+        releaseSuffix: 'Obraz Docker dla Linuxa AMD64 i ARM64.',
+        releasePillAria: (version, released) =>
+            `Informacje o wydaniu Postdot ${version}${released ? `, opublikowano ${released}` : ''}`,
+        channelsAria: 'Obsługiwane kanały',
+        channelsMore: '+16 więcej',
     },
-    destinations: {
-        ariaLabel: 'Integracje z sieciami społecznościowymi',
-        caption: 'Połącz swoje sieci.',
-        groupLabel: 'Obsługiwane połączone kanały',
-        marqueeLabel: 'Integracje sieciowe. Skup się lub najedź, aby zatrzymać przewijanie.',
+    steps: {
+        heading: 'Zacznij z Postdot.',
+        items: [
+            {
+                title: 'Zainstaluj',
+                summary:
+                    'Jeden obraz Docker. Twoje posty i multimedia pozostają w wolumenie, którego kopię zapasową tworzysz.',
+            },
+            {
+                title: 'Połącz kanały',
+                summary:
+                    'Dwadzieścia sześć wbudowanych sieci, plus kanały ręczne i niestandardowe HTTP.',
+            },
+            {
+                title: 'Pisz i planuj',
+                summary:
+                    'Dostosuj tekst, multimedia i czas dla każdego kanału, a następnie śledź kalendarz i kolejkę.',
+            },
+            {
+                title: 'Pozwól agentom pisać',
+                summary:
+                    'Daj swojemu agentowi ograniczony klucz, aby przygotował wersje robocze do przeglądu.',
+            },
+        ],
+    },
+    agent: {
+        heading: 'Zabierz swojego agenta.',
+        description:
+            'Dodaj adres Postdot do swojego agenta, zaloguj się i przejrzyj każdą wersję roboczą przed publikacją.',
+        linkLabel: 'Połącz swojego agenta',
+        logosAria: 'Agenci, których możesz połączyć',
+        more: 'i inni',
     },
     product: {
         ariaLabel: 'Przeglądaj trzy widoki Postdot Studio',

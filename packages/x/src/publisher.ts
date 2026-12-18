@@ -317,7 +317,7 @@ export function createXPublisher(options: XPublisherOptions = {}): XPublisher {
             // the required media_category for the tweet_image use case.
             const form = new FormData()
             form.append('media', new Blob([file], { type: input.contentType }), input.filename)
-            form.append('media_category', X_MEDIA_CATEGORY_TWEET_IMAGE)
+            form.append('media_category', input.mediaCategory ?? X_MEDIA_CATEGORY_TWEET_IMAGE)
 
             const uploadResult = await request(
                 `${apiBaseUrl}/2/media/upload`,

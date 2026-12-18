@@ -63,14 +63,43 @@ const copy: SiteCopy = {
         intro: 'Sıradaki gönderinizi yazın ya da bir ajanın onu hazırlamasına izin verin. İçeriği gözden geçirin, her hedefi uyarlayın ve yayına gireni yönetin.',
         primaryCta: 'Postdot’u kendi sunucunuzda çalıştırın',
         secondaryCta: 'Dokümantasyonu keşfedin',
-        releaseSuffix: '. Linux AMD64 ve ARM64 için bir Docker imajı.',
+        releaseSuffix: 'Linux AMD64 ve ARM64 için bir Docker imajı.',
+        releasePillAria: (version, released) =>
+            `Postdot ${version} sürüm notları${released ? `, ${released} tarihinde yayınlandı` : ''}`,
+        channelsAria: 'Desteklenen kanallar',
+        channelsMore: '+16 tane daha',
     },
-    destinations: {
-        ariaLabel: 'Sosyal ağ entegrasyonları',
-        caption: 'Ağlarınızı bağlayın.',
-        groupLabel: 'Desteklenen bağlı kanallar',
-        marqueeLabel:
-            'Ağ entegrasyonları. Kaydırmayı durdurmak için odaklanın veya imleci üzerine getirin.',
+    steps: {
+        heading: 'Postdot ile başlayın.',
+        items: [
+            {
+                title: 'Kurun',
+                summary:
+                    'Tek bir Docker imajı. Gönderileriniz ve medyanız yedeklediğiniz bir birimde kalır.',
+            },
+            {
+                title: 'Kanalları bağlayın',
+                summary: 'Yirmi altı yerleşik ağ, artı manuel ve özel HTTP kanalları.',
+            },
+            {
+                title: 'Yazın ve zamanlayın',
+                summary:
+                    'Her kanal için metni, medyayı ve saati uyarlayın, sonra takvimi ve kuyruğu izleyin.',
+            },
+            {
+                title: 'Ajanların taslak hazırlamasına izin verin',
+                summary:
+                    'Ajanınıza incelemeniz için taslaklar hazırlaması üzere kapsamlı bir anahtar verin.',
+            },
+        ],
+    },
+    agent: {
+        heading: 'Ajanınızı getirin.',
+        description:
+            'Postdot adresinizi ajanınıza ekleyin, oturum açın ve yayınlamadan önce her taslağı inceleyin.',
+        linkLabel: 'Ajanınızı bağlayın',
+        logosAria: 'Bağlayabileceğiniz ajanlar',
+        more: 've diğerleri',
     },
     product: {
         ariaLabel: 'Postdot Studio’nun üç görünümünü keşfedin',

@@ -2268,6 +2268,14 @@ export const api = {
                 ['assistant-instruction'].put({ settings })
         )
     },
+    async getChannelGif(projectId: string, channelId: string) {
+        return unwrap(await client.api.projects({ projectId }).channels({ channelId }).gif.get())
+    },
+    async configureChannelGif(projectId: string, channelId: string, reupload: boolean) {
+        return unwrap(
+            await client.api.projects({ projectId }).channels({ channelId }).gif.put({ reupload })
+        )
+    },
     async getChannelCadence(projectId: string, channelId: string) {
         return unwrap(
             await client.api.projects({ projectId }).channels({ channelId }).cadence.get()

@@ -63,14 +63,44 @@ const copy: SiteCopy = {
         intro: 'Rédigez votre prochaine publication, ou laissez un agent la préparer. Relisez le contenu, adaptez chaque destination et gérez ce qui est publié.',
         primaryCta: 'Auto-héberger Postdot',
         secondaryCta: 'Explorer la documentation',
-        releaseSuffix: '. Une image Docker pour Linux AMD64 et ARM64.',
+        releaseSuffix: 'Une image Docker pour Linux AMD64 et ARM64.',
+        releasePillAria: (version, released) =>
+            `Notes de version de Postdot ${version}${released ? `, publié le ${released}` : ''}`,
+        channelsAria: 'Canaux pris en charge',
+        channelsMore: '+16 de plus',
     },
-    destinations: {
-        ariaLabel: 'Intégrations avec les réseaux sociaux',
-        caption: 'Connectez vos réseaux.',
-        groupLabel: 'Canaux connectés pris en charge',
-        marqueeLabel:
-            'Intégrations réseau. Placez le focus ou survolez pour arrêter le défilement.',
+    steps: {
+        heading: 'Commencez avec Postdot.',
+        items: [
+            {
+                title: 'Installer',
+                summary:
+                    'Une image Docker. Vos publications et médias restent dans un volume que vous sauvegardez.',
+            },
+            {
+                title: 'Connecter les canaux',
+                summary:
+                    'Vingt-six réseaux intégrés, plus les canaux manuels et HTTP personnalisés.',
+            },
+            {
+                title: 'Rédiger et planifier',
+                summary:
+                    'Adaptez texte, média et horaire pour chaque canal, puis suivez le calendrier et la file.',
+            },
+            {
+                title: 'Faire rédiger par les agents',
+                summary:
+                    'Donnez à votre agent une clé limitée pour préparer des brouillons à relire.',
+            },
+        ],
+    },
+    agent: {
+        heading: 'Avec votre agent.',
+        description:
+            'Ajoutez l’adresse Postdot à votre agent, connectez-vous et relisez chaque brouillon avant publication.',
+        linkLabel: 'Connecter votre agent',
+        logosAria: 'Agents que vous pouvez connecter',
+        more: 'et autres',
     },
     product: {
         ariaLabel: 'Explorer trois vues de Postdot Studio',

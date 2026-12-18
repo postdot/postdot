@@ -132,6 +132,37 @@ const copy: PublicCopy = {
         rightsBody:
             'Je kunt via het bovenstaande contactkanaal toegang, correctie of verwijdering vragen van gegevens over je, en bezwaar maken tegen de verwerking ervan. Als je in de Europese Unie bent kun je ook klagen bij je gegevensbeschermingsautoriteit (in Frankrijk de CNIL).',
     },
+    consent: {
+        intro: {
+            title: 'Help je deze site verbeteren?',
+            body: 'Bezoek tellingen zijn anoniem en altijd actief. Met jouw toestemming bestuderen we ook een steekproef van bezoeken, waarbij alles wat je typt wordt gemaskeerd.',
+            privacyLink: 'Privacy',
+            allow: 'Toestaan',
+            decline: 'Weigeren',
+            choose: 'Kiezen',
+        },
+        settings: {
+            title: 'Jouw privacy',
+            body: 'Kies wat er op deze site mag draaien. Je kunt dit op elk moment wijzigen.',
+            privacyLink: 'Privacybeleid',
+            save: 'Keuzes opslaan',
+        },
+        categories: {
+            essential: {
+                label: 'Noodzakelijk',
+                description: 'Houdt de site werkend en onthoudt je keuzes.',
+                details:
+                    'Slaat deze keuze op in een cookie genaamd postdot-consent voor 12 maanden, en je thema en paginabeoordelingen in je browser. Niets verlaat je apparaat.',
+            },
+            analytics: {
+                label: 'Analytica',
+                description:
+                    'Helpt ons te zien hoe lezers door de site navigeren, om hem te verbeteren.',
+                details:
+                    'Analyseert een steekproef van bezoeken op onze eigen analyseserver, waarbij alle getypte tekst wordt gemaskeerd. Anonieme bezoek tellingen hebben geen toestemming of cookies nodig; ze blijven in beide gevallen actief.',
+            },
+        },
+    },
 }
 
 export default copy
