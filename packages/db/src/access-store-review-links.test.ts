@@ -4,11 +4,13 @@ import { createAccessStore } from './index'
 import { createManualStore } from './manual-store'
 import { closeTestDatabase, openTestDatabase } from './testing'
 
-// A review link delegates its creator's decision right, so the link must die
-// when that right does. Each access change revokes the outstanding links of
-// the members it affects, in the same transaction, with an audit event that
+// A review link depends on its creator's edit right, so the link must die when
+// that right does. Each access change revokes the outstanding links of the
+// members it affects, in the same transaction, with an audit event that
 // carries the reason. Rights are re-evaluated live, so a member who keeps the
-// right through another path (a team grant) keeps their links.
+// edit right through another path (a team grant) keeps their links. The
+// approval-policy switch no longer gates a link: a client decision never
+// decides a team approval request.
 
 const start = 1_800_000_000_000
 
@@ -125,15 +127,6 @@ async function fixture() {
             )
             .all(projectId, publicationId)
 
-    const ownerActorId = async () =>
-        (
-            await database.sql
-                .statement<{ readonly id: string }, [string, string]>(
-                    'select id from actors where project_id = ?1 and subject_id = ?2'
-                )
-                .get(projectId, 'owner')
-        )?.id
-
     /** A team of the workspace with the given members. */
     const seedTeam = async (teamId: string, userIds: readonly string[]) => {
         await database.sql
@@ -161,7 +154,6 @@ async function fixture() {
         sharePost,
         linkRow,
         revocationEvents,
-        ownerActorId,
         seedTeam,
         advance: (milliseconds: number) => {
             now += milliseconds
@@ -170,7 +162,7 @@ async function fixture() {
 }
 
 describe('review link revocation on access loss', () => {
-    it('revokes outstanding links when the approval right is switched off', async () => {
+    it('keeps outstanding links when only the approval right is switched off', async () => {
         const f = await fixture()
         try {
             const shared = await f.sharePost('Policy switch', 'sharer')
@@ -181,27 +173,23 @@ describe('review link revocation on access loss', () => {
                 actorUserId: 'owner',
             })
 
+            // A client decision never decides a team approval request, so the
+            // approval-policy switch no longer gates a link and its loss revokes
+            // nothing: the sharer still holds the edit right the link depends on.
             const row = await f.linkRow(shared.link.id)
-            expect(row?.revokedAt).not.toBeNull()
-            expect(row?.revokedByActorId).toBe(await f.ownerActorId())
+            expect(row?.revokedAt).toBeNull()
             expect(row?.decision).toBeNull()
-            const events = await f.revocationEvents(shared.publicationId)
-            expect(events).toHaveLength(1)
-            expect(JSON.parse(events[0]!.metadataJson)).toMatchObject({
-                reviewLinkId: shared.link.id,
-                reason: 'approval_right_removed',
-                accessChangedByUserId: 'owner',
-            })
-            // The reviewer can no longer open the post or decide through the link.
+            expect(await f.revocationEvents(shared.publicationId)).toHaveLength(0)
+            // The reviewer can still open the post and decide through the link.
             expect(await f.manualStore.loadPublicationReviewLinkView(shared.token)).toMatchObject({
-                state: 'revoked',
+                state: 'ready',
             })
             expect(
                 await f.manualStore.decidePublicationReviewLink({
                     token: shared.token,
                     decision: 'approved',
                 })
-            ).toBeNull()
+            ).toBe('approved')
         } finally {
             await closeTestDatabase(f.database)
         }
@@ -247,7 +235,7 @@ describe('review link revocation on access loss', () => {
         }
     })
 
-    it('keeps the link when decision rights survive through a team grant', async () => {
+    it('keeps the link when the edit right survives through a team grant', async () => {
         const f = await fixture()
         try {
             await f.seedTeam('team-survives', ['sharer'])
@@ -259,7 +247,7 @@ describe('review link revocation on access loss', () => {
             const shared = await f.sharePost('Team survival', 'sharer')
 
             // The direct grant goes away, but the team grant still carries
-            // the decision right, so the link keeps working.
+            // the edit right, so the link keeps working.
             expect(await f.access.removeProjectUserAccess(f.projectId, 'sharer', 'owner')).toBe(
                 true
             )
@@ -389,10 +377,10 @@ describe('review link revocation on access loss', () => {
                 })
             ).toBe('approved')
 
-            await f.access.updateProjectMemberApprovalPolicy({
+            await f.access.grantProjectUserAccess({
                 projectId: f.projectId,
                 userId: 'sharer',
-                canApprove: false,
+                role: 'viewer',
                 actorUserId: 'owner',
             })
 
@@ -411,10 +399,10 @@ describe('review link revocation on access loss', () => {
             const shared = await f.sharePost('Expired link', 'sharer')
             f.advance(8 * 24 * 60 * 60 * 1_000)
 
-            await f.access.updateProjectMemberApprovalPolicy({
+            await f.access.grantProjectUserAccess({
                 projectId: f.projectId,
                 userId: 'sharer',
-                canApprove: false,
+                role: 'viewer',
                 actorUserId: 'owner',
             })
 
@@ -431,12 +419,9 @@ describe('review link revocation on access loss', () => {
             const affected = await f.sharePost('Affected member', 'sharer')
             const unaffected = await f.sharePost('Unaffected member', 'sharer2')
 
-            await f.access.updateProjectMemberApprovalPolicy({
-                projectId: f.projectId,
-                userId: 'sharer',
-                canApprove: false,
-                actorUserId: 'owner',
-            })
+            expect(await f.access.removeProjectUserAccess(f.projectId, 'sharer', 'owner')).toBe(
+                true
+            )
 
             expect((await f.linkRow(affected.link.id))?.revokedAt).not.toBeNull()
             expect((await f.linkRow(unaffected.link.id))?.revokedAt).toBeNull()

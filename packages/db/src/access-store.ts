@@ -4,7 +4,6 @@ import { identityImageSources, requireNonBlank, type IdentityImageSource } from 
 
 import type { DatabaseHandle } from './client'
 import { defineTransaction } from './client'
-import { createProjectMemberApprovalPolicyReader } from './manual-store/project-approval-policy'
 import { nowMillisSql } from './sql/dialect'
 import { chunksOf } from './sql/sequential'
 
@@ -25,7 +24,6 @@ export const invitationStates = ['pending', 'accepted', 'revoked', 'expired'] as
  * depends on. Recorded in the audit event metadata of every revocation.
  */
 export const reviewLinkAccessLossReasons = [
-    'approval_right_removed',
     'role_lowered',
     'removed_from_project',
     'removed_from_workspace',
@@ -1822,16 +1820,15 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
         }
     )
 
-    const loadApprovalPolicy = createProjectMemberApprovalPolicyReader(database)
-
     /**
-     * Whether one user still holds the decision right a review link depends on,
-     * evaluated with the same two checks a live decision uses: the editor role
-     * gate over the effective membership (direct or team-inherited, live against
-     * bans, disabled memberships and workspace membership) and the approval
-     * policy switch on the direct grant.
+     * Whether one user still holds the edit right a review link depends on,
+     * evaluated with the same editor-role gate a live share uses: the effective
+     * membership (direct or team-inherited, live against bans, disabled
+     * memberships and workspace membership). A client decision never decides a
+     * team approval request, so the approval-policy switch no longer gates a
+     * link and its loss no longer revokes one.
      */
-    const holdsReviewLinkDecisionRights = async (
+    const holdsReviewLinkEditRights = async (
         projectId: string,
         userId: string
     ): Promise<boolean> => {
@@ -1839,13 +1836,12 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             await loadProjectUserGrantMembershipStatement.get(projectId, userId),
             await loadProjectTeamGrantMembershipStatement.get(projectId, userId),
         ])
-        if (membership === null || !hasProjectRole(membership.role, 'editor')) return false
-        return (await loadApprovalPolicy(projectId, userId)).canApprove
+        return membership !== null && hasProjectRole(membership.role, 'editor')
     }
 
     /**
      * Revokes the outstanding review links whose creators no longer hold the
-     * decision right the links depend on, after an access change. Every
+     * edit right the links depend on, after an access change. Every
      * revocation is recorded in the audit trail with the reason the access
      * changed. Called inside the access mutation's own transaction, so the
      * revocation and the change that caused it commit or roll back together;
@@ -1912,12 +1908,7 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
 
             let revoked = 0
             for (const candidate of candidates) {
-                if (
-                    await holdsReviewLinkDecisionRights(
-                        candidate.projectId,
-                        candidate.creatorUserId
-                    )
-                ) {
+                if (await holdsReviewLinkEditRights(candidate.projectId, candidate.creatorUserId)) {
                     continue
                 }
                 const actorId =
@@ -2259,16 +2250,6 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                     userId
                 )
                 if (result.changes !== 1) return null
-                if (input.canApprove === false) {
-                    await revokeReviewLinksAfterAccessLoss({
-                        userIds: [userId],
-                        projectId,
-                        reason: 'approval_right_removed',
-                        ...(input.actorUserId === undefined
-                            ? {}
-                            : { actorUserId: input.actorUserId }),
-                    })
-                }
                 const grant = await loadProjectUserGrantStatement.get(projectId, userId)
                 return grant === null ? null : toProjectUserGrant(grant)
             }, 'immediate')

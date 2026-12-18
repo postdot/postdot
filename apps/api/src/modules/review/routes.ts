@@ -124,14 +124,17 @@ function pageModel(input: {
                 reviewerName: view.reviewerName,
                 postTitle: view.postTitle === '' ? null : view.postTitle,
                 destination,
-                scheduledLabel: fill(text.scheduled, {
-                    date: formatReviewDate(
-                        view.scheduledAt,
-                        input.locale,
-                        view.project.timeZone,
-                        true
-                    ),
-                }),
+                scheduledLabel:
+                    view.scheduledAt === null
+                        ? null
+                        : fill(text.scheduled, {
+                              date: formatReviewDate(
+                                  view.scheduledAt,
+                                  input.locale,
+                                  view.project.timeZone,
+                                  true
+                              ),
+                          }),
                 expiresLabel: fill(text.expires, {
                     date: formatReviewDate(
                         view.expiresAt,
