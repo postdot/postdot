@@ -1,3 +1,4 @@
+import type { CustomHttpFetcher } from '@postdot/custom-http'
 import type { createManualStore, AccessStore } from '@postdot/db'
 import type { DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
@@ -52,6 +53,8 @@ import { registerYouTubePublisherRoutes } from './youtube/routes'
 export interface ProviderConnectionFetchers {
     readonly mastodonFetcher?: MastodonFetcher
     readonly misskeyFetcher?: MisskeyFetcher
+    /** Outbound reads the composer makes through a channel's own connection. */
+    readonly composerFetcher?: CustomHttpFetcher
     readonly nostrPublisherOptions?: NostrPublisherOptions
     readonly pixelfedFetcher?: PixelfedFetcher
     readonly redditFetcher?: RedditFetcher

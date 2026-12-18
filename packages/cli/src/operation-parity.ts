@@ -208,6 +208,8 @@ export const cliCoveredOperationIds: readonly string[] = [
     'listAssistantMemories',
     'listAssistantMemoryCounts',
     'listAssistantModels',
+    'listChannelComposerEmoji',
+    'listChannelComposerMentions',
     'listChannelProfilePresets',
     'listChannelSets',
     'listDiagnosticProblems',

@@ -722,6 +722,18 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     },
     { operationId: 'listProjectPublishers' },
     {
+        operationId: 'listChannelComposerEmoji',
+        openWorld: true,
+        guidance:
+            "Reads the custom emoji a channel's own server accepts in post text, through the server connection. Mastodon, Pleroma, Akkoma, Pixelfed and Misskey channels only.",
+    },
+    {
+        operationId: 'listChannelComposerMentions',
+        openWorld: true,
+        guidance:
+            "Suggests accounts a mention can complete on a channel's own server, through the server connection. Mastodon, Pixelfed and Bluesky channels only; q needs at least two characters.",
+    },
+    {
         operationId: 'createProjectChannel',
         guidance:
             'Creates an unconnected destination. With executionMode automatic (the default for platform profiles), it cannot publish until a provider connection is attached. With executionMode manual, it keeps the platform profile (limits, thread messages, preview) and is published by hand: Postdot reminds you when it is due and you mark it published with its URL.',

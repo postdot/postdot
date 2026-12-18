@@ -25,6 +25,48 @@ import { resolveOptionalSecret } from './secret-input'
 export function registerChannelOperations(program: Command) {
     {
         const command = useProject(
+            commandAt(
+                program,
+                'channels composer-emoji',
+                "List the custom emoji a channel's server accepts in post text."
+            )
+        )
+        command.requiredOption('--channel <value>', 'Channel id')
+        runOperation<{ channel: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .composer.emoji.get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'channels composer-mentions',
+                "Suggest accounts a mention can complete on a channel's server."
+            )
+        )
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--query <text>', 'Mention text (at least two characters)')
+        command.option('--limit <value>', 'Maximum suggestions (1-20)', positiveInteger)
+        runOperation<{ channel: string; query: string; limit?: number }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .channels({ channelId: options.channel })
+                    .composer.mentions.get({
+                        query: {
+                            q: options.query,
+                            ...(options.limit === undefined ? {} : { limit: options.limit }),
+                        },
+                    })
+        )
+    }
+    {
+        const command = useProject(
             commandAt(program, 'channels assistant-instruction', 'Read the Assistant instruction.')
         )
         command.requiredOption('--channel <value>', 'Channel id')

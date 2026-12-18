@@ -1,5 +1,6 @@
 export * from './auth'
 export * from './contract'
+export * from './emoji'
 export * from './poll'
 export * from './profile'
 export { createMisskeyPublisher, publishMisskeyNote, verifyMisskeyConnection } from './publisher'
