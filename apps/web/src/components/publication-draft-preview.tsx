@@ -10,6 +10,7 @@ import { RepeatIcon } from '@solar-icons/react/linear/repeat'
 import { ShareIcon } from '@solar-icons/react/linear/share'
 import { Suspense, useState, type ReactNode } from 'react'
 
+import { CustomEmojiText } from '@/components/custom-emoji-text'
 import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
@@ -101,10 +102,10 @@ export function PublicationDraftPreview({
     // feed just hides the rest behind its expansion control.
     const foldedText = (text: string) => {
         const fold = fidelity.fold === null ? null : fidelity.fold(text)
-        if (fold === null || !fold.folded) return text
+        if (fold === null || !fold.folded) return <CustomEmojiText text={text} />
         return (
             <>
-                {fold.shown}
+                <CustomEmojiText text={fold.shown} />
                 <span aria-hidden="true">…</span>
                 <span className="sr-only"> {m.preview_text_continues()}</span>
             </>

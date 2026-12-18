@@ -9,7 +9,7 @@ describe('searchBlueskyActorsTypeahead', () => {
             query: 'alice',
             limit: 5,
             fetcher: async (input, init) => {
-                requests.push({ url: String(input), init })
+                requests.push({ url: input instanceof Request ? input.url : String(input), init })
                 return Response.json({
                     actors: [
                         {
@@ -56,7 +56,7 @@ describe('searchBlueskyActorsTypeahead', () => {
     test('bounds the limit, skips empty queries and fails closed on errors', async () => {
         const seen: string[] = []
         const fetcher = async (input: string | URL | Request) => {
-            seen.push(String(input))
+            seen.push(input instanceof Request ? input.url : String(input))
             return Response.json({ actors: [] })
         }
         await searchBlueskyActorsTypeahead({ query: 'a', limit: 100, fetcher })

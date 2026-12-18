@@ -9,7 +9,7 @@ describe('listMastodonCustomEmoji', () => {
             baseUrl: 'https://social.example',
             accessToken: 'token-123',
             fetcher: async (input, init) => {
-                requests.push({ url: String(input), init })
+                requests.push({ url: input instanceof Request ? input.url : String(input), init })
                 return Response.json([
                     {
                         shortcode: 'blobcat',
@@ -56,7 +56,7 @@ describe('listMastodonCustomEmoji', () => {
         const ok = await listMastodonCustomEmoji({
             baseUrl: 'https://social.example',
             fetcher: async (input, init) => {
-                requests.push({ url: String(input), init })
+                requests.push({ url: input instanceof Request ? input.url : String(input), init })
                 return Response.json([])
             },
         })
@@ -94,7 +94,7 @@ describe('searchMastodonAccounts', () => {
             query: 'alice',
             limit: 5,
             fetcher: async (input, init) => {
-                requests.push({ url: String(input), init })
+                requests.push({ url: input instanceof Request ? input.url : String(input), init })
                 return Response.json({
                     accounts: [
                         {
@@ -150,7 +150,7 @@ describe('searchMastodonAccounts', () => {
     test('bounds the limit and fails closed on provider errors', async () => {
         const seen: string[] = []
         const fetcher = async (input: string | URL | Request) => {
-            seen.push(String(input))
+            seen.push(input instanceof Request ? input.url : String(input))
             return Response.json({ accounts: [] })
         }
         await searchMastodonAccounts({

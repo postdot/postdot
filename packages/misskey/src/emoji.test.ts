@@ -8,7 +8,7 @@ describe('listMisskeyCustomEmoji', () => {
         const result = await listMisskeyCustomEmoji({
             siteUrl: 'https://misskey.example',
             fetcher: async (input, init) => {
-                requests.push({ url: String(input), init })
+                requests.push({ url: input instanceof Request ? input.url : String(input), init })
                 return Response.json([
                     {
                         id: 'a1',
