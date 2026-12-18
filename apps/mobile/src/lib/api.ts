@@ -1,6 +1,8 @@
 import {
     createPostdotClient,
     type Channel,
+    type NotificationInbox,
+    type PublisherConnection,
     type MediaListOptions,
     type MediaListPage,
     type PersonalNotificationEventKind,
@@ -688,6 +690,20 @@ export async function listChannels(
     )
 }
 
+/** The project's connected publishers, beside the channels an assistant block lists. */
+export async function listPublisherConnections(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<readonly PublisherConnection[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(await client.api.projects({ projectId }).publishers.get(readOptions(signal)))
+                .connections
+    )
+}
+
 /** The project's signatures (short texts a post can start or close with). */
 export async function listSignatures(
     client: PostdotClient,
@@ -1318,6 +1334,28 @@ export function mediaContentSource(
         uri: `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/content`,
         headers: { ...authHeaders(credentials) },
     }
+}
+
+/** The signed-in user's inbox, newest first: what the assistant notification block lists. */
+export async function listUserNotifications(
+    client: PostdotClient,
+    options: {
+        readonly projectId?: string
+        readonly limit?: number
+        readonly signal?: AbortSignal
+    } = {}
+): Promise<NotificationInbox> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.notifications.get({
+                query: {
+                    ...(options.projectId === undefined ? {} : { projectId: options.projectId }),
+                    ...(options.limit === undefined ? {} : { limit: options.limit }),
+                },
+                ...readOptions(options.signal),
+            })
+        )
+    )
 }
 
 /** The signed-in user's personal notification settings (session reads only). */

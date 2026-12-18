@@ -95,15 +95,19 @@ export function assistantBlockKind(error: unknown): AssistantBlockKind | null {
     return null
 }
 
-/** Merge a polled history page into what is on screen, by server position. */
+/**
+ * Merge a polled history page into what is on screen, by message id: a turn's
+ * question and answer share one position, so a position-keyed map would keep
+ * only the last of them.
+ */
 export function mergeSharedMessages(
     current: readonly SharedMessage[],
     incoming: readonly SharedMessage[]
 ): readonly SharedMessage[] {
     if (incoming.length === 0) return current
-    const byPosition = new Map(current.map(message => [message.position, message]))
-    for (const message of incoming) byPosition.set(message.position, message)
-    return [...byPosition.values()].sort((a, b) => a.position - b.position)
+    const byId = new Map(current.map(message => [message.id, message]))
+    for (const message of incoming) byId.set(message.id, message)
+    return [...byId.values()].sort((a, b) => a.position - b.position)
 }
 
 /** The cursor the next history poll asks after: the last committed position. */
