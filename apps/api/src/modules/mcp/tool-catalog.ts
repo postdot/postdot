@@ -504,6 +504,24 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'archiveProjectCategory', destructive: true, confirm: true },
     { operationId: 'restoreProjectCategory', confirm: true },
 
+    // Workspace clients
+    { operationId: 'listWorkspaceClients' },
+    { operationId: 'createWorkspaceClient', confirm: true },
+    { operationId: 'updateWorkspaceClient', confirm: true },
+    {
+        operationId: 'deleteWorkspaceClient',
+        destructive: true,
+        confirm: true,
+        guidance:
+            'Deletes the client label. Every project carrying it keeps working with no client assigned.',
+    },
+    {
+        operationId: 'setProjectClient',
+        confirm: true,
+        guidance:
+            'Assigns a client of the project workspace to the project, or clears the assignment with null. The client is a grouping label only and grants no access.',
+    },
+
     // Workspaces, teams, projects, access, and lifecycle
     { operationId: 'listWorkspaceChannels' },
     { operationId: 'attachWorkspaceChannel', confirm: true },

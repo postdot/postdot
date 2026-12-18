@@ -1,4 +1,4 @@
-import type { ResourceLifecycleStore } from '@postdot/db'
+import type { ClientGroupsStore, ResourceLifecycleStore } from '@postdot/db'
 import type { AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
@@ -18,7 +18,8 @@ export function registerProjectRoutes<const Routes extends Record<string, unknow
     app: AuthenticatedElysia<Routes>,
     manualStore: ManualStore,
     access: AccessStore,
-    lifecycle: ResourceLifecycleStore
+    lifecycle: ResourceLifecycleStore,
+    clients: ClientGroupsStore
 ) {
     return app
         .get(
@@ -110,12 +111,25 @@ export function registerProjectRoutes<const Routes extends Record<string, unknow
                     })
                 }
 
+                if (
+                    body.clientId !== undefined &&
+                    (await clients.getClient(workspace.id, body.clientId)) === null
+                ) {
+                    return status(422, {
+                        error: {
+                            code: 'invalid_client',
+                            message: 'The client does not belong to the workspace',
+                        },
+                    })
+                }
+
                 const created = await manualStore.createProject({
                     name: body.name,
                     subjectId: user.id,
                     displayName: user.name,
                     workspaceId: workspace.id,
                     timeZone: body.timeZone,
+                    clientId: body.clientId ?? null,
                 })
                 const ownerMembership = await access.ensureProjectOwnerMembership({
                     projectId: created.project.id,

@@ -44,6 +44,7 @@ import type {
     BrowserTabStore,
     ProjectBrowserSessionsStore,
     SharedAssistantTurnStore,
+    ClientGroupsStore,
     TaxonomyStore,
     UpdateNoticeDismissalsStore,
     WebhookStore,
@@ -109,6 +110,7 @@ import { createChannelAccessPolicy } from './channel-access-policy'
 import { registerChannelProfilePresetRoutes } from './channel-profile-preset-routes'
 import { registerChannelProfileRoutes } from './channel-profile-routes'
 import { registerChannelRoutes } from './channel-routes'
+import { registerClientRoutes } from './client-routes'
 import { registerProjectGuidelineRoutes } from './guideline-routes'
 import type { ProjectGuidelineService } from './guidelines'
 import { registerProjectInboxRoutes } from './inbox-routes'
@@ -260,6 +262,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly database: DatabaseHandle
     readonly providerAnalytics: ProviderAnalyticsStore
     readonly taxonomy: TaxonomyStore
+    readonly clients: ClientGroupsStore
     readonly webhooks: WebhookStore
     readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
@@ -573,7 +576,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
         ),
         options.manualStore,
         options.access,
-        options.resourceLifecycle
+        options.resourceLifecycle,
+        options.clients
     )
     const onboardingChecklistRoutes = registerOnboardingChecklistRoutes(
         registerProjectOverviewRoutes(
@@ -619,8 +623,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.taxonomy,
         options.access
     )
+    const clientRoutes = registerClientRoutes(taxonomyRoutes, options.clients, options.access)
     const channelRoutes = registerChannelRoutes(
-        taxonomyRoutes,
+        clientRoutes,
         options.manualStore,
         options.access,
         options.onWorkScheduled,
