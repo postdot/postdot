@@ -32,8 +32,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'publication_activity_changed_options_label', // Options is the native French noun too.
             'nav_client_label', // Client is the native French noun too.
             'clients_title',
-            'assistant_action_list_signatures', // Signature is the native French noun too.
-            'assistant_action_list_clients', // Client is the native French noun too.
+            'assistant_action_list_signatures_label', // Signature is the native French noun too.
+            'assistant_action_list_clients_label', // Client is the native French noun too.
             // French uses the same words: "Assistant", "publication(s)".
             'assistant_action_list_publications',
             'assistant_publications_count',
@@ -605,7 +605,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'queue_bulk_edit_tags_label', // Tags is spelled the same in Dutch.
             'queue_bulk_edit_diff_add_tag_message', // Tag is spelled the same in Dutch.
             'queue_bulk_edit_diff_remove_tag_message',
-            'assistant_action_list_tags', // Tags is spelled the same in Dutch.
+            'assistant_action_list_tags_label', // Tags is spelled the same in Dutch.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'nav_preferences_general', // Interface is the Dutch noun too.
             'access_project_access_via_group',
