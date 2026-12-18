@@ -85,6 +85,13 @@ const actionLabels: Record<string, () => string> = {
     mark_published: m.assistant_action_mark_published,
     retry_failed: m.assistant_action_retry_failed,
     delete_draft: m.assistant_action_delete_draft,
+    list_approval_requests: m.assistant_action_approval_requests_list,
+    submit_for_approval: m.assistant_action_submit_for_approval,
+    approve_publication_request: m.assistant_action_approve_publication_request,
+    reject_publication_request: m.assistant_action_reject_publication_request,
+    list_review_links: m.assistant_action_list_review_links,
+    create_review_link: m.assistant_action_create_review_link,
+    revoke_review_link: m.assistant_action_revoke_review_link,
     propose_guideline: m.guideline_action,
 }
 

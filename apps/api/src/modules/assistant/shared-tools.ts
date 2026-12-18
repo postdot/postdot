@@ -42,10 +42,17 @@ const personalMemoryToolNames: readonly string[] = [
     'propose_guideline',
 ]
 
-/** Tools a shared conversation never offers: personal memory, browser and web. */
+/**
+ * The notification inbox is addressed to one person. A shared audience may not read another
+ * participant's notices, and a shared turn may not mark them read on their behalf.
+ */
+const personalInboxToolNames: readonly string[] = ['list_notifications', 'mark_notifications_read']
+
+/** Tools a shared conversation never offers: personal memory, the personal inbox, browser and web. */
 export const sharedExcludedToolNames: ReadonlySet<string> = new Set([
     ...sharedAssistantExcludedToolGroups.flatMap(group => excludedByGroup[group].names),
     ...personalMemoryToolNames,
+    ...personalInboxToolNames,
 ])
 
 /** The shared project-memory tool. The shared runtime executes it; it never parks for a card. */

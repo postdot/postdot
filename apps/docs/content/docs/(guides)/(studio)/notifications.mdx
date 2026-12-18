@@ -54,10 +54,19 @@ setup to confirm pushes arrive.
 The same settings are available through the HTTP API, MCP, and the CLI. API
 keys need the `notifications:read` or `notifications:write` capability.
 
-| Task                           | HTTP API                                                         | MCP                                                                        | CLI                                                                                            |
-| ------------------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Read settings                  | `GET /api/user/notification-settings`                            | `get_personal_notification_settings`                                       | `postdot notifications settings`                                                               |
-| Turn an alert on or off        | `PATCH /api/user/notification-settings/preferences`              | `update_personal_notification_preference`                                  | `postdot notifications preference <event> <channel> <on\|off>`                                 |
-| Save or remove a channel setup | `PUT`/`DELETE /api/user/notification-settings/channels/:channel` | `set_personal_notification_channel`, `clear_personal_notification_channel` | `postdot notifications channel set <channel>`, `postdot notifications channel clear <channel>` |
-| Send a test alert              | `POST /api/user/notification-settings/channels/:channel/test`    | `test_personal_notification_channel`                                       | `postdot notifications channel test <channel>`                                                 |
-| List or remove push devices    | `GET`/`DELETE /api/user/push-devices`                            | `list_push_devices`, `remove_push_device`                                  | `postdot notifications devices`, `postdot notifications remove-device <id>`                    |
+| Task                           | HTTP API                                                         | MCP                                                                         | CLI                                                                                            |
+| ------------------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Read settings                  | `GET /api/user/notification-settings`                            | `get_personal_notification_settings`                                        | `postdot notifications settings`                                                               |
+| Turn an alert on or off        | `PATCH /api/user/notification-settings/preferences`              | `update_personal_notification_preference`                                   | `postdot notifications preference <event> <channel> <on\|off>`                                 |
+| Save or remove a channel setup | `PUT`/`DELETE /api/user/notification-settings/channels/:channel` | `set_personal_notification_channel`, `clear_personal_notification_channel`  | `postdot notifications channel set <channel>`, `postdot notifications channel clear <channel>` |
+| Send a test alert              | `POST /api/user/notification-settings/channels/:channel/test`    | `test_personal_notification_channel`                                        | `postdot notifications channel test <channel>`                                                 |
+| List or remove push devices    | `GET`/`DELETE /api/user/push-devices`                            | `list_push_devices`, `remove_push_device`                                   | `postdot notifications devices`, `postdot notifications remove-device <id>`                    |
+| Read the inbox                 | `GET /api/notifications`                                         | `list_user_notifications`                                                   | `postdot notifications list`, `postdot notifications unread`                                   |
+| Mark a notice read or archived | `POST /api/notifications/:id/read`, `.../archive`                | `mark_user_notification_read`, `archive_user_notification`                  | `postdot notifications read <id>`, `postdot notifications archive <id>`                        |
+| Choose which kinds appear      | `GET`/`PATCH /api/notification-preferences/:kind`                | `list_user_notification_preferences`, `update_user_notification_preference` | `postdot notifications preferences`, `postdot notifications set-preference <kind> <on\|off>`   |
+
+Each project keeps its own view of the same notices. Add `--project <id>` to those CLI
+commands, or use `list_project_notifications` and its siblings over MCP, to read one
+project's inbox; a key limited to some projects can use only that view, because the
+personal inbox spans every project its owner can read. The Studio assistant reads your
+inbox and marks notices read when you ask it to.

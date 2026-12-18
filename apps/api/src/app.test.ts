@@ -4623,12 +4623,20 @@ describe('Postdot API', () => {
             )
             expect(escalateKeyResponse.status).toBe(403)
 
+            // A key limited to one project reads that project's inbox, while the personal
+            // inbox spans every project its owner can read and stays closed to it.
             const notificationResponse = await bearerRequest(
                 app,
                 `/api/projects/${projectId}/notifications`,
                 createdBody.token
             )
-            expect(notificationResponse.status).toBe(403)
+            expect(notificationResponse.status).toBe(200)
+            const personalNotificationResponse = await bearerRequest(
+                app,
+                '/api/notifications',
+                createdBody.token
+            )
+            expect(personalNotificationResponse.status).toBe(403)
 
             const projectCreationResponse = await bearerRequest(
                 app,

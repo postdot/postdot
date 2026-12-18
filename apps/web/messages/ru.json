@@ -5923,5 +5923,14 @@
     "signatures_save_error": "Не удалось сохранить подпись.",
     "signatures_full": "В проекте уже максимальное число подписей.",
     "signatures_changed": "Подпись изменилась в другом месте. Прочитайте её заново.",
-    "signatures_insert": "Вставить подпись"
+    "signatures_insert": "Вставить подпись",
+    "assistant_action_notifications_list": "Читать уведомления",
+    "assistant_action_mark_notifications_read": "Отметить уведомления прочитанными",
+    "assistant_action_approval_requests_list": "Читать запросы на одобрение",
+    "assistant_action_submit_for_approval": "Запросить одобрение",
+    "assistant_action_approve_publication_request": "Одобрить публикацию",
+    "assistant_action_reject_publication_request": "Отклонить публикацию",
+    "assistant_action_list_review_links": "Читать ссылки для проверки",
+    "assistant_action_create_review_link": "Поделиться для проверки",
+    "assistant_action_revoke_review_link": "Отключить ссылку для проверки"
 }

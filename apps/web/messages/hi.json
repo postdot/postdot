@@ -5725,5 +5725,14 @@
     "signatures_save_error": "हस्ताक्षर सहेजा नहीं जा सका।",
     "signatures_full": "प्रोजेक्ट में पहले से अधिकतम हस्ताक्षर हैं।",
     "signatures_changed": "हस्ताक्षर कहीं और बदल गया है। फिर से पढ़ें।",
-    "signatures_insert": "हस्ताक्षर डालें"
+    "signatures_insert": "हस्ताक्षर डालें",
+    "assistant_action_notifications_list": "सूचनाएँ पढ़ें",
+    "assistant_action_mark_notifications_read": "सूचनाओं को पढ़ा हुआ चिह्नित करें",
+    "assistant_action_approval_requests_list": "अनुमोदन अनुरोध पढ़ें",
+    "assistant_action_submit_for_approval": "अनुमोदन माँगें",
+    "assistant_action_approve_publication_request": "पब्लिकेशन मंज़ूर करें",
+    "assistant_action_reject_publication_request": "पब्लिकेशन अस्वीकार करें",
+    "assistant_action_list_review_links": "समीक्षा लिंक पढ़ें",
+    "assistant_action_create_review_link": "समीक्षा के लिए साझा करें",
+    "assistant_action_revoke_review_link": "समीक्षा लिंक बंद करें"
 }
