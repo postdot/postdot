@@ -213,15 +213,15 @@ function destinationMarkup(model: ReviewPageModel): string {
     const headline = destination.headline ?? title
     return `<div class="card">
         <div class="destination">
-            <span class="destination-name">${escapeHtml(destination.channelName)}</span>
+            <span class="destination-name" dir="auto">${escapeHtml(destination.channelName)}</span>
             ${
                 destination.platformName === null
                     ? ''
                     : `<span class="platform">${escapeHtml(destination.platformName)}</span>`
             }
         </div>
-        ${headline === '' ? '' : `<p class="headline">${escapeHtml(headline)}</p>`}
-        <div class="body">${escapeHtml(destination.body)}</div>
+        ${headline === '' ? '' : `<p class="headline" dir="auto">${escapeHtml(headline)}</p>`}
+        <div class="body" dir="auto">${escapeHtml(destination.body)}</div>
         ${mediaMarkup(destination.media, text)}
     </div>`
 }
@@ -286,7 +286,7 @@ function mainMarkup(model: ReviewPageModel): string {
                 ${
                     model.comment === null
                         ? ''
-                        : `<div class="card"><p class="muted">${escapeHtml(text.commentLabel)}</p><p class="comment">${escapeHtml(model.comment)}</p></div>`
+                        : `<div class="card"><p class="muted">${escapeHtml(text.commentLabel)}</p><p class="comment" dir="auto">${escapeHtml(model.comment)}</p></div>`
                 }`
         }
         case 'changed':
@@ -328,7 +328,7 @@ export function renderReviewPage(model: ReviewPageModel): string {
 <body>
 <header>
     ${avatarMarkup(model)}
-    <span class="project">${escapeHtml(model.projectName ?? '')}</span>
+    <span class="project" dir="auto">${escapeHtml(model.projectName ?? '')}</span>
 </header>
 <main>
     ${mainMarkup(model)}

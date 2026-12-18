@@ -650,7 +650,7 @@
     "approval_requests_other_approver_note": "아직 다른 사람이 승인할 수 없습니다. 승인 권한이 있는 다른 멤버가 검토해야 합니다.",
     "approval_requests_open_people": "멤버 열기",
     "approval_share_for_review": "검토용으로 공유",
-    "review_links_title": "검토 링크",
+    "review_links_title": "검토용으로 공유",
     "review_links_intro": "이 링크를 가진 사람은 게시물을 읽고 한 번 결정합니다. 계정은 필요 없습니다.",
     "review_links_reviewer": "검토자 이름",
     "review_links_email": "이메일, 선택",

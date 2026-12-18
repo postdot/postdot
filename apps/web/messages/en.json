@@ -650,7 +650,7 @@
     "approval_requests_other_approver_note": "Nobody else can approve yet, so someone else with approval rights must review this.",
     "approval_requests_open_people": "Open People",
     "approval_share_for_review": "Share for review",
-    "review_links_title": "Review links",
+    "review_links_title": "Share for review",
     "review_links_intro": "A reviewer with this link reads the post and decides once. No account is needed.",
     "review_links_reviewer": "Reviewer name",
     "review_links_email": "Email, optional",

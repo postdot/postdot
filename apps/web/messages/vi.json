@@ -650,7 +650,7 @@
     "approval_requests_other_approver_note": "Chưa có ai khác có thể phê duyệt. Một người khác có quyền phê duyệt phải xem xét yêu cầu này.",
     "approval_requests_open_people": "Mở Mọi người",
     "approval_share_for_review": "Chia sẻ để xem xét",
-    "review_links_title": "Liên kết xem xét",
+    "review_links_title": "Chia sẻ để xem xét",
     "review_links_intro": "Người có liên kết này đọc bài và quyết định một lần. Không cần tài khoản.",
     "review_links_reviewer": "Tên người xem xét",
     "review_links_email": "Email, không bắt buộc",

@@ -666,7 +666,7 @@
     "approval_requests_other_approver_note": "Personne d’autre ne peut encore approuver. Une autre personne habilitée doit examiner cette demande.",
     "approval_requests_open_people": "Ouvrir Personnes",
     "approval_share_for_review": "Partager pour relecture",
-    "review_links_title": "Liens de relecture",
+    "review_links_title": "Partager pour relecture",
     "review_links_intro": "Une personne avec ce lien lit le post et décide une fois. Aucun compte n’est nécessaire.",
     "review_links_reviewer": "Nom de la personne",
     "review_links_email": "E-mail, facultatif",

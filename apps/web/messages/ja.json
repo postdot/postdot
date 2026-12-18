@@ -650,7 +650,7 @@
     "approval_requests_other_approver_note": "まだ他の誰も承認できません。承認権限のある別の人がこの依頼を確認する必要があります。",
     "approval_requests_open_people": "メンバーを開く",
     "approval_share_for_review": "確認用に共有",
-    "review_links_title": "確認用リンク",
+    "review_links_title": "確認用に共有",
     "review_links_intro": "このリンクを持つ人は投稿を読み、一度だけ判断します。アカウントは不要です。",
     "review_links_reviewer": "確認する人の名前",
     "review_links_email": "メール（任意）",

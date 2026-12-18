@@ -650,7 +650,7 @@
     "approval_requests_other_approver_note": "ยังไม่มีคนอื่นอนุมัติได้ ต้องให้ผู้มีสิทธิ์อนุมัติคนอื่นตรวจสอบรายการนี้",
     "approval_requests_open_people": "เปิดผู้คน",
     "approval_share_for_review": "แชร์เพื่อตรวจทาน",
-    "review_links_title": "ลิงก์ตรวจทาน",
+    "review_links_title": "แชร์เพื่อตรวจทาน",
     "review_links_intro": "ใครมีลิงก์นี้อ่านโพสต์และตัดสินใจได้ครั้งเดียว ไม่ต้องมีบัญชี",
     "review_links_reviewer": "ชื่อผู้ตรวจทาน",
     "review_links_email": "อีเมล ไม่บังคับ",

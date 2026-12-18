@@ -92,6 +92,17 @@ function stateLabel(link: ReviewLink): string {
     }
 }
 
+function expiryLabel(days: ExpiryDays): string {
+    switch (days) {
+        case '1':
+            return m.review_links_one_day()
+        case '7':
+            return m.review_links_one_week()
+        case '30':
+            return m.review_links_one_month()
+    }
+}
+
 function ReviewLinkForm({
     projectId,
     publicationId,
@@ -203,7 +214,7 @@ function ReviewLinkForm({
                 </FieldLabel>
                 <Select onValueChange={value => setExpiry(value as ExpiryDays)} value={expiry}>
                     <SelectTrigger id={`review-link-expiry-${requestId}`}>
-                        <SelectValue />
+                        <SelectValue>{expiryLabel(expiry)}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="1">{m.review_links_one_day()}</SelectItem>
@@ -241,14 +252,16 @@ function ReviewLinkForm({
                                     {link.reviewerName}
                                 </span>
                                 <span className="block text-xs text-muted-foreground">
-                                    {stateLabel(link)}{' '}
-                                    {m.review_links_valid_until({
-                                        date: formatProjectDateTime(
-                                            link.expiresAt,
-                                            timeZone,
-                                            locale
-                                        ),
-                                    })}
+                                    {stateLabel(link)}
+                                    {link.state === 'active'
+                                        ? ` · ${m.review_links_valid_until({
+                                              date: formatProjectDateTime(
+                                                  link.expiresAt,
+                                                  timeZone,
+                                                  locale
+                                              ),
+                                          })}`
+                                        : null}
                                 </span>
                             </span>
                             {link.state === 'active' ? (

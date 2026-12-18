@@ -650,7 +650,7 @@
     "approval_requests_other_approver_note": "目前没有其他人可以审批。需要另一位有审批权限的成员来审核。",
     "approval_requests_open_people": "打开成员",
     "approval_share_for_review": "分享以供审阅",
-    "review_links_title": "审阅链接",
+    "review_links_title": "分享以供审阅",
     "review_links_intro": "拿到此链接的人可以阅读帖子并做一次决定。无需账号。",
     "review_links_reviewer": "审阅人姓名",
     "review_links_email": "邮箱，可选",
