@@ -18,6 +18,7 @@ import { ChannelSharingDialog } from '@/components/channel-sharing-dialog'
 import { EmptyState } from '@/components/empty-state'
 import { PageFrame } from '@/components/page-frame'
 import { ProjectChannelSetsSection } from '@/components/project-channel-sets-section'
+import { ProjectSignaturesSection } from '@/components/project-signatures-section'
 import { PublisherConnectionPanel } from '@/components/publisher-connection-panel'
 import type { Channel } from '@/lib/api'
 import {
@@ -222,6 +223,7 @@ export function ChannelManagementPage({
             </section>
 
             <ProjectChannelSetsSection />
+            <ProjectSignaturesSection />
 
             {platformChannel ? (
                 <ChannelPlatformDialog

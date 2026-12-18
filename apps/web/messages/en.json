@@ -5598,5 +5598,19 @@
     "channel_sets_full": "The project already has the maximum number of sets.",
     "channel_sets_changed": "The set changed elsewhere. Read it again.",
     "channel_sets_unavailable_channel": "Unavailable channel",
-    "channel_set_apply": "Apply set {name}"
+    "channel_set_apply": "Apply set {name}",
+    "signatures_title": "Signatures",
+    "signatures_description": "Short text a new post can start with, such as hashtags or a sign-off. Nothing is added at publish time.",
+    "signatures_add": "Add signature",
+    "signatures_text_label": "Text",
+    "signatures_text_placeholder": "#hashtags or a sign-off",
+    "signatures_default_label": "Start new posts with this signature",
+    "signatures_default_badge": "Default",
+    "signatures_empty": "No signatures yet.",
+    "signatures_delete_confirm": "Delete signature?",
+    "signatures_load_error": "Signatures could not be loaded.",
+    "signatures_save_error": "The signature could not be saved.",
+    "signatures_full": "The project already has the maximum number of signatures.",
+    "signatures_changed": "The signature changed elsewhere. Read it again.",
+    "signatures_insert": "Insert signature"
 }

@@ -5692,5 +5692,19 @@
     "channel_sets_full": "Le projet a déjà le nombre maximum d’ensembles.",
     "channel_sets_changed": "L’ensemble a changé ailleurs. Rechargez-le.",
     "channel_sets_unavailable_channel": "Canal indisponible",
-    "channel_set_apply": "Appliquer l’ensemble {name}"
+    "channel_set_apply": "Appliquer l’ensemble {name}",
+    "signatures_title": "Signatures",
+    "signatures_description": "Texte court avec lequel un nouveau post peut commencer, comme des hashtags ou une formule de politesse. Rien n’est ajouté au moment de la publication.",
+    "signatures_add": "Ajouter une signature",
+    "signatures_text_label": "Texte",
+    "signatures_text_placeholder": "#hashtags ou une formule de politesse",
+    "signatures_default_label": "Commencer les nouveaux posts avec cette signature",
+    "signatures_default_badge": "Par défaut",
+    "signatures_empty": "Aucune signature pour le moment.",
+    "signatures_delete_confirm": "Supprimer la signature ?",
+    "signatures_load_error": "Les signatures n’ont pas pu être chargées.",
+    "signatures_save_error": "La signature n’a pas pu être enregistrée.",
+    "signatures_full": "Le projet a déjà le nombre maximum de signatures.",
+    "signatures_changed": "La signature a changé ailleurs. Rechargez-la.",
+    "signatures_insert": "Insérer une signature"
 }

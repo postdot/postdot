@@ -5692,5 +5692,19 @@
     "channel_sets_full": "Il progetto ha già il numero massimo di insiemi.",
     "channel_sets_changed": "L’insieme è cambiato altrove. Rileggilo.",
     "channel_sets_unavailable_channel": "Canale non disponibile",
-    "channel_set_apply": "Applica l’insieme {name}"
+    "channel_set_apply": "Applica l’insieme {name}",
+    "signatures_title": "Firme",
+    "signatures_description": "Testo breve con cui può iniziare un nuovo post, come hashtag o un saluto. Nulla viene aggiunto al momento della pubblicazione.",
+    "signatures_add": "Aggiungi firma",
+    "signatures_text_label": "Testo",
+    "signatures_text_placeholder": "#hashtag o un saluto",
+    "signatures_default_label": "Inizia i nuovi post con questa firma",
+    "signatures_default_badge": "Predefinita",
+    "signatures_empty": "Nessuna firma per ora.",
+    "signatures_delete_confirm": "Eliminare la firma?",
+    "signatures_load_error": "Impossibile caricare le firme.",
+    "signatures_save_error": "Impossibile salvare la firma.",
+    "signatures_full": "Il progetto ha già il numero massimo di firme.",
+    "signatures_changed": "La firma è cambiata altrove. Rileggila.",
+    "signatures_insert": "Inserisci firma"
 }

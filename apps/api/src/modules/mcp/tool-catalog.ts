@@ -315,6 +315,14 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'createChannelSet', confirm: true },
     { operationId: 'updateChannelSet', confirm: true },
     { operationId: 'deleteChannelSet', confirm: true, destructive: true },
+    {
+        operationId: 'listSignatures',
+        guidance:
+            'Read a project’s signatures before drafting. The default signature starts a new post in the composer; nothing is appended at publish time.',
+    },
+    { operationId: 'createSignature', confirm: true },
+    { operationId: 'updateSignature', confirm: true },
+    { operationId: 'deleteSignature', confirm: true, destructive: true },
     // Assistant memory: the API key owner's own preferences (ADR-106)
     {
         operationId: 'listAssistantMemories',

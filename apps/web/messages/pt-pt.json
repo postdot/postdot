@@ -5692,5 +5692,19 @@
     "channel_sets_full": "O projeto já tem o número máximo de conjuntos.",
     "channel_sets_changed": "O conjunto foi alterado noutro lugar. Volte a lê-lo.",
     "channel_sets_unavailable_channel": "Canal indisponível",
-    "channel_set_apply": "Aplicar conjunto {name}"
+    "channel_set_apply": "Aplicar conjunto {name}",
+    "signatures_title": "Assinaturas",
+    "signatures_description": "Texto curto com que uma nova publicação pode começar, como hashtags ou uma despedida. Nada é adicionado ao publicar.",
+    "signatures_add": "Adicionar assinatura",
+    "signatures_text_label": "Texto",
+    "signatures_text_placeholder": "#hashtags ou uma despedida",
+    "signatures_default_label": "Começar as novas publicações com esta assinatura",
+    "signatures_default_badge": "Predefinida",
+    "signatures_empty": "Ainda não existem assinaturas.",
+    "signatures_delete_confirm": "Eliminar assinatura?",
+    "signatures_load_error": "Não foi possível carregar as assinaturas.",
+    "signatures_save_error": "Não foi possível guardar a assinatura.",
+    "signatures_full": "O projeto já tem o número máximo de assinaturas.",
+    "signatures_changed": "A assinatura foi alterada noutro lugar. Volte a lê-la.",
+    "signatures_insert": "Inserir assinatura"
 }

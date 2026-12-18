@@ -5598,5 +5598,19 @@
     "channel_sets_full": "Proyek sudah memiliki jumlah set maksimum.",
     "channel_sets_changed": "Set berubah di tempat lain. Baca ulang.",
     "channel_sets_unavailable_channel": "Kanal tidak tersedia",
-    "channel_set_apply": "Terapkan set {name}"
+    "channel_set_apply": "Terapkan set {name}",
+    "signatures_title": "Tanda tangan",
+    "signatures_description": "Teks singkat yang dapat mengawali postingan baru, seperti tagar atau salam penutup. Tidak ada yang ditambahkan saat menerbitkan.",
+    "signatures_add": "Tambah tanda tangan",
+    "signatures_text_label": "Teks",
+    "signatures_text_placeholder": "#tagar atau salam penutup",
+    "signatures_default_label": "Mulai postingan baru dengan tanda tangan ini",
+    "signatures_default_badge": "Bawaan",
+    "signatures_empty": "Belum ada tanda tangan.",
+    "signatures_delete_confirm": "Hapus tanda tangan?",
+    "signatures_load_error": "Tanda tangan tidak dapat dimuat.",
+    "signatures_save_error": "Tanda tangan tidak dapat disimpan.",
+    "signatures_full": "Proyek sudah memiliki jumlah tanda tangan maksimum.",
+    "signatures_changed": "Tanda tangan berubah di tempat lain. Baca ulang.",
+    "signatures_insert": "Sisipkan tanda tangan"
 }

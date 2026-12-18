@@ -5598,5 +5598,19 @@
     "channel_sets_full": "प्रोजेक्ट में पहले से अधिकतम सेट हैं।",
     "channel_sets_changed": "सेट कहीं और बदल गया है। फिर से पढ़ें।",
     "channel_sets_unavailable_channel": "अनुपलब्ध चैनल",
-    "channel_set_apply": "सेट {name} लागू करें"
+    "channel_set_apply": "सेट {name} लागू करें",
+    "signatures_title": "हस्ताक्षर",
+    "signatures_description": "छोटा टेक्स्ट जिससे नई पोस्ट शुरू हो सकती है, जैसे हैशटैग या समापन वाक्यांश। प्रकाशित करते समय कुछ नहीं जोड़ा जाता।",
+    "signatures_add": "हस्ताक्षर जोड़ें",
+    "signatures_text_label": "टेक्स्ट",
+    "signatures_text_placeholder": "#हैशटैग या समापन वाक्यांश",
+    "signatures_default_label": "नई पोस्ट इस हस्ताक्षर से शुरू करें",
+    "signatures_default_badge": "डिफ़ॉल्ट",
+    "signatures_empty": "अभी कोई हस्ताक्षर नहीं।",
+    "signatures_delete_confirm": "हस्ताक्षर हटाएँ?",
+    "signatures_load_error": "हस्ताक्षर लोड नहीं हो सके।",
+    "signatures_save_error": "हस्ताक्षर सहेजा नहीं जा सका।",
+    "signatures_full": "प्रोजेक्ट में पहले से अधिकतम हस्ताक्षर हैं।",
+    "signatures_changed": "हस्ताक्षर कहीं और बदल गया है। फिर से पढ़ें।",
+    "signatures_insert": "हस्ताक्षर डालें"
 }

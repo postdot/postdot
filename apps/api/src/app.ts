@@ -22,6 +22,7 @@ import {
     createAssistantMemoryStore,
     createProjectGuidelineStore,
     createProjectChannelSetStore,
+    createProjectSignatureStore,
     createResourceLifecycleStore,
     createSharedAssistantApprovalStore,
     createSharedAssistantConversationStore,
@@ -226,6 +227,10 @@ import {
     type PublicationRepliesService,
 } from './modules/projects/publication-replies-service'
 import type { ProjectRealtimeHub, UserRealtimeHub } from './modules/projects/realtime-runtime'
+import {
+    createProjectSignatureService,
+    type ProjectSignatureService,
+} from './modules/projects/signatures'
 import type { PublisherRuntime } from './modules/publishers/runtime'
 import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
 import { createUpdateStatusReader, type UpdateStatusReader } from './modules/updates/release-check'
@@ -585,6 +590,7 @@ function createDomainApp({
     assistantSearch,
     guidelines,
     channelSets,
+    signatures,
     sharedAssistantWake,
 }: PostdotAppOptions & {
     readonly browserReadiness: () => Promise<BrowserReadiness>
@@ -592,6 +598,7 @@ function createDomainApp({
     assistantRelay?: AssistantRelay
     guidelines: ProjectGuidelineService
     channelSets: ProjectChannelSetService
+    signatures: ProjectSignatureService
     assistantMemory?: AssistantMemoryService
     assistantSearch?: AssistantSearchStore
     /** Asks the shared Assistant worker to poll now; owned by the caller that starts it. */
@@ -930,6 +937,7 @@ function createDomainApp({
                 resourceLifecycle: createResourceLifecycleStore(database),
                 guidelines,
                 channelSets,
+                signatures,
                 auth,
                 emailAlerts,
                 personalNotifications: resolvedPersonalNotifications,
@@ -1253,6 +1261,12 @@ export function createApp({
         context: memoryStore,
         active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
     })
+    const signatures = createProjectSignatureService({
+        store: createProjectSignatureStore(database),
+        access: assistantAccess,
+        context: memoryStore,
+        active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+    })
     const assistantSearch = createAssistantSearchStore(database)
     const assistantMemory = createAssistantMemoryService({
         eraseConversationSearch: assistantSearch.erase,
@@ -1478,6 +1492,7 @@ export function createApp({
         ...(assistant === undefined ? {} : { assistantSearch }),
         guidelines,
         channelSets,
+        signatures,
         notifications,
         emailAlerts,
         personalNotifications,

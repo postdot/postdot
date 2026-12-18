@@ -28,6 +28,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'signatures_title', // Signature is the native French noun too.
             'publication_activity_changed_options_label', // Options is the native French noun too.
             // French uses the same words: "Assistant", "publication(s)".
             'assistant_action_list_publications',
@@ -243,6 +244,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'de',
         new Set([
             'channel_sets_name_label', // Name is spelled the same in German.
+            'signatures_text_label', // Text is spelled the same in German.
             'publication_activity_changed_text_label', // Text is spelled the same in German.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'assistant_reasoning_minimal', // Minimal is also the German adjective.

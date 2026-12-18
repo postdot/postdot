@@ -5598,5 +5598,19 @@
     "channel_sets_full": "پروژه از پیش بیشترین تعداد مجموعه را دارد.",
     "channel_sets_changed": "مجموعه جای دیگری تغییر کرده است. دوباره بخوانید.",
     "channel_sets_unavailable_channel": "کانال در دسترس نیست",
-    "channel_set_apply": "اعمال مجموعه {name}"
+    "channel_set_apply": "اعمال مجموعه {name}",
+    "signatures_title": "امضاها",
+    "signatures_description": "متن کوتاهی که نوشته جدید می‌تواند با آن شروع شود، مانند هشتگ‌ها یا عبارت پایانی. هنگام انتشار چیزی اضافه نمی‌شود.",
+    "signatures_add": "افزودن امضا",
+    "signatures_text_label": "متن",
+    "signatures_text_placeholder": "#هشتگ‌ها یا عبارت پایانی",
+    "signatures_default_label": "نوشته‌های جدید را با این امضا شروع کن",
+    "signatures_default_badge": "پیش‌فرض",
+    "signatures_empty": "هنوز امضایی نیست.",
+    "signatures_delete_confirm": "امضا حذف شود؟",
+    "signatures_load_error": "امضاها بارگیری نشدند.",
+    "signatures_save_error": "امضا ذخیره نشد.",
+    "signatures_full": "پروژه از پیش بیشترین تعداد امضا را دارد.",
+    "signatures_changed": "امضا جای دیگری تغییر کرده است. دوباره بخوانید.",
+    "signatures_insert": "درج امضا"
 }

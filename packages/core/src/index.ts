@@ -43,6 +43,7 @@ export * from './assistant-memory'
 
 export * from './project-guidelines'
 export * from './channel-sets'
+export * from './signatures'
 export * from './shared-assistant-context'
 export * from './shared-assistant-instructions'
 export {

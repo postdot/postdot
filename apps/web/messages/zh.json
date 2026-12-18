@@ -5598,5 +5598,19 @@
     "channel_sets_full": "项目已达到频道组数量上限。",
     "channel_sets_changed": "频道组已在其他位置更改。请重新读取。",
     "channel_sets_unavailable_channel": "不可用频道",
-    "channel_set_apply": "应用频道组「{name}」"
+    "channel_set_apply": "应用频道组「{name}」",
+    "signatures_title": "签名",
+    "signatures_description": "新帖子可开头的简短文本，例如话题标签或结束语。发布时不会添加任何内容。",
+    "signatures_add": "添加签名",
+    "signatures_text_label": "文本",
+    "signatures_text_placeholder": "#话题标签或结束语",
+    "signatures_default_label": "新帖子以此签名开头",
+    "signatures_default_badge": "默认",
+    "signatures_empty": "还没有签名。",
+    "signatures_delete_confirm": "删除签名？",
+    "signatures_load_error": "无法加载签名。",
+    "signatures_save_error": "无法保存签名。",
+    "signatures_full": "项目已达到签名数量上限。",
+    "signatures_changed": "签名已在其他位置更改。请重新读取。",
+    "signatures_insert": "插入签名"
 }

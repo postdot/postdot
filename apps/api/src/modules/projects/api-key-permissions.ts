@@ -606,6 +606,14 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (resource === 'signatures') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 0 && normalizedMethod === 'POST') return 'project:manage'
+        if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
+            return 'project:manage'
+        return null
+    }
+
     if (resource === 'website') {
         return detail.length === 0 && normalizedMethod === 'PUT' ? 'project:manage' : null
     }

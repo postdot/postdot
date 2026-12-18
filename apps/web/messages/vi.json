@@ -5598,5 +5598,19 @@
     "channel_sets_full": "Dự án đã có số nhóm tối đa.",
     "channel_sets_changed": "Nhóm đã thay đổi ở nơi khác. Đọc lại.",
     "channel_sets_unavailable_channel": "Kênh không khả dụng",
-    "channel_set_apply": "Áp dụng nhóm {name}"
+    "channel_set_apply": "Áp dụng nhóm {name}",
+    "signatures_title": "Chữ ký",
+    "signatures_description": "Đoạn văn ngắn mà bài viết mới có thể bắt đầu, như hashtag hoặc lời chào kết. Không có gì được thêm khi đăng.",
+    "signatures_add": "Thêm chữ ký",
+    "signatures_text_label": "Văn bản",
+    "signatures_text_placeholder": "#hashtag hoặc lời chào kết",
+    "signatures_default_label": "Bắt đầu bài viết mới bằng chữ ký này",
+    "signatures_default_badge": "Mặc định",
+    "signatures_empty": "Chưa có chữ ký nào.",
+    "signatures_delete_confirm": "Xóa chữ ký?",
+    "signatures_load_error": "Không tải được chữ ký.",
+    "signatures_save_error": "Không lưu được chữ ký.",
+    "signatures_full": "Dự án đã có số chữ ký tối đa.",
+    "signatures_changed": "Chữ ký đã thay đổi ở nơi khác. Đọc lại.",
+    "signatures_insert": "Chèn chữ ký"
 }

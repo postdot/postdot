@@ -171,7 +171,34 @@ export function NewPublicationPage({
         queryFn: async () =>
             unwrap(await client.api.projects({ projectId: project.id })['channel-sets'].get()),
     })
+    const signaturesQuery = useQuery({
+        queryKey: ['project-signatures', project.id],
+        queryFn: async () =>
+            unwrap(await client.api.projects({ projectId: project.id }).signatures.get()),
+    })
     const channelSets = channelSetsQuery.data?.channelSets
+    const signatures = signaturesQuery.data?.signatures
+    const defaultSignature = signatures?.find(signature => signature.isDefault)?.text
+    // A new post starts with the default signature already in the text, so the preview and
+    // the character counts are true and the person can edit it. Once per page visit, and
+    // only while the composition is still pristine: recovered or typed text always wins.
+    const defaultSignatureApplied = useRef(false)
+    useEffect(() => {
+        if (defaultSignatureApplied.current || defaultSignature === undefined) return
+        if (recovery !== null) return
+        defaultSignatureApplied.current = true
+        if (postContent !== '' || postTitle !== '' || sourceMedia.length > 0) return
+        if (publicationTargets.some(target => target.content !== '')) return
+        composition.onPostContentChange(defaultSignature)
+    }, [
+        defaultSignature,
+        recovery,
+        postContent,
+        postTitle,
+        sourceMedia,
+        publicationTargets,
+        composition,
+    ])
     const [serverDraft, setServerDraft] = useState<PublicationComposerDraft | null>(null)
     // Ready is keyed by project and person: the first read for a key shows the loading shape,
     // and a background refetch of a key that already landed never brings it back, so input
@@ -1270,6 +1297,7 @@ export function NewPublicationPage({
                         project={project}
                         activeChannels={activeChannels}
                         channelSets={channelSets}
+                        signatures={signatures?.map(signature => signature.text)}
                         connections={connections}
                         pending={pending}
                         disabled={recovery !== null}

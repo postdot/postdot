@@ -2,9 +2,11 @@ import { IconButton } from '@postdot/ui/components/icon-button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { cn } from '@postdot/ui/lib/utils'
+import { PenIcon } from '@solar-icons/react/linear/pen'
 import { SmileCircleIcon } from '@solar-icons/react/linear/smile-circle'
 import { lazy, Suspense, useRef, useState, type ComponentProps } from 'react'
 
+import { insertTextAtSelection } from '@/lib/text-insertion'
 import * as m from '@/paraglide/messages.js'
 
 import { PublicationEmojiPickerSkeleton } from './publication-emoji-picker-skeleton'
@@ -17,6 +19,8 @@ type Props = Omit<ComponentProps<typeof Textarea>, 'value' | 'onChange' | 'ref'>
     readonly value: string
     readonly onValueChange: (value: string) => void
     readonly onToolbarMount?: (node: HTMLDivElement | null) => void
+    /** Reusable text blocks offered in the toolbar, inserted at the caret. */
+    readonly signatures?: readonly string[]
 }
 
 /** Text commands remain separate from the publication payload and preview. */
@@ -27,25 +31,40 @@ export function PublicationTextEditor({
     className,
     disabled,
     onToolbarMount,
+    signatures,
     ...props
 }: Props) {
     const textarea = useRef<HTMLTextAreaElement>(null)
     const selection = useRef({ start: 0, end: 0 })
     const [open, setOpen] = useState(false)
-    function insert(emoji: string) {
+    const [signaturesOpen, setSignaturesOpen] = useState(false)
+
+    function rememberSelection() {
+        if (textarea.current)
+            selection.current = {
+                start: textarea.current.selectionStart,
+                end: textarea.current.selectionEnd,
+            }
+    }
+
+    function insert(inserted: string, close: () => void) {
         const { start, end } = selection.current
-        const next = value.slice(0, start) + emoji + value.slice(end)
-        if (props.maxLength !== undefined && next.length > props.maxLength) return
-        setOpen(false)
+        const next = insertTextAtSelection(value, inserted, { start, end }, props.maxLength)
+        if (next === null) return
+        close()
         requestAnimationFrame(() => {
             const input = textarea.current
             if (!input) return
             input.focus()
             input.setSelectionRange(start, end)
             // Native insertion keeps the textarea undo history when supported.
-            if (!document.execCommand('insertText', false, emoji)) onValueChange(next)
-            input.setSelectionRange(start + emoji.length, start + emoji.length)
+            if (!document.execCommand('insertText', false, inserted)) onValueChange(next)
+            input.setSelectionRange(start + inserted.length, start + inserted.length)
         })
+    }
+
+    function insertEmoji(emoji: string) {
+        insert(emoji, () => setOpen(false))
     }
     return (
         <div className="relative min-w-0">
@@ -54,11 +73,7 @@ export function PublicationTextEditor({
                 <Popover
                     open={open}
                     onOpenChange={next => {
-                        if (next && textarea.current)
-                            selection.current = {
-                                start: textarea.current.selectionStart,
-                                end: textarea.current.selectionEnd,
-                            }
+                        if (next) rememberSelection()
                         setOpen(next)
                     }}>
                     <PopoverTrigger
@@ -90,7 +105,7 @@ export function PublicationTextEditor({
                         <Suspense fallback={<PublicationEmojiPickerSkeleton />}>
                             {open ? (
                                 <EmojiPicker
-                                    onSelect={insert}
+                                    onSelect={insertEmoji}
                                     remainingCharacters={
                                         props.maxLength === undefined
                                             ? undefined
@@ -103,6 +118,49 @@ export function PublicationTextEditor({
                         </Suspense>
                     </PopoverContent>
                 </Popover>
+                {signatures !== undefined && signatures.length > 0 ? (
+                    <Popover
+                        open={signaturesOpen}
+                        onOpenChange={next => {
+                            if (next) rememberSelection()
+                            setSignaturesOpen(next)
+                        }}>
+                        <PopoverTrigger
+                            render={
+                                <IconButton
+                                    type="button"
+                                    size="icon"
+                                    variant="ghost"
+                                    disabled={disabled}
+                                    label={m.signatures_insert()}
+                                />
+                            }>
+                            <PenIcon aria-hidden="true" />
+                        </PopoverTrigger>
+                        <PopoverContent
+                            padded={false}
+                            align="end"
+                            side="top"
+                            finalFocus={textarea}
+                            aria-label={m.signatures_insert()}
+                            className="w-72 max-w-[calc(100vw-2rem)]">
+                            <ul className="max-h-64 overflow-y-auto p-1">
+                                {signatures.map((signature, index) => (
+                                    <li key={index}>
+                                        <button
+                                            type="button"
+                                            className="w-full rounded-sm px-2 py-1.5 text-left text-sm whitespace-pre-wrap wrap-anywhere hover:bg-surface-control-hover"
+                                            onClick={() =>
+                                                insert(signature, () => setSignaturesOpen(false))
+                                            }>
+                                            {signature}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </PopoverContent>
+                    </Popover>
+                ) : null}
             </div>
             <Textarea
                 {...props}

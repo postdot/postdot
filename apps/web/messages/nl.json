@@ -5598,5 +5598,19 @@
     "channel_sets_full": "Het project heeft al het maximumaantal sets.",
     "channel_sets_changed": "De set is ergens anders gewijzigd. Lees hem opnieuw.",
     "channel_sets_unavailable_channel": "Niet beschikbaar kanaal",
-    "channel_set_apply": "Set {name} toepassen"
+    "channel_set_apply": "Set {name} toepassen",
+    "signatures_title": "Handtekeningen",
+    "signatures_description": "Korte tekst waarmee een nieuw bericht kan beginnen, zoals hashtags of een afsluiting. Er wordt niets toegevoegd bij het publiceren.",
+    "signatures_add": "Handtekening toevoegen",
+    "signatures_text_label": "Tekst",
+    "signatures_text_placeholder": "#hashtags of een afsluiting",
+    "signatures_default_label": "Nieuwe berichten met deze handtekening beginnen",
+    "signatures_default_badge": "Standaard",
+    "signatures_empty": "Nog geen handtekeningen.",
+    "signatures_delete_confirm": "Handtekening verwijderen?",
+    "signatures_load_error": "De handtekeningen konden niet worden geladen.",
+    "signatures_save_error": "De handtekening kon niet worden opgeslagen.",
+    "signatures_full": "Het project heeft al het maximumaantal handtekeningen.",
+    "signatures_changed": "De handtekening is ergens anders gewijzigd. Lees hem opnieuw.",
+    "signatures_insert": "Handtekening invoegen"
 }

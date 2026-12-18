@@ -145,6 +145,8 @@ import type { ProjectRealtimeHub, UserRealtimeHub } from './realtime-runtime'
 import { registerResourceLifecycleRoutes } from './resource-lifecycle-routes'
 import { registerProjectRoutes } from './routes'
 import { registerSearchRoutes } from './search-routes'
+import { registerProjectSignatureRoutes } from './signature-routes'
+import type { ProjectSignatureService } from './signatures'
 import { registerTaxonomyRoutes } from './taxonomy-routes'
 import type { ManualStore, PublisherRuntime } from './types'
 import { registerWebhookRoutes } from './webhook-routes'
@@ -243,6 +245,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly webSearch?: WebSearchAdministration
     readonly guidelines: ProjectGuidelineService
     readonly channelSets: ProjectChannelSetService
+    readonly signatures: ProjectSignatureService
     readonly assistantMemory?: AssistantMemoryService
     readonly assistantSearch?: AssistantSearchStore
     readonly sharedAssistant?: SharedAssistantStores
@@ -414,6 +417,10 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 {
                     path: `/api/projects/${encodeURIComponent(projectId)}/channel-sets`,
                     service: options.channelSets,
+                },
+                {
+                    path: `/api/projects/${encodeURIComponent(projectId)}/signatures`,
+                    service: options.signatures,
                 },
             ]
             for (const { path, service } of managedPaths) {
@@ -607,17 +614,20 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.now
     )
     const searchRoutes = registerSearchRoutes(
-        registerProjectChannelSetRoutes(
-            registerProjectGuidelineRoutes(
-                onboardingChecklistRoutes,
-                options.guidelines,
-                options.access,
-                async (userId, id) =>
-                    options.sharedAssistant !== undefined &&
-                    (await options.labsSettings.isEnabled('shared-assistant-conversations')) &&
-                    (await options.sharedAssistant.conversations.read({ userId }, id)) !== null
+        registerProjectSignatureRoutes(
+            registerProjectChannelSetRoutes(
+                registerProjectGuidelineRoutes(
+                    onboardingChecklistRoutes,
+                    options.guidelines,
+                    options.access,
+                    async (userId, id) =>
+                        options.sharedAssistant !== undefined &&
+                        (await options.labsSettings.isEnabled('shared-assistant-conversations')) &&
+                        (await options.sharedAssistant.conversations.read({ userId }, id)) !== null
+                ),
+                options.channelSets
             ),
-            options.channelSets
+            options.signatures
         ),
         options.manualStore,
         options.access,

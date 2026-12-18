@@ -5786,5 +5786,19 @@
     "channel_sets_full": "В проекте уже максимальное число наборов.",
     "channel_sets_changed": "Набор изменился в другом месте. Прочитайте его заново.",
     "channel_sets_unavailable_channel": "Недоступный канал",
-    "channel_set_apply": "Применить набор «{name}»"
+    "channel_set_apply": "Применить набор «{name}»",
+    "signatures_title": "Подписи",
+    "signatures_description": "Короткий текст, с которого может начинаться новая публикация, например хештеги или прощальная фраза. При публикации ничего не добавляется.",
+    "signatures_add": "Добавить подпись",
+    "signatures_text_label": "Текст",
+    "signatures_text_placeholder": "#хештеги или прощальная фраза",
+    "signatures_default_label": "Начинать новые публикации с этой подписи",
+    "signatures_default_badge": "По умолчанию",
+    "signatures_empty": "Подписей пока нет.",
+    "signatures_delete_confirm": "Удалить подпись?",
+    "signatures_load_error": "Не удалось загрузить подписи.",
+    "signatures_save_error": "Не удалось сохранить подпись.",
+    "signatures_full": "В проекте уже максимальное число подписей.",
+    "signatures_changed": "Подпись изменилась в другом месте. Прочитайте её заново.",
+    "signatures_insert": "Вставить подпись"
 }
