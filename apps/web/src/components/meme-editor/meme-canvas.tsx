@@ -181,10 +181,18 @@ export function MemeCanvas(props: MemeCanvasProps) {
             ),
         ]
         const loads = families.flatMap(family =>
-            [400, 600, 700, 800].map(weight =>
+            [400, 600, 700, 800, 900].map(weight =>
                 document.fonts.load(`${weight} 32px ${family}`).catch(() => [])
             )
         )
+        // Arabic meme captions fall through the stack to Noto Sans Arabic at
+        // weight 900; load that face against real Arabic glyphs before draw.
+        const arabicFamily = fontStacks.arabic.split(',')[0]?.trim()
+        if (arabicFamily) {
+            loads.push(
+                document.fonts.load(`900 32px ${arabicFamily}`, 'مرحبا بالعالم').catch(() => [])
+            )
+        }
         void Promise.all([...loads, document.fonts.ready]).then(() => {
             if (!cancelled) setFontsReady(true)
         })
@@ -587,7 +595,7 @@ function TextLayerNode({
                     text={memeDisplayText(layer)}
                     fontSize={layer.fontSize}
                     fontFamily={fontStacks[layer.face]}
-                    fontStyle={layer.fontStyle}
+                    fontStyle={memeFontStyleForText(layer)}
                     align={layer.align}
                     stroke={layer.stroke}
                     strokeWidth={strokeWidth}
@@ -601,7 +609,7 @@ function TextLayerNode({
                 text={memeDisplayText(layer)}
                 fontSize={layer.fontSize}
                 fontFamily={fontStacks[layer.face]}
-                fontStyle={layer.fontStyle}
+                fontStyle={memeFontStyleForText(layer)}
                 align={layer.align}
                 fill={layer.fill}
                 lineHeight={MEME_TEXT_LINE_HEIGHT}

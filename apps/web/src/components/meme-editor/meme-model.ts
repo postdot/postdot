@@ -116,7 +116,7 @@ const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE
 export function memeFontStyleForText(layer: MemeTextLayer): string {
     const memeStyled = layer.face === 'meme' || layer.stroke !== null
     if (memeStyled && ARABIC_SCRIPT.test(layer.text)) {
-        return layer.fontStyle.replace(/^\d{3}\b/u, '800')
+        return layer.fontStyle.replace(/^\d{3}\b/u, '900')
     }
     return layer.fontStyle
 }

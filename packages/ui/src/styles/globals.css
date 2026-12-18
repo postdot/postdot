@@ -22,10 +22,30 @@
  * Noto Sans Arabic serves ar and ur (Urdu readers often prefer Nastaliq, but
  * it is poor for dense UI; revisit if Urdu readers ask). Vazirmatn serves fa.
  */
+/* Static subsets per weight, declared at their true weights: claiming a
+   100-900 range on the regular file alone made heavy requests render regular. */
 @font-face {
     font-family: 'Noto Sans Arabic';
     src: url('../assets/fonts/noto-sans-arabic.woff2') format('woff2');
-    font-weight: 100 900;
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    unicode-range:
+        U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C, U+200D, U+200F;
+}
+@font-face {
+    font-family: 'Noto Sans Arabic';
+    src: url('../assets/fonts/noto-sans-arabic-bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+    unicode-range:
+        U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C, U+200D, U+200F;
+}
+@font-face {
+    font-family: 'Noto Sans Arabic';
+    src: url('../assets/fonts/noto-sans-arabic-black.woff2') format('woff2');
+    font-weight: 900;
     font-style: normal;
     font-display: swap;
     unicode-range:
@@ -33,11 +53,13 @@
 }
 /* Anton (OFL, see anton-OFL.txt): the heavy condensed face meme captions are
    set in. Latin and Latin Extended only; Arabic captions fall through the
-   stack to Noto Sans Arabic, which the meme canvas requests at heavy weight. */
+   stack to Noto Sans Arabic, which the meme canvas requests at weight 900.
+   Declared as a 400-900 range on its single heavy weight so a mixed caption
+   never triggers synthetic bolding of the Latin glyphs. */
 @font-face {
     font-family: 'Anton';
     src: url('../assets/fonts/anton-latin.woff2') format('woff2');
-    font-weight: 400;
+    font-weight: 400 900;
     font-style: normal;
     font-display: swap;
     unicode-range:
@@ -47,7 +69,7 @@
 @font-face {
     font-family: 'Anton';
     src: url('../assets/fonts/anton-latin-ext.woff2') format('woff2');
-    font-weight: 400;
+    font-weight: 400 900;
     font-style: normal;
     font-display: swap;
     unicode-range:
