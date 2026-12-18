@@ -271,9 +271,9 @@ async function main(): Promise<void> {
             return { bytes, ms: performance.now() - started }
         }
 
-        // A Load more gesture: the first page is read once (untimed), then the
-        // cursor page is timed with and without the summary skip, which is the
-        // before/after of the includeSummary fix on the same code.
+        // A Load more gesture: the first page is read once without timing, then
+        // the cursor page is timed with and without the summary skip, which is
+        // the before/after of the includeSummary fix on the same code.
         const loadMorePage =
             (skipSummary: boolean) => async (): Promise<{ bytes: number; ms: number }> => {
                 const firstResponse = await fetch(
