@@ -940,17 +940,17 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
-                "local m = confirmed: number numberingSystem=latn",
+                "local mA = confirmed: number numberingSystem=arab",
                 "local cA = total: number numberingSystem=arab"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=zero": "تم تأكيد {m} من {cA} قنوات",
-                "totalPlural=one": "تم تأكيد {m} من {cA} قناة",
-                "totalPlural=two": "تم تأكيد {m} من {cA} قناتين",
-                "totalPlural=few": "تم تأكيد {m} من {cA} قنوات",
-                "totalPlural=many": "تم تأكيد {m} من {cA} قناة",
-                "totalPlural=other": "تم تأكيد {m} من {cA} قناة"
+                "totalPlural=zero": "تم تأكيد {mA} من {cA} قنوات",
+                "totalPlural=one": "تم تأكيد {mA} من {cA} قناة",
+                "totalPlural=two": "تم تأكيد {mA} من {cA} قناتين",
+                "totalPlural=few": "تم تأكيد {mA} من {cA} قنوات",
+                "totalPlural=many": "تم تأكيد {mA} من {cA} قناة",
+                "totalPlural=other": "تم تأكيد {mA} من {cA} قناة"
             }
         }
     ],
