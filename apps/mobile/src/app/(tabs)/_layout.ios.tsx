@@ -39,6 +39,10 @@ export default function TabsLayout() {
                     <Label>{t('inbox_title')}</Label>
                     {inboxBadge !== undefined ? <Badge>{inboxBadge}</Badge> : null}
                 </NativeTabs.Trigger>
+                <NativeTabs.Trigger name="performance">
+                    <Icon sf="chart.bar" />
+                    <Label>{t('performance_title')}</Label>
+                </NativeTabs.Trigger>
                 <NativeTabs.Trigger name="approvals">
                     <Icon sf="checkmark" />
                     <Label>{t('nav_approvals')}</Label>

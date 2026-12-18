@@ -181,6 +181,7 @@ export function JsTabsLayout() {
                         inboxCount > 0 ? `${t('inbox_title')}: ${inboxCount}` : t('inbox_title'),
                 }}
             />
+            <Tabs.Screen name="performance" options={{ title: t('performance_title') }} />
             <Tabs.Screen
                 name="approvals"
                 options={{

@@ -669,6 +669,7 @@ export interface PublicationsPage {
 export interface ListPublicationsOptions {
     readonly limit?: number
     readonly sort?: PublicationSortValue
+    readonly state?: PublicationSummary['state']
     readonly from?: number
     readonly to?: number
     /** Stops the request when the screen that asked for it is gone. */
@@ -731,6 +732,7 @@ export async function listPublicationsPage(
                     limit: options.limit ?? 100,
                     sort: options.sort ?? 'queue',
                     ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
+                    ...(options.state === undefined ? {} : { state: options.state }),
                     ...(options.from === undefined ? {} : { from: options.from }),
                     ...(options.to === undefined ? {} : { to: options.to }),
                 },
@@ -906,6 +908,30 @@ export async function sendPublicationReply(
             .projects({ projectId })
             .publications({ publicationId })
             .comments.replies.post(input)
+    )
+}
+
+/** The project analytics projection Studio's Performance page reads. */
+export type ProjectAnalytics = NonNullable<
+    Awaited<ReturnType<ProjectInboxRoute['analytics']['get']>>['data']
+>
+
+/** Publishing results for one period (7 or 30 days on the phone glance). */
+export async function getProjectAnalytics(
+    client: PostdotClient,
+    projectId: string,
+    options: { readonly days: number; readonly channelId?: string; readonly signal?: AbortSignal }
+): Promise<ProjectAnalytics> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).analytics.get({
+                query: {
+                    days: options.days,
+                    ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
+                },
+                ...readOptions(options.signal),
+            })
+        )
     )
 }
 

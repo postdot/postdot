@@ -238,6 +238,9 @@ export const queryKeys = {
     inboxFilter: (projectId: string, status: 'all' | 'unreplied') =>
         `${queryKeys.inbox(projectId)}:${status}`,
     inboxCount: (projectId: string) => `${queryKeys.inbox(projectId)}-count`,
+    analytics: (projectId: string, days: number) =>
+        `${queryKeys.project(projectId)}analytics:${days}`,
+    recentPublished: (projectId: string) => `${queryKeys.project(projectId)}recent-published`,
     calendar: (projectId: string, from: number, to: number) =>
         `${queryKeys.project(projectId)}calendar:${from}:${to}`,
 } as const
