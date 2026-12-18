@@ -267,7 +267,7 @@ async function executeXPublication(input: {
  * request. Anything X will not take is reported and the tweet goes out without the GIF: a GIF
  * is never a reason to lose the post.
  */
-async function uploadXGif(input: {
+export async function uploadXGif(input: {
     readonly gif?: ProviderGifInput
     readonly reportGifOmission?: (reason: 'reupload_failed') => Promise<void>
     readonly accessToken: string

@@ -285,7 +285,7 @@ async function executeMastodonPublication(input: {
  * request. A file the instance will not take is reported and the status goes out without the
  * GIF, never holding the post hostage to an animation.
  */
-async function uploadMastodonGif(input: {
+export async function uploadMastodonGif(input: {
     readonly gif?: ProviderGifInput
     readonly reportGifOmission?: (reason: 'reupload_failed') => Promise<void>
     readonly accessToken: string
