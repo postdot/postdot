@@ -868,7 +868,7 @@
     "queue_planned_tab": "À confirmer",
     "queue_no_planned_title": "Rien à confirmer pour le moment",
     "queue_no_planned_description": "Les posts avec une date non confirmée apparaissent ici. Ils ne sont publiés qu’après confirmation.",
-    "publication_new_plan_button": "Enregistrer sans confirmer",
+    "publication_new_plan_button": "Enregistrer à confirmer",
     "publication_confirm_schedule": "Confirmer la programmation",
     "publication_planned_hint": "Les posts à confirmer ne sont jamais publiés automatiquement. Confirmez la programmation au bon moment.",
     "publication_confirm_progress": [
