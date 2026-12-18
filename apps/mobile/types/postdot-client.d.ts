@@ -113,6 +113,147 @@ export interface PublicationApprovalRequest {
     readonly proposedScheduledAt: number
 }
 
+/** One inbox comment, newest first across the project's publications. */
+export interface ProjectInboxComment {
+    readonly id: string
+    readonly publicationId: string
+    readonly channelId: string
+    readonly channelName: string
+    readonly provider: string
+    readonly authorName: string | null
+    readonly authorHandle: string | null
+    readonly body: string
+    readonly publishedAt: number
+    readonly replied: boolean
+    readonly replyCount: number
+    readonly parentPublicationSnippet: string
+    readonly canReply: boolean
+}
+
+export interface ProjectInboxPage {
+    readonly comments: readonly ProjectInboxComment[]
+    readonly total: number
+    readonly unrepliedCount: number
+    readonly nextOffset: number | null
+}
+
+export interface SendPublicationReplyBody {
+    readonly requestId: string
+    readonly parentUri: string
+    readonly text: string
+}
+
+export interface ProjectAnalyticsDimension {
+    readonly channelId: string | null
+    readonly channelName: string | null
+    readonly provider: string
+    readonly deliveryMode: 'manual' | 'automatic' | 'unknown'
+    readonly count: number
+}
+
+export interface ProjectAnalyticsBucketMetrics {
+    readonly publicationsCreated: number
+    readonly publicationsPublished: number
+    readonly publicationsFailed: number
+    readonly publicationsAmbiguous: number
+    readonly publicationLifecycleTransitions: number
+    readonly executionClaimed: number
+    readonly executionAttempts: number
+    readonly executionSucceeded: number
+    readonly executionFailed: number
+    readonly executionRetryable: number
+    readonly executionAmbiguous: number
+    readonly executionClaimRecoveries: number
+    readonly executionAmbiguityRecoveries: number
+    readonly executionCancelled: number
+}
+
+/** The project analytics projection the Performance glance reads. */
+export interface ProjectAnalytics {
+    readonly range: { readonly from: number; readonly to: number }
+    readonly projectTimeZone: string
+    readonly historical: {
+        readonly publications: {
+            readonly published: number
+            readonly failed: number
+            readonly ambiguous: number
+            readonly byDimension: {
+                readonly published: readonly ProjectAnalyticsDimension[]
+                readonly failed: readonly ProjectAnalyticsDimension[]
+                readonly ambiguous: readonly ProjectAnalyticsDimension[]
+            }
+        }
+        readonly retries: { readonly scheduled: number }
+        readonly buckets: readonly {
+            readonly bucketDate: string
+            readonly metrics: ProjectAnalyticsBucketMetrics
+        }[]
+    }
+    readonly coverage: {
+        readonly skippedFactCount: number
+        readonly dataQuality: {
+            readonly unknownEventVersions: number
+            readonly unsupportedFacts: number
+            readonly invalidMetadata: number
+            readonly missingLifecycleState: number
+            readonly missingAttemptMetadata: number
+        }
+    }
+}
+
+export type MediaAssetState =
+    | 'reserved'
+    | 'stored'
+    | 'inspecting'
+    | 'ready'
+    | 'failed'
+    | 'deletion_requested'
+    | 'deleted'
+
+export interface MediaAsset {
+    readonly id: string
+    readonly projectId: string
+    readonly originalFilename: string
+    readonly defaultAccessibilityText: string | null
+    readonly state: MediaAssetState
+    readonly failureCode: string | null
+    readonly failureMessage: string | null
+}
+
+export interface MediaRepresentation {
+    readonly id: string
+    readonly kind: 'original' | 'derived'
+    readonly state: MediaAssetState
+    readonly family: 'image' | 'video' | 'audio' | 'document' | null
+    readonly byteSize: number | null
+    readonly width: number | null
+    readonly height: number | null
+    readonly processorId: string | null
+    readonly processorVersion: string | null
+    readonly recipeJson: string | null
+}
+
+export interface MediaReference {
+    readonly asset: MediaAsset
+    readonly representations: readonly MediaRepresentation[]
+}
+
+export interface MediaListPage {
+    readonly media: readonly MediaReference[]
+    readonly nextCursor: string | null
+    readonly total: number
+}
+
+export interface MediaListOptions {
+    readonly cursor?: string
+    readonly limit?: number
+    readonly view?: 'library' | 'trash'
+    readonly search?: string
+    readonly sort?: 'newest' | 'oldest' | 'name_asc' | 'name_desc' | 'largest' | 'smallest'
+    readonly family?: 'all' | 'image' | 'video' | 'audio' | 'document'
+    readonly date?: 'all' | 'last_24_hours' | 'last_7_days' | 'last_30_days'
+}
+
 interface TreatyResult<Data> {
     readonly data: Data | null
     readonly error: unknown
@@ -125,6 +266,7 @@ export interface PostdotClientOptions {
     readonly credentials?: RequestCredentials
     readonly redirect?: RequestRedirect
     readonly fetcher?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+    readonly parseDate?: boolean
 }
 
 export interface ApproveRequestBody {
@@ -188,6 +330,7 @@ interface ProjectPublicationsRoute {
             readonly query?: {
                 readonly limit?: number
                 readonly sort?: PublicationSort
+                readonly state?: PublicationState
                 readonly cursor?: string
                 readonly from?: number
                 readonly to?: number
@@ -222,6 +365,11 @@ interface ProjectPublicationsRoute {
         readonly retry: {
             post(body: RetryPublicationBody): Promise<TreatyResult<unknown>>
         }
+        readonly comments: {
+            readonly replies: {
+                post(body: SendPublicationReplyBody): Promise<TreatyResult<unknown>>
+            }
+        }
     }
     readonly schedule: {
         patch(body: ReschedulePublicationsBody): Promise<TreatyResult<unknown>>
@@ -248,10 +396,38 @@ interface ProjectRoute {
         }
     }
     readonly publications: ProjectPublicationsRoute
+    readonly inbox: {
+        get(
+            args?: {
+                readonly query?: {
+                    readonly channelId?: string
+                    readonly status?: 'all' | 'unreplied' | 'replied'
+                    readonly q?: string
+                    readonly limit?: number
+                    readonly offset?: number
+                }
+            } & ReadOptions
+        ): Promise<TreatyResult<ProjectInboxPage>>
+    }
+    readonly analytics: {
+        get(
+            args?: {
+                readonly query?: {
+                    readonly days?: number
+                    readonly from?: number
+                    readonly to?: number
+                    readonly channelId?: string
+                }
+            } & ReadOptions
+        ): Promise<TreatyResult<ProjectAnalytics>>
+    }
     readonly posts: {
         post(body: CreatePostBody): Promise<TreatyResult<unknown>>
     }
     readonly media: {
+        get(
+            args?: { readonly query?: MediaListOptions } & ReadOptions
+        ): Promise<TreatyResult<MediaListPage>>
         readonly 'upload-policy': {
             get(): Promise<
                 TreatyResult<{

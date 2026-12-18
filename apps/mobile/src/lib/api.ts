@@ -1,11 +1,18 @@
 import {
     createPostdotClient,
     type Channel,
+    type MediaListOptions,
+    type MediaListPage,
+    type MediaReference,
     type PostdotClient,
     type Project,
     type PublicationApprovalRequest,
     type PublicationEditorState,
     type PublicationSummary,
+    type ProjectAnalytics,
+    type ProjectInboxComment,
+    type ProjectInboxPage,
+    type SendPublicationReplyBody,
 } from '@postdot/client'
 import { publishedLinkDecision, type PublishedLinkDecision } from '@postdot/core'
 
@@ -417,6 +424,10 @@ export function createMobileClient(
     fetcher: Fetcher = fetch
 ): PostdotClient {
     return createPostdotClient(serverUrl, {
+        // Eden revives date-like strings into Date objects unless told not
+        // to, which silently breaks date-keyed fields such as the analytics
+        // bucketDate. Studio's transport sets the same opt-out.
+        parseDate: false,
         credentials: 'omit',
         redirect: 'error',
         cookie: credentials.kind === 'cookie' ? credentials.cookie : undefined,
@@ -668,6 +679,7 @@ export interface PublicationsPage {
 export interface ListPublicationsOptions {
     readonly limit?: number
     readonly sort?: PublicationSortValue
+    readonly state?: PublicationSummary['state']
     readonly from?: number
     readonly to?: number
     /** Stops the request when the screen that asked for it is gone. */
@@ -730,6 +742,7 @@ export async function listPublicationsPage(
                     limit: options.limit ?? 100,
                     sort: options.sort ?? 'queue',
                     ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
+                    ...(options.state === undefined ? {} : { state: options.state }),
                     ...(options.from === undefined ? {} : { from: options.from }),
                     ...(options.to === undefined ? {} : { to: options.to }),
                 },
@@ -848,8 +861,123 @@ export async function rejectRequest(
     )
 }
 
+/** One inbox page and its comments, as the Studio inbox reads them. */
+export type { ProjectAnalytics, ProjectInboxComment, ProjectInboxPage }
+
+export interface ListProjectInboxOptions {
+    readonly status?: 'all' | 'unreplied' | 'replied'
+    readonly channelId?: string
+    readonly q?: string
+    readonly limit?: number
+    readonly offset?: number
+    readonly signal?: AbortSignal
+}
+
+/** One page of every comment on the project's own publications, newest first. */
+export async function listProjectInboxPage(
+    client: PostdotClient,
+    projectId: string,
+    options: ListProjectInboxOptions = {}
+): Promise<ProjectInboxPage> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).inbox.get({
+                query: {
+                    ...(options.status === undefined ? {} : { status: options.status }),
+                    ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
+                    ...(options.q === undefined ? {} : { q: options.q }),
+                    ...(options.limit === undefined ? {} : { limit: options.limit }),
+                    ...(options.offset === undefined ? {} : { offset: options.offset }),
+                },
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
 /**
- * The publication editor state behind the publication sheet: the channel
+ * Answer one inbox comment on its publication. The caller keeps the same
+ * `requestId` across a retry after an uncertain outcome, so a reply the
+ * provider already delivered is never sent twice (the Studio rule).
+ */
+export async function sendPublicationReply(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    input: SendPublicationReplyBody
+): Promise<unknown> {
+    return unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            .comments.replies.post(input)
+    )
+}
+
+/** Publishing results for one period (7 or 30 days on the phone glance). */
+export async function getProjectAnalytics(
+    client: PostdotClient,
+    projectId: string,
+    options: { readonly days: number; readonly channelId?: string; readonly signal?: AbortSignal }
+): Promise<ProjectAnalytics> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).analytics.get({
+                query: {
+                    days: options.days,
+                    ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
+                },
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
+export interface ListMediaPageOptions {
+    readonly cursor?: string
+    readonly limit?: number
+    readonly signal?: AbortSignal
+}
+
+/** One page of the project media library, newest first (the Studio order). */
+export async function listMediaPage(
+    client: PostdotClient,
+    projectId: string,
+    options: ListMediaPageOptions = {}
+): Promise<MediaListPage> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).media.get({
+                query: {
+                    sort: 'newest',
+                    ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
+                    ...(options.limit === undefined ? {} : { limit: options.limit }),
+                } satisfies MediaListOptions,
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
+export type { MediaReference }
+
+/**
+ * Authenticated source for one asset's original bytes, for the library
+ * detail view. Thumbnails keep using `mediaThumbnailSource` below.
+ */
+export function mediaContentSource(
+    serverUrl: string,
+    credentials: MobileCredentials,
+    projectId: string,
+    assetId: string
+): MediaThumbnailSource {
+    return {
+        uri: `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/content`,
+        headers: { ...authHeaders(credentials) },
+    }
+}
+
+/** The publication editor state behind the publication sheet: the channel
  * version text, its media and the channel identity. The sheet reads the
  * profile definition structurally (see publication-detail.ts).
  */

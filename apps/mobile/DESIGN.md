@@ -8,9 +8,10 @@ decisions, not suggestions: change the code or change this file, never ignore th
 
 ## 1. Shell
 
-- Three tabs: Queue, Calendar, Approvals. The Approvals tab carries a count badge only above zero
-  (attention fill, 4 px corner, `99+` cap) and tab switches never animate. Composing is an action,
-  not a tab.
+- Five tabs: Queue, Calendar, Inbox, Performance, Approvals. Approvals and Inbox carry a count
+  badge only above zero (attention fill, 4 px corner, `99+` cap) and tab switches never animate.
+  Composing is an action, not a tab. Media is a stack screen from the top-bar gallery control and
+  the Compose library picker, never a tab.
 - Top bar: the Postdot mark, then the project name (17 / 600), which opens the project sheet. The
   chevron appears only when more than one project exists, and the settings control sits at the end.
   One flat row on the page surface with a bottom border. No `/` breadcrumb.
@@ -20,6 +21,10 @@ decisions, not suggestions: change the code or change this file, never ignore th
   row, thumbnail or last card rests under it.
 - Compose and Settings are stack screens with their own header, so no tab bar sits below them.
 - One job per screen, with a title that matches its tab label (22 / 600).
+- Inbox rows emphasise unreplied comments by weight, never a pill; the reply composer lives in the
+  comment sheet with the publication context above it.
+- Performance is the Studio delivery projection as counters, plain day bars and per-channel rows;
+  an empty period states that nothing was published instead of drawing empty charts.
 
 ## 2. Type and colour
 
@@ -83,6 +88,8 @@ decisions, not suggestions: change the code or change this file, never ignore th
   draft shows no time at all.
 - Filter tabs are underlined text with plain muted counts. An empty group emits no heading, and an
   empty view states the situation and offers one action.
+- Under the title, figures with a nonzero count (Scheduled, Planned, Failed) open the matching
+  filter; a zero figure never shows. Right-to-left locales put the count before its label.
 - A 3 px start bar marks failed, ambiguous, review-required and due manual rows. A healthy row
   carries no colour beyond its hairline.
 

@@ -1,0 +1,239 @@
+// cspell:ignore أيام آخر ديسمبر فاشل فاشلان فاشلات فاشلة فاشلتان مؤكد مؤكدان مؤكدات مجدولة مجدولتان مجدولات منشور منشورات منشوران يوم يومان يومًا
+import type { ProjectAnalytics } from './api'
+import { getZonedDateTimeParts } from './date-time'
+import { formatLocaleNumber, localeTag, numberingSystemForLocale } from './dates'
+import type { MobileLocale } from './i18n'
+import { agreedArabicLabel } from './plural'
+
+/**
+ * Pure shaping of the project analytics projection for the phone glance:
+ * the daily series, the headline counters and the per-channel rows. This
+ * ports Studio's `delivery-analytics.ts` rules so both clients read the
+ * same numbers the same way; the server projection itself is unchanged.
+ */
+
+export interface DeliveryDay {
+    readonly date: string
+    readonly published: number
+    readonly failed: number
+    readonly ambiguous: number
+}
+
+export interface DeliveryCounters {
+    readonly published: number
+    readonly failed: number
+    readonly ambiguous: number
+    readonly retries: number
+}
+
+export interface DeliveryDestination {
+    readonly channelId: string | null
+    readonly name: string | null
+    readonly provider: string | null
+    readonly published: number
+    readonly failed: number
+    readonly ambiguous: number
+}
+
+function civilDate(timestamp: number, timeZone: string): number {
+    const { year, month, day } = getZonedDateTimeParts(timestamp, timeZone)
+    return Date.UTC(year, month - 1, day)
+}
+
+/** Fill calendar dates, not 24-hour steps in the project's timezone. */
+export function deliveryDays(
+    report: Pick<ProjectAnalytics, 'range' | 'projectTimeZone'> & {
+        readonly historical: {
+            readonly buckets: readonly {
+                readonly bucketDate: string
+                readonly metrics: Pick<
+                    ProjectAnalytics['historical']['buckets'][number]['metrics'],
+                    'publicationsPublished' | 'publicationsFailed' | 'publicationsAmbiguous'
+                >
+            }[]
+        }
+    }
+): DeliveryDay[] {
+    const buckets = new Map(
+        report.historical.buckets.map(bucket => [bucket.bucketDate, bucket.metrics])
+    )
+    const end = civilDate(Math.max(report.range.from, report.range.to - 1), report.projectTimeZone)
+    const result: DeliveryDay[] = []
+    for (
+        let at = civilDate(report.range.from, report.projectTimeZone);
+        at <= end;
+        at += 86_400_000
+    ) {
+        const date = new Date(at).toISOString().slice(0, 10)
+        const metrics = buckets.get(date)
+        result.push({
+            date,
+            published: metrics?.publicationsPublished ?? 0,
+            failed: metrics?.publicationsFailed ?? 0,
+            ambiguous: metrics?.publicationsAmbiguous ?? 0,
+        })
+    }
+    return result
+}
+
+export function deliveryCounters(report: ProjectAnalytics): DeliveryCounters {
+    return {
+        published: report.historical.publications.published,
+        failed: report.historical.publications.failed,
+        ambiguous: report.historical.publications.ambiguous,
+        retries: report.historical.retries.scheduled,
+    }
+}
+
+/** Nothing at all happened in the period: the glance shows its empty state. */
+export function isEmptyDeliveryReport(counters: DeliveryCounters): boolean {
+    return (
+        counters.published === 0 &&
+        counters.failed === 0 &&
+        counters.ambiguous === 0 &&
+        counters.retries === 0
+    )
+}
+
+/**
+ * Whether recorded events could not be interpreted: facts from an unknown
+ * event version, with unreadable metadata, or missing the fields the
+ * aggregation needs. Unsupported facts are excluded on purpose: they are
+ * recorded actions the projection deliberately does not count (editor
+ * saves and the like), present in every active project, so Studio's broader
+ * `skippedFactCount` test would flag almost any real workspace.
+ */
+export function deliveryCoverageIncomplete(coverage: {
+    readonly dataQuality: Pick<
+        ProjectAnalytics['coverage']['dataQuality'],
+        | 'unknownEventVersions'
+        | 'invalidMetadata'
+        | 'missingLifecycleState'
+        | 'missingAttemptMetadata'
+    >
+}): boolean {
+    const quality = coverage.dataQuality
+    return (
+        quality.unknownEventVersions > 0 ||
+        quality.invalidMetadata > 0 ||
+        quality.missingLifecycleState > 0 ||
+        quality.missingAttemptMetadata > 0
+    )
+}
+
+/** "Last 30 days", with the Arabic day count agreeing by CLDR category. */
+export function deliveryPeriodLabel(locale: MobileLocale, days: number, template: string): string {
+    if (locale === 'ar') {
+        const digits = formatLocaleNumber(locale, days)
+        const dayWord = agreedArabicLabel(days, {
+            zero: 'أيام',
+            one: 'يوم',
+            two: 'يومان',
+            few: 'أيام',
+            many: 'يومًا',
+            other: 'يومًا',
+        })
+        return `آخر ${digits} ${dayWord}`
+    }
+    return template.replace('{days}', formatLocaleNumber(locale, days))
+}
+
+/**
+ * One day's caption. Arabic counts agree with their outcome words by CLDR
+ * category (Studio #514); other locales fill the catalog template.
+ */
+export function deliveryDayLabel(
+    locale: MobileLocale,
+    template: string,
+    date: string,
+    published: number,
+    failed: number,
+    ambiguous: number
+): string {
+    const day = new Intl.DateTimeFormat(localeTag(locale), {
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+        numberingSystem: numberingSystemForLocale(locale),
+    }).format(new Date(`${date}T12:00:00Z`))
+    if (locale === 'ar') {
+        const forms = {
+            published: {
+                zero: 'منشور',
+                one: 'منشور',
+                two: 'منشوران',
+                few: 'منشورات',
+                many: 'منشور',
+                other: 'منشور',
+            },
+            failed: {
+                zero: 'فاشل',
+                one: 'فاشل',
+                two: 'فاشلان',
+                few: 'فاشلات',
+                many: 'فاشل',
+                other: 'فاشل',
+            },
+            ambiguous: {
+                zero: 'غير مؤكد',
+                one: 'غير مؤكد',
+                two: 'غير مؤكدان',
+                few: 'غير مؤكدات',
+                many: 'غير مؤكد',
+                other: 'غير مؤكد',
+            },
+        } as const
+        return (
+            `${day}: ${formatLocaleNumber(locale, published)} ${agreedArabicLabel(published, forms.published)}، ` +
+            `${formatLocaleNumber(locale, failed)} ${agreedArabicLabel(failed, forms.failed)}، ` +
+            `${formatLocaleNumber(locale, ambiguous)} ${agreedArabicLabel(ambiguous, forms.ambiguous)}`
+        )
+    }
+    return template
+        .replace('{date}', day)
+        .replace('{published}', formatLocaleNumber(locale, published))
+        .replace('{failed}', formatLocaleNumber(locale, failed))
+        .replace('{ambiguous}', formatLocaleNumber(locale, ambiguous))
+}
+
+/**
+ * Per-channel rows, merged across the three outcome dimensions and sorted
+ * busiest first: the busiest channels lead the glance, as in Studio.
+ */
+export function deliveryDestinations(report: {
+    readonly historical: {
+        readonly publications: {
+            readonly byDimension: Pick<
+                ProjectAnalytics['historical']['publications']['byDimension'],
+                'published' | 'failed' | 'ambiguous'
+            >
+        }
+    }
+}): DeliveryDestination[] {
+    const rows = new Map<string, DeliveryDestination>()
+    for (const metric of ['published', 'failed', 'ambiguous'] as const) {
+        for (const dimension of report.historical.publications.byDimension[metric]) {
+            const key = dimension.channelId ?? `unknown:${dimension.provider}`
+            const row = rows.get(key) ?? {
+                channelId: dimension.channelId,
+                name: dimension.channelName,
+                provider: dimension.provider,
+                published: 0,
+                failed: 0,
+                ambiguous: 0,
+            }
+            rows.set(key, { ...row, [metric]: row[metric] + dimension.count })
+        }
+    }
+    return [...rows.values()].sort(
+        (a, b) => b.published - a.published || (a.name ?? '').localeCompare(b.name ?? '')
+    )
+}
+
+/** The previous period of the same length, for a later comparison read. */
+export function previousDeliveryRange(range: ProjectAnalytics['range']): {
+    readonly from: number
+    readonly to: number
+} {
+    return { from: Math.max(0, range.from - (range.to - range.from)), to: range.from }
+}
