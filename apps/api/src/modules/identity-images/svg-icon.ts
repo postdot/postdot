@@ -1,5 +1,5 @@
 // oxlint-disable-next-line typescript/triple-slash-reference -- the asset import has no declaration to import
-/// <reference path="../../wasm-asset.d.ts" />
+/// <reference path="../../asset-modules.d.ts" />
 import { identityImageMaxBytes, identityImageMaxDimension } from '@postdot/db'
 import { initWasm, Resvg } from '@resvg/resvg-wasm'
 import resvgWasmAsset from '@resvg/resvg-wasm/index_bg.wasm' with { type: 'file' }

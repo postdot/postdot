@@ -111,7 +111,7 @@ function ReviewLinkForm({
     const [expiry, setExpiry] = useState<ExpiryDays>('7')
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const [createdPath, setCreatedPath] = useState<string | null>(null)
+    const [shareUrl, setShareUrl] = useState<string | null>(null)
     const [copied, setCopied] = useState(false)
     const linksQuery = useQuery({
         queryKey: projectQueryKeys.publicationReviewLinks(projectId, publicationId),
@@ -119,7 +119,6 @@ function ReviewLinkForm({
         staleTime: 15_000,
     })
     const links = linksQuery.data?.links ?? []
-    const shareUrl = createdPath === null ? null : `${window.location.origin}${createdPath}`
 
     async function create() {
         const name = reviewerName.trim()
@@ -136,7 +135,7 @@ function ReviewLinkForm({
                 ...(reviewerEmail.trim() === '' ? {} : { reviewerEmail: reviewerEmail.trim() }),
                 expiresInDays: Number(expiry) as 1 | 7 | 30,
             })
-            setCreatedPath(created.path)
+            setShareUrl(created.url)
             setCopied(false)
             setReviewerName('')
             setReviewerEmail('')
@@ -217,6 +216,7 @@ function ReviewLinkForm({
                 <div className="space-y-1.5">
                     <Input
                         aria-label={m.review_links_link()}
+                        dir="ltr"
                         onFocus={event => event.currentTarget.select()}
                         readOnly
                         value={shareUrl}

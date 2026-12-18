@@ -944,6 +944,9 @@ function createDomainApp({
         )
         .use(
             createProjectModule({
+                ...(accountOrigins?.[0] === undefined
+                    ? {}
+                    : { reviewLinkOrigin: accountOrigins[0] }),
                 resourceLifecycle: createResourceLifecycleStore(database),
                 guidelines,
                 channelSets,

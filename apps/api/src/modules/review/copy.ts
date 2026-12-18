@@ -604,7 +604,44 @@ export function isRightToLeftLocale(locale: ReviewPageLocale): boolean {
     return locale === 'ar' || locale === 'fa' || locale === 'ur'
 }
 
+/**
+ * The digits a language writes dates in, as a browser resolves them from CLDR.
+ *
+ * Arabic writes Arabic-Indic digits (١٨) and Persian writes the extended form
+ * (۱۸); every other supported language writes Latin digits. The server's ICU
+ * defaults both to Latin, so the page names the system instead of trusting it.
+ */
+export function reviewPageNumberingSystem(locale: ReviewPageLocale): 'arab' | 'arabext' | 'latn' {
+    if (locale === 'ar') return 'arab'
+    if (locale === 'fa') return 'arabext'
+    return 'latn'
+}
+
 /** The `Intl` tag for a review page locale. */
 export function reviewPageIntlLocale(locale: ReviewPageLocale): string {
     return locale === 'pt-pt' ? 'pt-PT' : locale
+}
+
+/**
+ * The date a reviewer reads: the project's own zone, in the reader's language
+ * and in the digits that language writes dates in.
+ *
+ * Browsers pick the digits from CLDR, where Arabic is `arab` and Persian is
+ * `arabext`; the server's ICU answers `latn` for both, so the page would print
+ * "18 December" where the Studio prints "١٨ ديسمبر". Naming the system keeps
+ * the page and the Studio on the same digits.
+ */
+export function formatReviewDate(
+    instant: number,
+    locale: ReviewPageLocale,
+    timeZone: string,
+    withTime: boolean
+): string {
+    const formatter = new Intl.DateTimeFormat(reviewPageIntlLocale(locale), {
+        dateStyle: 'long',
+        ...(withTime ? { timeStyle: 'short' } : {}),
+        numberingSystem: reviewPageNumberingSystem(locale),
+        timeZone,
+    })
+    return formatter.format(instant)
 }

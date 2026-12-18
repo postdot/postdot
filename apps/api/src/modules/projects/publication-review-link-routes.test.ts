@@ -18,6 +18,7 @@ interface CreatedLink {
     readonly link: { readonly id: string; readonly requestId: string }
     readonly token: string
     readonly path: string
+    readonly url: string
 }
 
 async function fixture() {
@@ -169,6 +170,9 @@ it('records one decision from an outside reviewer and schedules the post', async
         expect(created.status).toBe(201)
         const link = (await created.json()) as CreatedLink
         expect(link.path).toBe(`/review/${link.token}`)
+        // This harness configures no public address, so the path stands alone
+        // rather than turning the caller's request host into an address.
+        expect(link.url).toBe(link.path)
 
         // The reviewer sees the post without an account.
         const page = await f.anonymous(link.path)

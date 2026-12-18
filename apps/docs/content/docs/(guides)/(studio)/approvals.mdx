@@ -27,11 +27,17 @@ The reviewer does not need a Postdot account. From a waiting request, choose
 **Share for review**, enter the reviewer's name, optionally their email for your
 own reference, and pick how long the link lives: one day, one week or one month.
 The dialog shows the link once, ready to copy, and lists every link already shared
-for that post with its reviewer, expiry and state.
+for that post with its reviewer, expiry and state. The address is built from the
+public address of your installation, the same one your notification emails link
+to, so a Studio opened on a local address still hands out a link a client can
+reach.
 
 The link opens a page with the project's name and avatar, the post as the channel
-will publish it, and the scheduled time in the project time zone. The reviewer has
-two choices:
+will publish it, and the scheduled time in the project time zone. It reads in the
+reviewer's own language, in Studio's faces and in the digits that language writes
+dates in, so an Arabic page writes its date in Arabic-Indic digits rather than a
+Latin fallback the machine happened to pick. The comment box stays shut until the reviewer asks for
+changes. The reviewer has two choices:
 
 - **Approve** schedules the post at the time the request proposed, exactly as a
   member approval does.
@@ -57,10 +63,10 @@ and the API rate limits link lookups.
 ## From the API, MCP and the CLI
 
 The same three operations exist outside Studio. `createPublicationReviewLink`
-returns the token and its path once, `listPublicationReviewLinks` lists the links
-of a publication, and `revokePublicationReviewLink` turns one off. An API key
-needs `publication:manage` to create or revoke a link, and `project:read` to list
-them.
+returns the token, its path and the full address once, `listPublicationReviewLinks`
+lists the links of a publication, and `revokePublicationReviewLink` turns one off. An
+API key needs `publication:manage` to create or revoke a link, and `project:read`
+to list them.
 
 ```bash
 postdot publications review-links create --project <id> \
@@ -68,5 +74,6 @@ postdot publications review-links create --project <id> \
     --reviewer "Camille Roux" --days 7
 ```
 
-The returned path is relative to your installation, so the link to send is your
-Studio host followed by that path.
+The returned `url` is the address to send, built from the public address of your
+installation. `path` is the same page relative to that address, for a caller that
+builds its own.

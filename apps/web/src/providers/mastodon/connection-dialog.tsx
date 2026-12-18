@@ -121,6 +121,7 @@ export function MastodonConnectionDialog({
                                 {m.provider_instance()}
                             </FieldLabel>
                             <Input
+                                dir="ltr"
                                 disabled={disabled || submitting}
                                 id={`mastodon-instance-${channel.id}`}
                                 autoFocus

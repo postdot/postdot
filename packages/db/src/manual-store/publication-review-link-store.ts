@@ -85,7 +85,6 @@ export interface ReviewLinkDestination {
 
 export interface ReviewLinkPageIdentity {
     readonly projectName: string
-    readonly projectImageUrl: string | null
     readonly timeZone: string
 }
 
@@ -479,7 +478,6 @@ export function createPublicationReviewLinkStore(
         if (project === null) return null
         return {
             projectName: project.name,
-            projectImageUrl: project.imageUrl,
             timeZone: project.timeZone,
         }
     }

@@ -218,6 +218,11 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly mediaUrlImporter?: MediaUrlImporter
     readonly logger?: Logger
     readonly onWorkScheduled?: () => void
+    /**
+     * The installation's public address, the one its emails link to. Review
+     * links are handed out as absolute addresses built from it.
+     */
+    readonly reviewLinkOrigin?: string
     readonly now?: () => number
     readonly access: AccessStore
     readonly securitySettings: InstallationSecuritySettingsStore
@@ -717,7 +722,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
             }
         ),
         options.manualStore,
-        options.access
+        options.access,
+        options.reviewLinkOrigin === undefined ? {} : { publicOrigin: options.reviewLinkOrigin }
     )
     const editRoutes = registerPublicationRemoteEditRoutes(
         publicationRoutes,
