@@ -9,6 +9,12 @@ import {
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@postdot/ui/components/tooltip'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
 import { FolderOpenIcon } from '@solar-icons/react/linear/folder-open'
 import { GalleryEditIcon } from '@solar-icons/react/linear/gallery-edit'
@@ -467,10 +473,15 @@ function AssetDetails({
     const filename = splitFilenameForMiddleTruncation(asset.asset.originalFilename)
     return (
         <span className="min-w-0 flex-1">
-            <span className="flex min-w-0 text-sm font-medium" title={asset.asset.originalFilename}>
-                <span className="min-w-0 truncate">{filename.head}</span>
-                {filename.tail ? <span className="shrink-0">{filename.tail}</span> : null}
-            </span>
+            <TooltipProvider delay={450}>
+                <Tooltip>
+                    <TooltipTrigger render={<span className="flex min-w-0 text-sm font-medium" />}>
+                        <span className="min-w-0 truncate">{filename.head}</span>
+                        {filename.tail ? <span className="shrink-0">{filename.tail}</span> : null}
+                    </TooltipTrigger>
+                    <TooltipContent>{asset.asset.originalFilename}</TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
             <span className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                 {mediaSummaryParts(asset, representation, locale).map(part => (
                     <span key={part}>{part}</span>
