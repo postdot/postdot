@@ -5778,6 +5778,6 @@
     "publication_gif_empty": "GIF が見つかりません",
     "publication_gif_load_failed": "Klipy が応答しませんでした。もう一度お試しください。",
     "publication_gif_insert": "GIF を挿入",
-    "publication_gif_attribution": "{provider} の GIF",
+    "publication_gif_caption": "{provider} の GIF",
     "publication_gif_more": "さらに表示"
 }

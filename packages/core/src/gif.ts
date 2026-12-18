@@ -27,7 +27,7 @@ export function gifLinkRenders(providerId: string): boolean {
 /** One picked GIF, as the provider described it. */
 export const gifReferenceSchema = Type.Object(
     {
-        provider: Type.Union(gifProviders.map(provider => Type.Literal(provider))),
+        provider: Type.Literal('klipy'),
         id: Type.String({ minLength: 1, maxLength: 200 }),
         url: Type.String({ minLength: 1, maxLength: 2_048 }),
         title: Type.String({ maxLength: 500 }),

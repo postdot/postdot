@@ -5882,6 +5882,6 @@
     "publication_gif_empty": "Nenhum GIF encontrado",
     "publication_gif_load_failed": "A Klipy não respondeu. Tente novamente.",
     "publication_gif_insert": "Inserir GIF",
-    "publication_gif_attribution": "GIF de {provider}",
+    "publication_gif_caption": "GIF de {provider}",
     "publication_gif_more": "Mais"
 }

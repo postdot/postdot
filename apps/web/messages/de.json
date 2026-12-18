@@ -5785,6 +5785,6 @@
     "publication_gif_empty": "Kein GIF gefunden",
     "publication_gif_load_failed": "Klipy hat nicht geantwortet. Versuchen Sie es erneut.",
     "publication_gif_insert": "GIF einfügen",
-    "publication_gif_attribution": "GIFs von {provider}",
+    "publication_gif_caption": "GIFs von {provider}",
     "publication_gif_more": "Mehr"
 }

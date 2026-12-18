@@ -5981,6 +5981,6 @@
     "publication_gif_empty": "Nie znaleziono GIF-a",
     "publication_gif_load_failed": "Klipy nie odpowiedział. Spróbuj ponownie.",
     "publication_gif_insert": "Wstaw GIF",
-    "publication_gif_attribution": "GIF-y od {provider}",
+    "publication_gif_caption": "GIF-y od {provider}",
     "publication_gif_more": "Więcej"
 }

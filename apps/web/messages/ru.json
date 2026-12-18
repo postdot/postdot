@@ -5981,6 +5981,6 @@
     "publication_gif_empty": "GIF не найден",
     "publication_gif_load_failed": "Klipy не ответил. Попробуйте снова.",
     "publication_gif_insert": "Вставить GIF",
-    "publication_gif_attribution": "GIF от {provider}",
+    "publication_gif_caption": "GIF от {provider}",
     "publication_gif_more": "Ещё"
 }

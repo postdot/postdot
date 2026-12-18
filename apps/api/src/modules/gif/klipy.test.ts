@@ -1,5 +1,6 @@
-import type { NetworkControlledBinaryFetcher } from '@postdot/custom-http'
 import { describe, expect, test } from 'bun:test'
+
+import type { NetworkControlledBinaryFetcher } from '@postdot/custom-http'
 
 import { createKlipyClient, KlipyError, klipyLimits } from './klipy'
 
@@ -75,7 +76,10 @@ describe('Klipy GIF search', () => {
                 data: [
                     entry({ type: 'ad', id: 'ad-1' }),
                     entry({ id: 'no-file', file: {} }),
-                    entry({ id: 'javascript', file: { hd: { gif: { url: 'javascript:alert(1)' } } } }),
+                    entry({
+                        id: 'javascript',
+                        file: { hd: { gif: { url: 'javascript:alert(1)' } } },
+                    }),
                     entry(),
                 ],
                 has_next: false,

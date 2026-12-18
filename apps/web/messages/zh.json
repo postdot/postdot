@@ -5778,6 +5778,6 @@
     "publication_gif_empty": "没有找到 GIF",
     "publication_gif_load_failed": "Klipy 没有响应。请重试。",
     "publication_gif_insert": "插入 GIF",
-    "publication_gif_attribution": "来自 {provider} 的 GIF",
+    "publication_gif_caption": "来自 {provider} 的 GIF",
     "publication_gif_more": "更多"
 }

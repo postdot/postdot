@@ -5778,6 +5778,6 @@
     "publication_gif_empty": "ไม่พบ GIF",
     "publication_gif_load_failed": "Klipy ไม่ตอบกลับ ลองอีกครั้ง",
     "publication_gif_insert": "แทรก GIF",
-    "publication_gif_attribution": "GIF จาก {provider}",
+    "publication_gif_caption": "GIF จาก {provider}",
     "publication_gif_more": "เพิ่มเติม"
 }

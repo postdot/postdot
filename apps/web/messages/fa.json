@@ -5783,6 +5783,6 @@
     "publication_gif_empty": "GIF یافت نشد",
     "publication_gif_load_failed": "Klipy پاسخ نداد. دوباره امتحان کنید.",
     "publication_gif_insert": "درج GIF",
-    "publication_gif_attribution": "GIF از {provider}",
+    "publication_gif_caption": "GIF از {provider}",
     "publication_gif_more": "بیشتر"
 }

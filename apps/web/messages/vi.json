@@ -5778,6 +5778,6 @@
     "publication_gif_empty": "Không tìm thấy GIF",
     "publication_gif_load_failed": "Klipy không trả lời. Hãy thử lại.",
     "publication_gif_insert": "Chèn GIF",
-    "publication_gif_attribution": "GIF từ {provider}",
+    "publication_gif_caption": "GIF từ {provider}",
     "publication_gif_more": "Thêm"
 }

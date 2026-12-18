@@ -6179,6 +6179,6 @@
     "publication_gif_empty": "لا توجد GIF",
     "publication_gif_load_failed": "لم يستجب Klipy. أعد المحاولة.",
     "publication_gif_insert": "إدراج GIF",
-    "publication_gif_attribution": "صور GIF من {provider}",
+    "publication_gif_caption": "صور GIF من {provider}",
     "publication_gif_more": "المزيد"
 }

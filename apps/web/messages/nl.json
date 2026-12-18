@@ -5783,6 +5783,6 @@
     "publication_gif_empty": "Geen GIF gevonden",
     "publication_gif_load_failed": "Klipy antwoordde niet. Probeer het opnieuw.",
     "publication_gif_insert": "GIF invoegen",
-    "publication_gif_attribution": "GIF's van {provider}",
+    "publication_gif_caption": "GIF's van {provider}",
     "publication_gif_more": "Meer"
 }

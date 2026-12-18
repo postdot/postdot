@@ -55,6 +55,7 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'browser-access',
         'email',
         'error-reporting',
+        'gif',
         'help',
         'labs',
         'media',

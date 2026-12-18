@@ -5778,6 +5778,6 @@
     "publication_gif_empty": "GIF를 찾을 수 없습니다",
     "publication_gif_load_failed": "Klipy가 응답하지 않았습니다. 다시 시도하세요.",
     "publication_gif_insert": "GIF 삽입",
-    "publication_gif_attribution": "{provider} GIF",
+    "publication_gif_caption": "{provider} GIF",
     "publication_gif_more": "더보기"
 }

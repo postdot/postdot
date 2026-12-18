@@ -5783,6 +5783,6 @@
     "publication_gif_empty": "No GIF found",
     "publication_gif_load_failed": "Klipy did not answer. Try again.",
     "publication_gif_insert": "Insert GIF",
-    "publication_gif_attribution": "GIFs from {provider}",
+    "publication_gif_caption": "GIFs from {provider}",
     "publication_gif_more": "More"
 }

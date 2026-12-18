@@ -1287,9 +1287,7 @@ export function registerAdminCommands(program: Command) {
                 )
             }
             const current = await result(route.get())
-            const body = await result(
-                route.put({ enabled: current.enabled, apiKey: secret.value })
-            )
+            const body = await result(route.put({ enabled: current.enabled, apiKey: secret.value }))
             output(
                 body,
                 body.hasApiKey ? 'The Klipy API key is stored.' : 'No key is stored.',

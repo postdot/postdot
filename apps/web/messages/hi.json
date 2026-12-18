@@ -5783,6 +5783,6 @@
     "publication_gif_empty": "कोई GIF नहीं मिला",
     "publication_gif_load_failed": "Klipy ने उत्तर नहीं दिया। फिर से कोशिश करें।",
     "publication_gif_insert": "GIF डालें",
-    "publication_gif_attribution": "{provider} से GIF",
+    "publication_gif_caption": "{provider} से GIF",
     "publication_gif_more": "अधिक"
 }

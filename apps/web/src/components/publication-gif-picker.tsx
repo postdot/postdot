@@ -128,7 +128,7 @@ export function PublicationGifPicker({
                         href={attribution?.siteUrl ?? 'https://klipy.com'}
                         rel="noreferrer"
                         target="_blank">
-                        {m.publication_gif_attribution({
+                        {m.publication_gif_caption({
                             provider: attribution?.siteName ?? 'KLIPY',
                         })}
                     </a>

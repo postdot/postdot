@@ -5778,6 +5778,6 @@
     "publication_gif_empty": "GIF tidak ditemukan",
     "publication_gif_load_failed": "Klipy tidak menjawab. Coba lagi.",
     "publication_gif_insert": "Sisipkan GIF",
-    "publication_gif_attribution": "GIF dari {provider}",
+    "publication_gif_caption": "GIF dari {provider}",
     "publication_gif_more": "Lainnya"
 }
