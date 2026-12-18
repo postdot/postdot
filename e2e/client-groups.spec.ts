@@ -28,7 +28,7 @@ test('assigns a client in project settings and filters the switcher by it', asyn
     const project = ((await projectResponse.json()) as { project: { id: string } }).project
 
     await page.goto(`/dashboard/projects/${project.id}/settings`)
-    const clientSelect = page.getByRole('combobox', { name: en.nav_client, exact: true })
+    const clientSelect = page.getByRole('combobox', { name: en.nav_client_label, exact: true })
     await expect(clientSelect).toBeVisible()
     await clientSelect.click()
     await page.getByRole('option', { name: 'North Pier', exact: true }).click()

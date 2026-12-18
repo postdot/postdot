@@ -442,7 +442,7 @@ interface Seeded {
 
 async function send<T>(
     api: APIRequestContext,
-    method: 'POST' | 'PUT',
+    method: 'PATCH' | 'POST' | 'PUT',
     path: string,
     data?: unknown
 ): Promise<T> {
