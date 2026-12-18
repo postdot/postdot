@@ -5784,5 +5784,11 @@
     "publication_gif_load_failed": "Klipy نے جواب نہیں دیا۔ دوبارہ کوشش کریں۔",
     "publication_gif_insert": "GIF شامل کریں",
     "publication_gif_caption": "{provider} کی GIF",
-    "publication_gif_more": "مزید"
+    "publication_gif_more": "مزید",
+    "channel_gif_title": "GIF اپ لوڈز",
+    "channel_gif_label": "GIF ڈاؤن لوڈ کر کے دوبارہ اپ لوڈ کریں",
+    "channel_gif_description": "اس چینل کو کمپوزر سے GIF ڈاؤن لوڈ کر کے پلیٹ فارم پر دوبارہ اپ لوڈ کرنے دیں۔ بطور طے شدہ بند۔",
+    "channel_gif_warning": "اسے آن کرنا Klipy کی شرائط سے متصادم ہو سکتا ہے۔ کلید کے مالک کی حیثیت سے آپ انہیں قبول کرتے ہیں۔",
+    "publication_gif_omitted_note": "اس چینل میں GIF شامل نہیں کیا گیا۔",
+    "publication_gif_omitted_opt_in_note": "اس چینل میں GIF شامل نہیں کیا گیا: اس چینل نے یہ اختیار آن نہیں کیا۔"
 }

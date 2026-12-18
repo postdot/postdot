@@ -19,4 +19,10 @@ export {
     type GifSettingsService,
     type GifSettingsView,
 } from './settings'
+export {
+    channelGifSettingsSchema,
+    registerChannelGifRoutes,
+    type ChannelGifRoutesOptions,
+} from './channel-routes'
+export { createGifDownloader, gifDownloadLimits, type GifDownloader } from './download'
 export { registerGifRoutes, type GifRoutesOptions } from './routes'

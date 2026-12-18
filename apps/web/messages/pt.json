@@ -5883,5 +5883,11 @@
     "publication_gif_load_failed": "A Klipy não respondeu. Tente novamente.",
     "publication_gif_insert": "Inserir GIF",
     "publication_gif_caption": "GIF de {provider}",
-    "publication_gif_more": "Mais"
+    "publication_gif_more": "Mais",
+    "channel_gif_title": "Envios de GIF",
+    "channel_gif_label": "Baixar e reenviar GIFs",
+    "channel_gif_description": "Permite que este canal baixe um GIF do compositor e o reenvie para a plataforma. Desativado por padrão.",
+    "channel_gif_warning": "Ativar isto pode entrar em conflito com os termos da Klipy. Como titular da chave, você os aceita.",
+    "publication_gif_omitted_note": "GIF deixado de fora neste canal.",
+    "publication_gif_omitted_opt_in_note": "GIF deixado de fora neste canal: este canal não ativou a opção."
 }

@@ -1831,6 +1831,7 @@ describe('Postdot API', () => {
                 '/api/gif/availability',
                 '/api/gif/search',
                 '/api/gif/trending',
+                '/api/projects/{projectId}/channels/{channelId}/gif',
                 '/api/settings/usage-telemetry',
                 '/api/api-keys',
                 '/api/api-keys/{keyId}',

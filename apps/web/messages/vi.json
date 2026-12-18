@@ -5779,5 +5779,11 @@
     "publication_gif_load_failed": "Klipy không trả lời. Hãy thử lại.",
     "publication_gif_insert": "Chèn GIF",
     "publication_gif_caption": "GIF từ {provider}",
-    "publication_gif_more": "Thêm"
+    "publication_gif_more": "Thêm",
+    "channel_gif_title": "Tải GIF lên",
+    "channel_gif_label": "Tải xuống và tải lại GIF",
+    "channel_gif_description": "Cho phép kênh này tải GIF từ trình soạn thảo xuống và tải lại lên nền tảng. Mặc định tắt.",
+    "channel_gif_warning": "Bật tính năng này có thể xung đột với điều khoản của Klipy. Với tư cách chủ sở hữu khóa, bạn chấp nhận các điều khoản đó.",
+    "publication_gif_omitted_note": "GIF bị bỏ qua ở kênh này.",
+    "publication_gif_omitted_opt_in_note": "GIF bị bỏ qua ở kênh này: kênh này chưa bật tùy chọn."
 }

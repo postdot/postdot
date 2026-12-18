@@ -109,7 +109,7 @@ export interface PublishLinkedInImageUploadInput {
     readonly accessToken: string
     readonly destination: LinkedInDestination
     readonly media: {
-        readonly contentType: 'image/jpeg' | 'image/png'
+        readonly contentType: 'image/jpeg' | 'image/png' | 'image/gif'
         readonly size: number
         readonly stream: ReadableStream<Uint8Array>
     }

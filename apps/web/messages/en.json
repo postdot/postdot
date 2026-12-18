@@ -5784,5 +5784,11 @@
     "publication_gif_load_failed": "Klipy did not answer. Try again.",
     "publication_gif_insert": "Insert GIF",
     "publication_gif_caption": "GIFs from {provider}",
-    "publication_gif_more": "More"
+    "publication_gif_more": "More",
+    "channel_gif_title": "GIF uploads",
+    "channel_gif_label": "Download and re-upload GIFs",
+    "channel_gif_description": "Let this channel download a GIF from the composer and upload it to the platform. Off by default.",
+    "channel_gif_warning": "Turning this on may conflict with the Klipy terms. As the key holder, you accept them.",
+    "publication_gif_omitted_note": "GIF left out for this channel.",
+    "publication_gif_omitted_opt_in_note": "GIF left out for this channel: it has not opted in."
 }

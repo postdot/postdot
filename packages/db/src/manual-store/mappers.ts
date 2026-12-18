@@ -222,6 +222,7 @@ export function toPublicationSummary(row: PublicationSummaryRow): PublicationSum
         // Attached by the read store, which reads the decisions of a whole page
         // in one query; a summary built anywhere else carries none.
         clientReview: null,
+        gif: null,
     }
 }
 

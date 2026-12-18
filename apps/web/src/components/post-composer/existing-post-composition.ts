@@ -14,6 +14,7 @@ import {
     initialPostComposition,
     postSharedScopeId,
     type PostCompositionState,
+    type PostGif,
 } from './use-post-composition'
 
 export function isCompositionChannelLocked(editor: PublicationEditorState, readOnly = false) {
@@ -44,6 +45,7 @@ export function compositionFromPost(
         sourceLanguage: post.sourceContent.language ?? '',
         postContent: post.sourceContent.body?.text ?? '',
         sourceMedia: [...post.sourceContent.media],
+        sourceGif: gifOf(post.sourceContent),
         activeContentScopeId: activeId,
         activePublicationTabId: activeId,
         customizedTargetIds: new Set(editors.map(editor => editor.publication.id)),
@@ -78,7 +80,13 @@ export function compositionSource(
     state: PostCompositionState,
     base: Post['sourceContent']
 ): Post['sourceContent'] {
-    const { body: _body, headline: _headline, language: _language, ...rest } = base
+    const {
+        body: _body,
+        headline: _headline,
+        language: _language,
+        gif: _gif,
+        ...rest
+    } = base as Post['sourceContent'] & { readonly gif?: PostGif }
     return {
         ...rest,
         ...(state.postContent === ''
@@ -93,13 +101,20 @@ export function compositionSource(
         ...((state.sourceLanguage ?? base.language)
             ? { language: state.sourceLanguage ?? base.language }
             : {}),
+        ...(state.sourceGif == null ? {} : { gif: state.sourceGif }),
         media: state.sourceMedia,
     }
 }
 
 /** The domain rule for a post: some text or at least one media attachment. */
 export function sourceHasContent(source: Post['sourceContent']) {
-    return source.body !== undefined || source.media.length > 0
+    return source.body !== undefined || source.media.length > 0 || gifOf(source) !== null
+}
+
+/** The post's GIF, read through the one shape the composer understands. */
+export function gifOf(source: Post['sourceContent']): PostGif | null {
+    const gif = (source as { readonly gif?: PostGif }).gif
+    return gif === undefined ? null : gif
 }
 
 /** Project following channels together, preserving channel-only fields and custom media. */

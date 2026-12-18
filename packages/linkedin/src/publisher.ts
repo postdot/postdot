@@ -565,10 +565,14 @@ function validateImageUploadInput(
     if (commonError !== null) {
         return mediaPermanentFailure(commonError.code, commonError.errorMessage)
     }
-    if (input.media.contentType !== 'image/jpeg' && input.media.contentType !== 'image/png') {
+    if (
+        input.media.contentType !== 'image/jpeg' &&
+        input.media.contentType !== 'image/png' &&
+        input.media.contentType !== 'image/gif'
+    ) {
         return mediaPermanentFailure(
             'invalid_input',
-            'LinkedIn image contentType must be image/jpeg or image/png'
+            'LinkedIn image contentType must be image/jpeg, image/png or image/gif'
         )
     }
     if (!Number.isSafeInteger(input.media.size) || input.media.size <= 0) {

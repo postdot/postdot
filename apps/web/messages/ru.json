@@ -5982,5 +5982,11 @@
     "publication_gif_load_failed": "Klipy не ответил. Попробуйте снова.",
     "publication_gif_insert": "Вставить GIF",
     "publication_gif_caption": "GIF от {provider}",
-    "publication_gif_more": "Ещё"
+    "publication_gif_more": "Ещё",
+    "channel_gif_title": "Загрузка GIF",
+    "channel_gif_label": "Скачивать и заново загружать GIF",
+    "channel_gif_description": "Разрешает этому каналу скачивать GIF из редактора и загружать его на платформу. По умолчанию выключено.",
+    "channel_gif_warning": "Включение может противоречить условиям Klipy. Как владелец ключа вы принимаете их.",
+    "publication_gif_omitted_note": "GIF пропущен в этом канале.",
+    "publication_gif_omitted_opt_in_note": "GIF пропущен в этом канале: этот канал не включил эту возможность."
 }

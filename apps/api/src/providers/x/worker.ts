@@ -9,6 +9,7 @@ import {
 import {
     X_EXECUTION_CONTRACT_REVISION,
     X_MAX_IMAGE_BYTES,
+    X_MEDIA_CATEGORY_TWEET_GIF,
     X_PROVIDER,
     X_UPLOADED_MEDIA_REUSE_TTL_MS,
     createXPublisher,
@@ -27,10 +28,16 @@ import {
     retryableFailure,
 } from '../../modules/workflow/outcomes'
 import { effectFetcher } from '../../modules/workflow/providers/effect-fetcher'
+import {
+    gifUploadAllowed,
+    gifUploadFile,
+    type GifPlatformLimits,
+} from '../../modules/workflow/providers/gif-upload'
 import { openVerifiedPinnedMedia } from '../../modules/workflow/providers/media-integrity'
 import type {
     BuiltInProviderAdapter,
     BuiltInProviderExecutionInput,
+    ProviderGifInput,
     ProviderMediaDeliveryPort,
 } from '../../modules/workflow/providers/registry'
 import { quotePolicy } from './quote'
@@ -226,13 +233,20 @@ async function executeXPublication(input: {
         return mediaResult.outcome
     }
 
+    const gifMediaIds = await uploadXGif({
+        gif: execution.gif,
+        reportGifOmission: execution.reportGifOmission,
+        accessToken,
+        publisher,
+    })
+
     let outcome: XPublishOutcome
     try {
         outcome = await publisher.publishTweet({
             accessToken,
             text,
             replyToId: execution.threadMessage?.parent.externalId,
-            mediaIds: mediaResult.mediaIds,
+            mediaIds: [...mediaResult.mediaIds, ...gifMediaIds],
             quoteId,
         })
     } catch {
@@ -244,6 +258,51 @@ async function executeXPublication(input: {
     }
 
     return outcome
+}
+
+const xGifLimits: GifPlatformLimits = { maxBytes: 5 * 1024 * 1024, contentTypes: ['image/gif'] }
+
+/**
+ * Uploads the channel's GIF through X's own media pipeline, at publish time.
+ *
+ * The bytes were downloaded moments ago inside the same claimed effect and exist only for this
+ * request. Anything X will not take is reported and the tweet goes out without the GIF: a GIF
+ * is never a reason to lose the post.
+ */
+export async function uploadXGif(input: {
+    readonly gif?: ProviderGifInput
+    readonly reportGifOmission?: (
+        reason: 'reupload_failed' | 'attachment_conflict'
+    ) => Promise<void>
+    readonly accessToken: string
+    readonly publisher: XPublisher
+}): Promise<readonly string[]> {
+    const { gif } = input
+    if (gif === undefined) return []
+    if (!gifUploadAllowed(gif, xGifLimits)) {
+        await input.reportGifOmission?.('reupload_failed')
+        return []
+    }
+    const file = gifUploadFile(gif)
+    let upload: Awaited<ReturnType<XPublisher['uploadMedia']>>
+    try {
+        upload = await input.publisher.uploadMedia(input.accessToken, {
+            contentType: 'image/gif',
+            mediaCategory: X_MEDIA_CATEGORY_TWEET_GIF,
+            size: file.size,
+            filename: file.filename,
+            accessibilityText: file.accessibilityText,
+            stream: file.stream,
+        })
+    } catch {
+        await input.reportGifOmission?.('reupload_failed')
+        return []
+    }
+    if (upload.type !== 'uploaded') {
+        await input.reportGifOmission?.('reupload_failed')
+        return []
+    }
+    return [upload.remoteMediaId]
 }
 
 async function prepareXMedia(input: {

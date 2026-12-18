@@ -24,7 +24,9 @@ import {
     createInstallationAssistantSettingsStore,
     createInstallationTranscriptionSettingsStore,
     createInstallationWebSearchSettingsStore,
+    createChannelGifSettingsStore,
     createInstallationGifSettingsStore,
+    createPublicationGifStore,
     createInstallationOidcSettingsStore,
     createInstallationProblemsStore,
     createInstallationErrorReportingStore,
@@ -95,6 +97,7 @@ import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorde
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
 import { createGifSettingsService, klipyAttribution } from './modules/gif'
+import { createGifDownloader, gifDownloadLimits } from './modules/gif/download'
 import type { InstanceTopology } from './modules/health/routes'
 import { createIdentityImageResolver } from './modules/identity-images/resolver'
 import { isLabsFeatureEnabled } from './modules/labs/gate'
@@ -489,6 +492,7 @@ async function startServerWithRuntimeLock(
     }
     // The GIF picker holds the self-hoster's own Klipy key, encrypted like every other stored
     // secret. Postdot ships no key, so the switch starts off until one is entered.
+    const channelGifSettings = createChannelGifSettingsStore(database)
     const gifSettings = await createGifSettingsService({
         store: createInstallationGifSettingsStore(
             database,
@@ -955,6 +959,12 @@ async function startServerWithRuntimeLock(
         // URL imports buffer the upstream response. Larger media uses the streaming PUT.
         maxResponseBytes: Math.min(config.media.maxObjectBytes, defaultMaxMediaObjectBytes) + 1,
     })
+    // The GIF download shares the media importer's egress policy: a provider link cannot become
+    // a request to a private address.
+    const gifMediaFetcher = createNetworkControlledBinaryFetcher({
+        privateDestinations: config.network.privateDestinations,
+        maxResponseBytes: gifDownloadLimits.maxBytes + 1,
+    })
     const mediaUrlImporter = createMediaUrlImporter({
         media,
         fetcher: mediaUrlFetcher,
@@ -1023,6 +1033,8 @@ async function startServerWithRuntimeLock(
     )
     const postPublishSchedulers = createPostPublishCheckSchedulers(postPublishChecks)
     const worker = createPublicationWorker({
+        publicationGifStore: createPublicationGifStore(database),
+        gifDownloader: createGifDownloader({ fetcher: gifMediaFetcher }),
         replies: publicationReplies,
         firstComments: publicationFirstComments,
         readConfirmedReceipt: composeConfirmedReceiptReader(postPublishChecks),
@@ -1110,6 +1122,7 @@ async function startServerWithRuntimeLock(
         errorReporting,
         labsSettings,
         gifSettings,
+        channelGifSettings,
         updateSettings,
         usageTelemetry: {
             settings: usageTelemetrySettings,

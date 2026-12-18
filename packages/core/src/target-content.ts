@@ -1,5 +1,6 @@
 import type { ChannelFieldBinding, ChannelProfileDefinition } from './channel-profile'
 import { ChannelProfileCompiler } from './channel-profile'
+import { applyGifToTargetContent, type GifDeliveryKind, type GifOmissionReason } from './gif'
 import { DomainInvariantError } from './invariants'
 import type { SourceContent } from './source-content'
 import { THREAD_CONTENT_PATH, THREAD_MEDIA_PROPERTY } from './thread'
@@ -21,19 +22,54 @@ export interface TargetMediaReference {
     readonly threadPosition: number | null
 }
 
+/** How this channel's copy of the post receives the post's GIF. */
+export interface GifSourceOptions {
+    /**
+     * The channel's opt-in to downloading a provider GIF and re-uploading it. Off unless the
+     * person who registered the provider key turned it on for this channel.
+     */
+    readonly reuploadEnabled: boolean
+    /** Receives the decision taken for the channel, so it can be recorded with the revision. */
+    readonly onDecide?: (decision: GifTargetDecision) => void
+}
+
+export interface GifTargetDecision {
+    readonly delivery: GifDeliveryKind
+    readonly omittedReason: GifOmissionReason | null
+}
+
 /**
  * Maps only Postdot-owned source semantics. Provider-specific fields must be
  * supplied as an explicit target override by the caller.
+ *
+ * A GIF on the post becomes this channel's copy of it here, because only the
+ * profile knows where the platform reads a link: a card property, the text, or
+ * nothing at all when the platform needs a file that is fetched at publish time.
  */
 export function adaptSourceContentToProfile(
     source: SourceContent,
-    profile: ChannelProfileDefinition
+    profile: ChannelProfileDefinition,
+    gif?: GifSourceOptions
 ): TargetContent {
     const target: Record<string, unknown> = {}
 
     for (const binding of profile.fieldBindings) {
         const value = sourceValueForBinding(source, binding)
         if (value !== undefined) setJsonPointer(target, binding.path, value)
+    }
+
+    if (source.gif !== undefined && gif !== undefined) {
+        const applied = applyGifToTargetContent({
+            content: target,
+            profile,
+            gif: source.gif,
+            reuploadEnabled: gif.reuploadEnabled,
+        })
+        gif.onDecide?.({
+            delivery: applied.delivery,
+            omittedReason: applied.omittedReason,
+        })
+        return applied.content
     }
 
     return target

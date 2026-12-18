@@ -134,6 +134,7 @@ test('uploads exactly one photo or video with a caption and never enables paid b
     for (const [type, method, field] of [
         ['image/png', 'sendPhoto', 'photo'],
         ['image/jpeg', 'sendPhoto', 'photo'],
+        ['image/gif', 'sendAnimation', 'animation'],
         ['video/mp4', 'sendVideo', 'video'],
     ] as const) {
         const { client, calls } = fixture([
@@ -141,6 +142,7 @@ test('uploads exactly one photo or video with a caption and never enables paid b
                 message_id: 2,
                 chat,
                 photo: [{ file_id: 'photo-file' }],
+                animation: { file_id: 'animation-file' },
                 video: { file_id: 'video-file' },
             }),
         ])
@@ -164,7 +166,7 @@ test('rejects invalid content and media before any external request', async () =
         { text: 'x'.repeat(4097) },
         { text: '😀'.repeat(2049) },
         { text: 'x'.repeat(1025), media: media() },
-        { text: '', media: media('image/gif') },
+        { text: '', media: media('image/webp') },
         { text: '', media: media('image/png', 0) },
         { text: '', media: { ...media(), width: 10000 } },
         { text: '', media: { ...media(), width: 1000, height: 1 } },

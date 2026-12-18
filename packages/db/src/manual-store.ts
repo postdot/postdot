@@ -474,6 +474,12 @@ export interface PublicationClientReview {
     readonly decidedAt: number
 }
 
+/** How one publication's channel received its post's GIF, and why it got none. */
+export interface PublicationGifSummary {
+    readonly delivery: 'link' | 'reupload' | 'omitted'
+    readonly omittedReason: string | null
+}
+
 export interface PublicationSummary extends Publication {
     readonly postTitle: string | null
     readonly sourceExcerpt: string | null
@@ -489,6 +495,8 @@ export interface PublicationSummary extends Publication {
     readonly tagIds: readonly string[]
     /** Null until a reviewer outside the project decided; the latest decision otherwise. */
     readonly clientReview: PublicationClientReview | null
+    /** Null when the post carries no GIF; the channel's decision otherwise. */
+    readonly gif: PublicationGifSummary | null
 }
 
 export interface PublicationEditorState {

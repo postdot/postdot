@@ -6,6 +6,22 @@ import type { MediaSelection } from '@/lib/target-media'
 
 export const postSharedScopeId = 'shared'
 
+/**
+ * The provider GIF this post carries, exactly as the picker described it.
+ *
+ * It is a reference, not a file: each channel's copy decides whether the GIF becomes a link
+ * or an upload at publish time, and nothing is downloaded while the post is being written.
+ */
+export interface PostGif {
+    readonly provider: 'klipy'
+    readonly id: string
+    readonly url: string
+    readonly title: string
+    readonly previewUrl: string
+    readonly width?: number
+    readonly height?: number
+}
+
 export interface PostCompositionTarget extends PublicationTargetDraft {
     readonly contentDocument?: Readonly<Record<string, unknown>>
     readonly customized: boolean
@@ -18,6 +34,11 @@ export interface PostCompositionState {
     readonly postTitle: string
     readonly postContent: string
     readonly sourceMedia: MediaSelection[]
+    /**
+     * The post's GIF, or null when it carries none. Absent reads as none, so a composition
+     * restored from a recovery snapshot simply has no GIF rather than a broken one.
+     */
+    readonly sourceGif?: PostGif | null
     readonly publicationTagIds: string[]
     readonly publicationTargets: PostCompositionTarget[]
     readonly defaultDeliveryMode: DeliveryMode
@@ -48,6 +69,7 @@ export function initialPostComposition(initial: PostCompositionInitialState): Po
         postTitle: '',
         postContent: '',
         sourceMedia: [],
+        sourceGif: null,
         publicationTagIds: [],
         defaultDeliveryMode: targets[0]?.deliveryMode ?? 'manual',
         defaultScheduledAt: targets[0]?.scheduledAt ?? '',
@@ -72,6 +94,7 @@ export type PostCompositionAction =
     | { readonly type: 'removeTarget'; readonly targetId: string }
     | { readonly type: 'addTarget'; readonly target: PostCompositionTarget }
     | { readonly type: 'selectScope'; readonly scopeId: string }
+    | { readonly type: 'sourceGif'; readonly gif: PostGif | null }
     | { readonly type: 'changeTargets'; readonly targets: PublicationTargetDraft[] }
     | { readonly type: 'defaultDelivery'; readonly deliveryMode: DeliveryMode }
     | { readonly type: 'defaultSchedule'; readonly scheduledAt: string }
@@ -184,6 +207,8 @@ export function reducePostComposition(
                 activeContentScopeId: action.scopeId,
                 activePublicationTabId: action.scopeId,
             }
+        case 'sourceGif':
+            return { ...state, sourceGif: action.gif }
         case 'defaultDelivery':
             return {
                 ...state,
@@ -272,6 +297,10 @@ export function usePostComposition(
             })),
         []
     )
+    const onSourceGifChange = useCallback(
+        (gif: PostGif | null) => setState(current => ({ ...current, sourceGif: gif })),
+        []
+    )
     const onPublicationTagIdsChange = useCallback(
         (value: SetStateAction<string[]>) =>
             setState(current => ({
@@ -350,6 +379,7 @@ export function usePostComposition(
         onPostTitleChange,
         onPostContentChange,
         onSourceMediaChange,
+        onSourceGifChange,
         onPublicationTagIdsChange,
         onPublicationTargetsChange,
         restoreComposition,

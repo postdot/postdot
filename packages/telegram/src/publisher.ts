@@ -7,6 +7,7 @@ export const TELEGRAM_MAX_TEXT_LENGTH = 4096
 export const TELEGRAM_MAX_CAPTION_LENGTH = 1024
 // Conservative decimal byte ceilings within the documented 10/50 MB limits.
 export const TELEGRAM_MAX_PHOTO_BYTES = 10_000_000
+export const TELEGRAM_MAX_ANIMATION_BYTES = 10_000_000
 export const TELEGRAM_MAX_VIDEO_BYTES = 50_000_000
 
 export type TelegramFailureCode =
@@ -373,20 +374,17 @@ export function createTelegramPublisher(
             if (media) {
                 if (!validMedia(media))
                     return failure('Telegram media is invalid or exceeds its limits').outcome
-                const photo = media.blob.type !== 'video/mp4'
-                method = photo ? 'sendPhoto' : 'sendVideo'
+                const kind = mediaKind(media.blob.type)
+                method =
+                    kind === 'animation'
+                        ? 'sendAnimation'
+                        : kind === 'video'
+                          ? 'sendVideo'
+                          : 'sendPhoto'
                 const form = new FormData()
                 form.set('chat_id', input.chatId)
                 form.set('caption', input.text)
-                form.set(
-                    photo ? 'photo' : 'video',
-                    media.blob,
-                    photo
-                        ? media.blob.type === 'image/png'
-                            ? 'photo.png'
-                            : 'photo.jpg'
-                        : 'video.mp4'
-                )
+                form.set(kind, media.blob, mediaFilename(kind, media.blob.type))
                 body = form
             }
             const sent = await call(input.token, method, body, true)
@@ -401,12 +399,15 @@ export function createTelegramPublisher(
                 return unknownResult(true).outcome
             let mediaId: string | undefined
             if (media) {
+                const kind = mediaKind(media.blob.type)
                 const resultMedia =
-                    media.blob.type === 'video/mp4'
+                    kind === 'video'
                         ? sent.value.video
-                        : Array.isArray(sent.value.photo)
-                          ? sent.value.photo.at(-1)
-                          : null
+                        : kind === 'animation'
+                          ? sent.value.animation
+                          : Array.isArray(sent.value.photo)
+                            ? sent.value.photo.at(-1)
+                            : null
                 if (
                     !record(resultMedia) ||
                     typeof resultMedia.file_id !== 'string' ||
@@ -458,18 +459,38 @@ function acknowledgesPoll(
         (option, index) => record(option) && option.text === poll.options[index]
     )
 }
+/** Which Bot API field carries these bytes. */
+function mediaKind(type: string): 'photo' | 'video' | 'animation' {
+    if (type === 'video/mp4') return 'video'
+    if (type === 'image/gif') return 'animation'
+    return 'photo'
+}
+
+function mediaFilename(kind: 'photo' | 'video' | 'animation', type: string): string {
+    if (kind === 'video') return 'video.mp4'
+    if (kind === 'animation') return 'animation.gif'
+    return type === 'image/png' ? 'photo.png' : 'photo.jpg'
+}
+
 function validMedia(media: TelegramMedia) {
     if (!(media.blob instanceof Blob)) return false
     const photo = ['image/jpeg', 'image/png'].includes(media.blob.type)
+    const animation = media.blob.type === 'image/gif'
     return (
-        (photo || media.blob.type === 'video/mp4') &&
+        (photo || animation || media.blob.type === 'video/mp4') &&
         media.blob.size > 0 &&
-        media.blob.size <= (photo ? TELEGRAM_MAX_PHOTO_BYTES : TELEGRAM_MAX_VIDEO_BYTES) &&
+        media.blob.size <=
+            (photo
+                ? TELEGRAM_MAX_PHOTO_BYTES
+                : animation
+                  ? TELEGRAM_MAX_ANIMATION_BYTES
+                  : TELEGRAM_MAX_VIDEO_BYTES) &&
         Number.isSafeInteger(media.width) &&
         Number.isSafeInteger(media.height) &&
         media.width > 0 &&
         media.height > 0 &&
         (!photo ||
+            animation ||
             (media.width + media.height <= 10000 &&
                 Math.max(media.width / media.height, media.height / media.width) <= 20))
     )

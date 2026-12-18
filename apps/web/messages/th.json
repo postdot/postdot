@@ -5779,5 +5779,11 @@
     "publication_gif_load_failed": "Klipy ไม่ตอบกลับ ลองอีกครั้ง",
     "publication_gif_insert": "แทรก GIF",
     "publication_gif_caption": "GIF จาก {provider}",
-    "publication_gif_more": "เพิ่มเติม"
+    "publication_gif_more": "เพิ่มเติม",
+    "channel_gif_title": "การอัปโหลด GIF",
+    "channel_gif_label": "ดาวน์โหลดและอัปโหลด GIF ใหม่",
+    "channel_gif_description": "อนุญาตให้ช่องนี้ดาวน์โหลด GIF จากเครื่องมือเขียนและอัปโหลดไปยังแพลตฟอร์มอีกครั้ง ปิดไว้เป็นค่าเริ่มต้น",
+    "channel_gif_warning": "การเปิดใช้อาจขัดกับข้อกำหนดของ Klipy ในฐานะผู้ถือคีย์ คุณยอมรับข้อกำหนดเหล่านั้น",
+    "publication_gif_omitted_note": "ไม่ได้ใส่ GIF ในช่องนี้",
+    "publication_gif_omitted_opt_in_note": "ไม่ได้ใส่ GIF ในช่องนี้: ช่องนี้ยังไม่ได้เปิดตัวเลือกนี้"
 }
