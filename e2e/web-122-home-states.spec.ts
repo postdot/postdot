@@ -307,7 +307,7 @@ test('explains why a draft appears in the attention queue', async ({ page }, inf
     const compatible = page
         .locator('[data-publication-selection-card="true"]')
         .filter({ hasText: 'Compatible draft' })
-    await expect(review.locator('[data-queue-channel-state="draft"]')).toHaveCount(1)
+    await expect(review.locator('[data-queue-channel-state="draft"]')).toBeVisible()
     await expect(review).toContainText('Review required')
     await expect(compatible).not.toContainText('Review required')
     for (const width of [1280, 390]) {
