@@ -66,6 +66,30 @@ describe('a composer never proposes a time that passed', () => {
         expect(proposed).toBe('2026-12-24T09:00')
     })
 
+    test('a time the calendar handed over stands, even after it passed', () => {
+        const now = Date.UTC(2026, 11, 17, 11, 0)
+        // The week view's empty slot carries its own midnight; the person asked for that
+        // moment, so the composer shows it rather than moving the day under the tap.
+        expect(
+            composerScheduleFor({
+                calendarDate: '2026-12-14',
+                calendarTime: '00:00',
+                timeZone: 'UTC',
+                now,
+            })
+        ).toBe('2026-12-14T00:00')
+        // A month cell sends the first slot of its day; that slot is a choice too.
+        expect(
+            composerScheduleFor({
+                calendarDate: '2026-12-17',
+                calendarTime: '09:00',
+                freeSlotAt: Date.UTC(2026, 11, 21, 9, 0),
+                timeZone: 'UTC',
+                now,
+            })
+        ).toBe('2026-12-17T09:00')
+    })
+
     test('a free queue slot stands in front of the quarter hour', () => {
         const now = Date.UTC(2026, 11, 17, 11, 0)
         const freeSlotAt = Date.UTC(2026, 11, 21, 9, 0)

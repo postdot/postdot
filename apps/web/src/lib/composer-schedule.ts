@@ -41,12 +41,12 @@ export function nextQuarterHour(timeZone = 'UTC', now = Date.now()): string {
 }
 
 /**
- * The schedule a freshly opened composer proposes (QA 0.8.0 N7). A time the
- * person asked for stands while it is still ahead; a time that already passed —
- * a calendar day tapped after its nine o'clock, or today's date carried in from
- * a header button — is replaced, never kept. The replacement is the next free
- * queue slot on the chosen channels when one exists, and the next quarter hour
- * on the project's clock otherwise. Never in the past.
+ * The schedule a freshly opened composer proposes (QA 0.8.0 N7). A slot the
+ * calendar hands over carries its own time and stands as asked. A handoff that
+ * names only a day — today's date carried in from a header button — is a default,
+ * and a default never keeps a clock time that already passed: it is replaced by
+ * the next free queue slot on the chosen channels when one exists, and by the
+ * next quarter hour on the project's clock otherwise.
  */
 export function composerScheduleFor({
     calendarDate,
@@ -63,6 +63,12 @@ export function composerScheduleFor({
 }): string {
     const requested = calendarDateTimeLocal(calendarDate, calendarTime)
     if (requested !== undefined) {
+        // A slot the calendar hands over names its own clock time, so it stands — the
+        // calendar already chose a time ahead when the day had none, and a person who
+        // picked this moment asked for it, not for a different one.
+        if (calendarTime !== undefined) return requested
+        // A day handed over without a time — a header button naming today — is a default,
+        // and a default is never a clock time that already went by.
         const parsed = parseDateTimeLocal(requested, timeZone)
         if (typeof parsed === 'number' && parsed > now) return requested
     }
