@@ -542,6 +542,7 @@ export function registerProjectMemberRoutes<const Routes extends Record<string, 
                         projectId: params.projectId,
                         userId: existing.userId,
                         role: body.role,
+                        actorUserId: user.id,
                     })
                     if (grant === null) return status(409, organizationOperationFailedResponse())
                 }
@@ -549,6 +550,7 @@ export function registerProjectMemberRoutes<const Routes extends Record<string, 
                     (await access.updateProjectMemberApprovalPolicy({
                         projectId: params.projectId,
                         userId: existing.userId,
+                        actorUserId: user.id,
                         ...(body.canApprove === undefined ? {} : { canApprove: body.canApprove }),
                         ...(body.requiresApproval === undefined
                             ? {}
@@ -604,7 +606,9 @@ export function registerProjectMemberRoutes<const Routes extends Record<string, 
                     return status(409, inheritedMembershipResponse())
                 }
 
-                if (await access.removeProjectUserAccess(params.projectId, existing.userId)) {
+                if (
+                    await access.removeProjectUserAccess(params.projectId, existing.userId, user.id)
+                ) {
                     return { removed: true as const }
                 }
 

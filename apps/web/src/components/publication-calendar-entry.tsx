@@ -47,6 +47,15 @@ export function calendarEntryStatus(
     return null
 }
 
+/**
+ * RC-080: whether an entry still waits for a confirmation. Any planned channel marks the
+ * whole entry, the same rule the queue row uses (QA N3): confirming one of four leaves the
+ * post Planned. The mark is the quiet dashed outline, not a state word.
+ */
+export function calendarEntryPlanned(publications: readonly PublicationSummary[]): boolean {
+    return publications.some(item => item.state === 'planned')
+}
+
 function entryStatusLabel(status: EntryStatus, publications: readonly PublicationSummary[]) {
     // A due entry is a scheduled one whose time has come: the mark keeps the state word and
     // takes the attention colour, so the calendar never calls a delivery mode a state (audit).
@@ -157,6 +166,7 @@ export function PublicationHoverCard({
 export function PublicationEntryMenu({
     children,
     duePublicationIds,
+    onConfirmPlanned,
     onMarkPublished,
     onMoveTo,
     onOpen,
@@ -169,6 +179,8 @@ export function PublicationEntryMenu({
 }: {
     readonly children: ReactNode
     readonly duePublicationIds: ReadonlySet<string>
+    /** Confirms one planned channel, promoting it to scheduled. */
+    readonly onConfirmPlanned: (publication: PublicationSummary) => void
     readonly onMarkPublished: (publicationId: string) => void
     /** The keyboard path to a calendar move; absent keeps the menu as it was. */
     readonly onMoveTo?: (publications: readonly PublicationSummary[]) => void
@@ -190,6 +202,9 @@ export function PublicationEntryMenu({
               item => duePublicationIds.has(item.id) || canRecordManualPublication(item)
           )
     const failed = readOnly ? [] : publications.filter(item => item.state === 'failed')
+    // RC-080: the entry menu offers the confirmation a planned channel waits for, the same
+    // word the queue row menu uses; several planned channels confirm in one step.
+    const planned = readOnly ? [] : publications.filter(item => item.state === 'planned')
     const several = publications.length > 1
     // Only work still waiting for its time can move; the rest keeps its time.
     const movable =
@@ -218,7 +233,9 @@ export function PublicationEntryMenu({
                     <ArrowRightUpIcon aria-hidden="true" />
                     {m.post_view()}
                 </DropdownMenuItem>
-                {due.length > 0 || failed.length > 0 ? <DropdownMenuSeparator /> : null}
+                {due.length > 0 || failed.length > 0 || planned.length > 0 ? (
+                    <DropdownMenuSeparator />
+                ) : null}
                 {due.map(item => (
                     <DropdownMenuItem
                         disabled={pending}
@@ -241,6 +258,24 @@ export function PublicationEntryMenu({
                             : m.common_retry()}
                     </DropdownMenuItem>
                 ))}
+                {planned.length === 1 ? (
+                    <DropdownMenuItem
+                        disabled={pending}
+                        data-calendar-entry-confirm="true"
+                        onClick={() => onConfirmPlanned(planned[0]!)}>
+                        <CheckIcon aria-hidden="true" />
+                        {m.publication_confirm_schedule()}
+                    </DropdownMenuItem>
+                ) : null}
+                {planned.length > 1 ? (
+                    <DropdownMenuItem
+                        disabled={pending}
+                        data-calendar-entry-confirm="true"
+                        onClick={() => planned.forEach(item => onConfirmPlanned(item))}>
+                        <CheckIcon aria-hidden="true" />
+                        {m.publication_confirm_all()}
+                    </DropdownMenuItem>
+                ) : null}
                 {movable ? (
                     <DropdownMenuItem
                         onClick={event => {

@@ -199,6 +199,7 @@ function PublicationApprovalRequestRow({
                 <div className="min-w-0 space-y-1">
                     <Link
                         className="block truncate text-sm font-medium hover:underline"
+                        dir="auto"
                         params={{ projectId, publicationId: request.publicationId }}
                         to="/dashboard/projects/$projectId/publications/$publicationId">
                         {publicationTitle}
@@ -207,7 +208,9 @@ function PublicationApprovalRequestRow({
                         {channel ? (
                             <span className="inline-flex min-w-0 items-center gap-1.5">
                                 <ChannelAvatar channel={channel} size="xs" />
-                                <span className="min-w-0">{channel.name}</span>
+                                <span className="min-w-0" dir="auto">
+                                    {channel.name}
+                                </span>
                             </span>
                         ) : null}
                         <span>
@@ -230,7 +233,13 @@ function PublicationApprovalRequestRow({
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                         <PublicationReviewLinkAction
                             projectId={projectId}
-                            publicationId={request.publicationId}
+                            destinations={[
+                                {
+                                    publicationId: request.publicationId,
+                                    channelName: channel?.name ?? '',
+                                    ...(channel === undefined ? {} : { channel }),
+                                },
+                            ]}
                             requestId={request.id}
                             timeZone={timeZone}
                         />
@@ -270,12 +279,6 @@ function PublicationApprovalRequestRow({
                                 ? m.approval_requests_waiting_message()
                                 : m.approval_requests_waiting_hint()}
                         </p>
-                        <PublicationReviewLinkAction
-                            projectId={projectId}
-                            publicationId={request.publicationId}
-                            requestId={request.id}
-                            timeZone={timeZone}
-                        />
                         {request.requestedByCaller && otherApproverCount === 0 ? (
                             <p className="text-xs text-muted-foreground">
                                 {m.approval_requests_other_approver_note()}{' '}

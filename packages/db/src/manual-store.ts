@@ -11,6 +11,7 @@ import {
     type DeliveryMode,
     type Post,
     type Publication,
+    type PublicationReviewLinkDecision,
     type PublicationReviewState,
     type RemoteEditContent,
     type SourceContent,
@@ -458,6 +459,21 @@ export interface PublicationTargetRevision {
     readonly createdAt: Timestamp
 }
 
+/**
+ * What a reviewer outside the project last decided about one publication.
+ *
+ * A client review is feedback on the post, not a team approval decision: it is
+ * shown beside the destination so an editor knows what came back, and it never
+ * answers an approval request. Only the latest decision is carried, so a list
+ * stays bounded however many links were shared.
+ */
+export interface PublicationClientReview {
+    readonly decision: PublicationReviewLinkDecision
+    readonly reviewerName: string
+    readonly comment: string | null
+    readonly decidedAt: number
+}
+
 export interface PublicationSummary extends Publication {
     readonly postTitle: string | null
     readonly sourceExcerpt: string | null
@@ -471,6 +487,8 @@ export interface PublicationSummary extends Publication {
     readonly draftReviewState: PublicationReviewState
     readonly draftDiffersFromTarget: boolean
     readonly tagIds: readonly string[]
+    /** Null until a reviewer outside the project decided; the latest decision otherwise. */
+    readonly clientReview: PublicationClientReview | null
 }
 
 export interface PublicationEditorState {

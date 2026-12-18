@@ -39,6 +39,7 @@ import { createPersonalNotificationStore } from '@postdot/db'
 import {
     createManualStore,
     createAnalyticsStore,
+    createBestTimeStore,
     createEventJournalStore,
     createIdentityImageStore,
     createInstallationErrorReportingStore,
@@ -57,6 +58,7 @@ import {
     createOAuthStore,
     createOnboardingChecklistStore,
     createProjectOverviewStore,
+    createClientGroupsStore,
     createTaxonomyStore,
     createWebhookStore,
     type AgentOnboardingStore,
@@ -79,6 +81,7 @@ import {
     type AnalyticsStore,
     type AccessStore,
     type ProviderAnalyticsStore,
+    type ClientGroupsStore,
     type TaxonomyStore,
     type UserAvatarStore,
     type WebhookStore,
@@ -400,6 +403,7 @@ export interface PostdotAppOptions {
     readonly analytics?: AnalyticsStore
     readonly providerAnalytics?: ProviderAnalyticsStore
     readonly taxonomy?: TaxonomyStore
+    readonly clientGroups?: ClientGroupsStore
     readonly webhooks?: WebhookStore
     readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
@@ -533,6 +537,7 @@ function createDomainApp({
     analytics,
     providerAnalytics,
     taxonomy,
+    clientGroups,
     webhooks,
     webhookPrivateDestinations,
     webhookResolveHostname,
@@ -755,10 +760,17 @@ function createDomainApp({
             emailAvailable: false,
         }
     const analyticsStore = analytics ?? createAnalyticsStore(database)
+    const bestTimeStore = createBestTimeStore(database, { now: manualStoreOptions?.now })
     const providerAnalyticsStore = providerAnalytics ?? createProviderAnalyticsStore(database)
     const taxonomyStore =
         taxonomy ??
         createTaxonomyStore(database, {
+            now: manualStoreOptions?.now,
+            createId: manualStoreOptions?.createId,
+        })
+    const clientGroupsStore =
+        clientGroups ??
+        createClientGroupsStore(database, {
             now: manualStoreOptions?.now,
             createId: manualStoreOptions?.createId,
         })
@@ -944,6 +956,9 @@ function createDomainApp({
         )
         .use(
             createProjectModule({
+                ...(accountOrigins?.[0] === undefined
+                    ? {}
+                    : { reviewLinkOrigin: accountOrigins[0] }),
                 resourceLifecycle: createResourceLifecycleStore(database),
                 guidelines,
                 channelSets,
@@ -1025,10 +1040,12 @@ function createDomainApp({
                 diagnosticsReport: resolvedDiagnosticsReport,
                 notifications: notificationStore,
                 analytics: analyticsStore,
+                bestTime: bestTimeStore,
                 publicationComments: createPublicationCommentStore(database),
                 database,
                 providerAnalytics: providerAnalyticsStore,
                 taxonomy: taxonomyStore,
+                clients: clientGroupsStore,
                 webhooks: webhookStore,
                 webhookPrivateDestinations,
                 webhookResolveHostname,
@@ -1165,6 +1182,7 @@ export function createApp({
     analytics,
     providerAnalytics,
     taxonomy,
+    clientGroups,
     webhooks,
     webhookPrivateDestinations,
     webhookResolveHostname,
@@ -1517,6 +1535,7 @@ export function createApp({
         analytics,
         providerAnalytics,
         taxonomy,
+        clientGroups,
         webhooks,
         webhookPrivateDestinations,
         webhookResolveHostname,

@@ -398,12 +398,12 @@ export function registerPublicationOperations(program: Command) {
             commandAt(
                 program,
                 'publications review-links create',
-                'Share a pending approval request with a reviewer outside the project.'
+                'Share an unpublished post with a reviewer outside the project through an expiring link, with or without a pending approval request. The reviewer decides once and the decision only records feedback on the post; it never decides a team approval request.'
             )
         )
         requireConfirmation(command)
         command.requiredOption('--publication <value>', 'Publication id')
-        command.requiredOption('--request <value>', 'Approval request id')
+        command.option('--request <value>', 'Approval request id, when the link hangs on one')
         command.requiredOption('--reviewer <value>', 'Reviewer name')
         command.option('--email <value>', 'Reviewer email, for display only')
         command.option(
@@ -413,7 +413,7 @@ export function registerPublicationOperations(program: Command) {
         )
         runOperation<{
             publication: string
-            request: string
+            request?: string
             reviewer: string
             email?: string
             days?: number
@@ -422,7 +422,7 @@ export function registerPublicationOperations(program: Command) {
                 .projects({ projectId })
                 .publications({ publicationId: options.publication })
                 ['review-links'].post({
-                    requestId: options.request,
+                    ...(options.request === undefined ? {} : { requestId: options.request }),
                     reviewerName: options.reviewer,
                     ...(options.email === undefined ? {} : { reviewerEmail: options.email }),
                     expiresInDays: (options.days ?? 7) as 1 | 7 | 30,

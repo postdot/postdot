@@ -269,6 +269,7 @@ function InstructionForm({
                         <Label htmlFor={domainsId}>{m.assistant_due_allowed_domains()}</Label>
                     </div>
                     <Textarea
+                        dir="ltr"
                         id={domainsId}
                         value={allowedDomainsText}
                         rows={3}

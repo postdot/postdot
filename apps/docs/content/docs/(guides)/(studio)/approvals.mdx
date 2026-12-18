@@ -1,11 +1,13 @@
 ---
 title: Approvals and review links
-description: Ask a project member to approve a post, and share a waiting post with a client who has no account.
+description: Ask a project member to approve a post, and share an unpublished post with a client who has no account.
 ---
 
-A publication can wait for a person's decision before it is scheduled. The
-decision can come from a project member with approval rights, or from a reviewer
-outside the project who opens an expiring link.
+A publication can wait for a person's decision before it is scheduled. That
+team decision comes from a project member with approval rights. Separately, a
+client review collects feedback from a reviewer outside the project who opens an
+expiring link. The two never mix: a client decision never satisfies a team
+approval.
 
 ## Who decides a request
 
@@ -21,35 +23,53 @@ team keeps the defaults, so the switches appear only on a direct grant.
 A request that nobody else can decide stays pending. Studio says so on the row
 and links to **People**.
 
-## Share a waiting post with a reviewer
+## Share an unpublished post with a reviewer
 
-The reviewer does not need a Postdot account. From a waiting request, choose
-**Share for review**, enter the reviewer's name, optionally their email for your
-own reference, and pick how long the link lives: one day, one week or one month.
-The dialog shows the link once, ready to copy, and lists every link already shared
-for that post with its reviewer, expiry and state.
+The reviewer does not need a Postdot account. Any member who may edit the post
+sees **Share for review** on it, author included, on any unpublished post, with
+or without a pending approval request behind it. Enter the reviewer's name,
+optionally their email for your own reference, and pick how long the link lives:
+one day, one week or one month. The dialog shows the link once, ready to copy,
+and lists every link already shared for that post with its reviewer, expiry and
+state. The address is built from the public address of your installation, the
+same one your notification emails link to, so a Studio opened on a local address
+still hands out a link a client can reach.
 
 The link opens a page with the project's name and avatar, the post as the channel
-will publish it, and the scheduled time in the project time zone. The reviewer has
+will publish it, and the scheduled time in the project time zone when the post
+has one. It reads in the reviewer's own language, in Studio's faces and in the
+digits that language writes dates in, so an Arabic page writes its date in
+Arabic-Indic digits rather than a Latin fallback the machine happened to pick.
+The comment box stays shut until the reviewer asks for changes. The reviewer has
 two choices:
 
-- **Approve** schedules the post at the time the request proposed, exactly as a
-  member approval does.
-- **Request changes** needs a comment. The request is rejected with that comment,
-  and the post returns to its author as a draft.
+- **Approve** records that the client approved the post. It shows on the post as
+  feedback for the team.
+- **Request changes** needs a comment. The comment is recorded on the post as
+  feedback for the team.
 
-Each link decides once. Afterwards the page shows the decision and the comment.
+Neither choice schedules the post, returns it to its author, or decides a team
+approval request. If the project policy requires a member approval, the post
+still needs one afterwards, so an author cannot approve their own post through a
+link. Each link decides once. Afterwards the page shows the decision and the
+comment.
 
 ## When a link stops working
 
-A link opens nothing beyond its own post, and it dies in four cases:
+A link opens nothing beyond its own post, and it dies in five cases:
 
 - It reaches its expiry date.
 - An editor turns it off in the same dialog.
-- Its request is decided, by the reviewer or by a project member.
 - The post changes after the link was created, because the reviewer must judge the
   text that will publish. The page then says the post changed, and an editor sends
   a new link.
+- The post is no longer unpublished: it goes out or is cancelled.
+- The member who shared it loses the edit right the link depends on: their role
+  drops below editor, they leave the project or the workspace, their user is
+  disabled, or a group grant that carried their access is removed. The revocation
+  is recorded in the audit trail with the reason, in the same transaction as the
+  access change. Switching off a member's approval right revokes nothing, because
+  a client decision never decides a request.
 
 Only a hash of the link token is stored, the page asks search engines to stay out,
 and the API rate limits link lookups.
@@ -57,16 +77,19 @@ and the API rate limits link lookups.
 ## From the API, MCP and the CLI
 
 The same three operations exist outside Studio. `createPublicationReviewLink`
-returns the token and its path once, `listPublicationReviewLinks` lists the links
-of a publication, and `revokePublicationReviewLink` turns one off. An API key
-needs `publication:manage` to create or revoke a link, and `project:read` to list
-them.
+returns the token, its path and the full address once, `listPublicationReviewLinks`
+lists the links of a publication, and `revokePublicationReviewLink` turns one off. The
+`requestId` on creation is optional: set it to hang the link on a pending approval
+request, or leave it out to stand on the post alone. An API key needs
+`publication:manage` to create a link, `publication:manage` to revoke one, and
+`project:read` to list them. Any member who may edit the post may create a link.
 
 ```bash
 postdot publications review-links create --project <id> \
-    --publication <id> --request <approval request id> \
-    --reviewer "Camille Roux" --days 7
+    --publication <id> --reviewer "Camille Roux" --days 7
 ```
 
-The returned path is relative to your installation, so the link to send is your
-Studio host followed by that path.
+Add `--request <approval request id>` to hang the link on a waiting request. The
+returned `url` is the address to send, built from the public address of your
+installation. `path` is the same page relative to that address, for a caller that
+builds its own.

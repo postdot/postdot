@@ -5,6 +5,7 @@ import {
     type CreateWorkspaceDomainEventInput,
     DomainInvariantError,
     requireNonBlank,
+    requireTimestamp,
     type CreateDomainEventInput,
     type DomainEvent,
 } from '@postdot/core'
@@ -47,6 +48,15 @@ export interface ReadEventJournalInput {
 export interface ReadAllEventJournalInput {
     readonly after?: EventJournalCursor | null
     readonly limit?: number
+}
+
+export interface RecentReplayCursorInput {
+    /** Read-order scope: one project (the project stream) or every event (the user stream). */
+    readonly projectId?: string
+    /** Inclusive created_at lower bound of the replay window, in ms epoch. */
+    readonly since: number
+    /** Most entries a fresh stream replays; pass the stream batch size. */
+    readonly limit: number
 }
 
 export interface EventJournalStoreOptions {
@@ -189,6 +199,25 @@ export function createEventJournalStore(
     const latestSequenceStatement = sql.statement<{ readonly sequence: number | null }, []>(
         auditEventSequenceHighWaterSql(sql.dialect)
     )
+    const recentProjectRowsStatement = sql.statement<
+        { readonly cursorSequence: number; readonly occurredAt: number },
+        [projectId: string, limit: number]
+    >(`
+        select sequence as cursorSequence, created_at as occurredAt
+        from audit_events
+        where project_id = ?1
+        order by sequence desc
+        limit ?2
+    `)
+    const recentAllRowsStatement = sql.statement<
+        { readonly cursorSequence: number; readonly occurredAt: number },
+        [limit: number]
+    >(`
+        select sequence as cursorSequence, created_at as occurredAt
+        from audit_events
+        order by sequence desc
+        limit ?1
+    `)
 
     return {
         async append(input: AppendDomainEventInput): Promise<EventJournalEntry> {
@@ -280,6 +309,45 @@ export function createEventJournalStore(
         async latestCursor(): Promise<EventJournalCursor | null> {
             const sequence = (await latestSequenceStatement.get())?.sequence ?? null
             return sequence === null || sequence < 1 ? null : encodeCursor(sequence)
+        },
+
+        /**
+         * The cursor a connection without a resume cursor starts from: just
+         * before the contiguous run of in-window entries at the head of the
+         * scope's newest batch, so an event written between a client's REST
+         * read and its stream connect is still delivered while the catch-up
+         * stays bounded by `limit` entries (the stream batch size). Entries
+         * older than the window are not replayed, and neither is an in-window
+         * entry separated from the head by an out-of-window one; when the
+         * newest entry is outside the window the stream starts at the scope
+         * head. Returns null when the scope has no entries yet, which reads
+         * from the beginning and still picks up future appends.
+         */
+        async recentReplayCursor(
+            input: RecentReplayCursorInput
+        ): Promise<EventJournalCursor | null> {
+            const limit = requireReadLimit(input.limit)
+            const since = requireTimestamp(input.since, 'recent replay since')
+            const rows =
+                input.projectId === undefined
+                    ? await recentAllRowsStatement.all(limit)
+                    : await recentProjectRowsStatement.all(
+                          requireNonBlank(input.projectId, 'projectId'),
+                          limit
+                      )
+            if (rows.length === 0) return null
+
+            // Rows are newest-first; walk from the head while entries stay
+            // inside the window. The replay is that contiguous suffix.
+            let oldestInWindow: number | null = null
+            for (const row of rows) {
+                if (row.occurredAt < since) break
+                oldestInWindow = row.cursorSequence
+            }
+            if (oldestInWindow === null) return encodeCursor(rows[0]!.cursorSequence)
+
+            const start = oldestInWindow - 1
+            return start < 1 ? null : encodeCursor(start)
         },
     }
 }

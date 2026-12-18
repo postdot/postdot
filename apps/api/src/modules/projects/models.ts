@@ -180,7 +180,7 @@ export const publicationReviewLinkSchema = Type.Object({
     id: Type.String({ minLength: 1 }),
     projectId: Type.String({ minLength: 1 }),
     publicationId: Type.String({ minLength: 1 }),
-    requestId: Type.String({ minLength: 1 }),
+    requestId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
     reviewerName: Type.String({ minLength: 1 }),
     reviewerEmail: Type.Union([Type.String(), Type.Null()]),
     expiresAt: Type.Integer({ minimum: 0 }),
@@ -191,6 +191,18 @@ export const publicationReviewLinkSchema = Type.Object({
     decidedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     revokedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     createdAt: Type.Integer({ minimum: 0 }),
+})
+
+/**
+ * A reviewer outside the project decided about one publication. The client
+ * review is feedback on the post: it is shown beside the destination, and it
+ * never answers an approval request.
+ */
+export const publicationClientReviewSchema = Type.Object({
+    decision: Type.Enum(['approved', 'changes_requested']),
+    reviewerName: Type.String({ minLength: 1 }),
+    comment: Type.Union([Type.String(), Type.Null()]),
+    decidedAt: Type.Integer({ minimum: 0 }),
 })
 
 export const publicationApprovalRequestsResponseSchema = Type.Object({
@@ -735,91 +747,107 @@ export const publicationSummarySchema = Type.Unsafe<PublicationSummary>(
             ]),
             draftDiffersFromTarget: Type.Boolean(),
             tagIds: Type.Array(Type.String({ minLength: 1 })),
+            /**
+             * The latest decision of a reviewer outside the project, or null
+             * while none came back. Feedback only: it never answers an approval
+             * request, so this read cannot be mistaken for a team decision.
+             */
+            clientReview: Type.Union([publicationClientReviewSchema, Type.Null()], {
+                description:
+                    'What the last reviewer outside the project decided about this publication, with their comment when they asked for changes. Feedback only: it never answers an approval request.',
+            }),
         }),
     ])
 )
 
+const publicationSummaryCountsSchema = Type.Object({
+    total: Type.Integer({
+        minimum: 0,
+        description: 'Publications in the filtered set.',
+    }),
+    manual: Type.Integer({
+        minimum: 0,
+        description: 'Publications delivered by hand in the filtered set.',
+    }),
+    automatic: Type.Integer({
+        minimum: 0,
+        description: 'Publications delivered automatically in the filtered set.',
+    }),
+    scheduled: Type.Integer({
+        minimum: 0,
+        description: 'Scheduled publications in the filtered set.',
+    }),
+    planned: Type.Integer({
+        minimum: 0,
+        description: 'Planned publications in the filtered set.',
+    }),
+    draft: Type.Integer({
+        minimum: 0,
+        description: 'Draft publications in the filtered set.',
+    }),
+    published: Type.Integer({
+        minimum: 0,
+        description: 'Published publications in the filtered set.',
+    }),
+    cancelled: Type.Integer({
+        minimum: 0,
+        description: 'Cancelled publications in the filtered set.',
+    }),
+    posts: Type.Object(
+        {
+            total: Type.Integer({
+                minimum: 0,
+                description: 'Posts touched by the filtered set.',
+            }),
+            active: Type.Integer({
+                minimum: 0,
+                description: 'Posts with at least one publication that is not cancelled.',
+            }),
+            manual: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a by-hand publication.',
+            }),
+            automatic: Type.Integer({
+                minimum: 0,
+                description: 'Posts with an automatic publication.',
+            }),
+            scheduled: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a scheduled publication.',
+            }),
+            planned: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a planned publication.',
+            }),
+            draft: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a draft publication.',
+            }),
+            published: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a published publication.',
+            }),
+            cancelled: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a cancelled publication.',
+            }),
+        },
+        {
+            description:
+                'The same buckets counted in posts: a post fanned out to several channels counts once per bucket it touches.',
+        }
+    ),
+})
+
 export const publicationSummaryPageSchema = Type.Object({
     publications: Type.Array(publicationSummarySchema),
     nextCursor: Type.Union([Type.String({ minLength: 1, maxLength: 1_024 }), Type.Null()]),
-    summary: Type.Object({
-        total: Type.Integer({
-            minimum: 0,
-            description: 'Publications in the filtered set.',
+    summary: Type.Union([
+        publicationSummaryCountsSchema,
+        Type.Null({
+            description: 'Null when the read skipped the counts (includeSummary=false).',
         }),
-        manual: Type.Integer({
-            minimum: 0,
-            description: 'Publications delivered by hand in the filtered set.',
-        }),
-        automatic: Type.Integer({
-            minimum: 0,
-            description: 'Publications delivered automatically in the filtered set.',
-        }),
-        scheduled: Type.Integer({
-            minimum: 0,
-            description: 'Scheduled publications in the filtered set.',
-        }),
-        planned: Type.Integer({
-            minimum: 0,
-            description: 'Planned publications in the filtered set.',
-        }),
-        draft: Type.Integer({
-            minimum: 0,
-            description: 'Draft publications in the filtered set.',
-        }),
-        published: Type.Integer({
-            minimum: 0,
-            description: 'Published publications in the filtered set.',
-        }),
-        cancelled: Type.Integer({
-            minimum: 0,
-            description: 'Cancelled publications in the filtered set.',
-        }),
-        posts: Type.Object(
-            {
-                total: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts touched by the filtered set.',
-                }),
-                active: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with at least one publication that is not cancelled.',
-                }),
-                manual: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a by-hand publication.',
-                }),
-                automatic: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with an automatic publication.',
-                }),
-                scheduled: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a scheduled publication.',
-                }),
-                planned: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a planned publication.',
-                }),
-                draft: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a draft publication.',
-                }),
-                published: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a published publication.',
-                }),
-                cancelled: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a cancelled publication.',
-                }),
-            },
-            {
-                description:
-                    'The same buckets counted in posts: a post fanned out to several channels counts once per bucket it touches.',
-            }
-        ),
-    }),
+    ]),
 })
 
 export const deleteDraftPublicationResponseSchema = Type.Object({
@@ -978,6 +1006,14 @@ export const publicationListQuery = Type.Object({
     ),
     from: Type.Optional(Type.Integer({ minimum: 0 })),
     to: Type.Optional(Type.Integer({ minimum: 0 })),
+    /**
+     * Default true. False skips the summary counts of the whole filtered set
+     * and answers `summary: null`; cursor pages of a traversal read the same
+     * filtered set as the first page, so a client that already holds the first
+     * page's summary (queue Load more, calendar month traversal) skips the
+     * counts read, which scans the whole filtered set on every page.
+     */
+    includeSummary: Type.Optional(Type.Boolean()),
 })
 
 export type PublicationListQuery = Static<typeof publicationListQuery>
@@ -1054,6 +1090,40 @@ export const createProjectBody = Type.Object({
     name: Type.String({ minLength: 1 }),
     timeZone: Type.Optional(Type.String({ minLength: 1 })),
     workspaceId: Type.Optional(Type.String({ minLength: 1 })),
+    clientId: Type.Optional(Type.String({ minLength: 1 })),
+})
+
+export const workspaceClientSchema = Type.Object({
+    id: Type.String({ minLength: 1 }),
+    workspaceId: Type.String({ minLength: 1 }),
+    name: Type.String({ minLength: 1, maxLength: taxonomyLabelMaximumLength }),
+    normalizedName: Type.String({ minLength: 1, maxLength: taxonomyLabelMaximumLength }),
+    color: Type.Union([Type.Integer({ minimum: 0, maximum: 359 }), Type.Null()]),
+    createdAt: Type.Integer({ minimum: 0 }),
+    updatedAt: Type.Integer({ minimum: 0 }),
+})
+export type WorkspaceClientResponse = Static<typeof workspaceClientSchema>
+export const workspaceClientsSchema = Type.Object({
+    clients: Type.Array(workspaceClientSchema),
+})
+export const workspaceClientParams = Type.Object({
+    workspaceId: Type.String({ minLength: 1 }),
+    clientId: Type.String({ minLength: 1 }),
+})
+export const createWorkspaceClientBody = Type.Object({
+    name: Type.String({ minLength: 1, maxLength: taxonomyLabelMaximumLength }),
+    color: Type.Optional(Type.Union([Type.Integer({ minimum: 0, maximum: 359 }), Type.Null()])),
+})
+export const updateWorkspaceClientBody = Type.Object({
+    name: Type.Optional(Type.String({ minLength: 1, maxLength: taxonomyLabelMaximumLength })),
+    color: Type.Optional(Type.Union([Type.Integer({ minimum: 0, maximum: 359 }), Type.Null()])),
+})
+export const deletedWorkspaceClientSchema = Type.Object({
+    client: workspaceClientSchema,
+    unassignedProjects: Type.Integer({ minimum: 0 }),
+})
+export const setProjectClientBody = Type.Object({
+    clientId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
 })
 
 export const updateProjectBody = Type.Object({

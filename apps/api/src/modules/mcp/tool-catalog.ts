@@ -523,6 +523,24 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'archiveProjectCategory', destructive: true, confirm: true },
     { operationId: 'restoreProjectCategory', confirm: true },
 
+    // Workspace clients
+    { operationId: 'listWorkspaceClients' },
+    { operationId: 'createWorkspaceClient', confirm: true },
+    { operationId: 'updateWorkspaceClient', confirm: true },
+    {
+        operationId: 'deleteWorkspaceClient',
+        destructive: true,
+        confirm: true,
+        guidance:
+            'Deletes the client label. Every project carrying it keeps working with no client assigned.',
+    },
+    {
+        operationId: 'setProjectClient',
+        confirm: true,
+        guidance:
+            'Assigns a client of the project workspace to the project, or clears the assignment with null. The client is a grouping label only and grants no access.',
+    },
+
     // Workspaces, teams, projects, access, and lifecycle
     { operationId: 'listWorkspaceChannels' },
     { operationId: 'attachWorkspaceChannel', confirm: true },
@@ -897,14 +915,14 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'createPublicationReviewLink',
         confirm: true,
         guidance:
-            'Shares one pending approval request with a person outside the project through an expiring link. Ask for the reviewer name and how long the link should live, then hand over the returned path. The reviewer decides once and the decision lands on the request.',
+            'Shares an unpublished post with a person outside the project through an expiring link, with or without a pending approval request (requestId is optional). Any member who may edit the post may share it, author included. Ask for the reviewer name and how long the link should live, then hand over the returned path. The reviewer decides once and the decision only records feedback on the post; it never decides a team approval request, so a policy that requires a member approval still needs one.',
     },
     {
         operationId: 'revokePublicationReviewLink',
         destructive: true,
         confirm: true,
         guidance:
-            'Turns a shared review link off so it stops opening the post. The reviewer can no longer decide through it.',
+            'Turns a shared review link off so it stops opening the post. The reviewer can no longer record feedback through it.',
     },
     { operationId: 'getPublicationEditor' },
     { operationId: 'getPublicationDestination' },
@@ -1048,6 +1066,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     // Analytics
     ...providerAnalyticsReadTools,
     { operationId: 'getProjectAnalytics' },
+    { operationId: 'getChannelBestTime' },
     ...providerAnalyticsDetailTools,
 
     // Webhooks

@@ -6,7 +6,7 @@ import { PenIcon } from '@solar-icons/react/linear/pen'
 import { SmileCircleIcon } from '@solar-icons/react/linear/smile-circle'
 import { lazy, Suspense, useRef, useState, type ComponentProps } from 'react'
 
-import { insertTextAtSelection } from '@/lib/text-insertion'
+import { insertSignatureAtSelection, insertTextAtSelection } from '@/lib/text-insertion'
 import * as m from '@/paraglide/messages.js'
 
 import { PublicationEmojiPickerSkeleton } from './publication-emoji-picker-skeleton'
@@ -21,6 +21,8 @@ type Props = Omit<ComponentProps<typeof Textarea>, 'value' | 'onChange' | 'ref'>
     readonly onToolbarMount?: (node: HTMLDivElement | null) => void
     /** Reusable text blocks offered in the toolbar, inserted at the caret. */
     readonly signatures?: readonly string[]
+    /** The default signature prefill, so picking another one replaces it. */
+    readonly defaultSignature?: string
 }
 
 /** Text commands remain separate from the publication payload and preview. */
@@ -32,6 +34,7 @@ export function PublicationTextEditor({
     disabled,
     onToolbarMount,
     signatures,
+    defaultSignature,
     ...props
 }: Props) {
     const textarea = useRef<HTMLTextAreaElement>(null)
@@ -60,6 +63,29 @@ export function PublicationTextEditor({
             // Native insertion keeps the textarea undo history when supported.
             if (!document.execCommand('insertText', false, inserted)) onValueChange(next)
             input.setSelectionRange(start + inserted.length, start + inserted.length)
+        })
+    }
+
+    function insertSignature(signature: string, close: () => void) {
+        const { start, end } = selection.current
+        const next = insertSignatureAtSelection(
+            value,
+            signature,
+            { start, end },
+            defaultSignature,
+            props.maxLength
+        )
+        if (next === null) return
+        close()
+        // The inserted text may differ from the raw signature (line break
+        // prefix, prefill replacement), so always go through onValueChange.
+        onValueChange(next)
+        requestAnimationFrame(() => {
+            const input = textarea.current
+            if (!input) return
+            input.focus()
+            const caret = next.length - (value.length - end)
+            input.setSelectionRange(caret, caret)
         })
     }
 
@@ -151,7 +177,9 @@ export function PublicationTextEditor({
                                             type="button"
                                             className="w-full rounded-sm px-2 py-1.5 text-left text-sm whitespace-pre-wrap wrap-anywhere hover:bg-surface-control-hover"
                                             onClick={() =>
-                                                insert(signature, () => setSignaturesOpen(false))
+                                                insertSignature(signature, () =>
+                                                    setSignaturesOpen(false)
+                                                )
                                             }>
                                             {signature}
                                         </button>

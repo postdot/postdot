@@ -30,6 +30,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         new Set([
             'signatures_title', // Signature is the native French noun too.
             'publication_activity_changed_options_label', // Options is the native French noun too.
+            'nav_client_label', // Client is the native French noun too.
+            'clients_title',
             // French uses the same words: "Assistant", "publication(s)".
             'assistant_action_list_publications',
             'assistant_publications_count',
@@ -159,6 +161,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'es',
         new Set([
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
+            'clients_color_label', // Color is the Spanish noun too.
             'media_accessibility_badge',
             'release_studio',
             'labs_settings_title',

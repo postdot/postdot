@@ -19,6 +19,21 @@ export const projectMembershipStates = ['active'] as const
 export const projectRoles = ['owner', 'editor', 'viewer'] as const
 export const invitationStates = ['pending', 'accepted', 'revoked', 'expired'] as const
 
+/**
+ * Why a review link was revoked because its creator lost the right the link
+ * depends on. Recorded in the audit event metadata of every revocation.
+ */
+export const reviewLinkAccessLossReasons = [
+    'role_lowered',
+    'removed_from_project',
+    'removed_from_workspace',
+    'user_disabled',
+    'team_grant_removed',
+    'team_membership_removed',
+] as const
+
+export type ReviewLinkAccessLossReason = (typeof reviewLinkAccessLossReasons)[number]
+
 export type AccessInstanceState = (typeof instanceStates)[number]
 export type AccessInstanceMembershipState = (typeof instanceMembershipStates)[number]
 export type AccessInstanceRole = (typeof instanceRoles)[number]
@@ -1257,6 +1272,91 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
         inner join "user" as users on users.id = team_members.user_id
         where team_members.team_id = ?1
     `)
+    /**
+     * One outstanding review link created by one of the given users. The link
+     * is outstanding while nobody revoked or decided it and it has not expired.
+     */
+    interface ReviewLinkCandidateRow {
+        readonly linkId: string
+        readonly projectId: string
+        readonly publicationId: string
+        readonly reviewerName: string
+        readonly createdByActorId: string
+        readonly creatorUserId: string
+    }
+    const listOutstandingReviewLinksForCreators = async (
+        userIds: readonly string[],
+        projectId: string | null,
+        timestamp: number
+    ): Promise<ReviewLinkCandidateRow[]> => {
+        const rows: ReviewLinkCandidateRow[] = []
+        for (const chunk of chunksOf(userIds)) {
+            const placeholders = chunk.map((_, index) => `?${index + 3}`).join(', ')
+            rows.push(
+                ...(await sql
+                    .statement<ReviewLinkCandidateRow, [number, string | null, ...string[]]>(`
+                        select links.id as linkId,
+                               links.project_id as projectId,
+                               links.publication_id as publicationId,
+                               links.reviewer_name as reviewerName,
+                               links.created_by_actor_id as createdByActorId,
+                               creators.subject_id as creatorUserId
+                        from publication_approval_review_links as links
+                        inner join actors as creators
+                            on creators.project_id = links.project_id
+                           and creators.id = links.created_by_actor_id
+                        where links.revoked_at is null
+                          and links.decision is null
+                          and links.expires_at > ?1
+                          and (cast(?2 as text) is null or links.project_id = ?2)
+                          and creators.subject_id in (${placeholders})
+                    `)
+                    .all(timestamp, projectId, ...chunk))
+            )
+        }
+        return rows
+    }
+    const revokeReviewLinkAfterAccessLossStatement = sql.statement<
+        { readonly changes: number },
+        [revokedAt: number, revokedByActorId: string, projectId: string, linkId: string]
+    >(`
+        update publication_approval_review_links
+        set revoked_at = ?1,
+            revoked_by_actor_id = ?2,
+            updated_at = ?1
+        where project_id = ?3
+          and id = ?4
+          and revoked_at is null
+          and decision is null
+    `)
+    const insertAuditEventStatement = sql.statement<
+        void,
+        [
+            id: string,
+            projectId: string,
+            actorId: string,
+            action: string,
+            entityType: string,
+            entityId: string,
+            metadataJson: string | null,
+            createdAt: number,
+        ]
+    >(`
+        insert into audit_events (
+            id,
+            project_id,
+            actor_id,
+            action,
+            entity_type,
+            entity_id,
+            metadata_json,
+            created_at
+        )
+        values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    `)
+    const loadUserNameStatement = sql.statement<{ readonly name: string }, [userId: string]>(
+        'select name from "user" where id = ?1'
+    )
     const listProjectTeamGrantProjectsForMemberStatement = sql.statement<
         { readonly projectId: string },
         [teamId: string]
@@ -1619,6 +1719,13 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                 userId
             )
             if (update.changes !== 1) return { kind: 'not_found' }
+            if (state === 'disabled' && existing.state !== 'disabled') {
+                await revokeReviewLinksAfterAccessLoss({
+                    userIds: [userId],
+                    reason: 'user_disabled',
+                    actorUserId,
+                })
+            }
 
             const membership = await loadInstanceMembershipStatement.get(userId)
             if (membership === null)
@@ -1712,6 +1819,127 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             }
         }
     )
+
+    /**
+     * Whether one user still holds the edit right a review link depends on,
+     * evaluated with the same editor-role gate a live share uses: the effective
+     * membership (direct or team-inherited, live against bans, disabled
+     * memberships and workspace membership). A client decision never decides a
+     * team approval request, so the approval-policy switch no longer gates a
+     * link and its loss no longer revokes one.
+     */
+    const holdsReviewLinkEditRights = async (
+        projectId: string,
+        userId: string
+    ): Promise<boolean> => {
+        const membership = selectBestProjectMembership([
+            await loadProjectUserGrantMembershipStatement.get(projectId, userId),
+            await loadProjectTeamGrantMembershipStatement.get(projectId, userId),
+        ])
+        return membership !== null && hasProjectRole(membership.role, 'editor')
+    }
+
+    /**
+     * Revokes the outstanding review links whose creators no longer hold the
+     * edit right the links depend on, after an access change. Every
+     * revocation is recorded in the audit trail with the reason the access
+     * changed. Called inside the access mutation's own transaction, so the
+     * revocation and the change that caused it commit or roll back together;
+     * route callers that follow a Better Auth removal call it in its own
+     * transaction immediately after that removal commits.
+     */
+    const revokeReviewLinksAfterAccessLoss = async (input: {
+        readonly userIds: readonly string[]
+        readonly projectId?: string
+        readonly reason: ReviewLinkAccessLossReason
+        /**
+         * The administrator whose access change caused the loss, when the
+         * caller knows them. The revocation is attributed to their actor row;
+         * without it the link's creator actor stands in and the metadata still
+         * carries the reason.
+         */
+        readonly actorUserId?: string
+    }): Promise<number> => {
+        return database.sql.transaction(async () => {
+            const userIds = [
+                ...new Set(input.userIds.map(userId => requireNonBlank(userId, 'userId'))),
+            ]
+            const actorUserId =
+                input.actorUserId === undefined
+                    ? null
+                    : requireNonBlank(input.actorUserId, 'actorUserId')
+            const projectId =
+                input.projectId === undefined ? null : requireNonBlank(input.projectId, 'projectId')
+            if (!reviewLinkAccessLossReasons.includes(input.reason)) {
+                throw new Error(`Unknown review link access loss reason: ${input.reason}`)
+            }
+            if (userIds.length === 0) return 0
+
+            const timestamp = now()
+            const candidates = await listOutstandingReviewLinksForCreators(
+                userIds,
+                projectId,
+                timestamp
+            )
+            if (candidates.length === 0) return 0
+
+            // The actor the revocation is attributed to: the administrator who
+            // changed the access, when known. Their actor row is ensured per
+            // project; without them the link's own creator actor stands in.
+            const actorIds = new Map<string, string | null>()
+            const actorIdFor = async (projectId: string): Promise<string | null> => {
+                if (actorUserId === null) return null
+                const cached = actorIds.get(projectId)
+                if (cached !== undefined) return cached
+                const name = await loadUserNameStatement.get(actorUserId)
+                let actorId: string | null = null
+                if (name !== null) {
+                    await ensureHumanActor({
+                        projectId,
+                        userId: actorUserId,
+                        displayName: name.name,
+                    })
+                    actorId =
+                        (await loadHumanActorStatement.get(projectId, actorUserId))?.id ?? null
+                }
+                actorIds.set(projectId, actorId)
+                return actorId
+            }
+
+            let revoked = 0
+            for (const candidate of candidates) {
+                if (await holdsReviewLinkEditRights(candidate.projectId, candidate.creatorUserId)) {
+                    continue
+                }
+                const actorId =
+                    (await actorIdFor(candidate.projectId)) ?? candidate.createdByActorId
+                const result = await revokeReviewLinkAfterAccessLossStatement.run(
+                    timestamp,
+                    actorId,
+                    candidate.projectId,
+                    candidate.linkId
+                )
+                if (result.changes !== 1) continue
+                revoked += 1
+                await insertAuditEventStatement.run(
+                    createId(),
+                    candidate.projectId,
+                    actorId,
+                    'publication.review_link_revoked',
+                    'publication',
+                    candidate.publicationId,
+                    JSON.stringify({
+                        reviewLinkId: candidate.linkId,
+                        reviewerName: candidate.reviewerName,
+                        reason: input.reason,
+                        ...(actorUserId === null ? {} : { accessChangedByUserId: actorUserId }),
+                    }),
+                    timestamp
+                )
+            }
+            return revoked
+        }, 'immediate')
+    }
 
     return {
         async getInstanceState(): Promise<AccessInstanceStateRecord> {
@@ -2004,6 +2232,8 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             readonly userId: string
             readonly canApprove?: boolean
             readonly requiresApproval?: boolean
+            /** The administrator whose change this is, for audit attribution. */
+            readonly actorUserId?: string
         }): Promise<AccessProjectUserGrant | null> {
             return database.sql.transaction(async () => {
                 const projectId = requireNonBlank(input.projectId, 'projectId')
@@ -2046,11 +2276,14 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             readonly projectId: string
             readonly userId: string
             readonly role: AccessProjectRole
+            /** The administrator whose change this is, for audit attribution. */
+            readonly actorUserId?: string
         }): Promise<AccessProjectUserGrant | null> {
             return database.sql.transaction(async () => {
                 const projectId = requireNonBlank(input.projectId, 'projectId')
                 const userId = requireNonBlank(input.userId, 'userId')
                 if ((await projectExistsStatement.get(projectId)) === null) return null
+                const existing = await loadProjectUserGrantStatement.get(projectId, userId)
 
                 const instanceMembership = await loadInstanceMembershipStatement.get(userId)
                 if (instanceMembership === null || instanceMembership.state !== 'enabled') {
@@ -2090,11 +2323,29 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                     await ensureHumanActor({ projectId, userId, displayName: identity.name })
 
                 const grant = await loadProjectUserGrantStatement.get(projectId, userId)
+                if (
+                    existing !== null &&
+                    hasProjectRole(existing.role, 'editor') &&
+                    !hasProjectRole(input.role, 'editor')
+                ) {
+                    await revokeReviewLinksAfterAccessLoss({
+                        userIds: [userId],
+                        projectId,
+                        reason: 'role_lowered',
+                        ...(input.actorUserId === undefined
+                            ? {}
+                            : { actorUserId: input.actorUserId }),
+                    })
+                }
                 return grant === null ? null : toProjectUserGrant(grant)
             }, 'immediate')
         },
 
-        async removeProjectUserAccess(projectId: string, userId: string): Promise<boolean> {
+        async removeProjectUserAccess(
+            projectId: string,
+            userId: string,
+            actorUserId?: string
+        ): Promise<boolean> {
             return database.sql.transaction(async () => {
                 const normalizedProjectId = requireNonBlank(projectId, 'projectId')
                 const normalizedUserId = requireNonBlank(userId, 'userId')
@@ -2103,14 +2354,22 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                     normalizedUserId
                 )
                 if (grant === null || grant.role === 'owner') return false
-                return (
+                const removed =
                     (
                         await deleteProjectUserGrantStatement.run(
                             normalizedProjectId,
                             normalizedUserId
                         )
                     ).changes === 1
-                )
+                if (removed) {
+                    await revokeReviewLinksAfterAccessLoss({
+                        userIds: [normalizedUserId],
+                        projectId: normalizedProjectId,
+                        reason: 'removed_from_project',
+                        ...(actorUserId === undefined ? {} : { actorUserId }),
+                    })
+                }
+                return removed
             }, 'immediate')
         },
 
@@ -2147,16 +2406,46 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             }, 'immediate')
         },
 
-        async removeProjectTeamAccess(projectId: string, teamId: string): Promise<boolean> {
-            return (
-                (
-                    await deleteProjectTeamGrantStatement.run(
-                        requireNonBlank(projectId, 'projectId'),
-                        requireNonBlank(teamId, 'teamId')
-                    )
-                ).changes === 1
-            )
+        async removeProjectTeamAccess(
+            projectId: string,
+            teamId: string,
+            actorUserId?: string
+        ): Promise<boolean> {
+            return database.sql.transaction(async () => {
+                const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+                const normalizedTeamId = requireNonBlank(teamId, 'teamId')
+                // The members who held access through this grant, read before
+                // the delete so their links can be re-evaluated afterwards.
+                const memberIds = (
+                    await listTeamMembersForGrantStatement.all(normalizedTeamId)
+                ).map(member => member.userId)
+                const removed =
+                    (
+                        await deleteProjectTeamGrantStatement.run(
+                            normalizedProjectId,
+                            normalizedTeamId
+                        )
+                    ).changes === 1
+                if (removed && memberIds.length > 0) {
+                    await revokeReviewLinksAfterAccessLoss({
+                        userIds: memberIds,
+                        projectId: normalizedProjectId,
+                        reason: 'team_grant_removed',
+                        ...(actorUserId === undefined ? {} : { actorUserId }),
+                    })
+                }
+                return removed
+            }, 'immediate')
         },
+
+        /**
+         * Revokes the outstanding review links whose creators no longer hold
+         * the decision right the links depend on, with an audit event per link
+         * carrying the reason. Access mutations call this inside their own
+         * transaction; routes that follow a Better Auth removal call it
+         * directly in its own transaction.
+         */
+        revokeReviewLinksAfterAccessLoss,
 
         async syncTeamMemberToProjectGrants(input: {
             readonly teamId: string

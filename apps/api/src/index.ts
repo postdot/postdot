@@ -202,6 +202,7 @@ export type {
     PublicationListQuery,
     ProjectCategoryResponse,
     ProjectTagResponse,
+    WorkspaceClientResponse,
 } from './modules/projects/models'
 export type { BlueskyAnalyticsCollectionResponse } from './providers/bluesky/analytics'
 export type { DevtoAnalyticsCollectionResponse } from './providers/devto/analytics'

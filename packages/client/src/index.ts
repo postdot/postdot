@@ -1,4 +1,4 @@
-import { edenFetch, treaty, type Treaty } from '@elysia/eden'
+import { treaty, type Treaty } from '@elysia/eden'
 import type { PostdotApp } from '@postdot/api'
 import type {
     AuditEventResponse,
@@ -52,6 +52,7 @@ import type {
     ProviderAnalyticsObservation,
     ProjectCategoryResponse,
     ProjectTagResponse,
+    WorkspaceClientResponse,
 } from '@postdot/api'
 
 type PostdotFetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
@@ -166,22 +167,35 @@ export function createAccessInvitationClient(baseURL: string): {
         invitationId: string
     ): Promise<InvitationResult<InvitationRoutes[':invitationId']['delete']['response']>>
 } {
-    const request = edenFetch<PostdotApp>(baseURL)
+    // A plain fetch: instantiating edenFetch over the whole app type exceeds the
+    // compiler's depth limit (TS2589) as the route table grows.
+    async function request<Result>(path: string, init: RequestInit): Promise<Result> {
+        const response = await fetch(new URL(path, baseURL), {
+            ...init,
+            credentials: 'same-origin',
+        })
+        const text = await response.text()
+        let value: unknown = text
+        if (response.headers.get('content-type')?.includes('application/json')) {
+            value = text === '' ? null : (JSON.parse(text) as unknown)
+        }
+        return (
+            response.ok
+                ? { data: value, error: null, status: response.status }
+                : { data: null, error: { status: response.status, value }, status: response.status }
+        ) as Result
+    }
     return {
         preview(token: string) {
-            return request('/api/access/invitations/:token', {
+            return request(`/api/access/invitations/${encodeURIComponent(token)}`, {
                 method: 'GET',
-                credentials: 'same-origin',
-                params: { token: encodeURIComponent(token) },
             })
         },
         revoke(invitationId: string) {
-            return request('/api/access/invitations/:invitationId', {
+            return request(`/api/access/invitations/${encodeURIComponent(invitationId)}`, {
                 method: 'DELETE',
-                headers: {},
-                body: {},
-                credentials: 'same-origin',
-                params: { invitationId: encodeURIComponent(invitationId) },
+                headers: { 'content-type': 'application/json' },
+                body: '{}',
             })
         },
     }
@@ -389,6 +403,7 @@ export type WebApiRequests = {
             | 'state'
             | 'from'
             | 'to'
+            | 'includeSummary'
         >,
         'tagIds'
     > & {
@@ -416,6 +431,7 @@ export type Project = ProjectResponse
 export type ProjectListItem = ProjectListItemResponse
 export type ProjectCategory = ProjectCategoryResponse
 export type ProjectTag = ProjectTagResponse
+export type WorkspaceClient = WorkspaceClientResponse
 export type ChannelListItem = ChannelListItemResponse
 export type Channel = ChannelResponse
 export type ChannelProfileVersion = ChannelProfileVersionResponse

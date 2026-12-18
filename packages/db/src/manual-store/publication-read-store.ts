@@ -4,12 +4,14 @@ import {
     readPrimaryTargetText,
     requireNonBlank,
     type Publication,
+    type PublicationReviewLinkDecision,
     type PublicationState,
     type PublicationTagFilter,
 } from '@postdot/core'
 
 import type { DatabaseHandle } from '../client'
 import type {
+    PublicationClientReview,
     PublicationEditorState,
     PublicationSummary,
     PublicationWorkingDraft,
@@ -107,6 +109,14 @@ export interface PublicationSummaryPageOptions {
     readonly from?: number | null
     /** Exclusive UTC timestamp upper bound for scheduled publications. */
     readonly to?: number | null
+    /**
+     * Whether the page carries the summary counts of the whole filtered set.
+     * Default true. Cursor pages of a traversal read the same filtered set as
+     * the first page, so a client that already holds the first page's summary
+     * (queue Load more, calendar month traversal) passes false and skips the
+     * counts read, which scans the whole filtered set on every page.
+     */
+    readonly includeSummary?: boolean
 }
 
 export type PublicationListState = Extract<
@@ -242,7 +252,8 @@ interface PublicationSummaryCountsRow {
 export interface PublicationSummaryPage {
     readonly publications: PublicationSummary[]
     readonly nextCursor: string | null
-    readonly summary: PublicationSummaryCounts
+    /** Null when the read skipped the counts (includeSummary false). */
+    readonly summary: PublicationSummaryCounts | null
 }
 
 export interface PublicationReadStoreHandle {
@@ -981,6 +992,63 @@ export function createPublicationReadStore(
     const loadWorkingDraft = async (projectId: string, publicationId: string) =>
         await loadWorkingDraftStatement.get(projectId, publicationId)
 
+    /**
+     * The latest client review of each page's publications, in one read.
+     *
+     * The decisions live on the review links, which can be many per post, so the
+     * newest decided link per publication is taken here and carried on the
+     * summary. The ids come from the page, so the read stays bounded whatever the
+     * project holds.
+     */
+    const listClientReviewStatement = sql.statement<
+        {
+            readonly publicationId: string
+            readonly decision: PublicationReviewLinkDecision
+            readonly reviewerName: string
+            readonly comment: string | null
+            readonly decidedAt: number
+        },
+        [projectId: string, publicationIdsJson: string]
+    >(`
+        select publication_id as publicationId,
+               decision,
+               reviewer_name as reviewerName,
+               comment,
+               decided_at as decidedAt
+        from publication_approval_review_links
+        where project_id = ?1
+          and decision is not null
+          and decided_at is not null
+          and publication_id in (
+              select client_review_ids.value
+              from ${jsonEachTextFromSql(sql.dialect, '?2', 'client_review_ids')}
+          )
+        order by decided_at desc, id
+    `)
+
+    const attachClientReviews = async <Summary extends PublicationSummary>(
+        projectId: string,
+        publications: readonly Summary[]
+    ): Promise<Summary[]> => {
+        if (publications.length === 0) return []
+        const publicationIdsJson = JSON.stringify(publications.map(publication => publication.id))
+        const reviews = new Map<string, PublicationClientReview>()
+        for (const review of await listClientReviewStatement.all(projectId, publicationIdsJson)) {
+            // Ordered newest first: the first row of a publication is its latest decision.
+            if (reviews.has(review.publicationId)) continue
+            reviews.set(review.publicationId, {
+                decision: review.decision,
+                reviewerName: review.reviewerName,
+                comment: review.comment,
+                decidedAt: review.decidedAt,
+            })
+        }
+        return publications.map(publication => ({
+            ...publication,
+            clientReview: reviews.get(publication.id) ?? null,
+        }))
+    }
+
     const listPublicationSummaryPage = async (
         projectId: string,
         subjectId: string,
@@ -1152,45 +1220,54 @@ export function createPublicationReadStore(
                 const row = detailRowsById.get(id)
                 return row === undefined ? [] : [row]
             })
-            const countsRow = await listPublicationSummaryCountsStatement.get(
-                normalizedProjectId,
-                tagIdsJson,
-                from,
-                to,
-                channelId,
-                postId
-            )
-            if (countsRow === null) {
+            const includeSummary = pageOptions.includeSummary !== false
+            const countsRow = includeSummary
+                ? await listPublicationSummaryCountsStatement.get(
+                      normalizedProjectId,
+                      tagIdsJson,
+                      from,
+                      to,
+                      channelId,
+                      postId
+                  )
+                : null
+            if (includeSummary && countsRow === null) {
                 throw new DomainInvariantError(
                     'invalid_input',
                     `Publication summary counts are unavailable for project ${normalizedProjectId}`
                 )
             }
-            const summary: PublicationSummaryCounts = {
-                total: countsRow.total,
-                manual: countsRow.manual,
-                automatic: countsRow.automatic,
-                scheduled: countsRow.scheduled,
-                planned: countsRow.planned,
-                draft: countsRow.draft,
-                published: countsRow.published,
-                cancelled: countsRow.cancelled,
-                posts: {
-                    total: countsRow.postsTotal,
-                    active: countsRow.postsActive,
-                    manual: countsRow.postsManual,
-                    automatic: countsRow.postsAutomatic,
-                    scheduled: countsRow.postsScheduled,
-                    planned: countsRow.postsPlanned,
-                    draft: countsRow.postsDraft,
-                    published: countsRow.postsPublished,
-                    cancelled: countsRow.postsCancelled,
-                },
-            }
+            const summary: PublicationSummaryCounts | null =
+                countsRow === null
+                    ? null
+                    : {
+                          total: countsRow.total,
+                          manual: countsRow.manual,
+                          automatic: countsRow.automatic,
+                          scheduled: countsRow.scheduled,
+                          planned: countsRow.planned,
+                          draft: countsRow.draft,
+                          published: countsRow.published,
+                          cancelled: countsRow.cancelled,
+                          posts: {
+                              total: countsRow.postsTotal,
+                              active: countsRow.postsActive,
+                              manual: countsRow.postsManual,
+                              automatic: countsRow.postsAutomatic,
+                              scheduled: countsRow.postsScheduled,
+                              planned: countsRow.postsPlanned,
+                              draft: countsRow.postsDraft,
+                              published: countsRow.postsPublished,
+                              cancelled: countsRow.postsCancelled,
+                          },
+                      }
             const hasMore = rows.length > limit
             const pageRows = rows.slice(0, limit)
             const lastRow = hasMore ? pageRows.at(-1) : undefined
-            const publications = pageRows.map(toPublicationSummary)
+            const publications = await attachClientReviews(
+                normalizedProjectId,
+                pageRows.map(toPublicationSummary)
+            )
             const lastPublication = publications.at(-1)
 
             return {
@@ -1429,8 +1506,11 @@ export function createPublicationReadStore(
 
             async listPostPublicationSummaries(projectId, postId, subjectId) {
                 if ((await options.loadActor(projectId, subjectId)) === null) return null
-                return (await listPostPublicationSummariesStatement.all(projectId, postId)).map(
-                    row => ({ ...toPublicationSummary(row), replaced: row.replaced === 1 })
+                return await attachClientReviews(
+                    projectId,
+                    (await listPostPublicationSummariesStatement.all(projectId, postId)).map(
+                        row => ({ ...toPublicationSummary(row), replaced: row.replaced === 1 })
+                    )
                 )
             },
             listPublicationSummaries,

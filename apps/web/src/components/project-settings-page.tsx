@@ -1,4 +1,5 @@
 import { IdentityImageSection } from '@/components/identity-image-section'
+import { ProjectClientSection } from '@/components/project-client-section'
 import { ProjectGuidelinesSection } from '@/components/project-guidelines-section'
 import { ProjectPostPolicySection } from '@/components/project-post-policy-section'
 import { ProjectTimeZoneSection } from '@/components/project-time-zone-section'
@@ -26,6 +27,7 @@ export function ProjectSettingsPage() {
                     disabled={!['owner', 'editor'].includes(projectRole) || !access.canWrite()}
                     onRefusal={access.reportRefusal}
                 />
+                <ProjectClientSection />
                 <ProjectTimeZoneSection />
                 <ProjectGuidelinesSection key={`guidelines:${project.id}`} />
                 <ProjectVideoRetentionSection

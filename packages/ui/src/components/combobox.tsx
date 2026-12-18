@@ -112,6 +112,26 @@ function ComboboxItemIndicator({ className, ...props }: ComboboxPrimitive.ItemIn
     )
 }
 
+function ComboboxGroup({ className, ...props }: ComboboxPrimitive.Group.Props) {
+    return (
+        <ComboboxPrimitive.Group data-slot="combobox-group" className={cn(className)} {...props} />
+    )
+}
+
+function ComboboxGroupLabel({ className, ...props }: ComboboxPrimitive.GroupLabel.Props) {
+    return (
+        <ComboboxPrimitive.GroupLabel
+            data-slot="combobox-group-label"
+            className={cn('px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground', className)}
+            {...props}
+        />
+    )
+}
+
+function ComboboxCollection({ children }: ComboboxPrimitive.Collection.Props) {
+    return <ComboboxPrimitive.Collection>{children}</ComboboxPrimitive.Collection>
+}
+
 function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
     return (
         <ComboboxPrimitive.Empty
@@ -124,7 +144,10 @@ function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
 
 export {
     Combobox,
+    ComboboxCollection,
     ComboboxEmpty,
+    ComboboxGroup,
+    ComboboxGroupLabel,
     ComboboxInput,
     ComboboxItem,
     ComboboxItemIndicator,

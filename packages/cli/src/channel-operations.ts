@@ -109,6 +109,22 @@ export function registerChannelOperations(program: Command) {
     }
     {
         const command = useProject(
+            commandAt(
+                program,
+                'channels best-time',
+                'Read the best-time hint: the hours this channel own posts did best in.'
+            )
+        )
+        command.requiredOption('--channel <value>', 'Channel id')
+        runOperation<{ channel: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                ['best-time'].get()
+        )
+    }
+    {
+        const command = useProject(
             commandAt(program, 'channels set-cadence', 'Configure optional channel cadence.')
         )
         command.requiredOption('--channel <value>', 'Channel id')

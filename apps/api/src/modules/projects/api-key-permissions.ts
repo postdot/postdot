@@ -532,6 +532,16 @@ export function requiredApiKeyCapability(
             }
             return null
         }
+        if (segments[3] === 'clients') {
+            if (segments.length === 4 && normalizedMethod === 'GET') return 'project:read'
+            if (segments.length === 4 && normalizedMethod === 'POST') return 'workspace:manage'
+            if (
+                segments.length === 5 &&
+                (normalizedMethod === 'PATCH' || normalizedMethod === 'DELETE')
+            )
+                return 'workspace:manage'
+            return null
+        }
         if (segments[3] === 'invitations') {
             if (
                 segments.length === 4 &&
@@ -616,6 +626,10 @@ export function requiredApiKeyCapability(
 
     if (resource === 'website') {
         return detail.length === 0 && normalizedMethod === 'PUT' ? 'project:manage' : null
+    }
+
+    if (resource === 'client') {
+        return detail.length === 0 && normalizedMethod === 'PATCH' ? 'project:manage' : null
     }
 
     if (resource === 'image') {
@@ -715,6 +729,8 @@ export function requiredApiKeyCapability(
                 : normalizedMethod === 'PUT'
                   ? 'channel:manage'
                   : null
+        if (detail[1] === 'best-time' && detail.length === 2 && normalizedMethod === 'GET')
+            return 'project:read'
         if (detail[1] === 'sharing' && detail.length === 2) {
             return normalizedMethod === 'GET' ? 'project:read' : null
         }
@@ -910,8 +926,10 @@ export function requiredApiKeyCapability(
         ) {
             return 'publication:approve'
         }
-        // Sharing a post with an outside reviewer delegates that post's decision,
-        // so it stays inside the same ceiling as editing the post.
+        // Sharing a post with an outside reviewer only records the reviewer's
+        // feedback on the post; it never decides a team approval request, so
+        // creating a link sits inside the editing ceiling, not the approve one.
+        // Revoking only withdraws a share and stays inside the editing ceiling.
         if (detail[1] === 'review-links') {
             if (detail.length === 2 && normalizedMethod === 'GET') return 'project:read'
             if (detail.length === 2 && normalizedMethod === 'POST') return 'publication:manage'

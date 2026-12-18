@@ -6,12 +6,13 @@ import type { MediaPublicDelivery } from '../media/public-delivery'
 import { FixedWindowRateLimiter, rateLimitKey } from '../rate-limit'
 import {
     acceptLanguageTags,
-    reviewPageIntlLocale,
+    formatReviewDate,
     reviewPageLocale,
     reviewPageText,
     type ReviewPageLocale,
     type ReviewPageText,
 } from './copy'
+import { serveReviewFont } from './fonts'
 import {
     renderReviewPage,
     type ReviewPageDestination,
@@ -41,34 +42,16 @@ export interface ReviewPageRoutesOptions {
     readonly now?: () => number
 }
 
-const pageLimiter = new FixedWindowRateLimiter(120, 60 * 1_000)
-const decisionLimiter = new FixedWindowRateLimiter(20, 60 * 1_000)
-
 const pageHeaders = {
     'cache-control': 'no-store',
     'content-security-policy':
-        "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+        "default-src 'none'; img-src 'self' data:; font-src 'self'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
     'content-type': 'text/html; charset=utf-8',
     'referrer-policy': 'no-referrer',
     'x-content-type-options': 'nosniff',
     'x-frame-options': 'DENY',
     'x-robots-tag': 'noindex, nofollow, noarchive',
 } as const
-
-/** The date a reviewer reads: the project's own zone, in the reader's language. */
-function formatInstant(
-    instant: number,
-    locale: ReviewPageLocale,
-    timeZone: string,
-    withTime: boolean
-): string {
-    const formatter = new Intl.DateTimeFormat(reviewPageIntlLocale(locale), {
-        dateStyle: 'long',
-        ...(withTime ? { timeStyle: 'short' } : {}),
-        timeZone,
-    })
-    return formatter.format(instant)
-}
 
 function fill(template: string, values: Readonly<Record<string, string>>): string {
     let result = template
@@ -109,7 +92,6 @@ function pageModel(input: {
         locale: input.locale,
         text,
         projectName: null,
-        projectImageUrl: null,
         reviewerName: null,
         postTitle: null,
         destination: null,
@@ -123,7 +105,6 @@ function pageModel(input: {
     }
     if (view === null) return { ...empty, state: 'notFound' }
     const projectName = view.project.projectName
-    const projectImageUrl = view.project.projectImageUrl
     switch (view.state) {
         case 'ready': {
             const destination: ReviewPageDestination = {
@@ -140,20 +121,27 @@ function pageModel(input: {
                 ...empty,
                 state: 'ready',
                 projectName,
-                projectImageUrl,
                 reviewerName: view.reviewerName,
                 postTitle: view.postTitle === '' ? null : view.postTitle,
                 destination,
-                scheduledLabel: fill(text.scheduled, {
-                    date: formatInstant(
-                        view.scheduledAt,
+                scheduledLabel:
+                    view.scheduledAt === null
+                        ? null
+                        : fill(text.scheduled, {
+                              date: formatReviewDate(
+                                  view.scheduledAt,
+                                  input.locale,
+                                  view.project.timeZone,
+                                  true
+                              ),
+                          }),
+                expiresLabel: fill(text.expires, {
+                    date: formatReviewDate(
+                        view.expiresAt,
                         input.locale,
                         view.project.timeZone,
-                        true
+                        false
                     ),
-                }),
-                expiresLabel: fill(text.expires, {
-                    date: formatInstant(view.expiresAt, input.locale, view.project.timeZone, false),
                 }),
             }
         }
@@ -162,7 +150,6 @@ function pageModel(input: {
                 ...empty,
                 state: 'decided',
                 projectName,
-                projectImageUrl,
                 reviewerName: view.reviewerName,
                 decision: view.decision,
                 comment: view.comment,
@@ -171,7 +158,7 @@ function pageModel(input: {
         case 'revoked':
         case 'closed':
         case 'changed':
-            return { ...empty, state: view.state, projectName, projectImageUrl }
+            return { ...empty, state: view.state, projectName }
     }
 }
 
@@ -181,6 +168,10 @@ function htmlResponse(html: string, status = 200): Response {
 
 export function createReviewPageRoutes(options: ReviewPageRoutesOptions) {
     const now = options.now ?? Date.now
+    // The counters belong to the application that created them: two instances in
+    // one process (the test harness, an embedding) must not share a window.
+    const pageLimiter = new FixedWindowRateLimiter(120, 60 * 1_000)
+    const decisionLimiter = new FixedWindowRateLimiter(20, 60 * 1_000)
     const localeFor = (request: Request): ReviewPageLocale =>
         reviewPageLocale(acceptLanguageTags(request.headers.get('accept-language')))
 
@@ -247,6 +238,10 @@ export function createReviewPageRoutes(options: ReviewPageRoutesOptions) {
     }
 
     return new Elysia({ name: 'postdot-review-page' })
+        .get('/review/fonts/:file', { detail: { hide: true } }, async ({ params, status }) => {
+            const response = await serveReviewFont(params.file.replace(/\.woff2$/u, ''))
+            return response ?? status(404, 'Not Found')
+        })
         .get(
             '/review/:token',
             { detail: { hide: true } },

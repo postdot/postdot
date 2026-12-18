@@ -2,6 +2,7 @@ import type { PostdotAuth } from '@postdot/auth'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
 import {
     createAgentOnboardingStore,
+    createBestTimeStore,
     createOAuthStore,
     createAssistantConversationStore,
     createAssistantDueStore,
@@ -17,6 +18,7 @@ import type {
 import type {
     AgentOnboardingStore,
     AnalyticsStore,
+    BestTimeStore,
     ApiKeyUsageStore,
     OAuthStore,
     AssistantSearchStore,
@@ -44,6 +46,7 @@ import type {
     BrowserTabStore,
     ProjectBrowserSessionsStore,
     SharedAssistantTurnStore,
+    ClientGroupsStore,
     TaxonomyStore,
     UpdateNoticeDismissalsStore,
     WebhookStore,
@@ -103,6 +106,7 @@ import { registerProjectAccessGrantRoutes } from './access-grant-routes'
 import { registerAnalyticsRoutes } from './analytics-routes'
 import { canApiKeyAccessRequest, requiredApiKeyCapability } from './api-key-permissions'
 import { registerAuditEventRoutes } from './audit-event-routes'
+import { registerBestTimeRoutes } from './best-time-routes'
 import type { ProjectBrowserAccessGate } from './browser-access'
 import type { BrowserSessionQueue } from './browser-queue'
 import { createChannelAccessPolicy } from './channel-access-policy'
@@ -111,6 +115,7 @@ import { registerChannelProfileRoutes } from './channel-profile-routes'
 import { registerChannelRoutes } from './channel-routes'
 import { registerProjectChannelSetRoutes } from './channel-set-routes'
 import type { ProjectChannelSetService } from './channel-sets'
+import { registerClientRoutes } from './client-routes'
 import { registerProjectGuidelineRoutes } from './guideline-routes'
 import type { ProjectGuidelineService } from './guidelines'
 import { registerProjectInboxRoutes } from './inbox-routes'
@@ -218,6 +223,11 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly mediaUrlImporter?: MediaUrlImporter
     readonly logger?: Logger
     readonly onWorkScheduled?: () => void
+    /**
+     * The installation's public address, the one its emails link to. Review
+     * links are handed out as absolute addresses built from it.
+     */
+    readonly reviewLinkOrigin?: string
     readonly now?: () => number
     readonly access: AccessStore
     readonly securitySettings: InstallationSecuritySettingsStore
@@ -257,6 +267,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly personalNotifications?: PersonalNotificationRoutesOptions
     readonly notifications: NotificationStore
     readonly analytics: AnalyticsStore
+    readonly bestTime?: BestTimeStore
     readonly publicationFirstComments: PublicationFirstCommentService
     readonly publicationReplies: PublicationRepliesService
     readonly publicationRemoteEdit: PublicationRemoteEditService
@@ -267,6 +278,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly database: DatabaseHandle
     readonly providerAnalytics: ProviderAnalyticsStore
     readonly taxonomy: TaxonomyStore
+    readonly clients: ClientGroupsStore
     readonly webhooks: WebhookStore
     readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
@@ -333,13 +345,13 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
  */
 function withMemoryErasure(access: AccessStore, memory: AssistantMemoryService): AccessStore {
     const wrapped: AccessStore = Object.create(access)
-    wrapped.removeProjectUserAccess = async (projectId, userId) => {
-        const removed = await access.removeProjectUserAccess(projectId, userId)
+    wrapped.removeProjectUserAccess = async (projectId, userId, actorUserId) => {
+        const removed = await access.removeProjectUserAccess(projectId, userId, actorUserId)
         if (removed) await memory.prune(userId, projectId)
         return removed
     }
-    wrapped.removeProjectTeamAccess = async (projectId, teamId) => {
-        const removed = await access.removeProjectTeamAccess(projectId, teamId)
+    wrapped.removeProjectTeamAccess = async (projectId, teamId, actorUserId) => {
+        const removed = await access.removeProjectTeamAccess(projectId, teamId, actorUserId)
         if (removed) await memory.prune(undefined, projectId)
         return removed
     }
@@ -597,7 +609,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
         ),
         options.manualStore,
         options.access,
-        options.resourceLifecycle
+        options.resourceLifecycle,
+        options.clients
     )
     const onboardingChecklistRoutes = registerOnboardingChecklistRoutes(
         registerProjectOverviewRoutes(
@@ -649,8 +662,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.taxonomy,
         options.access
     )
+    const clientRoutes = registerClientRoutes(taxonomyRoutes, options.clients, options.access)
     const channelRoutes = registerChannelRoutes(
-        taxonomyRoutes,
+        clientRoutes,
         options.manualStore,
         options.access,
         options.onWorkScheduled,
@@ -717,7 +731,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
             }
         ),
         options.manualStore,
-        options.access
+        options.access,
+        options.reviewLinkOrigin === undefined ? {} : { publicOrigin: options.reviewLinkOrigin }
     )
     const editRoutes = registerPublicationRemoteEditRoutes(
         publicationRoutes,
@@ -757,7 +772,11 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.personalNotifications
     )
     const analyticsRoutes = registerAnalyticsRoutes(notificationRoutes, options.analytics)
-    const providerAnalyticsRoutes = registerProjectProviderAnalytics(analyticsRoutes, options)
+    const bestTimeRoutes = registerBestTimeRoutes(
+        analyticsRoutes,
+        options.bestTime ?? createBestTimeStore(options.database)
+    )
+    const providerAnalyticsRoutes = registerProjectProviderAnalytics(bestTimeRoutes, options)
     const commentRoutes = registerPublicationCommentsRoutes(providerAnalyticsRoutes, {
         store: options.publicationComments,
         manual: options.manualStore,

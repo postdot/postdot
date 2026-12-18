@@ -114,7 +114,7 @@ describe('post trash', () => {
                 )
             ).toEqual([])
             const page = await store.listPublicationSummaryPage(projectId, 'user-1', {})
-            expect(page?.summary.total).toBe(0)
+            expect(page?.summary?.total).toBe(0)
             expect(await store.search([projectId], 'autumn')).toEqual([])
             expect(await store.isPostInTrash(projectId, post.id)).toBe(true)
             expect(await store.isPublicationInTrash(projectId, publications[0]!.id)).toBe(true)

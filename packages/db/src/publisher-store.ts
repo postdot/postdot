@@ -161,6 +161,7 @@ interface ProjectRow {
     readonly timeZone: string
     readonly workspaceId: string | null
     readonly primaryCategoryId: string | null
+    readonly clientId?: string | null
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -300,6 +301,7 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
                time_zone as timeZone,
                workspace_id as workspaceId,
                primary_category_id as primaryCategoryId,
+               client_id as clientId,
                created_at as createdAt,
                updated_at as updatedAt
         from projects
@@ -1148,6 +1150,7 @@ function toProject(row: ProjectRow): Project {
         timeZone: row.timeZone,
         workspaceId: row.workspaceId,
         primaryCategoryId: row.primaryCategoryId,
+        clientId: row.clientId ?? null,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
     }

@@ -78,9 +78,6 @@ export function createPublicationAuthoringStore(
     const publicationReviewLinkStore = createPublicationReviewLinkStore(database, {
         ...options,
         loadPublicationEditorState: publicationReadStore.loadPublicationEditorState,
-        approvePublicationApprovalRequest:
-            publicationApprovalStore.approvePublicationApprovalRequest,
-        rejectPublicationApprovalRequest: publicationApprovalStore.rejectPublicationApprovalRequest,
     })
     const updatePostSourceStatement = sql.statement<
         { changes: number },

@@ -69,6 +69,8 @@ export interface PostComposerProps {
     readonly channelSets?: readonly ComposerChannelSet[]
     /** Reusable text blocks offered in the editor toolbar, inserted at the caret. */
     readonly signatures?: readonly string[]
+    /** The default signature prefill, so picking another one replaces it. */
+    readonly defaultSignature?: string
     readonly connections: readonly PublisherConnection[]
     readonly pending: boolean
     readonly disabled?: boolean
@@ -127,6 +129,7 @@ export function PostComposer({
     activeChannels,
     channelSets,
     signatures,
+    defaultSignature,
     connections,
     pending,
     disabled = false,
@@ -618,6 +621,7 @@ export function PostComposer({
                                             onToolbarMount={setMediaToolbar}
                                             id="new-post-content"
                                             signatures={signatures}
+                                            defaultSignature={defaultSignature}
                                             aria-label={
                                                 activeContentTarget === undefined
                                                     ? m.publication_new_source_content()

@@ -205,8 +205,14 @@
 }
 
 :root {
-    --font-body: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
+    /*
+     * Every locale reaches an Arabic face: posts, comments and names written in
+     * Arabic appear inside a French or English UI too, and a stack without one
+     * falls back to whatever the system has (often a calligraphic face). The
+     * unicode-range keeps the file from loading until an Arabic glyph shows.
+     */
+    --font-body: 'Host Grotesk', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Host Grotesk', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
     /*
      * A preview imitates the platform's own UI rather than Postdot's, so it
      * declares the system faces instead of Host Grotesk. The script faces come
@@ -215,7 +221,7 @@
      * unicode-range on each @font-face keeps Latin text on the system faces.
      */
     --font-preview-latin: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
-    --font-preview: var(--font-preview-latin), sans-serif;
+    --font-preview: var(--font-preview-latin), 'Noto Sans Arabic', sans-serif;
 }
 
 /* Arabic-script locales add their face after Host Grotesk: the unicode-range

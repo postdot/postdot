@@ -47,6 +47,8 @@ export {
 } from '@postdot/core'
 import type { RemoteEditContent, WebhookEventType } from '@postdot/core'
 export type PublicationSummary = PublicationSummaryPage['publications'][number]
+/** The last decision of a reviewer outside the project: feedback on the post, never an approval. */
+export type PublicationClientReview = NonNullable<PublicationSummary['clientReview']>
 export type ProviderAnalyticsItem = ProviderAnalyticsItemContract
 
 export type { PublicationFirstCommentItem, PublicationFirstCommentResponse } from '@postdot/client'
@@ -784,6 +786,37 @@ export const api = {
 
     async setProjectPrimaryCategory(projectId: string, categoryId: string | null) {
         return unwrap(await client.api.projects({ projectId }).category.patch({ categoryId }))
+    },
+
+    async listWorkspaceClients(workspaceId: string) {
+        return unwrap(await client.api.workspaces({ workspaceId }).clients.get())
+    },
+
+    async createWorkspaceClient(workspaceId: string, name: string, color?: number | null) {
+        return unwrap(
+            await client.api.workspaces({ workspaceId }).clients.post({
+                name,
+                ...(color === undefined ? {} : { color }),
+            })
+        )
+    },
+
+    async updateWorkspaceClient(
+        workspaceId: string,
+        clientId: string,
+        values: { name?: string; color?: number | null }
+    ) {
+        return unwrap(
+            await client.api.workspaces({ workspaceId }).clients({ clientId }).patch(values)
+        )
+    },
+
+    async deleteWorkspaceClient(workspaceId: string, clientId: string) {
+        return unwrap(await client.api.workspaces({ workspaceId }).clients({ clientId }).delete())
+    },
+
+    async setProjectClient(projectId: string, clientId: string | null) {
+        return unwrap(await client.api.projects({ projectId }).client.patch({ clientId }))
     },
 
     async listProjectTags(projectId: string, options: WebApiRequests['listProjectTags'] = {}) {
@@ -1959,6 +1992,9 @@ export const api = {
             ...(options.state === undefined ? {} : { state: options.state }),
             ...(options.from === undefined ? {} : { from: options.from }),
             ...(options.to === undefined ? {} : { to: options.to }),
+            ...(options.includeSummary === undefined
+                ? {}
+                : { includeSummary: options.includeSummary }),
         }
         return unwrap(
             await client.api.projects({ projectId }).publications.get({
@@ -2237,6 +2273,11 @@ export const api = {
             await client.api
                 .projects({ projectId })
                 .channels['find-slots'].post({ channelIds: [...channelIds], count: 1 })
+        )
+    },
+    async getChannelBestTime(projectId: string, channelId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).channels({ channelId })['best-time'].get()
         )
     },
     async configureChannelCadence(
@@ -2666,6 +2707,7 @@ export type {
     ProjectListItem,
     ProjectCategory,
     ProjectTag,
+    WorkspaceClient,
     Publication,
     PublicationSummaryPage,
     ProviderAnalyticsPage,

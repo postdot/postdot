@@ -172,6 +172,7 @@ export function CustomHttpConnectionDialog({
                                     {m.provider_endpoint_url()}
                                 </FieldLabel>
                                 <Input
+                                    dir="ltr"
                                     disabled={disabled || submitting}
                                     id={`custom-http-endpoint-${channel.id}`}
                                     type="url"

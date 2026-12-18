@@ -137,6 +137,7 @@ export function registerWorkspaceChannelRoutes<const Routes extends Record<strin
                                 id: Type.String(),
                                 name: Type.String(),
                                 timeZone: Type.String(),
+                                clientId: Type.Union([Type.String(), Type.Null()]),
                                 canCreate: Type.Boolean(),
                                 canAttach: Type.Boolean(),
                             })
@@ -186,6 +187,7 @@ export function registerWorkspaceChannelRoutes<const Routes extends Record<strin
                     id: p.id,
                     name: p.name,
                     timeZone: p.timeZone,
+                    clientId: p.clientId,
                     canCreate: await authorization.authorizeProject(p.id, 'create_channels'),
                     canAttach: await authorization.authorizeProject(p.id, 'attach_channels'),
                 }))

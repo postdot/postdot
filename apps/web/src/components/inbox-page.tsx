@@ -1,4 +1,3 @@
-import { Badge } from '@postdot/ui/components/badge'
 import { Button } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
 import {
@@ -332,7 +331,7 @@ function InboxCommentCard({
 }) {
     const author = comment.authorName ?? comment.authorHandle
     return (
-        <article className="min-w-0 rounded-lg border border-border/70 bg-surface-raised/40 px-4 py-3.5">
+        <article className="group min-w-0 rounded-lg border border-border/70 bg-surface-raised/40 px-4 py-3.5">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                 {channel === undefined ? null : <ChannelAvatar channel={channel} size="xs" />}
                 <span className="font-medium text-foreground">{comment.channelName}</span>
@@ -340,16 +339,20 @@ function InboxCommentCard({
                 <time dateTime={new Date(comment.publishedAt).toISOString()}>
                     {formatDateTime(comment.publishedAt, timeZone, locale)}
                 </time>
-                {/* The unsettled state carries the emphasis; an answered comment recedes. */}
-                <Badge className="ms-auto" variant={comment.replied ? 'outline' : 'default'}>
+                {/* The unsettled state carries the emphasis; an answered comment recedes.
+                    A quiet word, never a filled capsule on every row (RC QA). */}
+                <span className="ms-auto text-muted-foreground">
                     {comment.replied ? m.inbox_replied_label() : m.inbox_unreplied_label()}
-                </Badge>
+                </span>
             </div>
-            <p className="mt-2 min-w-0 whitespace-pre-wrap break-words text-sm leading-6">
+            <p
+                dir="auto"
+                className="mt-2 min-w-0 whitespace-pre-wrap break-words text-sm leading-6">
                 {comment.body}
             </p>
             <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
                 <Link
+                    dir="auto"
                     className="min-w-0 max-w-full truncate underline-offset-4 hover:text-foreground hover:underline"
                     params={{ projectId, publicationId: comment.publicationId }}
                     to="/dashboard/projects/$projectId/publications/$publicationId">
@@ -357,7 +360,7 @@ function InboxCommentCard({
                 </Link>
                 {canReply && comment.canReply && !composing ? (
                     <Button
-                        className="ms-auto"
+                        className="ms-auto opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100"
                         onClick={onCompose}
                         size="sm"
                         type="button"
