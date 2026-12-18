@@ -1088,6 +1088,11 @@ export async function captureApprovalSnapshot(
     }
 }
 
+/** `1 link` rather than `1 links`, for the lines the model reads back to the person. */
+function countOf(count: number, noun: string): string {
+    return count === 1 ? `1 ${noun}` : `${count} ${noun}s`
+}
+
 /** An id the API returned, checked before it goes into a path. */
 function apiId(value: unknown, kind: string): string {
     const text = requiredText(value, `a ${kind} id`)
@@ -2120,8 +2125,8 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const totalUnread = Number(body.totalUnreadCount ?? 0)
             const header =
                 project === null
-                    ? `${notices.length} notifications, ${totalUnread} unread in total.`
-                    : `${notices.length} notifications in ${project.name}, ${unread} unread here and ${totalUnread} in every project.`
+                    ? `${countOf(notices.length, 'notification')}, ${totalUnread} unread in total.`
+                    : `${countOf(notices.length, 'notification')} in ${project.name}, ${unread} unread here and ${totalUnread} in every project.`
             return [header, ...notices.map(notice => noticeLine(notice, project))].join('\n')
         },
     },
@@ -2196,7 +2201,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 project,
                 requests.map(request => String(request.publicationId))
             )
-            const header = `${requests.length} waiting for approval in ${project.name}, ${Number(body.otherApproverCount ?? 0)} other approvers.`
+            const header = `${requests.length} waiting for approval in ${project.name}, ${countOf(Number(body.otherApproverCount ?? 0), 'other approver')}.`
             return [
                 header,
                 ...requests.map(request => approvalRequestLine(request, project, titles)),
@@ -2372,7 +2377,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const links = (Array.isArray(body.links) ? body.links : []).filter(isRecord)
             if (links.length === 0) return `No review links for ${targetId}.`
             return [
-                `${links.length} review links for ${targetId}.`,
+                `${countOf(links.length, 'review link')} for ${targetId}.`,
                 ...links.map(link => reviewLinkLine(link, project)),
             ].join('\n')
         },
@@ -2402,6 +2407,11 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     enum: [1, 7, 30],
                     description: 'How long the link stays valid. 1, 7 or 30 days.',
                 },
+                requestId: {
+                    type: 'string',
+                    description:
+                        'Optional approval request id from list_approval_requests, when the post is already waiting for a decision.',
+                },
             },
             required: ['project', 'publication', 'reviewerName', 'expiresInDays'],
             additionalProperties: false,
@@ -2424,6 +2434,8 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 typeof input.reviewerEmail === 'string' && input.reviewerEmail.trim()
                     ? input.reviewerEmail.trim().slice(0, 320)
                     : null
+            const requestId =
+                input.requestId === undefined ? null : apiId(input.requestId, 'approval request')
             const created = await ok(
                 api,
                 'POST',
@@ -2432,6 +2444,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     reviewerName,
                     expiresInDays: days,
                     ...(email === null ? {} : { reviewerEmail: email }),
+                    ...(requestId === null ? {} : { requestId }),
                 }
             )
             const address =
