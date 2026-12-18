@@ -245,6 +245,7 @@ export const queryKeys = {
     assistantConversations: (projectId: string) =>
         `${queryKeys.project(projectId)}assistant-conversations`,
     userNotifications: () => 'user:notification-settings',
+    projectTags: (projectId: string) => `${queryKeys.project(projectId)}tags`,
     calendar: (projectId: string, from: number, to: number) =>
         `${queryKeys.project(projectId)}calendar:${from}:${to}`,
 } as const

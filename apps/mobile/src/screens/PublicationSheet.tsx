@@ -38,6 +38,7 @@ import {
     isCadenceConflict,
     isTimeoutError,
     lifecycleErrorKind,
+    listProjectTags,
     mediaThumbnailSource,
     publishedUrlDecision,
     publishManualPublication,
@@ -71,12 +72,14 @@ import {
     type ChannelTextBlock,
 } from '../lib/publication-detail'
 import { localizedPublicationFailure } from '../lib/publication-failure'
-import { invalidateProjectQueries, isQueryCanceled } from '../lib/query-cache'
+import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { deliveredAt, type QueuePublication } from '../lib/queue'
 import { SHOWCASE_ENABLED } from '../lib/showcase'
 import { useApp } from '../lib/state'
+import { tagNamesFor } from '../lib/tags'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
+import { useCachedQuery } from '../lib/use-query'
 
 const stateKeys: Record<string, MessageKey> = {
     draft: 'state_draft',
@@ -146,6 +149,17 @@ export function PublicationSheet({
     const [rescheduleOpen, setRescheduleOpen] = useState(false)
     const [overflowOpen, setOverflowOpen] = useState(false)
     const [reviewExpanded, setReviewExpanded] = useState(false)
+    const loadTags = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listProjectTags(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const tagCatalog = useCachedQuery(
+        client === null || projectId === null ? null : queryKeys.projectTags(projectId),
+        loadTags
+    )
     const [cadence, setCadence] = useState<{
         readonly kind: 'retry' | 'reschedule' | 'confirm'
         readonly conflict: CadenceConflictError
@@ -544,6 +558,7 @@ export function PublicationSheet({
                     comment: clientReviewCommentPreview(clientReview.comment ?? ''),
                 })
     const clientReviewFullComment = (clientReview?.comment ?? '').trim()
+    const tagNames = tagNamesFor(item.tagIds, tagCatalog.data ?? [])
     const stateLineText =
         item.state === 'published' && shownAt !== null
             ? `${t('pub_published_on')} ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
@@ -744,6 +759,18 @@ export function PublicationSheet({
                             </Text>
                         ) : null}
                     </View>
+                ) : null}
+
+                {tagNames.length > 0 ? (
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 13,
+                            lineHeight: 18,
+                        }}>
+                        {tagNames.join(', ')}
+                    </Text>
                 ) : null}
 
                 {externalUrl !== null ? (

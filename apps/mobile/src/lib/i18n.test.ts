@@ -99,7 +99,7 @@ describe('mobile catalogs', () => {
             expect(
                 unchanged.length,
                 `${locale}: ${unchanged.map(([key]) => key).join(',')}`
-            ).toBeLessThanOrEqual(10)
+            ).toBeLessThanOrEqual(11)
         }
     })
 

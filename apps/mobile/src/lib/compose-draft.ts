@@ -17,6 +17,7 @@ export interface ComposeDraft {
     readonly showTitle: boolean
     readonly text: string
     readonly channelIds: readonly string[]
+    readonly tagIds?: readonly string[]
     readonly mode: 'now' | 'later'
     readonly civil: CivilDateTime | null
     readonly media: readonly PickedMediaFile[]
@@ -149,6 +150,7 @@ export function parseComposeDraft(raw: string): ComposeDraft | null {
         showTitle: parsed.showTitle === true,
         text: typeof parsed.text === 'string' ? parsed.text : '',
         channelIds: stringList(parsed.channelIds),
+        tagIds: stringList(parsed.tagIds),
         mode: parsed.mode === 'later' && civil !== null ? 'later' : 'now',
         civil,
         media: mediaReferences(parsed.media),
@@ -163,6 +165,7 @@ function serializeComposeDraft(draft: ComposeDraft): string {
         showTitle: draft.showTitle,
         text: draft.text,
         channelIds: [...draft.channelIds],
+        tagIds: [...(draft.tagIds ?? [])],
         mode: draft.mode,
         civil: draft.civil,
         libraryMedia: (draft.libraryMedia ?? []).map(attachment => ({
@@ -276,6 +279,7 @@ export interface ComposeSnapshot {
     readonly mediaUris: readonly string[]
     readonly libraryAssetIds: readonly string[]
     readonly channelIds: readonly string[]
+    readonly tagIds: readonly string[]
     readonly mode: 'now' | 'later'
     readonly civil: CivilDateTime
 }
@@ -286,6 +290,7 @@ export function composeSnapshot(input: {
     readonly media: readonly PickedMediaFile[]
     readonly libraryMedia?: readonly LibraryAttachment[]
     readonly channelIds: Iterable<string>
+    readonly tagIds?: Iterable<string>
     readonly mode: 'now' | 'later'
     readonly civil: CivilDateTime
 }): ComposeSnapshot {
@@ -295,6 +300,7 @@ export function composeSnapshot(input: {
         mediaUris: input.media.map(file => file.uri),
         libraryAssetIds: (input.libraryMedia ?? []).map(attachment => attachment.assetId),
         channelIds: [...input.channelIds],
+        tagIds: [...(input.tagIds ?? [])],
         mode: input.mode,
         civil: input.civil,
     }
@@ -336,6 +342,7 @@ export function hasUnsavedComposeChanges(
     if (current.libraryAssetIds.some((id, index) => id !== initial.libraryAssetIds[index]))
         return true
     if (!sameStringSet(current.channelIds, initial.channelIds)) return true
+    if (!sameStringSet(current.tagIds, initial.tagIds)) return true
     if (current.mode !== initial.mode) return true
     // The picked time only counts while scheduling: with "now" selected the
     // seeded civil value drifts between openings and must not read as an edit.

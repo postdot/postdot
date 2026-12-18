@@ -506,6 +506,11 @@ interface ProjectPublicationsRoute {
         readonly retry: {
             post(body: RetryPublicationBody): Promise<TreatyResult<unknown>>
         }
+        readonly tags: {
+            put(body: {
+                readonly tagIds: readonly string[]
+            }): Promise<TreatyResult<{ readonly tags: readonly ProjectTag[] }>>
+        }
         readonly comments: {
             readonly replies: {
                 post(body: SendPublicationReplyBody): Promise<TreatyResult<unknown>>
@@ -575,7 +580,21 @@ interface SharedConversationsRoute {
     }
 }
 
+export interface ProjectTag {
+    readonly id: string
+    readonly name: string
+    readonly archivedAt: number | null
+}
+
 interface ProjectRoute {
+    readonly tags: {
+        get(
+            args?: {
+                readonly query?: { readonly includeArchived?: boolean }
+            } & ReadOptions
+        ): Promise<TreatyResult<{ readonly tags: readonly ProjectTag[] }>>
+        post(body: { readonly name: string }): Promise<TreatyResult<{ readonly tag: ProjectTag }>>
+    }
     readonly channels: {
         get(args?: ReadOptions): Promise<TreatyResult<{ readonly channels: readonly Channel[] }>>
         (args: { readonly channelId: string }): {
@@ -624,7 +643,12 @@ interface ProjectRoute {
         }
     }
     readonly posts: {
-        post(body: CreatePostBody): Promise<TreatyResult<unknown>>
+        post(body: CreatePostBody): Promise<
+            TreatyResult<{
+                readonly post: SourcePost
+                readonly publications: readonly { readonly id: string }[]
+            }>
+        >
         (args: { readonly postId: string }): {
             get(
                 args?: { readonly query?: { readonly includePublications?: boolean } } & ReadOptions
