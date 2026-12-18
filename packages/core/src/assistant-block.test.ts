@@ -60,7 +60,7 @@ describe('assistant block schema', () => {
                 days: 30,
             },
             { kind: 'notification-inbox', limit: 5 },
-        ]
+        ] as const
         for (const block of blocks) {
             expect(readAssistantBlock(block)?.kind).toBe(block.kind)
         }
