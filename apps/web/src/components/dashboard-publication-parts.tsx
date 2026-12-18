@@ -31,7 +31,7 @@ import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-mi
 import { Link } from '@tanstack/react-router'
 import { useRef, useState, type ReactNode } from 'react'
 
-import { StatusText, type StatusTone } from '@/components/status-text'
+import { StatusText, StatusWordRoll, type StatusTone } from '@/components/status-text'
 import { api, type Channel, type PublicationSummary } from '@/lib/api'
 import { useOptionalProjectDashboard } from '@/lib/dashboard-context'
 import { formatProjectDateTime } from '@/lib/date-time'
@@ -450,15 +450,21 @@ export function PublicationStatus({
     due = false,
     state,
     variant,
+    roll = false,
 }: {
     readonly due?: boolean
     readonly state: PublicationState
     readonly variant?: 'text' | 'chip'
+    /** M3: the word rolls into its slot when the state changes (queue rows). */
+    readonly roll?: boolean
 }) {
     useLanguage()
+    const tone = due ? 'attention' : publicationStatusTone(state)
+    const label = publicationStateLabel(state)
+    if (roll) return <StatusWordRoll word={label} tone={tone} variant={variant} />
     return (
-        <StatusText tone={due ? 'attention' : publicationStatusTone(state)} variant={variant}>
-            {publicationStateLabel(state)}
+        <StatusText tone={tone} variant={variant}>
+            {label}
         </StatusText>
     )
 }

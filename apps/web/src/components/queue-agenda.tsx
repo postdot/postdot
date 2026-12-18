@@ -701,6 +701,7 @@ const AgendaRow = memo(function AgendaRow({
                         ) : (
                             <PublicationStatus
                                 due={rowState === 'due'}
+                                roll
                                 state={rowState === 'due' ? lead.state : rowState}
                                 variant="chip"
                             />
