@@ -4,6 +4,7 @@ import type { QueueGroups, QueuePublication } from './queue'
 import {
     filterGroups,
     flattenQueue,
+    overviewCounts,
     queueFilterCounts,
     queueRowType,
     scheduledCount,
@@ -53,6 +54,7 @@ describe('queueFilterCounts', () => {
         expect(queueFilterCounts(groups)).toEqual({
             all: 7,
             scheduled: 3,
+            planned: 1,
             drafts: 1,
             attention: 1,
         })
@@ -65,6 +67,7 @@ describe('queueFilterCounts', () => {
         ).toEqual({
             all: 0,
             scheduled: 0,
+            planned: 0,
             drafts: 0,
             attention: 0,
         })
@@ -83,6 +86,14 @@ describe('filterGroups', () => {
         expect(filtered.planned).toHaveLength(0)
         expect(filtered.drafts).toHaveLength(0)
         expect(filtered.published).toHaveLength(0)
+    })
+
+    it('keeps only planned work for the planned chip', () => {
+        const filtered = filterGroups(groups, 'planned')
+        expect(filtered.planned.map(item => item.id)).toEqual(['planned-1'])
+        expect(filtered.attention).toHaveLength(0)
+        expect(filtered.days).toHaveLength(0)
+        expect(filtered.drafts).toHaveLength(0)
     })
 
     it('keeps only undated work for the drafts chip', () => {
@@ -145,6 +156,23 @@ describe('flattenQueue', () => {
         expect(
             flattenQueue(groups, 'attention').some(row => row.key.startsWith('header:day'))
         ).toBe(false)
+    })
+})
+
+describe('overviewCounts', () => {
+    it('counts scheduled, to-confirm and failed work from the groups', () => {
+        expect(overviewCounts(groups)).toEqual({ scheduled: 3, planned: 1, failed: 1 })
+    })
+
+    it('counts only failed work as failed, not every attention row', () => {
+        const mixed: QueueGroups = {
+            ...groups,
+            attention: [
+                publication({ id: 'failed-1', state: 'failed' }),
+                publication({ id: 'due-1', state: 'ready' }),
+            ],
+        }
+        expect(overviewCounts(mixed).failed).toBe(1)
     })
 })
 

@@ -27,6 +27,7 @@ import { isQueryCanceled, queryCache, queryKeys } from '../lib/query-cache'
 import { dayKey, groupQueue, mergePage, tomorrowDayKey, type QueuePublication } from '../lib/queue'
 import {
     flattenQueue,
+    overviewCounts,
     queueFilterCounts,
     queueRowType,
     type QueueFilter,
@@ -47,14 +48,78 @@ const sectionTitles: Record<QueueSectionId, MessageKey> = {
 
 const filterKeys: Record<Exclude<QueueFilter, 'all'>, MessageKey> = {
     scheduled: 'queue_filter_scheduled',
+    planned: 'state_planned',
     drafts: 'queue_filter_drafts',
     attention: 'queue_attention',
 }
 
-const filterOrder: readonly QueueFilter[] = ['all', 'scheduled', 'drafts', 'attention']
+const filterOrder: readonly QueueFilter[] = ['all', 'scheduled', 'planned', 'drafts', 'attention']
 
 function filterLabel(value: QueueFilter, t: (key: MessageKey) => string): string {
     return value === 'all' ? t('queue_filter_all') : t(filterKeys[value])
+}
+
+/**
+ * One overview figure: a muted label and its count, opening the matching
+ * queue filter. Right-to-left locales put the count first, where Arabic
+ * grammar wants it ("4 scheduled").
+ */
+function OverviewFigure({
+    label,
+    count,
+    danger = false,
+    onPress,
+}: {
+    readonly label: string
+    readonly count: number
+    readonly danger?: boolean
+    readonly onPress: () => void
+}) {
+    const { theme, locale, rtl } = useApp()
+    const shownCount = formatLocaleNumber(locale, count)
+    const countText = (
+        <Text
+            style={{
+                color: danger ? theme.danger : theme.ink,
+                fontFamily: fontFor(600, locale),
+                fontSize: 14,
+                fontVariant: ['tabular-nums'],
+            }}>
+            {shownCount}
+        </Text>
+    )
+    const labelText = (
+        <Text
+            style={{
+                color: theme.muted,
+                fontFamily: fontFor(500, locale),
+                fontSize: 12,
+            }}>
+            {label}
+        </Text>
+    )
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${label} ${shownCount}`}
+            onPress={() => {
+                if (process.env.EXPO_OS !== 'web') {
+                    void Haptics.selectionAsync().catch(() => undefined)
+                }
+                onPress()
+            }}
+            style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: 44,
+                paddingHorizontal: 4,
+                opacity: pressed ? 0.7 : 1,
+            })}>
+            {rtl ? countText : labelText}
+            {rtl ? labelText : countText}
+        </Pressable>
+    )
 }
 
 /**
@@ -311,7 +376,7 @@ export function QueueScreen() {
     const counts = useMemo(
         () =>
             groups === null
-                ? { all: 0, scheduled: 0, drafts: 0, attention: 0 }
+                ? { all: 0, scheduled: 0, planned: 0, drafts: 0, attention: 0 }
                 : queueFilterCounts(groups),
         [groups]
     )
@@ -319,6 +384,11 @@ export function QueueScreen() {
         () => (groups === null ? [] : flattenQueue(groups, filter)),
         [groups, filter]
     )
+    const overview = useMemo(
+        () => (groups === null ? { scheduled: 0, planned: 0, failed: 0 } : overviewCounts(groups)),
+        [groups]
+    )
+    const showOverview = overview.scheduled > 0 || overview.planned > 0 || overview.failed > 0
     const isEmptyAll = groups !== null && counts.all === 0
     const isFilterEmpty = groups !== null && !isEmptyAll && rows.length === 0
 
@@ -495,6 +565,42 @@ export function QueueScreen() {
                 <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
                     <TitleRow title={t('queue_title')} />
                 </View>
+                {showOverview ? (
+                    <View
+                        accessibilityLabel={t('overview_summary_aria')}
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 20,
+                            paddingHorizontal: 16,
+                            paddingTop: 4,
+                            paddingBottom: 2,
+                        }}>
+                        {overview.scheduled > 0 ? (
+                            <OverviewFigure
+                                label={t('overview_status_scheduled')}
+                                count={overview.scheduled}
+                                onPress={() => setFilter('scheduled')}
+                            />
+                        ) : null}
+                        {overview.planned > 0 ? (
+                            <OverviewFigure
+                                label={t('state_planned')}
+                                count={overview.planned}
+                                onPress={() => setFilter('planned')}
+                            />
+                        ) : null}
+                        {overview.failed > 0 ? (
+                            <OverviewFigure
+                                label={t('overview_status_failed')}
+                                count={overview.failed}
+                                danger
+                                onPress={() => setFilter('attention')}
+                            />
+                        ) : null}
+                        <View style={{ flex: 1 }} />
+                    </View>
+                ) : null}
                 <View
                     style={{
                         backgroundColor: theme.surface,
