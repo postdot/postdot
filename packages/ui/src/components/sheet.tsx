@@ -220,6 +220,14 @@ function SheetContent({
         return () => presence.registerExit(null)
     }, [presence, panelSize, reduce, tween, dismissSign, track])
 
+    // The gesture runs on window listeners instead of pointer capture:
+    // capturing on pointerdown retargets the derived click to a common
+    // ancestor, which killed every button inside the panel (the mobile
+    // sidebar is a sheet). Window listeners see the whole gesture without
+    // retargeting anything, so plain clicks reach their targets untouched.
+    const dragCleanupRef = React.useRef<(() => void) | null>(null)
+    React.useEffect(() => () => dragCleanupRef.current?.(), [])
+
     const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
         if (reduce || dragRef.current !== null) return
         if (event.pointerType === 'mouse' && event.button !== 0) return
@@ -230,67 +238,80 @@ function SheetContent({
         ) {
             return
         }
-        dragRef.current = {
+        const drag: SheetDrag = {
             pointerId: event.pointerId,
             startX: event.clientX,
             startY: event.clientY,
             samples: [{ travel: 0, t: event.timeStamp }],
             moved: false,
         }
-        // A native selection drag would cancel the pointer mid-gesture.
-        event.currentTarget.style.userSelect = 'none'
-        event.currentTarget.setPointerCapture(event.pointerId)
-    }
+        dragRef.current = drag
 
-    const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-        const drag = dragRef.current
-        if (drag === null || drag.pointerId !== event.pointerId) return
-        const delta = vertical ? event.clientY - drag.startY : event.clientX - drag.startX
-        if (!drag.moved && Math.abs(delta) < 4) return
-        drag.moved = true
-        drag.samples.push({ travel: delta, t: event.timeStamp })
-        if (drag.samples.length > 12) drag.samples.shift()
-        // Elastic follow: the panel trails the pointer toward the dismiss
-        // edge and barely moves inward, so the sheet never crosses its edge.
-        const towardDismiss = delta * dismissSign > 0
-        track.set(delta * (towardDismiss ? DRAG_FOLLOW_TOWARD_DISMISS : DRAG_FOLLOW_INWARD))
-    }
-
-    const finishDrag = (event: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
-        const drag = dragRef.current
-        if (drag === null || drag.pointerId !== event.pointerId) return
-        dragRef.current = null
-        event.currentTarget.style.userSelect = ''
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-            event.currentTarget.releasePointerCapture(event.pointerId)
+        const onMove = (moveEvent: PointerEvent) => {
+            if (dragRef.current !== drag || moveEvent.pointerId !== drag.pointerId) return
+            const delta = vertical
+                ? moveEvent.clientY - drag.startY
+                : moveEvent.clientX - drag.startX
+            if (!drag.moved && Math.abs(delta) < 4) return
+            if (!drag.moved) {
+                drag.moved = true
+                // A native selection drag would cancel the pointer mid-gesture.
+                if (panelRef.current) panelRef.current.style.userSelect = 'none'
+            }
+            drag.samples.push({ travel: delta, t: moveEvent.timeStamp })
+            if (drag.samples.length > 12) drag.samples.shift()
+            // Elastic follow: the panel trails the pointer toward the dismiss
+            // edge and barely moves inward, so the sheet never crosses its edge.
+            const towardDismiss = delta * dismissSign > 0
+            track.set(delta * (towardDismiss ? DRAG_FOLLOW_TOWARD_DISMISS : DRAG_FOLLOW_INWARD))
         }
-        if (!drag.moved) return
-        // A drag that moved suppresses the trailing click, so releasing over
-        // a link inside the panel navigates only when the panel was not dragged.
-        window.addEventListener(
-            'click',
-            clickEvent => {
+
+        const onEnd = (endEvent: PointerEvent, cancelled: boolean) => {
+            if (dragRef.current !== drag || endEvent.pointerId !== drag.pointerId) return
+            dragCleanupRef.current = null
+            window.removeEventListener('pointermove', onMove)
+            window.removeEventListener('pointerup', onUp)
+            window.removeEventListener('pointercancel', onCancel)
+            dragRef.current = null
+            if (panelRef.current) panelRef.current.style.userSelect = ''
+            if (!drag.moved) return
+            // A drag that moved suppresses the trailing click, so releasing over
+            // a link inside the panel navigates only when the panel was not dragged.
+            const suppressClick = (clickEvent: MouseEvent) => {
                 clickEvent.preventDefault()
                 clickEvent.stopPropagation()
-            },
-            { once: true, capture: true }
-        )
-        const delta = vertical ? event.clientY - drag.startY : event.clientX - drag.startX
-        // Velocity over the trailing window, so a pause before lifting keeps
-        // the real approach speed instead of a near-zero value.
-        const last = drag.samples[drag.samples.length - 1]!
-        const first = drag.samples.find(sample => sample.t >= last.t - 120) ?? drag.samples[0]!
-        const elapsed = last.t - first.t
-        const velocity = elapsed > 0 ? ((last.travel - first.travel) / elapsed) * 1000 : 0
-        const offset = delta * dismissSign
-        if (!cancelled && resolveSheetDismiss({ offset, velocity: velocity * dismissSign })) {
-            presence?.requestClose()
-            return
+            }
+            window.addEventListener('click', suppressClick, { once: true, capture: true })
+            window.setTimeout(() => window.removeEventListener('click', suppressClick, true), 400)
+            const delta = vertical ? endEvent.clientY - drag.startY : endEvent.clientX - drag.startX
+            // Velocity over the trailing window, so a pause before lifting keeps
+            // the real approach speed instead of a near-zero value.
+            const last = drag.samples[drag.samples.length - 1]!
+            const first = drag.samples.find(sample => sample.t >= last.t - 120) ?? drag.samples[0]!
+            const elapsed = last.t - first.t
+            const velocity = elapsed > 0 ? ((last.travel - first.travel) / elapsed) * 1000 : 0
+            const offset = delta * dismissSign
+            if (!cancelled && resolveSheetDismiss({ offset, velocity: velocity * dismissSign })) {
+                presence?.requestClose()
+                return
+            }
+            // Decide on the raw pointer travel, not the damped position: a 200px
+            // drag only shows ~120px, and deciding on the damped value made the
+            // gesture feel broken in the demo review.
+            animate(track, 0, reduce ? { duration: 0.01 } : { ...SPRINGS.sheet, velocity })
         }
-        // Decide on the raw pointer travel, not the damped position: a 200px
-        // drag only shows ~120px, and deciding on the damped value made the
-        // gesture feel broken in the demo review.
-        animate(track, 0, reduce ? { duration: 0.01 } : { ...SPRINGS.sheet, velocity })
+        const onUp = (upEvent: PointerEvent) => onEnd(upEvent, false)
+        const onCancel = (cancelEvent: PointerEvent) => onEnd(cancelEvent, true)
+
+        dragCleanupRef.current = () => {
+            window.removeEventListener('pointermove', onMove)
+            window.removeEventListener('pointerup', onUp)
+            window.removeEventListener('pointercancel', onCancel)
+            dragRef.current = null
+        }
+        window.addEventListener('pointermove', onMove)
+        window.addEventListener('pointerup', onUp)
+        window.addEventListener('pointercancel', onCancel)
     }
 
     return (
@@ -305,9 +326,6 @@ function SheetContent({
                     // A native link/image drag would cancel the pointer mid-gesture.
                     if (dragRef.current !== null) event.preventDefault()
                 }}
-                onPointerMove={handlePointerMove}
-                onPointerUp={event => finishDrag(event, false)}
-                onPointerCancel={event => finishDrag(event, true)}
                 style={style}
                 className={cn(
                     'fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-overlay outline-none data-ending-style:data-closed:pointer-events-none data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm',
