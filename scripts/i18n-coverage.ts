@@ -29,7 +29,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'fr',
         new Set([
             'publication_activity_changed_options_label', // Options is the native French noun too.
-            'nav_client', // Client is the native French noun too.
+            'nav_client_label', // Client is the native French noun too.
             'clients_title',
             // French uses the same words: "Assistant", "publication(s)".
             'assistant_action_list_publications',
