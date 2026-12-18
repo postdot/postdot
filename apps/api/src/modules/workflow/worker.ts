@@ -25,13 +25,16 @@ import {
     type DatabaseHandle,
     type ReadConfirmedPublicationReceipt,
     type MediaAssetStore,
+    type PublicationGifStore,
     type PublisherExecutionTarget,
 } from '@postdot/db'
 
 import { withWorkSpan } from '../../telemetry-instrumentation'
+import { createGifDownloader, type GifDownloader } from '../gif/download'
+import { resolvePublishGif } from '../gif/publish'
 import { ambiguousFailure, permanentFailure, retryableFailure } from './outcomes'
 import { cancelMediaStream, verifyPinnedMediaContent } from './providers/media-integrity'
-import type { BuiltInProviderRegistry } from './providers/registry'
+import type { BuiltInProviderRegistry, ProviderGifInput } from './providers/registry'
 import { workflowRecoveryDelay } from './recovery'
 
 const defaultLeaseDuration = 5 * 60_000
@@ -77,6 +80,10 @@ export interface PublicationWorkerOptions {
     readonly timers?: SchedulerTimers
     readonly createClaimToken?: () => string
     readonly providerMediaDeliveryStore?: ReturnType<typeof createProviderMediaDeliveryStore>
+    /** The GIF each publication carries, pinned when it was scheduled. */
+    readonly publicationGifStore?: PublicationGifStore
+    /** Downloads a provider GIF at publish time. Replaced in tests. */
+    readonly gifDownloader?: GifDownloader
     readonly onError?: (error: unknown) => void
     readonly onRunCompleted?: (observation: PublicationWorkerRunObservation) => void
 }
@@ -113,6 +120,7 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
         options.providerMediaDeliveryStore ??
         createProviderMediaDeliveryStore(options.database, { now })
     const customHttpTransport = options.customHttpTransport ?? createCustomHttpTransport()
+    const gifDownloader = options.gifDownloader ?? createGifDownloader()
     const leaseDuration = options.leaseDuration ?? defaultLeaseDuration
     const retryPolicy = options.retryPolicy ?? defaultRetryPolicy
     const createClaimToken = options.createClaimToken ?? (() => crypto.randomUUID())
@@ -235,6 +243,8 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
                                                 options.builtInProviderRegistry,
                                             providerMediaDeliveryStore,
                                             providerMediaGroupDeliveryStore,
+                                            publicationGifStore: options.publicationGifStore,
+                                            gifDownloader,
                                             threadStore,
                                             publisherStore,
                                             publisherCredentialStore:
@@ -342,6 +352,8 @@ async function performExternalEffect(input: {
         typeof createProviderMediaGroupDeliveryStore
     >
     readonly providerMediaDeliveryStore: ReturnType<typeof createProviderMediaDeliveryStore>
+    readonly publicationGifStore?: PublicationGifStore
+    readonly gifDownloader?: GifDownloader
     readonly publisherStore: ReturnType<typeof createPublisherStore>
     readonly publisherCredentialStore: ReturnType<typeof createPublisherCredentialStore>
     readonly media?: MediaAssetStore
@@ -394,11 +406,36 @@ async function performExternalEffect(input: {
     }
 
     await input.assertActive()
+    // The GIF is fetched here, inside the claimed effect: the download and the upload are fenced
+    // by the same claim as the post, and a crash cannot leave a file behind because none is
+    // written. A channel that got the link needs no download at all.
+    const gif: ProviderGifInput | undefined = await resolvePublishGif({
+        pinned:
+            input.publicationGifStore === undefined
+                ? null
+                : await input.publicationGifStore.get(target.publicationId),
+        ...(input.gifDownloader === undefined ? {} : { downloader: input.gifDownloader }),
+        ...(input.publicationGifStore === undefined ? {} : { store: input.publicationGifStore }),
+        signal: input.signal,
+    })
     return adapter.execute({
         claimToken: job.claimToken,
         signal: input.signal,
         assertActive: input.assertActive,
         target,
+        ...(gif === undefined ? {} : { gif }),
+        ...(input.publicationGifStore === undefined
+            ? {}
+            : {
+                  reportGifOmission: async (reason: 'reupload_failed') => {
+                      await input.assertActive()
+                      await input.publicationGifStore!.setDelivery(
+                          target.publicationId,
+                          'omitted',
+                          reason
+                      )
+                  },
+              }),
         now: input.now,
         credentials: {
             withPublisherCredentialRefresh: (projectId, credentialId, operation, signal) =>

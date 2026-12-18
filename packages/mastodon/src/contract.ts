@@ -115,7 +115,7 @@ export interface MastodonMediaAttachment {
 }
 
 export interface MastodonMediaInput {
-    readonly contentType: 'image/jpeg' | 'image/png' | 'video/mp4'
+    readonly contentType: 'image/jpeg' | 'image/png' | 'image/gif' | 'video/mp4'
     readonly size: number
     readonly filename: string
     readonly accessibilityText: string

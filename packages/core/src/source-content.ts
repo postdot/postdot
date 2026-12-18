@@ -1,6 +1,7 @@
 import { Type, type Static } from 'typebox'
 import Schema from 'typebox/schema'
 
+import { gifReferenceSchema } from './gif'
 import {
     hasValidationErrors,
     type ValidationIssue,
@@ -26,6 +27,11 @@ export const sourceContentSchema = Type.Object(
         ),
         headline: Type.Optional(Type.String({ minLength: 1, maxLength: 10_000 })),
         language: Type.Optional(Type.String({ minLength: 2, maxLength: 35 })),
+        /**
+         * The GIF this post carries, as a provider reference. Each channel's copy decides how it
+         * arrives: a link card, a link in the text, or a file downloaded at publish time.
+         */
+        gif: Type.Optional(gifReferenceSchema),
         media: Type.Array(
             Type.Object(
                 {

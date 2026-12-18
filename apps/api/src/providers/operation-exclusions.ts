@@ -7,6 +7,10 @@
  * instead of quietly missing a tool. Delete an entry when the operation joins the catalog.
  */
 export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
+    configureChannelGif:
+        'session-only: accepting the provider terms for a channel is an installation administrator decision, never something a delegated token decides.',
+    getChannelGif:
+        'studio-only: the channel settings panel and the composer read the switch while a person is present.',
     getGifAvailability:
         'studio-only: the composer reads it to decide whether to offer its GIF tab.',
     searchGifs:

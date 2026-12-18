@@ -1,5 +1,7 @@
 import { Type, type Static } from 'typebox'
 
+import type { ChannelProfileDefinition } from './channel-profile'
+
 /**
  * GIF picker model and the per-channel delivery decision.
  *
@@ -22,6 +24,17 @@ export const gifLinkProviderIds: readonly string[] = ['bluesky', 'discord']
 
 export function gifLinkRenders(providerId: string): boolean {
     return gifLinkProviderIds.includes(providerId)
+}
+
+/**
+ * Platforms whose adapter can take the GIF bytes and hand them to the platform's own media
+ * pipeline. Everywhere else the GIF stays a link or is left out with a reason, never a broken
+ * half applied upload.
+ */
+export const gifUploadProviderIds: readonly string[] = ['x', 'mastodon']
+
+export function gifUploadSupported(providerId: string): boolean {
+    return gifUploadProviderIds.includes(providerId)
 }
 
 /** One picked GIF, as the provider described it. */
@@ -55,6 +68,8 @@ export const gifOmissionReasons = [
     'reupload_failed',
     /** The post text leaves no room for the link. */
     'no_room',
+    /** The platform needs a file and Postdot cannot hand this profile a GIF it can upload. */
+    'provider_not_supported',
 ] as const
 
 export type GifOmissionReason = (typeof gifOmissionReasons)[number]
@@ -77,6 +92,8 @@ export interface GifDeliveryInput {
  */
 export function decideGifDelivery(input: GifDeliveryInput): GifDelivery {
     if (gifLinkRenders(input.providerId)) return { delivery: 'link' }
+    if (!gifUploadSupported(input.providerId))
+        return { delivery: 'omitted', reason: 'provider_not_supported' }
     return input.reuploadEnabled
         ? { delivery: 'reupload' }
         : { delivery: 'omitted', reason: 'reupload_not_enabled' }
@@ -94,4 +111,174 @@ export function appendGifLink(text: string, url: string, limit: number): string 
     const next = `${text}${separator}${url}`
     const room = limit - linkOverhead
     return next.length <= room ? next : null
+}
+
+/** The provider a built-in profile publishes to; a custom profile has no provider here. */
+export function gifProviderOfProfile(profile: ChannelProfileDefinition): string {
+    const execution = profile.execution
+    return execution.kind === 'built_in' ? execution.contractId : ''
+}
+
+/** Profile paths that can carry the GIF on this platform. */
+interface GifTargets {
+    /** A property the platform reads as a link card, when the profile declares it. */
+    readonly linkCard: string | null
+    /** Where the post text lives, so the platform that unfurls a URL can be given one. */
+    readonly text: string | null
+}
+
+function gifTargetsFor(profile: ChannelProfileDefinition): GifTargets {
+    const schema = profile.contentSchema
+    const properties =
+        isRecord(schema) && isRecord(schema.properties) ? schema.properties : undefined
+    // Bluesky reads `/external` as `app.bsky.embed.external`, so the URL becomes a card there.
+    const linkCard =
+        properties !== undefined &&
+        isRecord(properties.external) &&
+        isRecord(properties.external.properties) &&
+        isRecord(properties.external.properties.uri)
+            ? '/external'
+            : null
+    const textBinding = profile.fieldBindings.find(binding => binding.semantic === 'primary_text')
+    return { linkCard, text: textBinding?.path ?? null }
+}
+
+/**
+ * The card record the platform's schema asks for. Bluesky's lexicon requires a title and a
+ * description beside the address, so both carry the provider's own description of the GIF.
+ */
+function linkCardOf(
+    profile: ChannelProfileDefinition,
+    gif: GifReference
+): Readonly<Record<string, unknown>> {
+    const schema = profile.contentSchema
+    const properties =
+        isRecord(schema) && isRecord(schema.properties) && isRecord(schema.properties.external)
+            ? schema.properties.external
+            : undefined
+    const declared =
+        properties !== undefined && isRecord(properties.properties)
+            ? properties.properties
+            : undefined
+    const label = gif.title.trim() === '' ? 'GIF' : gif.title.trim()
+    return {
+        uri: gif.url,
+        ...(declared !== undefined && 'title' in declared ? { title: label.slice(0, 3000) } : {}),
+        ...(declared !== undefined && 'description' in declared
+            ? { description: label.slice(0, 10_000) }
+            : {}),
+    }
+}
+
+export interface GifTargetContentInput {
+    readonly content: Readonly<Record<string, unknown>>
+    readonly profile: ChannelProfileDefinition
+    readonly gif: GifReference
+    /** The channel's opt-in, off unless the key holder turned it on. */
+    readonly reuploadEnabled: boolean
+}
+
+export interface GifTargetContentResult {
+    readonly content: Readonly<Record<string, unknown>>
+    readonly delivery: GifDeliveryKind
+    readonly omittedReason: GifOmissionReason | null
+}
+
+/**
+ * Seeds this channel's content from the post's GIF, and says how the channel will receive it.
+ *
+ * A platform that animates a link gets the link in the shape it reads: a link card property, or
+ * the post text where the platform unfurls URLs. A platform that needs a file keeps its content
+ * untouched here; the worker downloads and uploads the GIF at publish time, and only when the
+ * channel opted in. Nothing is written when the channel gets no GIF, so the omission is the
+ * recorded decision rather than a half applied one.
+ */
+export function applyGifToTargetContent(input: GifTargetContentInput): GifTargetContentResult {
+    const decided = decideGifDelivery({
+        providerId: gifProviderOfProfile(input.profile),
+        reuploadEnabled: input.reuploadEnabled,
+    })
+    if (decided.delivery === 'omitted')
+        return {
+            content: input.content,
+            delivery: 'omitted',
+            omittedReason: decided.reason,
+        }
+    if (decided.delivery === 'reupload')
+        return { content: input.content, delivery: 'reupload', omittedReason: null }
+
+    const targets = gifTargetsFor(input.profile)
+    if (targets.linkCard !== null)
+        return {
+            content: withJsonPointer(
+                input.content,
+                targets.linkCard,
+                linkCardOf(input.profile, input.gif)
+            ),
+            delivery: 'link',
+            omittedReason: null,
+        }
+    if (targets.text === null)
+        return {
+            content: input.content,
+            delivery: 'omitted',
+            omittedReason: 'provider_not_supported',
+        }
+
+    const current = readJsonPointer(input.content, targets.text)
+    const limit = input.profile.capabilities.text.maxLength ?? 2_000
+    const next = appendGifLink(typeof current === 'string' ? current : '', input.gif.url, limit)
+    if (next === null)
+        return { content: input.content, delivery: 'omitted', omittedReason: 'no_room' }
+    return {
+        content: withJsonPointer(input.content, targets.text, next),
+        delivery: 'link',
+        omittedReason: null,
+    }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function segments(pointer: string): string[] {
+    return pointer
+        .split('/')
+        .slice(1)
+        .map(segment => segment.replaceAll('~1', '/').replaceAll('~0', '~'))
+}
+
+function readJsonPointer(root: unknown, pointer: string): unknown {
+    let current: unknown = root
+    for (const segment of segments(pointer)) {
+        if (!isRecord(current)) return undefined
+        current = current[segment]
+    }
+    return current
+}
+
+/** A copy with one pointer set, so the caller's content is never mutated in place. */
+function withJsonPointer(
+    root: Readonly<Record<string, unknown>>,
+    pointer: string,
+    value: unknown
+): Readonly<Record<string, unknown>> {
+    const next = structuredClone(root) as Record<string, unknown>
+    const path = segments(pointer)
+    let current = next
+    for (const [index, segment] of path.entries()) {
+        if (index === path.length - 1) {
+            current[segment] = value
+            break
+        }
+        const existing = current[segment]
+        if (isRecord(existing)) {
+            current = existing
+            continue
+        }
+        const created: Record<string, unknown> = {}
+        current[segment] = created
+        current = created
+    }
+    return next
 }

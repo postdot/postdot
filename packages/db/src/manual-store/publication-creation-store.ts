@@ -14,6 +14,7 @@ import {
     type Post,
     type PublicationReviewState,
     type ProjectTag,
+    type GifTargetDecision,
     type ValidationIssue,
 } from '@postdot/core'
 
@@ -26,6 +27,7 @@ import type {
     SavePostSourceInput,
 } from '../manual-store'
 import { mapSequential } from '../sql/sequential'
+import { readChannelGifReupload, type PinnedGif } from './channel-gif'
 import {
     canonicalJson,
     contentHash,
@@ -272,6 +274,52 @@ export function createPublicationCreationStore(
             created_at
         ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
     `)
+    /**
+     * The GIF this publication carries and how its channel receives it. Pinned with the
+     * revision, so a retry reproduces the same decision and the result can say why a channel got
+     * no GIF.
+     */
+    const insertPublicationGifStatement = sql.statement<
+        void,
+        [
+            publicationId: string,
+            provider: string,
+            gifId: string,
+            url: string,
+            title: string,
+            previewUrl: string,
+            width: number | null,
+            height: number | null,
+            delivery: string,
+            omittedReason: string | null,
+            createdAt: number,
+        ]
+    >(`
+        insert into publication_gifs (
+            publication_id,
+            provider,
+            gif_id,
+            url,
+            title,
+            preview_url,
+            width,
+            height,
+            delivery,
+            omitted_reason,
+            created_at
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+        on conflict (publication_id) do update set
+            provider = excluded.provider,
+            gif_id = excluded.gif_id,
+            url = excluded.url,
+            title = excluded.title,
+            preview_url = excluded.preview_url,
+            width = excluded.width,
+            height = excluded.height,
+            delivery = excluded.delivery,
+            omitted_reason = excluded.omitted_reason,
+            created_at = excluded.created_at
+    `)
     const insertTargetRevisionMediaStatement = sql.statement<
         void,
         [
@@ -449,9 +497,24 @@ export function createPublicationCreationStore(
                     )
                     if (!profileResult.ok) throw invalidProfileError(profileResult.issues)
                     const profile = profileResult.value.profile
+                    const reuploadEnabled = await readChannelGifReupload(database, channelRow.id)
+                    let gifDecision: GifTargetDecision | undefined
                     const targetContent =
                         publicationInput.targetContent ??
-                        adaptSourceContentToProfile(post.sourceContent, profile)
+                        adaptSourceContentToProfile(post.sourceContent, profile, {
+                            reuploadEnabled,
+                            onDecide: decision => {
+                                gifDecision = decision
+                            },
+                        })
+                    const gif: PinnedGif | null =
+                        post.sourceContent.gif === undefined || gifDecision === undefined
+                            ? null
+                            : {
+                                  reference: post.sourceContent.gif,
+                                  delivery: gifDecision.delivery,
+                                  omittedReason: gifDecision.omittedReason,
+                              }
                     if (!isRecord(targetContent)) {
                         throw new DomainInvariantError(
                             'invalid_content',
@@ -520,6 +583,7 @@ export function createPublicationCreationStore(
                         targetContent,
                         targetContentJson,
                         targetMedia,
+                        gif,
                         validationIssues,
                         tagIds,
                         workingDraftId: options.createId(),
@@ -619,6 +683,21 @@ export function createPublicationCreationStore(
                         actor.id,
                         timestamp
                     )
+                    if (entry.gif !== null) {
+                        await insertPublicationGifStatement.run(
+                            publication.id,
+                            entry.gif.reference.provider,
+                            entry.gif.reference.id,
+                            entry.gif.reference.url,
+                            entry.gif.reference.title,
+                            entry.gif.reference.previewUrl,
+                            entry.gif.reference.width ?? null,
+                            entry.gif.reference.height ?? null,
+                            entry.gif.delivery,
+                            entry.gif.omittedReason,
+                            timestamp
+                        )
+                    }
                     for (const [position, targetMedia] of entry.targetMedia.entries()) {
                         await insertTargetRevisionMediaStatement.run(
                             options.createId(),

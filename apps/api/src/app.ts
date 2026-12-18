@@ -88,6 +88,7 @@ import {
     type WebhookStore,
 } from '@postdot/db'
 import type { BrowserTabRecord, BrowserTabStore, ProjectBrowserSessionsStore } from '@postdot/db'
+import type { ChannelGifSettingsStore } from '@postdot/db'
 import type { DevtoCommentsReader } from '@postdot/devto'
 import { devtoChannelProfileValidationAdapter, type DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
@@ -381,6 +382,7 @@ export interface PostdotAppOptions {
     readonly labsSettings?: InstallationLabsSettingsStore
     /** The GIF picker's key and switch; absent in minimal test apps, which serve no GIF routes. */
     readonly gifSettings?: GifSettingsService
+    readonly channelGifSettings?: ChannelGifSettingsStore
     /** Replaces the Klipy client in tests, so no request leaves the machine. */
     readonly gifClient?: (apiKey: string) => KlipyClient
     /** Whether this server asks GitHub for a newer release; seeded from the environment. */
@@ -529,6 +531,7 @@ function createDomainApp({
     errorReporting,
     labsSettings,
     gifSettings,
+    channelGifSettings,
     gifClient,
     updateSettings,
     updateStatus,
@@ -1041,6 +1044,7 @@ function createDomainApp({
                         now: manualStoreOptions?.now,
                     }),
                 ...(gifSettings === undefined ? {} : { gifSettings }),
+                ...(channelGifSettings === undefined ? {} : { channelGifSettings }),
                 ...(gifClient === undefined ? {} : { gifClient }),
                 updateSettings: updateSettingsStore,
                 updateStatus: updateStatusReader,
@@ -1189,6 +1193,7 @@ export function createApp({
     errorReporting,
     labsSettings,
     gifSettings,
+    channelGifSettings,
     gifClient,
     updateSettings,
     updateStatus,
@@ -1534,6 +1539,7 @@ export function createApp({
         errorReporting,
         labsSettings: resolvedLabsSettings,
         ...(gifSettings === undefined ? {} : { gifSettings }),
+        ...(channelGifSettings === undefined ? {} : { channelGifSettings }),
         ...(gifClient === undefined ? {} : { gifClient }),
         updateSettings,
         ...(updateStatus === undefined ? {} : { updateStatus }),
