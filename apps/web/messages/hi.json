@@ -3751,10 +3751,7 @@
     "overview_status_nothing_next": "अभी कुछ शेड्यूल नहीं",
     "overview_status_scheduled": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "शेड्यूल किया",
@@ -3764,10 +3761,7 @@
     ],
     "overview_status_failed": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "विफल",
@@ -3777,10 +3771,7 @@
     ],
     "overview_status_unscheduled": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "अभी समय नहीं",

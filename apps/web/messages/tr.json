@@ -3751,10 +3751,7 @@
     "overview_status_nothing_next": "Henüz hiçbir şey planlanmadı",
     "overview_status_scheduled": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Planlandı",
@@ -3764,10 +3761,7 @@
     ],
     "overview_status_failed": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Başarısız",
@@ -3777,10 +3771,7 @@
     ],
     "overview_status_unscheduled": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Henüz zaman yok",

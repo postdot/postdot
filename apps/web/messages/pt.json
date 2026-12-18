@@ -3623,10 +3623,7 @@
     "overview_status_nothing_next": "Nada agendado ainda",
     "overview_status_scheduled": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Agendada",
@@ -3637,10 +3634,7 @@
     ],
     "overview_status_failed": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Falhou",
@@ -3651,10 +3645,7 @@
     ],
     "overview_status_unscheduled": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Sem hora ainda",

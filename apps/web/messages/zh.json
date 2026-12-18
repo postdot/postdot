@@ -3750,10 +3750,7 @@
     "overview_status_nothing_next": "还没有排期",
     "overview_status_scheduled": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=other": "已排期"
@@ -3762,10 +3759,7 @@
     ],
     "overview_status_failed": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=other": "失败"
@@ -3774,10 +3768,7 @@
     ],
     "overview_status_unscheduled": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=other": "还没有时间"

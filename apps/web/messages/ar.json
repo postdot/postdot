@@ -4047,10 +4047,7 @@
     "overview_status_nothing_next": "لا شيء مجدول بعد",
     "overview_status_scheduled": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=zero": "مجدولة",
@@ -4064,10 +4061,7 @@
     ],
     "overview_status_failed": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=zero": "فاشلة",
@@ -4081,10 +4075,7 @@
     ],
     "overview_status_unscheduled": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=zero": "بلا وقت بعد",
