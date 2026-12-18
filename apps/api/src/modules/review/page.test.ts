@@ -34,6 +34,9 @@ function readyModel(overrides: Partial<ReviewPageModel> = {}): ReviewPageModel {
         commentMissing: false,
         decisionFailed: false,
         actionPath: '/review/token',
+        comments: [],
+        commentsWritable: true,
+        commentFailed: false,
         ...overrides,
     }
 }

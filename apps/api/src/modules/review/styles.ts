@@ -133,6 +133,41 @@ button.secondary, .button.secondary { background: transparent; color: var(--fore
 .notice { background: var(--surface-inset); border-radius: var(--radius); padding: 0.875rem 1rem; margin-block: 1.25rem; }
 .decision { font-weight: 600; margin-bottom: 0.25rem; }
 .comment { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.comments { margin-block: 1.75rem 0; }
+.comments h2 { font-size: 1rem; font-weight: 600; margin: 0 0 0.75rem; }
+.comment-item { padding-block: 0.75rem; }
+.comment-item + .comment-item { border-top: 1px solid var(--border); }
+.comment-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; margin-bottom: 0.25rem; }
+.comment-author { font-weight: 600; overflow-wrap: anywhere; }
+.comment-resolved { color: var(--muted-foreground); font-size: 0.75rem; }
+.comment-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.comment-item.resolved .comment-body { color: var(--muted-foreground); }
+.comment-controls { display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; margin-top: 0.5rem; }
+.comment-controls form { display: inline; }
+.comment-controls button, .comment-controls .button {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+.comment-form { margin-top: 1rem; }
+.comment-form label { display: block; font-size: 0.8125rem; font-weight: 500; margin-bottom: 0.375rem; }
+.comment-form textarea {
+    font: inherit;
+    inline-size: 100%;
+    min-block-size: 4rem;
+    resize: vertical;
+    padding: 0.5rem 0.625rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--input);
+    background: var(--surface-raised);
+    color: var(--foreground);
+}
+.comment-form .submit { margin-top: 0.5rem; }
 .error { color: #b3261e; font-size: 0.8125rem; margin-top: 0.5rem; }
 @media (prefers-color-scheme: dark) { .error { color: #f2b8b5; } }
 `.trim()

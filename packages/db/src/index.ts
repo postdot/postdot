@@ -374,6 +374,7 @@ export type {
     UnresolvedCommentCount,
     UpdatePostCommentInput,
     PublicationReviewLinkView,
+    ReviewLinkCommentContext,
     ReviewLinkDestination,
     ReviewLinkExpiryDays,
     ReviewLinkMedia,

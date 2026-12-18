@@ -27,8 +27,8 @@ import { createChannelProfileStore } from './manual-store/channel-profile-store'
 import { parseProfile } from './manual-store/content-codec'
 import { toAuditEvent, toProfileVersion, toPublication, toPublisher } from './manual-store/mappers'
 import { createPostCommentStore } from './manual-store/post-comment-store'
-import { createProjectActivityStore } from './manual-store/project-activity-store'
 import { createPostTrashStore } from './manual-store/post-trash-store'
+import { createProjectActivityStore } from './manual-store/project-activity-store'
 import { createProjectMemberApprovalPolicyReader } from './manual-store/project-approval-policy'
 import { createProjectChannelStore } from './manual-store/project-channel-store'
 import { createPublicationAuthoringStore } from './manual-store/publication-authoring-store'
@@ -108,13 +108,17 @@ export type {
     ProjectActivityEntry,
     ProjectActivityKind,
 } from './manual-store/project-activity-store'
-export { projectActivityDefaultLimit, projectActivityMaximumLimit } from './manual-store/project-activity-store'
+export {
+    projectActivityDefaultLimit,
+    projectActivityMaximumLimit,
+} from './manual-store/project-activity-store'
 export type { ProjectMemberApprovalPolicy } from './manual-store/project-approval-policy'
 export type { PendingPublicationApprovalRequest } from './manual-store/publication-approval-store'
 export type {
     CreatePublicationReviewLinkInput,
     DecidePublicationReviewLinkInput,
     PublicationReviewLinkView,
+    ReviewLinkCommentContext,
     ReviewLinkDestination,
     ReviewLinkExpiryDays,
     ReviewLinkMedia,

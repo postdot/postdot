@@ -1,4 +1,14 @@
-import type { PublicationReviewLinkView, ReviewLinkDestination } from '@postdot/db'
+import type { PostComment } from '@postdot/core'
+import type {
+    CreatePostCommentInput,
+    DeletePostCommentInput,
+    PostCommentWriteResult,
+    PublicationReviewLinkView,
+    ReviewLinkCommentContext,
+    ReviewLinkDestination,
+    SetPostCommentResolvedInput,
+    UpdatePostCommentInput,
+} from '@postdot/db'
 import { Elysia } from 'elysia'
 
 import { platformLabel } from '../../providers/diagnostic-hosts'
@@ -15,6 +25,7 @@ import {
 import { serveReviewFont } from './fonts'
 import {
     renderReviewPage,
+    type ReviewPageComment,
     type ReviewPageDestination,
     type ReviewPageMedia,
     type ReviewPageModel,
@@ -37,6 +48,16 @@ export interface ReviewPageRoutesOptions {
             readonly decision: 'approved' | 'changes_requested'
             readonly comment?: string | null
         }) => Promise<'approved' | 'changes_requested' | null>
+        loadReviewLinkCommentContext: (token: string) => Promise<ReviewLinkCommentContext | null>
+        listExternalPostComments: (input: {
+            readonly token: string
+        }) => Promise<readonly PostComment[] | null>
+        createPostComment: (input: CreatePostCommentInput) => Promise<PostCommentWriteResult>
+        updatePostComment: (input: UpdatePostCommentInput) => Promise<PostCommentWriteResult>
+        deletePostComment: (input: DeletePostCommentInput) => Promise<PostCommentWriteResult>
+        setPostCommentResolved: (
+            input: SetPostCommentResolvedInput
+        ) => Promise<PostCommentWriteResult>
     }
     readonly mediaDelivery?: MediaPublicDelivery
     readonly now?: () => number
@@ -85,6 +106,8 @@ function pageModel(input: {
     readonly actionPath: string
     readonly commentMissing?: boolean
     readonly decisionFailed?: boolean
+    readonly commentFailed?: boolean
+    readonly comments?: readonly ReviewPageComment[]
     readonly mediaDelivery?: MediaPublicDelivery
 }): ReviewPageModel {
     const { view, text } = input
@@ -102,6 +125,9 @@ function pageModel(input: {
         commentMissing: input.commentMissing === true,
         decisionFailed: input.decisionFailed === true,
         actionPath: input.actionPath,
+        comments: input.comments ?? [],
+        commentsWritable: false,
+        commentFailed: input.commentFailed === true,
     }
     if (view === null) return { ...empty, state: 'notFound' }
     const projectName = view.project.projectName
@@ -120,6 +146,7 @@ function pageModel(input: {
             return {
                 ...empty,
                 state: 'ready',
+                commentsWritable: true,
                 projectName,
                 reviewerName: view.reviewerName,
                 postTitle: view.postTitle === '' ? null : view.postTitle,
@@ -172,16 +199,45 @@ export function createReviewPageRoutes(options: ReviewPageRoutesOptions) {
     // one process (the test harness, an embedding) must not share a window.
     const pageLimiter = new FixedWindowRateLimiter(120, 60 * 1_000)
     const decisionLimiter = new FixedWindowRateLimiter(20, 60 * 1_000)
+    const commentLimiter = new FixedWindowRateLimiter(20, 60 * 1_000)
     const localeFor = (request: Request): ReviewPageLocale =>
         reviewPageLocale(acceptLanguageTags(request.headers.get('accept-language')))
 
     const loadView = async (token: string): Promise<PublicationReviewLinkView | null> =>
         options.manualStore.loadPublicationReviewLinkView(token)
 
+    async function visibleComments(token: string): Promise<readonly ReviewPageComment[]> {
+        try {
+            const context = await options.manualStore.loadReviewLinkCommentContext(token)
+            if (context === null) return []
+            const thread = await options.manualStore.listExternalPostComments({ token })
+            if (thread === null) return []
+            return thread
+                .filter(
+                    comment =>
+                        comment.publicationId === null ||
+                        comment.publicationId === context.publicationId
+                )
+                .map(comment => ({
+                    id: comment.id,
+                    authorName: comment.authorName,
+                    body: comment.body,
+                    resolved: comment.resolvedAt !== null,
+                    own: comment.reviewLinkId === context.linkId,
+                }))
+        } catch {
+            return []
+        }
+    }
+
     async function renderToken(
         request: Request,
         token: string,
-        extra: { readonly commentMissing?: boolean; readonly decisionFailed?: boolean } = {}
+        extra: {
+            readonly commentMissing?: boolean
+            readonly decisionFailed?: boolean
+            readonly commentFailed?: boolean
+        } = {}
     ): Promise<Response> {
         const clientKey = rateLimitKey(request, 'review-page')
         if (!pageLimiter.allow(clientKey, now())) {
@@ -202,12 +258,15 @@ export function createReviewPageRoutes(options: ReviewPageRoutesOptions) {
         const locale = localeFor(request)
         const text = reviewPageText[locale]
         const view = await loadView(token)
+        const comments =
+            view?.state === 'ready' || view?.state === 'decided' ? await visibleComments(token) : []
         const model = pageModel({
             view,
             locale,
             text,
             actionPath: `/review/${token}`,
             ...extra,
+            comments,
             ...(options.mediaDelivery === undefined
                 ? {}
                 : { mediaDelivery: options.mediaDelivery }),
@@ -235,6 +294,39 @@ export function createReviewPageRoutes(options: ReviewPageRoutesOptions) {
         } catch {
             return false
         }
+    }
+
+    /**
+     * One external comment write: same-origin and rate limited like the
+     * decision, then back to the thread. A refusal re-renders the page with
+     * the form error so the reviewer keeps their place.
+     */
+    async function commentWrite(
+        request: Request,
+        token: string,
+        write: (context: ReviewLinkCommentContext, form: URLSearchParams) => Promise<boolean>
+    ): Promise<Response> {
+        if (!sameOrigin(request)) {
+            return new Response('Forbidden', { status: 403 })
+        }
+        if (!commentLimiter.allow(rateLimitKey(request, 'review-comment'), now())) {
+            return await renderToken(request, token, { commentFailed: true })
+        }
+        const form = new URLSearchParams(await request.text())
+        const context = await options.manualStore
+            .loadReviewLinkCommentContext(token)
+            .catch(() => null)
+        if (context === null || !context.ready) {
+            return await renderToken(request, token, { commentFailed: true })
+        }
+        const written = await write(context, form).catch(() => false)
+        if (!written) {
+            return await renderToken(request, token, { commentFailed: true })
+        }
+        return new Response(null, {
+            status: 303,
+            headers: { location: `/review/${token}#comments`, ...pageHeaders },
+        })
     }
 
     return new Elysia({ name: 'postdot-review-page' })
@@ -290,4 +382,63 @@ export function createReviewPageRoutes(options: ReviewPageRoutesOptions) {
                 headers: { location: `/review/${params.token}`, ...pageHeaders },
             })
         })
+        .post(
+            '/review/:token/comments',
+            { detail: { hide: true } },
+            async ({ params, request }) =>
+                await commentWrite(request, params.token, async (context, form) => {
+                    const body = form.get('body')?.trim() ?? ''
+                    if (body === '') return false
+                    const result = await options.manualStore.createPostComment({
+                        projectId: context.projectId,
+                        postId: context.postId,
+                        author: { kind: 'external', token: params.token },
+                        body,
+                    })
+                    return result.kind === 'written'
+                })
+        )
+        .post(
+            '/review/:token/comments/:commentId/edit',
+            { detail: { hide: true } },
+            async ({ params, request }) =>
+                await commentWrite(request, params.token, async (context, form) => {
+                    const body = form.get('body')?.trim() ?? ''
+                    if (body === '') return false
+                    const result = await options.manualStore.updatePostComment({
+                        projectId: context.projectId,
+                        commentId: params.commentId,
+                        author: { kind: 'external', token: params.token },
+                        body,
+                    })
+                    return result.kind === 'written'
+                })
+        )
+        .post(
+            '/review/:token/comments/:commentId/delete',
+            { detail: { hide: true } },
+            async ({ params, request }) =>
+                await commentWrite(request, params.token, async context => {
+                    const result = await options.manualStore.deletePostComment({
+                        projectId: context.projectId,
+                        commentId: params.commentId,
+                        author: { kind: 'external', token: params.token },
+                    })
+                    return result.kind === 'deleted'
+                })
+        )
+        .post(
+            '/review/:token/comments/:commentId/resolution',
+            { detail: { hide: true } },
+            async ({ params, request }) =>
+                await commentWrite(request, params.token, async (context, form) => {
+                    const result = await options.manualStore.setPostCommentResolved({
+                        projectId: context.projectId,
+                        commentId: params.commentId,
+                        author: { kind: 'external', token: params.token },
+                        resolved: form.get('resolved') === 'true',
+                    })
+                    return result.kind === 'written'
+                })
+        )
 }
