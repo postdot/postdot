@@ -89,7 +89,7 @@
         "emojibase-data": "17.0.0",
         "shadcn": "4.24.1",
         "tailwindcss": "4.3.5",
-        "typescript": "7.1.2",
+        "typescript": "7.0.2",
         "vite": "8.4.4"
     },
     "engines": {

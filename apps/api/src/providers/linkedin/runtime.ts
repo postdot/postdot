@@ -8,11 +8,7 @@ import {
     type LinkedInMemberProfileClient,
     type LinkedInOrganizationClient,
 } from '@postdot/linkedin'
-import {
-    clientSecretPost,
-    type OAuthAuthorizationServer,
-    type OAuthClientAuthentication,
-} from '@postdot/oauth'
+import { clientSecretPost, type OAuthAuthorizationServer } from '@postdot/oauth'
 
 import type { ProviderRuntimeContext } from '../runtime-context'
 export interface LinkedInRuntimeOptions {
@@ -37,52 +33,12 @@ const defaultLinkedInAuthorizationServer: OAuthAuthorizationServer = {
 /** Its completion row lives in installation_upgrade_steps (migration 0034). */
 export const linkedInCommunityManagementUpgradeStep =
     'linkedin_community_management_from_environment'
-export interface LinkedInEnvironmentApplication {
-    readonly communityManagement?: boolean
-    readonly clientId: string
-    readonly clientSecret: string
-    readonly authorizationServer: OAuthAuthorizationServer
-    readonly clientAuthentication: OAuthClientAuthentication
-    readonly profileClient: LinkedInMemberProfileClient
-    readonly organizationClient: LinkedInOrganizationClient
-}
-export interface ResolvedLinkedInApplication {
-    readonly applicationId: string | null
-    readonly communityManagement: boolean
-    readonly memberFeedRead: boolean
-    readonly clientId: string
-    readonly clientSecret: string
-    readonly authorizationServer: OAuthAuthorizationServer
-    readonly clientAuthentication: OAuthClientAuthentication
-    readonly profileClient: LinkedInMemberProfileClient
-    readonly organizationClient: LinkedInOrganizationClient
-}
-export interface LinkedInRuntime {
-    readonly linkedin: LinkedInEnvironmentApplication | undefined
-    readonly callbackUri: string
-    readonly resolveLinkedInApplication: (
-        applicationId?: string | null
-    ) => Promise<ResolvedLinkedInApplication | undefined>
-    readonly carryOverLinkedInCommunityManagement: () => Promise<number | undefined>
-    readonly seedProviderApplicationSettings: (
-        providerId: string,
-        clientId: string | null | undefined
-    ) => { readonly communityManagementEnabled?: true }
-    readonly resolveLinkedInOAuth: (applicationId?: string | null) => Promise<
-        | {
-              readonly clientId: string
-              readonly clientAuthentication: OAuthClientAuthentication
-              readonly authorizationServer: OAuthAuthorizationServer
-          }
-        | undefined
-    >
-}
 export function createLinkedInRuntime({
     database,
     options,
     providerApplicationStore,
     now,
-}: ProviderRuntimeContext): LinkedInRuntime {
+}: ProviderRuntimeContext) {
     const callbackUri = new URL('/api/oauth/linkedin/callback', options.apiOrigin).toString()
     const linkedin =
         options.linkedin === undefined
@@ -97,9 +53,7 @@ export function createLinkedInRuntime({
                   organizationClient:
                       options.linkedin.organizationClient ?? createLinkedInOrganizationClient(),
               }
-    async function resolveLinkedInApplication(
-        applicationId?: string | null
-    ): Promise<ResolvedLinkedInApplication | undefined> {
+    async function resolveLinkedInApplication(applicationId?: string | null) {
         if (applicationId === null) {
             return linkedin === undefined
                 ? undefined

@@ -1,8 +1,4 @@
-import {
-    clientSecretBasic,
-    type OAuthAuthorizationServer,
-    type OAuthClientAuthentication,
-} from '@postdot/oauth'
+import { clientSecretBasic, type OAuthAuthorizationServer } from '@postdot/oauth'
 import {
     X_OAUTH_AUTHORIZATION_ENDPOINT,
     X_OAUTH_ISSUER,
@@ -26,36 +22,7 @@ const defaultXAuthorizationServer: OAuthAuthorizationServer = {
     tokenEndpoint: X_OAUTH_TOKEN_ENDPOINT,
     pkce: 'required',
 }
-export interface XEnvironmentApplication {
-    readonly clientId: string
-    readonly clientSecret: string
-    readonly authorizationServer: OAuthAuthorizationServer
-    readonly clientAuthentication: OAuthClientAuthentication
-    readonly publisher: XPublisher
-    readonly callbackUri: string
-}
-export interface ResolvedXApplication extends XEnvironmentApplication {
-    readonly applicationId: string | null
-}
-export interface XRuntime {
-    readonly x: XEnvironmentApplication | undefined
-    readonly xCallbackUri: string
-    readonly resolveXApplication: (
-        applicationId?: string | null
-    ) => Promise<ResolvedXApplication | undefined>
-    readonly resolveXOAuth: (applicationId?: string | null) => Promise<
-        | {
-              readonly clientId: string
-              readonly clientAuthentication: OAuthClientAuthentication
-              readonly authorizationServer: OAuthAuthorizationServer
-          }
-        | undefined
-    >
-}
-export function createXRuntime({
-    options,
-    providerApplicationStore,
-}: ProviderRuntimeContext): XRuntime {
+export function createXRuntime({ options, providerApplicationStore }: ProviderRuntimeContext) {
     const xCallbackUri = new URL('/api/oauth/x/callback', options.apiOrigin).toString()
     const x =
         options.x === undefined
@@ -68,9 +35,7 @@ export function createXRuntime({
                   callbackUri: xCallbackUri,
               }
 
-    async function resolveXApplication(
-        applicationId?: string | null
-    ): Promise<ResolvedXApplication | undefined> {
+    async function resolveXApplication(applicationId?: string | null) {
         if (applicationId === null) {
             return x === undefined ? undefined : { applicationId: null, ...x }
         }

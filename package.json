@@ -62,7 +62,7 @@
         "@cloudflare/workers-types": "5.20261216.1",
         "@commitlint/cli": "21.3.0",
         "@commitlint/config-conventional": "21.3.0",
-        "@playwright/test": "1.66.0",
+        "@playwright/test": "1.66.1",
         "@tala-tools/oxfmt": "0.1.0",
         "@tala-tools/oxlint": "0.1.0",
         "@tala-tools/tsconfig": "0.2.0",
@@ -77,7 +77,7 @@
         "oxlint-tsgolint": "^7.1.2000",
         "rimraf": "^6.1.5",
         "turbo": "^2.11.17",
-        "typescript": "7.1.2",
+        "typescript": "7.0.2",
         "wrangler": "4.176.0",
         "ws": "8.23.3"
     },

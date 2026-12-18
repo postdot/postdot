@@ -463,11 +463,20 @@ export function checkFreshness(context: ReleaseContext): CheckResult[] {
     }
     const { entries } = readDeferrals(context.readFile)
     const deferred = new Map(entries.map(entry => [entry.name, entry]))
+    // One package can be pinned at two currents (TypeScript 5.9 in mobile, 7.0.2
+    // elsewhere); a deferral covers the package when its `from` is one of them.
+    const currentsByName = new Map<string, Set<string>>()
+    for (const entry of dependencies.outdated) {
+        const currents = currentsByName.get(entry.name) ?? new Set<string>()
+        currents.add(entry.current)
+        currentsByName.set(entry.name, currents)
+    }
     const unexpected = dependencies.outdated.filter(entry => {
         const accepted = deferred.get(entry.name)
         return (
             entry.update !== entry.current ||
-            accepted?.from !== entry.current ||
+            accepted === undefined ||
+            !currentsByName.get(entry.name)?.has(accepted.from) ||
             accepted.to !== entry.latest
         )
     })

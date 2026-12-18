@@ -310,9 +310,9 @@
         },
         {
             "name": "typescript",
-            "from": "5.9.3",
+            "from": "7.0.2",
             "to": "7.1.2",
-            "reason": "Mobile development pin stays on TypeScript 5.9 until the Expo tooling supports 7; other workspaces already run 7."
+            "reason": "TS2883 declaration portability across workspace packages; needs exported public types for the API client, tracked separately. Mobile also stays on 5.9 until the Expo tooling supports 7; every other workspace runs 7.0.2."
         }
     ]
 }
