@@ -852,13 +852,13 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
-                "local m = confirmed: number numberingSystem=latn",
+                "local mF = confirmed: number numberingSystem=arabext",
                 "local cF = total: number numberingSystem=arabext"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "{m} از {cF} کانال تأیید شد",
-                "totalPlural=other": "{m} از {cF} کانال تأیید شد"
+                "totalPlural=one": "{mF} از {cF} کانال تأیید شد",
+                "totalPlural=other": "{mF} از {cF} کانال تأیید شد"
             }
         }
     ],

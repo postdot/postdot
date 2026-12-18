@@ -78,6 +78,8 @@ export interface QueueAgendaActions {
     readonly onPublish?: (publicationId: string, externalUrl?: string) => Promise<boolean>
     readonly onUndoPublish?: (publicationId: string) => Promise<boolean>
     readonly onRetry?: (publicationId: string) => Promise<boolean>
+    /** Confirms a planned channel, promoting it to scheduled (the composer's Confirm). */
+    readonly onConfirmPlanned?: (publication: PublicationSummary) => Promise<boolean>
     readonly onDeleteDraft?: (publication: PublicationSummary) => void
     readonly onDuplicateDraft?: (publicationId: string) => void
     readonly onDuplicatePost?: (postId: string) => void
@@ -509,6 +511,16 @@ const AgendaRow = memo(function AgendaRow({
                         {timeParts.zone ? (
                             <span className="truncate text-[11px] text-muted-foreground/80 page-sm:text-xs">
                                 {timeParts.zone}
+                            </span>
+                        ) : null}
+                        {/* RC-080: a planned row says so under its time, in the same muted
+                            step as the zone, so it never reads as a confirmed scheduled row
+                            (which keeps no word at all, QA1B-1). */}
+                        {rowState === 'planned' ? (
+                            <span
+                                className="truncate text-[11px] text-muted-foreground page-sm:text-xs"
+                                data-queue-row-planned-state="true">
+                                {publicationStateLabel('planned')}
                             </span>
                         ) : null}
                     </TooltipTrigger>
@@ -1193,6 +1205,16 @@ function ChannelItems({
                 <LinkIcon aria-hidden="true" />
                 {m.publication_copy_link()}
             </DropdownMenuItem>
+            {!readOnly && publication.state === 'planned' && actions.onConfirmPlanned ? (
+                // RC-080: the row menu offers the confirmation the planned state waits for.
+                <DropdownMenuItem
+                    data-publication-action="confirm-planned"
+                    disabled={pending}
+                    onClick={() => void actions.onConfirmPlanned?.(publication)}>
+                    <CheckIcon aria-hidden="true" />
+                    {m.publication_confirm_schedule()}
+                </DropdownMenuItem>
+            ) : null}
             {!readOnly &&
             publication.id !== lead &&
             canRecordManualPublication(publication) &&

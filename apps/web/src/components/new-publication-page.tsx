@@ -1298,6 +1298,7 @@ export function NewPublicationPage({
                         activeChannels={activeChannels}
                         channelSets={channelSets}
                         signatures={signatures?.map(signature => signature.text)}
+                        defaultSignature={defaultSignature}
                         connections={connections}
                         pending={pending}
                         disabled={recovery !== null}

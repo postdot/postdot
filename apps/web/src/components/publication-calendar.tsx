@@ -38,6 +38,7 @@ import { ChannelAvatar } from '@/components/identity-visuals'
 import { ManualPublishConfirmDialog } from '@/components/manual-publish-confirm-dialog'
 import {
     CalendarStatusGlyph,
+    calendarEntryPlanned,
     calendarEntryStatus,
     PublicationEntryMenu,
     PublicationHoverCard,
@@ -690,6 +691,7 @@ export function PublicationCalendar({
     )
     const {
         error: actionError,
+        onConfirmPlanned,
         onPublish,
         onRetryPublication,
         pending: actionPending,
@@ -697,6 +699,7 @@ export function PublicationCalendar({
     const entryActions = useMemo<EntryActions>(
         () => ({
             duePublicationIds,
+            onConfirmPlanned: publication => void onConfirmPlanned(publication),
             // Future-scheduled manual work confirms first, from the menu as from the
             // queue and the detail page (PUB-22); due work publishes in one click.
             onMarkPublished: publicationId => {
@@ -721,6 +724,7 @@ export function PublicationCalendar({
         [
             actionPending,
             duePublicationIds,
+            onConfirmPlanned,
             onPublish,
             onRetryPublication,
             openPublication,
@@ -907,7 +911,7 @@ export function PublicationCalendar({
                         'block w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-overlay *:data-side:hidden',
                     // A month chip spends its height on two rows instead of its padding, so the
                     // lane the view measures holds both of them.
-                    event: 'inset-ring-0 !shadow-none !bg-transparent dark:!bg-transparent hover:!bg-surface-hover dark:hover:!bg-surface-hover data-selected:!bg-primary/15 dark:data-selected:!bg-primary/20 data-selected:!inset-ring-primary/55 rounded-sm data-[view=month]:py-0',
+                    event: 'inset-ring-0 !shadow-none !bg-transparent dark:!bg-transparent hover:!bg-surface-hover dark:hover:!bg-surface-hover data-selected:!bg-primary/15 dark:data-selected:!bg-primary/20 data-selected:!inset-ring-primary/55 rounded-sm data-[view=month]:py-0 has-[[data-calendar-entry-planned]]:outline-1 has-[[data-calendar-entry-planned]]:-outline-offset-1 has-[[data-calendar-entry-planned]]:outline-dashed has-[[data-calendar-entry-planned]]:outline-muted-foreground/50',
                     monthBar: 'px-0.5',
                     monthBarOverlay: 'pt-8',
                     // C3/C5: one hairline grid with equal rows instead of 35 separate tiles.
@@ -1332,6 +1336,7 @@ function EventCalendarToolbar({
 
 interface EntryActions {
     readonly duePublicationIds: ReadonlySet<string>
+    readonly onConfirmPlanned: (publication: PublicationSummary) => void
     readonly onMarkPublished: (publicationId: string) => void
     readonly onMoveTo: (publications: readonly PublicationSummary[]) => void
     readonly onOpen: (publicationId: string) => void
@@ -1709,9 +1714,17 @@ function PublicationCalendarAgenda({
                                     className={cn(
                                         'group flex min-w-0 items-center gap-3 rounded-md px-2 py-2 text-start transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring',
                                         selected &&
-                                            'bg-primary/15 hover:bg-primary/20 dark:bg-primary/20 dark:hover:bg-primary/25'
+                                            'bg-primary/15 hover:bg-primary/20 dark:bg-primary/20 dark:hover:bg-primary/25',
+                                        // RC-080: a planned entry keeps the same quiet dashed
+                                        // outline in the agenda list as its chip does in the
+                                        // grid, so the unconfirmed state is visible in both.
+                                        calendarEntryPlanned(members) &&
+                                            'outline-1 -outline-offset-1 outline-dashed outline-muted-foreground/50'
                                     )}
                                     data-selected={selected || undefined}
+                                    data-calendar-entry-planned={
+                                        calendarEntryPlanned(members) || undefined
+                                    }
                                     key={occurrence.key}
                                     onClick={() =>
                                         selectionMode
@@ -1813,7 +1826,10 @@ function PublicationEventContent({
                     'flex min-w-0 flex-1',
                     month ? 'flex-col items-stretch' : 'items-center gap-1.5'
                 )}
-                data-calendar-entry-channels={members.length}>
+                data-calendar-entry-channels={members.length}
+                // RC-080: the chip's dashed outline keys off this mark (the chip itself is
+                // rendered by the calendar, which the entry content cannot class directly).
+                data-calendar-entry-planned={calendarEntryPlanned(members) || undefined}>
                 {/* The marks keep their size (flex-shrink 0): a shrinkable marks row
                     clips into the title and hides its first letters (P2). */}
                 <span className={cn('flex shrink-0 items-center', month ? 'gap-1' : 'gap-1.5')}>
