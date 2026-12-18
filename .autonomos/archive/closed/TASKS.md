@@ -853,3 +853,8 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
       [Worklog](../../worklogs/2026-12-12-DOC-964.md)
 - [x] **[DOCS-709]** Align browser documentation with the shipped panel `Priority: 🔵` `Complexity: M` `Completed: 2026-12-12`
   [Worklog](../../worklogs/2026-12-12-DOCS-709.md)
+
+## Closed 2026-12-18
+
+- [x] **[RELEASE-1002]** Prepare Postdot 0.7.0: baseline PR #480 first, then release branch with notes from 0.6.0; stop before publication for the owner go `Priority: 🟠` `Complexity: M` Completed: 2026-12-17 (PR #483, v0.7.0)
+  [Worklog](../../worklogs/2026-12-17-RELEASE-1002.md)
