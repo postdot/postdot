@@ -254,6 +254,103 @@ export interface MediaListOptions {
     readonly date?: 'all' | 'last_24_hours' | 'last_7_days' | 'last_30_days'
 }
 
+/** One shared Assistant conversation as the list routes print it. */
+export type SharedAssistantScope =
+    | { readonly kind: 'project'; readonly projectId: string }
+    | { readonly kind: 'channel'; readonly projectId: string; readonly channelId: string }
+    | { readonly kind: 'cross_project'; readonly projectIds: readonly string[] }
+    | { readonly kind: 'private' }
+
+export interface SharedAssistantListedConversation {
+    readonly id: string
+    readonly title: string
+    readonly createdByName: string
+    readonly model: string
+    readonly revision: number
+    readonly state: 'active' | 'archived'
+    readonly scope: SharedAssistantScope
+    readonly createdAt: number
+    readonly updatedAt: number
+    readonly lastActivityAt: number
+    readonly archivedAt: number | null
+    readonly joined: boolean
+}
+
+export interface SharedAssistantConversation extends SharedAssistantListedConversation {
+    readonly connectionId: string
+    readonly reasoningLevel: string | null
+    readonly permissions: {
+        readonly write: boolean
+        readonly approve: boolean
+        readonly manage: boolean
+        readonly restore: boolean
+        readonly delete: boolean
+    }
+}
+
+export interface SharedAssistantMessage {
+    readonly position: number
+    readonly id: string
+    readonly role: 'user' | 'assistant'
+    readonly content: string
+    readonly createdAt: number
+    readonly author: {
+        readonly userId: string | null
+        readonly name: string
+    } | null
+    readonly replyToMessageId: string | null
+    readonly incomplete: boolean
+    readonly needsReview: boolean
+}
+
+export interface SharedAssistantTurnAuthor {
+    readonly position: number
+    readonly authorId: string | null
+    readonly authorName: string
+}
+
+export interface SharedAssistantApprovalCard {
+    readonly position: number
+    readonly callId: string
+    readonly tool: string
+    readonly expiresAt: number
+    readonly keyAuthored: boolean
+    readonly snapshot: string | null
+}
+
+export interface SharedAssistantTurnStatus {
+    readonly running: SharedAssistantTurnAuthor | null
+    readonly queued: readonly SharedAssistantTurnAuthor[]
+    readonly approvals: readonly SharedAssistantApprovalCard[]
+    readonly cursor: number
+}
+
+export interface CreateSharedAssistantConversationBody {
+    readonly title: string
+    readonly connectionId?: string
+    readonly model?: string
+    readonly reasoningLevel?: string | null
+    readonly projectId?: string
+    readonly channelId?: string
+    readonly projectIds?: readonly string[]
+}
+
+export interface SendSharedAssistantMessageBody {
+    readonly sendId: string
+    readonly content: string
+}
+
+/** One content row of GET /api/search, as the phone requests it (references included). */
+export interface ContentSearchResult {
+    readonly kind: 'post' | 'channel' | 'project' | 'media' | 'publication'
+    readonly id: string
+    readonly projectId: string
+    readonly projectName: string
+    readonly title: string
+    readonly description: string
+    readonly contentType?: string | null
+}
+
 interface TreatyResult<Data> {
     readonly data: Data | null
     readonly error: unknown
@@ -384,6 +481,56 @@ interface ProjectPublicationsRoute {
     }
 }
 
+interface SharedConversationsRoute {
+    get(
+        args?: {
+            readonly query?: {
+                readonly project?: string
+                readonly channel?: string
+                readonly archived?: boolean
+            }
+        } & ReadOptions
+    ): Promise<
+        TreatyResult<{ readonly conversations: readonly SharedAssistantListedConversation[] }>
+    >
+    post(
+        body: CreateSharedAssistantConversationBody
+    ): Promise<TreatyResult<{ readonly conversation: SharedAssistantConversation }>>
+    (args: { readonly conversationId: string }): {
+        get(args?: ReadOptions): Promise<
+            TreatyResult<{
+                readonly conversation: SharedAssistantConversation
+                readonly status: SharedAssistantTurnStatus
+                readonly canStopOthers: boolean
+                readonly participants: readonly {
+                    readonly id: string
+                    readonly name: string
+                    readonly image: string | null
+                }[]
+            }>
+        >
+        readonly messages: {
+            get(args?: { readonly query?: { readonly after?: number } } & ReadOptions): Promise<
+                TreatyResult<{
+                    readonly messages: readonly SharedAssistantMessage[]
+                    readonly cursor: number
+                }>
+            >
+            post(
+                body: SendSharedAssistantMessageBody
+            ): Promise<TreatyResult<{ readonly messageId: string; readonly position: number }>>
+        }
+        readonly status: {
+            get(args?: ReadOptions): Promise<TreatyResult<SharedAssistantTurnStatus>>
+        }
+        readonly stop: {
+            post(body: {
+                readonly position: number
+            }): Promise<TreatyResult<{ readonly stopped: true }>>
+        }
+    }
+}
+
 interface ProjectRoute {
     readonly channels: {
         get(args?: ReadOptions): Promise<TreatyResult<{ readonly channels: readonly Channel[] }>>
@@ -420,6 +567,17 @@ interface ProjectRoute {
                 }
             } & ReadOptions
         ): Promise<TreatyResult<ProjectAnalytics>>
+    }
+    readonly assistant: {
+        readonly shared: {
+            readonly conversations: {
+                get(args?: ReadOptions): Promise<
+                    TreatyResult<{
+                        readonly conversations: readonly SharedAssistantListedConversation[]
+                    }>
+                >
+            }
+        }
     }
     readonly posts: {
         post(body: CreatePostBody): Promise<TreatyResult<unknown>>
@@ -485,6 +643,23 @@ export interface PostdotClient {
         readonly projects: ProjectsRoute
         readonly user: {
             readonly 'push-devices': PushDevicesRoute
+        }
+        readonly assistant: {
+            readonly shared: {
+                readonly conversations: SharedConversationsRoute
+            }
+        }
+        readonly search: {
+            get(
+                args: {
+                    readonly query: {
+                        readonly q: string
+                        readonly references?: boolean
+                        readonly kind?: 'person' | 'content'
+                        readonly projectId?: string
+                    }
+                } & ReadOptions
+            ): Promise<TreatyResult<{ readonly results: readonly ContentSearchResult[] }>>
         }
     }
 }

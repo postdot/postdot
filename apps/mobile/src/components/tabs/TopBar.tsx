@@ -84,6 +84,21 @@ export function TopBar() {
                     <View style={{ flex: 1 }} />
                     <Pressable
                         accessibilityRole="button"
+                        accessibilityLabel={t('assistant_title')}
+                        onPress={() => router.push('/assistant')}
+                        hitSlop={4}
+                        style={({ pressed }) => ({
+                            width: HIT,
+                            height: HIT,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: RADIUS_SM,
+                            opacity: pressed ? 0.6 : 1,
+                        })}>
+                        <SolarIcon name="chat" color={theme.ink} size={22} />
+                    </Pressable>
+                    <Pressable
+                        accessibilityRole="button"
                         accessibilityLabel={t('media_title')}
                         onPress={() => router.push('/media')}
                         hitSlop={4}

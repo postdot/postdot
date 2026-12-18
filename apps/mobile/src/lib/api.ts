@@ -16,6 +16,12 @@ import {
 } from '@postdot/client'
 import { publishedLinkDecision, type PublishedLinkDecision } from '@postdot/core'
 
+import type {
+    SharedConversation,
+    SharedConversationListItem,
+    SharedMessage,
+    SharedTurnStatus,
+} from './assistant'
 import {
     base64ToBytes,
     bytesToBase64,
@@ -911,6 +917,121 @@ export async function sendPublicationReply(
             .projects({ projectId })
             .publications({ publicationId })
             .comments.replies.post(input)
+    )
+}
+
+/**
+ * Shared Assistant conversations of one project, newest activity first as
+ * the server lists them. The project-qualified route is the one a
+ * project-restricted API key may read.
+ */
+export async function listProjectSharedConversations(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<readonly SharedConversationListItem[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api
+                    .projects({ projectId })
+                    .assistant.shared.conversations.get(readOptions(signal))
+            ).conversations
+    )
+}
+
+/**
+ * Start a shared conversation in one project on the installation default
+ * model. A 503 here means no default is configured (assistantBlockKind).
+ */
+export async function createSharedConversation(
+    client: PostdotClient,
+    input: { readonly title: string; readonly projectId: string }
+): Promise<SharedConversation> {
+    return unwrap(
+        await client.api.assistant.shared.conversations.post({
+            title: input.title,
+            projectId: input.projectId,
+        })
+    ).conversation
+}
+
+/** One shared conversation with its live turn status and roster. */
+export async function getSharedConversation(
+    client: PostdotClient,
+    conversationId: string,
+    signal?: AbortSignal
+): Promise<{ readonly conversation: SharedConversation; readonly status: SharedTurnStatus }> {
+    return withReadSignal(signal, async () => {
+        const data = unwrap(
+            await client.api.assistant.shared
+                .conversations({ conversationId })
+                .get(readOptions(signal))
+        )
+        return { conversation: data.conversation, status: data.status }
+    })
+}
+
+/** Committed messages after one server position; the poll reads only new ones. */
+export async function listSharedMessages(
+    client: PostdotClient,
+    conversationId: string,
+    after: number,
+    signal?: AbortSignal
+): Promise<readonly SharedMessage[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.assistant.shared
+                    .conversations({ conversationId })
+                    .messages.get({ query: { after }, ...readOptions(signal) })
+            ).messages
+    )
+}
+
+/**
+ * Admit one message in server order. The caller keeps the same `sendId`
+ * across a retry after an uncertain outcome, so a message the server
+ * already admitted is never posted twice.
+ */
+export async function sendSharedMessage(
+    client: PostdotClient,
+    conversationId: string,
+    sendId: string,
+    content: string
+): Promise<unknown> {
+    return unwrap(
+        await client.api.assistant.shared
+            .conversations({ conversationId })
+            .messages.post({ sendId, content })
+    )
+}
+
+/** The live turn status of one shared conversation, for the poll. */
+export async function getSharedStatus(
+    client: PostdotClient,
+    conversationId: string,
+    signal?: AbortSignal
+): Promise<SharedTurnStatus> {
+    return withReadSignal(signal, async () =>
+        unwrap(
+            await client.api.assistant.shared
+                .conversations({ conversationId })
+                .status.get(readOptions(signal))
+        )
+    )
+}
+
+/** Stop the running turn, or cancel the queued turn, at one position. */
+export async function stopSharedTurn(
+    client: PostdotClient,
+    conversationId: string,
+    position: number
+): Promise<unknown> {
+    return unwrap(
+        await client.api.assistant.shared.conversations({ conversationId }).stop.post({ position })
     )
 }
 
