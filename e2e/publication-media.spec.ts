@@ -628,10 +628,10 @@ test('supports media library search, viewing, and bulk actions', async ({ page }
     const dragDirection = initialIndex < thumbnailCount - 1 ? -1 : 1
     await expect
         .poll(async () =>
-            Math.abs(((await viewerSlide.boundingBox())?.x ?? -999) - (viewerStageBounds.x ?? 0))
+            Math.abs(((await viewerSlide.boundingBox())?.x ?? -999) - (viewerStageBounds?.x ?? 0))
         )
         .toBeLessThanOrEqual(2)
-    const restSlideX = viewerStageBounds.x ?? stageCentreX
+    const restSlideX = viewerStageBounds?.x ?? stageCentreX
     await page.mouse.move(stageCentreX, stageCentreY)
     await page.mouse.down()
     await page.mouse.move(stageCentreX + dragDirection * 60, stageCentreY, { steps: 8 })

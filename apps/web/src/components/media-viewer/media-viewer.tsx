@@ -593,10 +593,16 @@ export function MediaViewer({
             return
         }
 
+        // Mouse drags decide on distance alone: a deliberate grab-and-move
+        // ends at whatever speed the hand was travelling, so velocity paths
+        // would navigate drags the user meant to place. Touch and pen keep
+        // the flick rules.
+        const velocityX =
+            drag.pointerType === 'mouse' ? 0 : gestureVelocity(drag.samples, 'horizontal')
         const resolution = drag.canSwipeHorizontal
             ? resolveHorizontalSwipe({
                   offsetX: travelX,
-                  velocityX: gestureVelocity(drag.samples, 'horizontal'),
+                  velocityX,
                   stageWidth: drag.stageWidth,
                   hasNext: neighborFor(1) !== null,
                   hasPrevious: neighborFor(-1) !== null,
