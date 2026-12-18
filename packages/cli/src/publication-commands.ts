@@ -1,6 +1,10 @@
 import { writeFileSync } from 'node:fs'
 
-import { exportProjectPublicationsCsv, type PublicationCsvExportStatus } from '@postdot/client'
+import {
+    downloadPostImportTemplateCsv,
+    exportProjectPublicationsCsv,
+    type PublicationCsvExportStatus,
+} from '@postdot/client'
 import { Option, type Command } from 'commander'
 
 import {
@@ -29,6 +33,39 @@ function structureNotice(warnings: readonly { channelId: string }[] | undefined)
     if (!warnings?.length) return ''
     const channels = [...new Set(warnings.map(warning => warning.channelId))].join(', ')
     return `\nThe text may contain structure markers for channel ${channels}. Run with --json to read the proposed split in structureWarnings.`
+}
+
+/** Writes a CSV download to a file, as JSON, or to stdout, the same way every CSV command does. */
+function writeCsvDownload(
+    download: { readonly csv: string; readonly filename: string },
+    options: Options & { output?: string },
+    written: (path: string, bytes: number) => string
+) {
+    if (options.output !== undefined) {
+        const target = options.output.trim()
+        if (!target) {
+            throw new CliError('--output must not be empty.', 'invalid_input', 2)
+        }
+        try {
+            writeFileSync(target, download.csv, 'utf8')
+        } catch {
+            throw new CliError(`Could not write the CSV to ${target}.`, 'io_error', 1)
+        }
+        const bytes = Buffer.byteLength(download.csv, 'utf8')
+        output(
+            { path: target, bytes, filename: download.filename },
+            written(target, bytes),
+            options
+        )
+        return
+    }
+    if (options.json) {
+        process.stdout.write(
+            `${JSON.stringify({ filename: download.filename, csv: download.csv })}\n`
+        )
+        return
+    }
+    process.stdout.write(download.csv)
 }
 
 export function registerPublicationCommands(program: Command) {
@@ -107,6 +144,26 @@ export function registerPublicationCommands(program: Command) {
                 ? `${body.rows.length - body.failedCount} valid rows, ${body.failedCount} with errors. Nothing was created.`
                 : `${body.createdCount} posts imported, ${body.failedCount} rows failed.`
             output(body, failed.length > 0 ? `${summary}\n${failed.join('\n')}` : summary, options)
+        })
+
+    posts
+        .command('import-template')
+        .description('Download the CSV template that posts import-csv reads.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .option('-o, --output <file>', 'Write the CSV to a file instead of stdout')
+        .addHelpText(
+            'after',
+            '\nExample:\n  postdot posts import-template --output posts.csv\nThe file carries the text, channels, scheduled_at and title headers and one draft example row. Edit the rows, then run posts import-csv --file posts.csv --dry-run.'
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { output?: string }>()
+            const { client, projectId } = projectConnection(options)
+            const download = await result(downloadPostImportTemplateCsv(client, projectId))
+            writeCsvDownload(
+                download,
+                options,
+                (target, bytes) => `Template written to ${target} (${bytes} bytes).`
+            )
         })
 
     posts
@@ -407,31 +464,11 @@ export function registerPublicationCommands(program: Command) {
                     limit: options.limit,
                 })
             )
-            if (options.output !== undefined) {
-                const target = options.output.trim()
-                if (!target) {
-                    throw new CliError('--output must not be empty.', 'invalid_input', 2)
-                }
-                try {
-                    writeFileSync(target, download.csv, 'utf8')
-                } catch {
-                    throw new CliError(`Could not write the CSV to ${target}.`, 'io_error', 1)
-                }
-                const bytes = Buffer.byteLength(download.csv, 'utf8')
-                output(
-                    { path: target, bytes, filename: download.filename },
-                    `Publications exported to ${target} (${bytes} bytes).`,
-                    options
-                )
-                return
-            }
-            if (options.json) {
-                process.stdout.write(
-                    `${JSON.stringify({ filename: download.filename, csv: download.csv })}\n`
-                )
-                return
-            }
-            process.stdout.write(download.csv)
+            writeCsvDownload(
+                download,
+                options,
+                (target, bytes) => `Publications exported to ${target} (${bytes} bytes).`
+            )
         })
     single('show', 'Inspect the publication, draft revision and source/destination context.')
         .option('--expected-user <id>', 'Require the current key owner identifier')

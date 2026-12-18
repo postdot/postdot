@@ -12,6 +12,12 @@ import {
     misskeyVisibilities,
     type MisskeyVisibility,
 } from './contract'
+import {
+    MISSKEY_POLL_LIMITS,
+    misskeyPollError,
+    readMisskeyPoll,
+    type MisskeyPollInput,
+} from './poll'
 
 export const misskeyChannelProfile: ChannelProfileDefinition = {
     id: MISSKEY_PROVIDER,
@@ -56,6 +62,23 @@ export const misskeyChannelProfile: ChannelProfileDefinition = {
                 type: 'boolean',
                 title: 'Local only',
                 description: 'Keep this note on this server only, without federation.',
+            },
+            poll: {
+                type: 'object',
+                title: 'Poll',
+                description: 'A native Misskey poll attached to the note.',
+                properties: {
+                    choices: {
+                        type: 'array',
+                        minItems: MISSKEY_POLL_LIMITS.minOptions,
+                        maxItems: MISSKEY_POLL_LIMITS.maxOptions,
+                        items: { type: 'string', minLength: 1, maxLength: 100 },
+                    },
+                    multiple: { type: 'boolean' },
+                    expiredAfter: { type: 'number' },
+                },
+                required: ['choices'],
+                additionalProperties: false,
             },
         },
         required: ['text', 'media'],
@@ -157,6 +180,13 @@ export const misskeyChannelProfileValidationAdapter: ChannelProfileValidationAda
                 )
             )
         }
+        if (content.poll !== undefined) {
+            const poll = readMisskeyPoll(content.poll)
+            const message = poll === null ? 'Enter a valid Misskey poll' : misskeyPollError(poll)
+            if (message !== null) {
+                issues.push(capabilityIssue('/poll', 'misskey.poll_invalid', message))
+            }
+        }
 
         return issues
     },
@@ -174,6 +204,7 @@ export type MisskeyNoteOptionalContentResult =
               readonly visibility?: MisskeyVisibility
               readonly cw?: string
               readonly localOnly?: boolean
+              readonly poll?: MisskeyPollInput
           }
       }
     | { readonly ok: false; readonly message: string }
@@ -209,12 +240,26 @@ export function readMisskeyNoteOptionalContent(
         localOnly = content.localOnly
     }
 
+    let poll: MisskeyPollInput | undefined
+    if (content.poll !== undefined) {
+        const parsed = readMisskeyPoll(content.poll)
+        if (parsed === null) {
+            return { ok: false, message: 'The Misskey poll is invalid' }
+        }
+        const pollError = misskeyPollError(parsed)
+        if (pollError !== null) {
+            return { ok: false, message: pollError }
+        }
+        poll = parsed
+    }
+
     return {
         ok: true,
         options: {
             ...(visibility === undefined ? {} : { visibility }),
             ...(cw === undefined ? {} : { cw }),
             ...(localOnly === undefined ? {} : { localOnly }),
+            ...(poll === undefined ? {} : { poll }),
         },
     }
 }

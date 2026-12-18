@@ -609,6 +609,19 @@ withdraws a mistaken record so the publication is due by hand again; nothing
 changes at the destination. Existing reconciliation commands
 remain available for ambiguous outcomes.
 
+### Download the CSV import template
+
+```sh
+postdot posts import-template --project "$PROJECT_ID" --output posts.csv
+```
+
+The file carries the `text`, `channels`, `scheduled_at` and `title` headers the
+import reads, then one draft example row naming the project's first active
+channel. Edit the rows, check them with `posts import-csv --file posts.csv
+--dry-run`, then import with `--confirm`. The command writes the document to
+stdout unless `--output` names a file, and `--json` returns the filename and the
+document together.
+
 ### Export publications as CSV
 
 ```sh
@@ -671,6 +684,19 @@ with `--project`, for that project. The kinds are `publication_published`,
 `publication_failed`, `webhook_paused`, `publication_ambiguous`, `approval_waiting`,
 `manual_due` and `client_review_decided`. API keys need `notifications:read`, and
 `notifications:write` to mark a notice read or archive it.
+
+### Read the audit history
+
+```sh
+postdot projects audit --project "$PROJECT_ID"
+postdot projects audit --project "$PROJECT_ID" --limit 20 --json
+```
+
+One line per event, newest first: when it happened, who acted, what they did and
+which entity it touched. `--limit` takes 1 to 100 and defaults to 100, so one
+call never pulls the whole history. The read is also the `list_project_audit_events`
+MCP tool. Both ask for `project:read`, and a key limited to some projects reads
+the history of those projects only.
 
 ## Output and failures
 

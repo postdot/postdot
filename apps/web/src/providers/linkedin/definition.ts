@@ -37,6 +37,7 @@ export const linkedinProvider = {
                   account: connection.externalAccountName ?? connection.externalAccountId,
               }),
     analytics: {
+        assistantHistory: true,
         disabledHelp: () => m.performance_linkedin_approval_required(),
         listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
             const read = reader.listLinkedInProviderAnalytics

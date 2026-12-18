@@ -71,6 +71,7 @@ export const xProvider = {
                   account: connection.externalAccountName ?? connection.externalAccountId,
               }),
     analytics: {
+        assistantHistory: true,
         disabledHelp: () => m.performance_x_metered_reads_required(),
         listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
             const read = reader.listXProviderAnalytics

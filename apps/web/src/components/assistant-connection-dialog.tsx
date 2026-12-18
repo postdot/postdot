@@ -37,6 +37,12 @@ const providers: readonly AssistantProviderKind[] = [
     'openrouter',
 ]
 
+/** Local servers people already run, so the address field is one click away. */
+const localServerPresets = [
+    { name: 'Ollama', url: 'http://localhost:11434/v1' },
+    { name: 'LM Studio', url: 'http://localhost:1234/v1' },
+] as const
+
 function sameOrigin(left: string, right: string): boolean {
     try {
         return new URL(left.trim()).origin === new URL(right.trim()).origin
@@ -334,6 +340,24 @@ export function AssistantConnectionDialog({
                                     />
                                     <FieldDescription>
                                         {m.assistant_settings_base_url_hint()}
+                                    </FieldDescription>
+                                    <div className="flex flex-wrap items-center gap-1 pt-1">
+                                        <span className="text-muted-foreground text-xs pe-1">
+                                            {m.assistant_settings_local_preset_label()}
+                                        </span>
+                                        {localServerPresets.map(preset => (
+                                            <Button
+                                                key={preset.name}
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => update({ baseUrl: preset.url })}>
+                                                {preset.name}
+                                            </Button>
+                                        ))}
+                                    </div>
+                                    <FieldDescription>
+                                        {m.assistant_settings_local_preset_hint()}
                                     </FieldDescription>
                                 </Field>
                             ) : null}

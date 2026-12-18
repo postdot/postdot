@@ -1839,6 +1839,8 @@ describe('Postdot API', () => {
                 '/api/oauth/device/{userCode}/deny',
                 '/api/oauth/grants',
                 '/api/oauth/grants/{grantId}',
+                '/api/oauth/clients',
+                '/api/oauth/clients/{clientId}',
                 '/api/workspaces',
                 '/api/workspaces/{workspaceId}',
                 '/api/workspaces/{workspaceId}/members/{memberId}',
@@ -4579,12 +4581,17 @@ describe('Postdot API', () => {
             )
             expect(channelResponse.status).toBe(201)
 
-            const deniedAuditResponse = await bearerRequest(
+            // The audit history is project data: a key that reads the project reads one
+            // bounded page of it, and can ask for a smaller page.
+            const keyAuditResponse = await bearerRequest(
                 app,
-                `/api/projects/${projectId}/audit-events`,
+                `/api/projects/${projectId}/audit-events?limit=1`,
                 createdBody.token
             )
-            expect(deniedAuditResponse.status).toBe(403)
+            expect(keyAuditResponse.status).toBe(200)
+            expect(((await keyAuditResponse.json()) as { events: unknown[] }).events).toHaveLength(
+                1
+            )
 
             const auditResponse = await jsonRequest(
                 app,
@@ -4604,6 +4611,24 @@ describe('Postdot API', () => {
             expect(
                 auditBody.events.find(event => event.action === 'channel.created')?.actorId
             ).toBe(humanActor?.id)
+
+            const boundedAuditResponse = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/audit-events?limit=1`,
+                cookie
+            )
+            expect(boundedAuditResponse.status).toBe(200)
+            expect(
+                ((await boundedAuditResponse.json()) as { events: unknown[] }).events
+            ).toHaveLength(1)
+            for (const query of ['?limit=0', '?limit=101', '?limit=abc']) {
+                const refused = await jsonRequest(
+                    app,
+                    `/api/projects/${projectId}/audit-events${query}`,
+                    cookie
+                )
+                expect(refused.status).toBe(422)
+            }
 
             const keyListResponse = await bearerRequest(app, '/api/api-keys', createdBody.token)
             expect(keyListResponse.status).toBe(200)

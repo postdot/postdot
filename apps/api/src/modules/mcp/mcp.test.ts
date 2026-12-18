@@ -352,7 +352,7 @@ describe('MCP endpoint', () => {
                     expect(tool.requiresConfirmation({})).toBe(false)
                 }
             }
-            // Browser OAuth, invitation acceptance, binary streams, and audit logs stay outside MCP.
+            // Browser OAuth, invitation acceptance and binary streams stay outside MCP.
             const names = tools.map(tool => tool.name)
             expect(names).toContain('get_publication_platform_pin')
             expect(names).toContain('get_publication_platform_engagement')
@@ -377,9 +377,18 @@ describe('MCP endpoint', () => {
                 'start_x_publisher_connection',
                 'start_bluesky_publisher_connection',
                 'accept_access_invitation',
-                'list_project_audit_events',
             ])
                 expect(names).not.toContain(hidden)
+            // The CSV documents and the audit history are reads whose result is text.
+            for (const read of [
+                'export_project_publications_csv',
+                'download_post_import_template_csv',
+                'list_project_audit_events',
+            ])
+                expect(tools.find(tool => tool.name === read)).toMatchObject({
+                    method: 'GET',
+                    annotations: { readOnlyHint: true },
+                })
 
             for (const scope of ['project', 'workspace', 'project_channel']) {
                 for (const operation of [
@@ -563,6 +572,115 @@ describe('MCP endpoint', () => {
                 )
             ).headers.get('set-cookie')
             expect((await post({ cookie: cookie?.split(';', 1)[0] ?? '' })).status).toBe(401)
+        } finally {
+            await closeTestDatabase(f.database)
+        }
+    })
+
+    it('negotiates a per-request protocol version and answers discovery', async () => {
+        const f = await setup()
+        try {
+            const token = await f.apiKey({ name: 'Agent', projectIds: null })
+            const declare = (body: unknown, header?: string) =>
+                f.app.handle(
+                    new Request(`${baseURL}/mcp`, {
+                        method: 'POST',
+                        headers: {
+                            'content-type': 'application/json',
+                            authorization: `Bearer ${token}`,
+                            ...(header === undefined ? {} : { 'mcp-protocol-version': header }),
+                        },
+                        body: JSON.stringify(body),
+                    })
+                )
+            const meta = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' }
+
+            const discover = await declare(
+                { jsonrpc: '2.0', id: 1, method: 'server/discover', params: { _meta: meta } },
+                '2026-07-28'
+            )
+            expect(discover.status).toBe(200)
+            const discovered = (await discover.json()) as {
+                result: {
+                    resultType: string
+                    supportedVersions: string[]
+                    capabilities: Record<string, unknown>
+                    _meta: Record<string, { name: string }>
+                }
+            }
+            expect(discovered.result.resultType).toBe('complete')
+            expect(discovered.result.supportedVersions).toContain('2026-07-28')
+            expect(discovered.result.capabilities.tools).toBeDefined()
+            expect(discovered.result._meta['io.modelcontextprotocol/serverInfo']?.name).toBe(
+                'postdot'
+            )
+
+            // A version this installation does not speak is refused with the
+            // list it does, so the client can retry instead of giving up.
+            const unsupported = await declare(
+                {
+                    jsonrpc: '2.0',
+                    id: 2,
+                    method: 'server/discover',
+                    params: { _meta: { 'io.modelcontextprotocol/protocolVersion': '1900-01-01' } },
+                },
+                '1900-01-01'
+            )
+            expect(unsupported.status).toBe(400)
+            const unsupportedBody = (await unsupported.json()) as {
+                error: { code: number; data: { supported: string[]; requested: string } }
+            }
+            expect(unsupportedBody.error.code).toBe(-32022)
+            expect(unsupportedBody.error.data.requested).toBe('1900-01-01')
+            expect(unsupportedBody.error.data.supported).toContain('2026-07-28')
+
+            const mismatched = await declare(
+                { jsonrpc: '2.0', id: 3, method: 'tools/list', params: { _meta: meta } },
+                '2025-06-18'
+            )
+            expect(mismatched.status).toBe(400)
+            expect(((await mismatched.json()) as { error: { code: number } }).error.code).toBe(
+                -32020
+            )
+
+            // An unknown method is 404 for a declared modern version and stays a
+            // JSON-RPC error with 200 for a handshake-era client.
+            const modernUnknown = await declare(
+                { jsonrpc: '2.0', id: 4, method: 'resources/list', params: { _meta: meta } },
+                '2026-07-28'
+            )
+            expect(modernUnknown.status).toBe(404)
+            expect(((await modernUnknown.json()) as { error: { code: number } }).error.code).toBe(
+                -32601
+            )
+            const legacyUnknown = await declare(
+                { jsonrpc: '2.0', id: 5, method: 'resources/list', params: {} },
+                '2025-06-18'
+            )
+            expect(legacyUnknown.status).toBe(200)
+        } finally {
+            await closeTestDatabase(f.database)
+        }
+    })
+
+    it('tells a signing-in client which scopes the MCP address accepts', async () => {
+        const f = await setup()
+        try {
+            const unsigned = await f.app.handle(
+                new Request(`${baseURL}/mcp`, {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+                })
+            )
+            expect(unsigned.status).toBe(401)
+            const challenge = unsigned.headers.get('www-authenticate') ?? ''
+            const scope = /scope="([^"]+)"/u.exec(challenge)?.[1] ?? ''
+            const requested = scope.split(' ').filter(Boolean)
+            expect(requested).toContain('project:read')
+            expect(requested).toContain('publication:manage')
+            // The challenge never asks for more than consent can grant.
+            expect(requested).not.toContain('instance:admin')
         } finally {
             await closeTestDatabase(f.database)
         }

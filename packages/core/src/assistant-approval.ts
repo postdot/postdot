@@ -83,6 +83,12 @@ export interface AssistantApprovalSnapshot {
     readonly exceedCadence?: boolean
     readonly url?: string
     readonly browserSubmit?: AssistantBrowserSubmitSnapshot
+    /**
+     * Extra lines an organizer write shows on its approval card beyond the pinned target rows:
+     * what the write changes (a new name, a text, the members of a set). Display only; drift is
+     * verified against the pinned targets at execution time.
+     */
+    readonly summaryLines?: readonly string[]
 }
 
 // eslint-disable-next-line no-control-regex

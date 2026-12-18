@@ -14,6 +14,7 @@ import {
     type PublishMisskeyNoteInput,
     type VerifyMisskeyConnectionInput,
 } from './contract'
+import { misskeyPollError } from './poll'
 
 function operationSuccess<Value>(value: Value): MisskeyOperationResult<Value> {
     return { kind: 'success', value }
@@ -282,12 +283,28 @@ export function createMisskeyPublisher(options: MisskeyPublisherOptions): Misske
                 localOnly = input.localOnly
             }
 
+            let pollPayload: Record<string, unknown> | undefined
+            if (input.poll !== undefined) {
+                const pollError = misskeyPollError(input.poll)
+                if (pollError !== null) {
+                    return permanentFailure('invalid_input', pollError)
+                }
+                pollPayload = {
+                    choices: input.poll.choices,
+                    ...(input.poll.multiple === undefined ? {} : { multiple: input.poll.multiple }),
+                    ...(input.poll.expiredAfter === undefined
+                        ? {}
+                        : { expiredAfter: input.poll.expiredAfter }),
+                }
+            }
+
             const payload: Record<string, unknown> = {
                 i: accessToken,
                 text: input.text,
                 visibility,
                 ...(cw === undefined ? {} : { cw }),
                 ...(localOnly ? { localOnly: true } : {}),
+                ...(pollPayload === undefined ? {} : { poll: pollPayload }),
             }
             const result = await request(siteUrl, '/api/notes/create', payload, 'publish')
             if ('failure' in result) return result.failure

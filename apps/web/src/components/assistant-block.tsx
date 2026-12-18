@@ -7,17 +7,27 @@ import { AssistantChoices } from '@/components/assistant-choices'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { PublicationRow } from '@/components/dashboard-publication-parts'
 import { EngagementHistoryChart } from '@/components/engagement-history-chart'
+import { ChannelAvatar } from '@/components/identity-visuals'
 import { PostChannelPreview } from '@/components/post-composer/post-channel-preview'
 import { PublicationCalendar } from '@/components/publication-calendar'
 import { api } from '@/lib/api'
-import { assistantBlockHref } from '@/lib/assistant-block-navigation'
-import { formatDate } from '@/lib/format'
+import type {
+    ChannelListItem,
+    Notification,
+    ProjectAnalytics,
+    PublisherConnection,
+} from '@/lib/api'
+import { assistantBlockHref, assistantProjectPath } from '@/lib/assistant-block-navigation'
+import { deliveryCounters, deliveryDays } from '@/lib/delivery-analytics'
+import { formatDate, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
-import { projectQueryKeys } from '@/lib/project-realtime'
+import { notificationContent } from '@/lib/notification-content'
+import { notificationQueryKeys, projectQueryKeys } from '@/lib/project-query-keys'
 import { calendarDateFromKey, formatCalendarTitle } from '@/lib/publication-calendar'
 import { canEditPublication } from '@/lib/publication-lifecycle'
 import { defaultPublicationQueueSort } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
+import type { Locale } from '@/paraglide/runtime.js'
 import { providerRegistry } from '@/providers/registry'
 
 type DataBlock = Exclude<
@@ -53,6 +63,12 @@ export function AssistantBlockView({
                 <PreviewBlock block={block} />
             ) : block.kind === 'performance-chart' ? (
                 <PerformanceBlock block={block} />
+            ) : block.kind === 'channel-list' ? (
+                <ChannelListBlock block={block} />
+            ) : block.kind === 'analytics-overview' ? (
+                <AnalyticsOverviewBlock block={block} />
+            ) : block.kind === 'notification-inbox' ? (
+                <NotificationInboxBlock block={block} />
             ) : block.kind === 'web-sources' ? (
                 <WebSourcesBlock block={block} />
             ) : block.kind === 'memory-saved' || block.kind === 'guideline-saved' ? null : (
@@ -326,5 +342,294 @@ function PerformanceBlock({
                 timeZone={block.timeZone}
             />
         </BlockContent>
+    )
+}
+
+/** The project's channels with their connection state; Studio reads them live. */
+function ChannelListBlock({
+    block,
+}: {
+    readonly block: Extract<AssistantBlock, { kind: 'channel-list' }>
+}) {
+    const query = useQuery({
+        queryKey: [...projectQueryKeys.channels(block.projectId), 'assistant-display', block],
+        queryFn: async () => {
+            const [channelList, connectionList] = await Promise.all([
+                api.listChannels(block.projectId),
+                api.listPublisherConnections(block.projectId),
+            ])
+            return { channels: channelList.channels, connections: connectionList.connections }
+        },
+        retry: false,
+        refetchOnMount: 'always',
+    })
+    if (query.isError) return <Unavailable />
+    if (!query.isFetchedAfterMount || !query.data) return <Loading />
+    const selected = selectChannelBlockRows(query.data.channels, block)
+    if (selected === null) return <Unavailable />
+    return (
+        <BlockContent block={block}>
+            <h3 className="mb-2 text-sm font-medium">{m.nav_channels()}</h3>
+            <ChannelListView channels={selected} connections={query.data.connections} />
+        </BlockContent>
+    )
+}
+
+/**
+ * The stored selection read against the live channel list: the rows in the stored order, or
+ * null when a stored channel is gone (the block then shows the unavailable note).
+ */
+export function selectChannelBlockRows(
+    channels: readonly ChannelListItem[],
+    block: Extract<AssistantBlock, { kind: 'channel-list' }>
+): readonly ChannelListItem[] | null {
+    const byId = new Map(channels.map(channel => [channel.id, channel]))
+    const selected = block.channelIds.flatMap(id => {
+        const channel = byId.get(id)
+        return channel ? [channel] : []
+    })
+    return selected.length === block.channelIds.length ? selected : null
+}
+
+/** The channel rows: avatar and provider mark, name, connection state in muted text. */
+export function ChannelListView({
+    channels,
+    connections,
+}: {
+    readonly channels: readonly ChannelListItem[]
+    readonly connections: readonly PublisherConnection[]
+}) {
+    const connectionByChannel = new Map(
+        connections.map(connection => [connection.channelId, connection])
+    )
+    if (channels.length === 0)
+        return <p className="text-sm text-muted-foreground">{m.channels_empty_title()}</p>
+    return (
+        <ul className="space-y-2">
+            {channels.map(channel => {
+                const provider = providerRegistry.get(channel.profileId)
+                const connection = connectionByChannel.get(channel.id)
+                // Muted text, never a pill: the block stays quiet (DESIGN.md).
+                const state =
+                    channel.state === 'archived'
+                        ? m.channel_archived()
+                        : channel.executionMode === 'manual'
+                          ? m.channel_manual()
+                          : connection?.state === 'active'
+                            ? m.channel_connected()
+                            : connection?.state === 'revoked'
+                              ? m.publisher_access_revoked()
+                              : connection?.state === 'reconnect_required'
+                                ? m.publisher_reconnect_required_status()
+                                : m.channel_needs_connection()
+                return (
+                    <li key={channel.id} className="flex items-center gap-2">
+                        <ChannelAvatar channel={channel} size="sm" />
+                        <div className="min-w-0">
+                            <p className="break-words text-sm">
+                                <bdi>{channel.name}</bdi>
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                {provider ? <bdi>{provider.name}</bdi> : null}
+                                {provider ? ', ' : null}
+                                {state}
+                            </p>
+                        </div>
+                    </li>
+                )
+            })}
+        </ul>
+    )
+}
+
+/**
+ * The same delivery projection the Performance page shows: key numbers and the daily bar
+ * series, read live for the stored period. No bordered cards inside the block frame.
+ */
+function AnalyticsOverviewBlock({
+    block,
+}: {
+    readonly block: Extract<AssistantBlock, { kind: 'analytics-overview' }>
+}) {
+    const { locale } = useLanguage()
+    const query = useQuery({
+        queryKey: [
+            ...projectQueryKeys.deliveryAnalytics(block.projectId),
+            'assistant-display',
+            block,
+        ],
+        queryFn: () =>
+            api.getProjectAnalytics(block.projectId, {
+                days: block.days,
+                channelId: block.channelId,
+            }),
+        retry: false,
+        refetchOnMount: 'always',
+    })
+    if (query.isError) return <Unavailable />
+    if (!query.isFetchedAfterMount || !query.data) return <Loading />
+    return (
+        <BlockContent block={block}>
+            <h3 className="mb-2 text-sm font-medium">{m.delivery_results_heading()}</h3>
+            <AnalyticsOverviewView report={query.data} locale={locale} />
+        </BlockContent>
+    )
+}
+
+/**
+ * The Performance page projection as a quiet block: key numbers and the daily bar series,
+ * no bordered cards inside the block frame.
+ */
+export function AnalyticsOverviewView({
+    report,
+    locale,
+}: {
+    readonly report: ProjectAnalytics
+    readonly locale: Locale
+}) {
+    const counters = deliveryCounters(report)
+    const daily = deliveryDays(report)
+    const maximum = Math.max(1, ...daily.map(day => day.published))
+    const labels = {
+        published: m.delivery_published(),
+        failed: m.delivery_failed(),
+        ambiguous: m.delivery_ambiguous(),
+        retries: m.delivery_retries(),
+    }
+    const visibleKeys = (Object.keys(labels) as (keyof typeof labels)[]).filter(
+        key => key === 'published' || counters[key] > 0
+    )
+    const hasBars = daily.some(day => day.published || day.failed || day.ambiguous)
+    return (
+        <>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 page-sm:grid-cols-4">
+                {visibleKeys.map(key => (
+                    <div key={key}>
+                        <dt className="text-xs text-muted-foreground">{labels[key]}</dt>
+                        <dd className="mt-1 text-xl font-semibold tabular-nums">
+                            {formatNumber(counters[key], locale)}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+            {hasBars ? (
+                <figure className="mt-3">
+                    <div
+                        className="flex h-16 items-end gap-1 border-b border-border"
+                        role="img"
+                        aria-label={m.delivery_daily()}>
+                        {daily.map(day => (
+                            <span key={day.date} className="flex h-full min-w-1 flex-1 items-end">
+                                <span
+                                    aria-hidden="true"
+                                    className="block w-full rounded-t-sm bg-foreground/50"
+                                    style={{
+                                        height: day.published
+                                            ? `${Math.max(2, (day.published / maximum) * 100)}%`
+                                            : 2,
+                                    }}
+                                />
+                            </span>
+                        ))}
+                    </div>
+                    <figcaption className="mt-1 text-xs text-muted-foreground">
+                        {m.delivery_daily()}
+                    </figcaption>
+                </figure>
+            ) : null}
+        </>
+    )
+}
+
+/**
+ * The latest notifications with links. The tool stores no selection: this reads the inbox live
+ * with the person's session, like the header panel does.
+ */
+function NotificationInboxBlock({
+    block,
+}: {
+    readonly block: Extract<AssistantBlock, { kind: 'notification-inbox' }>
+}) {
+    const { locale } = useLanguage()
+    const workspace = useAssistantWorkspace()
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    const projectId = block.projectId ?? null
+    const query = useQuery({
+        queryKey: [...notificationQueryKeys.inbox(projectId), 'assistant-display', block],
+        queryFn: () => api.listUserNotifications(projectId, { limit: block.limit }),
+        retry: false,
+        refetchOnMount: 'always',
+    })
+    if (query.isError) return <Unavailable />
+    if (!query.isFetchedAfterMount || !query.data) return <Loading />
+    return (
+        <section className="min-w-0 space-y-2">
+            <h3 className="text-sm font-medium">{m.notifications_title()}</h3>
+            <NotificationListView
+                notifications={query.data.notifications}
+                locale={locale}
+                timeZone={timeZone}
+                onOpen={href => void workspace.openBeside(href)}
+            />
+        </section>
+    )
+}
+
+/** The latest notifications with links; titles stay isolated with bdi (dir="auto"). */
+export function NotificationListView({
+    notifications,
+    locale,
+    timeZone,
+    onOpen,
+}: {
+    readonly notifications: readonly Notification[]
+    readonly locale: Locale
+    readonly timeZone: string
+    readonly onOpen: (href: string) => void
+}) {
+    if (notifications.length === 0)
+        return <p className="text-sm text-muted-foreground">{m.notifications_empty()}</p>
+    return (
+        <ul className="min-w-0 space-y-1.5">
+            {notifications.map(notification => {
+                const context = notification.context
+                const title = context
+                    ? (context.postTitle ?? notification.title)
+                    : notificationContent(notification, locale).title
+                const href =
+                    notification.projectId === null
+                        ? undefined
+                        : context
+                          ? assistantProjectPath(
+                                context.projectId,
+                                `posts/${encodeURIComponent(context.postId)}`
+                            )
+                          : notification.subject.type === 'publication'
+                            ? assistantProjectPath(
+                                  notification.projectId,
+                                  `publications/${encodeURIComponent(notification.subject.id)}`
+                              )
+                            : assistantProjectPath(notification.projectId, 'settings')
+                return (
+                    <li key={notification.id} className="min-w-0 text-sm">
+                        {href === undefined ? (
+                            <p className="break-words">
+                                <bdi>{title}</bdi>
+                            </p>
+                        ) : (
+                            <button
+                                type="button"
+                                className="break-words text-start text-primary underline underline-offset-2"
+                                onClick={() => onOpen(href)}>
+                                <bdi>{title}</bdi>
+                            </button>
+                        )}
+                        <span className="block text-xs text-muted-foreground">
+                            {formatDate(notification.createdAt, timeZone, locale)}
+                        </span>
+                    </li>
+                )
+            })}
+        </ul>
     )
 }

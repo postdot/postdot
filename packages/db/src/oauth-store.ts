@@ -1,5 +1,11 @@
 import type { DatabaseHandle } from './client'
 
+/**
+ * Prefix for a client an operator registered by hand, so the list can tell those
+ * apart from dynamically registered clients (plain UUIDs) without another column.
+ */
+export const registeredClientIdPrefix = 'pc_'
+
 export interface OAuthClientRecord {
     readonly clientId: string
     readonly clientSecretHash: string | null
@@ -95,6 +101,8 @@ export type OAuthRefreshRotation = 'rotated' | 'reuse' | 'invalid'
 export interface OAuthStore {
     registerClient(client: OAuthClientRecord): Promise<void>
     getClient(clientId: string): Promise<OAuthClientRecord | null>
+    /** Clients an operator registered by hand, newest first. */
+    listRegisteredClients(): Promise<readonly OAuthClientRecord[]>
     deleteClient(clientId: string, now: number): Promise<void>
     createAuthorizationRequest(request: OAuthAuthorizationRequestRecord): Promise<void>
     getAuthorizationRequest(id: string): Promise<OAuthAuthorizationRequestRecord | null>
@@ -400,13 +408,28 @@ function grantValues(
  */
 export function createOAuthStore(database: DatabaseHandle): OAuthStore {
     const { sql } = database
+    // A client identified by a metadata document is written on first use, so the
+    // rest of the flow reads it like any registration. A document may be
+    // republished with new redirect URIs, hence the update.
     const insertClient = sql.statement(
         `insert into oauth_clients (client_id, client_secret_hash, name, redirect_uris, grant_types,
          response_types, token_endpoint_auth_method, registration_token_hash, created_at)
-         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`
+         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+         on conflict (client_id) do update set
+            client_secret_hash = excluded.client_secret_hash,
+            name = excluded.name,
+            redirect_uris = excluded.redirect_uris,
+            grant_types = excluded.grant_types,
+            response_types = excluded.response_types,
+            token_endpoint_auth_method = excluded.token_endpoint_auth_method,
+            registration_token_hash = excluded.registration_token_hash`
     )
     const readClient = sql.statement<ClientRow, [string]>(
         `select ${clientColumns} from oauth_clients where client_id = ?1`
+    )
+    const readRegisteredClients = sql.statement<ClientRow, [string]>(
+        `select ${clientColumns} from oauth_clients
+         where client_id like ?1 order by created_at desc`
     )
     const revokeGrantsOfClient = sql.statement(
         `update oauth_grants set revoked_at = ?2 where client_id = ?1 and revoked_at is null`
@@ -605,6 +628,10 @@ export function createOAuthStore(database: DatabaseHandle): OAuthStore {
         async getClient(clientId) {
             const row = await readClient.get(clientId)
             return row === null ? null : toClient(row)
+        },
+        async listRegisteredClients() {
+            const rows = await readRegisteredClients.all(`${registeredClientIdPrefix}%`)
+            return rows.map(toClient)
         },
         async deleteClient(clientId, now) {
             await database.sql.transaction(async () => {

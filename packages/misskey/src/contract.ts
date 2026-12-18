@@ -1,5 +1,7 @@
 import type { ExternalEffectOutcome } from '@postdot/core'
 
+import type { MisskeyPollInput } from './poll'
+
 export const MISSKEY_PROVIDER = 'misskey' as const
 export const MISSKEY_EXECUTION_CONTRACT_REVISION = 'note-v1' as const
 export const MISSKEY_MAX_TEXT_LENGTH = 3_000 as const
@@ -73,6 +75,7 @@ export interface PublishMisskeyNoteInput {
     readonly visibility?: MisskeyVisibility
     readonly cw?: string
     readonly localOnly?: boolean
+    readonly poll?: MisskeyPollInput
 }
 
 export interface VerifyMisskeyConnectionInput {
