@@ -234,6 +234,7 @@ projet
 Projet
 publier
 confirmer
+connecté
 toujours
 vérifier
 vérifie

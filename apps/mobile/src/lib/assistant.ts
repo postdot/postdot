@@ -2,10 +2,13 @@
  * Shared Assistant conversations as the API contract prints them
  * (apps/api assistant shared routes): a conversation lives in one project,
  * answers arrive as committed messages behind a durable cursor, and a live
- * turn is read by polling status plus history. The live event stream is a
- * Studio-only read, so the phone polls exactly as the Studio fallback does.
+ * turn is read from the event stream with polling as the fallback.
  * Shapes mirror the shared route schemas field for field.
  */
+
+import { assistantPersonToken } from '@postdot/core'
+
+import type { MessageKey } from './i18n'
 
 export type SharedConversationScope =
     | { readonly kind: 'project'; readonly projectId: string }
@@ -140,4 +143,173 @@ export function waitingApprovals(
 /** The display name over one message: its author, or the Assistant itself. */
 export function messageAuthorLabel(message: SharedMessage, assistantLabel: string): string {
     return message.role === 'assistant' ? assistantLabel : (message.author?.name ?? '')
+}
+
+/**
+ * The words for each tool the shared Assistant parks for approval, matching
+ * Studio's labels. A tool without a label cannot be decided on the phone, so
+ * the card invites a decline instead of guessing what the call would do.
+ */
+const approvalActionKeys: Readonly<Record<string, MessageKey>> = {
+    create_draft: 'assistant_action_create_draft',
+    attach_media: 'assistant_action_attach_media',
+    schedule_publications: 'assistant_action_schedule_publications',
+    cancel_publications: 'assistant_action_cancel_publications',
+    cancel_post: 'assistant_action_cancel_post',
+    duplicate_post: 'assistant_action_duplicate_post',
+    delete_post: 'assistant_action_delete_post',
+    restore_post: 'assistant_action_restore_post',
+    mark_published: 'assistant_action_mark_published',
+    retry_failed: 'assistant_action_retry_failed',
+    delete_draft: 'assistant_action_delete_draft',
+    create_tag: 'assistant_action_create_tag_label',
+    rename_tag: 'assistant_action_rename_tag_label',
+    archive_tag: 'assistant_action_archive_tag_label',
+    assign_tags: 'assistant_action_assign_tags_label',
+    create_channel_set: 'assistant_action_create_channel_set_label',
+    rename_channel_set: 'assistant_action_rename_channel_set_label',
+    delete_channel_set: 'assistant_action_delete_channel_set_label',
+    create_signature: 'assistant_action_create_signature_label',
+    edit_signature: 'assistant_action_edit_signature_label',
+    delete_signature: 'assistant_action_delete_signature_label',
+    list_approval_requests: 'assistant_action_approval_requests_list',
+    submit_for_approval: 'assistant_action_submit_for_approval',
+    approve_publication_request: 'assistant_action_approve_publication_request',
+    reject_publication_request: 'assistant_action_reject_publication_request',
+    list_review_links: 'assistant_action_list_review_links',
+    create_review_link: 'assistant_action_create_review_link',
+    revoke_review_link: 'assistant_action_revoke_review_link',
+    propose_guideline: 'guideline_action',
+}
+
+export function approvalActionKey(tool: string): MessageKey | null {
+    return approvalActionKeys[tool] ?? null
+}
+
+export interface SharedApprovalView {
+    readonly projectName: string
+    readonly timeZone: string
+    readonly otherProject: boolean
+    readonly postTitle: string | null
+    readonly draftTitle: string | null
+    readonly targets: readonly {
+        readonly id: string
+        readonly title: string | null
+        readonly channelName: string
+        readonly state: string
+        readonly scheduledAt: number | null
+    }[]
+    readonly targetsTruncated: boolean
+    readonly scheduledAt: number | null
+    readonly url: string | null
+    readonly summaryLines: readonly string[]
+    readonly exceedCadence: boolean
+    readonly publishedCopies: boolean
+}
+
+/**
+ * The pinned card the server captured before parking a call. A missing,
+ * truncated or hand-edited snapshot yields null: the card then offers a
+ * decline only, because approving what nobody can read is not a decision.
+ */
+export function readSharedApproval(snapshot: string | null): SharedApprovalView | null {
+    if (snapshot === null) return null
+    let parsed: unknown
+    try {
+        parsed = JSON.parse(snapshot)
+    } catch {
+        return null
+    }
+    if (typeof parsed !== 'object' || parsed === null) return null
+    const display = (parsed as { readonly display?: unknown }).display
+    if (typeof display !== 'object' || display === null) return null
+    const record = display as Record<string, unknown>
+    const project = record.project
+    if (typeof project !== 'object' || project === null) return null
+    const projectRecord = project as Record<string, unknown>
+    const projectName = typeof projectRecord.name === 'string' ? projectRecord.name : ''
+    if (projectName.length === 0) return null
+    const targets = Array.isArray(record.targets) ? record.targets : []
+    const rows: {
+        id: string
+        title: string | null
+        channelName: string
+        state: string
+        scheduledAt: number | null
+    }[] = []
+    for (const target of targets.slice(0, 20)) {
+        if (typeof target !== 'object' || target === null) continue
+        const row = target as Record<string, unknown>
+        if (typeof row.id !== 'string' || typeof row.channelName !== 'string') continue
+        rows.push({
+            id: row.id,
+            title: typeof row.title === 'string' ? row.title : null,
+            channelName: row.channelName,
+            state: typeof row.state === 'string' ? row.state : '',
+            scheduledAt: typeof row.scheduledAt === 'number' ? row.scheduledAt : null,
+        })
+    }
+    const post = typeof record.post === 'object' && record.post !== null ? record.post : null
+    const summaryLines = Array.isArray(record.summaryLines)
+        ? record.summaryLines.filter((line): line is string => typeof line === 'string').slice(0, 6)
+        : []
+    return {
+        projectName,
+        timeZone: typeof projectRecord.timeZone === 'string' ? projectRecord.timeZone : 'UTC',
+        otherProject: record.crossProject === true,
+        postTitle:
+            post !== null && typeof (post as Record<string, unknown>).title === 'string'
+                ? ((post as Record<string, unknown>).title as string)
+                : null,
+        draftTitle: typeof record.draftTitle === 'string' ? record.draftTitle : null,
+        targets: rows,
+        targetsTruncated: record.targetsTruncated === true,
+        scheduledAt: typeof record.scheduledAt === 'number' ? record.scheduledAt : null,
+        url: typeof record.url === 'string' ? record.url : null,
+        summaryLines,
+        exceedCadence: record.exceedCadence === true,
+        publishedCopies: rows.some(row => row.state === 'published'),
+    }
+}
+
+const stateKeys: Readonly<Record<string, MessageKey>> = {
+    draft: 'publication_state_draft',
+    scheduled: 'publication_state_queued',
+    ready: 'publication_state_ready',
+    publishing: 'publication_state_publishing',
+    published: 'publication_state_published',
+    failed: 'publication_state_failed',
+    ambiguous: 'publication_state_needs_review',
+    cancelled: 'publication_state_cancelled',
+}
+
+/** The catalog word for a publication state, when the phone knows it. */
+export function publicationStateKey(state: string): MessageKey | null {
+    return stateKeys[state] ?? null
+}
+
+/** Fill the `{name}`-style placeholders a copied Studio string carries. */
+export function fillPlaceholders(text: string, values: Readonly<Record<string, string>>): string {
+    return text.replace(/\{(\w+)\}/g, (match, name: string) => values[name] ?? match)
+}
+
+/**
+ * Replace the readable `@Name` a mention picker inserted with the server
+ * token the message must carry. The composer stays editable text; the token
+ * only exists at send time, so nobody sees `@[name](person:id)` while typing.
+ */
+export function applyMentionTokens(text: string, people: readonly SharedPersonReference[]): string {
+    let result = text
+    for (const person of [...people].sort((left, right) => right.name.length - left.name.length)) {
+        const readable = `@${person.name}`
+        if (!result.includes(readable)) continue
+        result = result.replaceAll(readable, assistantPersonToken(person))
+    }
+    return result
+}
+
+/** A person the caller may mention in one conversation. */
+export interface SharedPersonReference {
+    readonly id: string
+    readonly name: string
 }

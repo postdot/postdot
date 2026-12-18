@@ -18,6 +18,7 @@ import {
 } from '../lib/assistant-blocks'
 import { formatDateTime, formatDay, formatLocaleNumber } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
+import { formatList } from '../lib/list-format'
 import { deliveryCounters, deliveryDays } from '../lib/performance'
 import { queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
@@ -26,6 +27,7 @@ import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { ChannelAvatar } from './brand/ChannelAvatar'
 import { providerLabel } from './brand/provider-brand-marks'
+import { SolarIcon } from './Icon'
 import { LoadingRow } from './ui'
 
 const stateKeys: Record<string, MessageKey> = {
@@ -50,9 +52,16 @@ const stateKeys: Record<string, MessageKey> = {
 export function AssistantBlocks({
     blocks,
     onChooseOption,
+    onOpenPublication,
+    onOpenPost,
+    onOpenPerformance,
 }: {
     readonly blocks: readonly AssistantBlock[]
     readonly onChooseOption?: (option: string) => void
+    /** Open the publication list, a post, or the performance screen from a block. */
+    readonly onOpenPublication?: (projectId: string, publicationId: string) => void
+    readonly onOpenPost?: (projectId: string, postId: string) => void
+    readonly onOpenPerformance?: () => void
 }) {
     return (
         <>
@@ -61,6 +70,9 @@ export function AssistantBlocks({
                     key={`${block.kind}-${index}`}
                     block={block}
                     onChooseOption={onChooseOption}
+                    onOpenPublication={onOpenPublication}
+                    onOpenPost={onOpenPost}
+                    onOpenPerformance={onOpenPerformance}
                 />
             ))}
         </>
@@ -70,9 +82,15 @@ export function AssistantBlocks({
 function AssistantBlockView({
     block,
     onChooseOption,
+    onOpenPublication,
+    onOpenPost,
+    onOpenPerformance,
 }: {
     readonly block: AssistantBlock
     readonly onChooseOption?: (option: string) => void
+    readonly onOpenPublication?: (projectId: string, publicationId: string) => void
+    readonly onOpenPost?: (projectId: string, postId: string) => void
+    readonly onOpenPerformance?: () => void
 }) {
     switch (block.kind) {
         case 'choices':
@@ -83,17 +101,17 @@ function AssistantBlockView({
         case 'guideline-saved':
             return <SavedBlock block={block} />
         case 'post-preview':
-            return <PostPreviewBlock block={block} />
+            return <PostPreviewBlock block={block} onOpenPost={onOpenPost} />
         case 'publication-list':
-            return <PublicationListBlock block={block} />
+            return <PublicationListBlock block={block} onOpen={onOpenPublication} />
         case 'calendar-extract':
-            return <CalendarExtractBlock block={block} />
+            return <CalendarExtractBlock block={block} onOpen={onOpenPublication} />
         case 'performance-chart':
-            return <PerformanceBlock block={block} />
+            return <PerformanceBlock block={block} onOpen={onOpenPublication} />
         case 'channel-list':
-            return <ChannelListBlock block={block} />
+            return <ChannelListBlock block={block} onOpenPerformance={onOpenPerformance} />
         case 'analytics-overview':
-            return <AnalyticsOverviewBlock block={block} />
+            return <AnalyticsOverviewBlock block={block} onOpenPerformance={onOpenPerformance} />
         case 'notification-inbox':
             return <NotificationInboxBlock block={block} />
     }
@@ -297,8 +315,10 @@ function SavedBlock({
 
 function PostPreviewBlock({
     block,
+    onOpenPost,
 }: {
     readonly block: Extract<AssistantBlock, { kind: 'post-preview' }>
+    readonly onOpenPost?: (projectId: string, postId: string) => void
 }) {
     const { t, theme, client, locale } = useApp()
     const { projectId, publicationId } = block
@@ -321,40 +341,48 @@ function PostPreviewBlock({
         editor.post.sourceContent.headline?.trim() ||
         ''
     const stateKey = stateKeys[editor.publication.state] ?? 'state_draft'
+    const line = formatList(locale, [editor.channel.name, t(stateKey)])
     return (
         <BlockCard>
-            <Text
-                numberOfLines={2}
-                style={{
-                    color: theme.ink,
-                    fontFamily: fontFor(500, locale),
-                    fontSize: 14,
-                    ...contentTextStyle(title),
-                }}>
-                {title}
-            </Text>
-            {excerpt.length > 0 ? (
+            <Pressable
+                accessibilityRole={onOpenPost === undefined ? undefined : 'button'}
+                accessibilityLabel={title}
+                disabled={onOpenPost === undefined}
+                onPress={() => onOpenPost?.(projectId, block.postId)}
+                style={({ pressed }) => ({ gap: 6, opacity: pressed ? 0.7 : 1 })}>
                 <Text
-                    numberOfLines={3}
+                    numberOfLines={2}
+                    style={{
+                        color: theme.ink,
+                        fontFamily: fontFor(500, locale),
+                        fontSize: 14,
+                        ...contentTextStyle(title),
+                    }}>
+                    {title}
+                </Text>
+                {excerpt.length > 0 ? (
+                    <Text
+                        numberOfLines={3}
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 13,
+                            ...contentTextStyle(excerpt),
+                        }}>
+                        {excerpt}
+                    </Text>
+                ) : null}
+                <Text
+                    numberOfLines={1}
                     style={{
                         color: theme.muted,
                         fontFamily: fontFor(400, locale),
-                        fontSize: 13,
-                        ...contentTextStyle(excerpt),
+                        fontSize: 12,
+                        ...contentTextStyle(line),
                     }}>
-                    {excerpt}
+                    {line}
                 </Text>
-            ) : null}
-            <Text
-                numberOfLines={1}
-                style={{
-                    color: theme.muted,
-                    fontFamily: fontFor(400, locale),
-                    fontSize: 12,
-                    ...contentTextStyle(`${editor.channel.name}, ${t(stateKey)}`),
-                }}>
-                {editor.channel.name}, {t(stateKey)}
-            </Text>
+            </Pressable>
         </BlockCard>
     )
 }
@@ -404,8 +432,10 @@ function usePublicationBlockPage(
 
 function PublicationListBlock({
     block,
+    onOpen,
 }: {
     readonly block: Extract<AssistantBlock, { kind: 'publication-list' }>
+    readonly onOpen?: (projectId: string, publicationId: string) => void
 }) {
     const { t, theme, locale } = useApp()
     const query = usePublicationBlockPage(block)
@@ -434,15 +464,25 @@ function PublicationListBlock({
                     item.postTitle?.trim() || item.sourceExcerpt?.trim() || t('trash_untitled')
                 const stateKey = stateKeys[item.state] ?? 'state_draft'
                 const at = item.scheduledAt ?? item.publishedAt
-                const line = [
-                    item.channelName,
-                    t(stateKey),
-                    at === null ? '' : formatDateTime(locale, at, block.timeZone),
-                ]
-                    .filter(part => part.length > 0)
-                    .join(', ')
+                const line = formatList(
+                    locale,
+                    [
+                        item.channelName,
+                        t(stateKey),
+                        at === null ? '' : formatDateTime(locale, at, block.timeZone),
+                    ].filter(part => part.length > 0)
+                )
                 return (
-                    <View key={item.id} style={{ gap: 2 }}>
+                    <Pressable
+                        key={item.id}
+                        accessibilityRole={onOpen === undefined ? undefined : 'button'}
+                        accessibilityLabel={title}
+                        disabled={onOpen === undefined}
+                        onPress={() => onOpen?.(block.projectId, item.id)}
+                        style={({ pressed }) => ({
+                            gap: 2,
+                            opacity: pressed ? 0.7 : 1,
+                        })}>
                         <Text
                             numberOfLines={2}
                             style={{
@@ -463,7 +503,7 @@ function PublicationListBlock({
                             }}>
                             {line}
                         </Text>
-                    </View>
+                    </Pressable>
                 )
             })}
         </BlockCard>
@@ -472,8 +512,10 @@ function PublicationListBlock({
 
 function CalendarExtractBlock({
     block,
+    onOpen,
 }: {
     readonly block: Extract<AssistantBlock, { kind: 'calendar-extract' }>
+    readonly onOpen?: (projectId: string, publicationId: string) => void
 }) {
     const { t, theme, locale } = useApp()
     const query = usePublicationBlockPage(block)
@@ -481,14 +523,14 @@ function CalendarExtractBlock({
         return query.isLoading && query.error === null ? <BlockLoading /> : <BlockUnavailable />
     }
     const heading = `${formatDateTime(locale, block.from, block.timeZone)} – ${formatDateTime(locale, block.to, block.timeZone)}`
-    const groups = new Map<string, { label: string; titles: string[] }>()
+    const groups = new Map<string, { label: string; rows: { id: string; title: string }[] }>()
     for (const item of query.data) {
         const at = item.scheduledAt ?? item.publishedAt
         if (at === null) continue
         const label = formatDay(locale, at, block.timeZone)
         const title = item.postTitle?.trim() || item.sourceExcerpt?.trim() || t('trash_untitled')
-        const group = groups.get(label) ?? { label, titles: [] }
-        group.titles.push(title)
+        const group = groups.get(label) ?? { label, rows: [] }
+        group.rows.push({ id: item.id, title })
         groups.set(label, group)
     }
     return (
@@ -525,18 +567,25 @@ function CalendarExtractBlock({
                             }}>
                             {group.label}
                         </Text>
-                        {group.titles.map((title, index) => (
-                            <Text
-                                key={`${title}-${index}`}
-                                numberOfLines={1}
-                                style={{
-                                    color: theme.ink,
-                                    fontFamily: fontFor(400, locale),
-                                    fontSize: 13,
-                                    ...contentTextStyle(title),
-                                }}>
-                                {title}
-                            </Text>
+                        {group.rows.map(row => (
+                            <Pressable
+                                key={row.id}
+                                accessibilityRole={onOpen === undefined ? undefined : 'button'}
+                                accessibilityLabel={row.title}
+                                disabled={onOpen === undefined}
+                                onPress={() => onOpen?.(block.projectId, row.id)}
+                                style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+                                <Text
+                                    numberOfLines={1}
+                                    style={{
+                                        color: theme.ink,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 13,
+                                        ...contentTextStyle(row.title),
+                                    }}>
+                                    {row.title}
+                                </Text>
+                            </Pressable>
                         ))}
                     </View>
                 ))
@@ -547,8 +596,10 @@ function CalendarExtractBlock({
 
 function PerformanceBlock({
     block,
+    onOpen,
 }: {
     readonly block: Extract<AssistantBlock, { kind: 'performance-chart' }>
+    readonly onOpen?: (projectId: string, publicationId: string) => void
 }) {
     const { theme, client, locale } = useApp()
     const { projectId, publicationId, provider, metric, from, to, observationIds, timeZone } = block
@@ -594,16 +645,23 @@ function PerformanceBlock({
             : `${formatDateTime(locale, firstAt, timeZone)} – ${formatDateTime(locale, lastAt, timeZone)}, ${formatLocaleNumber(locale, latest.value ?? 0)}`
     return (
         <BlockCard>
-            <Text
-                numberOfLines={2}
-                style={{
-                    color: theme.ink,
-                    fontFamily: fontFor(500, locale),
-                    fontSize: 14,
-                    ...contentTextStyle(title),
-                }}>
-                {title}
-            </Text>
+            <Pressable
+                accessibilityRole={onOpen === undefined ? undefined : 'button'}
+                accessibilityLabel={title}
+                disabled={onOpen === undefined}
+                onPress={() => onOpen?.(projectId, publicationId)}
+                style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+                <Text
+                    numberOfLines={2}
+                    style={{
+                        color: theme.ink,
+                        fontFamily: fontFor(500, locale),
+                        fontSize: 14,
+                        ...contentTextStyle(title),
+                    }}>
+                    {title}
+                </Text>
+            </Pressable>
             <Text
                 style={{
                     color: theme.muted,
@@ -652,8 +710,10 @@ function PerformanceBlock({
 /** The project's channels with their connection state, read live like Studio's block. */
 function ChannelListBlock({
     block,
+    onOpenPerformance,
 }: {
     readonly block: Extract<AssistantBlock, { kind: 'channel-list' }>
+    readonly onOpenPerformance?: () => void
 }) {
     const { t, theme, client, locale } = useApp()
     const { projectId, channelIds } = block
@@ -699,13 +759,27 @@ function ChannelListBlock({
                 </Text>
             ) : (
                 rows.map(row => {
-                    const line = [providerLabel(row.profileId), t(row.stateKey)]
-                        .filter(part => part !== null && part.length > 0)
-                        .join(', ')
+                    const line = formatList(
+                        locale,
+                        [providerLabel(row.profileId) ?? '', t(row.stateKey)].filter(
+                            part => part.length > 0
+                        )
+                    )
                     return (
-                        <View
+                        <Pressable
                             key={row.id}
-                            style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                            accessibilityRole={
+                                onOpenPerformance === undefined ? undefined : 'button'
+                            }
+                            accessibilityLabel={row.name}
+                            disabled={onOpenPerformance === undefined}
+                            onPress={onOpenPerformance}
+                            style={({ pressed }) => ({
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 10,
+                                opacity: pressed ? 0.7 : 1,
+                            })}>
                             <ChannelAvatar
                                 name={row.name}
                                 imageUrl={row.imageUrl}
@@ -735,7 +809,7 @@ function ChannelListBlock({
                                     {line}
                                 </Text>
                             </View>
-                        </View>
+                        </Pressable>
                     )
                 })
             )}
@@ -746,8 +820,10 @@ function ChannelListBlock({
 /** The Performance page numbers in a quiet block: counters and one bar per day. */
 function AnalyticsOverviewBlock({
     block,
+    onOpenPerformance,
 }: {
     readonly block: Extract<AssistantBlock, { kind: 'analytics-overview' }>
+    readonly onOpenPerformance?: () => void
 }) {
     const { t, theme, client, locale } = useApp()
     const { projectId, days, channelId } = block
@@ -774,14 +850,29 @@ function AnalyticsOverviewBlock({
         count > 0 ? Math.max(2, (count / maximum) * chartHeight) : 0
     return (
         <BlockCard>
-            <Text
-                style={{
-                    color: theme.ink,
-                    fontFamily: fontFor(500, locale),
-                    fontSize: 13,
-                }}>
-                {t('delivery_results_heading')}
-            </Text>
+            <Pressable
+                accessibilityRole={onOpenPerformance === undefined ? undefined : 'button'}
+                accessibilityLabel={t('delivery_results_heading')}
+                disabled={onOpenPerformance === undefined}
+                onPress={onOpenPerformance}
+                style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    opacity: pressed ? 0.7 : 1,
+                })}>
+                <Text
+                    style={{
+                        color: theme.ink,
+                        fontFamily: fontFor(500, locale),
+                        fontSize: 13,
+                    }}>
+                    {t('delivery_results_heading')}
+                </Text>
+                {onOpenPerformance !== undefined ? (
+                    <SolarIcon name="chevronRight" color={theme.muted} size={14} />
+                ) : null}
+            </Pressable>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
                 {counters.map(counter => (
                     <View key={counter.key} style={{ gap: 2, minWidth: 64 }}>

@@ -2,9 +2,14 @@ import { describe, expect, it } from 'bun:test'
 
 import { MobileApiError } from './api'
 import {
+    applyMentionTokens,
+    approvalActionKey,
     assistantBlockKind,
+    fillPlaceholders,
     historyCursor,
     mergeSharedMessages,
+    publicationStateKey,
+    readSharedApproval,
     stopPosition,
     turnIsBusy,
     type SharedMessage,
@@ -100,5 +105,105 @@ describe('turn liveness', () => {
         ).toBe(5)
         expect(stopPosition(statusWith({ queued: [queued] }))).toBe(9)
         expect(stopPosition(statusWith({}))).toBeNull()
+    })
+})
+
+describe('shared approvals', () => {
+    const snapshot = JSON.stringify({
+        display: {
+            project: { id: 'p1', name: 'Field Notes', timeZone: 'Europe/Paris' },
+            post: { id: 'post1', title: 'A morning at the tide gauge' },
+            targets: [
+                {
+                    id: 'pub1',
+                    title: 'A morning at the tide gauge',
+                    channelName: 'Bluesky',
+                    state: 'scheduled',
+                    scheduledAt: 1_700_000_000_000,
+                },
+            ],
+            crossProject: true,
+            summaryLines: ['Renames the tag'],
+        },
+        arguments: { projectId: 'p1' },
+    })
+
+    it('reads the pinned target, schedule and summary from the snapshot', () => {
+        const view = readSharedApproval(snapshot)
+        expect(view).not.toBeNull()
+        expect(view!.projectName).toBe('Field Notes')
+        expect(view!.timeZone).toBe('Europe/Paris')
+        expect(view!.otherProject).toBe(true)
+        expect(view!.postTitle).toBe('A morning at the tide gauge')
+        expect(view!.targets).toHaveLength(1)
+        expect(view!.targets[0]!.channelName).toBe('Bluesky')
+        expect(view!.summaryLines).toEqual(['Renames the tag'])
+        expect(view!.exceedCadence).toBe(false)
+        expect(view!.publishedCopies).toBe(false)
+    })
+
+    it('flags a schedule over the channel limit and a post with published copies', () => {
+        const overLimit = readSharedApproval(
+            JSON.stringify({
+                display: {
+                    project: { id: 'p1', name: 'Field Notes' },
+                    targets: [{ id: 'pub1', channelName: 'Bluesky', state: 'scheduled' }],
+                    exceedCadence: true,
+                },
+            })
+        )
+        expect(overLimit!.exceedCadence).toBe(true)
+        const published = readSharedApproval(
+            JSON.stringify({
+                display: {
+                    project: { id: 'p1', name: 'Field Notes' },
+                    targets: [
+                        { id: 'pub1', channelName: 'Bluesky', state: 'published' },
+                        { id: 'pub2', channelName: 'Mastodon', state: 'cancelled' },
+                    ],
+                },
+            })
+        )
+        expect(published!.publishedCopies).toBe(true)
+    })
+
+    it('refuses a missing, truncated or empty snapshot', () => {
+        expect(readSharedApproval(null)).toBeNull()
+        expect(readSharedApproval('{"display":')).toBeNull()
+        expect(readSharedApproval(JSON.stringify({ arguments: {} }))).toBeNull()
+        expect(readSharedApproval(JSON.stringify({ display: { targets: [] } }))).toBeNull()
+    })
+
+    it('names the action of a known tool and leaves an unknown tool to decline', () => {
+        expect(approvalActionKey('schedule_publications')).toBe(
+            'assistant_action_schedule_publications'
+        )
+        expect(approvalActionKey('something_new')).toBeNull()
+    })
+
+    it('maps publication states and fills copied Studio placeholders', () => {
+        expect(publicationStateKey('scheduled')).toBe('publication_state_queued')
+        expect(publicationStateKey('unknown')).toBeNull()
+        expect(fillPlaceholders('New time: {time}', { time: '18:00' })).toBe('New time: 18:00')
+    })
+})
+
+describe('mention tokens', () => {
+    it('turns the readable @Name into the server token at send time', () => {
+        expect(
+            applyMentionTokens('Ask @Avery Morgan about it', [{ id: 'u1', name: 'Avery Morgan' }])
+        ).toBe('Ask @[Avery Morgan](person:u1) about it')
+    })
+
+    it('leaves a name nobody picked untouched and prefers the longest name', () => {
+        expect(applyMentionTokens('hi @Nobody', [{ id: 'u1', name: 'Nobody Else' }])).toBe(
+            'hi @Nobody'
+        )
+        expect(
+            applyMentionTokens('@Avery Morgan and @Avery', [
+                { id: 'u2', name: 'Avery' },
+                { id: 'u1', name: 'Avery Morgan' },
+            ])
+        ).toBe('@[Avery Morgan](person:u1) and @[Avery](person:u2)')
     })
 })
