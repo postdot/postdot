@@ -427,7 +427,7 @@ async function performExternalEffect(input: {
         ...(input.publicationGifStore === undefined
             ? {}
             : {
-                  reportGifOmission: async (reason: 'reupload_failed') => {
+                  reportGifOmission: async (reason: 'reupload_failed' | 'attachment_conflict') => {
                       await input.assertActive()
                       await input.publicationGifStore!.setDelivery(
                           target.publicationId,

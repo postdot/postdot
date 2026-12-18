@@ -40,6 +40,7 @@ import { providerCallbackCopy, type ProviderSelection } from '@/providers/connec
 import { useAssistantWorkspace } from './assistant-workspace-context'
 import { ChannelAssistantInstruction } from './channel-assistant-instruction'
 import { ChannelCadenceDialog } from './channel-cadence-dialog'
+import { ChannelGifDialog } from './channel-gif-dialog'
 
 // Both editors build a channel content preview, which reaches the uploader and its
 // media picker. Nothing on the channels page shows one until a person asks for it,
@@ -107,6 +108,7 @@ export function ChannelManagementPage({
     const canUseBrowser = browserEnabled && browserLabsEnabled
     const [instructionChannel, setInstructionChannel] = useState<Channel | null>(null)
     const [cadenceChannel, setCadenceChannel] = useState<Channel | null>(null)
+    const [gifChannel, setGifChannel] = useState<Channel | null>(null)
     const [sharingChannel, setSharingChannel] = useState<Channel | null>(null)
     const [managingChannel, setManagingChannel] = useState<Channel | null>(null)
     const [platformChannel, setPlatformChannel] = useState<Channel | null>(null)
@@ -200,6 +202,7 @@ export function ChannelManagementPage({
                         onEditProfile={setProfileChannel}
                         onLifecycleAction={(action, channel) => setLifecycle({ action, channel })}
                         onCadence={setCadenceChannel}
+                        onGifSettings={isInstanceAdmin ? setGifChannel : undefined}
                         assistantProjectId={sharedEnabled ? project.id : undefined}
                         onAssistantInstruction={canUseBrowser ? setInstructionChannel : undefined}
                         onShare={canEditProject ? setSharingChannel : undefined}
@@ -238,6 +241,13 @@ export function ChannelManagementPage({
                     channel={instructionChannel}
                     projectId={project.id}
                     onClose={() => setInstructionChannel(null)}
+                />
+            ) : null}
+            {gifChannel ? (
+                <ChannelGifDialog
+                    projectId={project.id}
+                    channel={gifChannel}
+                    onClose={() => setGifChannel(null)}
                 />
             ) : null}
             {cadenceChannel ? (

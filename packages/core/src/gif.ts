@@ -31,7 +31,7 @@ export function gifLinkRenders(providerId: string): boolean {
  * pipeline. Everywhere else the GIF stays a link or is left out with a reason, never a broken
  * half applied upload.
  */
-export const gifUploadProviderIds: readonly string[] = ['x', 'mastodon']
+export const gifUploadProviderIds: readonly string[] = ['x', 'mastodon', 'telegram', 'linkedin']
 
 export function gifUploadSupported(providerId: string): boolean {
     return gifUploadProviderIds.includes(providerId)
@@ -70,6 +70,8 @@ export const gifOmissionReasons = [
     'no_room',
     /** The platform needs a file and Postdot cannot hand this profile a GIF it can upload. */
     'provider_not_supported',
+    /** The channel's own attachments already fill the one media slot this post can carry. */
+    'attachment_conflict',
 ] as const
 
 export type GifOmissionReason = (typeof gifOmissionReasons)[number]

@@ -29,6 +29,7 @@ interface PublisherConnectionPanelProps {
     readonly assistantProjectId?: string | undefined
     readonly onAssistantInstruction?: (channel: Channel) => void
     readonly onCadence?: (channel: Channel) => void
+    readonly onGifSettings?: (channel: Channel) => void
     readonly onShare?: (channel: Channel) => void
     readonly onManageProjects?: (channel: Channel) => void
     /** GH #146: offered on channels published by hand with generic rules. */
@@ -55,6 +56,7 @@ export function PublisherConnectionPanel({
     onEditProfile,
     onLifecycleAction,
     onCadence,
+    onGifSettings,
     onAssistantInstruction,
     assistantProjectId,
     onShare,
@@ -298,6 +300,13 @@ export function PublisherConnectionPanel({
                                             : undefined
                                     }
                                     onCadence={onCadence ? () => onCadence(channel) : undefined}
+                                    onGifSettings={
+                                        onGifSettings &&
+                                        channel.execution.kind === 'built_in' &&
+                                        gifUploadSupported(channel.execution.contractId)
+                                            ? () => onGifSettings(channel)
+                                            : undefined
+                                    }
                                     onShare={
                                         onShare && !archived ? () => onShare(channel) : undefined
                                     }

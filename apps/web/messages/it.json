@@ -5883,5 +5883,11 @@
     "publication_gif_load_failed": "Klipy non ha risposto. Riprova.",
     "publication_gif_insert": "Inserisci GIF",
     "publication_gif_caption": "GIF di {provider}",
-    "publication_gif_more": "Altro"
+    "publication_gif_more": "Altro",
+    "channel_gif_title": "Caricamenti GIF",
+    "channel_gif_label": "Scarica e ricarica i GIF",
+    "channel_gif_description": "Consente a questo canale di scaricare un GIF dal compositore e di ricaricarlo sulla piattaforma. Disattivato per impostazione predefinita.",
+    "channel_gif_warning": "Attivarlo può entrare in conflitto con i termini di Klipy. In qualità di titolare della chiave, li accetti.",
+    "publication_gif_omitted_note": "Pubblicato senza il GIF.",
+    "publication_gif_omitted_opt_in_note": "Pubblicato senza il GIF: questo canale non ha attivato l’opzione."
 }

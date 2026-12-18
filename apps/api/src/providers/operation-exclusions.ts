@@ -8,9 +8,9 @@
  */
 export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
     configureChannelGif:
-        'api-only for now: accepting the provider terms for a channel is an installation administrator decision, and this change ships the route with no delegated tool or Studio control.',
+        'session-only: accepting the provider terms for a channel is an installation administrator decision made in the Studio channel menu, never something a delegated token decides.',
     getChannelGif:
-        'api-only for now: the per-channel GIF upload switch has its own route and no MCP tool, CLI command or Studio control yet.',
+        'studio-only: the channel GIF dialog reads the switch while an installation administrator is present.',
     getGifAvailability:
         'studio-only: the composer reads it to decide whether to offer its GIF tab.',
     searchGifs:

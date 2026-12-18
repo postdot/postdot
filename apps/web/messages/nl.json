@@ -5784,5 +5784,11 @@
     "publication_gif_load_failed": "Klipy antwoordde niet. Probeer het opnieuw.",
     "publication_gif_insert": "GIF invoegen",
     "publication_gif_caption": "GIF’s van {provider}",
-    "publication_gif_more": "Meer"
+    "publication_gif_more": "Meer",
+    "channel_gif_title": "GIF-uploads",
+    "channel_gif_label": "GIF’s downloaden en opnieuw uploaden",
+    "channel_gif_description": "Laat dit kanaal een GIF uit de editor downloaden en opnieuw naar het platform uploaden. Standaard uit.",
+    "channel_gif_warning": "Dit inschakelen kan botsen met de voorwaarden van Klipy. Als houder van de sleutel aanvaard je die.",
+    "publication_gif_omitted_note": "Gepubliceerd zonder de GIF.",
+    "publication_gif_omitted_opt_in_note": "Gepubliceerd zonder de GIF: dit kanaal heeft de optie niet aangezet."
 }

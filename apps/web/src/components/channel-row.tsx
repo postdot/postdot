@@ -131,6 +131,7 @@ export function ChannelActionsMenu({
     onLifecycleAction,
     onDisconnect,
     onCadence,
+    onGifSettings,
     onAssistantInstruction,
     assistantProjectId,
     onShare,
@@ -145,6 +146,8 @@ export function ChannelActionsMenu({
     readonly onAssistantInstruction?: () => void
     readonly assistantProjectId?: string
     readonly onCadence?: () => void
+    /** Offered only where the platform can receive a GIF file from Postdot. */
+    readonly onGifSettings?: () => void
     readonly onShare?: () => void
     /** Moving which project manages the channel is its own dialog (audit H6). */
     readonly onManageProjects?: () => void
@@ -212,6 +215,12 @@ export function ChannelActionsMenu({
                     <DropdownMenuItem onClick={onCadence}>
                         <ClockCircleIcon aria-hidden="true" />
                         {m.cadence_action()}
+                    </DropdownMenuItem>
+                ) : null}
+                {canManage && onGifSettings && !archived ? (
+                    <DropdownMenuItem onClick={onGifSettings}>
+                        <RestartIcon aria-hidden="true" />
+                        {m.channel_gif_title()}
                     </DropdownMenuItem>
                 ) : null}
                 {onShare ? (

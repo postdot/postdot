@@ -21,7 +21,7 @@ describe('GIF delivery decision', () => {
     })
 
     test('a platform that needs a file gets nothing until the channel opts in', () => {
-        for (const providerId of ['x', 'mastodon']) {
+        for (const providerId of ['x', 'mastodon', 'telegram', 'linkedin']) {
             expect(decideGifDelivery({ providerId, reuploadEnabled: false })).toEqual({
                 delivery: 'omitted',
                 reason: 'reupload_not_enabled',
@@ -33,7 +33,7 @@ describe('GIF delivery decision', () => {
     })
 
     test('an opt-in cannot conjure an upload where Postdot has no way to send the bytes', () => {
-        for (const providerId of ['telegram', 'linkedin', 'threads', 'facebook', '']) {
+        for (const providerId of ['threads', 'facebook', 'instagram', 'youtube', '']) {
             expect(decideGifDelivery({ providerId, reuploadEnabled: true })).toEqual({
                 delivery: 'omitted',
                 reason: 'provider_not_supported',
@@ -201,7 +201,7 @@ describe('GIF on one channel copy', () => {
     test('a platform Postdot cannot upload to says so rather than pretending', () => {
         const applied = applyGifToTargetContent({
             content: { text: 'Look', media: [] },
-            profile: profile({ contractId: 'telegram' }),
+            profile: profile({ contractId: 'threads' }),
             gif,
             reuploadEnabled: true,
         })

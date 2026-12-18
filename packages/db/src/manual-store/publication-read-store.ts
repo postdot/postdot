@@ -13,6 +13,7 @@ import type { DatabaseHandle } from '../client'
 import type {
     PublicationClientReview,
     PublicationEditorState,
+    PublicationGifSummary,
     PublicationSummary,
     PublicationWorkingDraft,
 } from '../manual-store'
@@ -1026,6 +1027,22 @@ export function createPublicationReadStore(
         order by decided_at desc, id
     `)
 
+    const listPublicationGifsStatement = sql.statement<
+        {
+            readonly publicationId: string
+            readonly delivery: string
+            readonly omittedReason: string | null
+        },
+        [publicationIdsJson: string]
+    >(`
+        select publication_id as "publicationId", delivery, omitted_reason as "omittedReason"
+        from publication_gifs
+        where publication_id in (
+            select publication_gif_ids.value
+            from ${jsonEachTextFromSql(sql.dialect, '?1', 'publication_gif_ids')}
+        )
+    `)
+
     const attachClientReviews = async <Summary extends PublicationSummary>(
         projectId: string,
         publications: readonly Summary[]
@@ -1043,9 +1060,19 @@ export function createPublicationReadStore(
                 decidedAt: review.decidedAt,
             })
         }
+        // One more read for the whole page: how each channel received the post's GIF, so a
+        // result can say that a channel published without it and why.
+        const gifs = new Map<string, PublicationGifSummary>()
+        for (const gif of await listPublicationGifsStatement.all(publicationIdsJson)) {
+            gifs.set(gif.publicationId, {
+                delivery: gif.delivery as PublicationGifSummary['delivery'],
+                omittedReason: gif.omittedReason,
+            })
+        }
         return publications.map(publication => ({
             ...publication,
             clientReview: reviews.get(publication.id) ?? null,
+            gif: gifs.get(publication.id) ?? null,
         }))
     }
 

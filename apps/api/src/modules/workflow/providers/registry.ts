@@ -86,7 +86,9 @@ export interface BuiltInProviderExecutionInput {
      * Records that the GIF was left out after all, so the publication result can say why. The
      * adapter publishes the rest of the post either way.
      */
-    readonly reportGifOmission?: (reason: 'reupload_failed') => Promise<void>
+    readonly reportGifOmission?: (
+        reason: 'reupload_failed' | 'attachment_conflict'
+    ) => Promise<void>
     readonly now: number
     readonly credentials: PublisherCredentialExecutionPort
     readonly media?: ProviderMediaContentStore

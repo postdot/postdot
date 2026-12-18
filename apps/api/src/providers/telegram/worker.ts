@@ -9,6 +9,7 @@ import {
     TELEGRAM_ALBUM_EXECUTION_REVISION,
     readTelegramPoll,
     telegramChannelProfileValidationAdapter,
+    TELEGRAM_MAX_ANIMATION_BYTES,
     TELEGRAM_MAX_PHOTO_BYTES,
     TELEGRAM_MAX_VIDEO_BYTES,
     type TelegramMedia,
@@ -20,6 +21,11 @@ import {
     retryableFailure,
 } from '../../modules/workflow/outcomes'
 import { effectFetcher } from '../../modules/workflow/providers/effect-fetcher'
+import {
+    gifUploadAllowed,
+    gifUploadFile,
+    type GifPlatformLimits,
+} from '../../modules/workflow/providers/gif-upload'
 import { openVerifiedPinnedMedia } from '../../modules/workflow/providers/media-integrity'
 import type {
     BuiltInProviderAdapter,
@@ -177,13 +183,44 @@ async function execute(
             return retryableFailure('The pinned Telegram media could not be read; retry is safe')
         }
     }
+    // A provider GIF is a file to Telegram, so it travels as the message's own animation. One
+    // message carries one media slot, so the channel's attachments win and the GIF is reported.
+    const gifLimits: GifPlatformLimits = {
+        maxBytes: TELEGRAM_MAX_ANIMATION_BYTES,
+        contentTypes: ['image/gif'],
+    }
+    let gifMedia: TelegramMedia | undefined
+    if (input.gif !== undefined) {
+        if (
+            target.media.length > 0 ||
+            poll !== undefined ||
+            !gifUploadAllowed(input.gif, gifLimits)
+        ) {
+            await input.reportGifOmission?.(
+                target.media.length > 0 || poll !== undefined
+                    ? 'attachment_conflict'
+                    : 'reupload_failed'
+            )
+        } else {
+            const file = gifUploadFile(input.gif)
+            gifMedia = {
+                blob: new Blob([file.bytes], { type: 'image/gif' }),
+                width: input.gif.reference.width ?? 1,
+                height: input.gif.reference.height ?? 1,
+            }
+        }
+    }
     let outcome: Awaited<ReturnType<ReturnType<typeof createTelegramPublisher>['send']>>
     try {
         outcome = await createPublisher().send({
             token: secrets.accessToken,
             chatId: destination.id,
             text: target.content.text,
-            ...(media.length > 1 ? { album: media } : { media: media[0] }),
+            ...(media.length > 1
+                ? { album: media }
+                : gifMedia !== undefined
+                  ? { media: gifMedia }
+                  : { media: media[0] }),
             ...(poll === undefined ? {} : { poll }),
         })
     } catch {
@@ -193,7 +230,8 @@ async function execute(
     if (outcome.type === 'published') {
         const mediaIds =
             media.length > 1 ? outcome.mediaIds : outcome.mediaId ? [outcome.mediaId] : []
-        if (!mediaIds || mediaIds.length !== deliveries.length || mediaIds.some(id => !id.trim())) {
+        const expectedIds = deliveries.length + (gifMedia === undefined ? 0 : 1)
+        if (!mediaIds || mediaIds.length !== expectedIds || mediaIds.some(id => !id.trim())) {
             await failAll(true, 'missing_media_id')
             return ambiguousFailure('Telegram returned no durable media identity')
         }

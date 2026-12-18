@@ -5784,5 +5784,11 @@
     "publication_gif_load_failed": "Klipy پاسخ نداد. دوباره امتحان کنید.",
     "publication_gif_insert": "درج GIF",
     "publication_gif_caption": "GIF از {provider}",
-    "publication_gif_more": "بیشتر"
+    "publication_gif_more": "بیشتر",
+    "channel_gif_title": "بارگذاری GIF",
+    "channel_gif_label": "دانلود و بارگذاری دوبارهٔ GIF",
+    "channel_gif_description": "به این کانال اجازه می‌دهد GIF را از ویرایشگر دانلود و دوباره در پلتفرم بارگذاری کند. به‌طور پیش‌فرض خاموش است.",
+    "channel_gif_warning": "روشن کردن این گزینه ممکن است با شرایط Klipy در تضاد باشد. به‌عنوان دارندهٔ کلید، شما آن را می‌پذیرید.",
+    "publication_gif_omitted_note": "بدون GIF منتشر شد.",
+    "publication_gif_omitted_opt_in_note": "بدون GIF منتشر شد: این کانال گزینه را روشن نکرده است."
 }

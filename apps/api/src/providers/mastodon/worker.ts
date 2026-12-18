@@ -292,7 +292,9 @@ const mastodonGifLimits: GifPlatformLimits = {
  */
 export async function uploadMastodonGif(input: {
     readonly gif?: ProviderGifInput
-    readonly reportGifOmission?: (reason: 'reupload_failed') => Promise<void>
+    readonly reportGifOmission?: (
+        reason: 'reupload_failed' | 'attachment_conflict'
+    ) => Promise<void>
     readonly accessToken: string
     readonly publisher: MastodonPublisher
 }): Promise<readonly string[]> {

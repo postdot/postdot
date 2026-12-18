@@ -748,6 +748,21 @@ export const publicationSummarySchema = Type.Unsafe<PublicationSummary>(
             draftDiffersFromTarget: Type.Boolean(),
             tagIds: Type.Array(Type.String({ minLength: 1 })),
             /**
+             * How this publication's channel received the post's GIF, or why it got none.
+             * Null when the post carries no GIF.
+             */
+            gif: Type.Union([
+                Type.Object({
+                    delivery: Type.Union([
+                        Type.Literal('link'),
+                        Type.Literal('reupload'),
+                        Type.Literal('omitted'),
+                    ]),
+                    omittedReason: Type.Union([Type.String(), Type.Null()]),
+                }),
+                Type.Null(),
+            ]),
+            /**
              * The latest decision of a reviewer outside the project, or null
              * while none came back. Feedback only: it never answers an approval
              * request, so this read cannot be mistaken for a team decision.

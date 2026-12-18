@@ -54,9 +54,23 @@ import { isMentionChannel, useChannelComposerEmoji } from '@/lib/use-channel-com
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
 
-import { GifAttachmentTile } from './gif-attachment-tile'
 import { useThreadPreviewMedia } from './thread-preview-media'
 import type { PostComposition, PostCompositionTarget } from './use-post-composition'
+
+/**
+ * The GIF surfaces load only when the composer shows them.
+ *
+ * The picker brings its own query plumbing and the tile is only ever rendered for a post that
+ * already carries a GIF, so neither belongs in the route's static closure.
+ */
+const PublicationGifPicker = lazy(() =>
+    import('@/components/publication-gif-picker').then(module => ({
+        default: module.PublicationGifPicker,
+    }))
+)
+const GifAttachmentTile = lazy(() =>
+    import('./gif-attachment-tile').then(module => ({ default: module.GifAttachmentTile }))
+)
 
 const ConfiguredPublicationEditor = lazy(() =>
     import('@/components/configured-publication-editor').then(module => ({
@@ -715,35 +729,37 @@ export function PostComposer({
                                     disabled={mediaDisabled || contentReadOnly}
                                     readOnly={mediaReadOnly || contentReadOnly}
                                 />
-                                <PublicationGifPicker
-                                    disabled={mediaDisabled || contentReadOnly}
-                                    enabled={gifPickerEnabled}
-                                    triggerContainer={mediaToolbar}
-                                    onInsert={gif =>
-                                        onSourceGifChange({
-                                            provider: 'klipy',
-                                            id: gif.id,
-                                            url: gif.url,
-                                            title: gif.title,
-                                            previewUrl: gif.previewUrl,
-                                            ...(gif.width === undefined
-                                                ? {}
-                                                : { width: gif.width }),
-                                            ...(gif.height === undefined
-                                                ? {}
-                                                : { height: gif.height }),
-                                        })
-                                    }
-                                />
-                                {sourceGif == null ? null : (
-                                    <div className="mt-2 flex items-start gap-2">
-                                        <GifAttachmentTile
-                                            gif={sourceGif}
-                                            readOnly={mediaReadOnly || contentReadOnly}
-                                            onRemove={() => onSourceGifChange(null)}
-                                        />
-                                    </div>
-                                )}
+                                <Suspense fallback={null}>
+                                    <PublicationGifPicker
+                                        disabled={mediaDisabled || contentReadOnly}
+                                        enabled={gifPickerEnabled}
+                                        triggerContainer={mediaToolbar}
+                                        onInsert={gif =>
+                                            onSourceGifChange({
+                                                provider: 'klipy',
+                                                id: gif.id,
+                                                url: gif.url,
+                                                title: gif.title,
+                                                previewUrl: gif.previewUrl,
+                                                ...(gif.width === undefined
+                                                    ? {}
+                                                    : { width: gif.width }),
+                                                ...(gif.height === undefined
+                                                    ? {}
+                                                    : { height: gif.height }),
+                                            })
+                                        }
+                                    />
+                                    {sourceGif == null ? null : (
+                                        <div className="mt-2 flex items-start gap-2">
+                                            <GifAttachmentTile
+                                                gif={sourceGif}
+                                                readOnly={mediaReadOnly || contentReadOnly}
+                                                onRemove={() => onSourceGifChange(null)}
+                                            />
+                                        </div>
+                                    )}
+                                </Suspense>
                                 {activeContentTarget && channelContinuation
                                     ? channelContinuation(activeContentTarget)
                                     : null}

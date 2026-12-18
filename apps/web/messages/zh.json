@@ -5779,5 +5779,11 @@
     "publication_gif_load_failed": "Klipy 没有响应。请重试。",
     "publication_gif_insert": "插入 GIF",
     "publication_gif_caption": "来自 {provider} 的 GIF",
-    "publication_gif_more": "更多"
+    "publication_gif_more": "更多",
+    "channel_gif_title": "GIF 上传",
+    "channel_gif_label": "下载并重新上传 GIF",
+    "channel_gif_description": "允许此渠道从编辑器下载 GIF 并重新上传到平台。默认关闭。",
+    "channel_gif_warning": "开启后可能与 Klipy 的条款冲突。作为密钥持有人，即表示你接受这些条款。",
+    "publication_gif_omitted_note": "已在不含 GIF 的情况下发布。",
+    "publication_gif_omitted_opt_in_note": "已在不含 GIF 的情况下发布：此渠道尚未开启该选项。"
 }

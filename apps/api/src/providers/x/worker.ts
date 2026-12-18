@@ -271,7 +271,9 @@ const xGifLimits: GifPlatformLimits = { maxBytes: 5 * 1024 * 1024, contentTypes:
  */
 export async function uploadXGif(input: {
     readonly gif?: ProviderGifInput
-    readonly reportGifOmission?: (reason: 'reupload_failed') => Promise<void>
+    readonly reportGifOmission?: (
+        reason: 'reupload_failed' | 'attachment_conflict'
+    ) => Promise<void>
     readonly accessToken: string
     readonly publisher: XPublisher
 }): Promise<readonly string[]> {

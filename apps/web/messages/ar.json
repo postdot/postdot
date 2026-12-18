@@ -6180,5 +6180,11 @@
     "publication_gif_load_failed": "لم يستجب Klipy. أعد المحاولة.",
     "publication_gif_insert": "إدراج GIF",
     "publication_gif_caption": "صور GIF من {provider}",
-    "publication_gif_more": "المزيد"
+    "publication_gif_more": "المزيد",
+    "channel_gif_title": "رفع ملفات GIF",
+    "channel_gif_label": "تنزيل ملفات GIF وإعادة رفعها",
+    "channel_gif_description": "يتيح لهذه القناة تنزيل ملف GIF من المحرر وإعادة رفعه إلى المنصة. معطّل افتراضيًا.",
+    "channel_gif_warning": "قد يتعارض تشغيل هذا الخيار مع شروط Klipy. بصفتك مالك المفتاح، فإنك تقبلها.",
+    "publication_gif_omitted_note": "نُشر بدون ملف GIF.",
+    "publication_gif_omitted_opt_in_note": "نُشر بدون ملف GIF: لم تُفعّل هذه القناة الخيار."
 }
