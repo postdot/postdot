@@ -32,11 +32,21 @@ export const providerAnalyticsIds = new Set([
     'linkedin',
 ])
 
-export const assistantAnalyticsProviders = ['bluesky', 'mastodon', 'devto'] as const
+// Every provider whose saved engagement Postdot collects; kept equal to providerAnalyticsIds
+// and to assistantHistoryProvider in packages/core/src/assistant-block.ts (registry test).
+export const assistantAnalyticsProviders = [
+    'bluesky',
+    'devto',
+    'facebook',
+    'instagram',
+    'mastodon',
+    'x',
+    'linkedin',
+] as const
 export const assistantAnalyticsMetricDescription =
-    'Exact provider metric key, such as Bluesky likeCount, Mastodon favourites_count or DEV page_views.'
+    'Exact provider metric key, such as Bluesky likeCount, Mastodon favourites_count, DEV page_views or LinkedIn impressions.'
 export const assistantAnalyticsUnavailable =
-    'Saved engagement is available for Bluesky, Mastodon and DEV.'
+    'Saved engagement is available for Bluesky, Mastodon, DEV, Facebook, Instagram, X and LinkedIn.'
 
 export const providerConnectionTools: readonly McpToolEntry[] = [
     {

@@ -1,11 +1,15 @@
 import {
     MAX_THREAD_MESSAGES,
+    channelSetChannelLimit,
+    channelSetNameMaxLength,
     profileSupportsThread,
     formatAssistantLocalTime,
     parseAssistantLocalTime,
     parseAssistantPublishedUrl,
     parseAssistantReferences,
     readAssistantBlock,
+    signatureMaxLength,
+    taxonomyLabelMaximumLength,
     type AssistantApprovalChannel,
     type AssistantApprovalMedia,
     type AssistantApprovalSnapshot,
@@ -202,6 +206,174 @@ async function listChannels(api: AssistantApi, project: Project): Promise<readon
             (isRecord(channel.execution) && channel.execution.kind === 'manual'),
         active: channel.state === 'active',
     }))
+}
+
+/**
+ * Organizer records (tags, channel sets, signatures, workspace clients). Each write tool pins
+ * the record it touches as an approval target row and verifies it still matches at execution
+ * time, the same drift check the publication tools run (ADR-105).
+ */
+interface OrganizerRecord {
+    readonly id: string
+    readonly name: string
+    readonly revision: number | null
+    readonly updatedAt: number | null
+    readonly detail: string
+}
+
+const ORGANIZER_CONFLICT_MESSAGE = 'The record changed after approval. Review it and ask again.'
+
+function organizerRecords(value: unknown, detail: (record: Json) => string): OrganizerRecord[] {
+    return records(value).map(record => ({
+        id: requiredText(record.id, 'a record id'),
+        name: requiredText(record.name, 'a record name'),
+        revision: typeof record.revision === 'number' ? record.revision : null,
+        updatedAt: typeof record.updatedAt === 'number' ? record.updatedAt : null,
+        detail: detail(record),
+    }))
+}
+
+async function listTags(api: AssistantApi, project: Project): Promise<OrganizerRecord[]> {
+    const body = await ok(api, 'GET', `/api/projects/${encode(project.id)}/tags`)
+    return organizerRecords(body.tags, record =>
+        typeof record.postCount === 'number' ? `${record.postCount} posts` : ''
+    )
+}
+
+async function listChannelSets(api: AssistantApi, project: Project): Promise<OrganizerRecord[]> {
+    const body = await ok(api, 'GET', `/api/projects/${encode(project.id)}/channel-sets`)
+    return organizerRecords(body.channelSets, record =>
+        Array.isArray(record.channelIds) ? `${record.channelIds.length} channels` : ''
+    )
+}
+
+async function listSignatures(api: AssistantApi, project: Project): Promise<OrganizerRecord[]> {
+    const body = await ok(api, 'GET', `/api/projects/${encode(project.id)}/signatures`)
+    return records(body.signatures).map(record => {
+        const text = typeof record.text === 'string' ? record.text : ''
+        return {
+            id: requiredText(record.id, 'a record id'),
+            name: text.slice(0, 80),
+            revision: typeof record.revision === 'number' ? record.revision : null,
+            updatedAt: typeof record.updatedAt === 'number' ? record.updatedAt : null,
+            detail: record.isDefault === true ? 'default' : '',
+        }
+    })
+}
+
+/**
+ * The workspace that owns the project; workspace clients are listed and managed through it.
+ * Read from the raw project list so the pinned approval project keeps its exact shape.
+ */
+async function resolveProjectWorkspace(api: AssistantApi, project: Project): Promise<string> {
+    const body = await ok(api, 'GET', '/api/projects')
+    const current = (Array.isArray(body.projects) ? body.projects : [])
+        .filter(isRecord)
+        .find(candidate => candidate.id === project.id)
+    const workspaceId = current?.workspaceId
+    if (typeof workspaceId !== 'string' || workspaceId === '')
+        throw new AssistantToolError(`${project.name} belongs to no workspace.`)
+    return workspaceId
+}
+
+async function listClients(api: AssistantApi, workspaceId: string): Promise<OrganizerRecord[]> {
+    const body = await ok(api, 'GET', `/api/workspaces/${encode(workspaceId)}/clients`)
+    return organizerRecords(body.clients, () => '')
+}
+
+/** Finds one record by id or by exact name, and names the candidates when the name is ambiguous. */
+function findOrganizerRecord(
+    items: readonly OrganizerRecord[],
+    wanted: unknown,
+    kind: string
+): OrganizerRecord {
+    const text = requiredText(wanted, `a ${kind}`)
+    const byId = items.find(item => item.id === text)
+    if (byId !== undefined) return byId
+    const byName = items.filter(item => item.name.toLowerCase() === text.toLowerCase())
+    if (byName.length === 1) return byName[0]!
+    const names = items.map(item => item.name).join(', ')
+    throw new AssistantToolError(
+        byName.length > 1
+            ? `Several ${kind}s are named ${text}; use the id from the list tool.`
+            : `No ${kind} ${text}. ${kind}s: ${names || 'none'}.`
+    )
+}
+
+/**
+ * The approval card row for one organizer record. Only data reaches the card (names, texts),
+ * never English copy: the card around it is translated. Creates pin the intended name as `new`.
+ */
+function organizerTarget(record: OrganizerRecord): AssistantApprovalTarget {
+    return {
+        id: record.id,
+        title: record.name,
+        channelName: '',
+        state: '',
+        scheduledAt: null,
+        ...(record.updatedAt === null ? {} : { updatedAt: record.updatedAt }),
+    }
+}
+
+/** The row a create pins before the record exists: the intended name, id `new`. */
+function newOrganizerTarget(name: string): AssistantApprovalTarget {
+    return { id: 'new', title: name, channelName: '', state: '', scheduledAt: null }
+}
+
+/** Re-reads the records and stops when one changed after the person approved the write. */
+function verifyPinnedOrganizerRecords(
+    pinned: readonly AssistantApprovalTarget[],
+    current: readonly OrganizerRecord[]
+): void {
+    const byId = new Map(current.map(record => [record.id, record]))
+    for (const row of pinned) {
+        if (row.id === 'new') continue
+        const record = byId.get(row.id)
+        if (
+            record === undefined ||
+            record.name !== row.title ||
+            (row.updatedAt !== undefined && record.updatedAt !== row.updatedAt)
+        ) {
+            throw new AssistantToolError(ORGANIZER_CONFLICT_MESSAGE)
+        }
+    }
+}
+
+/** The record a parked write pinned, re-read live and verified against the approval. */
+function pinnedOrganizerRecord(
+    snapshot: AssistantApprovalSnapshot,
+    current: readonly OrganizerRecord[]
+): OrganizerRecord {
+    const id = snapshot.targets[0]?.id
+    const record = current.find(item => item.id === id)
+    if (record === undefined) throw new AssistantToolError(ORGANIZER_CONFLICT_MESSAGE)
+    verifyPinnedOrganizerRecords(snapshot.targets, current)
+    return record
+}
+
+/** Resolves the project of a parked write, or of a direct call, the way the action tools do. */
+async function resolveWriteProject(
+    input: Json,
+    api: AssistantApi,
+    snapshot: AssistantApprovalSnapshot | undefined
+): Promise<Project> {
+    return snapshot
+        ? await resolveProject(api, snapshot.project.id, true)
+        : await resolveProject(api, input.project)
+}
+
+/** Maps channel names or ids to ids, refusing unknown, ambiguous or inactive channels. */
+function resolveChannelIds(channels: readonly Channel[], values: unknown): string[] {
+    return stringList(values, 'channels').map(wanted => {
+        const match =
+            channels.find(channel => channel.id === wanted) ??
+            channels.find(channel => channel.name.toLowerCase() === wanted.toLowerCase())
+        if (match === undefined || !match.active)
+            throw new AssistantToolError(
+                `No channel ${wanted}. Channels: ${channels.map(channel => channel.name).join(', ')}.`
+            )
+        return match.id
+    })
 }
 
 /**
@@ -1041,6 +1213,107 @@ export async function captureApprovalSnapshot(
             const target = await readPublicationTarget(api, project, id)
             return { project, ...cross, targets: [target] }
         }
+        case 'create_tag': {
+            const name = requiredText(input.name, 'a tag name')
+            return { project, ...cross, targets: [newOrganizerTarget(name)] }
+        }
+        case 'rename_tag':
+        case 'archive_tag': {
+            const tags = await listTags(api, project)
+            const tag = findOrganizerRecord(tags, input.tag, 'tag')
+            return {
+                project,
+                ...cross,
+                targets: [organizerTarget(tag)],
+                ...(name === 'rename_tag'
+                    ? { summaryLines: [requiredText(input.name, 'a tag name')] }
+                    : {}),
+            }
+        }
+        case 'assign_tags': {
+            const id = recordId(input.publication, 'publication')
+            if (!Array.isArray(input.tags) || input.tags.some(item => typeof item !== 'string'))
+                throw new AssistantToolError('tags must be a list of tag names or ids.')
+            const tags = await listTags(api, project)
+            const names = [...new Set(input.tags as string[])].map(
+                wanted => findOrganizerRecord(tags, wanted, 'tag').name
+            )
+            const target = await readPublicationTarget(api, project, id)
+            return {
+                project,
+                ...cross,
+                targets: [target],
+                ...(names.length > 0 ? { summaryLines: names } : {}),
+            }
+        }
+        case 'create_channel_set': {
+            const name = requiredText(input.name, 'a set name')
+            const channels = await listChannels(api, project)
+            const ids = resolveChannelIds(channels, input.channels)
+            const names = ids.map(id => channels.find(channel => channel.id === id)?.name ?? id)
+            return {
+                project,
+                ...cross,
+                targets: [newOrganizerTarget(name)],
+                summaryLines: names,
+            }
+        }
+        case 'rename_channel_set':
+        case 'delete_channel_set': {
+            const sets = await listChannelSets(api, project)
+            const set = findOrganizerRecord(sets, input.set, 'channel set')
+            return {
+                project,
+                ...cross,
+                targets: [organizerTarget(set)],
+                ...(name === 'rename_channel_set'
+                    ? { summaryLines: [requiredText(input.name, 'a set name')] }
+                    : {}),
+            }
+        }
+        case 'create_signature': {
+            const text = requiredText(input.text, 'a signature text')
+            return { project, ...cross, targets: [newOrganizerTarget(text.slice(0, 80))] }
+        }
+        case 'edit_signature':
+        case 'delete_signature': {
+            const signatures = await listSignatures(api, project)
+            const signature = findOrganizerRecord(signatures, input.signature, 'signature')
+            return {
+                project,
+                ...cross,
+                targets: [organizerTarget(signature)],
+                ...(name === 'edit_signature' && input.text !== undefined
+                    ? { summaryLines: [requiredText(input.text, 'a text').slice(0, 80)] }
+                    : {}),
+            }
+        }
+        case 'create_client': {
+            const name = requiredText(input.name, 'a client name')
+            return { project, ...cross, targets: [newOrganizerTarget(name)] }
+        }
+        case 'rename_client':
+        case 'delete_client': {
+            const workspaceId = await resolveProjectWorkspace(api, project)
+            const clients = await listClients(api, workspaceId)
+            const client = findOrganizerRecord(clients, input.client, 'client')
+            return {
+                project,
+                ...cross,
+                targets: [organizerTarget(client)],
+                ...(name === 'rename_client'
+                    ? { summaryLines: [requiredText(input.name, 'a client name')] }
+                    : {}),
+            }
+        }
+        case 'assign_client': {
+            const workspaceId = await resolveProjectWorkspace(api, project)
+            const wanted = requiredText(input.client, 'a client')
+            if (wanted.toLowerCase() === 'none') return { project, ...cross, targets: [] }
+            const clients = await listClients(api, workspaceId)
+            const client = findOrganizerRecord(clients, wanted, 'client')
+            return { project, ...cross, targets: [organizerTarget(client)] }
+        }
         default:
             throw new AssistantToolError(`Action ${name} cannot be snapshotted for approval.`)
     }
@@ -1285,6 +1558,559 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                         `- ${String(result.kind ?? result.type ?? 'item')}: ${String(result.title ?? result.name ?? '')} (id ${String(result.id)}${result.projectId ? `, project ${String(result.projectId)}` : ''})`
                 )
                 .join('\n')
+        },
+    },
+    {
+        name: 'list_tags',
+        description: 'List the tags of a project, with the number of posts each one carries.',
+        parameters: {
+            type: 'object',
+            properties: { project: projectParameter },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const tags = await listTags(api, project)
+            if (tags.length === 0) return `${project.name} has no tags yet.`
+            return tags
+                .map(
+                    tag =>
+                        `- ${tag.name} (id ${tag.id}${tag.detail ? `, ${tag.detail}` : ''}) | ${studioProjectPath(project.id)}/tags`
+                )
+                .join('\n')
+        },
+    },
+    {
+        name: 'list_channel_sets',
+        description: 'List the named channel sets of a project: saved groups of channels.',
+        parameters: {
+            type: 'object',
+            properties: { project: projectParameter },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const sets = await listChannelSets(api, project)
+            if (sets.length === 0) return `${project.name} has no channel sets yet.`
+            return sets
+                .map(
+                    set =>
+                        `- ${set.name} (id ${set.id}${set.detail ? `, ${set.detail}` : ''}) | ${studioProjectPath(project.id)}/channels`
+                )
+                .join('\n')
+        },
+    },
+    {
+        name: 'list_signatures',
+        description: 'List the reusable signatures of a project, with the default one marked.',
+        parameters: {
+            type: 'object',
+            properties: { project: projectParameter },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const signatures = await listSignatures(api, project)
+            if (signatures.length === 0) return `${project.name} has no signatures yet.`
+            return signatures
+                .map(
+                    signature =>
+                        `- id ${signature.id}${signature.detail ? ` (${signature.detail})` : ''} | "${signature.name}" | ${studioProjectPath(project.id)}/channels`
+                )
+                .join('\n')
+        },
+    },
+    {
+        name: 'list_clients',
+        description:
+            'List the clients of the workspace that owns a project: the people or brands the workspace works for.',
+        parameters: {
+            type: 'object',
+            properties: { project: projectParameter },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const workspaceId = await resolveProjectWorkspace(api, project)
+            const clients = await listClients(api, workspaceId)
+            if (clients.length === 0) return 'The workspace has no clients yet.'
+            return clients.map(client => `- ${client.name} (id ${client.id})`).join('\n')
+        },
+    },
+    {
+        name: 'create_tag',
+        description: 'Create a tag in a project. Tags group posts. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                name: { type: 'string', minLength: 1, maxLength: taxonomyLabelMaximumLength },
+            },
+            required: ['project', 'name'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            const name = requiredText(input.name, 'a tag name')
+            const body = await ok(api, 'POST', `/api/projects/${encode(project.id)}/tags`, { name })
+            const tag = isRecord(body.tag) ? body.tag : {}
+            return `Created tag ${name} (id ${String(tag.id ?? '')}). | ${studioProjectPath(project.id)}/tags`
+        },
+    },
+    {
+        name: 'rename_tag',
+        description:
+            'Rename a tag. Posts keep the tag under its new name. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                tag: { type: 'string', description: 'A tag name or id from list_tags.' },
+                name: { type: 'string', minLength: 1, maxLength: taxonomyLabelMaximumLength },
+            },
+            required: ['project', 'tag', 'name'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            const tags = await listTags(api, project)
+            const tag = snapshot
+                ? pinnedOrganizerRecord(snapshot, tags)
+                : findOrganizerRecord(tags, input.tag, 'tag')
+            const name = requiredText(input.name, 'a tag name')
+            await ok(api, 'PATCH', `/api/projects/${encode(project.id)}/tags/${encode(tag.id)}`, {
+                name,
+            })
+            return `Renamed tag ${tag.name} to ${name}. | ${studioProjectPath(project.id)}/tags`
+        },
+    },
+    {
+        name: 'archive_tag',
+        description:
+            'Archive a tag: it is no longer offered for posts, and posts keep it as history. Archived tags stay restorable in Studio. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                tag: { type: 'string', description: 'A tag name or id from list_tags.' },
+            },
+            required: ['project', 'tag'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            const tags = await listTags(api, project)
+            const tag = snapshot
+                ? pinnedOrganizerRecord(snapshot, tags)
+                : findOrganizerRecord(tags, input.tag, 'tag')
+            await ok(
+                api,
+                'POST',
+                `/api/projects/${encode(project.id)}/tags/${encode(tag.id)}/archive`,
+                {}
+            )
+            return `Archived tag ${tag.name}. Posts keep it; Studio can restore it. | ${studioProjectPath(project.id)}/tags`
+        },
+    },
+    {
+        name: 'assign_tags',
+        description:
+            'Replace the tags of one publication with the named tags. Pass an empty list to clear them. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                publication: {
+                    type: 'string',
+                    description: 'A publication id from list_publications or read_reference.',
+                },
+                tags: {
+                    type: 'array',
+                    items: { type: 'string' },
+                    maxItems: 50,
+                    description: 'Tag names or ids from list_tags. Empty clears the tags.',
+                },
+            },
+            required: ['project', 'publication', 'tags'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            const id = recordId(input.publication, 'publication')
+            if (!Array.isArray(input.tags) || input.tags.some(item => typeof item !== 'string'))
+                throw new AssistantToolError('tags must be a list of tag names or ids.')
+            const tags = await listTags(api, project)
+            const names = [...new Set(input.tags as string[])]
+            const ids = names.map(name => findOrganizerRecord(tags, name, 'tag').id)
+            if (snapshot) {
+                if (snapshot.targets[0]?.id !== id)
+                    throw new AssistantToolError('Approval details do not match this publication.')
+                await verifyPinnedTargets(api, project, snapshot.targets)
+            }
+            await ok(
+                api,
+                'PUT',
+                `/api/projects/${encode(project.id)}/publications/${encode(id)}/tags`,
+                { tagIds: ids }
+            )
+            return ids.length === 0
+                ? `Cleared the tags of the publication. | ${studioProjectPath(project.id)}/publications/${encode(id)}`
+                : `Assigned tags ${names.join(', ')} to the publication. | ${studioProjectPath(project.id)}/publications/${encode(id)}`
+        },
+    },
+    {
+        name: 'create_channel_set',
+        description:
+            'Create a named channel set: a saved group of channels one click can select in the composer. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                name: { type: 'string', minLength: 1, maxLength: channelSetNameMaxLength },
+                channels: {
+                    type: 'array',
+                    items: { type: 'string' },
+                    minItems: 1,
+                    maxItems: channelSetChannelLimit,
+                    description: 'Channel names or ids from list_channels.',
+                },
+            },
+            required: ['project', 'name', 'channels'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            const name = requiredText(input.name, 'a set name')
+            const channels = await listChannels(api, project)
+            const ids = resolveChannelIds(channels, input.channels)
+            const body = await ok(api, 'POST', `/api/projects/${encode(project.id)}/channel-sets`, {
+                name,
+                channelIds: ids,
+            })
+            const set = isRecord(body) ? body : {}
+            return `Created channel set ${name} (id ${String(set.id ?? '')}). | ${studioProjectPath(project.id)}/channels`
+        },
+    },
+    {
+        name: 'rename_channel_set',
+        description:
+            'Rename a channel set. Its channels stay the same. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                set: { type: 'string', description: 'A set name or id from list_channel_sets.' },
+                name: { type: 'string', minLength: 1, maxLength: channelSetNameMaxLength },
+            },
+            required: ['project', 'set', 'name'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            const sets = await listChannelSets(api, project)
+            const set = snapshot
+                ? pinnedOrganizerRecord(snapshot, sets)
+                : findOrganizerRecord(sets, input.set, 'channel set')
+            const name = requiredText(input.name, 'a set name')
+            if (set.revision === null)
+                throw new AssistantToolError('The channel set cannot be updated.')
+            await ok(
+                api,
+                'PATCH',
+                `/api/projects/${encode(project.id)}/channel-sets/${encode(set.id)}`,
+                { name, revision: set.revision }
+            )
+            return `Renamed channel set ${set.name} to ${name}. | ${studioProjectPath(project.id)}/channels`
+        },
+    },
+    {
+        name: 'delete_channel_set',
+        description:
+            'Delete a channel set. The channels themselves stay. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                set: { type: 'string', description: 'A set name or id from list_channel_sets.' },
+            },
+            required: ['project', 'set'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            const sets = await listChannelSets(api, project)
+            const set = snapshot
+                ? pinnedOrganizerRecord(snapshot, sets)
+                : findOrganizerRecord(sets, input.set, 'channel set')
+            const query = set.revision === null ? '' : `?revision=${set.revision}`
+            await ok(
+                api,
+                'DELETE',
+                `/api/projects/${encode(project.id)}/channel-sets/${encode(set.id)}${query}`
+            )
+            return `Deleted channel set ${set.name}. Its channels stay. | ${studioProjectPath(project.id)}/channels`
+        },
+    },
+    {
+        name: 'create_signature',
+        description:
+            'Create a reusable signature: a short text block the composer can start a post with. Nothing is appended at publish time. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                text: { type: 'string', minLength: 1, maxLength: signatureMaxLength },
+                isDefault: {
+                    type: 'boolean',
+                    description: 'Make it the default signature, replacing the previous default.',
+                },
+            },
+            required: ['project', 'text'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            const text = requiredText(input.text, 'a signature text')
+            const body = await ok(api, 'POST', `/api/projects/${encode(project.id)}/signatures`, {
+                text,
+                ...(input.isDefault === undefined ? {} : { isDefault: input.isDefault === true }),
+            })
+            const signature = isRecord(body) ? body : {}
+            return `Created signature (id ${String(signature.id ?? '')}). | ${studioProjectPath(project.id)}/channels`
+        },
+    },
+    {
+        name: 'edit_signature',
+        description:
+            'Edit a signature text or choose it as the default. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                signature: {
+                    type: 'string',
+                    description: 'A signature id from list_signatures.',
+                },
+                text: { type: 'string', minLength: 1, maxLength: signatureMaxLength },
+                isDefault: { type: 'boolean' },
+            },
+            required: ['project', 'signature'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            const signatures = await listSignatures(api, project)
+            const signature = snapshot
+                ? pinnedOrganizerRecord(snapshot, signatures)
+                : findOrganizerRecord(signatures, input.signature, 'signature')
+            if (signature.revision === null)
+                throw new AssistantToolError('The signature cannot be updated.')
+            const text = input.text === undefined ? undefined : requiredText(input.text, 'a text')
+            if (text === undefined && input.isDefault === undefined)
+                throw new AssistantToolError('Provide a new text or isDefault.')
+            await ok(
+                api,
+                'PATCH',
+                `/api/projects/${encode(project.id)}/signatures/${encode(signature.id)}`,
+                {
+                    ...(text === undefined ? {} : { text }),
+                    ...(input.isDefault === undefined
+                        ? {}
+                        : { isDefault: input.isDefault === true }),
+                    revision: signature.revision,
+                }
+            )
+            return `Updated signature ${signature.id}. | ${studioProjectPath(project.id)}/channels`
+        },
+    },
+    {
+        name: 'delete_signature',
+        description:
+            'Delete a signature. Posts already written keep their text. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                signature: {
+                    type: 'string',
+                    description: 'A signature id from list_signatures.',
+                },
+            },
+            required: ['project', 'signature'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            const signatures = await listSignatures(api, project)
+            const signature = snapshot
+                ? pinnedOrganizerRecord(snapshot, signatures)
+                : findOrganizerRecord(signatures, input.signature, 'signature')
+            const query = signature.revision === null ? '' : `?revision=${signature.revision}`
+            await ok(
+                api,
+                'DELETE',
+                `/api/projects/${encode(project.id)}/signatures/${encode(signature.id)}${query}`
+            )
+            return `Deleted signature ${signature.id}. | ${studioProjectPath(project.id)}/channels`
+        },
+    },
+    {
+        name: 'create_client',
+        description:
+            'Add a client to the workspace that owns a project. Clients label the people or brands behind projects. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                name: { type: 'string', minLength: 1, maxLength: taxonomyLabelMaximumLength },
+            },
+            required: ['project', 'name'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            const workspaceId = await resolveProjectWorkspace(api, project)
+            const name = requiredText(input.name, 'a client name')
+            const body = await ok(api, 'POST', `/api/workspaces/${encode(workspaceId)}/clients`, {
+                name,
+            })
+            const client = isRecord(body.client) ? body.client : {}
+            return `Created client ${name} (id ${String(client.id ?? '')}). | /dashboard/settings/workspace/settings`
+        },
+    },
+    {
+        name: 'rename_client',
+        description:
+            'Rename a workspace client. Its projects keep it. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                client: { type: 'string', description: 'A client name or id from list_clients.' },
+                name: { type: 'string', minLength: 1, maxLength: taxonomyLabelMaximumLength },
+            },
+            required: ['project', 'client', 'name'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            const workspaceId = await resolveProjectWorkspace(api, project)
+            const clients = await listClients(api, workspaceId)
+            const client = snapshot
+                ? pinnedOrganizerRecord(snapshot, clients)
+                : findOrganizerRecord(clients, input.client, 'client')
+            const name = requiredText(input.name, 'a client name')
+            await ok(
+                api,
+                'PATCH',
+                `/api/workspaces/${encode(workspaceId)}/clients/${encode(client.id)}`,
+                { name }
+            )
+            return `Renamed client ${client.name} to ${name}. | /dashboard/settings/workspace/settings`
+        },
+    },
+    {
+        name: 'delete_client',
+        description:
+            'Delete a workspace client. Its projects are unassigned, not deleted. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                client: { type: 'string', description: 'A client name or id from list_clients.' },
+            },
+            required: ['project', 'client'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            const workspaceId = await resolveProjectWorkspace(api, project)
+            const clients = await listClients(api, workspaceId)
+            const client = snapshot
+                ? pinnedOrganizerRecord(snapshot, clients)
+                : findOrganizerRecord(clients, input.client, 'client')
+            const body = await ok(
+                api,
+                'DELETE',
+                `/api/workspaces/${encode(workspaceId)}/clients/${encode(client.id)}`
+            )
+            const unassigned =
+                typeof body.unassignedProjects === 'number' ? body.unassignedProjects : 0
+            return `Deleted client ${client.name}; ${unassigned} project(s) unassigned. | /dashboard/settings/workspace/settings`
+        },
+    },
+    {
+        name: 'assign_client',
+        description:
+            'Assign a workspace client to a project, or clear it with "none". The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                client: {
+                    type: 'string',
+                    description: 'A client name or id from list_clients, or "none" to clear.',
+                },
+            },
+            required: ['project', 'client'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            const workspaceId = await resolveProjectWorkspace(api, project)
+            const wanted = requiredText(input.client, 'a client')
+            const clients = await listClients(api, workspaceId)
+            const client =
+                wanted.toLowerCase() === 'none'
+                    ? null
+                    : snapshot
+                      ? pinnedOrganizerRecord(snapshot, clients)
+                      : findOrganizerRecord(clients, wanted, 'client')
+            if (snapshot && client === null && snapshot.targets[0]?.id !== 'new')
+                throw new AssistantToolError('Approval details do not match this client.')
+            if (snapshot && client !== null) verifyPinnedOrganizerRecords(snapshot.targets, clients)
+            await ok(api, 'PATCH', `/api/projects/${encode(project.id)}/client`, {
+                clientId: client === null ? null : client.id,
+            })
+            return client === null
+                ? `Cleared the client of ${project.name}. | ${studioProjectPath(project.id)}/settings`
+                : `Assigned client ${client.name} to ${project.name}. | ${studioProjectPath(project.id)}/settings`
         },
     },
     {
@@ -1910,9 +2736,12 @@ export const assistantTools: readonly AssistantToolSpec[] = [
 /** The capabilities the assistant's key needs for these tools; it gets nothing else. */
 export const assistantKeyCapabilities = [
     'project:read',
+    'project:manage',
     'publication:manage',
     'publication:dispatch',
     'publication:delete',
+    'channel:manage',
+    'workspace:manage',
     'memory:read',
     'memory:write',
 ] as const
@@ -2212,6 +3041,131 @@ export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] 
                     to,
                 }
             )
+        },
+    },
+    {
+        name: 'show_channels',
+        description:
+            'Show the channels of a project in Studio, with their connection state. Use it when the person asks where their posts go.',
+        approval: false,
+        parameters: {
+            type: 'object',
+            properties: { project: projectParameter },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const channels = await listChannels(api, project)
+            const channelIds = channels.map(channel => channel.id).slice(0, 50)
+            const more = channels.length > channelIds.length
+            const lines = channels
+                .slice(0, 50)
+                .map(
+                    channel =>
+                        `- ${channel.name} (${channel.platform}${channel.manual ? ', published by hand' : ''}${channel.active ? '' : ', not active'})`
+                )
+            return display(
+                [
+                    `Studio shows ${channelIds.length} channels${more ? '; more are in Channels' : ''}.`,
+                    ...lines,
+                ].join('\n'),
+                {
+                    kind: 'channel-list',
+                    projectId: project.id,
+                    channelIds,
+                    more,
+                }
+            )
+        },
+    },
+    {
+        name: 'show_analytics',
+        description:
+            'Show the project results in Studio: the same key numbers and daily bars the Performance page shows, for 7, 30 or 90 days, optionally for one channel.',
+        approval: false,
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                days: {
+                    type: 'integer',
+                    enum: [7, 30, 90],
+                    description: 'The period in days. Defaults to 30.',
+                },
+                channel: { type: 'string', description: 'Optional channel name or id.' },
+            },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const period = [7, 30, 90].find(days => days === Number(input.days ?? 30))
+            if (period === undefined) throw new AssistantToolError('Use 7, 30 or 90 days.')
+            const days = period
+            let channelId: string | undefined
+            if (input.channel !== undefined) {
+                const wanted = requiredText(input.channel, 'a channel')
+                const channels = await listChannels(api, project)
+                const match =
+                    channels.find(channel => channel.id === wanted) ??
+                    channels.find(channel => channel.name.toLowerCase() === wanted.toLowerCase())
+                if (match === undefined)
+                    throw new AssistantToolError('Use a channel id from list_channels.')
+                channelId = match.id
+            }
+            const query = new URLSearchParams({ days: String(days) })
+            if (channelId !== undefined) query.set('channelId', channelId)
+            const report = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/analytics?${query}`
+            )
+            const historical = isRecord(report.historical) ? report.historical : {}
+            const publications = isRecord(historical.publications) ? historical.publications : {}
+            const published =
+                typeof publications.published === 'number' ? publications.published : 0
+            const failed = typeof publications.failed === 'number' ? publications.failed : 0
+            const ambiguous =
+                typeof publications.ambiguous === 'number' ? publications.ambiguous : 0
+            return display(
+                `Studio shows the ${days}-day results: ${published} published, ${failed} failed, ${ambiguous} to reconcile.`,
+                {
+                    kind: 'analytics-overview',
+                    projectId: project.id,
+                    timeZone: project.timeZone,
+                    days,
+                    ...(channelId === undefined ? {} : { channelId }),
+                }
+            )
+        },
+    },
+    {
+        name: 'show_notifications',
+        description:
+            'Show the person’s notification inbox in Studio: the latest items with links. Notifications are personal and session-only, so you cannot read them yourself; Studio reads them live with the person’s session. Optionally limit the excerpt to one project.',
+        approval: false,
+        parameters: {
+            type: 'object',
+            properties: {
+                project: {
+                    ...projectParameter,
+                    description: 'Optional: only notifications of this project.',
+                },
+            },
+            required: [],
+            additionalProperties: false,
+        },
+        async run(input, api) {
+            const projectId =
+                input.project === undefined
+                    ? undefined
+                    : (await resolveProject(api, input.project)).id
+            return display('Studio shows the latest notifications.', {
+                kind: 'notification-inbox',
+                ...(projectId === undefined ? {} : { projectId }),
+                limit: 5,
+            })
         },
     },
     {

@@ -42,10 +42,19 @@ const personalMemoryToolNames: readonly string[] = [
     'propose_guideline',
 ]
 
-/** Tools a shared conversation never offers: personal memory, browser and web. */
+/**
+ * Tools a shared conversation never offers: personal memory, browser and web. Workspace client
+ * tools stay out too: clients belong to the workspace, outside the project set a shared turn is
+ * confined to, and the short-lived author key only answers /api/projects paths anyway.
+ */
 export const sharedExcludedToolNames: ReadonlySet<string> = new Set([
     ...sharedAssistantExcludedToolGroups.flatMap(group => excludedByGroup[group].names),
     ...personalMemoryToolNames,
+    'list_clients',
+    'create_client',
+    'rename_client',
+    'delete_client',
+    'assign_client',
 ])
 
 /** The shared project-memory tool. The shared runtime executes it; it never parks for a card. */
