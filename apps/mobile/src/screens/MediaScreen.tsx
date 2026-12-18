@@ -27,6 +27,7 @@ import {
 } from '../lib/media-library'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
+import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
@@ -434,6 +435,7 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                                         fontFamily: fontFor(400, locale),
                                         fontSize: 15,
                                         lineHeight: 21,
+                                        ...contentTextStyle(selected.accessibilityText),
                                     }}>
                                     {selected.accessibilityText}
                                 </Text>
