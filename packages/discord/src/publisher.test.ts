@@ -98,6 +98,69 @@ describe('Discord publisher', () => {
         })
     })
 
+    it('sends a native poll with the message', async () => {
+        let request: { input: unknown; init?: RequestInit } | undefined
+        const publisher = createDiscordPublisher({
+            baseUrl: 'https://discord.test',
+            fetcher: async (input, init) => {
+                request = { input, init }
+                return jsonResponse({
+                    id: '555555555555555555',
+                    channel_id: CHANNEL_ID,
+                    attachments: [],
+                })
+            },
+        })
+
+        const outcome = await publisher.createMessage({
+            accessToken: BOT_TOKEN,
+            channelId: CHANNEL_ID,
+            content: 'Pick one',
+            attachments: [],
+            poll: {
+                question: 'Favorite color?',
+                answers: ['Red', 'Blue'],
+                durationHours: 24,
+                allowMultiselect: true,
+            },
+        })
+
+        expect(outcome).toMatchObject({ type: 'published' })
+        expect(JSON.parse(String(request?.init?.body))).toEqual({
+            content: 'Pick one',
+            allowed_mentions: { parse: [] },
+            poll: {
+                question: { text: 'Favorite color?' },
+                answers: [{ poll_media: { text: 'Red' } }, { poll_media: { text: 'Blue' } }],
+                duration: 24,
+                allow_multiselect: true,
+                layout_type: 1,
+            },
+        })
+    })
+
+    it('rejects an invalid poll without calling Discord', async () => {
+        let called = false
+        const publisher = createDiscordPublisher({
+            baseUrl: 'https://discord.test',
+            fetcher: async () => {
+                called = true
+                return jsonResponse({ id: '1', channel_id: CHANNEL_ID, attachments: [] })
+            },
+        })
+
+        const outcome = await publisher.createMessage({
+            accessToken: BOT_TOKEN,
+            channelId: CHANNEL_ID,
+            content: 'Pick one',
+            attachments: [],
+            poll: { question: 'Q?', answers: ['Same', 'Same'], durationHours: 24 },
+        })
+
+        expect(outcome).toMatchObject({ type: 'permanent_failure', code: 'invalid_input' })
+        expect(called).toBe(false)
+    })
+
     it('uploads attachments with multipart payload and descriptions', async () => {
         let body: FormData | undefined
         const publisher = createDiscordPublisher({

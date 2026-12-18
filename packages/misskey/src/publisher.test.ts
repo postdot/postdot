@@ -171,6 +171,41 @@ describe('Misskey publisher publishing', () => {
         expect(outcome).toMatchObject({ type: 'published', externalId: 'n7' })
     })
 
+    it('sends a native poll with the note', async () => {
+        const { calls, fetcher } = recordingFetcher([Response.json({ createdNote: { id: 'n8' } })])
+        const publisher = createMisskeyPublisher({ fetcher })
+
+        const outcome = await publisher.publishNote({
+            siteUrl: SITE_URL,
+            accessToken: ACCESS_TOKEN,
+            text: 'Pick one',
+            poll: { choices: ['Yes', 'No'], multiple: true, expiredAfter: 86_400_000 },
+        })
+
+        expect(outcome).toMatchObject({ type: 'published', externalId: 'n8' })
+        expect(bodyOf(calls[0]!)).toEqual({
+            i: ACCESS_TOKEN,
+            text: 'Pick one',
+            visibility: 'public',
+            poll: { choices: ['Yes', 'No'], multiple: true, expiredAfter: 86_400_000 },
+        })
+    })
+
+    it('rejects an invalid poll without calling Misskey', async () => {
+        const { calls, fetcher } = recordingFetcher([])
+        const publisher = createMisskeyPublisher({ fetcher })
+
+        const outcome = await publisher.publishNote({
+            siteUrl: SITE_URL,
+            accessToken: ACCESS_TOKEN,
+            text: 'Pick one',
+            poll: { choices: ['Same', 'Same'] },
+        })
+
+        expect(outcome).toMatchObject({ type: 'permanent_failure', code: 'invalid_input' })
+        expect(calls).toHaveLength(0)
+    })
+
     it('rejects blank or overlong text, bad visibility and overlong cw without calling Misskey', async () => {
         const { calls, fetcher } = recordingFetcher([])
         const publisher = createMisskeyPublisher({ fetcher })

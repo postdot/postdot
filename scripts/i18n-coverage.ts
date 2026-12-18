@@ -78,6 +78,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_micropub_profile',
             'misskey_visibility_public', // Public is spelled the same in French.
             'channel_discord_profile',
+            'discord_poll_question_label', // Question is the native French noun too.
             'channel_instagram_profile',
             'channel_linkedin_profile',
             'channel_mastodon_profile',
