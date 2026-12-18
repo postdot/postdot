@@ -514,6 +514,8 @@ export interface PublicationSummary extends Publication {
     readonly draftReviewState: PublicationReviewState
     readonly draftDiffersFromTarget: boolean
     readonly tagIds: readonly string[]
+    /** Unresolved comments on this post: whole-post ones plus this version's. */
+    readonly unresolvedCommentCount: number
     /** Null until a reviewer outside the project decided; the latest decision otherwise. */
     readonly clientReview: PublicationClientReview | null
     /** Null when the post carries no GIF; the channel's decision otherwise. */

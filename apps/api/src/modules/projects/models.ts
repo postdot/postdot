@@ -747,6 +747,7 @@ export const publicationSummarySchema = Type.Unsafe<PublicationSummary>(
             ]),
             draftDiffersFromTarget: Type.Boolean(),
             tagIds: Type.Array(Type.String({ minLength: 1 })),
+            unresolvedCommentCount: Type.Integer({ minimum: 0 }),
             /**
              * How this publication's channel received the post's GIF, or why it got none.
              * Null when the post carries no GIF.

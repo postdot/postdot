@@ -223,6 +223,7 @@ export interface DuePublicationRow extends PublicationRow {
 }
 
 export interface PublicationSummaryRow extends PublicationRow {
+    readonly unresolvedCommentCount: number
     readonly postTitle: string | null
     readonly sourceContentJson: string
     readonly postUpdatedAt: number
