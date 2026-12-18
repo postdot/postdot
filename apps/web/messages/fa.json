@@ -5877,14 +5877,14 @@
             "declarations": [
                 "input count",
                 "local countPlural = count: plural",
-                "local c = count: number numberingSystem=arabext"
+                "local cE = count: number numberingSystem=arabext"
             ],
             "selectors": [
                 "countPlural"
             ],
             "match": {
-                "countPlural=one": "{c} دیدگاه حل‌نشده",
-                "countPlural=other": "{c} دیدگاه حل‌نشده"
+                "countPlural=one": "{cE} دیدگاه حل‌نشده",
+                "countPlural=other": "{cE} دیدگاه حل‌نشده"
             }
         }
     ]

@@ -187,6 +187,37 @@ export function createNotificationStore(
           and not exists (select 1 from resource_lifecycles
               where ((kind = 'project' and resource_id = projects.id) or (kind = 'workspace' and resource_id = projects.workspace_id)) and state in ('deleting', 'deleted'))
     `)
+    // Mention notifications are subject to a comment, not a publication; their
+    // context is the comment's post (and channel version, when scoped).
+    const commentContextStatement = sql.statement<NotificationContextRow, [string, string, string]>(
+        `
+        select notifications.id as notificationId, posts.id as postId, posts.title as postTitle,
+               posts.source_content as sourceContent,
+               coalesce(channels.id, '') as channelId,
+               coalesce(channels.name, '') as channelName,
+               channels.image_url as imageUrl,
+               projects.id as projectId, projects.name as projectName,
+               publications.scheduled_at as scheduledAt,
+               coalesce(publications.state, 'draft') as state,
+               0 as retryable
+        from notifications
+        inner join post_comments on notifications.subject_type = 'post_comment'
+            and post_comments.id = notifications.subject_id
+            and post_comments.project_id = notifications.project_id
+        inner join posts on posts.id = post_comments.post_id and posts.project_id = post_comments.project_id
+        left join publications on publications.id = post_comments.publication_id
+            and publications.project_id = post_comments.project_id
+        left join project_channel_contexts as channels on channels.id = publications.channel_id
+            and channels.project_id = publications.project_id
+        inner join projects on projects.id = post_comments.project_id
+        where notifications.recipient_user_id = ?1
+          and posts.deleted_at is null
+          and notifications.id in (select selected.value from ${jsonEachTextFromSql(sql.dialect, '?2', 'selected')})
+          and projects.id in (select allowed.value from ${jsonEachTextFromSql(sql.dialect, '?3', 'allowed')})
+          and not exists (select 1 from resource_lifecycles
+              where ((kind = 'project' and resource_id = projects.id) or (kind = 'workspace' and resource_id = projects.workspace_id)) and state in ('deleting', 'deleted'))
+    `
+    )
     const listProjectIdsStatement = sql.statement<{ readonly id: string }, []>(`
         select id from projects order by created_at, id
     `)
@@ -585,11 +616,18 @@ export function createNotificationStore(
                 const result = new Map<string, NotificationPublicationContext>()
                 if (notificationIds.length === 0) return result
                 const memberships = await access.listProjectMembershipsForUser(userId)
-                const rows = await contextStatement.all(
-                    userId,
-                    JSON.stringify(notificationIds),
-                    JSON.stringify(memberships.map(item => item.projectId))
-                )
+                const rows = [
+                    ...(await contextStatement.all(
+                        userId,
+                        JSON.stringify(notificationIds),
+                        JSON.stringify(memberships.map(item => item.projectId))
+                    )),
+                    ...(await commentContextStatement.all(
+                        userId,
+                        JSON.stringify(notificationIds),
+                        JSON.stringify(memberships.map(item => item.projectId))
+                    )),
+                ]
                 for (const row of rows) {
                     const content = parseSourceContent(row.sourceContent)
                     result.set(row.notificationId, {

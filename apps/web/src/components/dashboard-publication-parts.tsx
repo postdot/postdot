@@ -21,6 +21,7 @@ import { Textarea } from '@postdot/ui/components/textarea'
 import { toast } from '@postdot/ui/components/toast'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { cn } from '@postdot/ui/lib/utils'
+import { ChatDotsIcon } from '@solar-icons/react/linear/chat-dots'
 import { ClipboardCheckIcon } from '@solar-icons/react/linear/clipboard-check'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
@@ -333,6 +334,21 @@ export function PublicationRow({
                             <PublicationStatus state={publication.state} />
                         )}
                         <PublicationRecurrenceMark publication={publication} />
+                        {publication.unresolvedCommentCount > 0 ? (
+                            <span
+                                className="inline-flex items-center gap-1 text-xs text-muted-foreground"
+                                aria-label={m.post_comment_unresolved_count({
+                                    count: publication.unresolvedCommentCount,
+                                })}>
+                                <ChatDotsIcon aria-hidden="true" className="size-3.5" />
+                                <span aria-hidden="true" className="tabular-nums">
+                                    {formatMessageNumber(
+                                        publication.unresolvedCommentCount,
+                                        locale
+                                    )}
+                                </span>
+                            </span>
+                        ) : null}
                         {/* D9: published work shows when it went out, not when it was planned. */}
                         {!showCreationDate &&
                         (publication.publishedAt ?? publication.scheduledAt) !== null ? (

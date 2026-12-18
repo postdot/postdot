@@ -38,6 +38,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'post_comment_thread_title', // Discussion is the French noun too.
+            'activity_kind_publication_label', // Publications is the French plural too.
             'meme_format', // Format is the native French noun too.
             'meme_preset_portrait_label', // Portrait is the native French noun too.
             'meme_preset_story_label', // Story is the loanword French uses for this format.
@@ -265,6 +267,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'de',
         new Set([
+            'activity_feed_filter_person_label', // Person is the German noun too.
             'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'meme_format', // Format is the native German noun too.
             'meme_preset_story_label', // Story is the loanword German uses for this format.
@@ -1065,6 +1068,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'id',
         // Brand names, acronyms, URLs and units spelled the same in Indonesian.
         new Set([
+            'post_comment_edit_action', // Edit is the loanword this locale uses too.
             'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'meme_font_label', // Font is the loanword Indonesian uses for a typeface.
             'meme_format', // Format is the native Indonesian noun too.

@@ -33,6 +33,7 @@ import { PageLoadingSkeleton } from '@/components/page-loading-skeleton'
 import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
 import { PostDeletionDialog } from '@/components/post-deletion-dialog'
 import { PostSourceReview } from '@/components/post-source-review'
+import { PostCommentThread } from '@/components/post-comment-thread'
 import { PublicationActivityTimeline } from '@/components/publication-activity-timeline'
 import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
 import { PublicationEditorStatus } from '@/components/publication-editor-status'
@@ -1223,6 +1224,7 @@ function ExistingPostEditor({
                     summaryClassName="cursor-pointer py-3 text-sm font-medium">
                     <PublicationActivityTimeline
                         projectId={project.id}
+                        postId={data.post.id}
                         publicationIds={data.editors.map(editor => editor.publication.id)}
                         publicationChannels={
                             new Map(
@@ -1240,6 +1242,16 @@ function ExistingPostEditor({
                     />
                 </Disclosure>
             ) : null}
+            <PostCommentThread
+                projectId={project.id}
+                postId={data.post.id}
+                versions={data.editors.map(editor => ({
+                    id: editor.publication.id,
+                    label: editor.channel.name,
+                }))}
+                activeVersionId={activeEditor?.publication.id ?? null}
+                timeZone={project.timeZone}
+            />
             {pendingCount > 0 && !readOnly ? (
                 <UnsavedChangesBar
                     message={

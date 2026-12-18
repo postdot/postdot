@@ -22,6 +22,7 @@ import { ChatDotsIcon } from '@solar-icons/react/linear/chat-dots'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
+import { HistoryIcon } from '@solar-icons/react/linear/history'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { ListIcon } from '@solar-icons/react/linear/list'
@@ -69,6 +70,7 @@ export type DashboardSection =
     | 'overview'
     | 'inbox'
     | 'performance'
+    | 'activity'
     | 'new-publication'
     | 'queue'
     | 'channels'
@@ -510,6 +512,14 @@ export function DashboardSidebar({
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
                                         />
+                                        <WorkspaceMenuItem
+                                            active={activeSection === 'activity'}
+                                            destination="activity"
+                                            icon={<HistoryIcon aria-hidden="true" />}
+                                            label={m.activity_feed_title()}
+                                            projectId={selectedProjectId}
+                                            workspaceId={selectedWorkspaceId}
+                                        />
                                     </SidebarMenu>
                                 </nav>
                             </SidebarGroupContent>
@@ -669,6 +679,7 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
     if (pathname.includes('/publications/') || pathname.includes('/posts/')) return 'queue'
     if (pathname.includes('/inbox')) return 'inbox'
     if (pathname.includes('/performance')) return 'performance'
+    if (pathname.includes('/activity')) return 'activity'
     if (pathname.includes('/queue')) return 'queue'
     if (pathname.includes('/channels')) return 'channels'
     if (pathname.includes('/media')) return 'media'
@@ -682,6 +693,7 @@ export function workspaceSectionLabel(section: DashboardSection) {
     if (section === 'new-publication') return m.nav_new_publication()
     if (section === 'inbox') return m.inbox_title()
     if (section === 'performance') return m.nav_performance()
+    if (section === 'activity') return m.activity_feed_title()
     if (section === 'queue') return m.nav_queue()
     if (section === 'channels') return m.nav_channels()
     if (section === 'media') return m.nav_media()
@@ -725,6 +737,7 @@ function WorkspaceMenuItem({
         (destination === 'new-publication' ||
             destination === 'inbox' ||
             destination === 'performance' ||
+            destination === 'activity' ||
             destination === 'queue' ||
             (destination === 'channels' && workspaceId === null) ||
             destination === 'media' ||
