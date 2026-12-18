@@ -39,6 +39,7 @@ describe('mobilePreferences', () => {
             { eventKind: 'publication_failed', enabled: false },
             { eventKind: 'manual_due', enabled: false },
             { eventKind: 'client_review_decided', enabled: false },
+            { eventKind: 'post_comment_mention', enabled: false },
             { eventKind: 'weekly_digest', enabled: false },
         ])
     })

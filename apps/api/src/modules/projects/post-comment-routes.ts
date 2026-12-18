@@ -85,6 +85,7 @@ export function registerPostCommentRoutes<const Routes extends Record<string, un
                 response: {
                     200: Type.Object({ comments: Type.Array(postCommentSchema) }),
                     401: errorResponse,
+                    403: errorResponse,
                     404: errorResponse,
                 },
                 detail: {

@@ -5978,12 +5978,11 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{c} comentário não resolvido",
-                "countPlural=other": "{c} comentários não resolvidos"
+                "countPlural=other": "{c} comentários não resolvidos",
+                "countPlural=many": "{c} comentários não resolvidos"
             }
         }
     ]
