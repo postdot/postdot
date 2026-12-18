@@ -9,7 +9,10 @@ import {
     type PublicationApprovalRequest,
     type PublicationEditorState,
     type PublicationSummary,
-    type WebApiRequests,
+    type ProjectAnalytics,
+    type ProjectInboxComment,
+    type ProjectInboxPage,
+    type SendPublicationReplyBody,
 } from '@postdot/client'
 import { publishedLinkDecision, type PublishedLinkDecision } from '@postdot/core'
 
@@ -854,15 +857,8 @@ export async function rejectRequest(
     )
 }
 
-type ProjectInboxRoute = ReturnType<PostdotClient['api']['projects']>
-
-/** One page of the project inbox, as the Studio inbox reads it. */
-export type ProjectInboxPage = NonNullable<
-    Awaited<ReturnType<ProjectInboxRoute['inbox']['get']>>['data']
->
-
-/** One inbox comment: a reply left on one of the project's publications. */
-export type ProjectInboxComment = ProjectInboxPage['comments'][number]
+/** One inbox page and its comments, as the Studio inbox reads them. */
+export type { ProjectAnalytics, ProjectInboxComment, ProjectInboxPage }
 
 export interface ListProjectInboxOptions {
     readonly status?: 'all' | 'unreplied' | 'replied'
@@ -904,7 +900,7 @@ export async function sendPublicationReply(
     client: PostdotClient,
     projectId: string,
     publicationId: string,
-    input: WebApiRequests['sendPublicationReply']
+    input: SendPublicationReplyBody
 ): Promise<unknown> {
     return unwrap(
         await client.api
@@ -913,11 +909,6 @@ export async function sendPublicationReply(
             .comments.replies.post(input)
     )
 }
-
-/** The project analytics projection Studio's Performance page reads. */
-export type ProjectAnalytics = NonNullable<
-    Awaited<ReturnType<ProjectInboxRoute['analytics']['get']>>['data']
->
 
 /** Publishing results for one period (7 or 30 days on the phone glance). */
 export async function getProjectAnalytics(

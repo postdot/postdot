@@ -112,36 +112,40 @@ describe('performance shaping', () => {
     })
 
     it('merges per-channel outcomes and sorts the busiest first', () => {
-        const value = report()
-        value.historical.publications.byDimension = {
-            published: [
-                {
-                    channelId: 'a',
-                    channelName: 'Alpha',
-                    provider: 'manual',
-                    deliveryMode: 'manual',
-                    count: 2,
+        const destinations = deliveryDestinations({
+            historical: {
+                publications: {
+                    byDimension: {
+                        published: [
+                            {
+                                channelId: 'a',
+                                channelName: 'Alpha',
+                                provider: 'manual',
+                                deliveryMode: 'manual',
+                                count: 2,
+                            },
+                            {
+                                channelId: 'b',
+                                channelName: 'Beta',
+                                provider: 'manual',
+                                deliveryMode: 'manual',
+                                count: 5,
+                            },
+                        ],
+                        failed: [
+                            {
+                                channelId: 'a',
+                                channelName: 'Alpha',
+                                provider: 'manual',
+                                deliveryMode: 'manual',
+                                count: 1,
+                            },
+                        ],
+                        ambiguous: [],
+                    },
                 },
-                {
-                    channelId: 'b',
-                    channelName: 'Beta',
-                    provider: 'manual',
-                    deliveryMode: 'manual',
-                    count: 5,
-                },
-            ],
-            failed: [
-                {
-                    channelId: 'a',
-                    channelName: 'Alpha',
-                    provider: 'manual',
-                    deliveryMode: 'manual',
-                    count: 1,
-                },
-            ],
-            ambiguous: [],
-        } as ProjectAnalytics['historical']['publications']['byDimension']
-        const destinations = deliveryDestinations(value)
+            },
+        })
         expect(destinations.map(row => row.channelId)).toEqual(['b', 'a'])
         expect(destinations[1]).toMatchObject({ published: 2, failed: 1 })
     })

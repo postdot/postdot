@@ -390,7 +390,6 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                                     width: '100%',
                                     height: 260,
                                     borderRadius: RADIUS_SM,
-                                    borderCurve: 'continuous',
                                     backgroundColor: theme.recessed,
                                 }}
                             />
