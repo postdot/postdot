@@ -8,6 +8,9 @@ import {
     type MediaReference,
     type PostdotClient,
     type Project,
+    type ProjectChannelSet,
+    type ProjectSignature,
+    type ProjectTag,
     type PublicationApprovalRequest,
     type PublicationEditorState,
     type PublicationSummary,
@@ -680,6 +683,77 @@ export async function listChannels(
             unwrap(await client.api.projects({ projectId }).channels.get(readOptions(signal)))
                 .channels
     )
+}
+
+/** The project's signatures (short texts a post can start or close with). */
+export async function listSignatures(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<readonly ProjectSignature[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(await client.api.projects({ projectId }).signatures.get(readOptions(signal)))
+                .signatures
+    )
+}
+
+/** The project's named channel sets, offered first in the composer picker. */
+export async function listChannelSets(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<readonly ProjectChannelSet[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.projects({ projectId })['channel-sets'].get(readOptions(signal))
+            ).channelSets
+    )
+}
+
+/** Every project tag (archived included, so names the queue already carries resolve). */
+export async function listProjectTags(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<readonly ProjectTag[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.projects({ projectId }).tags.get({
+                    query: { includeArchived: true },
+                    ...readOptions(signal),
+                })
+            ).tags
+    )
+}
+
+/** Create one project tag and return it as the server stored it. */
+export async function createProjectTag(
+    client: PostdotClient,
+    projectId: string,
+    name: string
+): Promise<ProjectTag> {
+    return unwrap(await client.api.projects({ projectId }).tags.post({ name })).tag
+}
+
+/** Replace one publication's tags with the given set. */
+export async function replacePublicationTags(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    tagIds: readonly string[]
+): Promise<readonly ProjectTag[]> {
+    return unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            .tags.put({ tagIds: [...tagIds] })
+    ).tags
 }
 
 export interface PublicationsPage {

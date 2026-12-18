@@ -30,6 +30,8 @@ function publication(overrides: Partial<QueuePublication> = {}): QueuePublicatio
         mediaCount: 0,
         mediaAssetIds: [],
         externalUrl: null,
+        tagIds: [],
+        clientReview: null,
         ...overrides,
     }
 }

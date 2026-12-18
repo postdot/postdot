@@ -38,6 +38,7 @@ import {
     isCadenceConflict,
     isTimeoutError,
     lifecycleErrorKind,
+    listProjectTags,
     mediaThumbnailSource,
     publishedUrlDecision,
     publishManualPublication,
@@ -47,6 +48,11 @@ import {
     type CadenceConflictError,
     type MobileCredentials,
 } from '../lib/api'
+import {
+    clientReviewCommentIsTruncated,
+    clientReviewCommentPreview,
+    fillClientReviewTemplate,
+} from '../lib/client-review'
 import { hasDiscardableInput } from '../lib/compose-draft'
 import { getZonedDateTimeParts } from '../lib/date-time'
 import {
@@ -66,12 +72,14 @@ import {
     type ChannelTextBlock,
 } from '../lib/publication-detail'
 import { localizedPublicationFailure } from '../lib/publication-failure'
-import { invalidateProjectQueries, isQueryCanceled } from '../lib/query-cache'
+import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { deliveredAt, type QueuePublication } from '../lib/queue'
 import { SHOWCASE_ENABLED } from '../lib/showcase'
 import { useApp } from '../lib/state'
+import { tagNamesFor } from '../lib/tags'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
+import { useCachedQuery } from '../lib/use-query'
 
 const stateKeys: Record<string, MessageKey> = {
     draft: 'state_draft',
@@ -140,6 +148,18 @@ export function PublicationSheet({
     const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
     const [rescheduleOpen, setRescheduleOpen] = useState(false)
     const [overflowOpen, setOverflowOpen] = useState(false)
+    const [reviewExpanded, setReviewExpanded] = useState(false)
+    const loadTags = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listProjectTags(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const tagCatalog = useCachedQuery(
+        client === null || projectId === null ? null : queryKeys.projectTags(projectId),
+        loadTags
+    )
     const [cadence, setCadence] = useState<{
         readonly kind: 'retry' | 'reschedule' | 'confirm'
         readonly conflict: CadenceConflictError
@@ -524,6 +544,21 @@ export function PublicationSheet({
         item.state === 'failed' || item.state === 'ambiguous'
             ? (localizedPublicationFailure(locale, item.errorMessage) ?? t(stateKey))
             : null
+    const clientReview = item.clientReview
+    const clientReviewLine =
+        clientReview === null
+            ? null
+            : clientReview.decision === 'approved'
+              ? fillClientReviewTemplate(t('review_decision_approved_note'), {
+                    name: clientReview.reviewerName,
+                    date: formatScheduledDateTime(locale, clientReview.decidedAt, projectTimeZone),
+                })
+              : fillClientReviewTemplate(t('review_decision_changes_note'), {
+                    name: clientReview.reviewerName,
+                    comment: clientReviewCommentPreview(clientReview.comment ?? ''),
+                })
+    const clientReviewFullComment = (clientReview?.comment ?? '').trim()
+    const tagNames = tagNamesFor(item.tagIds, tagCatalog.data ?? [])
     const stateLineText =
         item.state === 'published' && shownAt !== null
             ? `${t('pub_published_on')} ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
@@ -682,6 +717,61 @@ export function PublicationSheet({
                         </Text>
                     ) : null}
                 </View>
+
+                {clientReview !== null && clientReviewLine !== null ? (
+                    <View style={{ gap: 4 }}>
+                        <Text
+                            style={{
+                                color: theme.muted,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 13,
+                                lineHeight: 18,
+                            }}>
+                            {clientReviewLine}
+                        </Text>
+                        {clientReviewCommentIsTruncated(clientReview) && !reviewExpanded ? (
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={t('review_decision_comment_label')}
+                                onPress={() => setReviewExpanded(true)}
+                                style={{ minHeight: 44, justifyContent: 'center' }}>
+                                <Text
+                                    style={{
+                                        color: theme.accent,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 13,
+                                    }}>
+                                    {t('review_decision_comment_label')}
+                                </Text>
+                            </Pressable>
+                        ) : null}
+                        {reviewExpanded && clientReviewFullComment.length > 0 ? (
+                            <Text
+                                selectable
+                                style={{
+                                    color: theme.muted,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 13,
+                                    lineHeight: 18,
+                                    ...contentTextStyle(clientReviewFullComment),
+                                }}>
+                                {clientReviewFullComment}
+                            </Text>
+                        ) : null}
+                    </View>
+                ) : null}
+
+                {tagNames.length > 0 ? (
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 13,
+                            lineHeight: 18,
+                        }}>
+                        {tagNames.join(', ')}
+                    </Text>
+                ) : null}
 
                 {externalUrl !== null ? (
                     <Pressable

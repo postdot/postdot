@@ -60,10 +60,22 @@ export interface PublicationSummary {
     readonly postTitle: string | null
     readonly sourceExcerpt: string | null
     readonly draftReviewState: 'compatible' | 'review_required'
+    readonly draftRevision: number
     readonly errorMessage: string | null
     readonly mediaCount: number
     readonly mediaAssetIds: readonly string[]
     readonly externalUrl: string | null
+    readonly tagIds: readonly string[]
+    /** The latest decision of a reviewer outside the project, or null while none came back. */
+    readonly clientReview: PublicationClientReview | null
+}
+
+/** What a reviewer outside the project last decided about one publication. */
+export interface PublicationClientReview {
+    readonly decision: 'approved' | 'changes_requested'
+    readonly reviewerName: string
+    readonly comment: string | null
+    readonly decidedAt: number
 }
 
 /**
@@ -494,6 +506,11 @@ interface ProjectPublicationsRoute {
         readonly retry: {
             post(body: RetryPublicationBody): Promise<TreatyResult<unknown>>
         }
+        readonly tags: {
+            put(body: {
+                readonly tagIds: readonly string[]
+            }): Promise<TreatyResult<{ readonly tags: readonly ProjectTag[] }>>
+        }
         readonly comments: {
             readonly replies: {
                 post(body: SendPublicationReplyBody): Promise<TreatyResult<unknown>>
@@ -563,7 +580,51 @@ interface SharedConversationsRoute {
     }
 }
 
+export interface ProjectTag {
+    readonly id: string
+    readonly name: string
+    readonly archivedAt: number | null
+}
+
+export interface ProjectChannelSet {
+    readonly id: string
+    readonly name: string
+    readonly channelIds: readonly string[]
+    /** The stored channels that can still be published to; archived ones are skipped. */
+    readonly activeChannelIds: readonly string[]
+}
+
+export interface ProjectSignature {
+    readonly id: string
+    readonly text: string
+    readonly isDefault: boolean
+}
+
 interface ProjectRoute {
+    readonly signatures: {
+        get(args?: ReadOptions): Promise<
+            TreatyResult<{
+                readonly signatures: readonly ProjectSignature[]
+                readonly canManage: boolean
+            }>
+        >
+    }
+    readonly 'channel-sets': {
+        get(args?: ReadOptions): Promise<
+            TreatyResult<{
+                readonly channelSets: readonly ProjectChannelSet[]
+                readonly canManage: boolean
+            }>
+        >
+    }
+    readonly tags: {
+        get(
+            args?: {
+                readonly query?: { readonly includeArchived?: boolean }
+            } & ReadOptions
+        ): Promise<TreatyResult<{ readonly tags: readonly ProjectTag[] }>>
+        post(body: { readonly name: string }): Promise<TreatyResult<{ readonly tag: ProjectTag }>>
+    }
     readonly channels: {
         get(args?: ReadOptions): Promise<TreatyResult<{ readonly channels: readonly Channel[] }>>
         (args: { readonly channelId: string }): {
@@ -612,7 +673,12 @@ interface ProjectRoute {
         }
     }
     readonly posts: {
-        post(body: CreatePostBody): Promise<TreatyResult<unknown>>
+        post(body: CreatePostBody): Promise<
+            TreatyResult<{
+                readonly post: SourcePost
+                readonly publications: readonly { readonly id: string }[]
+            }>
+        >
         (args: { readonly postId: string }): {
             get(
                 args?: { readonly query?: { readonly includePublications?: boolean } } & ReadOptions

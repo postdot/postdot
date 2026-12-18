@@ -37,22 +37,28 @@ import {
 import {
     channelImageUrl,
     createPost,
+    createProjectTag,
     getChannelProfile,
     getPublicationEditor,
     getSourcePost,
     isAuthenticationError,
     isCadenceConflict,
     isTimeoutError,
+    listChannelSets,
     listChannels,
     listMediaPage,
+    listSignatures,
+    listProjectTags,
     MobileApiError,
     mediaThumbnailSource,
+    replacePublicationTags,
     savePostComposition,
     uploadPickedMedia,
     type CadenceConflictError,
     type CreateIntent,
     type PickedMediaFile,
 } from '../lib/api'
+import { channelIdsForSet } from '../lib/channel-sets'
 import {
     composeSnapshot,
     createComposeDraftStore,
@@ -98,8 +104,10 @@ import {
     type LibraryAttachment,
 } from '../lib/media-library'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
+import { insertSignatureAtSelection } from '../lib/signatures'
 import { useApp } from '../lib/state'
 import { draftStorage, tokenStorage } from '../lib/storage'
+import { changeSharedPublicationTags, sharedPublicationTags } from '../lib/tags'
 import {
     countGraphemes,
     findGraphemeViolation,
@@ -202,6 +210,8 @@ export function ComposeScreen({
         readonly post: SourcePostLike
         readonly publications: readonly PostEditPublication[]
         readonly initialScheduledAt: number | null
+        readonly sharedTagIds: readonly string[]
+        readonly tagIdsByPublication: ReadonlyMap<string, readonly string[]>
     } | null>(null)
     const [editLoaded, setEditLoaded] = useState(!editing)
     const [editFailed, setEditFailed] = useState(false)
@@ -281,6 +291,63 @@ export function ComposeScreen({
     )
     const channels = catalog.data?.channels ?? null
     const constraints = catalog.data?.constraints ?? noConstraints
+    const loadTagsCatalog = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listProjectTags(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const tagCatalog = useCachedQuery(
+        projectId === null ? null : queryKeys.projectTags(projectId),
+        loadTagsCatalog
+    )
+    const loadChannelSets = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listChannelSets(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const channelSets = useCachedQuery(
+        editing || projectId === null ? null : queryKeys.projectChannelSets(projectId),
+        loadChannelSets
+    )
+    const loadSignatures = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listSignatures(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const signatures = useCachedQuery(
+        projectId === null ? null : queryKeys.projectSignatures(projectId),
+        loadSignatures
+    )
+    const projectSignatures = signatures.data ?? []
+    const defaultSignatureText = projectSignatures.find(item => item.isDefault)?.text
+    const [signaturesOpen, setSignaturesOpen] = useState(false)
+    const [bodySelection, setBodySelection] = useState<
+        { readonly start: number; readonly end: number } | undefined
+    >(undefined)
+    const signaturePrefillDoneRef = useRef(false)
+    // A new post starts with the default signature, like the Studio composer;
+    // picking another signature then replaces the untouched prefill.
+    useEffect(() => {
+        if (editing || !draftLoaded || signaturePrefillDoneRef.current) return
+        if (signatures.data === undefined) return
+        signaturePrefillDoneRef.current = true
+        const fallback = signatures.data.find(item => item.isDefault)
+        if (fallback !== undefined && text.length === 0) {
+            setText(fallback.text)
+            setBodySelection({ start: fallback.text.length, end: fallback.text.length })
+        }
+    }, [editing, draftLoaded, signatures.data, text])
+    const projectTags = tagCatalog.data ?? []
+    const [selectedTagIds, setSelectedTagIds] = useState<readonly string[]>([])
+    const [tagDraftName, setTagDraftName] = useState('')
+    const [creatingTag, setCreatingTag] = useState(false)
+    const createdPublicationIdsRef = useRef<readonly string[] | null>(null)
     const loadError =
         catalog.error === null
             ? null
@@ -309,6 +376,7 @@ export function ComposeScreen({
                 const loadedDraft = await draftStore.load(draftScope)
                 if (live && loadedDraft !== null) {
                     restoredChannelsRef.current = loadedDraft.channelIds
+                    setSelectedTagIds(loadedDraft.tagIds ?? [])
                     setTitle(loadedDraft.title)
                     setShowTitle(loadedDraft.showTitle)
                     setText(loadedDraft.text)
@@ -324,6 +392,7 @@ export function ComposeScreen({
                         media: loadedDraft.media,
                         libraryMedia: loadedDraft.libraryMedia ?? [],
                         channelIds: loadedDraft.channelIds,
+                        tagIds: loadedDraft.tagIds ?? [],
                         mode: loadedDraft.mode,
                         civil: loadedDraft.civil ?? initialSchedule.civil,
                     })
@@ -423,6 +492,7 @@ export function ComposeScreen({
             showTitle,
             text,
             channelIds: [...selected],
+            tagIds: [...selectedTagIds],
             mode,
             civil,
             media,
@@ -436,6 +506,7 @@ export function ComposeScreen({
         showTitle,
         text,
         selected,
+        selectedTagIds,
         mode,
         civil,
         media,
@@ -514,10 +585,14 @@ export function ComposeScreen({
                 setSelected(new Set(prefill.channelIds))
                 setMode(loadedMode)
                 setCivil(loadedCivil)
+                const sharedTags = sharedPublicationTags(editable.map(item => item.tagIds))
+                setSelectedTagIds(sharedTags)
                 setEditData({
                     post,
                     publications: editPublications,
                     initialScheduledAt: prefill.scheduledAt,
+                    sharedTagIds: sharedTags,
+                    tagIdsByPublication: new Map(editable.map(item => [item.id, item.tagIds])),
                 })
                 initialSnapshotRef.current = composeSnapshot({
                     title: prefill.title,
@@ -525,6 +600,7 @@ export function ComposeScreen({
                     media: [],
                     libraryMedia: attachments,
                     channelIds: prefill.channelIds,
+                    tagIds: sharedTags,
                     mode: loadedMode,
                     civil: loadedCivil,
                 })
@@ -568,6 +644,7 @@ export function ComposeScreen({
         media,
         libraryMedia,
         channelIds: selected,
+        tagIds: selectedTagIds,
         mode,
         civil,
     })
@@ -607,6 +684,7 @@ export function ComposeScreen({
         setLibraryMedia([])
         setMode(initialSchedule.mode)
         setCivil(initialSchedule.civil)
+        setSelectedTagIds([])
         setSelected(new Set(preselectSeedRef.current))
         initialSnapshotRef.current = composeSnapshot({
             title: '',
@@ -721,6 +799,54 @@ export function ComposeScreen({
         }
     }
 
+    function insertSignature(signatureText: string) {
+        const selection = bodySelection ?? { start: text.length, end: text.length }
+        const result = insertSignatureAtSelection(
+            text,
+            signatureText,
+            selection,
+            editing ? undefined : defaultSignatureText
+        )
+        if (result === null) return
+        const limits = [...selected]
+            .map(id => constraints.get(id)?.maxGraphemes ?? null)
+            .filter((limit): limit is number => limit !== null)
+        if (limits.length > 0 && countGraphemes(result.text) > Math.min(...limits)) return
+        setText(result.text)
+        setBodySelection({ start: result.caret, end: result.caret })
+        setSignaturesOpen(false)
+    }
+
+    function toggleTag(tagId: string) {
+        nativeHaptic(() => Haptics.selectionAsync())
+        setSelectedTagIds(current =>
+            current.includes(tagId) ? current.filter(id => id !== tagId) : [...current, tagId]
+        )
+    }
+
+    async function createTagFromDraft() {
+        if (client === null || projectId === null || creatingTag) return
+        const name = tagDraftName.trim()
+        if (name.length === 0) return
+        setCreatingTag(true)
+        try {
+            const tag = await createProjectTag(client, projectId, name)
+            tagCatalog.mutate(current => [...(current ?? []), tag])
+            setSelectedTagIds(current =>
+                current.includes(tag.id) ? current : [...current, tag.id]
+            )
+            setTagDraftName('')
+        } catch (caught) {
+            if (isAuthenticationError(caught)) {
+                void expireSession()
+                return
+            }
+            setError(t('compose_tags_failed'))
+        } finally {
+            setCreatingTag(false)
+        }
+    }
+
     function toggleChannel(channelId: string) {
         // Editing keeps the post's channels: the composition save updates
         // their drafts and cannot add or remove publications.
@@ -752,6 +878,12 @@ export function ComposeScreen({
         return t('compose_create_failed')
     }
 
+    const effectiveSelectedTagIds = useMemo(() => {
+        if (tagCatalog.data === undefined) return selectedTagIds
+        const known = new Set(tagCatalog.data.map(tag => tag.id))
+        return selectedTagIds.filter(id => known.has(id))
+    }, [selectedTagIds, tagCatalog.data])
+
     async function attemptCreate(
         intent: CreateIntent,
         assetIds: readonly string[],
@@ -759,14 +891,35 @@ export function ComposeScreen({
     ): Promise<boolean> {
         if (client === null || projectId === null) return false
         try {
-            await createPost(client, projectId, {
-                title,
-                text: text.trim(),
-                channelIds: [...selected],
-                intent,
-                cadenceConfirmation,
-                mediaAssetIds: assetIds,
-            })
+            if (createdPublicationIdsRef.current === null) {
+                const created = await createPost(client, projectId, {
+                    title,
+                    text: text.trim(),
+                    channelIds: [...selected],
+                    intent,
+                    cadenceConfirmation,
+                    mediaAssetIds: assetIds,
+                })
+                createdPublicationIdsRef.current = created.publications.map(
+                    publication => publication.id
+                )
+            }
+            if (effectiveSelectedTagIds.length > 0) {
+                try {
+                    for (const publicationId of createdPublicationIdsRef.current) {
+                        await replacePublicationTags(
+                            client,
+                            projectId,
+                            publicationId,
+                            effectiveSelectedTagIds
+                        )
+                    }
+                } catch (caught) {
+                    if (isAuthenticationError(caught)) throw caught
+                    setError(t('compose_tags_failed'))
+                    return false
+                }
+            }
             // A new post changes the queue, the calendar and the approvals
             // list, so the project scope goes stale for every reader.
             invalidateProjectQueries(projectId)
@@ -791,6 +944,8 @@ export function ComposeScreen({
             setShowTitle(false)
             setMedia([])
             setLibraryMedia([])
+            setSelectedTagIds([])
+            createdPublicationIdsRef.current = null
             return true
         } catch (caught) {
             if (isAuthenticationError(caught)) {
@@ -835,6 +990,26 @@ export function ComposeScreen({
                 )
             }
             uploading = false
+            try {
+                for (const publication of editData.publications) {
+                    const currentTags = editData.tagIdsByPublication.get(publication.id) ?? []
+                    const nextTags = changeSharedPublicationTags(
+                        currentTags,
+                        editData.sharedTagIds,
+                        effectiveSelectedTagIds
+                    )
+                    const unchanged =
+                        nextTags.length === currentTags.length &&
+                        nextTags.every(id => currentTags.includes(id))
+                    if (!unchanged) {
+                        await replacePublicationTags(client, projectId, publication.id, nextTags)
+                    }
+                }
+            } catch (caught) {
+                if (isAuthenticationError(caught)) throw caught
+                setError(t('compose_tags_failed'))
+                return
+            }
             let scheduledAt: number | null = null
             if (mode === 'later') {
                 const parsed = timestampFromCivil(civil, projectTimeZone)
@@ -1122,6 +1297,21 @@ export function ComposeScreen({
                     size={20}
                 />
             </Pressable>
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('compose_signatures_title')}
+                accessibilityState={{
+                    disabled: busy || projectSignatures.length === 0,
+                }}
+                disabled={busy || projectSignatures.length === 0}
+                hitSlop={6}
+                onPress={() => setSignaturesOpen(true)}
+                style={({ pressed }) => ({
+                    ...toolbarButtonStyle,
+                    opacity: busy || projectSignatures.length === 0 ? 0.45 : pressed ? 0.75 : 1,
+                })}>
+                <SolarIcon name="pen" color={theme.ink} size={20} />
+            </Pressable>
             <Text
                 accessibilityLabel={counterText}
                 style={{
@@ -1267,6 +1457,74 @@ export function ComposeScreen({
                                 }}>
                                 {t('channels_label')}
                             </Text>
+                            {!editing && (channelSets.data?.length ?? 0) > 0 ? (
+                                <View style={{ gap: 8 }}>
+                                    <Text
+                                        style={{
+                                            color: theme.muted,
+                                            fontFamily: fontFor(400, locale),
+                                            fontSize: 13,
+                                        }}>
+                                        {t('compose_sets_label')}
+                                    </Text>
+                                    <ScrollView
+                                        horizontal
+                                        showsHorizontalScrollIndicator={false}
+                                        style={{ marginHorizontal: -16 }}
+                                        contentContainerStyle={{
+                                            gap: 8,
+                                            paddingHorizontal: 16,
+                                            alignItems: 'center',
+                                        }}>
+                                        {(channelSets.data ?? []).map(set => {
+                                            const setChannelIds = channelIdsForSet(
+                                                set,
+                                                (channels ?? []).map(channel => channel.id)
+                                            )
+                                            return (
+                                                <Pressable
+                                                    key={set.id}
+                                                    accessibilityRole="button"
+                                                    accessibilityLabel={set.name}
+                                                    disabled={setChannelIds.length === 0 || busy}
+                                                    onPress={() => {
+                                                        nativeHaptic(() => Haptics.selectionAsync())
+                                                        setSelected(current => {
+                                                            const next = new Set(current)
+                                                            for (const id of setChannelIds)
+                                                                next.add(id)
+                                                            return next
+                                                        })
+                                                    }}
+                                                    style={({ pressed }) => ({
+                                                        minHeight: 36,
+                                                        justifyContent: 'center',
+                                                        paddingHorizontal: 12,
+                                                        borderWidth: 1,
+                                                        borderColor: theme.border,
+                                                        borderRadius: RADIUS_SM,
+                                                        opacity:
+                                                            setChannelIds.length === 0
+                                                                ? 0.4
+                                                                : pressed
+                                                                  ? 0.7
+                                                                  : 1,
+                                                    })}>
+                                                    <Text
+                                                        style={{
+                                                            color: theme.ink,
+                                                            fontFamily: fontFor(400, locale),
+                                                            fontSize: 13,
+                                                            ...contentTextStyle(set.name),
+                                                        }}>
+                                                        {set.name}
+                                                    </Text>
+                                                </Pressable>
+                                            )
+                                        })}
+                                    </ScrollView>
+                                </View>
+                            ) : null}
                             {catalog.isLoading ? <LoadingRow label={t('common_loading')} /> : null}
                             <ScrollView
                                 horizontal
@@ -1330,6 +1588,128 @@ export function ComposeScreen({
                             </ScrollView>
                         </View>
 
+                        <View style={{ gap: 8 }}>
+                            <Text
+                                style={{
+                                    color: theme.muted,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 13,
+                                }}>
+                                {t('compose_tags_label')}
+                            </Text>
+                            {projectTags.length === 0 ? (
+                                <Text
+                                    style={{
+                                        color: theme.muted,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 13,
+                                    }}>
+                                    {t('compose_tags_empty')}
+                                </Text>
+                            ) : (
+                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                                    {projectTags
+                                        .filter(
+                                            tag =>
+                                                tag.archivedAt === null ||
+                                                effectiveSelectedTagIds.includes(tag.id)
+                                        )
+                                        .map(tag => {
+                                            const checked = effectiveSelectedTagIds.includes(tag.id)
+                                            return (
+                                                <Pressable
+                                                    key={tag.id}
+                                                    accessibilityRole="checkbox"
+                                                    accessibilityLabel={tag.name}
+                                                    accessibilityState={{ checked }}
+                                                    disabled={busy}
+                                                    onPress={() => toggleTag(tag.id)}
+                                                    style={({ pressed }) => ({
+                                                        minHeight: 36,
+                                                        justifyContent: 'center',
+                                                        paddingHorizontal: 12,
+                                                        borderWidth: 1,
+                                                        borderColor: checked
+                                                            ? theme.accent
+                                                            : theme.border,
+                                                        borderRadius: RADIUS_SM,
+                                                        opacity: pressed ? 0.7 : 1,
+                                                    })}>
+                                                    <Text
+                                                        style={{
+                                                            color: checked
+                                                                ? theme.ink
+                                                                : theme.muted,
+                                                            fontFamily: fontFor(
+                                                                checked ? 500 : 400,
+                                                                locale
+                                                            ),
+                                                            fontSize: 13,
+                                                            ...contentTextStyle(tag.name),
+                                                        }}>
+                                                        {tag.name}
+                                                    </Text>
+                                                </Pressable>
+                                            )
+                                        })}
+                                </View>
+                            )}
+                            <View
+                                style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: 8,
+                                }}>
+                                <TextInput
+                                    accessibilityLabel={t('compose_tags_name_placeholder')}
+                                    value={tagDraftName}
+                                    onChangeText={setTagDraftName}
+                                    placeholder={t('compose_tags_name_placeholder')}
+                                    placeholderTextColor={theme.muted}
+                                    autoCapitalize="words"
+                                    autoCorrect={false}
+                                    editable={!busy && !creatingTag}
+                                    style={{
+                                        flex: 1,
+                                        minHeight: 44,
+                                        paddingHorizontal: 10,
+                                        color: theme.ink,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 15,
+                                        backgroundColor: theme.recessed,
+                                        borderRadius: RADIUS_SM,
+                                        ...contentTextStyle(
+                                            tagDraftName.length > 0
+                                                ? tagDraftName
+                                                : t('compose_tags_name_placeholder')
+                                        ),
+                                    }}
+                                />
+                                <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel={t('compose_tags_create')}
+                                    disabled={
+                                        busy || creatingTag || tagDraftName.trim().length === 0
+                                    }
+                                    onPress={() => void createTagFromDraft()}
+                                    style={({ pressed }) => ({
+                                        minHeight: 44,
+                                        justifyContent: 'center',
+                                        paddingHorizontal: 12,
+                                        opacity: pressed ? 0.7 : 1,
+                                    })}>
+                                    <Text
+                                        style={{
+                                            color: theme.accent,
+                                            fontFamily: fontFor(500, locale),
+                                            fontSize: 15,
+                                        }}>
+                                        {t('compose_tags_create')}
+                                    </Text>
+                                </Pressable>
+                            </View>
+                        </View>
+
                         <View style={{ gap: 12 }}>
                             {titleVisible ? (
                                 <TextInput
@@ -1358,6 +1738,10 @@ export function ComposeScreen({
                                 accessibilityLabel={t('compose_text_label')}
                                 value={text}
                                 onChangeText={setText}
+                                selection={bodySelection}
+                                onSelectionChange={event =>
+                                    setBodySelection(event.nativeEvent.selection)
+                                }
                                 placeholder={t('compose_placeholder_text')}
                                 placeholderTextColor={theme.muted}
                                 multiline
@@ -1824,6 +2208,60 @@ export function ComposeScreen({
                         onPress={confirmDiscard}
                     />
                 </View>
+            </BottomSheet>
+
+            <BottomSheet
+                visible={signaturesOpen}
+                onClose={() => setSignaturesOpen(false)}
+                title={t('compose_signatures_title')}>
+                {projectSignatures.length === 0 ? (
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 14,
+                            lineHeight: 20,
+                        }}>
+                        {t('compose_signatures_empty')}
+                    </Text>
+                ) : (
+                    projectSignatures.map(signature => (
+                        <Pressable
+                            key={signature.id}
+                            accessibilityRole="button"
+                            accessibilityLabel={signature.text}
+                            disabled={busy}
+                            onPress={() => insertSignature(signature.text)}
+                            style={({ pressed }) => ({
+                                minHeight: 44,
+                                justifyContent: 'center',
+                                gap: 2,
+                                paddingVertical: 8,
+                                opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                            })}>
+                            <Text
+                                style={{
+                                    color: theme.ink,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 15,
+                                    lineHeight: 21,
+                                    ...contentTextStyle(signature.text),
+                                }}>
+                                {signature.text}
+                            </Text>
+                            {signature.isDefault ? (
+                                <Text
+                                    style={{
+                                        color: theme.muted,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 12,
+                                    }}>
+                                    {t('compose_signatures_default')}
+                                </Text>
+                            ) : null}
+                        </Pressable>
+                    ))
+                )}
             </BottomSheet>
 
             <MediaLibraryPickerSheet
