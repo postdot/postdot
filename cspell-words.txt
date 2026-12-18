@@ -68,6 +68,8 @@ hoverable
 IDAT
 Italiano
 keycap
+Konva
+konva
 kubelet
 Laravel
 letsencrypt
