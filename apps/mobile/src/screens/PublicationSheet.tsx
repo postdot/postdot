@@ -2,6 +2,7 @@ import type { PublicationEditorState } from '@postdot/client'
 import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
+import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
     AccessibilityInfo,
@@ -226,6 +227,10 @@ export function PublicationSheet({
     const bodyBlock = textBlocks.find(block => block.kind === 'body') ?? null
     const mediaIds = useMemo(() => (editor === null ? [] : channelMediaAssetIds(editor)), [editor])
     const flags = publicationActionFlags(item, textBlocks.length > 0)
+    const router = useRouter()
+    // Drafts, scheduled and planned posts open in the composer for editing;
+    // published and terminal posts stay read-only here.
+    const canEdit = item.state === 'draft' || item.state === 'scheduled' || item.state === 'planned'
 
     const failWith = useCallback(
         (caught: unknown): boolean => {
@@ -872,6 +877,19 @@ export function PublicationSheet({
                         }}>
                         {t('pub_review_required_note')}
                     </Text>
+                ) : null}
+
+                {canEdit ? (
+                    <ActionButton
+                        label={t('compose_edit')}
+                        icon="pen"
+                        variant="secondary"
+                        disabled={busy !== null}
+                        onPress={() => {
+                            onClose()
+                            router.push(`/compose?postId=${encodeURIComponent(item.postId)}`)
+                        }}
+                    />
                 ) : null}
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

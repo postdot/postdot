@@ -38,12 +38,16 @@ import {
     channelImageUrl,
     createPost,
     getChannelProfile,
+    getPublicationEditor,
+    getSourcePost,
     isAuthenticationError,
     isCadenceConflict,
     isTimeoutError,
     listChannels,
+    listMediaPage,
     MobileApiError,
     mediaThumbnailSource,
+    savePostComposition,
     uploadPickedMedia,
     type CadenceConflictError,
     type CreateIntent,
@@ -57,6 +61,15 @@ import {
     type ComposeDraftScope,
     type ComposeSnapshot,
 } from '../lib/compose-draft'
+import {
+    buildCompositionPayload,
+    draftFromPost,
+    isCompositionConflict,
+    isEditablePublicationState,
+    type PostEditPublication,
+    type SourceMediaRef,
+    type SourcePostLike,
+} from '../lib/compose-edit'
 import {
     characterCounterState,
     composePrimaryAction,
@@ -130,6 +143,7 @@ export function ComposeScreen({
     onClose,
     initialDate = null,
     initialChannelId = null,
+    initialPostId = null,
 }: {
     readonly onCreated: () => void
     readonly onClose: () => void
@@ -137,7 +151,10 @@ export function ComposeScreen({
     readonly initialDate?: string | null
     /** The channel the composer was opened from, when the caller has one. */
     readonly initialChannelId?: string | null
+    /** When set, the composer edits this existing post instead of creating a new one. */
+    readonly initialPostId?: string | null
 }) {
+    const editing = initialPostId !== null
     const { t, locale, client, projectId, theme, connection, projectTimeZone, expireSession } =
         useApp()
     const insets = useSafeAreaInsets()
@@ -178,6 +195,19 @@ export function ComposeScreen({
     // second upload run before the first setBusy lands.
     const submitting = useRef(false)
     const [cadence, setCadence] = useState<PendingCadence | null>(null)
+    // Edit mode: the loaded server post and its editable publications.
+    // The composer never autosaves or restores here, so an edit cannot
+    // clobber the separate new-post draft.
+    const [editData, setEditData] = useState<{
+        readonly post: SourcePostLike
+        readonly publications: readonly PostEditPublication[]
+        readonly initialScheduledAt: number | null
+    } | null>(null)
+    const [editLoaded, setEditLoaded] = useState(!editing)
+    const [editFailed, setEditFailed] = useState(false)
+    const [editConflict, setEditConflict] = useState(false)
+    const [editAttempt, setEditAttempt] = useState(0)
+    const editAccessibilityRef = useRef<ReadonlyMap<string, string>>(new Map())
     // Draft autosave and the discard guard. `initialSnapshotRef` is the state
     // the composer opened (or restored) on; exits compare against it.
     const [discardOpen, setDiscardOpen] = useState(false)
@@ -264,6 +294,11 @@ export function ComposeScreen({
     // snapshot starts at the restored state, so reopening and closing
     // without edits never asks about discarding.
     useEffect(() => {
+        // Editing opens the server post, never the new-post draft.
+        if (editing) {
+            setDraftLoaded(true)
+            return
+        }
         if (draftScope === null) {
             setDraftLoaded(true)
             return
@@ -347,6 +382,7 @@ export function ComposeScreen({
     // choice the person made, including deselecting every channel.
     const seededProject = useRef<string | null>(null)
     useEffect(() => {
+        if (editing) return
         const loaded = catalog.data
         if (loaded === undefined || projectId === null || !storedLoaded || !draftLoaded) return
         if (seededProject.current === projectId) return
@@ -381,7 +417,7 @@ export function ComposeScreen({
     // opening read has settled. The done state and a saved post never write:
     // a successful save clears the draft instead.
     useEffect(() => {
-        if (!draftLoaded || draftScope === null || done !== null) return
+        if (editing || !draftLoaded || draftScope === null || done !== null) return
         draftStore.saveDebounced(draftScope, {
             title,
             showTitle,
@@ -404,6 +440,117 @@ export function ComposeScreen({
         civil,
         media,
         libraryMedia,
+    ])
+
+    // Edit mode load: the server post, its editable publications and each
+    // draft's revision and shape, mapped onto the composer fields. The
+    // opening snapshot is the loaded post, so closing without edits never
+    // asks about discarding.
+    useEffect(() => {
+        if (!editing || client === null || projectId === null || initialPostId === null) return
+        let live = true
+        void (async () => {
+            try {
+                const { post, publications } = await getSourcePost(client, projectId, initialPostId)
+                const editable = publications.filter(publication =>
+                    isEditablePublicationState(publication.state)
+                )
+                const editors = await Promise.all(
+                    editable.map(async publication => {
+                        try {
+                            return await getPublicationEditor(client, projectId, publication.id)
+                        } catch {
+                            return null
+                        }
+                    })
+                )
+                const editPublications: PostEditPublication[] = editable.map(
+                    (publication, index) => {
+                        const editor = editors[index] ?? null
+                        return {
+                            id: publication.id,
+                            channelId: publication.channelId,
+                            state: publication.state,
+                            scheduledAt: publication.scheduledAt,
+                            draftRevision: editor?.draft.revision ?? 1,
+                            content: editor?.draft.content ?? null,
+                        }
+                    }
+                )
+                if (!live) return
+                const prefill = draftFromPost(post, editPublications)
+                let loadedMode = initialSchedule.mode
+                let loadedCivil = initialSchedule.civil
+                if (prefill.scheduledAt !== null) {
+                    loadedMode = 'later'
+                    loadedCivil = civilFromTimestamp(prefill.scheduledAt, projectTimeZone)
+                }
+                setTitle(prefill.title)
+                setShowTitle(prefill.showTitle)
+                setText(prefill.text)
+                setMedia([])
+                const attachments = prefill.media.map(ref => ({
+                    assetId: ref.assetId,
+                    fileName: ref.assetId,
+                }))
+                setLibraryMedia(attachments)
+                editAccessibilityRef.current = new Map(
+                    prefill.media.map(ref => [ref.assetId, ref.accessibilityText ?? ''])
+                )
+                void listMediaPage(client, projectId, { limit: 100 })
+                    .then(page => {
+                        if (!live) return
+                        const names = new Map(
+                            page.media.map(item => [item.asset.id, item.asset.originalFilename])
+                        )
+                        setLibraryMedia(current =>
+                            current.map(item => ({
+                                ...item,
+                                fileName: names.get(item.assetId) ?? item.fileName,
+                            }))
+                        )
+                    })
+                    .catch(() => undefined)
+                setSelected(new Set(prefill.channelIds))
+                setMode(loadedMode)
+                setCivil(loadedCivil)
+                setEditData({
+                    post,
+                    publications: editPublications,
+                    initialScheduledAt: prefill.scheduledAt,
+                })
+                initialSnapshotRef.current = composeSnapshot({
+                    title: prefill.title,
+                    text: prefill.text,
+                    media: [],
+                    libraryMedia: attachments,
+                    channelIds: prefill.channelIds,
+                    mode: loadedMode,
+                    civil: loadedCivil,
+                })
+                setEditFailed(false)
+                setEditConflict(false)
+                setEditLoaded(true)
+            } catch (caught) {
+                if (!live) return
+                if (isAuthenticationError(caught)) void expireSession()
+                else setEditFailed(true)
+                setEditLoaded(true)
+            }
+        })()
+        return () => {
+            live = false
+        }
+    }, [
+        editing,
+        client,
+        projectId,
+        initialPostId,
+        projectTimeZone,
+        initialSchedule.mode,
+        initialSchedule.civil,
+        editAttempt,
+        expireSession,
     ])
 
     // A pending debounced write must not die with the process: flush it when
@@ -443,7 +590,8 @@ export function ComposeScreen({
     function confirmDiscard() {
         setDiscardOpen(false)
         allowCloseRef.current = true
-        if (draftScope !== null) void draftStore.clear(draftScope).catch(() => undefined)
+        if (!editing && draftScope !== null)
+            void draftStore.clear(draftScope).catch(() => undefined)
         onClose()
     }
 
@@ -574,6 +722,9 @@ export function ComposeScreen({
     }
 
     function toggleChannel(channelId: string) {
+        // Editing keeps the post's channels: the composition save updates
+        // their drafts and cannot add or remove publications.
+        if (editing) return
         nativeHaptic(() => Haptics.selectionAsync())
         setSelected(current => {
             const next = new Set(current)
@@ -655,6 +806,85 @@ export function ComposeScreen({
         }
     }
 
+    /**
+     * Save an edit through the composition endpoint: upload new picks,
+     * then one transaction against the loaded revisions. A conflict is
+     * answered with the reload banner, never a silent overwrite.
+     */
+    async function submitEdit() {
+        if (client === null || projectId === null || connection === null || editData === null) {
+            return
+        }
+        if (submitting.current) return
+        submitting.current = true
+        setBusy(true)
+        setEditConflict(false)
+        let uploading = true
+        try {
+            const uploaded: string[] = []
+            for (const [index, file] of media.entries()) {
+                setUploadStatus({ current: index + 1, total: media.length })
+                uploaded.push(
+                    await uploadPickedMedia(
+                        connection.serverUrl,
+                        client,
+                        connection.credentials,
+                        projectId,
+                        file
+                    )
+                )
+            }
+            uploading = false
+            let scheduledAt: number | null = null
+            if (mode === 'later') {
+                const parsed = timestampFromCivil(civil, projectTimeZone)
+                if (typeof parsed !== 'number') {
+                    setError(t(scheduleErrorKey(parsed)))
+                    return
+                }
+                scheduledAt = parsed
+            }
+            const mediaRefs: SourceMediaRef[] = [
+                ...libraryMedia.map(item => {
+                    const accessibilityText = editAccessibilityRef.current.get(item.assetId)
+                    return accessibilityText
+                        ? { assetId: item.assetId, accessibilityText }
+                        : { assetId: item.assetId }
+                }),
+                ...uploaded.map(assetId => ({ assetId })),
+            ]
+            const payload = buildCompositionPayload({
+                post: editData.post,
+                publications: editData.publications,
+                title,
+                text,
+                format: editData.post.sourceContent.body?.format ?? 'plain_text',
+                media: mediaRefs,
+                scheduledAt,
+                initialScheduledAt: editData.initialScheduledAt,
+            })
+            await savePostComposition(client, projectId, editData.post.id, payload)
+            invalidateProjectQueries(projectId)
+            nativeHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+            allowCloseRef.current = true
+            onCreated()
+        } catch (caught) {
+            if (isAuthenticationError(caught)) {
+                void expireSession()
+                return
+            }
+            if (isCompositionConflict(caught)) {
+                setEditConflict(true)
+                return
+            }
+            setError(uploading ? errorMessageFor(caught, true) : t('pub_action_failed'))
+        } finally {
+            submitting.current = false
+            setBusy(false)
+            setUploadStatus(null)
+        }
+    }
+
     async function submit(
         action: 'publish' | 'draft',
         options?: { readonly publishImmediately?: boolean }
@@ -680,6 +910,10 @@ export function ComposeScreen({
         )
         if (violation !== null) {
             setError(t('compose_text_too_long'))
+            return
+        }
+        if (editing) {
+            await submitEdit()
             return
         }
         let intent: CreateIntent
@@ -790,6 +1024,33 @@ export function ComposeScreen({
             ? 0
             : uploadStatus.current / uploadStatus.total
 
+    if (editing && !editLoaded) {
+        return (
+            <Screen>
+                <View style={{ paddingHorizontal: 16, paddingTop: 24 }}>
+                    <LoadingRow label={t('common_loading')} />
+                </View>
+            </Screen>
+        )
+    }
+
+    if (editing && editFailed) {
+        return (
+            <Screen>
+                <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+                    <ErrorBanner
+                        message={t('compose_edit_load_failed')}
+                        onRetry={() => {
+                            setEditFailed(false)
+                            setEditLoaded(false)
+                            setEditAttempt(current => current + 1)
+                        }}
+                    />
+                </View>
+            </Screen>
+        )
+    }
+
     const toolbarButtonStyle = {
         width: 48,
         height: 48,
@@ -876,9 +1137,11 @@ export function ComposeScreen({
             <ActionButton
                 testID="compose-primary-action"
                 label={
-                    primaryAction === 'publish'
-                        ? t('compose_schedule_submit')
-                        : t('compose_save_draft')
+                    editing
+                        ? t('compose_save_changes')
+                        : primaryAction === 'publish'
+                          ? t('compose_schedule_submit')
+                          : t('compose_save_draft')
                 }
                 disabled={submitDisabled}
                 loading={busy}
@@ -933,7 +1196,7 @@ export function ComposeScreen({
                         fontFamily: fontFor(600, locale),
                         fontSize: 17,
                     }}>
-                    {t('nav_compose')}
+                    {editing ? t('compose_edit') : t('nav_compose')}
                 </Text>
             </View>
             {/* The docked toolbar lives inside the avoiding view, so the
@@ -1400,7 +1663,18 @@ export function ComposeScreen({
                             </View>
                         ) : null}
 
-                        {error !== null ? <ErrorBanner message={error} /> : null}
+                        {editConflict ? (
+                            <ErrorBanner
+                                message={t('compose_changed_elsewhere')}
+                                onRetry={() => {
+                                    setEditConflict(false)
+                                    setEditLoaded(false)
+                                    setEditAttempt(current => current + 1)
+                                }}
+                            />
+                        ) : error !== null ? (
+                            <ErrorBanner message={error} />
+                        ) : null}
                         {permissionSettingsNeeded && !isWeb ? (
                             <ActionButton
                                 label={t('media_open_settings')}
@@ -1512,19 +1786,23 @@ export function ComposeScreen({
                 title={t('schedule_label')}>
                 <DateTimePickerFields civil={draftCivil} onChange={setDraftCivil} disabled={busy} />
                 <ActionButton label={t('picker_done')} onPress={confirmSchedule} />
-                <ActionButton
-                    label={t('schedule_now')}
-                    variant="secondary"
-                    disabled={submitDisabled}
-                    onPress={publishNow}
-                />
-                {scheduled ? (
-                    <ActionButton
-                        label={t('compose_clear_schedule')}
-                        variant="ghost"
-                        onPress={clearSchedule}
-                    />
-                ) : null}
+                {editing ? null : (
+                    <>
+                        <ActionButton
+                            label={t('schedule_now')}
+                            variant="secondary"
+                            disabled={submitDisabled}
+                            onPress={publishNow}
+                        />
+                        {scheduled ? (
+                            <ActionButton
+                                label={t('compose_clear_schedule')}
+                                variant="ghost"
+                                onPress={clearSchedule}
+                            />
+                        ) : null}
+                    </>
+                )}
             </BottomSheet>
 
             <BottomSheet visible={discardOpen} onClose={() => setDiscardOpen(false)}>
