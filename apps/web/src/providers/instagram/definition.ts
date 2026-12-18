@@ -26,6 +26,7 @@ export const instagramProvider = {
     applicationProvider: 'instagram',
     loadConnection: () => import('./connection'),
     analytics: {
+        assistantHistory: true,
         listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
             const read = reader.listInstagramProviderAnalytics
             if (!read) throw new Error('Provider analytics history reader is unavailable')
