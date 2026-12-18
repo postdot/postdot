@@ -15,7 +15,7 @@ import {
     type ProjectAnalytics,
     type PublicationsPage,
 } from '../lib/api'
-import { formatLocaleNumber, localeTag } from '../lib/dates'
+import { formatLocaleNumber, localeTag, numberingSystemForLocale } from '../lib/dates'
 import {
     deliveryCounters,
     deliveryCoverageIncomplete,
@@ -56,6 +56,7 @@ function formatDayLabel(
         day: 'numeric',
         month: 'short',
         timeZone: 'UTC',
+        numberingSystem: numberingSystemForLocale(locale),
     }).format(new Date(`${date}T12:00:00Z`))
     return template
         .replace('{date}', day)
