@@ -1060,12 +1060,12 @@ export const weeklyDigestTexts = {
         waitingNone: 'لا شيء بانتظارك',
         nextLabel: 'الأسبوع القادم',
         nextScheduled: {
-            zero: '{count} مجدول',
-            one: '{count} مجدول',
-            two: '{count} مجدولان',
-            few: '{count} مجدول',
-            many: '{count} مجدول',
-            other: '{count} مجدول',
+            zero: '{count} مجدولة',
+            one: '{count} مجدولة',
+            two: '{count} مجدولتان',
+            few: '{count} مجدولات',
+            many: '{count} مجدولة',
+            other: '{count} مجدولة',
         },
         nextToConfirm: {
             other: '{count} بانتظار التأكيد',
