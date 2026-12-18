@@ -975,7 +975,7 @@ describe('OAuth agent sign-in', () => {
         }
     })
 
-    it('refuses reserved client names and wildcard redirect hosts', async () => {
+    it('registers the display names the real clients send, and refuses wildcard hosts', async () => {
         const fixture = await setup()
         try {
             const register = (body: Record<string, unknown>) =>
@@ -986,16 +986,62 @@ describe('OAuth agent sign-in', () => {
                         body: JSON.stringify(body),
                     })
                 )
-            const spoofed = await register({
-                client_name: 'Postdot CLI',
-                redirect_uris: ['https://agent.example.com/callback'],
+            // As the ChatGPT connector registers (read 2026-12-18): its own name is
+            // the one the screen shows, and refusing it blocked ChatGPT entirely.
+            const chatgpt = await register({
+                client_name: 'ChatGPT',
+                redirect_uris: ['https://chatgpt.com/connector_platform_oauth_redirect'],
+                token_endpoint_auth_method: 'none',
+                grant_types: ['authorization_code', 'refresh_token'],
+                response_types: ['code'],
             })
-            expect(spoofed.status).toBe(400)
-            const branded = await register({
+            expect(chatgpt.status).toBe(201)
+            const chatgptClient = (await chatgpt.json()) as {
+                client_id: string
+                client_name: string
+            }
+            expect(chatgptClient.client_name).toBe('ChatGPT')
+
+            // As the Claude connector on the web registers when it falls back to DCR.
+            const claude = await register({
                 client_name: 'Claude',
-                redirect_uris: ['https://agent.example.com/callback'],
+                redirect_uris: ['https://claude.ai/api/mcp/auth_callback'],
+                token_endpoint_auth_method: 'none',
+                grant_types: ['authorization_code', 'refresh_token'],
+                response_types: ['code'],
             })
-            expect(branded.status).toBe(400)
+            expect(claude.status).toBe(201)
+
+            // The consent screen still marks the name as the client's own claim, and
+            // shows the host that will receive the browser: for a registered client
+            // that host is the fact an operator can check.
+            const authorized = await authorize(fixture.app, chatgptClient.client_id, {
+                redirect: 'https://chatgpt.com/connector_platform_oauth_redirect',
+                scope: 'project:read',
+            })
+            expect(authorized.status).toBe(302)
+            const requestId =
+                new URL(authorized.headers.get('location') ?? '').searchParams.get('request_id') ??
+                ''
+            const detail = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/authorize/${requestId}`, {
+                    headers: {
+                        cookie: `${fixture.cookie}; ${bindingCookieOf(authorized)}`,
+                    },
+                })
+            )
+            expect(detail.status).toBe(200)
+            const detailBody = (await detail.json()) as {
+                clientName: string
+                clientHost: string | null
+                redirectUriHost: string | null
+                unverified: boolean
+            }
+            expect(detailBody.clientName).toBe('ChatGPT')
+            expect(detailBody.clientHost).toBeNull()
+            expect(detailBody.redirectUriHost).toBe('chatgpt.com')
+            expect(detailBody.unverified).toBe(true)
+
             const wildcard = await register({
                 client_name: 'Wildcard client',
                 redirect_uris: ['https://*.example.com/callback'],

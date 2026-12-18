@@ -16,7 +16,6 @@ import {
     signBrowserBinding,
 } from './crypto'
 import {
-    isReservedOAuthClientName,
     oauthConsentCapabilities,
     oauthOfflineAccessScope,
     oauthSupportedScopes,
@@ -404,9 +403,6 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
                 typeof input.client_name === 'string' && input.client_name.trim().length > 0
                     ? input.client_name.trim().slice(0, 100)
                     : 'Unnamed client'
-            if (isReservedOAuthClientName(clientName)) {
-                return oauthError(400, 'invalid_client_metadata', 'That client name is reserved')
-            }
             const clientId = crypto.randomUUID()
             const clientSecret = authMethod === 'none' ? null : randomToken(32)
             const registrationToken = randomToken(32)

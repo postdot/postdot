@@ -46,30 +46,34 @@ export function OAuthPageShell({ children }: { readonly children: ReactNode }) {
 
 /**
  * The client as the screen names it. A client may call itself anything, so the name
- * never stands alone: it carries the host of the document it published when the
- * client identifies itself with a URL, and a marker that the name is its own claim
- * rather than something the installation verified.
+ * never stands alone: it carries a host and a marker that the name is its own claim
+ * rather than something the installation verified. A client identified by a metadata
+ * document shows the host of that document; a client that registered itself shows the
+ * host it will send the browser back to, which is the fact an operator can check.
  */
 export function ConsentClientIdentity({
     clientName,
     clientHost,
+    redirectUriHost,
     selfDeclared,
 }: {
     readonly clientName: string
     readonly clientHost: string | null
+    readonly redirectUriHost: string | null
     readonly selfDeclared: boolean
 }) {
+    const sourceHost = clientHost ?? redirectUriHost
     return (
         <>
             <h1 className="text-lg font-semibold">
                 {m.oauth_consent_title({ client: clientName })}
             </h1>
-            {clientHost === null && !selfDeclared ? null : (
+            {sourceHost === null && !selfDeclared ? null : (
                 <div
                     className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
                     data-testid="oauth-consent-name-source">
-                    {clientHost === null ? null : (
-                        <span className="font-mono text-foreground">{clientHost}</span>
+                    {sourceHost === null ? null : (
+                        <span className="font-mono text-foreground">{sourceHost}</span>
                     )}
                     {selfDeclared ? (
                         <span className="inline-flex rounded-sm border px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
@@ -272,6 +276,7 @@ export function OAuthConsentPanel({
             <ConsentClientIdentity
                 clientName={detail.clientName}
                 clientHost={detail.clientHost}
+                redirectUriHost={detail.redirectUriHost}
                 selfDeclared={detail.unverified}
             />
             <p className="mt-2 text-sm text-muted-foreground">
