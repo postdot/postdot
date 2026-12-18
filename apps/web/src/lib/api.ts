@@ -47,6 +47,8 @@ export {
 } from '@postdot/core'
 import type { RemoteEditContent, WebhookEventType } from '@postdot/core'
 export type PublicationSummary = PublicationSummaryPage['publications'][number]
+/** The last decision of a reviewer outside the project: feedback on the post, never an approval. */
+export type PublicationClientReview = NonNullable<PublicationSummary['clientReview']>
 export type ProviderAnalyticsItem = ProviderAnalyticsItemContract
 
 export type { PublicationFirstCommentItem, PublicationFirstCommentResponse } from '@postdot/client'

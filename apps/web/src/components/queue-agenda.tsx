@@ -28,10 +28,11 @@ import { LinkIcon } from '@solar-icons/react/linear/link'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
 import { PenIcon } from '@solar-icons/react/linear/pen'
 import { RestartIcon } from '@solar-icons/react/linear/restart'
+import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
 import { Link } from '@tanstack/react-router'
-import { memo, useMemo, useState, type ReactNode } from 'react'
+import { lazy, memo, Suspense, useMemo, useState, type ReactNode } from 'react'
 
 import {
     PublicationStatus,
@@ -43,6 +44,11 @@ import {
 } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { ManualPublishConfirmDialog } from '@/components/manual-publish-confirm-dialog'
+import {
+    latestClientReview,
+    PublicationClientReviewMark,
+} from '@/components/publication-client-review'
+import type { ReviewLinkDestination } from '@/components/publication-review-link-dialog'
 import { StatusText, statusDotClass } from '@/components/status-text'
 import { api, type Channel, type PublicationSummary } from '@/lib/api'
 import {
@@ -73,6 +79,17 @@ import {
 import * as m from '@/paraglide/messages.js'
 
 type ChannelIdentity = Pick<Channel, 'id' | 'name' | 'profileId'>
+
+// Loaded the first time a row offers "Share for review": the dialog's form
+// controls stay out of the queue's first load, which is close to its budget.
+const PublicationReviewLinkDialog = lazy(() =>
+    import('@/components/publication-review-link-dialog').then(module => ({
+        default: module.PublicationReviewLinkDialog,
+    }))
+)
+
+/** A post can be shared for review while it has not gone out. */
+const shareableForReview = new Set(['draft', 'planned', 'scheduled', 'ready', 'failed'])
 
 export interface QueueAgendaActions {
     readonly onPublish?: (publicationId: string, externalUrl?: string) => Promise<boolean>
@@ -440,6 +457,11 @@ const AgendaRow = memo(function AgendaRow({
         browserSignedOutPublicationIds?.has(publication.id)
     )
     const rowState = queueRowState(item.publications, duePublicationIds)
+    // A post row holds several channels: the newest decision speaks for the row,
+    // and a channel row has exactly one to speak for itself.
+    const rowReview = latestClientReview(
+        item.publications.map(publication => publication.clientReview)
+    )
     // A post is Planned while any channel still waits; the count says how much is confirmed,
     // so a partly confirmed post cannot read as fully scheduled (QA N3).
     const confirmProgress = confirmedChannelProgress(item.publications)
@@ -545,6 +567,13 @@ const AgendaRow = memo(function AgendaRow({
                     timeZone={timeZone}
                     withName={view === 'queue'}
                 />
+                {rowReview ? (
+                    <PublicationClientReviewMark
+                        review={rowReview}
+                        timeZone={timeZone}
+                        locale={locale}
+                    />
+                ) : null}
             </div>
             <div className="flex min-w-0 items-baseline gap-2 [grid-area:main] page-sm:min-w-0 page-sm:flex-1">
                 <Tooltip>
@@ -661,6 +690,7 @@ const AgendaRow = memo(function AgendaRow({
             <div className="relative z-10 flex items-center justify-end [grid-area:menu]">
                 <RowMenu
                     actions={actions}
+                    channelsById={channelsById}
                     error={error}
                     item={item}
                     lead={work?.publication.id}
@@ -1040,6 +1070,7 @@ function RowWork({
 
 function RowMenu({
     actions,
+    channelsById,
     error,
     item,
     lead,
@@ -1050,6 +1081,7 @@ function RowMenu({
     view,
 }: {
     readonly actions: QueueAgendaActions
+    readonly channelsById: ReadonlyMap<string, ChannelIdentity>
     readonly error?: string | null
     readonly item: AgendaItem
     /** The publication whose action is already in view. */
@@ -1063,7 +1095,22 @@ function RowMenu({
     const [copyLink, copyDialog] = useCopyPublicationLink()
     // Lives outside the menu content, which unmounts when the menu closes (PUB-22).
     const [confirmPublication, setConfirmPublication] = useState<PublicationSummary | null>(null)
+    const [reviewLinkOpen, setReviewLinkOpen] = useState(false)
     const first = item.publications[0]!
+    // Sharing for review is offered for the channels of this row that have not
+    // gone out, in the order the row shows them.
+    const reviewDestinations: ReviewLinkDestination[] = readOnly
+        ? []
+        : item.publications
+              .filter(publication => shareableForReview.has(publication.state))
+              .map(publication => {
+                  const channel = channelsById.get(publication.channelId)
+                  return {
+                      publicationId: publication.id,
+                      channelName: publication.channelName,
+                      ...(channel === undefined ? {} : { channel }),
+                  }
+              })
     const scheduled = item.publications.filter(publication => publication.state === 'scheduled')
     const channelItems = (publication: PublicationSummary) => (
         <ChannelItems
@@ -1116,6 +1163,15 @@ function RowMenu({
                                   </DropdownMenuSubContent>
                               </DropdownMenuSub>
                           ))}
+                    {reviewDestinations.length > 0 ? (
+                        <DropdownMenuItem
+                            data-queue-share-review={first.id}
+                            disabled={pending}
+                            onClick={() => setReviewLinkOpen(true)}>
+                            <ShareIcon aria-hidden="true" />
+                            {m.approval_share_for_review()}
+                        </DropdownMenuItem>
+                    ) : null}
                     {!readOnly && actions.onDuplicatePost ? (
                         <DropdownMenuItem
                             disabled={pending}
@@ -1150,6 +1206,18 @@ function RowMenu({
                 </DropdownMenuContent>
             </DropdownMenu>
             {copyDialog}
+            {reviewDestinations.length > 0 ? (
+                <Suspense fallback={null}>
+                    <PublicationReviewLinkDialog
+                        open={reviewLinkOpen}
+                        onOpenChange={setReviewLinkOpen}
+                        projectId={first.projectId}
+                        destinations={reviewDestinations}
+                        requestId={null}
+                        timeZone={timeZone}
+                    />
+                </Suspense>
+            ) : null}
             {confirmPublication !== null && actions.onPublish ? (
                 <ManualPublishConfirmDialog
                     error={error}

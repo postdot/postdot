@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { PublicationActivityTimeline } from '@/components/publication-activity-timeline'
 import { PublicationAdoptionHistory } from '@/components/publication-adoption-history'
 import { PublicationCadenceStatus } from '@/components/publication-cadence-status'
+import { PublicationClientReviewLine } from '@/components/publication-client-review'
 import { PublicationCommentsPanel } from '@/components/publication-comments-panel'
 import { PublicationDestination } from '@/components/publication-destination'
 import { PublicationEditorTargetSection } from '@/components/publication-editor-target-section'
@@ -24,7 +25,13 @@ import {
     publicationRemovalUnavailable,
 } from '@/components/publication-remote-removal-dialog'
 import { PublicationThreadProgress } from '@/components/publication-thread-progress'
-import { api, ApiError, formatApiError, type PublicationEditorState } from '@/lib/api'
+import {
+    api,
+    ApiError,
+    formatApiError,
+    type PublicationClientReview,
+    type PublicationEditorState,
+} from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
@@ -47,6 +54,7 @@ export function PostChannelPanel({
     onAccessRefused,
     getAccessEpoch,
     timeZone,
+    clientReview,
     reading = false,
     onReadingChange,
 }: {
@@ -65,6 +73,8 @@ export function PostChannelPanel({
     readonly onAccessRefused: () => void
     readonly getAccessEpoch: () => number
     readonly timeZone: string
+    /** What a reviewer outside the project last decided about this destination. */
+    readonly clientReview?: PublicationClientReview | null
     /** The channel is shown as the platform shows it, not as an editor (UX-774). */
     readonly reading?: boolean
     /** Offered when the channel can switch between reading and editing. */
@@ -143,6 +153,14 @@ export function PostChannelPanel({
         const removal = publicationRemovalTraits(editor, channelConnection)
         return (
             <div className="min-w-0" data-post-channel-status={publication.id}>
+                {clientReview ? (
+                    <PublicationClientReviewLine
+                        key={`${clientReview.decidedAt}:${clientReview.decision}`}
+                        review={clientReview}
+                        timeZone={timeZone}
+                        locale={locale}
+                    />
+                ) : null}
                 <PublicationLifecyclePanel
                     publication={publication}
                     timeZone={timeZone}

@@ -186,6 +186,11 @@ function ExistingPostEditor({
     const everyChannelCancelled =
         data.editors.length > 0 &&
         data.editors.every(editor => editor.publication.state === 'cancelled')
+    // The client decisions the summary carries, by publication: the detail shows a
+    // destination's own decision, and a reload refreshes them with the editors.
+    const clientReviews = new Map(
+        data.publications.map(publication => [publication.id, publication.clientReview] as const)
+    )
     const activeEditor = data.editors.find(
         editor => editor.publication.id === composition.activeContentScopeId
     )
@@ -958,6 +963,7 @@ function ExistingPostEditor({
                             onAccessRefused={access.onAccessRefused}
                             getAccessEpoch={access.getAccessEpoch}
                             timeZone={project.timeZone}
+                            clientReview={clientReviews.get(activeEditor.publication.id) ?? null}
                         />
                     ) : null
                 }

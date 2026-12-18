@@ -4,12 +4,14 @@ import {
     readPrimaryTargetText,
     requireNonBlank,
     type Publication,
+    type PublicationReviewLinkDecision,
     type PublicationState,
     type PublicationTagFilter,
 } from '@postdot/core'
 
 import type { DatabaseHandle } from '../client'
 import type {
+    PublicationClientReview,
     PublicationEditorState,
     PublicationSummary,
     PublicationWorkingDraft,
@@ -990,6 +992,63 @@ export function createPublicationReadStore(
     const loadWorkingDraft = async (projectId: string, publicationId: string) =>
         await loadWorkingDraftStatement.get(projectId, publicationId)
 
+    /**
+     * The latest client review of each page's publications, in one read.
+     *
+     * The decisions live on the review links, which can be many per post, so the
+     * newest decided link per publication is taken here and carried on the
+     * summary. The ids come from the page, so the read stays bounded whatever the
+     * project holds.
+     */
+    const listClientReviewStatement = sql.statement<
+        {
+            readonly publicationId: string
+            readonly decision: PublicationReviewLinkDecision
+            readonly reviewerName: string
+            readonly comment: string | null
+            readonly decidedAt: number
+        },
+        [projectId: string, publicationIdsJson: string]
+    >(`
+        select publication_id as publicationId,
+               decision,
+               reviewer_name as reviewerName,
+               comment,
+               decided_at as decidedAt
+        from publication_approval_review_links
+        where project_id = ?1
+          and decision is not null
+          and decided_at is not null
+          and publication_id in (
+              select client_review_ids.value
+              from ${jsonEachTextFromSql(sql.dialect, '?2', 'client_review_ids')}
+          )
+        order by decided_at desc, id
+    `)
+
+    const attachClientReviews = async <Summary extends PublicationSummary>(
+        projectId: string,
+        publications: readonly Summary[]
+    ): Promise<Summary[]> => {
+        if (publications.length === 0) return []
+        const publicationIdsJson = JSON.stringify(publications.map(publication => publication.id))
+        const reviews = new Map<string, PublicationClientReview>()
+        for (const review of await listClientReviewStatement.all(projectId, publicationIdsJson)) {
+            // Ordered newest first: the first row of a publication is its latest decision.
+            if (reviews.has(review.publicationId)) continue
+            reviews.set(review.publicationId, {
+                decision: review.decision,
+                reviewerName: review.reviewerName,
+                comment: review.comment,
+                decidedAt: review.decidedAt,
+            })
+        }
+        return publications.map(publication => ({
+            ...publication,
+            clientReview: reviews.get(publication.id) ?? null,
+        }))
+    }
+
     const listPublicationSummaryPage = async (
         projectId: string,
         subjectId: string,
@@ -1205,7 +1264,10 @@ export function createPublicationReadStore(
             const hasMore = rows.length > limit
             const pageRows = rows.slice(0, limit)
             const lastRow = hasMore ? pageRows.at(-1) : undefined
-            const publications = pageRows.map(toPublicationSummary)
+            const publications = await attachClientReviews(
+                normalizedProjectId,
+                pageRows.map(toPublicationSummary)
+            )
             const lastPublication = publications.at(-1)
 
             return {
@@ -1444,8 +1506,11 @@ export function createPublicationReadStore(
 
             async listPostPublicationSummaries(projectId, postId, subjectId) {
                 if ((await options.loadActor(projectId, subjectId)) === null) return null
-                return (await listPostPublicationSummariesStatement.all(projectId, postId)).map(
-                    row => ({ ...toPublicationSummary(row), replaced: row.replaced === 1 })
+                return await attachClientReviews(
+                    projectId,
+                    (await listPostPublicationSummariesStatement.all(projectId, postId)).map(
+                        row => ({ ...toPublicationSummary(row), replaced: row.replaced === 1 })
+                    )
                 )
             },
             listPublicationSummaries,
