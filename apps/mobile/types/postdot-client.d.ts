@@ -594,7 +594,21 @@ export interface ProjectChannelSet {
     readonly activeChannelIds: readonly string[]
 }
 
+export interface ProjectSignature {
+    readonly id: string
+    readonly text: string
+    readonly isDefault: boolean
+}
+
 interface ProjectRoute {
+    readonly signatures: {
+        get(args?: ReadOptions): Promise<
+            TreatyResult<{
+                readonly signatures: readonly ProjectSignature[]
+                readonly canManage: boolean
+            }>
+        >
+    }
     readonly 'channel-sets': {
         get(args?: ReadOptions): Promise<
             TreatyResult<{

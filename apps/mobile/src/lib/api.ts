@@ -9,6 +9,7 @@ import {
     type PostdotClient,
     type Project,
     type ProjectChannelSet,
+    type ProjectSignature,
     type ProjectTag,
     type PublicationApprovalRequest,
     type PublicationEditorState,
@@ -681,6 +682,20 @@ export async function listChannels(
         async () =>
             unwrap(await client.api.projects({ projectId }).channels.get(readOptions(signal)))
                 .channels
+    )
+}
+
+/** The project's signatures (short texts a post can start or close with). */
+export async function listSignatures(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<readonly ProjectSignature[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(await client.api.projects({ projectId }).signatures.get(readOptions(signal)))
+                .signatures
     )
 }
 

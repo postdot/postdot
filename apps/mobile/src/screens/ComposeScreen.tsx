@@ -47,6 +47,7 @@ import {
     listChannelSets,
     listChannels,
     listMediaPage,
+    listSignatures,
     listProjectTags,
     MobileApiError,
     mediaThumbnailSource,
@@ -103,6 +104,7 @@ import {
     type LibraryAttachment,
 } from '../lib/media-library'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
+import { insertSignatureAtSelection } from '../lib/signatures'
 import { useApp } from '../lib/state'
 import { draftStorage, tokenStorage } from '../lib/storage'
 import { changeSharedPublicationTags, sharedPublicationTags } from '../lib/tags'
@@ -311,6 +313,36 @@ export function ComposeScreen({
         editing || projectId === null ? null : queryKeys.projectChannelSets(projectId),
         loadChannelSets
     )
+    const loadSignatures = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listSignatures(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const signatures = useCachedQuery(
+        projectId === null ? null : queryKeys.projectSignatures(projectId),
+        loadSignatures
+    )
+    const projectSignatures = signatures.data ?? []
+    const defaultSignatureText = projectSignatures.find(item => item.isDefault)?.text
+    const [signaturesOpen, setSignaturesOpen] = useState(false)
+    const [bodySelection, setBodySelection] = useState<
+        { readonly start: number; readonly end: number } | undefined
+    >(undefined)
+    const signaturePrefillDoneRef = useRef(false)
+    // A new post starts with the default signature, like the Studio composer;
+    // picking another signature then replaces the untouched prefill.
+    useEffect(() => {
+        if (editing || !draftLoaded || signaturePrefillDoneRef.current) return
+        if (signatures.data === undefined) return
+        signaturePrefillDoneRef.current = true
+        const fallback = signatures.data.find(item => item.isDefault)
+        if (fallback !== undefined && text.length === 0) {
+            setText(fallback.text)
+            setBodySelection({ start: fallback.text.length, end: fallback.text.length })
+        }
+    }, [editing, draftLoaded, signatures.data, text])
     const projectTags = tagCatalog.data ?? []
     const [selectedTagIds, setSelectedTagIds] = useState<readonly string[]>([])
     const [tagDraftName, setTagDraftName] = useState('')
@@ -765,6 +797,24 @@ export function ComposeScreen({
                 setError(t('media_pick_failed'))
             }
         }
+    }
+
+    function insertSignature(signatureText: string) {
+        const selection = bodySelection ?? { start: text.length, end: text.length }
+        const result = insertSignatureAtSelection(
+            text,
+            signatureText,
+            selection,
+            editing ? undefined : defaultSignatureText
+        )
+        if (result === null) return
+        const limits = [...selected]
+            .map(id => constraints.get(id)?.maxGraphemes ?? null)
+            .filter((limit): limit is number => limit !== null)
+        if (limits.length > 0 && countGraphemes(result.text) > Math.min(...limits)) return
+        setText(result.text)
+        setBodySelection({ start: result.caret, end: result.caret })
+        setSignaturesOpen(false)
     }
 
     function toggleTag(tagId: string) {
@@ -1247,6 +1297,21 @@ export function ComposeScreen({
                     size={20}
                 />
             </Pressable>
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('compose_signatures_title')}
+                accessibilityState={{
+                    disabled: busy || projectSignatures.length === 0,
+                }}
+                disabled={busy || projectSignatures.length === 0}
+                hitSlop={6}
+                onPress={() => setSignaturesOpen(true)}
+                style={({ pressed }) => ({
+                    ...toolbarButtonStyle,
+                    opacity: busy || projectSignatures.length === 0 ? 0.45 : pressed ? 0.75 : 1,
+                })}>
+                <SolarIcon name="pen" color={theme.ink} size={20} />
+            </Pressable>
             <Text
                 accessibilityLabel={counterText}
                 style={{
@@ -1673,6 +1738,10 @@ export function ComposeScreen({
                                 accessibilityLabel={t('compose_text_label')}
                                 value={text}
                                 onChangeText={setText}
+                                selection={bodySelection}
+                                onSelectionChange={event =>
+                                    setBodySelection(event.nativeEvent.selection)
+                                }
                                 placeholder={t('compose_placeholder_text')}
                                 placeholderTextColor={theme.muted}
                                 multiline
@@ -2139,6 +2208,60 @@ export function ComposeScreen({
                         onPress={confirmDiscard}
                     />
                 </View>
+            </BottomSheet>
+
+            <BottomSheet
+                visible={signaturesOpen}
+                onClose={() => setSignaturesOpen(false)}
+                title={t('compose_signatures_title')}>
+                {projectSignatures.length === 0 ? (
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 14,
+                            lineHeight: 20,
+                        }}>
+                        {t('compose_signatures_empty')}
+                    </Text>
+                ) : (
+                    projectSignatures.map(signature => (
+                        <Pressable
+                            key={signature.id}
+                            accessibilityRole="button"
+                            accessibilityLabel={signature.text}
+                            disabled={busy}
+                            onPress={() => insertSignature(signature.text)}
+                            style={({ pressed }) => ({
+                                minHeight: 44,
+                                justifyContent: 'center',
+                                gap: 2,
+                                paddingVertical: 8,
+                                opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                            })}>
+                            <Text
+                                style={{
+                                    color: theme.ink,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 15,
+                                    lineHeight: 21,
+                                    ...contentTextStyle(signature.text),
+                                }}>
+                                {signature.text}
+                            </Text>
+                            {signature.isDefault ? (
+                                <Text
+                                    style={{
+                                        color: theme.muted,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 12,
+                                    }}>
+                                    {t('compose_signatures_default')}
+                                </Text>
+                            ) : null}
+                        </Pressable>
+                    ))
+                )}
             </BottomSheet>
 
             <MediaLibraryPickerSheet
