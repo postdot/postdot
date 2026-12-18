@@ -173,6 +173,7 @@ export function MediaAssetCard({
                 {selectable ? (
                     <div
                         data-media-preview="true"
+                        data-media-preview-asset={asset.asset.id}
                         className={`${isGrid ? 'block w-full' : 'shrink-0'} cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
                         <MediaPreview
                             projectId={projectId}
@@ -193,6 +194,7 @@ export function MediaAssetCard({
                         }
                         aria-label={m.media_view_asset({ filename: asset.asset.originalFilename })}
                         data-media-preview="true"
+                        data-media-preview-asset={asset.asset.id}
                         onClick={() => onPreview?.(asset)}
                         className={`${isGrid ? 'block w-full' : 'shrink-0'} cursor-zoom-in rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50`}>
                         <MediaPreview

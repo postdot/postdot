@@ -26,6 +26,7 @@ import {
     useRef,
     useState,
     type MouseEvent,
+    type ComponentType,
     type RefObject,
 } from 'react'
 
@@ -43,6 +44,7 @@ import {
     PublicationEntryMenu,
     PublicationHoverCard,
 } from '@/components/publication-calendar-entry'
+import type { CalendarSettleFlight } from '@/components/publication-calendar-settle'
 import {
     entryIsMovable,
     entryIsRecurring,
@@ -114,6 +116,7 @@ import {
 } from '@/lib/publication-calendar-events'
 import { needsManualPublishConfirmation } from '@/lib/publication-lifecycle'
 import { channelOrderOf } from '@/lib/publication-order'
+import { useReducedMotion } from '@/lib/use-reduced-motion'
 import * as m from '@/paraglide/messages.js'
 
 // The quick view draws the selected channel with its full platform preview,
@@ -410,6 +413,76 @@ export function PublicationCalendar({
     // A dropped entry stays where it was dropped while the move is saved, instead of jumping
     // back until the refreshed list arrives.
     const [movedTimes, setMovedTimes] = useState<ReadonlyMap<string, number>>(new Map())
+    // M1: a committed drop settles into its slot instead of jumping. The
+    // settle ghost lives in a lazily loaded chunk (it carries the Motion
+    // runtime), prefetched on idle so the first drop already has it; until
+    // the chunk arrives, drops settle instantly, as before.
+    const reduceMotion = useReducedMotion()
+    const [SettleComponent, setSettleComponent] = useState<ComponentType<{
+        flight: CalendarSettleFlight
+        onDone: () => void
+    }> | null>(null)
+    const [pendingSettle, setPendingSettle] = useState<{
+        key: string
+        fromRect: DOMRect
+    } | null>(null)
+    const [settleFlight, setSettleFlight] = useState<CalendarSettleFlight | null>(null)
+    const settlingChipRef = useRef<HTMLElement | null>(null)
+    useEffect(() => {
+        let live = true
+        const load = () =>
+            import('@/components/publication-calendar-settle').then(module => {
+                if (live) setSettleComponent(() => module.PublicationCalendarSettle)
+            })
+        const idle =
+            typeof window.requestIdleCallback === 'function'
+                ? window.requestIdleCallback(load, { timeout: 2000 })
+                : window.setTimeout(load, 2000)
+        return () => {
+            live = false
+            if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle)
+            else window.clearTimeout(idle)
+        }
+    }, [])
+    const handleMoveSettled = useCallback(
+        (info: {
+            occurrence: EventCalendarOccurrence<PublicationCalendarEventData>
+            start: Date
+            fromRect: DOMRect
+        }) => {
+            if (reduceMotion || SettleComponent === null) return
+            // The occurrence re-keys to its new start on commit; the chip is
+            // measured under that key once the moved entry has rendered. The
+            // start arrives as a TZDate, whose toISOString renders +00:00;
+            // occurrence keys use the plain-Date Z form, so normalize first.
+            setPendingSettle({
+                key: `${info.occurrence.event.id}::${new Date(info.start.getTime()).toISOString()}`,
+                fromRect: info.fromRect,
+            })
+        },
+        [reduceMotion, SettleComponent]
+    )
+    useLayoutEffect(() => {
+        if (pendingSettle === null || SettleComponent === null) return
+        const chip =
+            calendarShellRef.current?.querySelector<HTMLElement>(
+                `[data-event-key="${CSS.escape(pendingSettle.key)}"]`
+            ) ?? null
+        if (chip === null) {
+            setPendingSettle(null)
+            return
+        }
+        const toRect = chip.getBoundingClientRect()
+        settlingChipRef.current = chip
+        chip.style.opacity = '0'
+        setSettleFlight({ fromRect: pendingSettle.fromRect, toRect, content: chip })
+        setPendingSettle(null)
+    }, [pendingSettle, SettleComponent])
+    const handleSettleDone = useCallback(() => {
+        settlingChipRef.current?.style.removeProperty('opacity')
+        settlingChipRef.current = null
+        setSettleFlight(null)
+    }, [])
     // The undo offer belongs to the move that produced it (QA 0.8.0 P3): it goes
     // when it is taken, and it goes when the reader leaves for another page, so a
     // spent Undo never sits there inviting a second, meaningless click.
@@ -809,6 +882,7 @@ export function PublicationCalendar({
                 interactions={CALENDAR_INTERACTIONS}
                 onEventUpdate={moveEntry}
                 canDropEvent={canDropEntry}
+                onMoveSettled={handleMoveSettled}
                 onDragBlocked={occurrence => {
                     // The drag never started; say why in the entry's own terms.
                     if (readOnly) return
@@ -964,6 +1038,9 @@ export function PublicationCalendar({
                     timeZone={timeZone}
                 />
             </EventCalendar>
+            {SettleComponent !== null && settleFlight !== null ? (
+                <SettleComponent flight={settleFlight} onDone={handleSettleDone} />
+            ) : null}
             {pendingRecurringMove !== null ? (
                 <PublicationRecurringMoveDialog
                     open

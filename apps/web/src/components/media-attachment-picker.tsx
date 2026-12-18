@@ -5,6 +5,7 @@ import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { Textarea } from '@postdot/ui/components/textarea'
+import { prefetchMotionFeatures } from '@postdot/ui/motion/prefetch'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
 import { PaperclipIcon } from '@solar-icons/react/linear/paperclip'
@@ -235,6 +236,11 @@ function MediaAttachmentPickerView({
     const [viewerAsset, setViewerAsset] = useState<MediaReference | null>(null)
     const [viewerAssets, setViewerAssets] = useState<MediaReference[]>([])
     const [viewerAllowsFileActions, setViewerAllowsFileActions] = useState(false)
+    // Warm the async Motion features while the picker is on screen, so the
+    // viewer's first shared flight never waits on the feature chunk.
+    useEffect(() => {
+        prefetchMotionFeatures()
+    }, [])
     const [editorAsset, setEditorAsset] = useState<MediaReference | null>(null)
     const [informationAsset, setInformationAsset] = useState<MediaReference | null>(null)
     useEffect(() => {
@@ -2196,6 +2202,22 @@ function MediaAttachmentPickerView({
                             }
                         }}
                         onAssetChange={setViewerAsset}
+                        getOriginRect={() => {
+                            // The thumbnail the current asset lives on, if the
+                            // grid still renders it: the viewer flies the image
+                            // from here on open and back here on close.
+                            const element = document.querySelector<HTMLElement>(
+                                `[data-media-preview-asset="${CSS.escape(viewerAsset.asset.id)}"]`
+                            )
+                            if (element === null) return null
+                            const rect = element.getBoundingClientRect()
+                            return {
+                                left: rect.left,
+                                top: rect.top,
+                                width: rect.width,
+                                height: rect.height,
+                            }
+                        }}
                         onEdit={viewerAllowsFileActions ? openEditor : undefined}
                         onRequestDelete={canManageLibrary ? openDeletion : undefined}
                     />
@@ -2323,6 +2345,7 @@ function CompactMediaPreview({
                     <button
                         type="button"
                         data-media-preview="true"
+                        data-media-preview-asset={asset.asset.id}
                         className="block size-16 cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                         aria-label={m.media_view_asset({ filename })}
                         onDragStart={event => {

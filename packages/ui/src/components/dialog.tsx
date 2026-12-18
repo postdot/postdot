@@ -60,6 +60,7 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
 function DialogContent({
     className,
     children,
+    contentTransition = true,
     padding = 'default',
     showCloseButton = true,
     size = 'confirm',
@@ -68,6 +69,8 @@ function DialogContent({
     padding?: DialogPadding
     showCloseButton?: boolean
     size?: DialogSize
+    /** Set to false when the surface runs its own enter and exit motion. */
+    contentTransition?: boolean
 }) {
     const closeLabel = React.useContext(DialogCloseLabel)
 
@@ -78,7 +81,9 @@ function DialogContent({
                 data-slot="dialog-content"
                 data-dialog-size={size}
                 className={cn(
-                    'fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-x-hidden overflow-y-auto rounded-lg border border-border bg-popover text-sm text-popover-foreground shadow-overlay duration-(--duration-normal) ease-(--ease-out-quart) outline-none [scroll-padding-bottom:5rem] data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:pointer-events-none',
+                    'fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-x-hidden overflow-y-auto rounded-lg border border-border bg-popover text-sm text-popover-foreground shadow-overlay outline-none [scroll-padding-bottom:5rem] data-closed:pointer-events-none',
+                    contentTransition &&
+                        'duration-(--duration-normal) ease-(--ease-out-quart) data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
                     dialogSizes[size],
                     padding === 'default' ? 'p-5' : 'p-0',
                     className

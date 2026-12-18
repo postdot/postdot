@@ -260,3 +260,68 @@ test('Move to… moves a post by choosing a date and time', async ({ page }) => 
     await dialog.locator('[data-move-to-confirm="true"]').click()
     await expect.poll(() => scheduledAt(page, projectId, publicationId)).toBe(at + DAY)
 })
+
+// A move within the same day reorders the day: the 9:00 entry dragged below
+// the 16:00 one lands after it, on the same date. The week grid is wide, so
+// every column stays inside the viewport and the drag never needs scrolling.
+test('a same-day drag in the week view reorders the day', async ({ page }) => {
+    test.setTimeout(60_000)
+    await page.setViewportSize({ width: 1600, height: 1000 })
+    const { projectId, channelId } = await setupDesk(page)
+    const today = new Date()
+    const day = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 2)
+    const nineAm = day + 9 * 60 * 60 * 1000
+    const fourPm = day + 16 * 60 * 60 * 1000
+    const moving = await createScheduledPost(page, projectId, channelId, nineAm, 'Nine am post')
+    await createScheduledPost(page, projectId, channelId, fourPm, 'Four pm post')
+
+    const dateKey = new Date(day).toISOString().slice(0, 10)
+    await page.goto(`/dashboard/projects/${projectId}/overview?date=${dateKey}&view=week`)
+    const chips = page.locator('[data-slot="event-calendar-event"]')
+    await expect(chips).toHaveCount(2)
+    const nineChip = chips.filter({ hasText: 'Nine am post' }).first()
+    const start = await nineChip.boundingBox()
+    expect(start).not.toBeNull()
+
+    // The day column holding the chip, and the 17:00 position inside it.
+    const columns = page.locator('[data-ec-day][data-ec-bounds-start]')
+    let columnBox: { x: number; y: number; width: number; height: number } | null = null
+    for (let index = 0; index < (await columns.count()); index++) {
+        const box = await columns.nth(index).boundingBox()
+        if (box && start!.x >= box.x && start!.x < box.x + box.width) {
+            columnBox = box
+            break
+        }
+    }
+    expect(columnBox).not.toBeNull()
+    const startX = start!.x + start!.width / 2
+    const startY = start!.y + start!.height / 2
+    const targetY = columnBox!.y + (17 / 24) * columnBox!.height
+
+    await page.mouse.move(startX, startY)
+    await page.mouse.down()
+    await page.mouse.move(startX, startY + 40, { steps: 5 })
+    await page.mouse.move(startX, targetY, { steps: 12 })
+    await page.mouse.up()
+
+    // Same date, later than the 16:00 entry it was dragged below. The snap
+    // grid and the grab offset decide the exact minute, so the assertion is
+    // on the day and the ordering, not on a pixel-derived minute.
+    await expect
+        .poll(async () => {
+            const at = await scheduledAt(page, projectId, moving)
+            const moved = new Date(at)
+            return (
+                Date.UTC(moved.getUTCFullYear(), moved.getUTCMonth(), moved.getUTCDate()) === day &&
+                at > fourPm
+            )
+        })
+        .toBe(true)
+
+    // The settle handoff must reveal the entry again: a drop never leaves
+    // the moved chip invisible, whether the flight ran or was skipped.
+    const movedChip = chips.filter({ hasText: 'Nine am post' }).first()
+    await expect
+        .poll(() => movedChip.evaluate(element => getComputedStyle(element).opacity))
+        .toBe('1')
+})

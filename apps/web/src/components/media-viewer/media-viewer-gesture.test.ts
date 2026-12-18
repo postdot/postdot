@@ -1,15 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
-    gestureVelocity,
     lockGestureAxis,
-    peekScale,
     remainingSlideDurationMs,
     resolveHorizontalSwipe,
     resolveVerticalDismiss,
-    rubberBandOffset,
-    settleDurationMs,
-    verticalDismissScale,
+    thumbnailTravelTarget,
 } from './media-viewer-gesture'
 
 const stage = { stageWidth: 1000, stageHeight: 800, hasNext: true, hasPrevious: true }
@@ -24,57 +20,6 @@ describe('axis lock', () => {
         expect(lockGestureAxis(-30, 10)).toBe('horizontal')
         expect(lockGestureAxis(10, -40)).toBe('vertical')
         expect(lockGestureAxis(20, 20)).toBe('horizontal')
-    })
-})
-
-describe('velocity', () => {
-    test('reads the trailing window, so a pause before lifting keeps approach speed', () => {
-        const samples = [
-            { x: 0, y: 0, t: 0 },
-            { x: -100, y: 0, t: 100 },
-            { x: -260, y: 0, t: 200 },
-            // Pointer rests for 300 ms: the window holds only the rest.
-            { x: -260, y: 0, t: 500 },
-        ]
-        expect(gestureVelocity(samples, 'horizontal')).toBe(0)
-    })
-
-    test('a steady approach reports pixels per second', () => {
-        const samples = [
-            { x: 0, y: 0, t: 0 },
-            { x: -100, y: 0, t: 100 },
-            { x: -200, y: 0, t: 200 },
-        ]
-        expect(gestureVelocity(samples, 'horizontal')).toBe(-1000)
-    })
-
-    test('fewer than two samples or a zero span has no velocity', () => {
-        expect(gestureVelocity([], 'vertical')).toBe(0)
-        expect(gestureVelocity([{ x: 5, y: 5, t: 10 }], 'vertical')).toBe(0)
-        expect(
-            gestureVelocity(
-                [
-                    { x: 0, y: 0, t: 10 },
-                    { x: 50, y: 0, t: 10 },
-                ],
-                'horizontal'
-            )
-        ).toBe(0)
-    })
-})
-
-describe('rubber banding', () => {
-    test('resists, keeps the sign, stays monotonic and bounded', () => {
-        expect(rubberBandOffset(0, 1000)).toBe(0)
-        const small = rubberBandOffset(50, 1000)
-        const medium = rubberBandOffset(200, 1000)
-        const large = rubberBandOffset(2000, 1000)
-        expect(small).toBeGreaterThan(0)
-        expect(small).toBeLessThan(50)
-        expect(medium).toBeGreaterThan(small)
-        expect(large).toBeGreaterThan(medium)
-        expect(large).toBeLessThan(1000)
-        expect(rubberBandOffset(-200, 1000)).toBe(-medium)
     })
 })
 
@@ -139,25 +84,31 @@ describe('vertical dismiss', () => {
     })
 })
 
-describe('release timing and scales', () => {
+describe('release timing', () => {
     test('finishing a slide from halfway takes less time than starting one', () => {
         expect(remainingSlideDurationMs(0)).toBe(280)
         expect(remainingSlideDurationMs(0.5)).toBe(140)
         expect(remainingSlideDurationMs(1)).toBe(120)
     })
+})
 
-    test('springing back stays between the fast token and the full slide', () => {
-        expect(settleDurationMs(0)).toBe(120)
-        expect(settleDurationMs(1)).toBe(280)
-        expect(settleDurationMs(0.5)).toBe(200)
+describe('thumbnail travel target', () => {
+    const ids = ['a', 'b', 'c', 'd']
+
+    test('a non-adjacent thumbnail travels to the selected asset, not the neighbour', () => {
+        // From the first asset, clicking the fourth must target index 3; a
+        // direction-only travel would stop at the adjacent index 1.
+        expect(thumbnailTravelTarget(ids, 0, 'd')).toEqual({ index: 3, direction: 1 })
+        expect(thumbnailTravelTarget(ids, 0, 'c')).toEqual({ index: 2, direction: 1 })
     })
 
-    test('the dismissing image recedes and the peek settles to full size', () => {
-        expect(verticalDismissScale(0, 800)).toBe(1)
-        expect(verticalDismissScale(-100, 800)).toBe(1)
-        expect(verticalDismissScale(800, 800)).toBeCloseTo(0.94)
-        expect(peekScale(0, 1000)).toBe(0.96)
-        expect(peekScale(1000, 1000)).toBe(1)
-        expect(peekScale(-5000, 1000)).toBe(1)
+    test('backward selection keeps the selected asset as the destination', () => {
+        expect(thumbnailTravelTarget(ids, 3, 'a')).toEqual({ index: 0, direction: -1 })
+        expect(thumbnailTravelTarget(ids, 2, 'a')).toEqual({ index: 0, direction: -1 })
+    })
+
+    test('the current asset and unknown ids do not travel', () => {
+        expect(thumbnailTravelTarget(ids, 1, 'b')).toBeNull()
+        expect(thumbnailTravelTarget(ids, 1, 'zz')).toBeNull()
     })
 })

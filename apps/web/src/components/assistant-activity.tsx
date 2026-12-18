@@ -1,3 +1,4 @@
+import { m as motion } from '@postdot/ui/motion'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
@@ -149,12 +150,13 @@ export function AssistantToolRow({
             ? m.assistant_using({ action: label })
             : m.assistant_doing({ action: label })
         return (
-            <li
+            <motion.li
+                layout
                 data-assistant-tool-status="running"
                 className="flex min-w-0 items-center text-xs text-muted-foreground">
                 <span className="assistant-activity-shimmer">{text}</span>
                 {suffix}
-            </li>
+            </motion.li>
         )
     }
 
@@ -164,7 +166,8 @@ export function AssistantToolRow({
 
     if (status === 'failed') {
         return (
-            <li
+            <motion.li
+                layout
                 data-assistant-tool-status="failed"
                 className="flex min-w-0 items-center gap-1.5 text-xs text-destructive">
                 <DangerTriangleIcon aria-hidden="true" className="size-3.5 shrink-0" />
@@ -172,12 +175,13 @@ export function AssistantToolRow({
                     {text}
                     {count > 1 ? ` (${formattedCount}×)` : null}
                 </span>
-            </li>
+            </motion.li>
         )
     }
 
     return (
-        <li
+        <motion.li
+            layout
             data-assistant-tool-status={status}
             className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
             {status === 'waiting' ? (
@@ -195,7 +199,7 @@ export function AssistantToolRow({
                 {text}
                 {count > 1 ? <span className="tabular-nums">{` (${formattedCount}×)`}</span> : null}
             </span>
-        </li>
+        </motion.li>
     )
 }
 
@@ -246,12 +250,12 @@ export function AssistantLiveActivity({
     if (phase === 'answering') {
         if (!hasReasoning) return null
         return (
-            <li>
+            <motion.li layout={false}>
                 <AssistantReasoningBlock
                     reasoning={reasoningPartial}
                     reasoningDurationMs={activity?.reasoningDurationMs}
                 />
-            </li>
+            </motion.li>
         )
     }
 
@@ -264,7 +268,7 @@ export function AssistantLiveActivity({
             : m.assistant_reasoning_live()
         const trimmed = reasoningPartial.trim()
         return (
-            <li data-assistant-activity="reasoning" className="min-w-0">
+            <motion.li layout={false} data-assistant-activity="reasoning" className="min-w-0">
                 {trimmed.length > 0 ? (
                     <>
                         <button
@@ -289,14 +293,14 @@ export function AssistantLiveActivity({
                 ) : (
                     <span className="assistant-activity-shimmer text-xs tabular-nums">{text}</span>
                 )}
-            </li>
+            </motion.li>
         )
     }
 
     const text = showTimer ? m.assistant_thinking_elapsed({ duration }) : m.assistant_thinking()
     return (
-        <li data-assistant-activity="thinking" className="min-w-0">
+        <motion.li layout={false} data-assistant-activity="thinking" className="min-w-0">
             <span className="assistant-activity-shimmer text-xs tabular-nums">{text}</span>
-        </li>
+        </motion.li>
     )
 }
