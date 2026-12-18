@@ -1,5 +1,13 @@
 import { Option, type Command } from 'commander'
 
+import {
+    CliError,
+    output,
+    positiveInteger,
+    projectConnection,
+    result,
+    type Options,
+} from './context'
 import { textOrNone } from './input'
 import { commandAt, runOperation, useProject, requireConfirmation } from './operation-commands'
 
@@ -671,5 +679,27 @@ export function registerProjectOperations(program: Command) {
         runOperation<{ tag: string }>(command, 'project', ({ client, projectId, options }) =>
             client.api.projects({ projectId }).tags({ tagId: options.tag }).restore.post(undefined)
         )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects audit', 'Read the project audit events, newest first.')
+        )
+        command.option('--limit <n>', 'Events to return, 1 to 100', positiveInteger, 100)
+        command.action(async (_local, current: Command) => {
+            const options = current.optsWithGlobals<Options & { limit: number }>()
+            if (options.limit > 100)
+                throw new CliError('--limit must be between 1 and 100.', 'invalid_input', 2)
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api.projects({ projectId })['audit-events'].get({
+                    query: { limit: options.limit },
+                })
+            )
+            const lines = body.events.map(
+                event =>
+                    `${new Date(event.createdAt).toISOString()} ${event.actorId} ${event.action} ${event.entityType} ${event.entityId}`
+            )
+            output(body, lines.join('\n') || 'No audit events.', options)
+        })
     }
 }
