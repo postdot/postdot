@@ -18,7 +18,7 @@ export interface MemeTextLayer {
     rotation: number
     text: string
     fontSize: number
-    fontFamily: MemeFontFamily
+    face: MemeFontFamily
     fontStyle: string
     align: MemeTextAlign
     fill: string
@@ -66,7 +66,7 @@ export function createMemeTextLayer(overrides: Partial<MemeTextLayer> = {}): Mem
         rotation: overrides.rotation ?? 0,
         text: overrides.text ?? '',
         fontSize: overrides.fontSize ?? 72,
-        fontFamily: overrides.fontFamily ?? 'display',
+        face: overrides.face ?? 'display',
         fontStyle: overrides.fontStyle ?? '700',
         align: overrides.align ?? 'center',
         fill: overrides.fill ?? '#ffffff',
@@ -80,7 +80,7 @@ export function memeTextPreset(layer: MemeTextLayer, preset: MemeTextStylePreset
     if (preset === 'meme') {
         return {
             ...layer,
-            fontFamily: 'display',
+            face: 'display',
             fontStyle: '800 condensed',
             fill: '#ffffff',
             stroke: '#000000',
@@ -91,7 +91,7 @@ export function memeTextPreset(layer: MemeTextLayer, preset: MemeTextStylePreset
     }
     return {
         ...layer,
-        fontFamily: 'body',
+        face: 'body',
         fontStyle: '600',
         fill: '#ffffff',
         stroke: null,
@@ -241,10 +241,11 @@ function stringOr(value: unknown, fallback: string): string {
 
 function parseTextLayer(value: Record<string, unknown>): MemeTextLayer | null {
     if (typeof value.id !== 'string' || !value.id) return null
-    const fontFamily: MemeFontFamily = ['display', 'body', 'arabic', 'persian'].includes(
-        value.fontFamily as string
+    const faceCandidate = typeof value.face === 'string' ? value.face : value.fontFamily
+    const face: MemeFontFamily = ['display', 'body', 'arabic', 'persian'].includes(
+        faceCandidate as string
     )
-        ? (value.fontFamily as MemeFontFamily)
+        ? (faceCandidate as MemeFontFamily)
         : 'display'
     const align: MemeTextAlign = ['left', 'center', 'right'].includes(value.align as string)
         ? (value.align as MemeTextAlign)
@@ -258,7 +259,7 @@ function parseTextLayer(value: Record<string, unknown>): MemeTextLayer | null {
         rotation: numberOr(value.rotation, 0),
         text: stringOr(value.text, ''),
         fontSize: Math.min(512, Math.max(6, numberOr(value.fontSize, 72))),
-        fontFamily,
+        face,
         fontStyle: stringOr(value.fontStyle, '700'),
         align,
         fill: stringOr(value.fill, '#ffffff'),

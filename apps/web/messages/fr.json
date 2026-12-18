@@ -5887,7 +5887,7 @@
 ,
     "meme_action": "Créer un mème",
     "meme_editor_title": "Éditeur de mèmes",
-    "meme_editor_description": "Disposez légendes, autocollants et images sur la toile. L'enregistrement crée un nouveau fichier.",
+    "meme_editor_description": "Disposez légendes, autocollants et images sur la toile. L’enregistrement crée un nouveau fichier.",
     "meme_instructions": "Glissez les calques pour les déplacer ou les redimensionner. Les flèches déplacent, Suppr supprime, Ctrl Z annule.",
     "meme_add_text": "Ajouter un texte",
     "meme_add_image": "Ajouter une image",
@@ -5895,7 +5895,7 @@
     "meme_text_placeholder": "Saisissez votre légende",
     "meme_redo": "Rétablir",
     "meme_canvas_color": "Couleur du fond",
-    "meme_preset_source": "Taille d'origine",
+    "meme_preset_source": "Taille d’origine",
     "meme_preset_square": "Carré",
     "meme_preset_portrait": "Portrait",
     "meme_preset_wide": "Paysage",
@@ -5926,5 +5926,5 @@
     "meme_layer_backward": "Reculer",
     "meme_duplicate": "Dupliquer le calque",
     "media_source_blank_meme": "Toile mème vierge",
-    "media_source_blank_meme_description": "Partir d'une couleur unie plutôt que d'une photo."
+    "media_source_blank_meme_description": "Partir d’une couleur unie plutôt que d’une photo."
 }

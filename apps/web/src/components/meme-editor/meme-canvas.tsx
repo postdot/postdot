@@ -1,5 +1,5 @@
 import type Konva from 'konva'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
     Group,
     Image as KonvaImage,
@@ -24,17 +24,48 @@ import {
     type MemeTextLayer,
 } from './meme-model'
 
-export const MEME_FONT_STACKS: Record<MemeFontFamily, string> = {
-    display: `'Host Grotesk', 'Noto Sans Arabic', sans-serif`,
-    body: `system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', sans-serif`,
-    arabic: `'Noto Sans Arabic', 'Host Grotesk', sans-serif`,
-    persian: `'Vazirmatn', 'Noto Sans Arabic', sans-serif`,
+export const MEME_FONT_TOKENS: Record<MemeFontFamily, string> = {
+    display: '--font-canvas-display',
+    body: '--font-canvas-body',
+    arabic: '--font-canvas-arabic',
+    persian: '--font-canvas-persian',
 }
 
 const MEME_TEXT_LINE_HEIGHT = 1.12
 
-export function memeFontCss(layer: MemeTextLayer): string {
-    return `${layer.fontStyle} ${layer.fontSize}px ${MEME_FONT_STACKS[layer.fontFamily]}`
+function readFontToken(styles: CSSStyleDeclaration, name: string): string {
+    let value = styles.getPropertyValue(name).trim()
+    for (let depth = 0; depth < 3; depth += 1) {
+        const next = value.replace(/var\((--[a-z0-9-]+)\)/gu, (_match, inner: string) =>
+            styles.getPropertyValue(inner).trim()
+        )
+        if (next === value) break
+        value = next.trim()
+    }
+    return value
+}
+
+/**
+ * Canvas 2d cannot read var(), so the design-system stacks are resolved from
+ * the tokens at runtime. Every stack keeps its Arabic-script face, so Arabic
+ * captions shape in Noto Sans Arabic (or Vazirmatn for the Persian face).
+ */
+export function resolveMemeFontStacks(): Record<MemeFontFamily, string> {
+    const styles = getComputedStyle(document.documentElement)
+    const body = readFontToken(styles, '--font-body')
+    return {
+        display: readFontToken(styles, MEME_FONT_TOKENS.display) || body,
+        body: readFontToken(styles, MEME_FONT_TOKENS.body) || readFontToken(styles, '--font-preview') || body,
+        arabic: readFontToken(styles, MEME_FONT_TOKENS.arabic) || body,
+        persian: readFontToken(styles, MEME_FONT_TOKENS.persian) || body,
+    }
+}
+
+export function memeFontCss(
+    layer: MemeTextLayer,
+    stacks: Record<MemeFontFamily, string>
+): string {
+    return `${layer.fontStyle} ${layer.fontSize}px ${stacks[layer.face]}`
 }
 
 function useHtmlImage(url: string | null): HTMLImageElement | null {
@@ -123,6 +154,30 @@ export function MemeCanvas(props: MemeCanvasProps) {
         vertical: [],
         horizontal: [],
     })
+    const fontStacks = useMemo(resolveMemeFontStacks, [])
+    const [fontsReady, setFontsReady] = useState(false)
+
+    useEffect(() => {
+        let cancelled = false
+        const families = [
+            ...new Set(
+                Object.values(fontStacks)
+                    .map(stack => stack.split(',')[0]?.trim())
+                    .filter((family): family is string => Boolean(family))
+            ),
+        ]
+        const loads = families.flatMap(family =>
+            [400, 600, 700, 800].map(weight =>
+                document.fonts.load(`${weight} 32px ${family}`).catch(() => [])
+            )
+        )
+        void Promise.all([...loads, document.fonts.ready]).then(() => {
+            if (!cancelled) setFontsReady(true)
+        })
+        return () => {
+            cancelled = true
+        }
+    }, [fontStacks])
 
     const selectedLayer = doc.layers.find(layer => layer.id === selectedId) ?? null
     const selectedNode = selectedId === null ? null : (nodeRefs.current.get(selectedId) ?? null)
@@ -140,7 +195,7 @@ export function MemeCanvas(props: MemeCanvasProps) {
 
     function textHeight(layer: MemeTextLayer): number {
         const lines = wrapTextLines(memeDisplayText(layer), layer.width, text =>
-            measureText(text, memeFontCss(layer))
+            measureText(text, memeFontCss(layer, fontStacks))
         )
         return Math.max(1, lines.length) * layer.fontSize * MEME_TEXT_LINE_HEIGHT
     }
@@ -274,6 +329,8 @@ export function MemeCanvas(props: MemeCanvasProps) {
 
     const background = doc.background
 
+    if (!fontsReady) return null
+
     return (
         <Stage
             ref={stageRef}
@@ -300,6 +357,7 @@ export function MemeCanvas(props: MemeCanvasProps) {
                         <TextLayerNode
                             key={layer.id}
                             layer={layer}
+                            fontStacks={fontStacks}
                             bandHeight={layer.background ? textHeight(layer) : 0}
                             registerRef={registerNode(layer.id)}
                             onSelect={onSelect}
@@ -430,6 +488,7 @@ function BackgroundNode({
 
 function TextLayerNode({
     layer,
+    fontStacks,
     bandHeight,
     registerRef,
     onSelect,
@@ -441,6 +500,7 @@ function TextLayerNode({
     onTransformEnd,
 }: {
     readonly layer: MemeTextLayer
+    readonly fontStacks: Record<MemeFontFamily, string>
     readonly bandHeight: number
     readonly registerRef: (node: Konva.Node | null) => void
     readonly onSelect: (layerId: string) => void
@@ -497,7 +557,7 @@ function TextLayerNode({
                     width={layer.width}
                     text={memeDisplayText(layer)}
                     fontSize={layer.fontSize}
-                    fontFamily={MEME_FONT_STACKS[layer.fontFamily]}
+                    fontFamily={fontStacks[layer.face]}
                     fontStyle={layer.fontStyle}
                     align={layer.align}
                     stroke={layer.stroke}
@@ -511,7 +571,7 @@ function TextLayerNode({
                 width={layer.width}
                 text={memeDisplayText(layer)}
                 fontSize={layer.fontSize}
-                fontFamily={MEME_FONT_STACKS[layer.fontFamily]}
+                fontFamily={fontStacks[layer.face]}
                 fontStyle={layer.fontStyle}
                 align={layer.align}
                 fill={layer.fill}

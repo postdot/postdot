@@ -222,6 +222,12 @@
      */
     --font-preview-latin: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
     --font-preview: var(--font-preview-latin), 'Noto Sans Arabic', sans-serif;
+    /* Canvas surfaces (the meme editor) resolve these at runtime and hand the
+       stack to canvas 2d, which cannot read var() itself. */
+    --font-canvas-display: 'Host Grotesk', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+    --font-canvas-body: var(--font-preview-latin), 'Noto Sans Arabic', sans-serif;
+    --font-canvas-arabic: 'Noto Sans Arabic', 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-canvas-persian: 'Vazirmatn', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Arabic-script locales add their face after Host Grotesk: the unicode-range
@@ -238,6 +244,9 @@
     --font-body: 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
     --font-preview: var(--font-preview-latin), 'Vazirmatn', sans-serif;
+    --font-canvas-display: 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
+    --font-canvas-body: var(--font-preview-latin), 'Vazirmatn', sans-serif;
+    --font-canvas-persian: 'Vazirmatn', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
 }
 
 .dark {

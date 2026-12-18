@@ -34,7 +34,7 @@ import { api, type MediaReference } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
-import { MemeCanvas, MEME_FONT_STACKS } from './meme-canvas'
+import { MemeCanvas } from './meme-canvas'
 import {
     createMemeTextLayer,
     fitScale,
@@ -592,7 +592,17 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
                             key={editingLayer.id}
                             data-meme-text-input="true"
                             ref={node => {
-                                if (node !== null) node.select()
+                                if (node !== null) {
+                                    node.select()
+                                    node.style.fontFamily =
+                                        editingLayer.face === 'arabic'
+                                            ? 'var(--font-canvas-arabic)'
+                                            : editingLayer.face === 'persian'
+                                              ? 'var(--font-canvas-persian)'
+                                              : editingLayer.face === 'body'
+                                                ? 'var(--font-canvas-body)'
+                                                : 'var(--font-canvas-display)'
+                                }
                             }}
                             dir="auto"
                             value={draftText}
@@ -606,7 +616,6 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
                                 minHeight: editingLayer.fontSize * scale * 1.12,
                                 fontSize: Math.max(10, editingLayer.fontSize * scale),
                                 lineHeight: 1.12,
-                                fontFamily: MEME_FONT_STACKS[editingLayer.fontFamily],
                                 fontWeight: /(\d{3})/.exec(editingLayer.fontStyle)?.[1] ?? 400,
                                 fontStretch: editingLayer.fontStyle.includes('condensed')
                                     ? 'condensed'
@@ -920,9 +929,9 @@ function LayerToolbar({
                         aria-label={m.meme_font()}
                         disabled={disabled}
                         className={cn(inputClassName, 'h-9 w-auto')}
-                        value={layer.fontFamily}
+                        value={layer.face}
                         onChange={event =>
-                            onPatch({ fontFamily: event.target.value as MemeFontFamily })
+                            onPatch({ face: event.target.value as MemeFontFamily })
                         }>
                         <option value="display">{m.meme_font_display()}</option>
                         <option value="body">{m.meme_font_body()}</option>
