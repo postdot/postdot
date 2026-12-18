@@ -813,6 +813,12 @@ export function requiredApiKeyCapability(
         return 'project:read'
     }
 
+    // The audit history is project data: reading it needs no more than reading the project,
+    // and the route caps one page at 100 events (ADR: audit reads are bounded).
+    if (resource === 'audit-events' && detail.length === 0 && normalizedMethod === 'GET') {
+        return 'project:read'
+    }
+
     if (resource === 'publishers' && detail.length === 0 && normalizedMethod === 'GET') {
         return 'project:read'
     }

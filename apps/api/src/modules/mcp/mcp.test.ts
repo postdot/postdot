@@ -352,7 +352,7 @@ describe('MCP endpoint', () => {
                     expect(tool.requiresConfirmation({})).toBe(false)
                 }
             }
-            // Browser OAuth, invitation acceptance, binary streams, and audit logs stay outside MCP.
+            // Browser OAuth, invitation acceptance and binary streams stay outside MCP.
             const names = tools.map(tool => tool.name)
             expect(names).toContain('get_publication_platform_pin')
             expect(names).toContain('get_publication_platform_engagement')
@@ -377,9 +377,18 @@ describe('MCP endpoint', () => {
                 'start_x_publisher_connection',
                 'start_bluesky_publisher_connection',
                 'accept_access_invitation',
-                'list_project_audit_events',
             ])
                 expect(names).not.toContain(hidden)
+            // The CSV documents and the audit history are reads whose result is text.
+            for (const read of [
+                'export_project_publications_csv',
+                'download_post_import_template_csv',
+                'list_project_audit_events',
+            ])
+                expect(tools.find(tool => tool.name === read)).toMatchObject({
+                    method: 'GET',
+                    annotations: { readOnlyHint: true },
+                })
 
             for (const scope of ['project', 'workspace', 'project_channel']) {
                 for (const operation of [
