@@ -205,9 +205,9 @@ export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
                                             color: theme.muted,
                                             fontFamily: fontFor(400, locale),
                                             fontSize: 13,
-                                            ...contentTextStyle(channelNames.join(' · ')),
+                                            ...contentTextStyle(channelNames.join(', ')),
                                         }}>
-                                        {channelNames.join(' · ')}
+                                        {channelNames.join(', ')}
                                     </Text>
                                 ) : null}
                                 <Text

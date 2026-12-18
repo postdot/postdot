@@ -329,9 +329,9 @@ function PostPreviewBlock({
                     color: theme.muted,
                     fontFamily: fontFor(400, locale),
                     fontSize: 12,
-                    ...contentTextStyle(`${editor.channel.name} · ${t(stateKey)}`),
+                    ...contentTextStyle(`${editor.channel.name}, ${t(stateKey)}`),
                 }}>
-                {editor.channel.name} · {t(stateKey)}
+                {editor.channel.name}, {t(stateKey)}
             </Text>
         </BlockCard>
     )
@@ -418,7 +418,7 @@ function PublicationListBlock({
                     at === null ? '' : formatDateTime(locale, at, block.timeZone),
                 ]
                     .filter(part => part.length > 0)
-                    .join(' · ')
+                    .join(', ')
                 return (
                     <View key={item.id} style={{ gap: 2 }}>
                         <Text
@@ -569,7 +569,7 @@ function PerformanceBlock({
     const caption =
         firstAt === null || lastAt === null || latest === undefined
             ? ''
-            : `${formatDateTime(locale, firstAt, timeZone)} – ${formatDateTime(locale, lastAt, timeZone)} · ${formatLocaleNumber(locale, latest.value ?? 0)}`
+            : `${formatDateTime(locale, firstAt, timeZone)} – ${formatDateTime(locale, lastAt, timeZone)}, ${formatLocaleNumber(locale, latest.value ?? 0)}`
     return (
         <BlockCard>
             <Text
