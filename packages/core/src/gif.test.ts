@@ -99,7 +99,18 @@ function profile(input: {
         profileHash: 'sha256:test',
         schemaHash: 'sha256:test',
         contentSchema: { type: 'object', properties },
-        capabilities: { text: { maxLength: input.maxLength ?? 300 } },
+        capabilities: {
+            revision: 'r1',
+            textFields: [
+                {
+                    bindingId: 'text',
+                    acceptedSourceFormats: ['plain_text'],
+                    maxLength: input.maxLength ?? 300,
+                },
+            ],
+            mediaFields: [],
+            relations: [],
+        },
         fieldBindings:
             textPath === null ? [] : [{ id: 'text', semantic: 'primary_text', path: textPath }],
         execution: { kind: 'built_in', contractId: input.contractId, revision: 'r1' },

@@ -1,16 +1,9 @@
 import type { ProviderGifInput } from './registry'
 
 /**
- * What each platform will actually accept as an uploaded GIF.
- *
- * The download itself is already bounded by the egress fetcher; these are the platform's own
- * limits, and a file that misses one is left out of the post rather than failing the publish.
+ * A platform's own limits for an uploaded GIF. Each adapter states its own, because the shared
+ * module knows no provider.
  */
-export const gifUploadLimits = {
-    x: { maxBytes: 5 * 1024 * 1024, contentTypes: ['image/gif'] },
-    mastodon: { maxBytes: 16 * 1024 * 1024, contentTypes: ['image/gif'] },
-} as const
-
 export interface GifPlatformLimits {
     readonly maxBytes: number
     readonly contentTypes: readonly string[]

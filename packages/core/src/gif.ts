@@ -143,6 +143,11 @@ function gifTargetsFor(profile: ChannelProfileDefinition): GifTargets {
     return { linkCard, text: textBinding?.path ?? null }
 }
 
+/** The binding that owns the text path, so its capability can be looked up. */
+function textBindingIdOf(profile: ChannelProfileDefinition, path: string): string {
+    return profile.fieldBindings.find(binding => binding.path === path)?.id ?? ''
+}
+
 /**
  * The card record the platform's schema asks for. Bluesky's lexicon requires a title and a
  * description beside the address, so both carry the provider's own description of the GIF.
@@ -226,7 +231,12 @@ export function applyGifToTargetContent(input: GifTargetContentInput): GifTarget
         }
 
     const current = readJsonPointer(input.content, targets.text)
-    const limit = input.profile.capabilities.text.maxLength ?? 2_000
+    // The platform's own limit for the field that carries the text, when the profile states
+    // one. Null means the native maximum is unknown, so the conservative default applies.
+    const textField = input.profile.capabilities.textFields.find(
+        field => field.bindingId === textBindingIdOf(input.profile, targets.text)
+    )
+    const limit = textField?.maxLength ?? 2_000
     const next = appendGifLink(typeof current === 'string' ? current : '', input.gif.url, limit)
     if (next === null)
         return { content: input.content, delivery: 'omitted', omittedReason: 'no_room' }

@@ -1,5 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
-import { CloseCircleIcon } from '@solar-icons/react/linear/close-circle'
+import { CloseIcon } from '@solar-icons/react/linear/close'
 
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -45,7 +45,7 @@ export function GifAttachmentTile({
                     className="absolute top-1 right-1 size-6"
                     aria-label={m.common_remove()}
                     onClick={onRemove}>
-                    <CloseCircleIcon className="size-4" />
+                    <CloseIcon aria-hidden="true" className="size-4" />
                 </Button>
             )}
         </figure>

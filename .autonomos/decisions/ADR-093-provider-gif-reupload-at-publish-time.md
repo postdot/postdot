@@ -1,4 +1,4 @@
-# ADR-091 — Re-upload a Provider GIF Inside the Claimed Publication Effect
+# ADR-093 — Re-upload a Provider GIF Inside the Claimed Publication Effect
 
 - Status: proposed
 - Scope: the opt-in file path for provider GIFs on platforms that need a file

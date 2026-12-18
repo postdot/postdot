@@ -31,7 +31,7 @@ import { effectFetcher } from '../../modules/workflow/providers/effect-fetcher'
 import {
     gifUploadAllowed,
     gifUploadFile,
-    gifUploadLimits,
+    type GifPlatformLimits,
 } from '../../modules/workflow/providers/gif-upload'
 import { openVerifiedPinnedMedia } from '../../modules/workflow/providers/media-integrity'
 import type {
@@ -260,6 +260,8 @@ async function executeXPublication(input: {
     return outcome
 }
 
+const xGifLimits: GifPlatformLimits = { maxBytes: 5 * 1024 * 1024, contentTypes: ['image/gif'] }
+
 /**
  * Uploads the channel's GIF through X's own media pipeline, at publish time.
  *
@@ -275,7 +277,7 @@ export async function uploadXGif(input: {
 }): Promise<readonly string[]> {
     const { gif } = input
     if (gif === undefined) return []
-    if (!gifUploadAllowed(gif, gifUploadLimits.x)) {
+    if (!gifUploadAllowed(gif, xGifLimits)) {
         await input.reportGifOmission?.('reupload_failed')
         return []
     }
