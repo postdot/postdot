@@ -286,6 +286,15 @@ jobs:
             # test time against 291-311 s before. Shard 1 keeps headroom because it
             # also runs the password reset spec. Recompute when the suite changes,
             # or the slowest shard sets the round.
+            #
+            # Measured again on 2026-12-18 over 70 successful runs: shard 2 spends
+            # 315 s and shard 4 208 s, a 107 s spread, and scaling these weights by
+            # each shard's mean-to-observed ratio moved the spread to 113 s, inside
+            # the run-to-run noise. A shard's time follows the tests that land in
+            # it, not the weight alone, so the next attempt needs recorded per-test
+            # durations (a JSON reporter artifact) rather than a scaling from shard
+            # totals. This is not the round's critical path either: Static checks
+            # medians 486 s against these shards' 260 s mean.
             PWTEST_SHARD_WEIGHTS: '50:61:54:64:62:56:48'
         strategy:
             fail-fast: false

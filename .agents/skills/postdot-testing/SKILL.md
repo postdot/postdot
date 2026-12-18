@@ -60,6 +60,25 @@ the cheaper boundary that owns it, e.g. an E2E check into a unit test) or **Dele
 (duplicate or junk), with the evidence: the test that still covers the behavior, or the
 mutation that showed nothing fails without it.
 
+## Brittleness
+
+An assertion that fails for a legitimate change, or only sometimes, costs a CI round and
+usually gets patched with the new string, which teaches nothing. Before writing one, check:
+
+- **Does the element outlive the assertion?** A region the app replaces on commit (a
+  `<main>`, a page shell) cannot carry a transient attribute across it. Prove the state
+  while the flow is still on the old element: gate the commit the test controls, assert,
+  then release. Asserting after the release races the swap.
+- **Who drives the effect?** Drive it directly (scroll the window, release the gate) rather
+  than through a real pointer, wheel or timer whose target depends on layout or data. A
+  timer that only sometimes lands inside the assertion window is a flake by construction.
+- **Does the locator lean on a neighbour?** Find a row or entry by its own id or test id.
+  Filtering by accompanying content asserts the ordering or grouping the product does not
+  guarantee.
+- **Is the fake total?** A handler that edits a real response must spread over the real
+  section (`report.area = { ...report.area, field }`), so a body that raced another read
+  and lacks it cannot turn into a `TypeError` inside the fake.
+
 ## Determinism
 
 - Each test owns its data: its own database (`openTestDatabase`), its own ids, no state

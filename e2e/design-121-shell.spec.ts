@@ -136,8 +136,9 @@ test('keeps sticky navigation, readable menus and transient action feedback', as
     // header controls must still work, proven by operating the picker, not
     // by measuring where the header sits.
     await page.setViewportSize({ width: 1280, height: 420 })
-    await page.mouse.move(640, 300)
-    await page.mouse.wheel(0, 2000)
+    // Scroll the window itself rather than wheeling over a point: the pointer may sit
+    // over a region that consumes the wheel without scrolling the window.
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight }))
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
     const projectPicker = page.getByRole('combobox', { name: 'Select project', exact: true })
     await expect(projectPicker).toBeVisible()
@@ -207,8 +208,7 @@ test('keeps sticky navigation, readable menus and transient action feedback', as
 
     // At phone width the header stays operable after scrolling too.
     await page.setViewportSize({ width: 390, height: 420 })
-    await page.mouse.move(195, 300)
-    await page.mouse.wheel(0, 2000)
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight }))
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
     const menuButton = page.getByRole('button', { name: 'Show menu', exact: true })
     // The decorative frame-edge layer must never sit over the sticky header:
