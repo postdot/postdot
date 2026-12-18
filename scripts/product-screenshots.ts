@@ -498,6 +498,27 @@ export async function seed(browser: Browser, webOrigin: string): Promise<Seeded>
     })
     const projectId = project.id
 
+    // Two clients, each carrying one project, so the switcher groups them.
+    const { client: northPier } = await send<{ client: { id: string } }>(
+        api,
+        'POST',
+        `/api/workspaces/${workspace.id}/clients`,
+        { name: 'North Pier', color: 210 }
+    )
+    const { client: atelierRue } = await send<{ client: { id: string } }>(
+        api,
+        'POST',
+        `/api/workspaces/${workspace.id}/clients`,
+        { name: 'Atelier Rue', color: 28 }
+    )
+    await send(api, 'PATCH', `/api/projects/${projectId}/client`, { clientId: northPier.id })
+    await send(api, 'POST', '/api/projects', {
+        name: 'Harbor Journal',
+        timeZone: 'UTC',
+        workspaceId: workspace.id,
+        clientId: atelierRue.id,
+    })
+
     const channelIds = new Map<ChannelKey, string>()
     for (const channel of channelDefinitions) {
         const { channel: created } = await send<{ channel: { id: string } }>(
