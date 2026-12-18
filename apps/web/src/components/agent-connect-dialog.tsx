@@ -695,13 +695,13 @@ export function AgentConnectDialog({
             case 'claude':
                 return m.agent_connect_oauth_step_claude()
             case 'cursor':
-                return m.agent_connect_oauth_step_cursor()
+                return m.agent_connect_oauth_step_cursor_body()
             case 'vscode':
-                return m.agent_connect_oauth_step_vscode()
+                return m.agent_connect_oauth_step_vscode_body()
             case 'gemini-cli':
-                return m.agent_connect_oauth_step_gemini_cli()
+                return m.agent_connect_oauth_step_gemini_cli_body()
             case 'mistral':
-                return m.agent_connect_oauth_step_mistral()
+                return m.agent_connect_oauth_step_mistral_body()
             default:
                 return m.agent_connect_oauth_step_other()
         }
