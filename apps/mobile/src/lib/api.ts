@@ -37,6 +37,7 @@ import {
     type StrippableImageFormat,
 } from './media-metadata'
 import type { SearchResultItem } from './search'
+import type { ProjectPostPolicy, TrashedPost } from './trash'
 
 /**
  * One pending approval request as the list endpoint sends it: the request
@@ -712,6 +713,42 @@ export async function listChannelSets(
                 await client.api.projects({ projectId })['channel-sets'].get(readOptions(signal))
             ).channelSets
     )
+}
+
+/** The project trash: deleted posts, who deleted them, and the retention window. */
+export async function listTrashedPosts(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<{ readonly posts: readonly TrashedPost[]; readonly retentionDays: number }> {
+    return withReadSignal(signal, async () =>
+        unwrap(await client.api.projects({ projectId }).trash.posts.get(readOptions(signal)))
+    )
+}
+
+/** Who may delete, remove published channels and purge here, for the trash actions. */
+export async function getProjectPostPolicy(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<ProjectPostPolicy> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.projects({ projectId }).policy.get(readOptions(signal))
+            ) as ProjectPostPolicy
+    )
+}
+
+/** Bring a trashed post back as it was. */
+export async function restorePost(client: PostdotClient, projectId: string, postId: string) {
+    unwrap(await client.api.projects({ projectId }).posts({ postId }).restore.post({}))
+}
+
+/** Delete a trashed post permanently, media included. The server allows the owner only. */
+export async function purgePost(client: PostdotClient, projectId: string, postId: string) {
+    unwrap(await client.api.projects({ projectId }).posts({ postId }).purge.post({}))
 }
 
 /** Every project tag (archived included, so names the queue already carries resolve). */

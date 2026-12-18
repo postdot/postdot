@@ -248,6 +248,7 @@ export const queryKeys = {
     projectTags: (projectId: string) => `${queryKeys.project(projectId)}tags`,
     projectChannelSets: (projectId: string) => `${queryKeys.project(projectId)}channel-sets`,
     projectSignatures: (projectId: string) => `${queryKeys.project(projectId)}signatures`,
+    trash: (projectId: string) => `${queryKeys.project(projectId)}trash`,
     calendar: (projectId: string, from: number, to: number) =>
         `${queryKeys.project(projectId)}calendar:${from}:${to}`,
 } as const

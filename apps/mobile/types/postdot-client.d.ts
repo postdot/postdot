@@ -600,6 +600,39 @@ export interface ProjectSignature {
     readonly isDefault: boolean
 }
 
+export interface TrashedPostPublication {
+    readonly id: string
+    readonly channelId: string
+    readonly channelName: string
+    readonly state: string
+    readonly deliveryMode: string
+    readonly scheduledAt: number | null
+    readonly publishedAt: number | null
+    readonly externalUrl: string | null
+}
+
+export interface TrashedPost {
+    readonly id: string
+    readonly projectId: string
+    readonly title: string | null
+    readonly sourceExcerpt: string | null
+    readonly createdAt: number
+    readonly deletedAt: number
+    readonly purgeAt: number
+    readonly deletedBy: { readonly id: string; readonly displayName: string } | null
+    readonly publications: readonly TrashedPostPublication[]
+}
+
+export interface ProjectPostPolicy {
+    readonly policy: { readonly editorsCanRemovePublishedPosts: boolean }
+    readonly permissions: {
+        readonly canDeletePosts: boolean
+        readonly canRemovePublishedPosts: boolean
+        readonly canPurgePosts: boolean
+        readonly canChangePolicy: boolean
+    }
+}
+
 interface ProjectRoute {
     readonly signatures: {
         get(args?: ReadOptions): Promise<
@@ -672,6 +705,19 @@ interface ProjectRoute {
             }
         }
     }
+    readonly trash: {
+        readonly posts: {
+            get(args?: ReadOptions): Promise<
+                TreatyResult<{
+                    readonly posts: readonly TrashedPost[]
+                    readonly retentionDays: number
+                }>
+            >
+        }
+    }
+    readonly policy: {
+        get(args?: ReadOptions): Promise<TreatyResult<ProjectPostPolicy>>
+    }
     readonly posts: {
         post(body: CreatePostBody): Promise<
             TreatyResult<{
@@ -690,6 +736,12 @@ interface ProjectRoute {
             >
             readonly composition: {
                 put(body: SavePostCompositionBody): Promise<TreatyResult<unknown>>
+            }
+            readonly restore: {
+                post(body: Record<string, never>): Promise<TreatyResult<unknown>>
+            }
+            readonly purge: {
+                post(body: Record<string, never>): Promise<TreatyResult<unknown>>
             }
         }
     }
