@@ -7,10 +7,6 @@
  * instead of quietly missing a tool. Delete an entry when the operation joins the catalog.
  */
 export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
-    getAnalyticsSettings:
-        'studio-settings only: the collection ladder is read by the settings page; the API exposes it for automations, but an assistant editing installation-wide collection cadence is out of scope.',
-    saveAnalyticsSettings:
-        'studio-settings only: changing the installation collection ladder is an administrator decision made in the Studio settings page.',
     configureChannelGif:
         'session-only: accepting the provider terms for a channel is an installation administrator decision made in the Studio channel menu, never something a delegated token decides.',
     getChannelGif:

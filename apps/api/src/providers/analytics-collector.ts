@@ -68,7 +68,12 @@ export function createProviderAnalyticsCollector(
             for (const publicationId of publicationIds) {
                 if (provider === 'devto') {
                     results.push(
-                        await services.devto.collect({ projectId, subjectId, channelId, publicationId })
+                        await services.devto.collect({
+                            projectId,
+                            subjectId,
+                            channelId,
+                            publicationId,
+                        })
                     )
                 } else if (provider === 'facebook') {
                     results.push(

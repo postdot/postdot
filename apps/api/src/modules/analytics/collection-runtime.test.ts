@@ -26,7 +26,12 @@ function harness(
         readonly rateLimited?: boolean
     } = {}
 ) {
-    const calls: { projectId: string; channelId: string; provider: string; ids: readonly string[] }[] = []
+    const calls: {
+        projectId: string
+        channelId: string
+        provider: string
+        ids: readonly string[]
+    }[] = []
     const runtime = createAnalyticsCollectionRuntime({
         settings: {
             read: async () => ({
@@ -160,7 +165,10 @@ describe('analytics collection runtime', () => {
 
     it('ignores a manual channel and a provider it cannot collect', async () => {
         const { runtime, calls } = harness({
-            candidates: [candidate({ provider: null }), candidate({ publicationId: 'manual', provider: null })],
+            candidates: [
+                candidate({ provider: null }),
+                candidate({ publicationId: 'manual', provider: null }),
+            ],
         })
         const report = await runtime.runOnce()
         expect(calls).toHaveLength(0)
@@ -169,10 +177,7 @@ describe('analytics collection runtime', () => {
 
     it('reports the plan without calling any provider', async () => {
         const { runtime, calls } = harness({
-            candidates: [
-                candidate({ publicationId: 'one' }),
-                candidate({ publicationId: 'two' }),
-            ],
+            candidates: [candidate({ publicationId: 'one' }), candidate({ publicationId: 'two' })],
         })
         const plan = await runtime.plan()
         expect(calls).toHaveLength(0)

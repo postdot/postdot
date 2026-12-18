@@ -4,7 +4,6 @@ import {
     remainingAnalyticsCollectionSteps,
 } from '@postdot/core'
 import type { AnalyticsInsightsStore } from '@postdot/db'
-
 import type { AnalyticsSettingsStore } from '@postdot/db'
 
 /**
@@ -113,7 +112,10 @@ export function createAnalyticsCollectionRuntime(options: AnalyticsCollectionRun
         }
         if (!setting.enabled) return empty
 
-        const stepsHours = setting.stepsHours.length > 0 ? setting.stepsHours : defaultAnalyticsCollectionStepsHours
+        const stepsHours =
+            setting.stepsHours.length > 0
+                ? setting.stepsHours
+                : defaultAnalyticsCollectionStepsHours
         const ladderDays = Math.max(1, Math.ceil((stepsHours[stepsHours.length - 1] ?? 720) / 24))
         // One day of slack on top of the last step, so a post that became due while the
         // server was down is still inside the candidate window when it wakes.
@@ -122,7 +124,9 @@ export function createAnalyticsCollectionRuntime(options: AnalyticsCollectionRun
             to: at,
         })
         const projects = await options.insights.listCollectionProjects()
-        const subjectByProject = new Map(projects.map(project => [project.projectId, project.subjectId]))
+        const subjectByProject = new Map(
+            projects.map(project => [project.projectId, project.subjectId])
+        )
 
         const channelOptOuts = new Map(
             (await options.settings.listChannels()).map(entry => [entry.channelId, entry.enabled])
@@ -290,7 +294,8 @@ export function createAnalyticsCollectionRuntime(options: AnalyticsCollectionRun
                 enabled: setting.enabled,
                 stepsHours: setting.stepsHours,
                 dueByChannel: [...byChannel.values()].sort(
-                    (left, right) => right.due - left.due || left.channelId.localeCompare(right.channelId)
+                    (left, right) =>
+                        right.due - left.due || left.channelId.localeCompare(right.channelId)
                 ),
             }
         },

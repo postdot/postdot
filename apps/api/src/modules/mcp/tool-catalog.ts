@@ -1157,6 +1157,17 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     },
     { operationId: 'getWorkspaceAnalytics' },
     { operationId: 'listAnalyticsProviderMetrics' },
+    {
+        operationId: 'getAnalyticsSettings',
+        guidance:
+            'The installation ladder of hours after publish at which a post is read again, whether scheduled collection is on, and the channels that opted out. Installation administrators only.',
+    },
+    {
+        operationId: 'saveAnalyticsSettings',
+        confirm: true,
+        guidance:
+            'Changes installation-wide collection timing. Read the current ladder first, state the new rungs in hours and whether collection stays on, then get confirmation. Omitted fields keep their saved value; stepsHours is sorted, deduplicated, and stops after 24 rungs. Turning collection off leaves stored observations in place.',
+    },
     ...providerAnalyticsDetailTools,
 
     // Audit

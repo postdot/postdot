@@ -73,7 +73,10 @@ async function seedPublication(
         .run(
             `post-${input.id}`,
             fixture.projectId,
-            JSON.stringify({ body: { text: input.title ?? input.id, format: 'plain_text' }, media: [] }),
+            JSON.stringify({
+                body: { text: input.title ?? input.id, format: 'plain_text' },
+                media: [],
+            }),
             `actor-${fixture.projectId.replace('project-', '')}`,
             input.title ?? null
         )
@@ -135,8 +138,16 @@ describe('analytics insights store', () => {
         const { database, close } = await openTestDatabase()
         try {
             const fixture = await seedFixture(database)
-            await seedPublication(database, fixture, { id: 'likes', publishedAt: now - 2 * day, title: 'Likes' })
-            await seedPublication(database, fixture, { id: 'views', publishedAt: now - 3 * day, title: 'Views' })
+            await seedPublication(database, fixture, {
+                id: 'likes',
+                publishedAt: now - 2 * day,
+                title: 'Likes',
+            })
+            await seedPublication(database, fixture, {
+                id: 'views',
+                publishedAt: now - 3 * day,
+                title: 'Views',
+            })
             await seedPublication(database, fixture, { id: 'silent', publishedAt: now - day })
             await seedObservation(database, fixture, {
                 publicationId: 'likes',
@@ -160,7 +171,10 @@ describe('analytics insights store', () => {
             })
 
             expect(result).not.toBeNull()
-            expect(result!.publications.map(entry => entry.publicationId)).toEqual(['likes', 'views'])
+            expect(result!.publications.map(entry => entry.publicationId)).toEqual([
+                'likes',
+                'views',
+            ])
             expect(result!.publications[0]!.signal).toMatchObject({ label: 'likes', value: 12 })
             expect(result!.publications[0]!.title).toBe('Likes')
             expect(result!.unmeasured).toBe(1)
@@ -309,7 +323,10 @@ describe('analytics settings store', () => {
             expect((await settings.read()).enabled).toBe(true)
 
             expect(await settings.isChannelEnabled(fixture.channelId)).toBe(true)
-            const off = await settings.writeChannel({ channelId: fixture.channelId, enabled: false })
+            const off = await settings.writeChannel({
+                channelId: fixture.channelId,
+                enabled: false,
+            })
             expect(off.enabled).toBe(false)
             expect(await settings.isChannelEnabled(fixture.channelId)).toBe(false)
             expect(await settings.listChannels()).toHaveLength(1)

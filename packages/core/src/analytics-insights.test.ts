@@ -92,7 +92,12 @@ describe('rankAnalyticsPublications', () => {
 
 describe('scoreBestTimeMatrix', () => {
     /** `count` posts in one slot with a fixed engagement, so the median is the value. */
-    function postsInSlot(weekdayOffset: number, hourOfDay: number, count: number, engagement: number) {
+    function postsInSlot(
+        weekdayOffset: number,
+        hourOfDay: number,
+        count: number,
+        engagement: number
+    ) {
         const base = mondayNoon + weekdayOffset * day - 12 * hour + hourOfDay * hour
         return Array.from({ length: count }, () => ({
             publishedAt: base,
@@ -101,11 +106,7 @@ describe('scoreBestTimeMatrix', () => {
     }
 
     test('keeps insufficient below the measured-post gate', () => {
-        const matrix = scoreBestTimeMatrix(
-            postsInSlot(0, 9, 5, 10),
-            'UTC',
-            now
-        )
+        const matrix = scoreBestTimeMatrix(postsInSlot(0, 9, 5, 10), 'UTC', now)
         expect(matrix.status).toBe('insufficient')
         expect(matrix.cells).toEqual([])
         expect(matrix.bestSlots).toEqual([])

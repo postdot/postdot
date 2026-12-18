@@ -9,7 +9,6 @@ import type {
     TopPublicationsResult,
     WorkspaceAnalyticsResult,
 } from '@postdot/db'
-import type { ManualStore } from './types'
 import { Type } from 'typebox'
 
 import {
@@ -17,6 +16,7 @@ import {
     type ProviderMetricAvailability,
 } from '../../providers/analytics-metrics'
 import { errorResponse, projectParams } from './models'
+import type { ManualStore } from './types'
 import type { AuthenticatedElysia } from './types'
 
 const adminRequired = {
@@ -67,17 +67,19 @@ const topPublicationSchema = Type.Object({
     signal: signalSchema,
 })
 
-const topPublicationsResponseSchema = Type.Unsafe<TopPublicationsResult>(Type.Object({
-    projectId: Type.String({ minLength: 1 }),
-    range: Type.Object({
-        from: Type.Integer({ minimum: 0 }),
-        to: Type.Integer({ minimum: 0 }),
-    }),
-    lastCollectedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
-    measured: Type.Integer({ minimum: 0 }),
-    unmeasured: Type.Integer({ minimum: 0 }),
-    publications: Type.Array(topPublicationSchema),
-}))
+const topPublicationsResponseSchema = Type.Unsafe<TopPublicationsResult>(
+    Type.Object({
+        projectId: Type.String({ minLength: 1 }),
+        range: Type.Object({
+            from: Type.Integer({ minimum: 0 }),
+            to: Type.Integer({ minimum: 0 }),
+        }),
+        lastCollectedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+        measured: Type.Integer({ minimum: 0 }),
+        unmeasured: Type.Integer({ minimum: 0 }),
+        publications: Type.Array(topPublicationSchema),
+    })
+)
 
 const bestTimeMatrixCellSchema = Type.Object({
     weekday: Type.Integer({ minimum: 0, maximum: 6 }),
@@ -86,21 +88,23 @@ const bestTimeMatrixCellSchema = Type.Object({
     sampleSize: Type.Integer({ minimum: 1 }),
 })
 
-const bestTimeMatrixResponseSchema = Type.Unsafe<BestTimeMatrix>(Type.Object({
-    timeZone: Type.String({ minLength: 1 }),
-    status: Type.Union([Type.Literal('ok'), Type.Literal('insufficient')]),
-    bucketHours: Type.Integer({ minimum: 1, maximum: 3 }),
-    sampleSize: Type.Integer({ minimum: 0 }),
-    cells: Type.Array(bestTimeMatrixCellSchema),
-    bestSlots: Type.Array(
-        Type.Object({
-            weekday: Type.Integer({ minimum: 0, maximum: 6 }),
-            hour: Type.Integer({ minimum: 0, maximum: 23 }),
-            score: Type.Number({ minimum: 0 }),
-            sampleSize: Type.Integer({ minimum: 1 }),
-        })
-    ),
-}))
+const bestTimeMatrixResponseSchema = Type.Unsafe<BestTimeMatrix>(
+    Type.Object({
+        timeZone: Type.String({ minLength: 1 }),
+        status: Type.Union([Type.Literal('ok'), Type.Literal('insufficient')]),
+        bucketHours: Type.Integer({ minimum: 1, maximum: 3 }),
+        sampleSize: Type.Integer({ minimum: 0 }),
+        cells: Type.Array(bestTimeMatrixCellSchema),
+        bestSlots: Type.Array(
+            Type.Object({
+                weekday: Type.Integer({ minimum: 0, maximum: 6 }),
+                hour: Type.Integer({ minimum: 0, maximum: 23 }),
+                score: Type.Number({ minimum: 0 }),
+                sampleSize: Type.Integer({ minimum: 1 }),
+            })
+        ),
+    })
+)
 
 const workspaceProjectSchema = Type.Object({
     projectId: Type.String({ minLength: 1 }),
@@ -115,22 +119,24 @@ const workspaceProjectSchema = Type.Object({
     lastCollectedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
 })
 
-const workspaceAnalyticsResponseSchema = Type.Unsafe<WorkspaceAnalyticsResult>(Type.Object({
-    workspaceId: Type.String({ minLength: 1 }),
-    range: Type.Object({
-        from: Type.Integer({ minimum: 0 }),
-        to: Type.Integer({ minimum: 0 }),
-    }),
-    projects: Type.Array(workspaceProjectSchema),
-    totals: Type.Object({
-        published: Type.Integer({ minimum: 0 }),
-        failed: Type.Integer({ minimum: 0 }),
-        ambiguous: Type.Integer({ minimum: 0 }),
-        interactions: Type.Integer({ minimum: 0 }),
-        measuredPublications: Type.Integer({ minimum: 0 }),
-    }),
-    lastCollectedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
-}))
+const workspaceAnalyticsResponseSchema = Type.Unsafe<WorkspaceAnalyticsResult>(
+    Type.Object({
+        workspaceId: Type.String({ minLength: 1 }),
+        range: Type.Object({
+            from: Type.Integer({ minimum: 0 }),
+            to: Type.Integer({ minimum: 0 }),
+        }),
+        projects: Type.Array(workspaceProjectSchema),
+        totals: Type.Object({
+            published: Type.Integer({ minimum: 0 }),
+            failed: Type.Integer({ minimum: 0 }),
+            ambiguous: Type.Integer({ minimum: 0 }),
+            interactions: Type.Integer({ minimum: 0 }),
+            measuredPublications: Type.Integer({ minimum: 0 }),
+        }),
+        lastCollectedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    })
+)
 
 const metricRoleSchema = Type.Union([
     Type.Literal('interactions'),
@@ -146,44 +152,48 @@ const metricRoleSchema = Type.Union([
 
 const providerMetricCatalogSchema = Type.Unsafe<{
     readonly providers: readonly ProviderMetricAvailability[]
-}>(Type.Object({
-    providers: Type.Array(
-        Type.Object({
-            provider: Type.String({ minLength: 1 }),
-            name: Type.String({ minLength: 1 }),
-            publicationMetrics: Type.Array(
-                Type.Object({
-                    role: metricRoleSchema,
-                    metricName: Type.String({ minLength: 1 }),
-                })
-            ),
-            accountMetrics: Type.Array(
-                Type.Object({
-                    role: metricRoleSchema,
-                    metricName: Type.String({ minLength: 1 }),
-                })
-            ),
-            missingRoles: Type.Array(metricRoleSchema),
-        })
-    ),
-}))
+}>(
+    Type.Object({
+        providers: Type.Array(
+            Type.Object({
+                provider: Type.String({ minLength: 1 }),
+                name: Type.String({ minLength: 1 }),
+                publicationMetrics: Type.Array(
+                    Type.Object({
+                        role: metricRoleSchema,
+                        metricName: Type.String({ minLength: 1 }),
+                    })
+                ),
+                accountMetrics: Type.Array(
+                    Type.Object({
+                        role: metricRoleSchema,
+                        metricName: Type.String({ minLength: 1 }),
+                    })
+                ),
+                missingRoles: Type.Array(metricRoleSchema),
+            })
+        ),
+    })
+)
 
 const analyticsSettingsSchema = Type.Unsafe<
     AnalyticsCollectionSetting & {
         readonly channels: readonly ChannelAnalyticsCollectionSetting[]
     }
->(Type.Object({
-    enabled: Type.Boolean(),
-    stepsHours: Type.Array(Type.Integer({ minimum: 1 })),
-    updatedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
-    channels: Type.Array(
-        Type.Object({
-            channelId: Type.String({ minLength: 1 }),
-            enabled: Type.Boolean(),
-            updatedAt: Type.Integer({ minimum: 0 }),
-        })
-    ),
-}))
+>(
+    Type.Object({
+        enabled: Type.Boolean(),
+        stepsHours: Type.Array(Type.Integer({ minimum: 1 })),
+        updatedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+        channels: Type.Array(
+            Type.Object({
+                channelId: Type.String({ minLength: 1 }),
+                enabled: Type.Boolean(),
+                updatedAt: Type.Integer({ minimum: 0 }),
+            })
+        ),
+    })
+)
 
 const saveAnalyticsSettingsBody = Type.Object({
     enabled: Type.Optional(Type.Boolean()),

@@ -386,10 +386,7 @@ export function createAnalyticsInsightsStore(
             group by observations.project_id
         `)
 
-    const candidateRowsStatement = sql.statement<
-        CandidateRow,
-        [number, number, number]
-    >(String.raw`
+    const candidateRowsStatement = sql.statement<CandidateRow, [number, number, number]>(String.raw`
         select publications.project_id as projectId,
                projects.name as projectName,
                publications.channel_id as channelId,
@@ -443,7 +440,10 @@ export function createAnalyticsInsightsStore(
         order by actors.project_id, actors.created_at, actors.id
     `)
 
-    function emptyWorkspace(input: WorkspaceAnalyticsInput, rows: ProjectRow[]): WorkspaceAnalyticsResult {
+    function emptyWorkspace(
+        input: WorkspaceAnalyticsInput,
+        rows: ProjectRow[]
+    ): WorkspaceAnalyticsResult {
         return {
             workspaceId: input.workspaceId,
             range: { from: input.from, to: input.to },
@@ -476,7 +476,9 @@ export function createAnalyticsInsightsStore(
          * the subject. Ranking happens in core so the digest, the matrix and this read cannot
          * drift apart.
          */
-        async listTopPublications(input: TopPublicationsInput): Promise<TopPublicationsResult | null> {
+        async listTopPublications(
+            input: TopPublicationsInput
+        ): Promise<TopPublicationsResult | null> {
             const projectId = requireNonBlank(input.projectId, 'projectId')
             const subjectId = requireNonBlank(input.subjectId, 'subjectId')
             const from = requireTimestamp(input.from, 'from')
@@ -573,19 +575,21 @@ export function createAnalyticsInsightsStore(
                 const collection = new Map<string, number>()
                 for (const chunk of chunksOf(projectIds, 100)) {
                     rows.push(
-                        ...(await projectRowsStatement(chunk).all(
-                            ...chunk,
-                            input.clientId ?? null
-                        ))
+                        ...(await projectRowsStatement(chunk).all(...chunk, input.clientId ?? null))
                     )
                     for (const row of await deliveryRowsStatement(chunk).all(from, to, ...chunk)) {
                         delivery.set(row.projectId, row)
                     }
-                    for (const row of await interactionRowsStatement(chunk).all(from, to, ...chunk)) {
+                    for (const row of await interactionRowsStatement(chunk).all(
+                        from,
+                        to,
+                        ...chunk
+                    )) {
                         interactions.set(row.projectId, row)
                     }
                     for (const row of await collectionRowsStatement(chunk).all(...chunk)) {
-                        if (row.lastCollectedAt !== null) collection.set(row.projectId, row.lastCollectedAt)
+                        if (row.lastCollectedAt !== null)
+                            collection.set(row.projectId, row.lastCollectedAt)
                     }
                 }
 

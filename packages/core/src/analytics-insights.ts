@@ -165,9 +165,7 @@ const dayMs = 24 * 60 * 60 * 1000
 function median(values: readonly number[]): number {
     const sorted = [...values].sort((left, right) => left - right)
     const middle = Math.floor(sorted.length / 2)
-    return sorted.length % 2 === 0
-        ? (sorted[middle - 1]! + sorted[middle]!) / 2
-        : sorted[middle]!
+    return sorted.length % 2 === 0 ? (sorted[middle - 1]! + sorted[middle]!) / 2 : sorted[middle]!
 }
 
 /** Hours a matrix cell may pool. One hour is the finest grid the panel ever draws. */
@@ -273,9 +271,7 @@ export function scoreBestTimeMatrix(
             sampleSize: bucket.values.length,
         })
     }
-    cells.sort(
-        (left, right) => left.weekday - right.weekday || left.hour - right.hour
-    )
+    cells.sort((left, right) => left.weekday - right.weekday || left.hour - right.hour)
     if (cells.length === 0) return insufficient(measured.length)
 
     const bestSlots: BestTimeSlot[] = [...cells]

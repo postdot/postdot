@@ -1,6 +1,10 @@
-import { instagramMediaMetricNames } from '@postdot/instagram'
-import { linkedInMemberAccountMetrics, linkedInOrganizationAccountMetrics, linkedInPostMetrics } from '@postdot/linkedin'
 import { blueskyAccountMetricNames, blueskyContentMetricNames } from '@postdot/bluesky'
+import { instagramMediaMetricNames } from '@postdot/instagram'
+import {
+    linkedInMemberAccountMetrics,
+    linkedInOrganizationAccountMetrics,
+    linkedInPostMetrics,
+} from '@postdot/linkedin'
 import { mastodonAccountMetricNames } from '@postdot/mastodon'
 import { xAccountMetrics, xPostMetrics } from '@postdot/x'
 

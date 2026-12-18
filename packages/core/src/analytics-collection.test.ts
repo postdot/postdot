@@ -15,18 +15,32 @@ const publishedAt = Date.UTC(2026, 0, 5, 9)
 
 describe('analytics collection ladder', () => {
     test('waits for the first step', () => {
-        expect(isAnalyticsCollectionDue({ publishedAt, lastCollectedAt: null, now: publishedAt + hour / 2 })).toBe(false)
-        expect(analyticsCollectionDueAt({ publishedAt, lastCollectedAt: null, now: publishedAt + hour })).toBe(
-            publishedAt + hour
-        )
+        expect(
+            isAnalyticsCollectionDue({
+                publishedAt,
+                lastCollectedAt: null,
+                now: publishedAt + hour / 2,
+            })
+        ).toBe(false)
+        expect(
+            analyticsCollectionDueAt({
+                publishedAt,
+                lastCollectedAt: null,
+                now: publishedAt + hour,
+            })
+        ).toBe(publishedAt + hour)
     })
 
     test('moves to the next step after a read, without repeating the one it covered', () => {
         const firstRead = publishedAt + hour
         const secondStep = publishedAt + 6 * hour
-        expect(isAnalyticsCollectionDue({ publishedAt, lastCollectedAt: firstRead, now: firstRead + hour })).toBe(
-            false
-        )
+        expect(
+            isAnalyticsCollectionDue({
+                publishedAt,
+                lastCollectedAt: firstRead,
+                now: firstRead + hour,
+            })
+        ).toBe(false)
         expect(
             analyticsCollectionDueAt({ publishedAt, lastCollectedAt: firstRead, now: secondStep })
         ).toBe(secondStep)
@@ -42,24 +56,38 @@ describe('analytics collection ladder', () => {
 
     test('treats a read a few minutes before its step as covering it', () => {
         const early = publishedAt + hour - 5 * 60 * 1000
-        expect(isAnalyticsCollectionDue({ publishedAt, lastCollectedAt: early, now: publishedAt + hour })).toBe(
-            false
-        )
+        expect(
+            isAnalyticsCollectionDue({
+                publishedAt,
+                lastCollectedAt: early,
+                now: publishedAt + hour,
+            })
+        ).toBe(false)
     })
 
     test('stops after the last step', () => {
         const lastStep = publishedAt + 720 * hour
-        expect(isAnalyticsCollectionDue({ publishedAt, lastCollectedAt: lastStep, now: lastStep + 40 * day })).toBe(
-            false
-        )
-        expect(nextAnalyticsCollectionAt({ publishedAt, lastCollectedAt: lastStep, now: lastStep })).toBeNull()
+        expect(
+            isAnalyticsCollectionDue({
+                publishedAt,
+                lastCollectedAt: lastStep,
+                now: lastStep + 40 * day,
+            })
+        ).toBe(false)
+        expect(
+            nextAnalyticsCollectionAt({ publishedAt, lastCollectedAt: lastStep, now: lastStep })
+        ).toBeNull()
     })
 
     test('reports the upcoming step and the remaining count for a dry run', () => {
         const lastCollectedAt = publishedAt + 24 * hour
-        expect(nextAnalyticsCollectionAt({ publishedAt, lastCollectedAt, now: publishedAt + 25 * hour })).toBe(
-            publishedAt + 72 * hour
-        )
+        expect(
+            nextAnalyticsCollectionAt({
+                publishedAt,
+                lastCollectedAt,
+                now: publishedAt + 25 * hour,
+            })
+        ).toBe(publishedAt + 72 * hour)
         expect(remainingAnalyticsCollectionSteps({ publishedAt, lastCollectedAt })).toBe(3)
         expect(remainingAnalyticsCollectionSteps({ publishedAt, lastCollectedAt: null })).toBe(
             defaultAnalyticsCollectionStepsHours.length

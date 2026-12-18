@@ -65,9 +65,7 @@ export interface AnalyticsCollectionDueInput {
  * step is the end of the ladder: past it the post is no longer scheduled at all, so a
  * background run cannot keep re-reading an old post forever.
  */
-export function analyticsCollectionDueAt(
-    input: AnalyticsCollectionDueInput
-): number | null {
+export function analyticsCollectionDueAt(input: AnalyticsCollectionDueInput): number | null {
     const steps = normalizeAnalyticsCollectionStepsHours(
         input.stepsHours ?? defaultAnalyticsCollectionStepsHours
     )
@@ -95,9 +93,7 @@ export function isAnalyticsCollectionDue(input: AnalyticsCollectionDueInput): bo
  * The next instant this post becomes due again, or null when the ladder is finished.
  * Used to schedule the background run without polling every publication.
  */
-export function nextAnalyticsCollectionAt(
-    input: AnalyticsCollectionDueInput
-): number | null {
+export function nextAnalyticsCollectionAt(input: AnalyticsCollectionDueInput): number | null {
     const steps = normalizeAnalyticsCollectionStepsHours(
         input.stepsHours ?? defaultAnalyticsCollectionStepsHours
     )
