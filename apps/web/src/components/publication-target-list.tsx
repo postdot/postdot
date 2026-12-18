@@ -16,6 +16,7 @@ import {
     m as motion,
     MotionLazy,
     SPRINGS,
+    useMotionFeaturesReady,
     useMotionPrefs,
     usePresence,
 } from '@postdot/ui/motion'
@@ -206,36 +207,94 @@ export function channelChipEnterDelay(index: number, reduce: boolean) {
 }
 
 /**
- * The M6 chip shell. A leaving chip keeps its exit slide, but the moment the
- * exit starts it leaves the accessibility tree, the tab order and
- * hit-testing (aria-hidden for role queries, inert for focus and pointers),
- * so a remove followed quickly by a re-add never shows two chips to a role
- * query or a pointer while the first one slides out, and an audit never
- * finds focusable content inside an aria-hidden subtree. popLayout measures
- * the shell, so the ref forwards to the motion.div.
+ * The M6 chip. A leaving chip keeps its exit slide, but the moment the exit
+ * starts it leaves every query and interaction surface at once: aria-hidden
+ * for role queries, inert for focus and pointers, and its data attributes
+ * drop off for attribute locators, so a remove followed quickly by a re-add
+ * never shows two chips while the first one slides out, and an audit never
+ * finds focusable content inside an aria-hidden subtree.
+ *
+ * Animations only run once the async domMax chunk is ready (featuresReady):
+ * on a cold chunk the chip swaps instantly with no exit prop at all, because
+ * an exit animation that cannot run strands the ghost in the DOM after its
+ * final frame (ADR-116: a cold chunk degrades to a plain swap). popLayout
+ * measures the shell, so the ref forwards to the motion.div.
  */
-const ChipShell = forwardRef<
+const ChannelChip = forwardRef<
     HTMLDivElement,
     {
         readonly chipMotion: ReturnType<typeof channelChipMotion>
-        readonly className: string
-        readonly children: ReactNode
+        readonly featuresReady: boolean
+        readonly active: boolean
+        readonly channel: Channel
+        readonly label: string
+        readonly disabled: boolean
+        readonly removeDisabled: boolean
+        readonly onActivate: () => void
+        readonly onRemove: () => void
     }
->(function ChipShell({ chipMotion, className, children }, ref) {
+>(function ChannelChip(
+    {
+        chipMotion,
+        featuresReady,
+        active,
+        channel,
+        label,
+        disabled,
+        removeDisabled,
+        onActivate,
+        onRemove,
+    },
+    ref
+) {
     const [isPresent] = usePresence()
     return (
         <motion.div
             ref={ref}
             layout
-            data-channel-selected="true"
+            data-channel-selected={isPresent ? 'true' : undefined}
             aria-hidden={isPresent ? undefined : true}
             inert={!isPresent}
-            initial={chipMotion.initial}
+            initial={featuresReady ? chipMotion.initial : false}
             animate={chipMotion.animate}
-            exit={chipMotion.exit}
+            exit={featuresReady ? chipMotion.exit : undefined}
             transition={chipMotion.transition}
-            className={className}>
-            {children}
+            className={cn(
+                'publication-channel-chip flex h-9 min-w-0 max-w-64 items-center overflow-hidden rounded-full',
+                active
+                    ? 'bg-primary/12 text-primary ring-2 ring-primary/70'
+                    : 'bg-surface-control shadow-control'
+            )}>
+            <Button
+                type="button"
+                variant="ghost"
+                className="h-9 min-w-0 shrink justify-start gap-2 rounded-full rounded-e-none border-0 ps-1.5 pe-1 text-sm hover:bg-transparent"
+                aria-pressed={active}
+                data-channel-selected-button={isPresent ? 'true' : undefined}
+                data-channel-id={channel.id}
+                disabled={disabled}
+                onClick={onActivate}>
+                <ChannelAvatar channel={channel} size="sm" className="rounded-full" />
+                <span className="min-w-0 truncate" dir="auto">
+                    {label}
+                </span>
+            </Button>
+            <IconButton
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className={cn(
+                    // P3: a full control inside the chip, not a mark on its corner: 32 px of
+                    // target for the pointer and the thumb.
+                    'me-1 size-8 shrink-0 rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground',
+                    // On touch and narrow screens only the active chip offers removal.
+                    !active && 'max-page-sm:hidden [@media(pointer:coarse)]:hidden'
+                )}
+                label={m.publication_new_remove_channel({ channel: label })}
+                disabled={removeDisabled}
+                onClick={onRemove}>
+                <CloseIcon aria-hidden="true" className="size-3.5" />
+            </IconButton>
         </motion.div>
     )
 })
@@ -299,6 +358,9 @@ export function PublicationChannelTabs({
     // while the enter animation runs cannot change it; a bulk set fans its
     // chips out in order, a single add keeps delay 0.
     const { reduce } = useMotionPrefs()
+    // M6: until the async domMax chunk arrives the chips swap instantly (no
+    // enter, no exit prop), so a cold load can never strand an exit ghost.
+    const featuresReady = useMotionFeaturesReady()
     const seenTargetIdsRef = useRef<ReadonlySet<string> | null>(null)
     const enterDelayRef = useRef<Map<string, number>>(new Map())
     {
@@ -383,60 +445,26 @@ export function PublicationChannelTabs({
                             const channel = channels.find(item => item.id === target.channelId)
                             if (channel === undefined) return null
                             const active = activeTabId === target.id
+                            const label = channelLabel(channel)
                             const chipMotion = channelChipMotion(
                                 reduce,
                                 enterDelayRef.current.get(target.id) ?? 0
                             )
                             return (
-                                <ChipShell
+                                <ChannelChip
                                     key={target.id}
                                     chipMotion={chipMotion}
-                                    className={cn(
-                                        'publication-channel-chip flex h-9 min-w-0 max-w-64 items-center overflow-hidden rounded-full',
-                                        active
-                                            ? 'bg-primary/12 text-primary ring-2 ring-primary/70'
-                                            : 'bg-surface-control shadow-control'
-                                    )}>
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        className="h-9 min-w-0 shrink justify-start gap-2 rounded-full rounded-e-none border-0 ps-1.5 pe-1 text-sm hover:bg-transparent"
-                                        aria-pressed={active}
-                                        data-channel-selected-button="true"
-                                        data-channel-id={channel.id}
-                                        disabled={disabled}
-                                        onClick={() => onActiveTabChange(target.id)}>
-                                        <ChannelAvatar
-                                            channel={channel}
-                                            size="sm"
-                                            className="rounded-full"
-                                        />
-                                        <span className="min-w-0 truncate" dir="auto">
-                                            {channelLabel(channel)}
-                                        </span>
-                                    </Button>
-                                    <IconButton
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        className={cn(
-                                            // P3: a full control inside the chip, not a mark on its
-                                            // corner: 32 px of target for the pointer and the thumb.
-                                            'me-1 size-8 shrink-0 rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground',
-                                            // On touch and narrow screens only the active chip offers removal.
-                                            !active &&
-                                                'max-page-sm:hidden [@media(pointer:coarse)]:hidden'
-                                        )}
-                                        label={m.publication_new_remove_channel({
-                                            channel: channelLabel(channel),
-                                        })}
-                                        disabled={
-                                            disabled || readOnly || lockedTargetIds?.has(target.id)
-                                        }
-                                        onClick={() => removeChannel(target)}>
-                                        <CloseIcon aria-hidden="true" className="size-3.5" />
-                                    </IconButton>
-                                </ChipShell>
+                                    featuresReady={featuresReady}
+                                    active={active}
+                                    channel={channel}
+                                    label={label}
+                                    disabled={disabled}
+                                    removeDisabled={
+                                        disabled || readOnly || lockedTargetIds?.has(target.id)
+                                    }
+                                    onActivate={() => onActiveTabChange(target.id)}
+                                    onRemove={() => removeChannel(target)}
+                                />
                             )
                         })}
                     </AnimatePresence>
