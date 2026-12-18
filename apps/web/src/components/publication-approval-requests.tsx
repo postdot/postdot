@@ -199,6 +199,7 @@ function PublicationApprovalRequestRow({
                 <div className="min-w-0 space-y-1">
                     <Link
                         className="block truncate text-sm font-medium hover:underline"
+                        dir="auto"
                         params={{ projectId, publicationId: request.publicationId }}
                         to="/dashboard/projects/$projectId/publications/$publicationId">
                         {publicationTitle}
@@ -207,7 +208,9 @@ function PublicationApprovalRequestRow({
                         {channel ? (
                             <span className="inline-flex min-w-0 items-center gap-1.5">
                                 <ChannelAvatar channel={channel} size="xs" />
-                                <span className="min-w-0">{channel.name}</span>
+                                <span className="min-w-0" dir="auto">
+                                    {channel.name}
+                                </span>
                             </span>
                         ) : null}
                         <span>

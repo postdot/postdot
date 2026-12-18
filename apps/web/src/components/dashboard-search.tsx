@@ -739,7 +739,9 @@ export function DashboardSearch({
                                                 seed={workspace.id}
                                             />
                                         </span>
-                                        <span className="min-w-0 flex-1 truncate font-medium">
+                                        <span
+                                            className="min-w-0 flex-1 truncate font-medium"
+                                            dir="auto">
                                             {workspace.name}
                                         </span>
                                         {workspace.id === workspaceId ? (
@@ -815,7 +817,9 @@ export function DashboardSearch({
                                                     />
                                                 )}
                                                 <div className="min-w-0 flex-1">
-                                                    <div className="truncate font-medium">
+                                                    <div
+                                                        className="truncate font-medium"
+                                                        dir="auto">
                                                         {result.title || m.search_untitled_post()}
                                                     </div>
                                                     <div className="truncate text-xs text-muted-foreground">
