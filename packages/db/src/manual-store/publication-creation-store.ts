@@ -119,6 +119,7 @@ export function createPublicationCreationStore(
     const loadPostStatement = sql.statement<PostRow, [string, string]>(`
         select id, project_id as projectId, title, source_content as sourceContentJson,
                source_revision as sourceRevision, created_by_actor_id as createdByActorId,
+               assignee_user_id as assigneeUserId,
                created_at as createdAt, updated_at as updatedAt
         from posts where project_id = ?1 and id = ?2
     `)

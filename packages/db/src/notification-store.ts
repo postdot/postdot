@@ -3,6 +3,7 @@ import {
     shortExcerpt,
     DomainInvariantError,
     notificationKinds,
+    postAssignedUserId,
     postCommentMentionUserIds,
     projectNotificationTemplate,
     requireNonBlank,
@@ -539,6 +540,9 @@ export function createNotificationStore(
                     template.kind === 'post_comment_mention'
                         ? new Set(postCommentMentionUserIds(event.payload))
                         : null
+                // An assignment reaches only the member it names, never the author.
+                const assignedUserId =
+                    template.kind === 'post_assigned' ? postAssignedUserId(event.payload) : null
                 for (const recipient of recipients) {
                     if (approvalRequesterId !== null && recipient.userId === approvalRequesterId)
                         continue
@@ -547,6 +551,8 @@ export function createNotificationStore(
                     if (mentionedUserIds !== null && !mentionedUserIds.has(recipient.userId))
                         continue
                     if (mentionedUserIds !== null && recipient.id === event.actorId) continue
+                    if (assignedUserId !== null && recipient.userId !== assignedUserId) continue
+                    if (assignedUserId !== null && recipient.id === event.actorId) continue
                     const preference =
                         (await loadUserPreferenceStatement.get(recipient.userId, template.kind)) ??
                         (await loadPreferenceStatement.get(projectId, recipient.id, template.kind))

@@ -490,6 +490,96 @@ export function registerPublicationCommands(program: Command) {
             })
     }
 
+    posts
+        .command('assign')
+        .description('Assign a post to a project member, or clear the assignment.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--post <id>', 'Post identifier')
+        .option('--user <userId>', 'Member user id to assign. Omit with --clear to unassign.')
+        .option('--clear', 'Remove the current assignee')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & { post: string; user?: string; clear?: boolean }
+            >()
+            if (options.user === undefined && options.clear !== true) {
+                throw new CliError(
+                    'Give --user <userId> to assign, or --clear to unassign.',
+                    'invalid_input',
+                    2
+                )
+            }
+            if (options.user !== undefined && options.clear === true) {
+                throw new CliError(
+                    'Give either --user or --clear, not both.',
+                    'invalid_input',
+                    2
+                )
+            }
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .posts({ postId: options.post })
+                    .assignee.put({
+                        body: { assigneeUserId: options.user ?? null },
+                    })
+            )
+            output(
+                body,
+                body.post.assigneeUserId === null
+                    ? `Post ${body.post.id} unassigned.`
+                    : `Post ${body.post.id} assigned to ${body.post.assigneeUserId}.`,
+                options
+            )
+        })
+
+    posts
+        .command('ideas-list')
+        .description('List the project ideas: posts with no channels and no date yet.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(client.api.projects({ projectId }).ideas.get())
+            output(
+                body,
+                body.ideas.length === 0
+                    ? 'No ideas yet.'
+                    : body.ideas
+                          .map(
+                              idea =>
+                                  `${idea.post.id}  ${idea.post.title ?? '(untitled)'}${idea.tagIds.length > 0 ? `  [tags: ${idea.tagIds.join(', ')}]` : ''}`
+                          )
+                          .join('\n'),
+                options
+            )
+        })
+
+    posts
+        .command('ideas-add')
+        .description('Capture an idea: a post with text, no channels and no date.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--text <text>', 'The idea text')
+        .option('--title <title>', 'Optional idea title')
+        .option('--tags <ids>', 'Comma-separated project tag identifiers', commaSeparatedIds)
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & { text: string; title?: string; tags?: string[] }
+            >()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api.projects({ projectId }).ideas.post({
+                    title: options.title ?? null,
+                    sourceContent: {
+                        body: { text: options.text, format: 'plain_text' as const },
+                        media: [],
+                    },
+                    tagIds: options.tags,
+                })
+            )
+            output(body, `Idea ${body.post.id} captured.`, options)
+        })
+
     const publications = program
         .command('publications')
         .description('Inspect, prepare and control destination publications.')
@@ -506,6 +596,7 @@ export function registerPublicationCommands(program: Command) {
         .option('--limit <n>', 'Page size', positiveInteger, 100)
         .option('--channel <id>', 'Channel identifier')
         .option('--post <id>', 'Source post identifier')
+        .option('--assignee <userId|me>', 'Only posts assigned to this member, or to you')
         .option('--tags <ids>', 'Comma-separated tag identifiers', commaSeparatedIds)
         .option('--from <epoch-ms>', 'Start of the schedule range', nonnegativeInteger)
         .option('--to <epoch-ms>', 'End of the schedule range', nonnegativeInteger)

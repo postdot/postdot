@@ -33,6 +33,11 @@ export const catalogId: LocaleText = {
         body: '{reviewer} menyebut Anda dalam komentar di {post}.',
         genericBody: 'Seseorang menyebut Anda dalam komentar.',
     },
+    post_assigned: {
+        title: 'Post ditugaskan kepada Anda',
+        body: '{post} ditugaskan kepada Anda.',
+        genericBody: 'Sebuah post ditugaskan kepada Anda.',
+    },
     actionLabel: 'Buka publikasi',
     test: {
         title: 'Peringatan uji Postdot',

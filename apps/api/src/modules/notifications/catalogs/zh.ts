@@ -33,6 +33,11 @@ export const catalogZh: LocaleText = {
         body: '{reviewer} 在 {post} 的评论中提到了你。',
         genericBody: '有人在评论中提到了你。',
     },
+    post_assigned: {
+        title: '帖子已分配给你',
+        body: '《{post}》已分配给你。',
+        genericBody: '一个帖子已分配给你。',
+    },
     actionLabel: '打开帖子',
     test: {
         title: 'Postdot 测试提醒',

@@ -144,6 +144,7 @@ import {
 } from './notification-routes'
 import { registerOnboardingChecklistRoutes } from './onboarding-checklist-routes'
 import { registerPostCommentRoutes } from './post-comment-routes'
+import { registerPostIdeaRoutes } from './post-idea-routes'
 import { registerPostPendingQuoteRoutes } from './post-pending-quote-routes'
 import { registerPostRoutes } from './post-routes'
 import { registerPostTrashRoutes } from './post-trash-routes'
@@ -761,7 +762,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
         ...options,
         channels: options.manualStore,
     })
-    const postRoutes = registerPostCommentRoutes(
+    const postRoutes = registerPostIdeaRoutes(
+        registerPostCommentRoutes(
         registerPostTrashRoutes(
             registerPostPendingQuoteRoutes(
                 registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
@@ -782,6 +784,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
             options.access,
             options.trashSettings,
             { onWorkScheduled: options.onWorkScheduled }
+        ),
+            options.manualStore,
+            options.access
         ),
         options.manualStore,
         options.access
