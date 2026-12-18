@@ -1,15 +1,31 @@
 import { useCallback } from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 
-import { getPublicationEditor, listProviderAnalytics } from '../lib/api'
-import { metricLabel, type AssistantBlock } from '../lib/assistant-blocks'
+import {
+    getProjectAnalytics,
+    getPublicationEditor,
+    listChannels,
+    listProviderAnalytics,
+    listPublisherConnections,
+    listUserNotifications,
+} from '../lib/api'
+import {
+    analyticsBlockCounters,
+    channelBlockRows,
+    metricLabel,
+    notificationBlockRows,
+    type AssistantBlock,
+} from '../lib/assistant-blocks'
 import { formatDateTime, formatDay, formatLocaleNumber } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
+import { deliveryCounters, deliveryDays } from '../lib/performance'
 import { queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { ChannelAvatar } from './brand/ChannelAvatar'
+import { providerLabel } from './brand/provider-brand-marks'
 import { LoadingRow } from './ui'
 
 const stateKeys: Record<string, MessageKey> = {
@@ -74,6 +90,12 @@ function AssistantBlockView({
             return <CalendarExtractBlock block={block} />
         case 'performance-chart':
             return <PerformanceBlock block={block} />
+        case 'channel-list':
+            return <ChannelListBlock block={block} />
+        case 'analytics-overview':
+            return <AnalyticsOverviewBlock block={block} />
+        case 'notification-inbox':
+            return <NotificationInboxBlock block={block} />
     }
 }
 
@@ -623,6 +645,285 @@ function PerformanceBlock({
                     {caption}
                 </Text>
             ) : null}
+        </BlockCard>
+    )
+}
+
+/** The project's channels with their connection state, read live like Studio's block. */
+function ChannelListBlock({
+    block,
+}: {
+    readonly block: Extract<AssistantBlock, { kind: 'channel-list' }>
+}) {
+    const { t, theme, client, locale } = useApp()
+    const { projectId, channelIds } = block
+    const load = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null) return null
+            const [channels, connections] = await Promise.all([
+                listChannels(client, projectId, signal),
+                listPublisherConnections(client, projectId, signal),
+            ])
+            return { channels, connections }
+        },
+        [client, projectId]
+    )
+    const query = useCachedQuery(
+        queryKeys.assistantBlock(projectId, `channels:${channelIds.join(',')}`),
+        load
+    )
+    if (query.data === null || query.data === undefined) {
+        return query.isLoading && query.error === null ? <BlockLoading /> : <BlockUnavailable />
+    }
+    const rows = channelBlockRows(query.data.channels, query.data.connections, block)
+    if (rows === null) return <BlockUnavailable />
+    return (
+        <BlockCard>
+            <Text
+                style={{
+                    color: theme.ink,
+                    fontFamily: fontFor(500, locale),
+                    fontSize: 13,
+                }}>
+                {t('channels_label')}
+            </Text>
+            {rows.length === 0 ? (
+                <Text
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 13,
+                        ...contentTextStyle(t('channels_empty_title')),
+                    }}>
+                    {t('channels_empty_title')}
+                </Text>
+            ) : (
+                rows.map(row => {
+                    const line = [providerLabel(row.profileId), t(row.stateKey)]
+                        .filter(part => part !== null && part.length > 0)
+                        .join(', ')
+                    return (
+                        <View
+                            key={row.id}
+                            style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                            <ChannelAvatar
+                                name={row.name}
+                                imageUrl={row.imageUrl}
+                                profileId={row.profileId}
+                                size={28}
+                                showBadge
+                            />
+                            <View style={{ flex: 1, gap: 2 }}>
+                                <Text
+                                    numberOfLines={2}
+                                    style={{
+                                        color: theme.ink,
+                                        fontFamily: fontFor(500, locale),
+                                        fontSize: 14,
+                                        ...contentTextStyle(row.name),
+                                    }}>
+                                    {row.name}
+                                </Text>
+                                <Text
+                                    numberOfLines={1}
+                                    style={{
+                                        color: theme.muted,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 12,
+                                        ...contentTextStyle(line),
+                                    }}>
+                                    {line}
+                                </Text>
+                            </View>
+                        </View>
+                    )
+                })
+            )}
+        </BlockCard>
+    )
+}
+
+/** The Performance page numbers in a quiet block: counters and one bar per day. */
+function AnalyticsOverviewBlock({
+    block,
+}: {
+    readonly block: Extract<AssistantBlock, { kind: 'analytics-overview' }>
+}) {
+    const { t, theme, client, locale } = useApp()
+    const { projectId, days, channelId } = block
+    const load = useCallback(
+        async (signal: AbortSignal) =>
+            client === null
+                ? null
+                : getProjectAnalytics(client, projectId, { days, channelId, signal }),
+        [channelId, client, days, projectId]
+    )
+    const query = useCachedQuery(
+        queryKeys.assistantBlock(projectId, `analytics:${days}:${channelId ?? ''}`),
+        load
+    )
+    if (query.data === null || query.data === undefined) {
+        return query.isLoading && query.error === null ? <BlockLoading /> : <BlockUnavailable />
+    }
+    const counters = analyticsBlockCounters(deliveryCounters(query.data))
+    const daily = deliveryDays(query.data)
+    const maximum = Math.max(1, ...daily.map(day => day.published))
+    const hasBars = daily.some(day => day.published || day.failed || day.ambiguous)
+    const chartHeight = 44
+    const segment = (count: number) =>
+        count > 0 ? Math.max(2, (count / maximum) * chartHeight) : 0
+    return (
+        <BlockCard>
+            <Text
+                style={{
+                    color: theme.ink,
+                    fontFamily: fontFor(500, locale),
+                    fontSize: 13,
+                }}>
+                {t('delivery_results_heading')}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+                {counters.map(counter => (
+                    <View key={counter.key} style={{ gap: 2, minWidth: 64 }}>
+                        <Text
+                            style={{
+                                color: theme.muted,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 12,
+                            }}>
+                            {t(counter.labelKey)}
+                        </Text>
+                        <Text
+                            style={{
+                                color: counter.key === 'failed' ? theme.danger : theme.ink,
+                                fontFamily: fontFor(600, locale),
+                                fontSize: 18,
+                                fontVariant: ['tabular-nums'],
+                            }}>
+                            {formatLocaleNumber(locale, counter.value)}
+                        </Text>
+                    </View>
+                ))}
+            </View>
+            {hasBars ? (
+                <>
+                    <View
+                        accessibilityLabel={t('delivery_daily')}
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'flex-end',
+                            gap: 2,
+                            height: chartHeight,
+                        }}>
+                        {daily.map(day => (
+                            <View
+                                key={day.date}
+                                style={{
+                                    flex: 1,
+                                    height: chartHeight,
+                                    justifyContent: 'flex-end',
+                                }}>
+                                <View
+                                    style={{
+                                        height: segment(day.ambiguous),
+                                        backgroundColor: theme.attention,
+                                    }}
+                                />
+                                <View
+                                    style={{
+                                        height: segment(day.failed),
+                                        backgroundColor: theme.danger,
+                                    }}
+                                />
+                                <View
+                                    style={{
+                                        height: segment(day.published),
+                                        backgroundColor: theme.published,
+                                    }}
+                                />
+                            </View>
+                        ))}
+                    </View>
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 12,
+                        }}>
+                        {t('delivery_daily')}
+                    </Text>
+                </>
+            ) : null}
+        </BlockCard>
+    )
+}
+
+/** The latest notifications, read live with the person's session like Studio's block. */
+function NotificationInboxBlock({
+    block,
+}: {
+    readonly block: Extract<AssistantBlock, { kind: 'notification-inbox' }>
+}) {
+    const { t, theme, client, locale } = useApp()
+    const { projectId, limit } = block
+    const load = useCallback(
+        async (signal: AbortSignal) =>
+            client === null ? null : listUserNotifications(client, { projectId, limit, signal }),
+        [client, limit, projectId]
+    )
+    const query = useCachedQuery(
+        queryKeys.assistantBlock(projectId ?? 'inbox', `notifications:${limit}`),
+        load
+    )
+    if (query.data === null || query.data === undefined) {
+        return query.isLoading && query.error === null ? <BlockLoading /> : <BlockUnavailable />
+    }
+    const rows = notificationBlockRows(query.data.notifications)
+    return (
+        <BlockCard>
+            <Text
+                style={{
+                    color: theme.ink,
+                    fontFamily: fontFor(500, locale),
+                    fontSize: 13,
+                }}>
+                {t('notifications_title')}
+            </Text>
+            {rows.length === 0 ? (
+                <Text
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 13,
+                        ...contentTextStyle(t('notifications_empty')),
+                    }}>
+                    {t('notifications_empty')}
+                </Text>
+            ) : (
+                rows.map(row => (
+                    <View key={row.id} style={{ gap: 2 }}>
+                        <Text
+                            numberOfLines={2}
+                            style={{
+                                color: theme.ink,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 14,
+                                ...contentTextStyle(row.title),
+                            }}>
+                            {row.title}
+                        </Text>
+                        <Text
+                            numberOfLines={1}
+                            style={{
+                                color: theme.muted,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 12,
+                            }}>
+                            {formatDateTime(locale, row.createdAt)}
+                        </Text>
+                    </View>
+                ))
+            )}
         </BlockCard>
     )
 }

@@ -33,6 +33,40 @@ export interface Channel {
     readonly name: string
     readonly state: 'active' | 'archived'
     readonly profileId: string
+    readonly executionMode?: 'automatic' | 'manual'
+    readonly imageUrl?: string | null
+}
+
+/** One connected publisher beside a channel, as the assistant channel block reads it. */
+export interface PublisherConnection {
+    readonly channelId: string
+    readonly state: 'active' | 'reconnect_required' | 'revoked'
+}
+
+/** The post a notification is about, when the notice carries one. */
+export interface NotificationContext {
+    readonly postId: string
+    readonly postTitle: string
+    readonly projectId: string
+}
+
+/** One inbox notification, read with the person's session. */
+export interface Notification {
+    readonly id: string
+    readonly projectId: string | null
+    readonly kind: string
+    readonly title: string
+    readonly body: string
+    readonly createdAt: number
+    readonly readAt: number | null
+    readonly context?: NotificationContext | null
+}
+
+export interface NotificationInbox {
+    readonly notifications: readonly Notification[]
+    readonly unreadCount: number
+    readonly totalUnreadCount: number
+    readonly nextCursor: string | null
 }
 
 export type PublicationState =
@@ -712,6 +746,11 @@ interface ProjectRoute {
             }
         }
     }
+    readonly publishers: {
+        get(
+            args?: ReadOptions
+        ): Promise<TreatyResult<{ readonly connections: readonly PublisherConnection[] }>>
+    }
     readonly publications: ProjectPublicationsRoute
     readonly inbox: {
         get(
@@ -885,6 +924,18 @@ export interface PersonalNotificationSettings {
 export interface PostdotClient {
     readonly api: {
         readonly projects: ProjectsRoute
+        readonly notifications: {
+            get(
+                args?: {
+                    readonly query?: {
+                        readonly projectId?: string
+                        readonly limit?: number
+                        readonly before?: string
+                        readonly view?: 'active' | 'all'
+                    }
+                } & ReadOptions
+            ): Promise<TreatyResult<NotificationInbox>>
+        }
         readonly user: {
             readonly 'push-devices': PushDevicesRoute
             readonly 'notification-settings': {

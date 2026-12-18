@@ -57,6 +57,16 @@ describe('mergeSharedMessages', () => {
         const first = [message(1, 'hi')]
         expect(mergeSharedMessages(first, [])).toBe(first)
     })
+
+    it('keeps a turn whose question and answer share one position', () => {
+        const question = message(1, 'question')
+        const answer = { ...message(1, 'answer'), id: 'm1-answer', role: 'assistant' as const }
+        const merged = mergeSharedMessages(
+            [question, answer],
+            [{ ...question, content: 'question, edited' }]
+        )
+        expect(merged.map(entry => entry.content)).toEqual(['question, edited', 'answer'])
+    })
 })
 
 describe('historyCursor', () => {
