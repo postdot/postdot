@@ -1103,7 +1103,7 @@
     background: #090a0c;
     transform: none;
     transition: none;
-    font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+    font-family: var(--font-mono);
 }
 .usage-terminal-head {
     height: 32px;
@@ -1166,7 +1166,7 @@
 }
 .usage-terminal code,
 .usage-help-output {
-    font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace !important;
+    font-family: var(--font-mono) !important;
     font-size: 10px;
     letter-spacing: 0;
 }

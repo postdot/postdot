@@ -15,8 +15,7 @@
     color: var(--color-fd-foreground);
     box-shadow: 0 16px 48px rgb(0 0 0 / 18%);
     font:
-        13px/1.5 'Host Grotesk',
-        sans-serif;
+        13px/1.5 var(--font-sans);
     transition:
         opacity 0.25s ease,
         transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
@@ -178,8 +177,7 @@
     color: var(--color-fd-foreground);
     box-shadow: none;
     font:
-        500 14px/1.4 'Host Grotesk',
-        sans-serif;
+        500 14px/1.4 var(--font-sans);
 }
 .consent .consent-choice:hover {
     background: var(--color-fd-accent);

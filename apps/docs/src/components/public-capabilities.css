@@ -352,7 +352,7 @@
     color: #6b6b6b;
 }
 .capability-greetings > span[lang='ar'] {
-    font-family: 'Noto Sans Arabic', Tahoma, Arial, sans-serif;
+    font-family: var(--font-sans);
     align-self: baseline;
     font-size: inherit;
     font-weight: 400;

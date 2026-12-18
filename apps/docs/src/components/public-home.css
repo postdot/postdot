@@ -1165,7 +1165,7 @@
     border-radius: 3px;
     background: var(--color-fd-popover);
     color: var(--color-fd-foreground);
-    font-family: 'Host Grotesk', sans-serif;
+    font-family: var(--font-sans);
 
     position: fixed;
     top: 50%;

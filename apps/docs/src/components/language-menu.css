@@ -16,8 +16,7 @@
     color: var(--color-fd-foreground);
     cursor: pointer;
     font:
-        500 13px/1 'Host Grotesk',
-        sans-serif;
+        500 13px/1 var(--font-sans);
     flex-shrink: 0;
     transition: background-color 0.15s;
 }
@@ -71,7 +70,7 @@
     background: var(--color-fd-popover, var(--color-fd-background));
     color: var(--color-fd-foreground);
     box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
-    font-family: 'Host Grotesk', system-ui, sans-serif;
+    font-family: var(--font-sans);
 }
 .dark .language-menu-popup {
     box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
