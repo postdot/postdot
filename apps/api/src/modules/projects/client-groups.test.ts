@@ -187,7 +187,7 @@ describe('workspace clients API', () => {
         }
     })
 
-    it('unassigns every project when its client is deleted', async () => {
+    it('clears every project when its client is deleted', async () => {
         const { app, database } = await createFixture()
         try {
             const cookie = await signUp(app, 'owner@postdot.local')

@@ -7,7 +7,7 @@
 -- palette the monogram avatars derive from a seed; null means "derive it".
 --
 -- `projects.client_id` is a plain single-column foreign key with ON DELETE SET NULL,
--- so deleting a client unassigns its projects in the same step. A composite key over
+-- so deleting a client clears the label from its projects in the same step. A composite key over
 -- (workspace_id, client_id) would also null the workspace on delete, which is why the
 -- same-workspace match is enforced by the write path instead. The reference rides on
 -- the new column because SQLite cannot add a foreign key to an existing table.
