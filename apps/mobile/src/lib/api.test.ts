@@ -595,7 +595,7 @@ describe('upload policy enforcement', () => {
 })
 
 describe('listAllPublications pagination', () => {
-    it('follows cursors and forwards range and sort query', async () => {
+    it('follows cursors, forwards range and sort query, and skips the summary counts', async () => {
         const calls: unknown[] = []
         const publication = { id: 'pub-1' }
         const client = {
@@ -626,8 +626,25 @@ describe('listAllPublications pagination', () => {
         })
         expect(all.map(item => item.id)).toEqual(['pub-1', 'pub-2'])
         expect(calls).toEqual([
-            { query: { limit: 1, sort: 'scheduled_asc', from: 100, to: 200 } },
-            { query: { limit: 1, sort: 'scheduled_asc', from: 100, to: 200, cursor: 'cur-1' } },
+            {
+                query: {
+                    limit: 1,
+                    sort: 'scheduled_asc',
+                    from: 100,
+                    to: 200,
+                    includeSummary: false,
+                },
+            },
+            {
+                query: {
+                    limit: 1,
+                    sort: 'scheduled_asc',
+                    from: 100,
+                    to: 200,
+                    includeSummary: false,
+                    cursor: 'cur-1',
+                },
+            },
         ])
         const single = await listPublicationsPage(client, 'project-1', { limit: 1 })
         expect(single.nextCursor).toBe('cur-1')

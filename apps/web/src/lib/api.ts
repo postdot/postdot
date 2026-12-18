@@ -1959,6 +1959,9 @@ export const api = {
             ...(options.state === undefined ? {} : { state: options.state }),
             ...(options.from === undefined ? {} : { from: options.from }),
             ...(options.to === undefined ? {} : { to: options.to }),
+            ...(options.includeSummary === undefined
+                ? {}
+                : { includeSummary: options.includeSummary }),
         }
         return unwrap(
             await client.api.projects({ projectId }).publications.get({

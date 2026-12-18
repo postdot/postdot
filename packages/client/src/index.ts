@@ -389,6 +389,7 @@ export type WebApiRequests = {
             | 'state'
             | 'from'
             | 'to'
+            | 'includeSummary'
         >,
         'tagIds'
     > & {

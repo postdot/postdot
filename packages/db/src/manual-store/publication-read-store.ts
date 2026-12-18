@@ -107,6 +107,14 @@ export interface PublicationSummaryPageOptions {
     readonly from?: number | null
     /** Exclusive UTC timestamp upper bound for scheduled publications. */
     readonly to?: number | null
+    /**
+     * Whether the page carries the summary counts of the whole filtered set.
+     * Default true. Cursor pages of a traversal read the same filtered set as
+     * the first page, so a client that already holds the first page's summary
+     * (queue Load more, calendar month traversal) passes false and skips the
+     * counts read, which scans the whole filtered set on every page.
+     */
+    readonly includeSummary?: boolean
 }
 
 export type PublicationListState = Extract<
@@ -242,7 +250,8 @@ interface PublicationSummaryCountsRow {
 export interface PublicationSummaryPage {
     readonly publications: PublicationSummary[]
     readonly nextCursor: string | null
-    readonly summary: PublicationSummaryCounts
+    /** Null when the read skipped the counts (includeSummary false). */
+    readonly summary: PublicationSummaryCounts | null
 }
 
 export interface PublicationReadStoreHandle {
@@ -1152,41 +1161,47 @@ export function createPublicationReadStore(
                 const row = detailRowsById.get(id)
                 return row === undefined ? [] : [row]
             })
-            const countsRow = await listPublicationSummaryCountsStatement.get(
-                normalizedProjectId,
-                tagIdsJson,
-                from,
-                to,
-                channelId,
-                postId
-            )
-            if (countsRow === null) {
+            const includeSummary = pageOptions.includeSummary !== false
+            const countsRow = includeSummary
+                ? await listPublicationSummaryCountsStatement.get(
+                      normalizedProjectId,
+                      tagIdsJson,
+                      from,
+                      to,
+                      channelId,
+                      postId
+                  )
+                : null
+            if (includeSummary && countsRow === null) {
                 throw new DomainInvariantError(
                     'invalid_input',
                     `Publication summary counts are unavailable for project ${normalizedProjectId}`
                 )
             }
-            const summary: PublicationSummaryCounts = {
-                total: countsRow.total,
-                manual: countsRow.manual,
-                automatic: countsRow.automatic,
-                scheduled: countsRow.scheduled,
-                planned: countsRow.planned,
-                draft: countsRow.draft,
-                published: countsRow.published,
-                cancelled: countsRow.cancelled,
-                posts: {
-                    total: countsRow.postsTotal,
-                    active: countsRow.postsActive,
-                    manual: countsRow.postsManual,
-                    automatic: countsRow.postsAutomatic,
-                    scheduled: countsRow.postsScheduled,
-                    planned: countsRow.postsPlanned,
-                    draft: countsRow.postsDraft,
-                    published: countsRow.postsPublished,
-                    cancelled: countsRow.postsCancelled,
-                },
-            }
+            const summary: PublicationSummaryCounts | null =
+                countsRow === null
+                    ? null
+                    : {
+                          total: countsRow.total,
+                          manual: countsRow.manual,
+                          automatic: countsRow.automatic,
+                          scheduled: countsRow.scheduled,
+                          planned: countsRow.planned,
+                          draft: countsRow.draft,
+                          published: countsRow.published,
+                          cancelled: countsRow.cancelled,
+                          posts: {
+                              total: countsRow.postsTotal,
+                              active: countsRow.postsActive,
+                              manual: countsRow.postsManual,
+                              automatic: countsRow.postsAutomatic,
+                              scheduled: countsRow.postsScheduled,
+                              planned: countsRow.postsPlanned,
+                              draft: countsRow.postsDraft,
+                              published: countsRow.postsPublished,
+                              cancelled: countsRow.postsCancelled,
+                          },
+                      }
             const hasMore = rows.length > limit
             const pageRows = rows.slice(0, limit)
             const lastRow = hasMore ? pageRows.at(-1) : undefined

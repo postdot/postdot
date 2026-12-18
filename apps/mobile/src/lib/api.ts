@@ -689,6 +689,12 @@ export interface ListPublicationsOptions {
     readonly state?: PublicationSummary['state']
     readonly from?: number
     readonly to?: number
+    /**
+     * Default true on the server. False answers `summary: null` and skips the
+     * counts read over the whole filtered set; the phone never reads the
+     * summary, so its traversals and Load more pages pass false.
+     */
+    readonly includeSummary?: boolean
     /** Stops the request when the screen that asked for it is gone. */
     readonly signal?: AbortSignal
 }
@@ -752,6 +758,9 @@ export async function listPublicationsPage(
                     ...(options.state === undefined ? {} : { state: options.state }),
                     ...(options.from === undefined ? {} : { from: options.from }),
                     ...(options.to === undefined ? {} : { to: options.to }),
+                    ...(options.includeSummary === undefined
+                        ? {}
+                        : { includeSummary: options.includeSummary }),
                 },
                 ...readOptions(options.signal),
             })
@@ -773,6 +782,9 @@ export async function listAllPublications(
     for (;;) {
         const page = await listPublicationsPage(client, projectId, {
             ...options,
+            // The traversal returns rows only; every page skips the counts
+            // read over the whole filtered set.
+            includeSummary: false,
             ...(cursor === undefined ? {} : { cursor }),
         })
         publications.push(...page.publications)
