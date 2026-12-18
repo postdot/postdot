@@ -14,6 +14,7 @@ import {
     createPostgresDatabase,
     runMigrations,
 } from '@postdot/db'
+import { writeMigratedSqliteDatabase } from '@postdot/db/testing'
 
 import { runLocalAccountBootstrap } from './local-account-bootstrap'
 
@@ -25,12 +26,14 @@ const credentials = {
     password: 'private-bootstrap-password-123',
 }
 async function fixture(
-    run: (directory: string, database: string, input: string, args: string[]) => Promise<void>
+    run: (directory: string, database: string, input: string, args: string[]) => Promise<void>,
+    options: { readonly migrated?: boolean } = {}
 ) {
     const directory = await mkdtemp(join(tmpdir(), 'postdot-bootstrap-'))
     const database = join(directory, 'instance.sqlite')
     const input = join(directory, 'credentials.json')
     await writeFile(input, JSON.stringify(credentials), { mode: 0o600 })
+    if (options.migrated === true) await writeMigratedSqliteDatabase(database)
     try {
         await run(directory, database, input, [
             'account',
@@ -43,6 +46,17 @@ async function fixture(
     } finally {
         await rm(directory, { recursive: true, force: true })
     }
+}
+
+/**
+ * The same fixture on an already migrated file: the command then skips the
+ * migration chain, which is most of a fresh bootstrap's cost. Tests that assert
+ * the command refuses before creating a database keep the fresh path.
+ */
+async function migratedFixture(
+    run: (directory: string, database: string, input: string, args: string[]) => Promise<void>
+) {
+    await fixture(run, { migrated: true })
 }
 describe('offline administrator bootstrap', () => {
     it('claims a fresh installation, closes signup, clears its temporary session and refuses a second bootstrap', async () => {
@@ -141,7 +155,7 @@ describe('offline administrator bootstrap', () => {
         })
     })
     it('issues an unrestricted API key to a private 0600 file or inline JSON without leaving sessions', async () => {
-        await fixture(async (directory, filename, _input, args) => {
+        await migratedFixture(async (directory, filename, _input, args) => {
             const keyOutput = join(directory, 'admin.pat')
             const result = await runLocalAccountBootstrap([
                 ...args,
@@ -189,7 +203,7 @@ describe('offline administrator bootstrap', () => {
             }
         })
 
-        await fixture(async (_directory, _filename, _input, args) => {
+        await migratedFixture(async (_directory, _filename, _input, args) => {
             const result = await runLocalAccountBootstrap([...args, '--issue-api-key', '--json'])
             expect(result.apiKey?.token?.startsWith('postdot_pat_')).toBe(true)
             expect(result.apiKey?.outputFile).toBeUndefined()

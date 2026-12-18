@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'bun:test'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
-import { closeTestDatabase, openTestDatabase, seedTestWorkspace, testEngine } from './testing'
+import { closeDatabase, createDatabase } from './client'
+import {
+    closeTestDatabase,
+    openTestDatabase,
+    seedTestWorkspace,
+    testEngine,
+    writeMigratedSqliteDatabase,
+} from './testing'
 
 describe('openTestDatabase', () => {
     it('gives cloned databases isolation from each other', async () => {
@@ -57,6 +67,35 @@ describe('openTestDatabase', () => {
             }
         } finally {
             await closeTestDatabase(opened.database)
+        }
+    })
+})
+
+describe('writeMigratedSqliteDatabase', () => {
+    it('writes an image a command can open without running the migration chain', async () => {
+        const directory = await mkdtemp(join(tmpdir(), 'postdot-migrated-file-'))
+        const filename = join(directory, 'instance.sqlite')
+        try {
+            await writeMigratedSqliteDatabase(filename)
+            const database = createDatabase(filename)
+            try {
+                const migrations = await database.sql
+                    .statement<{ readonly count: number }>(
+                        'select count(*) as count from postdot_migrations'
+                    )
+                    .get()
+                expect(migrations?.count).toBeGreaterThan(0)
+                const workspaces = await database.sql
+                    .statement<{ readonly count: number }>(
+                        'select count(*) as count from workspaces'
+                    )
+                    .get()
+                expect(workspaces?.count).toBe(0)
+            } finally {
+                closeDatabase(database)
+            }
+        } finally {
+            await rm(directory, { recursive: true, force: true })
         }
     })
 })
