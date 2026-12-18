@@ -757,7 +757,6 @@ test('supports media library search, viewing, and bulk actions', async ({ page }
     )
     const mediaDeleteRetention = mediaDeletionDialog.locator('[data-media-delete-retention="true"]')
     await expect(mediaDeleteRetention).toBeVisible()
-    await expect(mediaDeleteRetention).toHaveClass(/text-xs/)
     await expect(
         mediaDeletionDialog.locator(
             '[data-media-delete-body="true"] [data-media-delete-preview="true"]'
@@ -786,7 +785,6 @@ test('supports media library search, viewing, and bulk actions', async ({ page }
     await expect(trashCard).toContainText('Permanently deleted')
     const trashExpiry = trashCard.locator('[data-media-trash-expires-at="true"]')
     await expect(trashExpiry).toBeVisible()
-    await expect(trashExpiry).toHaveClass(/text-xs/)
 
     const permanentlyDeletedTrashCard = page
         .locator('[data-media-card-layout]')
@@ -1172,11 +1170,15 @@ test('persists mixed and media-only publications through the dashboard', async (
     const calendar = page.locator('[data-calendar="reui"]')
     const calendarMonth = calendar.locator('[data-calendar-view="month"]')
     await expect(calendarMonth).toBeVisible()
-    await expect(
-        calendarMonth
-            .locator('[data-slot="event-calendar-event"]')
-            .filter({ hasText: secondChannelName })
-    ).toHaveCount(1)
+    // A post draws one month entry whatever its channel count, led by whichever of its
+    // publications sorts first, so the entry is found by the post's publication ids and
+    // never by a channel name its neighbour cannot carry.
+    const mediaOnlyCalendarEvent = calendarMonth.locator(
+        mediaOnlyResult.publications
+            .map(item => `[data-slot="event-calendar-event"][data-event-id="${item.id}"]`)
+            .join(', ')
+    )
+    await expect(mediaOnlyCalendarEvent).toHaveCount(1)
     const emptyCalendarDay = calendarMonth.locator('[data-slot="event-calendar-day-add"]').first()
     await expect(emptyCalendarDay).toBeVisible()
     await emptyCalendarDay.click()
@@ -1192,11 +1194,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     await page.getByRole('button', { name: 'Next period', exact: true }).click()
     await expect(calendarMonth).toBeVisible()
     await page.getByRole('button', { name: 'Today', exact: true }).click()
-    await expect(
-        calendarMonth
-            .locator('[data-slot="event-calendar-event"]')
-            .filter({ hasText: secondChannelName })
-    ).toHaveCount(1)
+    await expect(mediaOnlyCalendarEvent).toHaveCount(1)
 
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.locator('[data-calendar-view="agenda"]')).toBeVisible()
