@@ -5,6 +5,7 @@ export {
     useDragControls,
     useMotionValue,
     useMotionValueEvent,
+    usePresence,
     useReducedMotion,
     useTransform,
 } from 'motion/react'

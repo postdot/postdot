@@ -1,4 +1,5 @@
 import { cn } from '@postdot/ui/lib/utils'
+import { SPRINGS } from '@postdot/ui/motion/springs'
 import type { ReactNode } from 'react'
 
 export type StatusTone = 'positive' | 'attention' | 'critical' | 'neutral' | 'progress'
@@ -65,4 +66,23 @@ export function StatusText({
             {children}
         </span>
     )
+}
+
+/**
+ * The M3 word roll, as data so a test can pin the contract: the old word
+ * leaves upward, the new word rises into the slot from below, spring crisp on
+ * the travel with a short fade on the opacity, and no scale anywhere. Reduced
+ * motion collapses every duration to an instant step and drops the travel.
+ */
+export function statusWordRollMotion(reduce: boolean) {
+    return {
+        initial: reduce ? false : { y: '100%', opacity: 0 },
+        animate: { y: 0, opacity: 1 },
+        exit: {
+            y: reduce ? 0 : '-100%',
+            opacity: 0,
+            transition: { duration: reduce ? 0.01 : 0.15, ease: 'easeIn' as const },
+        },
+        transition: reduce ? { duration: 0.01 } : { ...SPRINGS.crisp, opacity: { duration: 0.18 } },
+    }
 }

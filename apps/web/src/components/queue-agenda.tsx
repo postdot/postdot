@@ -17,6 +17,13 @@ import {
     TooltipTrigger,
 } from '@postdot/ui/components/tooltip'
 import { cn } from '@postdot/ui/lib/utils'
+import {
+    AnimatePresence,
+    m as motion,
+    MotionLazy,
+    SPRINGS,
+    useMotionPrefs,
+} from '@postdot/ui/motion'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { ClipboardCheckIcon } from '@solar-icons/react/linear/clipboard-check'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
@@ -32,7 +39,7 @@ import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
 import { Link } from '@tanstack/react-router'
-import { lazy, memo, Suspense, useMemo, useState, type ReactNode } from 'react'
+import { forwardRef, lazy, memo, Suspense, useMemo, useState, type ReactNode } from 'react'
 
 import {
     PublicationStatus,
@@ -235,43 +242,51 @@ export function QueueAgenda({
         />
     )
     return (
-        <TooltipProvider delay={350}>
-            {/* Selection visibility rides a data attribute + group-data CSS, not a
-                per-row prop: flipping `selecting` must not re-render every row. */}
-            <div
-                className="group mt-4 space-y-6"
-                data-publication-list="true"
-                data-queue-agenda
-                data-selecting={selecting ? 'true' : undefined}>
-                {sections.map(section => (
-                    <section
-                        key={section.id}
-                        aria-labelledby={`queue-section-${section.id}`}
-                        data-queue-section={section.id}
-                        // Long lists stay fast: sections off screen skip layout and paint.
-                        className="[contain-intrinsic-size:auto_24rem] [content-visibility:auto]">
-                        {section.id === 'all' ? null : (
-                            <h2
-                                id={`queue-section-${section.id}`}
-                                data-queue-section-heading={section.id}
-                                className={cn(
-                                    'mb-2 flex items-baseline gap-2 px-1 text-sm font-semibold',
-                                    section.id === 'attention' && 'text-state-attention'
-                                )}>
-                                {sectionLabel(section.id)}
-                                {/* Posts, like the tab counts: one row per post however many channels it carries (verify-01). */}
-                                <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                    {formatNumber(section.items.length, locale)}
-                                </span>
-                            </h2>
-                        )}
-                        <ul className="overflow-hidden rounded-lg border border-border bg-surface-raised p-1">
-                            {section.items.map(item => renderItem(section, item))}
-                        </ul>
-                    </section>
-                ))}
-            </div>
-        </TooltipProvider>
+        <MotionLazy>
+            <TooltipProvider delay={350}>
+                {/* Selection visibility rides a data attribute + group-data CSS, not a
+                    per-row prop: flipping `selecting` must not re-render every row. */}
+                <div
+                    className="group mt-4 space-y-6"
+                    data-publication-list="true"
+                    data-queue-agenda
+                    data-selecting={selecting ? 'true' : undefined}>
+                    {sections.map(section => (
+                        <section
+                            key={section.id}
+                            aria-labelledby={`queue-section-${section.id}`}
+                            data-queue-section={section.id}
+                            // Long lists stay fast: sections off screen skip layout and paint.
+                            className="[contain-intrinsic-size:auto_24rem] [content-visibility:auto]">
+                            {section.id === 'all' ? null : (
+                                <h2
+                                    id={`queue-section-${section.id}`}
+                                    data-queue-section-heading={section.id}
+                                    className={cn(
+                                        'mb-2 flex items-baseline gap-2 px-1 text-sm font-semibold',
+                                        section.id === 'attention' && 'text-state-attention'
+                                    )}>
+                                    {sectionLabel(section.id)}
+                                    {/* Posts, like the tab counts: one row per post however many channels it carries (verify-01). */}
+                                    <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                                        {formatNumber(section.items.length, locale)}
+                                    </span>
+                                </h2>
+                            )}
+                            <ul className="relative overflow-hidden rounded-lg border border-border bg-surface-raised p-1">
+                                {/* M2: a row leaves toward the row menu at its right end and
+                                    the list closes the gap under a spring; a row that returns
+                                    enters from the right the way it left. initial={false}
+                                    keeps a cold load still. */}
+                                <AnimatePresence initial={false} mode="popLayout">
+                                    {section.items.map(item => renderItem(section, item))}
+                                </AnimatePresence>
+                            </ul>
+                        </section>
+                    ))}
+                </div>
+            </TooltipProvider>
+        </MotionLazy>
     )
 }
 
@@ -422,309 +437,348 @@ function agendaRowPropsEqual(previous: AgendaRowProps, next: AgendaRowProps): bo
     )
 }
 
-const AgendaRow = memo(function AgendaRow({
-    actions,
-    browserSignedOutPublicationIds,
-    channelsById,
-    error,
-    timeStyle,
-    duePublicationIds,
-    item,
-    locale,
-    onToggleSelection,
-    onToggleComposerDraft,
-    partlySelected,
-    pending,
-    readOnly,
-    selected,
-    timeZone,
-    view,
-}: AgendaRowProps) {
-    if (item.composerDraft !== undefined) {
-        return (
-            <ComposerDraftRow
-                actions={actions}
-                channelsById={channelsById}
-                composerDraft={item.composerDraft}
-                locale={locale}
-                onToggleComposerDraft={onToggleComposerDraft}
-                readOnly={readOnly}
-                selected={selected}
-                timeZone={timeZone}
-                view={view}
-            />
-        )
+/**
+ * The M2 row motion, as data so a test can pin the contract: a removed row
+ * leaves toward the row menu at its right end (x 32 with a fade over 180ms)
+ * while the rows below glide up on spring crisp, and a row that returns (the
+ * undo of a delete) enters from the right the way it left. No scale
+ * anywhere. Reduced motion collapses every duration to an instant step and
+ * drops the travel.
+ */
+export function queueRowMotion(reduce: boolean) {
+    return {
+        initial: reduce ? false : { opacity: 0, x: 24 },
+        animate: { opacity: 1, x: 0 },
+        exit: {
+            opacity: 0,
+            x: reduce ? 0 : 32,
+            transition: { duration: reduce ? 0.01 : 0.18, ease: 'easeIn' as const },
+        },
+        transition: reduce
+            ? { duration: 0.01 }
+            : { layout: SPRINGS.crisp, x: SPRINGS.crisp, opacity: { duration: 0.18 } },
     }
-    const lead = item.publications[0]!
-    const title = publicationIdentityLabel(lead)
-    const excerpt =
-        lead.postTitle?.trim() && lead.sourceExcerpt?.trim()
-            ? shortExcerpt(lead.sourceExcerpt, 140)
-            : null
-    const work = readOnly ? null : leadingWork(item.publications, duePublicationIds)
-    const timeParts = queueRowTimeParts({ locale, time: item.time, timeStyle, timeZone })
-    const time = timeParts.label
-    const browserSignedOut = item.publications.some(publication =>
-        browserSignedOutPublicationIds?.has(publication.id)
-    )
-    const rowState = queueRowState(item.publications, duePublicationIds)
-    // A channel that published without the post's GIF says so here, where its result is read.
-    const rowGifOmitted =
-        item.publications
-            .map(publication => (publication as { readonly gif?: PublicationGif | null }).gif)
-            .find(gif => gif?.delivery === 'omitted') ?? null
-    // A post row holds several channels: the newest decision speaks for the row,
-    // and a channel row has exactly one to speak for itself.
-    const rowReview = latestClientReview(
-        item.publications.map(publication => publication.clientReview)
-    )
-    // A post is Planned while any channel still waits; the count says how much is confirmed,
-    // so a partly confirmed post cannot read as fully scheduled (QA N3).
-    const confirmProgress = confirmedChannelProgress(item.publications)
-    const linkProps =
-        view === 'posts'
-            ? ({
-                  to: '/dashboard/projects/$projectId/posts/$postId',
-                  params: { projectId: lead.projectId, postId: lead.postId },
-              } as const)
-            : ({
-                  to: '/dashboard/projects/$projectId/publications/$publicationId',
-                  params: { projectId: lead.projectId, publicationId: lead.id },
-              } as const)
-    return (
-        <li
-            data-publication-selection-card="true"
-            data-publication-selection-active={selected || undefined}
-            data-queue-post-group={view === 'posts' ? item.postId : undefined}
-            data-queue-row={view === 'posts' ? 'post' : 'channel'}
-            data-queue-row-key={item.key}
-            data-queue-row-state={rowState ?? undefined}
-            className={cn(
-                // Audit Q2: one line on a page and two on a phone, each opening the item.
-                // The excerpt moved into the title's tooltip, so the list shows about twice
-                // the work per screen instead of repeating a sentence per row.
-                // Rows stay mounted; off-screen rows skip layout/paint via
-                // content-visibility with the per-breakpoint intrinsic size.
-                'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-sm:[contain-intrinsic-size:auto_44px]',
-                'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
-                'page-sm:flex page-sm:items-center page-sm:gap-x-3',
-                selected && 'bg-primary/[0.07]'
-            )}>
-            <div className="relative z-10 [grid-area:check]">
-                {onToggleSelection ? (
-                    <SelectionCheckbox
-                        checked={selected}
-                        indeterminate={!selected && partlySelected}
-                        dataPublicationSelectionToggle
-                        className="opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 group-data-[selecting=true]:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
-                        label={
-                            selected
-                                ? m.queue_deselect_publication({ title })
-                                : m.queue_select_publication({ title })
-                        }
-                        onChange={checked => onToggleSelection(item.publications, checked)}
-                    />
-                ) : (
-                    <span className="block w-0" />
-                )}
-            </div>
-            {/* On a phone the time, the cover and the channel marks share the second line;
+}
+
+const AgendaRow = memo(
+    forwardRef<HTMLLIElement, AgendaRowProps>(function AgendaRow(
+        {
+            actions,
+            browserSignedOutPublicationIds,
+            channelsById,
+            error,
+            timeStyle,
+            duePublicationIds,
+            item,
+            locale,
+            onToggleSelection,
+            onToggleComposerDraft,
+            partlySelected,
+            pending,
+            readOnly,
+            selected,
+            timeZone,
+            view,
+        }: AgendaRowProps,
+        ref
+    ) {
+        const { reduce } = useMotionPrefs()
+        const rowMotion = queueRowMotion(reduce)
+        if (item.composerDraft !== undefined) {
+            return (
+                <ComposerDraftRow
+                    ref={ref}
+                    actions={actions}
+                    channelsById={channelsById}
+                    composerDraft={item.composerDraft}
+                    locale={locale}
+                    onToggleComposerDraft={onToggleComposerDraft}
+                    readOnly={readOnly}
+                    selected={selected}
+                    timeZone={timeZone}
+                    view={view}
+                />
+            )
+        }
+        const lead = item.publications[0]!
+        const title = publicationIdentityLabel(lead)
+        const excerpt =
+            lead.postTitle?.trim() && lead.sourceExcerpt?.trim()
+                ? shortExcerpt(lead.sourceExcerpt, 140)
+                : null
+        const work = readOnly ? null : leadingWork(item.publications, duePublicationIds)
+        const timeParts = queueRowTimeParts({ locale, time: item.time, timeStyle, timeZone })
+        const time = timeParts.label
+        const browserSignedOut = item.publications.some(publication =>
+            browserSignedOutPublicationIds?.has(publication.id)
+        )
+        const rowState = queueRowState(item.publications, duePublicationIds)
+        // A channel that published without the post's GIF says so here, where its result is read.
+        const rowGifOmitted =
+            item.publications
+                .map(publication => (publication as { readonly gif?: PublicationGif | null }).gif)
+                .find(gif => gif?.delivery === 'omitted') ?? null
+        // A post row holds several channels: the newest decision speaks for the row,
+        // and a channel row has exactly one to speak for itself.
+        const rowReview = latestClientReview(
+            item.publications.map(publication => publication.clientReview)
+        )
+        // A post is Planned while any channel still waits; the count says how much is confirmed,
+        // so a partly confirmed post cannot read as fully scheduled (QA N3).
+        const confirmProgress = confirmedChannelProgress(item.publications)
+        const linkProps =
+            view === 'posts'
+                ? ({
+                      to: '/dashboard/projects/$projectId/posts/$postId',
+                      params: { projectId: lead.projectId, postId: lead.postId },
+                  } as const)
+                : ({
+                      to: '/dashboard/projects/$projectId/publications/$publicationId',
+                      params: { projectId: lead.projectId, publicationId: lead.id },
+                  } as const)
+        return (
+            <motion.li
+                ref={ref}
+                layout
+                data-publication-selection-card="true"
+                data-publication-selection-active={selected || undefined}
+                data-queue-post-group={view === 'posts' ? item.postId : undefined}
+                data-queue-row={view === 'posts' ? 'post' : 'channel'}
+                data-queue-row-key={item.key}
+                data-queue-row-state={rowState ?? undefined}
+                initial={rowMotion.initial}
+                animate={rowMotion.animate}
+                exit={rowMotion.exit}
+                transition={rowMotion.transition}
+                className={cn(
+                    // Audit Q2: one line on a page and two on a phone, each opening the item.
+                    // The excerpt moved into the title's tooltip, so the list shows about twice
+                    // the work per screen instead of repeating a sentence per row.
+                    // Rows stay mounted; off-screen rows skip layout/paint via
+                    // content-visibility with the per-breakpoint intrinsic size.
+                    'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-sm:[contain-intrinsic-size:auto_44px]',
+                    'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
+                    'page-sm:flex page-sm:items-center page-sm:gap-x-3',
+                    selected && 'bg-primary/[0.07]'
+                )}>
+                <div className="relative z-10 [grid-area:check]">
+                    {onToggleSelection ? (
+                        <SelectionCheckbox
+                            checked={selected}
+                            indeterminate={!selected && partlySelected}
+                            dataPublicationSelectionToggle
+                            className="opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 group-data-[selecting=true]:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+                            label={
+                                selected
+                                    ? m.queue_deselect_publication({ title })
+                                    : m.queue_select_publication({ title })
+                            }
+                            onChange={checked => onToggleSelection(item.publications, checked)}
+                        />
+                    ) : (
+                        <span className="block w-0" />
+                    )}
+                </div>
+                {/* On a phone the time, the cover and the channel marks share the second line;
                 a page flattens them into the row's own line. */}
-            <div className="flex min-w-0 items-center gap-2 [grid-area:meta] page-sm:contents">
-                <Tooltip disabled={!time}>
-                    <TooltipTrigger
-                        render={
-                            <span
-                                className={cn(
-                                    // The title link stretches an overlay across the row, so
-                                    // the time lifts above it to keep its own tooltip.
-                                    'relative z-10 flex min-w-0 shrink-0 flex-col leading-tight text-xs tabular-nums text-muted-foreground page-sm:w-[11.5rem] page-sm:text-sm',
-                                    item.attention && 'text-state-attention'
-                                )}
-                            />
-                        }>
-                        <span className="truncate">{time}</span>
-                        {/* The zone words wrap under the time rather than lose their tail;
+                <div className="flex min-w-0 items-center gap-2 [grid-area:meta] page-sm:contents">
+                    <Tooltip disabled={!time}>
+                        <TooltipTrigger
+                            render={
+                                <span
+                                    className={cn(
+                                        // The title link stretches an overlay across the row, so
+                                        // the time lifts above it to keep its own tooltip.
+                                        'relative z-10 flex min-w-0 shrink-0 flex-col leading-tight text-xs tabular-nums text-muted-foreground page-sm:w-[11.5rem] page-sm:text-sm',
+                                        item.attention && 'text-state-attention'
+                                    )}
+                                />
+                            }>
+                            <span className="truncate">{time}</span>
+                            {/* The zone words wrap under the time rather than lose their tail;
                             the tooltip still holds the whole schedule on one line. */}
-                        {timeParts.zone ? (
-                            <span className="truncate text-[11px] text-muted-foreground/80 page-sm:text-xs">
-                                {timeParts.zone}
-                            </span>
-                        ) : null}
-                        {/* RC-080: a planned row says so under its time, in the same muted
+                            {timeParts.zone ? (
+                                <span className="truncate text-[11px] text-muted-foreground/80 page-sm:text-xs">
+                                    {timeParts.zone}
+                                </span>
+                            ) : null}
+                            {/* RC-080: a planned row says so under its time, in the same muted
                             step as the zone, so it never reads as a confirmed scheduled row
                             (which keeps no word at all, QA1B-1). */}
-                        {rowState === 'planned' ? (
-                            <span
-                                className="truncate text-[11px] text-muted-foreground page-sm:text-xs"
-                                data-queue-row-planned-state="true">
-                                {publicationStateLabel('planned')}
-                            </span>
-                        ) : null}
-                    </TooltipTrigger>
-                    <TooltipContent>
-                        {timeParts.zone ? `${time}, ${timeParts.zone}` : time}
-                    </TooltipContent>
-                </Tooltip>
-                {/* A page gives the cover a fixed slot, empty when the post has no media,
+                            {rowState === 'planned' ? (
+                                <span
+                                    className="truncate text-[11px] text-muted-foreground page-sm:text-xs"
+                                    data-queue-row-planned-state="true">
+                                    {publicationStateLabel('planned')}
+                                </span>
+                            ) : null}
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            {timeParts.zone ? `${time}, ${timeParts.zone}` : time}
+                        </TooltipContent>
+                    </Tooltip>
+                    {/* A page gives the cover a fixed slot, empty when the post has no media,
                     so the title column starts at one x on every row (QA batch C follow-up). */}
-                <div
-                    className={cn(
-                        'shrink-0 page-sm:block page-sm:size-8',
-                        lead.mediaCount > 0 ? undefined : 'hidden'
-                    )}>
-                    {lead.mediaCount > 0 ? <RowThumbnail publication={lead} /> : null}
-                </div>
-                <ChannelMarks
-                    channelsById={channelsById}
-                    duePublicationIds={duePublicationIds}
-                    locale={locale}
-                    publications={item.publications}
-                    timeZone={timeZone}
-                    withName={view === 'queue'}
-                />
-                {rowReview ? (
-                    <PublicationClientReviewMark
-                        review={rowReview}
-                        timeZone={timeZone}
+                    <div
+                        className={cn(
+                            'shrink-0 page-sm:block page-sm:size-8',
+                            lead.mediaCount > 0 ? undefined : 'hidden'
+                        )}>
+                        {lead.mediaCount > 0 ? <RowThumbnail publication={lead} /> : null}
+                    </div>
+                    <ChannelMarks
+                        channelsById={channelsById}
+                        duePublicationIds={duePublicationIds}
                         locale={locale}
+                        publications={item.publications}
+                        timeZone={timeZone}
+                        withName={view === 'queue'}
                     />
-                ) : null}
-            </div>
-            <div className="flex min-w-0 items-baseline gap-2 [grid-area:main] page-sm:min-w-0 page-sm:flex-1">
-                <Tooltip>
-                    <TooltipTrigger
-                        render={
-                            <Link
-                                {...linkProps}
-                                data-queue-row-link
-                                dir="auto"
-                                className="block min-w-0 truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
-                            />
-                        }>
-                        {title}
-                    </TooltipTrigger>
-                    <TooltipContent>
-                        <span className="block">{title}</span>
-                        {excerpt ? (
-                            <span className="mt-1 block max-w-80 opacity-80">{excerpt}</span>
-                        ) : null}
-                    </TooltipContent>
-                </Tooltip>
-                {/* DESIGN.md queue row: time, title, an excerpt, a thumbnail and the channels.
-                    A page has the width for the excerpt beside the title (QA1A-11); a phone
-                    keeps it in the title's tooltip, where the row has two lines. */}
-                {excerpt ? (
-                    <span
-                        className="hidden min-w-0 flex-1 truncate text-xs text-muted-foreground page-sm:block"
-                        data-queue-row-excerpt="true"
-                        dir="auto">
-                        {excerpt}
-                    </span>
-                ) : null}
-            </div>
-            {work ? (
-                <div className="relative z-10 flex justify-end [grid-area:work]">
-                    <RowWork
-                        work={work}
-                        actions={actions}
-                        channel={channelsById.get(work.publication.channelId)}
-                        many={item.publications.length > 1}
-                        pending={pending}
-                    />
+                    {rowReview ? (
+                        <PublicationClientReviewMark
+                            review={rowReview}
+                            timeZone={timeZone}
+                            locale={locale}
+                        />
+                    ) : null}
                 </div>
-            ) : null}
-            {/*
-             * Audit Q2: the state is a word, in a slot whose right edge is the same on every
-             * row, so a column of states reads straight down the list whether or not a row
-             * carries an action. Only the state the section cannot carry is drawn here
-             * (QA1B-1): the work that waits for a person, and why it waits.
-             */}
-            <div className="relative z-10 flex min-w-0 items-center justify-end gap-1.5 [grid-area:chip] page-sm:min-w-[7.5rem]">
-                {browserSignedOut ? (
-                    // The chip carries the fact, the tooltip the next step (ADR-103 §1).
+                <div className="flex min-w-0 items-baseline gap-2 [grid-area:main] page-sm:min-w-0 page-sm:flex-1">
                     <Tooltip>
                         <TooltipTrigger
                             render={
-                                <StatusText
-                                    tone="attention"
-                                    variant="chip"
-                                    className="max-w-40 truncate">
-                                    <span data-browser-signed-out="true">
-                                        {m.queue_browser_signed_out_label()}
-                                    </span>
-                                </StatusText>
-                            }
-                        />
-                        <TooltipContent>{m.queue_browser_signed_out()}</TooltipContent>
-                    </Tooltip>
-                ) : null}
-                {rowGifOmitted === null ? null : (
-                    <Suspense fallback={null}>
-                        <QueueGifNote reason={rowGifOmitted.omittedReason ?? null} />
-                    </Suspense>
-                )}
-                {rowState === 'planned' && showsConfirmProgress(confirmProgress) ? (
-                    <span
-                        data-queue-confirm-progress="true"
-                        className="truncate text-xs tabular-nums text-muted-foreground">
-                        {m.publication_confirm_progress({
-                            confirmed: confirmProgress.confirmed,
-                            total: confirmProgress.total,
-                        })}
-                    </span>
-                ) : null}
-                {rowState === null || !attentionRowStates.has(rowState) ? null : (
-                    <span data-queue-state-chip="true">
-                        {rowState === 'review_required' ? (
-                            // The chip carries the fact, the tooltip says why and what to do
-                            // about it: the post page opens on that channel version (QA N5).
-                            <Tooltip>
-                                <TooltipTrigger
-                                    render={
-                                        <StatusText tone="attention" variant="chip">
-                                            <span data-publication-review-required="true">
-                                                {m.editor_target_review_required()}
-                                            </span>
-                                        </StatusText>
-                                    }
+                                <Link
+                                    {...linkProps}
+                                    data-queue-row-link
+                                    dir="auto"
+                                    className="block min-w-0 truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
                                 />
-                                <TooltipContent>
-                                    <span className="block">
-                                        {m.publication_review_content_rules_note()}
-                                    </span>
-                                    <span className="mt-1 block opacity-80">
-                                        {m.publication_review_open_channel_hint()}
-                                    </span>
-                                </TooltipContent>
-                            </Tooltip>
-                        ) : (
-                            <PublicationStatus
-                                due={rowState === 'due'}
-                                state={rowState === 'due' ? lead.state : rowState}
-                                variant="chip"
+                            }>
+                            {title}
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <span className="block">{title}</span>
+                            {excerpt ? (
+                                <span className="mt-1 block max-w-80 opacity-80">{excerpt}</span>
+                            ) : null}
+                        </TooltipContent>
+                    </Tooltip>
+                    {/* DESIGN.md queue row: time, title, an excerpt, a thumbnail and the channels.
+                    A page has the width for the excerpt beside the title (QA1A-11); a phone
+                    keeps it in the title's tooltip, where the row has two lines. */}
+                    {excerpt ? (
+                        <span
+                            className="hidden min-w-0 flex-1 truncate text-xs text-muted-foreground page-sm:block"
+                            data-queue-row-excerpt="true"
+                            dir="auto">
+                            {excerpt}
+                        </span>
+                    ) : null}
+                </div>
+                {work ? (
+                    <div className="relative z-10 flex justify-end [grid-area:work]">
+                        <RowWork
+                            work={work}
+                            actions={actions}
+                            channel={channelsById.get(work.publication.channelId)}
+                            many={item.publications.length > 1}
+                            pending={pending}
+                        />
+                    </div>
+                ) : null}
+                {/*
+                 * Audit Q2: the state is a word, in a slot whose right edge is the same on every
+                 * row, so a column of states reads straight down the list whether or not a row
+                 * carries an action. Only the state the section cannot carry is drawn here
+                 * (QA1B-1): the work that waits for a person, and why it waits.
+                 */}
+                <div className="relative z-10 flex min-w-0 items-center justify-end gap-1.5 [grid-area:chip] page-sm:min-w-[7.5rem]">
+                    {browserSignedOut ? (
+                        // The chip carries the fact, the tooltip the next step (ADR-103 §1).
+                        <Tooltip>
+                            <TooltipTrigger
+                                render={
+                                    <StatusText
+                                        tone="attention"
+                                        variant="chip"
+                                        className="max-w-40 truncate">
+                                        <span data-browser-signed-out="true">
+                                            {m.queue_browser_signed_out_label()}
+                                        </span>
+                                    </StatusText>
+                                }
                             />
-                        )}
-                    </span>
-                )}
-            </div>
-            <div className="relative z-10 flex items-center justify-end [grid-area:menu]">
-                <RowMenu
-                    actions={actions}
-                    channelsById={channelsById}
-                    error={error}
-                    item={item}
-                    lead={work?.publication.id}
-                    pending={pending}
-                    readOnly={readOnly}
-                    timeZone={timeZone}
-                    title={title}
-                    view={view}
-                />
-            </div>
-        </li>
-    )
-}, agendaRowPropsEqual)
+                            <TooltipContent>{m.queue_browser_signed_out()}</TooltipContent>
+                        </Tooltip>
+                    ) : null}
+                    {rowGifOmitted === null ? null : (
+                        <Suspense fallback={null}>
+                            <QueueGifNote reason={rowGifOmitted.omittedReason ?? null} />
+                        </Suspense>
+                    )}
+                    {rowState === 'planned' && showsConfirmProgress(confirmProgress) ? (
+                        <span
+                            data-queue-confirm-progress="true"
+                            className="truncate text-xs tabular-nums text-muted-foreground">
+                            {m.publication_confirm_progress({
+                                confirmed: confirmProgress.confirmed,
+                                total: confirmProgress.total,
+                            })}
+                        </span>
+                    ) : null}
+                    {rowState === null || !attentionRowStates.has(rowState) ? null : (
+                        <span data-queue-state-chip="true">
+                            {rowState === 'review_required' ? (
+                                // The chip carries the fact, the tooltip says why and what to do
+                                // about it: the post page opens on that channel version (QA N5).
+                                <Tooltip>
+                                    <TooltipTrigger
+                                        render={
+                                            <StatusText tone="attention" variant="chip">
+                                                <span data-publication-review-required="true">
+                                                    {m.editor_target_review_required()}
+                                                </span>
+                                            </StatusText>
+                                        }
+                                    />
+                                    <TooltipContent>
+                                        <span className="block">
+                                            {m.publication_review_content_rules_note()}
+                                        </span>
+                                        <span className="mt-1 block opacity-80">
+                                            {m.publication_review_open_channel_hint()}
+                                        </span>
+                                    </TooltipContent>
+                                </Tooltip>
+                            ) : (
+                                <PublicationStatus
+                                    due={rowState === 'due'}
+                                    roll
+                                    state={rowState === 'due' ? lead.state : rowState}
+                                    variant="chip"
+                                />
+                            )}
+                        </span>
+                    )}
+                </div>
+                <div className="relative z-10 flex items-center justify-end [grid-area:menu]">
+                    <RowMenu
+                        actions={actions}
+                        channelsById={channelsById}
+                        error={error}
+                        item={item}
+                        lead={work?.publication.id}
+                        pending={pending}
+                        readOnly={readOnly}
+                        timeZone={timeZone}
+                        title={title}
+                        view={view}
+                    />
+                </div>
+            </motion.li>
+        )
+    }),
+    agendaRowPropsEqual
+)
 
 /**
  * The author's unfinished composer draft (PUB-10): one row like any draft, opening the
@@ -732,33 +786,47 @@ const AgendaRow = memo(function AgendaRow({
  * and menu as a saved draft (verify-01): the checkbox joins the selection and
  * the menu discards the server recovery point.
  */
-function ComposerDraftRow({
-    actions,
-    channelsById,
-    composerDraft,
-    locale,
-    onToggleComposerDraft,
-    readOnly,
-    selected,
-    timeZone,
-    view,
-}: {
-    readonly actions: QueueAgendaActions
-    readonly channelsById: ReadonlyMap<string, ChannelIdentity>
-    readonly composerDraft: NonNullable<AgendaItem['composerDraft']>
-    readonly locale: string
-    readonly onToggleComposerDraft?: (selected: boolean) => void
-    readonly readOnly: boolean
-    readonly selected: boolean
-    readonly timeZone: string
-    readonly view: 'posts' | 'queue'
-}) {
+const ComposerDraftRow = forwardRef<
+    HTMLLIElement,
+    {
+        readonly actions: QueueAgendaActions
+        readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+        readonly composerDraft: NonNullable<AgendaItem['composerDraft']>
+        readonly locale: string
+        readonly onToggleComposerDraft?: (selected: boolean) => void
+        readonly readOnly: boolean
+        readonly selected: boolean
+        readonly timeZone: string
+        readonly view: 'posts' | 'queue'
+    }
+>(function ComposerDraftRow(
+    {
+        actions,
+        channelsById,
+        composerDraft,
+        locale,
+        onToggleComposerDraft,
+        readOnly,
+        selected,
+        timeZone,
+        view,
+    },
+    ref
+) {
+    const { reduce } = useMotionPrefs()
+    const rowMotion = queueRowMotion(reduce)
     const title = composerDraft.title
     const channels = composerDraft.channelIds
         .map(channelId => channelsById.get(channelId))
         .filter(channel => channel !== undefined)
     return (
-        <li
+        <motion.li
+            ref={ref}
+            layout
+            initial={rowMotion.initial}
+            animate={rowMotion.animate}
+            exit={rowMotion.exit}
+            transition={rowMotion.transition}
             data-queue-row="composer-draft"
             data-publication-selection-active={selected || undefined}
             className={cn(
@@ -880,9 +948,9 @@ function ComposerDraftRow({
                     </DropdownMenu>
                 </div>
             ) : null}
-        </li>
+        </motion.li>
     )
-}
+})
 
 function RowThumbnail({ publication }: { readonly publication: PublicationSummary }) {
     const assetId = publication.mediaAssetIds?.[0]

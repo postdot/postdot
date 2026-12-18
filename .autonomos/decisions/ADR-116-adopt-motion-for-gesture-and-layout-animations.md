@@ -3,8 +3,9 @@
 - Status: Accepted
 - Date: 2026-12-18
 - Scope: media viewer paging and shared open, calendar drop settle, side
-  sheet drag and drag-to-dismiss, assistant container reflow. Any other
-  surface needs a separate owner approval.
+  sheet drag and drag-to-dismiss, assistant container reflow, queue row
+  exit and undo return, queue status word roll, composer channel chip
+  enter and exit. Any other surface needs a separate owner approval.
 - Supersedes: the runtime gate in [ADR-024](ADR-024-adopt-a-native-first-motion-policy.md)
   for the scoped interactions only; ADR-024 remains the default policy
   everywhere else.
@@ -34,9 +35,24 @@ transitions and the Web Animations API are insufficient:
 The owner reviewed Motion prototypes of these four interactions and approved
 adopting Motion for them on 2026-12-18.
 
+A second demo round the same day added three interactions under the same
+rules, which the owner approved after judging the revised prototypes: the
+queue row exit (a removed row travels toward its menu, the list closes
+under a spring, and the undo re-enters the row from the right), the queue
+status word roll (the status word rolls into its slot when the state
+changes, with no scale), and the composer channel chips (a selected chip
+slides in from the edge the row grows toward and slides back out on
+removal, with a short per-chip stagger when a set is applied at once).
+The same round hardened the calendar drop settle against interrupted
+gestures: a pointercancel, window blur, Escape or a second drag during the
+settle spring could leave a chip with a residual transform or a hidden
+opacity, so every gesture path now finishes or cancels the settle and
+restores the laid-out slot, proven by a randomized 50-gesture browser
+stress test.
+
 ## Decision
 
-Adopt **Motion** (motion.dev, `motion/react` 12.x) for the four scoped
+Adopt **Motion** (motion.dev, `motion/react` 12.x) for the scoped
 interactions, under these rules:
 
 1. **Lazy loading.** Components use `m` from the light `motion/react-m` entry
@@ -44,14 +60,27 @@ interactions, under these rules:
    that is only dynamically imported, so the feature bundle splits into its
    own async chunk. Surfaces that gesture immediately prefetch the feature
    chunk on mount and gate first flights on `useMotionFeaturesReady`, so a
-   cold chunk degrades to a plain open instead of a stranded ghost.
+   cold chunk degrades to a plain open instead of a stranded ghost. Surfaces
+   that need `AnimatePresence` take it from the wrapper, which re-exports it
+   from the full entry; that slice is part of the measured route-closure cost
+   below, never of the entry closure.
 2. **Measured bundle cost** (gzip, `bun run measure:footprint` on the full
-   branch against origin/main): entry closure +126 B, queue closure +210 B,
-   overview closure +1024 B. The queue static-closure budget rises by
-   exactly the measured +210 B and no other budget moves. The async domMax
-   feature chunk (≈28 kB gzip) loads after first paint and is not part of the
-   initial closures. domAnimation was measured too: drag and layout live in
-   domMax only, so domMax is required for the scoped interactions.
+   branch against origin/main built the same way). First round: entry closure
+   +126 B, queue closure +210 B, overview closure +1024 B; the queue
+   static-closure budget rose by exactly that +210 B and no other budget
+   moved. Second round (queue row exit, status word roll, channel chips,
+   drop-settle hardening), measured against origin/main c23629137: entry
+   +129 B, queue +19,279 B, overview +1,133 B, all within the existing
+   budgets, so no budget constant moves. The queue delta is the row-motion
+   runtime slice (the `m` factory machinery and AnimatePresence live in the
+   queue route closure, which keeps ≈53 kB of headroom); the spring configs
+   read the reduced-motion media query directly instead of importing the
+   runtime, and the status word roll loads through React.lazy with the plain
+   status text as its fallback, so AnimatePresence stays out of the static
+   overview closure. The async domMax feature chunk (≈28 kB gzip) loads after
+   first paint and is not part of the initial closures. domAnimation was
+   measured too: drag and layout live in domMax only, so domMax is required
+   for the scoped interactions.
 3. **Reduced motion.** Every spring collapses to an instant step under
    `prefers-reduced-motion: reduce` (centralized in
    `packages/ui/src/motion/springs.ts`); shared flights are skipped; layout
@@ -64,10 +93,10 @@ interactions, under these rules:
 5. **No scale pop effects.** Motion follows spatial logic: things travel from
    where they are to where they go (drop point to slot, edge to rest,
    thumbnail to viewer).
-6. **Scope limit.** These four interactions are the accepted scope. Adding
-   Motion to any other surface requires a separate owner approval; ADR-024's
-   native-first policy keeps governing everything else, including the existing
-   CSS toast system, which is not replaced.
+6. **Scope limit.** The seven interactions named in the scope line are the
+   accepted scope. Adding Motion to any other surface requires a separate
+   owner approval; ADR-024's native-first policy keeps governing everything
+   else, including the existing CSS toast system, which is not replaced.
 
 ## Alternatives considered
 
@@ -86,10 +115,12 @@ interactions, under these rules:
 ## Consequences
 
 - `motion` becomes a dependency of `packages/ui`, exported through
-  `@postdot/ui/motion` and `@postdot/ui/motion/prefetch` so surfaces never
-  import the heavy entry directly.
-- The queue static-closure budget carries the measured +210 B gzip; entry and
-  overview stay within their existing budgets.
+  `@postdot/ui/motion`, `@postdot/ui/motion/prefetch` and
+  `@postdot/ui/motion/springs` so surfaces never import the heavy entry
+  directly.
+- The queue static-closure budget carries the first round's measured +210 B
+  gzip; the second round's +19,279 B queue delta stays within the existing
+  budget headroom, and entry and overview stay within their existing budgets.
 - Reduced-motion behavior is centralized and tested through the shared springs
   module rather than repeated per component.
 - Future animation requests default back to ADR-024: CSS first, Web Animations
