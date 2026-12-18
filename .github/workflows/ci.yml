@@ -279,14 +279,14 @@ jobs:
             POSTDOT_E2E_PRODUCTION_WEB: 'true'
             # Shards take contiguous slices of the ordered suite, so a weight is
             # the share of tests a shard receives, not its duration: cheap regions
-            # get more tests. Sized from the recorded per-test durations of run
-            # 49074454063, where shard 4 spent 290 s of test time against shard 6's
-            # 195 s, and solved as a minimax over per-region averages and the
-            # measured per-test profile; the surviving maxima land at 256-259 s of
-            # test time against 291-311 s before. Shard 1 keeps headroom because it
-            # also runs the password reset spec. Recompute when the suite changes,
-            # or the slowest shard sets the round.
-            PWTEST_SHARD_WEIGHTS: '50:61:54:64:62:56:48'
+            # get more tests. Rebalanced from the median Browser tests step of the
+            # last 70 successful runs on 2026-12-18, where shard 2 spent 315 s of
+            # test time against shard 4's 208 s (spread 107 s). Each weight is
+            # scaled by that shard's mean-to-observed ratio, which predicts a
+            # 253-255 s spread of 3 s. Shard 1 also runs the password reset spec in
+            # a separate step, so it keeps a little headroom. Recompute when the
+            # suite changes, or the slowest shard sets the round.
+            PWTEST_SHARD_WEIGHTS: '56:51:59:81:71:49:41'
         strategy:
             fail-fast: false
             matrix:
