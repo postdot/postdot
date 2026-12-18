@@ -2,8 +2,8 @@ import type { PublicationReviewLinkView, ReviewLinkDestination } from '@postdot/
 import { Elysia } from 'elysia'
 
 import { platformLabel } from '../../providers/diagnostic-hosts'
-import { FixedWindowRateLimiter, rateLimitKey } from '../rate-limit'
 import type { MediaPublicDelivery } from '../media/public-delivery'
+import { FixedWindowRateLimiter, rateLimitKey } from '../rate-limit'
 import {
     acceptLanguageTags,
     reviewPageIntlLocale,
@@ -225,8 +225,18 @@ export function createReviewPageRoutes(options: ReviewPageRoutesOptions) {
         return htmlResponse(renderReviewPage(model), status)
     }
 
-    /** A form post from another origin could force an approval nobody agreed to. */
+    /**
+     * A form post from another site could force an approval nobody agreed to.
+     *
+     * `Sec-Fetch-Site` is the browser's own answer about the page that sent the
+     * post, so it stays correct behind a proxy that moves the API to another
+     * origin. When a client sends no such header, the Origin header is compared
+     * directly; a request from neither is not a browser form and carries no
+     * session to abuse.
+     */
     function sameOrigin(request: Request): boolean {
+        const site = request.headers.get('sec-fetch-site')
+        if (site !== null) return site === 'same-origin' || site === 'none'
         const origin = request.headers.get('origin')
         if (origin === null) return true
         try {
@@ -242,51 +252,47 @@ export function createReviewPageRoutes(options: ReviewPageRoutesOptions) {
             { detail: { hide: true } },
             async ({ params, request }) => await renderToken(request, params.token)
         )
-        .post(
-            '/review/:token',
-            { detail: { hide: true } },
-            async ({ params, request }) => {
-                if (!sameOrigin(request)) {
-                    return new Response('Forbidden', { status: 403 })
-                }
-                if (!decisionLimiter.allow(rateLimitKey(request, 'review-decision'), now())) {
-                    const locale = localeFor(request)
-                    return htmlResponse(
-                        renderReviewPage({
-                            ...pageModel({
-                                view: null,
-                                locale,
-                                text: reviewPageText[locale],
-                                actionPath: `/review/${params.token}`,
-                            }),
-                            state: 'rateLimited',
-                        }),
-                        429
-                    )
-                }
-                const form = new URLSearchParams(await request.text())
-                const decision = form.get('decision')
-                if (decision !== 'approved' && decision !== 'changes_requested') {
-                    return await renderToken(request, params.token, { decisionFailed: true })
-                }
-                const comment = form.get('comment')?.trim() ?? ''
-                if (decision === 'changes_requested' && comment === '') {
-                    return await renderToken(request, params.token, { commentMissing: true })
-                }
-                const decided = await options.manualStore
-                    .decidePublicationReviewLink({
-                        token: params.token,
-                        decision,
-                        comment: decision === 'changes_requested' ? comment : null,
-                    })
-                    .catch(() => null)
-                if (decided === null) {
-                    return await renderToken(request, params.token, { decisionFailed: true })
-                }
-                return new Response(null, {
-                    status: 303,
-                    headers: { location: `/review/${params.token}`, ...pageHeaders },
-                })
+        .post('/review/:token', { detail: { hide: true } }, async ({ params, request }) => {
+            if (!sameOrigin(request)) {
+                return new Response('Forbidden', { status: 403 })
             }
-        )
+            if (!decisionLimiter.allow(rateLimitKey(request, 'review-decision'), now())) {
+                const locale = localeFor(request)
+                return htmlResponse(
+                    renderReviewPage({
+                        ...pageModel({
+                            view: null,
+                            locale,
+                            text: reviewPageText[locale],
+                            actionPath: `/review/${params.token}`,
+                        }),
+                        state: 'rateLimited',
+                    }),
+                    429
+                )
+            }
+            const form = new URLSearchParams(await request.text())
+            const decision = form.get('decision')
+            if (decision !== 'approved' && decision !== 'changes_requested') {
+                return await renderToken(request, params.token, { decisionFailed: true })
+            }
+            const comment = form.get('comment')?.trim() ?? ''
+            if (decision === 'changes_requested' && comment === '') {
+                return await renderToken(request, params.token, { commentMissing: true })
+            }
+            const decided = await options.manualStore
+                .decidePublicationReviewLink({
+                    token: params.token,
+                    decision,
+                    comment: decision === 'changes_requested' ? comment : null,
+                })
+                .catch(() => null)
+            if (decided === null) {
+                return await renderToken(request, params.token, { decisionFailed: true })
+            }
+            return new Response(null, {
+                status: 303,
+                headers: { location: `/review/${params.token}`, ...pageHeaders },
+            })
+        })
 }

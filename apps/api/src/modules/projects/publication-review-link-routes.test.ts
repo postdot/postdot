@@ -66,7 +66,7 @@ async function fixture() {
             })
         )
     /** The reviewer's own request: no cookie, no account, just the link. */
-    const anonymous = (path: string, method = 'GET', body?: unknown) =>
+    const anonymous = (path: string, method = 'GET', body?: Record<string, string>) =>
         app.handle(
             new Request(origin + path, {
                 method,

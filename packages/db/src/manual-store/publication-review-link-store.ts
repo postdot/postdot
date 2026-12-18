@@ -306,7 +306,10 @@ export function createPublicationReviewLinkStore(
     const loadLinkByHashStatement = sql.statement<ReviewLinkDbRow, [tokenHash: string]>(
         `${selectReviewLink} where token_hash = ?1`
     )
-    const loadTokenHashStatement = sql.statement<{ tokenHash: string }, [projectId: string, id: string]>(
+    const loadTokenHashStatement = sql.statement<
+        { tokenHash: string },
+        [projectId: string, id: string]
+    >(
         'select token_hash as tokenHash from publication_approval_review_links where project_id = ?1 and id = ?2'
     )
     const loadLinksForPublicationStatement = sql.statement<
@@ -536,7 +539,10 @@ export function createPublicationReviewLinkStore(
         /** A link is only ever created against a request that is still waiting. */
         async createPublicationReviewLink(
             input: CreatePublicationReviewLinkInput
-        ): Promise<{ readonly link: PublicationApprovalReviewLink; readonly token: string } | null> {
+        ): Promise<{
+            readonly link: PublicationApprovalReviewLink
+            readonly token: string
+        } | null> {
             return database.sql.transaction(async () => {
                 const projectId = requireNonBlank(input.projectId, 'projectId')
                 const publicationId = requireNonBlank(input.publicationId, 'publicationId')
@@ -691,10 +697,8 @@ export function createPublicationReviewLinkStore(
             }
             if (state === 'expired') return { state: 'expired', project }
             const request = await loadRequestStatement.get(row.projectId, row.requestId)
-            const draft = await loadDraftRevisionStatement.get(
-                row.projectId,
-                row.publicationId
-            )
+            if (request === null) return { state: 'closed', project }
+            const draft = await loadDraftRevisionStatement.get(row.projectId, row.publicationId)
             // An edit moves the draft the reviewer was shown, and supersedes the
             // request with it. The reviewer is told the post changed rather than
             // that the review quietly ended.
@@ -705,9 +709,7 @@ export function createPublicationReviewLinkStore(
             ) {
                 return { state: 'changed', project }
             }
-            if (request === null || request.state !== 'pending') {
-                return { state: 'closed', project }
-            }
+            if (request.state !== 'pending') return { state: 'closed', project }
             // The planned time passed, so nobody can schedule from this link.
             if (request.proposedScheduledAt <= now) return { state: 'closed', project }
             const editor = await options.loadPublicationEditorState(
@@ -752,10 +754,7 @@ export function createPublicationReviewLinkStore(
                 const now = requireTimestamp(options.now(), 'now')
                 if (publicationReviewLinkState(toReviewLink(row), now) !== 'active') return null
                 const request = await loadRequestStatement.get(row.projectId, row.requestId)
-                const draft = await loadDraftRevisionStatement.get(
-                    row.projectId,
-                    row.publicationId
-                )
+                const draft = await loadDraftRevisionStatement.get(row.projectId, row.publicationId)
                 if (
                     request === null ||
                     request.state !== 'pending' ||
@@ -773,7 +772,10 @@ export function createPublicationReviewLinkStore(
                     )
                 }
                 if (input.decision === 'approved' && comment !== null) {
-                    throw new DomainInvariantError('invalid_input', 'An approval carries no comment')
+                    throw new DomainInvariantError(
+                        'invalid_input',
+                        'An approval carries no comment'
+                    )
                 }
                 const reviewerActorId = await ensureReviewerActor(row, now)
                 if (input.decision === 'approved') {

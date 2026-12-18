@@ -26,6 +26,8 @@ export const projectQueryKeys = {
     postPolicy: (projectId: string) => ['project', projectId, 'post-policy'] as const,
     publicationApprovals: (projectId: string) =>
         ['project', projectId, 'publication-approval-requests'] as const,
+    publicationReviewLinks: (projectId: string, publicationId: string) =>
+        ['project', projectId, 'publication-review-links', publicationId] as const,
     deliveryAnalytics: (projectId: string) => ['project', projectId, 'delivery-analytics'] as const,
     providerAnalytics: (projectId: string, provider: string) =>
         ['project', projectId, 'provider-analytics', provider] as const,

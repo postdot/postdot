@@ -378,6 +378,83 @@ export function registerPublicationOperations(program: Command) {
         const command = useProject(
             commandAt(
                 program,
+                'publications review-links list',
+                'List the review links shared for a publication.'
+            )
+        )
+        command.requiredOption('--publication <value>', 'Publication id')
+        runOperation<{ publication: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    ['review-links'].get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publications review-links create',
+                'Share a pending approval request with a reviewer outside the project.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--publication <value>', 'Publication id')
+        command.requiredOption('--request <value>', 'Approval request id')
+        command.requiredOption('--reviewer <value>', 'Reviewer name')
+        command.option('--email <value>', 'Reviewer email, for display only')
+        command.option(
+            '--days <value>',
+            'Days the link stays valid: 1, 7 or 30',
+            nonnegativeInteger
+        )
+        runOperation<{
+            publication: string
+            request: string
+            reviewer: string
+            email?: string
+            days?: number
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .publications({ publicationId: options.publication })
+                ['review-links'].post({
+                    requestId: options.request,
+                    reviewerName: options.reviewer,
+                    ...(options.email === undefined ? {} : { reviewerEmail: options.email }),
+                    expiresInDays: (options.days ?? 7) as 1 | 7 | 30,
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publications review-links revoke',
+                'Turn a review link off so it stops opening the post.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--publication <value>', 'Publication id')
+        command.requiredOption('--review-link <value>', 'Review link id')
+        runOperation<{ publication: string; reviewLink: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    ['review-links']({ reviewLinkId: options.reviewLink })
+                    .delete()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
                 'publications approvals approve',
                 'Approve a publication and schedule the reviewed revision.'
             )
