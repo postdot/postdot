@@ -24,6 +24,7 @@ import {
     type ProjectInboxComment,
     type ProjectInboxPage,
     type SendPublicationReplyBody,
+    type PostComment,
 } from '@postdot/client'
 import { publishedLinkDecision, type PublishedLinkDecision } from '@postdot/core'
 
@@ -762,6 +763,97 @@ export async function getProjectPostPolicy(
 /** Bring a trashed post back as it was. */
 export async function restorePost(client: PostdotClient, projectId: string, postId: string) {
     unwrap(await client.api.projects({ projectId }).posts({ postId }).restore.post({}))
+}
+
+/** The signed-in member's role in a project, for gating writes. */
+export async function getProjectMembership(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<{ readonly userId: string; readonly role: 'owner' | 'editor' | 'viewer' } | null> {
+    const body = unwrap(
+        await client.api.projects({ projectId }).membership.get(readOptions(signal))
+    )
+    return body.membership
+}
+
+/** The team comment thread on a post, oldest first. */
+export async function listPostComments(
+    client: PostdotClient,
+    projectId: string,
+    postId: string,
+    signal?: AbortSignal
+): Promise<readonly PostComment[]> {
+    const body = unwrap(
+        await client.api.projects({ projectId }).posts({ postId }).comments.get(readOptions(signal))
+    )
+    return body.comments
+}
+
+/** Add a comment on this channel version (the phone sheet is per-version). */
+export async function createPostComment(
+    client: PostdotClient,
+    projectId: string,
+    postId: string,
+    publicationId: string,
+    bodyText: string
+): Promise<PostComment> {
+    const body = unwrap(
+        await client.api.projects({ projectId }).posts({ postId }).comments.post({
+            body: bodyText,
+            publicationId,
+        })
+    )
+    return body.comment
+}
+
+/** Edit your own comment. Mentions stay as the server holds them. */
+export async function updatePostComment(
+    client: PostdotClient,
+    projectId: string,
+    postId: string,
+    commentId: string,
+    bodyText: string,
+    mentionUserIds: readonly string[]
+): Promise<PostComment> {
+    const body = unwrap(
+        await client.api
+            .projects({ projectId })
+            .posts({ postId })
+            .comments({ commentId })
+            .patch({ body: bodyText, mentionUserIds: [...mentionUserIds] })
+    )
+    return body.comment
+}
+
+/** Delete your own comment. */
+export async function deletePostComment(
+    client: PostdotClient,
+    projectId: string,
+    postId: string,
+    commentId: string
+): Promise<void> {
+    unwrap(
+        await client.api.projects({ projectId }).posts({ postId }).comments({ commentId }).delete()
+    )
+}
+
+/** Resolve or reopen a comment on the thread. */
+export async function setPostCommentResolved(
+    client: PostdotClient,
+    projectId: string,
+    postId: string,
+    commentId: string,
+    resolved: boolean
+): Promise<PostComment> {
+    const body = unwrap(
+        await client.api
+            .projects({ projectId })
+            .posts({ postId })
+            .comments({ commentId })
+            .resolution.post({ resolved })
+    )
+    return body.comment
 }
 
 /** Delete a trashed post permanently, media included. The server allows the owner only. */

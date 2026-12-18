@@ -100,8 +100,26 @@ export interface PublicationSummary {
     readonly mediaAssetIds: readonly string[]
     readonly externalUrl: string | null
     readonly tagIds: readonly string[]
+    /** Unresolved comments on this post: whole-post ones plus this version's. */
+    readonly unresolvedCommentCount: number
     /** The latest decision of a reviewer outside the project, or null while none came back. */
     readonly clientReview: PublicationClientReview | null
+}
+
+/** One comment in a post's team thread, mirroring the server response model. */
+export interface PostComment {
+    readonly id: string
+    readonly projectId: string
+    readonly postId: string
+    readonly publicationId: string | null
+    readonly authorName: string
+    readonly authorUserId: string | null
+    readonly authorKind: 'member' | 'external'
+    readonly body: string
+    readonly mentionUserIds: readonly string[]
+    readonly resolvedAt: number | null
+    readonly createdAt: number
+    readonly updatedAt: number
 }
 
 /** What a reviewer outside the project last decided about one publication. */
@@ -819,6 +837,16 @@ interface ProjectRoute {
     readonly policy: {
         get(args?: ReadOptions): Promise<TreatyResult<ProjectPostPolicy>>
     }
+    readonly membership: {
+        get(args?: ReadOptions): Promise<
+            TreatyResult<{
+                readonly membership: {
+                    readonly userId: string
+                    readonly role: 'owner' | 'editor' | 'viewer'
+                } | null
+            }>
+        >
+    }
     readonly posts: {
         post(body: CreatePostBody): Promise<
             TreatyResult<{
@@ -843,6 +871,30 @@ interface ProjectRoute {
             }
             readonly purge: {
                 post(body: Record<string, never>): Promise<TreatyResult<unknown>>
+            }
+            readonly comments: {
+                get(
+                    args?: {
+                        readonly query?: { readonly publicationId?: string }
+                    } & ReadOptions
+                ): Promise<TreatyResult<{ readonly comments: readonly PostComment[] }>>
+                post(body: {
+                    readonly body: string
+                    readonly publicationId?: string | null
+                    readonly mentionUserIds?: readonly string[]
+                }): Promise<TreatyResult<{ readonly comment: PostComment }>>
+                (args: { readonly commentId: string }): {
+                    patch(body: {
+                        readonly body: string
+                        readonly mentionUserIds?: readonly string[]
+                    }): Promise<TreatyResult<{ readonly comment: PostComment }>>
+                    delete(): Promise<TreatyResult<{ readonly comment: PostComment }>>
+                    readonly resolution: {
+                        post(body: {
+                            readonly resolved: boolean
+                        }): Promise<TreatyResult<{ readonly comment: PostComment }>>
+                    }
+                }
             }
         }
     }
@@ -907,6 +959,7 @@ export type PersonalNotificationEventKind =
     | 'publication_failed'
     | 'manual_due'
     | 'client_review_decided'
+    | 'post_comment_mention'
     | 'weekly_digest'
 
 export interface PersonalNotificationPreferenceRow {
