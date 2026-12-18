@@ -17,6 +17,7 @@ import {
     MotionLazy,
     SPRINGS,
     useMotionPrefs,
+    usePresence,
 } from '@postdot/ui/motion'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CloseIcon } from '@solar-icons/react/linear/close'
@@ -24,6 +25,7 @@ import { LayersMinimalisticIcon } from '@solar-icons/react/linear/layers-minimal
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
+    forwardRef,
     useEffect,
     useRef,
     useState,
@@ -203,6 +205,39 @@ export function channelChipEnterDelay(index: number, reduce: boolean) {
     return reduce ? 0 : Math.min(index * 0.03, 0.21)
 }
 
+/**
+ * The M6 chip shell. A leaving chip keeps its exit slide, but the moment the
+ * exit starts it leaves the accessibility tree and hit-testing (aria-hidden,
+ * pointer-events none), so a remove followed quickly by a re-add never shows
+ * two chips to a role query or a pointer while the first one slides out.
+ * popLayout measures the shell, so the ref forwards to the motion.div.
+ */
+const ChipShell = forwardRef<
+    HTMLDivElement,
+    {
+        readonly chipMotion: ReturnType<typeof channelChipMotion>
+        readonly className: string
+        readonly children: ReactNode
+    }
+>(function ChipShell({ chipMotion, className, children }, ref) {
+    const [isPresent] = usePresence()
+    return (
+        <motion.div
+            ref={ref}
+            layout
+            data-channel-selected="true"
+            aria-hidden={isPresent ? undefined : true}
+            style={{ pointerEvents: isPresent ? undefined : 'none' }}
+            initial={chipMotion.initial}
+            animate={chipMotion.animate}
+            exit={chipMotion.exit}
+            transition={chipMotion.transition}
+            className={className}>
+            {children}
+        </motion.div>
+    )
+})
+
 export function PublicationChannelTabs({
     createChannel,
     activeTabId,
@@ -351,14 +386,9 @@ export function PublicationChannelTabs({
                                 enterDelayRef.current.get(target.id) ?? 0
                             )
                             return (
-                                <motion.div
+                                <ChipShell
                                     key={target.id}
-                                    layout
-                                    data-channel-selected="true"
-                                    initial={chipMotion.initial}
-                                    animate={chipMotion.animate}
-                                    exit={chipMotion.exit}
-                                    transition={chipMotion.transition}
+                                    chipMotion={chipMotion}
                                     className={cn(
                                         'publication-channel-chip flex h-9 min-w-0 max-w-64 items-center overflow-hidden rounded-full',
                                         active
@@ -404,7 +434,7 @@ export function PublicationChannelTabs({
                                         onClick={() => removeChannel(target)}>
                                         <CloseIcon aria-hidden="true" className="size-3.5" />
                                     </IconButton>
-                                </motion.div>
+                                </ChipShell>
                             )
                         })}
                     </AnimatePresence>

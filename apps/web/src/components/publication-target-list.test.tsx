@@ -25,7 +25,9 @@ describe('channelChipMotion', () => {
             mass: 1,
             delay: 0.06,
         })
-        expect(motion.transition.layout).toMatchObject({ stiffness: 500, damping: 40 })
+        const transition = motion.transition
+        if (!('layout' in transition)) throw new Error('expected the spring transition')
+        expect(transition.layout).toMatchObject({ stiffness: 500, damping: 40 })
         expect(scaleKeys(motion)).toEqual([])
     })
 
