@@ -8,6 +8,7 @@ export const notificationKinds = [
     'webhook_paused',
     'approval_waiting',
     'manual_due',
+    'client_review_decided',
 ] as const
 export type NotificationKind = (typeof notificationKinds)[number]
 
@@ -27,6 +28,7 @@ export const personalNotificationEventKinds = [
     'approval_waiting',
     'publication_failed',
     'manual_due',
+    'client_review_decided',
     'weekly_digest',
 ] as const
 export type PersonalNotificationEventKind = (typeof personalNotificationEventKinds)[number]
@@ -168,6 +170,16 @@ export function createUserNotification(input: CreateUserNotificationInput): User
 
 export const WEBHOOK_PAUSED_NOTIFICATION_TITLE = 'Webhook paused after delivery failures'
 
+/**
+ * A client review decision reaches the member who shared the link and the post's author. The
+ * stored title names the decision alone: the reviewer's name travels in the delivery context, so
+ * the inbox can localize the line without parsing a person's name out of it.
+ */
+export const CLIENT_APPROVED_NOTIFICATION_TITLE = 'Client approved the post'
+export const CLIENT_CHANGES_NOTIFICATION_TITLE = 'Client requested changes'
+const clientApprovedBody = 'A client reviewer approved the post before publication.'
+const clientChangesBody = 'A client reviewer asked for changes on the post.'
+
 /** The stored English body names the webhook by the host of its URL. */
 export function webhookPausedNotificationBody(host: string): string {
     return `Webhook ${host} was paused after 3 days of failed deliveries.`
@@ -230,6 +242,8 @@ export function projectNotificationTemplate(
                 title: 'Approval requested',
                 body: 'A publication is waiting for your approval.',
             }
+        case 'publication.review_link_decided':
+            return clientReviewTemplate(event.payload.decision)
         case 'publication.due':
             return {
                 kind: 'manual_due',
@@ -240,6 +254,30 @@ export function projectNotificationTemplate(
         default:
             return null
     }
+}
+
+/**
+ * The decision an external reviewer recorded on a review link, or null for a payload that is not
+ * one of the two decisions the page offers.
+ */
+export function clientReviewTemplate(decision: unknown): ProjectNotificationTemplate | null {
+    if (decision === 'approved') {
+        return {
+            kind: 'client_review_decided',
+            severity: 'success',
+            title: CLIENT_APPROVED_NOTIFICATION_TITLE,
+            body: clientApprovedBody,
+        }
+    }
+    if (decision === 'changes_requested') {
+        return {
+            kind: 'client_review_decided',
+            severity: 'warning',
+            title: CLIENT_CHANGES_NOTIFICATION_TITLE,
+            body: clientChangesBody,
+        }
+    }
+    return null
 }
 
 function projectReconciliationTemplate(toState: unknown): ProjectNotificationTemplate | null {

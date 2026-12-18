@@ -16,6 +16,19 @@ export const catalogIt: LocaleText = {
         body: '{post} su {channel} è dovuta. Pubblicala a mano ora.',
         genericBody: 'Una pubblicazione manuale è dovuta. Pubblicala a mano ora.',
     },
+    client_review_decided: {
+        approved: {
+            title: 'Approvato dal cliente',
+            body: '{reviewer} ha approvato {post}.',
+            genericBody: 'Un cliente ha approvato una pubblicazione.',
+        },
+        changesRequested: {
+            title: 'Modifiche richieste',
+            body: '{reviewer} ha chiesto modifiche su {post}.',
+            genericBody: 'Un cliente ha chiesto modifiche su una pubblicazione.',
+        },
+    },
+    actionLabel: 'Apri la pubblicazione',
     test: {
         title: 'Avviso di test Postdot',
         body: 'Questo è un avviso di test di Postdot.',

@@ -16,6 +16,19 @@ export const catalogNl: LocaleText = {
         body: '{post} bij {channel} is verschuldigd. Publiceer het nu met de hand.',
         genericBody: 'Een handmatige publicatie is verschuldigd. Publiceer het nu met de hand.',
     },
+    client_review_decided: {
+        approved: {
+            title: 'Goedgekeurd door de klant',
+            body: '{reviewer} heeft {post} goedgekeurd.',
+            genericBody: 'Een klant heeft een publicatie goedgekeurd.',
+        },
+        changesRequested: {
+            title: 'Wijzigingen gevraagd',
+            body: '{reviewer} vraagt om wijzigingen in {post}.',
+            genericBody: 'Een klant vraagt om wijzigingen in een publicatie.',
+        },
+    },
+    actionLabel: 'Publicatie openen',
     test: {
         title: 'Postdot testmelding',
         body: 'Dit is een testmelding van Postdot.',

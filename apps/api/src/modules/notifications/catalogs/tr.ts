@@ -16,6 +16,19 @@ export const catalogTr: LocaleText = {
         body: '{post}, {channel} üzerinde zamanı geldi. Şimdi elle yayımlayın.',
         genericBody: 'Manuel bir yayının zamanı geldi. Şimdi elle yayımlayın.',
     },
+    client_review_decided: {
+        approved: {
+            title: 'Müşteri onayladı',
+            body: '{reviewer}, {post} yayınını onayladı.',
+            genericBody: 'Bir müşteri bir yayını onayladı.',
+        },
+        changesRequested: {
+            title: 'Değişiklik istendi',
+            body: '{reviewer}, {post} için değişiklik istedi.',
+            genericBody: 'Bir müşteri bir yayın için değişiklik istedi.',
+        },
+    },
+    actionLabel: 'Yayını aç',
     test: {
         title: 'Postdot test uyarısı',
         body: 'Bu, Postdot test uyarısıdır.',

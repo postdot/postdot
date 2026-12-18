@@ -16,6 +16,19 @@ export const catalogAr: LocaleText = {
         body: 'حان وقت {post} في {channel}. انشره يدويًا الآن.',
         genericBody: 'حان وقت النشر اليدوي. انشره يدويًا الآن.',
     },
+    client_review_decided: {
+        approved: {
+            title: 'موافقة العميل',
+            body: 'موافقة على {post} من {reviewer}.',
+            genericBody: 'وافق أحد العملاء على منشور.',
+        },
+        changesRequested: {
+            title: 'طُلب تعديل',
+            body: 'تعديلات مطلوبة على {post} من {reviewer}.',
+            genericBody: 'طلب أحد العملاء تعديلات على منشور.',
+        },
+    },
+    actionLabel: 'افتح المنشور',
     test: {
         title: 'تنبيه اختبار Postdot',
         body: 'هذا تنبيه اختبار من Postdot.',

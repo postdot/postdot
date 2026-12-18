@@ -16,6 +16,19 @@ export const catalogRu: LocaleText = {
         body: '{post} в {channel} пора публиковать. Опубликуйте её вручную сейчас.',
         genericBody: 'Ручную публикацию пора сделать сейчас.',
     },
+    client_review_decided: {
+        approved: {
+            title: 'Одобрено клиентом',
+            body: 'Одобрение от {reviewer}: {post}.',
+            genericBody: 'Клиент одобрил публикацию.',
+        },
+        changesRequested: {
+            title: 'Запрошены правки',
+            body: 'Правки от {reviewer}: {post}.',
+            genericBody: 'Клиент запросил правки.',
+        },
+    },
+    actionLabel: 'Открыть публикацию',
     test: {
         title: 'Тестовый алерт Postdot',
         body: 'Это тестовый алерт от Postdot.',

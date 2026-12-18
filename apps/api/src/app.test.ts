@@ -2941,8 +2941,8 @@ describe('Postdot API', () => {
                 channels: { channel: string; configured: boolean; secretSet: boolean }[]
                 email: { address: string | null; verified: boolean; available: boolean }
             }
-            // Four events (the weekly digest is the fourth), one column per channel.
-            expect(initialBody.preferences).toHaveLength(12)
+            // Five events (the weekly digest is the last), one column per channel.
+            expect(initialBody.preferences).toHaveLength(15)
             expect(initialBody.preferences.every(preference => !preference.enabled)).toBe(true)
             expect(initialBody.channels.map(channel => channel.channel)).toEqual([
                 'email',
@@ -3436,7 +3436,7 @@ describe('Postdot API', () => {
             expect(userPreferencesResponse.status).toBe(200)
             expect(
                 ((await userPreferencesResponse.json()) as { preferences: unknown[] }).preferences
-            ).toHaveLength(6)
+            ).toHaveLength(7)
 
             const userPreferenceUpdate = await jsonRequest(
                 app,

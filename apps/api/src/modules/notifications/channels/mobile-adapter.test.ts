@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 
 import type { InstallationPushIdentity } from '@postdot/db'
 
+import { personalNotificationText } from '../messages'
 import { decodeBase64Url, encodeBase64Url, type PushNotificationPlaintext } from '../push-crypto'
 import type { PersonalChannelHttp, PushDeviceTarget } from './adapter'
 import { createMobileChannelAdapter } from './mobile-adapter'
@@ -184,6 +185,46 @@ describe('mobile channel adapter', () => {
         }
         expect(fixture.touched).toEqual(['device-1', 'device-2'])
         expect(fixture.invalidated).toEqual([])
+    })
+
+    it('pushes a client decision with its localized line and kind', async () => {
+        const fixture = await createFixture(['android'])
+        const decision = personalNotificationText({
+            locale: 'ar',
+            kind: 'client_review_decided',
+            postTitle: 'صباح المرفأ',
+            channelName: 'Bluesky',
+            reviewer: 'كاميل رو',
+            decision: 'changes_requested',
+        })
+        const outcome = await fixture.adapter.send({
+            ...sendInput(fixture),
+            message: {
+                ...decision,
+                url: 'https://example.test/dashboard/projects/p1/publications/pub1',
+                severity: 'warning',
+                kind: 'client_review_decided',
+                lang: 'ar',
+                dir: 'rtl',
+            },
+        })
+        expect(outcome.type).toBe('published')
+        const push = fixture.calls.find(call => call.url.endsWith('/v1/push'))!
+        const parsed = JSON.parse(push.body) as Record<string, unknown>
+        expect(parsed.collapseId).toBe('client_review_decided:pub1')
+        const keys = fixture.deviceKeys.get('device-1')!
+        const decrypted = await decryptForDevice(
+            keys.privateKey,
+            keys.publicBytes,
+            String(parsed.ciphertext)
+        )
+        expect(decrypted).toEqual({
+            title: decision.title,
+            body: decision.body,
+            url: 'https://example.test/dashboard/projects/p1/publications/pub1',
+            severity: 'warning',
+            kind: 'client_review_decided',
+        })
     })
 
     it('deletes dead devices and still publishes through a live one', async () => {

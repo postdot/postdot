@@ -16,6 +16,19 @@ export const catalogUr: LocaleText = {
         body: '{channel} میں {post} کا وقت آ گیا ہے۔ اسے ابھی ہاتھ سے شائع کریں۔',
         genericBody: 'دستی اشاعت کا وقت آ گیا ہے۔ اسے ابھی ہاتھ سے شائع کریں۔',
     },
+    client_review_decided: {
+        approved: {
+            title: 'کلائنٹ کی منظوری',
+            body: '{post} کی منظوری {reviewer} کی طرف سے۔',
+            genericBody: 'کلائنٹ نے ایک اشاعت منظور کی۔',
+        },
+        changesRequested: {
+            title: 'تبدیلیوں کی درخواست',
+            body: '{post} میں تبدیلیوں کی درخواست {reviewer} کی طرف سے۔',
+            genericBody: 'کلائنٹ نے اشاعت میں تبدیلیوں کی درخواست کی۔',
+        },
+    },
+    actionLabel: 'اشاعت کھولیں',
     test: {
         title: 'Postdot ٹیسٹ الرٹ',
         body: 'یہ Postdot کا ٹیسٹ الرٹ ہے۔',

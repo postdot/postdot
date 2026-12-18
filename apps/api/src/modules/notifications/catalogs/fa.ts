@@ -16,6 +16,19 @@ export const catalogFa: LocaleText = {
         body: '{post} در {channel} آماده است. همین حالا دستی منتشرش کنید.',
         genericBody: 'انتشار دستی آماده است. همین حالا دستی منتشرش کنید.',
     },
+    client_review_decided: {
+        approved: {
+            title: 'تأیید مشتری',
+            body: 'تأیید {post} از سوی {reviewer}.',
+            genericBody: 'مشتری یک انتشار را تأیید کرد.',
+        },
+        changesRequested: {
+            title: 'درخواست تغییر',
+            body: 'درخواست تغییر {post} از سوی {reviewer}.',
+            genericBody: 'مشتری درخواست تغییر یک انتشار را داد.',
+        },
+    },
+    actionLabel: 'باز کردن پست',
     test: {
         title: 'هشدار آزمایشی Postdot',
         body: 'این هشدار آزمایشی از Postdot است.',

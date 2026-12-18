@@ -882,6 +882,12 @@ function preferenceCopy(kind: NotificationPreference['kind']) {
             description: m.notification_manual_due_preference_description(),
         }
     }
+    if (kind === 'client_review_decided') {
+        return {
+            label: m.notification_client_review_preference(),
+            description: m.notification_client_review_preference_description(),
+        }
+    }
     return {
         label: m.notification_ambiguous_preference(),
         description: m.notification_ambiguous_preference_description(),

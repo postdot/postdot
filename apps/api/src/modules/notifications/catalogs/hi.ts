@@ -16,6 +16,19 @@ export const catalogHi: LocaleText = {
         body: '{channel} पर {post} देय है। इसे अभी हाथ से प्रकाशित करें।',
         genericBody: 'मैन्युअल प्रकाशन देय है। इसे अभी हाथ से प्रकाशित करें।',
     },
+    client_review_decided: {
+        approved: {
+            title: 'ग्राहक ने स्वीकृति दी',
+            body: '{reviewer} ने {post} स्वीकृत किया।',
+            genericBody: 'ग्राहक ने एक प्रकाशन स्वीकृत किया।',
+        },
+        changesRequested: {
+            title: 'बदलाव का अनुरोध',
+            body: '{reviewer} ने {post} में बदलाव का अनुरोध किया।',
+            genericBody: 'ग्राहक ने एक प्रकाशन में बदलाव का अनुरोध किया।',
+        },
+    },
+    actionLabel: 'पोस्ट खोलें',
     test: {
         title: 'Postdot परीक्षण अलर्ट',
         body: 'यह Postdot का परीक्षण अलर्ट है।',

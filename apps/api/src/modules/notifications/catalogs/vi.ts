@@ -16,6 +16,19 @@ export const catalogVi: LocaleText = {
         body: '{post} trên {channel} đã đến lúc. Hãy đăng bằng tay ngay.',
         genericBody: 'Đến lúc đăng thủ công. Hãy đăng bằng tay ngay.',
     },
+    client_review_decided: {
+        approved: {
+            title: 'Khách hàng đã duyệt',
+            body: '{reviewer} đã duyệt {post}.',
+            genericBody: 'Khách hàng đã duyệt một bài đăng.',
+        },
+        changesRequested: {
+            title: 'Yêu cầu chỉnh sửa',
+            body: '{reviewer} yêu cầu chỉnh sửa {post}.',
+            genericBody: 'Khách hàng yêu cầu chỉnh sửa một bài đăng.',
+        },
+    },
+    actionLabel: 'Mở bài đăng',
     test: {
         title: 'Cảnh báo thử Postdot',
         body: 'Đây là cảnh báo thử từ Postdot.',

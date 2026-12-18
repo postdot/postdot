@@ -12,6 +12,7 @@ import {
     type PersonalNotificationChannel,
     type PersonalNotificationEventKind,
     type PersistedEffectOutcome,
+    type PublicationReviewLinkDecision,
     type WeeklyDigestPayload,
 } from '@postdot/core'
 
@@ -71,6 +72,12 @@ export interface PersonalNotificationContext {
      * sender renders it in whatever language the recipient reads today.
      */
     readonly digest?: WeeklyDigestPayload | null
+    /**
+     * A client review decision names the reviewer and the verdict, so the sender writes the line
+     * in the recipient's language instead of storing one language's sentence.
+     */
+    readonly reviewer?: string | null
+    readonly decision?: PublicationReviewLinkDecision | null
 }
 
 export interface PersonalNotificationDelivery extends ExternalEffectWork {
@@ -332,6 +339,15 @@ export function createPersonalNotificationStore(
         inner join posts on posts.id = publications.post_id and posts.project_id = publications.project_id
         inner join project_channel_contexts as channels
             on channels.id = publications.channel_id and channels.project_id = publications.project_id
+        where publications.project_id = ?1 and publications.id = ?2
+    `)
+    const loadPublicationAuthorStatement = sql.statement<
+        { readonly actorId: string },
+        [string, string]
+    >(`
+        select posts.created_by_actor_id as actorId
+        from publications
+        inner join posts on posts.id = publications.post_id and posts.project_id = publications.project_id
         where publications.project_id = ?1 and publications.id = ?2
     `)
     const loadCursorStatement = sql.statement<{ readonly cursor: string | null }, [string, string]>(
@@ -713,6 +729,25 @@ export function createPersonalNotificationStore(
                         (await loadActorUserStatement.get(projectId, event.actorId))?.userId ?? null
                     recipients = recipientIds.filter(userId => userId !== requester)
                 }
+                if (eventKind === 'client_review_decided') {
+                    // The member who shared the link and the post's author, once when they are the
+                    // same person. Both are actors of this project; the deciding reviewer is not.
+                    const actorIds = new Set<string>()
+                    const sharedBy = payloadText(event.payload.sharedByActorId)
+                    if (sharedBy !== null) actorIds.add(sharedBy)
+                    const author = await loadPublicationAuthorStatement.get(
+                        projectId,
+                        event.subject.id
+                    )
+                    if (author !== null) actorIds.add(author.actorId)
+                    const userIds = new Set<string>()
+                    for (const actorId of actorIds) {
+                        const userId =
+                            (await loadActorUserStatement.get(projectId, actorId))?.userId ?? null
+                        if (userId !== null) userIds.add(userId)
+                    }
+                    recipients = recipientIds.filter(userId => userIds.has(userId))
+                }
 
                 const context =
                     event.subject.type === 'publication'
@@ -721,6 +756,12 @@ export function createPersonalNotificationStore(
                 const deliveryContext: PersonalNotificationContext = {
                     postTitle: displayPostTitle(context),
                     channelName: context?.channelName?.trim() || null,
+                    ...(eventKind === 'client_review_decided'
+                        ? {
+                              reviewer: payloadText(event.payload.reviewerName),
+                              decision: payloadDecision(event.payload.decision),
+                          }
+                        : {}),
                 }
                 const contextJson = JSON.stringify(deliveryContext)
                 const urlPath = `/dashboard/projects/${encodeURIComponent(projectId)}/publications/${encodeURIComponent(event.subject.id)}`
@@ -1191,14 +1232,34 @@ function parseStringRecord(value: string): Record<string, string> {
 function parseContext(value: string | null): PersonalNotificationContext {
     if (value === null) return { postTitle: null, channelName: null }
     try {
-        const parsed = JSON.parse(value) as { postTitle?: unknown; channelName?: unknown }
+        const parsed = JSON.parse(value) as {
+            postTitle?: unknown
+            channelName?: unknown
+            reviewer?: unknown
+            decision?: unknown
+        }
         return {
             postTitle: typeof parsed.postTitle === 'string' ? parsed.postTitle : null,
             channelName: typeof parsed.channelName === 'string' ? parsed.channelName : null,
+            ...(parsed.reviewer === undefined && parsed.decision === undefined
+                ? {}
+                : {
+                      reviewer: payloadText(parsed.reviewer),
+                      decision: payloadDecision(parsed.decision),
+                  }),
         }
     } catch {
         return { postTitle: null, channelName: null }
     }
+}
+
+/** A non-blank string from an event payload, or null for anything else. */
+function payloadText(value: unknown): string | null {
+    return typeof value === 'string' && value.trim().length > 0 ? value : null
+}
+
+function payloadDecision(value: unknown): PublicationReviewLinkDecision | null {
+    return value === 'approved' || value === 'changes_requested' ? value : null
 }
 
 function displayPostTitle(context: PublicationContextRow | null): string | null {

@@ -17,6 +17,19 @@ export const catalogDe: LocaleText = {
         genericBody:
             'Eine manuelle Veröffentlichung ist fällig. Veröffentlichen Sie sie jetzt von Hand.',
     },
+    client_review_decided: {
+        approved: {
+            title: 'Freigabe durch den Kunden',
+            body: '{reviewer} hat {post} freigegeben.',
+            genericBody: 'Ein Kunde hat einen Beitrag freigegeben.',
+        },
+        changesRequested: {
+            title: 'Änderungen angefordert',
+            body: '{reviewer} bittet um Änderungen an {post}.',
+            genericBody: 'Ein Kunde bittet um Änderungen an einem Beitrag.',
+        },
+    },
+    actionLabel: 'Veröffentlichung öffnen',
     test: {
         title: 'Postdot Testhinweis',
         body: 'Dies ist ein Testhinweis von Postdot.',

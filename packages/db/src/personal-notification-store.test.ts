@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'bun:test'
 
-import type { ChannelProfileDefinition } from '@postdot/core'
+import {
+    CLIENT_APPROVED_NOTIFICATION_TITLE,
+    CLIENT_CHANGES_NOTIFICATION_TITLE,
+    type ChannelProfileDefinition,
+} from '@postdot/core'
 
 import { createAccessStore } from './access-store'
 import { createEventJournalStore } from './event-journal-store'
@@ -98,7 +102,13 @@ async function createFixture() {
         createId,
         now,
     })
-    const append = (id: string, name: string, actorId: string = actor.id, occurredAt = eventTime) =>
+    const append = (
+        id: string,
+        name: string,
+        actorId: string = actor.id,
+        occurredAt = eventTime,
+        payload: Readonly<Record<string, unknown>> = {}
+    ) =>
         journal.append({
             id,
             projectId: project.id,
@@ -106,9 +116,39 @@ async function createFixture() {
             name,
             version: 1,
             subject: { type: 'publication', id: publication.id },
+            payload,
             occurredAt,
         })
     return { database, access, project, actor, publication, channel, store, append }
+}
+
+/** The actor row a granted member already has, so a test can name them in an event. */
+async function reviewerActor(
+    fixture: Awaited<ReturnType<typeof createFixture>>,
+    userId: string
+): Promise<{ readonly id: string }> {
+    const row = await fixture.database.sql
+        .statement<{ readonly id: string }, [string, string]>(
+            'select id from actors where project_id = ?1 and subject_id = ?2'
+        )
+        .get(fixture.project.id, userId)
+    if (row === null) throw new Error(`No actor for ${userId}`)
+    return row
+}
+
+/** The actor a review link creates for the person outside the project. */
+async function addReviewerActor(
+    fixture: Awaited<ReturnType<typeof createFixture>>,
+    id: string,
+    displayName: string
+): Promise<string> {
+    await fixture.database.sql
+        .statement(
+            `insert into actors (id, project_id, kind, subject_id, display_name, created_at, updated_at)
+             values (?1, ?2, 'human', ?3, ?4, ?5, ?5)`
+        )
+        .run(id, fixture.project.id, `reviewer:${id}`, displayName, eventTime)
+    return id
 }
 
 describe('personal notification store', () => {
@@ -175,6 +215,106 @@ describe('personal notification store', () => {
             expect(await store.listDeliveries('owner')).toEqual([])
             expect(await store.listDeliveries('viewer')).toEqual([])
             expect(await access.canAccessProject(project.id, 'editor', 'editor')).toBe(true)
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('sends a client decision to the member who shared the link and the post author', async () => {
+        const fixture = await createFixture()
+        try {
+            const { store, project } = fixture
+            for (const userId of ['owner', 'editor', 'viewer']) {
+                await store.setChannelConfig(userId, 'telegram', {
+                    configuration: { chatId: `chat-${userId}` },
+                    secret: `token-${userId}`,
+                })
+                await store.setPreference(userId, 'client_review_decided', 'telegram', true)
+            }
+            const editorActorId = (await reviewerActor(fixture, 'editor')).id
+            const reviewerActorId = await addReviewerActor(fixture, 'reviewer-1', 'Camille Roux')
+            // The editor shared the link, the owner wrote the post, a client decided it.
+            await fixture.append(
+                'review-1',
+                'publication.review_link_decided',
+                reviewerActorId,
+                eventTime,
+                {
+                    reviewLinkId: 'link-1',
+                    reviewerName: 'Camille Roux',
+                    decision: 'approved',
+                    sharedByActorId: editorActorId,
+                }
+            )
+
+            expect((await store.project(project.id)).created).toBe(2)
+            const owner = await store.listDeliveries('owner')
+            expect(owner.map(delivery => delivery.eventKind)).toEqual(['client_review_decided'])
+            expect(owner[0]!.title).toBe(CLIENT_APPROVED_NOTIFICATION_TITLE)
+            expect(owner[0]!.severity).toBe('success')
+            expect(owner[0]!.context).toEqual({
+                postTitle: 'Release notes are ready',
+                channelName: 'Release notes',
+                reviewer: 'Camille Roux',
+                decision: 'approved',
+            })
+            expect(owner[0]!.urlPath).toBe(
+                `/dashboard/projects/${project.id}/publications/${fixture.publication.id}`
+            )
+            expect(
+                (await store.listDeliveries('editor')).map(delivery => delivery.channel)
+            ).toEqual(['telegram'])
+            // A viewer did not share the link and did not write the post.
+            expect(await store.listDeliveries('viewer')).toEqual([])
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('notifies a member who shared their own post once, and respects the kind being off', async () => {
+        const fixture = await createFixture()
+        try {
+            const { store, project } = fixture
+            await store.setChannelConfig('owner', 'telegram', {
+                configuration: { chatId: 'chat-owner' },
+                secret: 'token-owner',
+            })
+            await store.setPreference('owner', 'client_review_decided', 'telegram', true)
+            // The author shared the link themselves: one person, one delivery.
+            await fixture.append(
+                'review-2',
+                'publication.review_link_decided',
+                fixture.actor.id,
+                eventTime,
+                {
+                    reviewerName: 'Camille Roux',
+                    decision: 'changes_requested',
+                    sharedByActorId: fixture.actor.id,
+                }
+            )
+
+            expect((await store.project(project.id)).created).toBe(1)
+            const decisions = await store.listDeliveries('owner')
+            expect(decisions).toHaveLength(1)
+            expect(decisions[0]!.title).toBe(CLIENT_CHANGES_NOTIFICATION_TITLE)
+            expect(decisions[0]!.severity).toBe('warning')
+            expect(decisions[0]!.context.decision).toBe('changes_requested')
+
+            // Turning the kind off leaves the next decision on the post only.
+            await store.setPreference('owner', 'client_review_decided', 'telegram', false)
+            await fixture.append(
+                'review-3',
+                'publication.review_link_decided',
+                fixture.actor.id,
+                eventTime + 1_000,
+                {
+                    reviewerName: 'Camille Roux',
+                    decision: 'approved',
+                    sharedByActorId: fixture.actor.id,
+                }
+            )
+            expect((await store.project(project.id)).created).toBe(0)
+            expect(await store.listDeliveries('owner')).toHaveLength(1)
         } finally {
             await closeTestDatabase(fixture.database)
         }
