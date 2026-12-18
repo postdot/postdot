@@ -178,6 +178,22 @@ export function AssistantApproval({
                     {line}
                 </Text>
             ))}
+            {detail.exceedCadence ? (
+                <Text
+                    style={{
+                        color: theme.attention,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 12,
+                    }}>
+                    {t('assistant_over_limit')}
+                </Text>
+            ) : null}
+            {approval.tool === 'delete_post' && detail.publishedCopies ? (
+                <Text
+                    style={{ color: theme.muted, fontFamily: fontFor(400, locale), fontSize: 12 }}>
+                    {t('post_delete_published_stays')}
+                </Text>
+            ) : null}
             {failed ? <FailureLine /> : null}
             <View style={{ flexDirection: 'row', gap: 8, paddingTop: 2 }}>
                 {canApprove ? (

@@ -203,6 +203,8 @@ export interface SharedApprovalView {
     readonly scheduledAt: number | null
     readonly url: string | null
     readonly summaryLines: readonly string[]
+    readonly exceedCadence: boolean
+    readonly publishedCopies: boolean
 }
 
 /**
@@ -265,6 +267,8 @@ export function readSharedApproval(snapshot: string | null): SharedApprovalView 
         scheduledAt: typeof record.scheduledAt === 'number' ? record.scheduledAt : null,
         url: typeof record.url === 'string' ? record.url : null,
         summaryLines,
+        exceedCadence: record.exceedCadence === true,
+        publishedCopies: rows.some(row => row.state === 'published'),
     }
 }
 

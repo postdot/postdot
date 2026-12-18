@@ -6,7 +6,6 @@ import {
     KeyboardAvoidingView,
     Platform,
     Pressable,
-    ScrollView,
     Text,
     TextInput,
     View,
@@ -630,11 +629,22 @@ export function ConversationScreen({
                             </View>
                         )}
                         ListFooterComponent={
-                            busy ? (
-                                <View style={{ paddingTop: 4 }}>
-                                    <LoadingRow label={t('assistant_waiting')} />
-                                </View>
-                            ) : null
+                            <View style={{ gap: 10 }}>
+                                {busy ? (
+                                    <View style={{ paddingTop: 4 }}>
+                                        <LoadingRow label={t('assistant_waiting')} />
+                                    </View>
+                                ) : null}
+                                {approvals.map(approval => (
+                                    <AssistantApproval
+                                        key={approval.callId}
+                                        approval={approval}
+                                        deciding={approvalBusy === approval.callId}
+                                        failed={approvalFailed === approval.callId}
+                                        onDecide={decision => void decide(approval, decision)}
+                                    />
+                                ))}
+                            </View>
                         }
                     />
 
@@ -649,35 +659,6 @@ export function ConversationScreen({
                             }}>
                             {t('shared_archived')}
                         </Text>
-                    ) : null}
-
-                    {approvals.length > 0 ? (
-                        <View
-                            style={{
-                                backgroundColor: theme.background,
-                                borderTopWidth: 1,
-                                borderTopColor: theme.border,
-                            }}>
-                            <ScrollView
-                                style={{ maxHeight: 320 }}
-                                keyboardShouldPersistTaps="handled"
-                                contentContainerStyle={{
-                                    paddingHorizontal: 16,
-                                    paddingTop: 8,
-                                    paddingBottom: 8,
-                                    gap: 8,
-                                }}>
-                                {approvals.map(approval => (
-                                    <AssistantApproval
-                                        key={approval.callId}
-                                        approval={approval}
-                                        deciding={approvalBusy === approval.callId}
-                                        failed={approvalFailed === approval.callId}
-                                        onDecide={decision => void decide(approval, decision)}
-                                    />
-                                ))}
-                            </ScrollView>
-                        </View>
                     ) : null}
 
                     {sendFailed ? (

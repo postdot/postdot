@@ -138,6 +138,33 @@ describe('shared approvals', () => {
         expect(view!.targets).toHaveLength(1)
         expect(view!.targets[0]!.channelName).toBe('Bluesky')
         expect(view!.summaryLines).toEqual(['Renames the tag'])
+        expect(view!.exceedCadence).toBe(false)
+        expect(view!.publishedCopies).toBe(false)
+    })
+
+    it('flags a schedule over the channel limit and a post with published copies', () => {
+        const overLimit = readSharedApproval(
+            JSON.stringify({
+                display: {
+                    project: { id: 'p1', name: 'Field Notes' },
+                    targets: [{ id: 'pub1', channelName: 'Bluesky', state: 'scheduled' }],
+                    exceedCadence: true,
+                },
+            })
+        )
+        expect(overLimit!.exceedCadence).toBe(true)
+        const published = readSharedApproval(
+            JSON.stringify({
+                display: {
+                    project: { id: 'p1', name: 'Field Notes' },
+                    targets: [
+                        { id: 'pub1', channelName: 'Bluesky', state: 'published' },
+                        { id: 'pub2', channelName: 'Mastodon', state: 'cancelled' },
+                    ],
+                },
+            })
+        )
+        expect(published!.publishedCopies).toBe(true)
     })
 
     it('refuses a missing, truncated or empty snapshot', () => {
