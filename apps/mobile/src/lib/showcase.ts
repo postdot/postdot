@@ -59,10 +59,13 @@ function publication(
         postTitle: null,
         sourceExcerpt: null,
         draftReviewState: 'compatible',
+        draftRevision: 1,
         errorMessage: null,
         mediaCount: 0,
         mediaAssetIds: [],
         externalUrl: null,
+        tagIds: [],
+        clientReview: null,
     }
     return { ...base, ...overrides }
 }

@@ -60,10 +60,22 @@ export interface PublicationSummary {
     readonly postTitle: string | null
     readonly sourceExcerpt: string | null
     readonly draftReviewState: 'compatible' | 'review_required'
+    readonly draftRevision: number
     readonly errorMessage: string | null
     readonly mediaCount: number
     readonly mediaAssetIds: readonly string[]
     readonly externalUrl: string | null
+    readonly tagIds: readonly string[]
+    /** The latest decision of a reviewer outside the project, or null while none came back. */
+    readonly clientReview: PublicationClientReview | null
+}
+
+/** What a reviewer outside the project last decided about one publication. */
+export interface PublicationClientReview {
+    readonly decision: 'approved' | 'changes_requested'
+    readonly reviewerName: string
+    readonly comment: string | null
+    readonly decidedAt: number
 }
 
 /**
