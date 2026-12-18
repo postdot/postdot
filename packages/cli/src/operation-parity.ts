@@ -7,6 +7,12 @@
  * operation has to either gain a command or record why the CLI stays out.
  */
 export const cliCoveredOperationIds: readonly string[] = [
+    'getAnalyticsSettings',
+    'getChannelBestTimeMatrix',
+    'getWorkspaceAnalytics',
+    'listAnalyticsProviderMetrics',
+    'listProjectTopPublications',
+    'saveAnalyticsSettings',
     'activateChannelProfile',
     'addPostDestinationDrafts',
     'addPostPendingQuote',
@@ -402,18 +408,6 @@ export const cliCoveredOperationIds: readonly string[] = [
 
 /** Operations with no CLI command, each with the reason it stays out. */
 export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
-    getAnalyticsSettings:
-        'studio-only: installation administrators edit the collection ladder in Studio settings; the API and MCP expose the same read for automations.',
-    saveAnalyticsSettings:
-        'studio-only: installation administrators edit the collection ladder in Studio settings; the API exposes the same write for automations.',
-    getChannelBestTimeMatrix:
-        'studio-only: the Performance heatmap reads it while the channel panel is open.',
-    listProjectTopPublications:
-        'studio-only: the Performance ranked list reads it while the period is on screen.',
-    getWorkspaceAnalytics:
-        'studio-only: the workspace Performance table reads it across the projects a person can open.',
-    listAnalyticsProviderMetrics:
-        'studio-only: the Performance panels read it to say a platform does not report a metric.',
     configureChannelGif:
         'session-only: accepting the provider terms for a channel is an installation administrator decision made in the Studio channel menu.',
     getChannelGif:
