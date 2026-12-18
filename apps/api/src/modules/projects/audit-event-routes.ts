@@ -28,6 +28,7 @@ export function registerAuditEventRoutes<const Routes extends Record<string, unk
             response: {
                 200: Type.Object({ events: Type.Array(auditEventSchema) }),
                 401: errorResponse,
+                403: errorResponse,
                 404: errorResponse,
             },
             detail: {

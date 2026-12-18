@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
-import { mcpExcludedOperationIds } from '../apps/api/src/modules/mcp/operation-exclusions'
 import { mcpToolCatalog } from '../apps/api/src/modules/mcp/tool-catalog'
 import { exportOpenAPISchema } from '../apps/api/src/openapi-export'
+import { mcpExcludedOperationIds } from '../apps/api/src/providers/operation-exclusions'
 import {
     providerAnalyticsDetailTools,
     providerAnalyticsReadTools,

@@ -23,6 +23,7 @@ const apiComposition = new Set([
     'providers/diagnostic-hosts.ts',
     'providers/edit-registry.ts',
     'providers/engagement-registry.ts',
+    'providers/operation-exclusions.ts',
     'providers/operation-registry.ts',
     'providers/pin-registry.ts',
     'providers/post-engagement-registry.ts',

@@ -1,5 +1,6 @@
 /**
  * API operations the MCP server deliberately does not expose, each with the reason it stays out.
+ * It lives beside the provider registry because some of those operation ids name providers.
  *
  * `scripts/api-parity.test.ts` fails when an operation is neither in `mcpToolCatalog` (or a
  * provider tool spread) nor listed here, so a new API operation has to make this decision
@@ -25,8 +26,7 @@ export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
         'studio-only: these record the browser tabs of the Studio chat pane.',
     browserRecordConversationTabNavigation:
         'studio-only: these record the browser tabs of the Studio chat pane.',
-    browserRecordTabNavigation:
-        'studio-only: the Studio browser pane records where its tab went.',
+    browserRecordTabNavigation: 'studio-only: the Studio browser pane records where its tab went.',
     completeBlueskyPublisherConnection:
         'session-only: the provider redirects the person’s browser back to this callback.',
     completeFacebookPublisherAuthorization:
