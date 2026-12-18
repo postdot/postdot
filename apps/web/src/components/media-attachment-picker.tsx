@@ -89,6 +89,10 @@ const MediaViewer = lazy(async () => {
     const module = await import('@/components/media-viewer')
     return { default: module.MediaViewer }
 })
+const MemeEditorDialog = lazy(async () => {
+    const module = await import('@/components/meme-editor/meme-editor-dialog')
+    return { default: module.MemeEditorDialog }
+})
 
 export type { MediaSelection } from '@/lib/target-media'
 
@@ -242,6 +246,9 @@ function MediaAttachmentPickerView({
         prefetchMotionFeatures()
     }, [])
     const [editorAsset, setEditorAsset] = useState<MediaReference | null>(null)
+    const [memeAsset, setMemeAsset] = useState<MediaReference | null>(null)
+    const [memeBlank, setMemeBlank] = useState(false)
+    const [savingMeme, setSavingMeme] = useState(false)
     const [informationAsset, setInformationAsset] = useState<MediaReference | null>(null)
     useEffect(() => {
         if (!inspectAssetId) return
@@ -1334,6 +1341,58 @@ function MediaAttachmentPickerView({
         setEditorAsset(asset)
     }
 
+    function openMeme(asset: MediaReference) {
+        if (readOnly) return
+        closeViewer()
+        setMemeBlank(false)
+        setMemeAsset(asset)
+    }
+
+    function openBlankMeme() {
+        if (readOnly) return
+        setSourcePickerOpen(false)
+        setMemeAsset(null)
+        setMemeBlank(true)
+    }
+
+    async function uploadImageForMeme(file: File) {
+        return uploadPostdotMediaFile(api, projectId, {
+            data: file,
+            filename: file.name,
+            expectedSize: file.size,
+            contentType: file.type || undefined,
+        })
+    }
+
+    async function saveMemeAsset(file: File, editorState: string) {
+        if (readOnly) return
+        setError(null)
+        setSavingMeme(true)
+        const sourceAssetId = memeAsset?.asset.id ?? null
+        try {
+            const meme = await uploadAndRegister(file, editorState)
+
+            if (sourceAssetId !== null) {
+                swapEditedSelection(sourceAssetId, meme)
+            } else if (!manageOnly) {
+                const nextValue = toggleMediaSelection(
+                    currentValueRef.current,
+                    mediaSelectionFor(meme)
+                )
+                currentValueRef.current = nextValue
+                onChangeRef.current(nextValue)
+            }
+            setMemeAsset(null)
+            setMemeBlank(false)
+            setViewerAsset(null)
+        } catch (caughtError) {
+            setError(describeError(caughtError))
+            throw caughtError
+        } finally {
+            setSavingMeme(false)
+        }
+    }
+
     function openInformation(asset: MediaReference) {
         setInformationAsset(asset)
     }
@@ -1348,62 +1407,60 @@ function MediaAttachmentPickerView({
         link.remove()
     }
 
+    // The selection as it is now: attachments can change while an edit uploads.
+    function swapEditedSelection(sourceAssetId: string, editedAsset: MediaReference) {
+        const selection = currentValueRef.current
+        const sourceSelection = selection.find(item => item.assetId === sourceAssetId)
+        const draftSelection = pendingLibrarySelectionRef.current?.find(
+            item => item.assetId === sourceAssetId
+        )
+        const swapped = (item: MediaSelection): MediaSelection => {
+            if (item.assetId !== sourceAssetId) return item
+            if (item.accessibilityText !== undefined) {
+                return { ...item, assetId: editedAsset.asset.id }
+            }
+            const defaultAccessibilityText = editedAsset.asset.defaultAccessibilityText
+            return defaultAccessibilityText === null
+                ? { assetId: editedAsset.asset.id }
+                : {
+                      assetId: editedAsset.asset.id,
+                      accessibilityText: defaultAccessibilityText,
+                  }
+        }
+        if (sourceSelection !== undefined) {
+            const nextValue = selection.map(swapped)
+            currentValueRef.current = nextValue
+            onChangeRef.current(nextValue)
+        } else if (draftSelection !== undefined) {
+            const nextDraft = (pendingLibrarySelectionRef.current ?? []).map(swapped)
+            pendingLibrarySelectionRef.current = nextDraft
+            setPendingLibrarySelection(nextDraft)
+        }
+    }
+
+    async function uploadAndRegister(file: File, editorState?: string) {
+        const uploaded = await uploadPostdotMediaFile(api, projectId, {
+            data: file,
+            filename: file.name,
+            expectedSize: file.size,
+            contentType: file.type || undefined,
+            editorState,
+        })
+        if (manageOnly) {
+            setListRefreshKey(current => current + 1)
+        } else if (matchesMediaSearch(uploaded, normalizedSearchQuery)) {
+            setAssets(current => upsertAssets(current, [uploaded]).slice(0, MEDIA_PAGE_SIZE))
+        }
+        return uploaded
+    }
+
     async function saveEditedAsset(sourceAssetId: string, file: File) {
         if (readOnly) return
         setError(null)
         setSavingEdited(true)
         try {
-            const editedAsset = await uploadPostdotMediaFile(api, projectId, {
-                data: file,
-                filename: file.name,
-                expectedSize: file.size,
-                contentType: file.type || undefined,
-            })
-            if (manageOnly) {
-                setListRefreshKey(current => current + 1)
-            } else if (matchesMediaSearch(editedAsset, normalizedSearchQuery)) {
-                setAssets(current => upsertAssets(current, [editedAsset]).slice(0, MEDIA_PAGE_SIZE))
-            }
-
-            // The selection as it is now: attachments can change while the edit uploads.
-            const selection = currentValueRef.current
-            const sourceSelection = selection.find(item => item.assetId === sourceAssetId)
-            const draftSelection = pendingLibrarySelectionRef.current?.find(
-                item => item.assetId === sourceAssetId
-            )
-            if (sourceSelection !== undefined) {
-                const defaultAccessibilityText = editedAsset.asset.defaultAccessibilityText
-                const nextValue = selection.map(item => {
-                    if (item.assetId !== sourceAssetId) return item
-                    if (item.accessibilityText !== undefined) {
-                        return { ...item, assetId: editedAsset.asset.id }
-                    }
-                    return defaultAccessibilityText === null
-                        ? { assetId: editedAsset.asset.id }
-                        : {
-                              assetId: editedAsset.asset.id,
-                              accessibilityText: defaultAccessibilityText,
-                          }
-                })
-                currentValueRef.current = nextValue
-                onChangeRef.current(nextValue)
-            } else if (draftSelection !== undefined) {
-                const defaultAccessibilityText = editedAsset.asset.defaultAccessibilityText
-                const nextDraft = (pendingLibrarySelectionRef.current ?? []).map(item => {
-                    if (item.assetId !== sourceAssetId) return item
-                    if (item.accessibilityText !== undefined) {
-                        return { ...item, assetId: editedAsset.asset.id }
-                    }
-                    return defaultAccessibilityText === null
-                        ? { assetId: editedAsset.asset.id }
-                        : {
-                              assetId: editedAsset.asset.id,
-                              accessibilityText: defaultAccessibilityText,
-                          }
-                })
-                pendingLibrarySelectionRef.current = nextDraft
-                setPendingLibrarySelection(nextDraft)
-            }
+            const editedAsset = await uploadAndRegister(file)
+            swapEditedSelection(sourceAssetId, editedAsset)
             setEditorAsset(null)
             setViewerAsset(null)
         } catch (caughtError) {
@@ -1841,6 +1898,7 @@ function MediaAttachmentPickerView({
                         onDateChange={setMediaDateFilter}
                         onDownload={downloadAsset}
                         onEdit={canManageLibrary ? openEditor : undefined}
+                        onMakeMeme={canManageLibrary ? openMeme : undefined}
                         onFamilyChange={setMediaFamilyFilter}
                         onInfo={openInformation}
                         onLoadMore={loadMoreAssets}
@@ -2136,6 +2194,7 @@ function MediaAttachmentPickerView({
                 onDevice={openDevicePicker}
                 onWebcam={openWebcamPicker}
                 onImportUrl={importMediaFromUrl}
+                onBlankMeme={openBlankMeme}
                 onOpenChange={open => {
                     setSourcePickerOpen(open)
                     if (!open && !urlImportPending) setUrlImportError(null)
@@ -2235,6 +2294,24 @@ function MediaAttachmentPickerView({
                             : saveEditedAsset(editorAsset.asset.id, file)
                     }
                 />
+                {memeAsset !== null || memeBlank ? (
+                    <MemeEditorDialog
+                        key={memeAsset?.asset.id ?? 'blank'}
+                        asset={memeAsset}
+                        blank={memeBlank}
+                        open={!readOnly}
+                        saving={savingMeme}
+                        projectId={projectId}
+                        onOpenChange={nextOpen => {
+                            if (!nextOpen && !savingMeme) {
+                                setMemeAsset(null)
+                                setMemeBlank(false)
+                            }
+                        }}
+                        onSave={(file, editorState) => saveMemeAsset(file, editorState)}
+                        onUploadImage={uploadImageForMeme}
+                    />
+                ) : null}
             </Suspense>
             <MediaDeletionDialog
                 asset={deletionAsset}

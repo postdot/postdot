@@ -85,6 +85,8 @@ export { ScrollArea, ScrollBar } from './scroll-area'
 export { Separator } from './separator'
 export { Skeleton } from './skeleton'
 export { Switch } from './switch'
+export { ToggleGroup, ToggleGroupItem } from './toggle-group'
+export { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from './slider'
 export {
     Select,
     SelectContent,

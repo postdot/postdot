@@ -1625,6 +1625,54 @@ function formatDisplayTime(value: string) {
     return `${displayHour}:${minute} ${hour >= 12 ? 'PM' : 'AM'}`
 }
 
+test('creates a two-caption meme from a blank canvas and attaches it', async ({ page }) => {
+    test.setTimeout(90_000)
+
+    const suffix = randomUUID().slice(0, 8)
+    await createAccountAndProject(page, suffix, `E2E Meme Project ${suffix}`)
+    await createChannel(page, `E2E Meme Channel ${suffix}`)
+    await page.getByRole('link', { name: 'New post', exact: true }).click()
+    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/publications\/new$/)
+
+    const newPublicationEditor = page.locator('[data-new-publication-editor="true"]')
+    await expect(newPublicationEditor).toBeVisible()
+    await page.getByLabel('Content', { exact: true }).fill(`Meme draft ${suffix}`)
+
+    await page.getByRole('button', { name: 'Add media', exact: true }).click()
+    const attachmentLibrary = page.locator('[data-media-library="true"]')
+    await expect(attachmentLibrary).toBeVisible()
+    await attachmentLibrary.getByRole('button', { name: 'Import', exact: true }).first().click()
+    const sourcePicker = page.locator('[data-media-source-picker="true"]')
+    await expect(sourcePicker).toBeVisible()
+    await sourcePicker.locator('[data-media-source="blank-meme"]').click()
+
+    const memeEditor = page
+        .locator('[role="dialog"]:not([data-slot="toast"])')
+        .filter({ hasText: 'Meme editor' })
+        .last()
+    await expect(memeEditor).toBeVisible()
+    await expect(memeEditor.locator('[data-meme-canvas="true"]')).toBeVisible()
+
+    await memeEditor.locator('[data-meme-action="add-text"]').click()
+    const captionInput = memeEditor.locator('[data-meme-text-input="true"]')
+    await expect(captionInput).toBeVisible()
+    await captionInput.fill('TOP TEXT')
+    await captionInput.press('Control+Enter')
+
+    await memeEditor.locator('[data-meme-action="add-text"]').click()
+    const secondCaptionInput = memeEditor.locator('[data-meme-text-input="true"]')
+    await expect(secondCaptionInput).toBeVisible()
+    await secondCaptionInput.fill('BOTTOM TEXT')
+    await secondCaptionInput.press('Control+Enter')
+
+    await memeEditor.locator('[data-meme-action="save"]').click()
+    await expect(memeEditor).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Remove meme-meme\.png/ })).toBeVisible()
+    await expect(
+        newPublicationEditor.locator('[data-media-picker="true"] img').first()
+    ).toBeVisible()
+})
+
 /** The saved channel version, read through the API: Studio itself shows no JSON. */
 async function savedTargetContent(page: Page) {
     // The active channel is in the URL either way (QA2A-2): the publication path, or the

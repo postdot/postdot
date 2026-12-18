@@ -327,6 +327,39 @@ describe('installation source media budget', () => {
         )
     })
 
+    it('keeps the editor state saved beside the asset through finalize', async () => {
+        await withFixture(async ({ media, projectId, subjectId }) => {
+            const bytes = createPng()
+            const editorState = JSON.stringify({ version: 1, layers: [] })
+            const reservation = await media.reserveUpload({
+                projectId,
+                subjectId,
+                originalFilename: 'meme.png',
+                expectedSize: bytes.length,
+                editorState,
+            })
+            if (!reservation) throw new Error('Missing media reservation')
+            expect(reservation.asset.editorState).toBe(editorState)
+            await media.upload({
+                projectId,
+                subjectId,
+                intentId: reservation.intent.id,
+                source: streamOf(bytes),
+            })
+            expect(
+                (
+                    await media.finalizeUpload({
+                        projectId,
+                        subjectId,
+                        intentId: reservation.intent.id,
+                    })
+                ).kind
+            ).toBe('ready')
+            const asset = await media.getAsset(projectId, reservation.asset.id, subjectId)
+            expect(asset?.asset.editorState).toBe(editorState)
+        })
+    })
+
     it('applies a saved media budget at runtime over its initial value', async () => {
         await withFixture(
             async ({ media, projectId, subjectId }) => {

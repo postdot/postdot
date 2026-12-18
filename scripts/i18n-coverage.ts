@@ -30,12 +30,17 @@ const messagesDirectory = resolve(webDirectory, 'messages')
  */
 const unchangedInEveryLocale: ReadonlySet<string> = new Set([
     'publication_gif_tab', // GIF is the acronym in every supported locale.
+    'meme_format_jpeg_label', // JPEG is the acronym in every supported locale.
+    'meme_format_png_label', // PNG is the acronym in every supported locale.
 ])
 
 const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'meme_format', // Format is the native French noun too.
+            'meme_preset_portrait_label', // Portrait is the native French noun too.
+            'meme_preset_story_label', // Story is the loanword French uses for this format.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'signatures_title', // Signature is the native French noun too.
             'publication_activity_changed_options_label', // Options is the native French noun too.
@@ -172,6 +177,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'es',
         new Set([
+            'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'clients_color_label', // Color is the Spanish noun too.
@@ -259,6 +265,9 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'de',
         new Set([
+            'meme_font_meme_label', // Meme is the loanword this locale uses too.
+            'meme_format', // Format is the native German noun too.
+            'meme_preset_story_label', // Story is the loanword German uses for this format.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'channel_sets_name_label', // Name is spelled the same in German.
             'signatures_text_label', // Text is spelled the same in German.
@@ -386,6 +395,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'it',
         // Brand names, technical terms and English loanwords Italian Studio copy uses as is.
         new Set([
+            'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'review_links_link', // Link is the native word in this language too.
             'publication_activity_changed_media_label', // Media is the loanword Italian uses.
@@ -509,6 +519,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pt',
         // Brand names, URLs, units and words spelled the same in Portuguese.
         new Set([
+            'meme_font_meme_label', // Meme is the loanword this locale uses too.
+            'meme_preset_story_label', // Story is the loanword Portuguese uses for this format.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'review_links_link', // Link is the native word in this language too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
@@ -614,6 +626,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'nl',
         // Brand names, URLs, units and words spelled the same in Dutch.
         new Set([
+            'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'review_links_link', // Link is the native word in this language too.
             'publication_activity_changed_media_label', // Media is spelled the same in Dutch.
@@ -752,6 +765,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pl',
         // Brand names, URLs, units and words spelled the same in Polish.
         new Set([
+            'meme_font_meme_label', // Meme is the loanword this locale uses too.
+            'meme_format', // Format is the native Polish noun too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'review_links_link', // Link is the native word in this language too.
             'publication_activity_changed_media_label', // Media is spelled the same in Polish.
@@ -1050,6 +1065,9 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'id',
         // Brand names, acronyms, URLs and units spelled the same in Indonesian.
         new Set([
+            'meme_font_meme_label', // Meme is the loanword this locale uses too.
+            'meme_font_label', // Font is the loanword Indonesian uses for a typeface.
+            'meme_format', // Format is the native Indonesian noun too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_changed_media_label', // Media is spelled the same in Indonesian.
             'queue_bulk_edit_button', // Edit is spelled the same in Indonesian.
@@ -1239,6 +1257,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'tr',
         new Set([
+            'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in tr.
@@ -1319,6 +1338,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'vi',
         new Set([
+            'meme_font_meme_label', // Meme is the loanword this locale uses too.
+            'meme_preset_story_label', // Story is the loanword Vietnamese uses for this format.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in vi.
@@ -1551,6 +1572,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'pt-pt',
         new Set([
+            'meme_font_meme_label', // Meme is the loanword this locale uses too.
+            'meme_preset_story_label', // Story is the loanword Portuguese uses for this format.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'nav_preferences_general', // Interface is the European Portuguese noun too.
