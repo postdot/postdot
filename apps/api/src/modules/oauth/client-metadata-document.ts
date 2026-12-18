@@ -1,3 +1,10 @@
+import {
+    createNetworkControlledFetcher,
+    CustomHttpPolicyError,
+    CustomHttpResolutionError,
+    type CustomHttpRequester,
+    type ResolveHostname,
+} from '@postdot/custom-http'
 import type { OAuthClientRecord, OAuthStore } from '@postdot/db'
 
 /**
@@ -8,9 +15,12 @@ import type { OAuthClientRecord, OAuthStore } from '@postdot/db'
  *
  * The URL is attacker-controlled, so it is treated as untrusted input: HTTPS only,
  * no URL credentials or fragment, no IP literal or local host name, no redirects,
- * a size cap and a timeout, and a cache with bounds. A refusal is silent to the
- * caller (an unknown client is an unknown client) but is recorded for tests and
- * for the log line the route may write.
+ * a size cap and a timeout, and a cache with bounds. The fetch itself goes through
+ * the shared network-controlled fetcher, which resolves the host name, refuses
+ * metadata and private address ranges, and pins the connection to the verified
+ * address so a rebinding answer between the check and the connect cannot redirect
+ * the request inward. A refusal is silent to the caller (an unknown client is an
+ * unknown client) but is recorded for tests and for the log line the route may write.
  */
 
 export type ClientMetadataRefusal =
@@ -49,7 +59,11 @@ export interface ClientMetadataResolver {
 }
 
 export interface ClientMetadataResolverOptions {
+    /** Full fetch override, used by tests; the default is the network-controlled fetcher. */
     readonly fetch?: typeof fetch
+    /** Host name resolution and transport, forwarded to the network-controlled fetcher. */
+    readonly resolveHostname?: ResolveHostname
+    readonly requester?: CustomHttpRequester
     readonly now?: () => number
     readonly timeoutMs?: number
     readonly maxBytes?: number
@@ -210,15 +224,45 @@ async function readBounded(response: Response, maxBytes: number): Promise<string
     return new TextDecoder().decode(merged)
 }
 
+/**
+ * Maps a fetch failure to the refusal the caller records. A host that resolved to
+ * a metadata or private address is refused as a blocked host; a name that did not
+ * resolve, or any other transport failure, is a failed fetch; a body over the cap
+ * is too large; an aborted clock is a timeout.
+ */
+function refusalForFetchError(error: unknown): ClientMetadataRefusal {
+    if (error instanceof CustomHttpPolicyError) return 'blocked_host'
+    if (error instanceof CustomHttpResolutionError) return 'fetch_failed'
+    if (error instanceof Error && error.name === 'TimeoutError') return 'timed_out'
+    if (error instanceof Error && error.name === 'AbortError') return 'timed_out'
+    if (error instanceof Error && error.message.includes('exceeded the configured limit')) {
+        return 'too_large'
+    }
+    return 'fetch_failed'
+}
+
 export function createClientMetadataResolver(
     options: ClientMetadataResolverOptions = {}
 ): ClientMetadataResolver {
-    const fetcher = options.fetch ?? fetch
     const now = options.now ?? Date.now
     const timeoutMs = options.timeoutMs ?? defaultTimeoutMs
     const maxBytes = options.maxBytes ?? defaultMaxBytes
     const cacheTtlMs = options.cacheTtlMs ?? defaultCacheTtlMs
     const maxEntries = options.maxEntries ?? defaultMaxEntries
+    // The default fetcher resolves the host name, refuses metadata and private
+    // address ranges, and pins the connection to the verified address, so neither
+    // a host name that resolves inward nor a rebinding answer between the check
+    // and the connect can turn this server-side fetch into SSRF. Tests override
+    // `fetch` to exercise document validation without a network.
+    const fetcher: typeof fetch =
+        options.fetch ??
+        createNetworkControlledFetcher({
+            maxResponseBytes: maxBytes,
+            ...(options.resolveHostname === undefined
+                ? {}
+                : { resolveHostname: options.resolveHostname }),
+            ...(options.requester === undefined ? {} : { requester: options.requester }),
+        })
     const cache = new Map<
         string,
         { readonly client: ClientMetadataDocument; readonly expiresAt: number }
@@ -247,16 +291,11 @@ export function createClientMetadataResolver(
                 response = await fetcher(parsed.href, {
                     method: 'GET',
                     redirect: 'manual',
-                    headers: { accept: 'application/json' },
+                    headers: { accept: 'application/json', 'accept-encoding': 'identity' },
                     signal: AbortSignal.timeout(timeoutMs),
                 })
             } catch (error) {
-                return remember(
-                    clientId,
-                    (error as { name?: string } | null)?.name === 'TimeoutError'
-                        ? 'timed_out'
-                        : 'fetch_failed'
-                )
+                return remember(clientId, refusalForFetchError(error))
             }
             // No redirects: a document URL that moves is not the URL the client
             // presented, and following one is the classic way past a host check.
@@ -268,12 +307,7 @@ export function createClientMetadataResolver(
             try {
                 body = await readBounded(response, maxBytes)
             } catch (error) {
-                return remember(
-                    clientId,
-                    (error as { name?: string } | null)?.name === 'TimeoutError'
-                        ? 'timed_out'
-                        : 'fetch_failed'
-                )
+                return remember(clientId, refusalForFetchError(error))
             }
             if (body === null) return remember(clientId, 'too_large')
             let parsedBody: unknown

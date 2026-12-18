@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 
+import type { CustomHttpRequest, CustomHttpRequester } from '@postdot/custom-http'
+
 import {
     createClientMetadataResolver,
     isAllowedRedirectUri,
@@ -188,5 +190,119 @@ describe('client ID metadata documents', () => {
         await bounded.resolve(third)
         await bounded.resolve(clientId)
         expect(fetchesForThree).toBe(4)
+    })
+})
+
+describe('client ID metadata documents: the fetch refuses inward addresses and pins', () => {
+    function networkResolver(addresses: readonly { address: string; family: 4 | 6 }[]): {
+        one: ReturnType<typeof createClientMetadataResolver>
+        requests: CustomHttpRequest[]
+    } {
+        const requests: CustomHttpRequest[] = []
+        const requester: CustomHttpRequester = {
+            request: async input => {
+                requests.push(input)
+                return {
+                    status: 200,
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify(metadata()),
+                    bodyTruncated: false,
+                }
+            },
+        }
+        const one = createClientMetadataResolver({
+            resolveHostname: async () => addresses,
+            requester,
+        })
+        return { one, requests }
+    }
+
+    it('refuses a host name that resolves to a loopback, private or mapped address', async () => {
+        for (const address of [
+            { address: '127.0.0.1', family: 4 as const },
+            { address: '10.0.0.5', family: 4 as const },
+            { address: '172.16.0.9', family: 4 as const },
+            { address: '192.168.1.10', family: 4 as const },
+            { address: '100.64.0.1', family: 4 as const },
+            { address: '::1', family: 6 as const },
+            { address: 'fd00::1', family: 6 as const },
+            { address: 'fe80::1', family: 6 as const },
+            { address: '::ffff:127.0.0.1', family: 6 as const },
+            { address: '64:ff9b::127.0.0.1', family: 6 as const },
+        ]) {
+            const { one, requests } = networkResolver([address])
+            const resolved = await one.resolve(clientId)
+            expect(resolved.ok).toBe(false)
+            expect(one.lastRefusal(clientId)).toBe('blocked_host')
+            // The whole point: nothing leaves the process for a restricted address.
+            expect(requests).toHaveLength(0)
+        }
+    })
+
+    it('refuses a host name that resolves to a cloud metadata address', async () => {
+        for (const address of [
+            { address: '169.254.169.254', family: 4 as const },
+            { address: '169.254.170.2', family: 4 as const },
+            { address: 'fd00:ec2::254', family: 6 as const },
+        ]) {
+            const { one, requests } = networkResolver([address])
+            expect((await one.resolve(clientId)).ok).toBe(false)
+            expect(one.lastRefusal(clientId)).toBe('blocked_host')
+            expect(requests).toHaveLength(0)
+        }
+    })
+
+    it('refuses when every resolved address is restricted even if one is public', async () => {
+        // A host with both a public and a private address needs an operator rule;
+        // with none configured the mixed answer is refused rather than risked.
+        const { one, requests } = networkResolver([
+            { address: '8.8.8.8', family: 4 },
+            { address: '10.0.0.5', family: 4 },
+        ])
+        expect((await one.resolve(clientId)).ok).toBe(false)
+        expect(one.lastRefusal(clientId)).toBe('blocked_host')
+        expect(requests).toHaveLength(0)
+    })
+
+    it('fetches a public address and pins the connection to the verified one', async () => {
+        const { one, requests } = networkResolver([{ address: '8.8.8.8', family: 4 }])
+        const resolved = await one.resolve(clientId)
+        expect(resolved.ok).toBe(true)
+        expect(requests).toHaveLength(1)
+        // The connection targets the verified address while keeping the host name.
+        expect(requests[0]!.address).toEqual({ address: '8.8.8.8', family: 4 })
+        expect(requests[0]!.url.hostname).toBe('client.example.com')
+        expect(requests[0]!.url.pathname).toBe('/oauth/client-metadata.json')
+    })
+
+    it('does not resolve again between the check and the connect (rebinding)', async () => {
+        // The name answers publicly for the check; a rebinding attacker would answer
+        // inward on a second resolution. The connection must keep the verified address.
+        let resolutions = 0
+        const requests: CustomHttpRequest[] = []
+        const requester: CustomHttpRequester = {
+            request: async input => {
+                requests.push(input)
+                return {
+                    status: 200,
+                    headers: {},
+                    body: JSON.stringify(metadata()),
+                    bodyTruncated: false,
+                }
+            },
+        }
+        const one = createClientMetadataResolver({
+            resolveHostname: async () => {
+                resolutions += 1
+                return resolutions === 1
+                    ? [{ address: '8.8.8.8', family: 4 as const }]
+                    : [{ address: '127.0.0.1', family: 4 as const }]
+            },
+            requester,
+        })
+        const resolved = await one.resolve(clientId)
+        expect(resolved.ok).toBe(true)
+        expect(resolutions).toBe(1)
+        expect(requests[0]!.address.address).toBe('8.8.8.8')
     })
 })
