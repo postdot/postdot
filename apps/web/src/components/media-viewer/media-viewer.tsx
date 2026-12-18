@@ -594,7 +594,7 @@ export function MediaViewer({
         }
 
         // Mouse drags decide on distance alone: a deliberate grab-and-move
-        // ends at whatever speed the hand was travelling, so velocity paths
+        // ends at whatever speed the hand was moving, so velocity paths
         // would navigate drags the user meant to place. Touch and pen keep
         // the flick rules.
         const velocityX =
