@@ -84,6 +84,9 @@ import { registerDiagnosticsRoutes } from '../diagnostics/routes'
 import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
 import { registerErrorReportingRoutes } from '../error-reporting/routes'
+import { createKlipyClient, type KlipyClient } from '../gif/klipy'
+import { registerGifRoutes } from '../gif/routes'
+import type { GifSettingsService } from '../gif/settings'
 import type { IdentityImageResolver } from '../identity-images/resolver'
 import { registerIdentityImageRoutes } from '../identity-images/routes'
 import { registerLabsRoutes } from '../labs'
@@ -237,6 +240,10 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly errorReporting: InstallationErrorReportingStore
     readonly browserReadiness: () => Promise<BrowserReadiness>
     readonly labsSettings: InstallationLabsSettingsStore
+    /** The GIF picker setting; absent in minimal test apps, which then serve no GIF routes. */
+    readonly gifSettings?: GifSettingsService
+    /** Replaces the Klipy client in tests, so no request leaves the machine. */
+    readonly gifClient?: (apiKey: string) => KlipyClient
     readonly updateSettings: InstallationUpdateSettingsStore
     readonly updateNotice: UpdateNoticeDismissalsStore
     /** The newest release this server checked for, cached for half a day. */
@@ -558,7 +565,12 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.access,
         options.errorReporting
     )
-    const usageTelemetryRoutes = registerUsageTelemetryRoutes(errorReportingRoutes, {
+    const gifRoutes = registerGifRoutes(errorReportingRoutes, {
+        access: options.access,
+        ...(options.gifSettings === undefined ? {} : { settings: options.gifSettings }),
+        client: options.gifClient ?? (apiKey => createKlipyClient(apiKey)),
+    })
+    const usageTelemetryRoutes = registerUsageTelemetryRoutes(gifRoutes, {
         access: options.access,
         ...(options.usageTelemetry === undefined ? {} : { usageTelemetry: options.usageTelemetry }),
     })

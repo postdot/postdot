@@ -257,3 +257,11 @@ xcodeproj
 Pleroma
 Akkoma
 fediverse
+Klipy
+klipy
+KLIPY
+gifs
+rehost
+rehosts
+reupload
+reuploaded

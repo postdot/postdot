@@ -24,6 +24,14 @@ const rootDirectory = resolve(import.meta.dir, '..')
 const webDirectory = resolve(rootDirectory, 'apps/web')
 const settingsPath = resolve(webDirectory, 'project.inlang/settings.json')
 const messagesDirectory = resolve(webDirectory, 'messages')
+/**
+ * Words every locale writes as the English one does. A tab label that is the acronym itself is
+ * not an untranslated string, so it does not need a per-locale entry.
+ */
+const unchangedInEveryLocale: ReadonlySet<string> = new Set([
+    'publication_gif_tab', // GIF is the acronym in every supported locale.
+])
+
 const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
@@ -1902,7 +1910,10 @@ async function measureLocale(locale: string): Promise<LocaleCoverage> {
                       !missing.includes(key) &&
                       serializeMessage(catalog[key]) === serializeMessage(baseCatalog[key])
               )
-    const allowedUnchanged = allowedUnchangedByLocale.get(locale) ?? new Set<string>()
+    const allowedUnchanged = new Set([
+        ...(allowedUnchangedByLocale.get(locale) ?? []),
+        ...unchangedInEveryLocale,
+    ])
     const unapprovedUnchanged = unchanged.filter(key => !allowedUnchanged.has(key))
 
     return {

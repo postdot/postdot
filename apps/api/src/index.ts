@@ -24,6 +24,7 @@ import {
     createInstallationAssistantSettingsStore,
     createInstallationTranscriptionSettingsStore,
     createInstallationWebSearchSettingsStore,
+    createInstallationGifSettingsStore,
     createInstallationOidcSettingsStore,
     createInstallationProblemsStore,
     createInstallationErrorReportingStore,
@@ -93,6 +94,7 @@ import { createWebSearcher, createWebSearchSettingsService } from './modules/ass
 import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
+import { createGifSettingsService, klipyAttribution } from './modules/gif'
 import type { InstanceTopology } from './modules/health/routes'
 import { createIdentityImageResolver } from './modules/identity-images/resolver'
 import { isLabsFeatureEnabled } from './modules/labs/gate'
@@ -485,6 +487,20 @@ async function startServerWithRuntimeLock(
             ],
         }),
     }
+    // The GIF picker holds the self-hoster's own Klipy key, encrypted like every other stored
+    // secret. Postdot ships no key, so the switch starts off until one is entered.
+    const gifSettings = await createGifSettingsService({
+        store: createInstallationGifSettingsStore(
+            database,
+            createSecretCipher({
+                domain: 'postdot.installation-gif',
+                ...secretKey,
+            })
+        ),
+        attributionUrl: klipyAttribution.siteUrl,
+        // Every instance rereads the setting, so a saved key applies without a restart.
+        onChange: () => coordination.publish({ kind: 'assistant-settings' }),
+    })
     const assistantPeople = createAssistantPeopleStore(
         database,
         createSecretCipher({
@@ -1093,6 +1109,7 @@ async function startServerWithRuntimeLock(
         trashSettings,
         errorReporting,
         labsSettings,
+        gifSettings,
         updateSettings,
         usageTelemetry: {
             settings: usageTelemetrySettings,

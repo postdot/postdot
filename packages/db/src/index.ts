@@ -503,9 +503,22 @@ export {
     createInstallationAssistantSettingsStore,
     createInstallationTranscriptionSettingsStore,
     createInstallationWebSearchSettingsStore,
+    createInstallationGifSettingsStore,
     createInstallationEmailSettingsStore,
     createInstallationOidcSettingsStore,
 } from './installation-email-settings-store'
+export {
+    createChannelGifSettingsStore,
+    type ChannelGifSettingsStore,
+    type CreateChannelGifSettingsStoreOptions,
+} from './channel-gif-settings-store'
+export {
+    createPublicationGifStore,
+    type CreatePublicationGifStoreOptions,
+    type PublicationGifRecord,
+    type PublicationGifStore,
+    type WritePublicationGifInput,
+} from './publication-gif-store'
 export {
     createAssistantPeopleStore,
     type AssistantPerson,

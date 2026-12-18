@@ -1215,6 +1215,86 @@ export function registerAdminCommands(program: Command) {
             output(body, `Labs feature ${featureId} is now off.`, options)
         })
 
+    const gifSettings = settings
+        .command('gif')
+        .description(
+            'Inspect and configure the composer GIF picker: this installation own Klipy API key and its switch.'
+        )
+    gifSettings
+        .command('show')
+        .alias('get')
+        .description('Show whether the GIF picker is on and whether a Klipy key is stored.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.gif.get())
+            output(
+                body,
+                [
+                    `GIF picker: ${body.enabled ? 'on' : 'off'}`,
+                    `Klipy API key: ${body.hasApiKey ? 'stored' : 'none'}`,
+                    `Get a key: ${body.attributionUrl}`,
+                ].join('\n'),
+                options
+            )
+        })
+    gifSettings
+        .command('enable')
+        .description('Turn the GIF picker on. Needs a saved Klipy API key.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.gif.put({ enabled: true }))
+            output(body, 'The GIF picker is on.', options)
+        })
+    gifSettings
+        .command('disable')
+        .description('Turn the GIF picker off and keep the stored key.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.gif.put({ enabled: false }))
+            output(body, 'The GIF picker is off.', options)
+        })
+    gifSettings
+        .command('key')
+        .description(
+            'Store your own Klipy API key for this installation. Whoever registers the key accepts the Klipy terms.'
+        )
+        .option('--api-key-stdin', 'Read the Klipy API key from stdin')
+        .option('--api-key-file <path>', 'Read the Klipy API key from a file')
+        .option('--remove', 'Remove the stored key and turn the picker off')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & { apiKeyFile?: string; apiKeyStdin?: boolean; remove?: boolean }
+            >()
+            const route = connection(options).api.settings.gif
+            if (options.remove) {
+                const body = await result(route.put({ enabled: false, apiKey: null }))
+                output(body, 'The Klipy API key is removed and the GIF picker is off.', options)
+                return
+            }
+            const secret = await resolveOptionalSecret(
+                'Klipy API key',
+                undefined,
+                options.apiKeyStdin,
+                options.apiKeyFile,
+                undefined,
+                undefined
+            )
+            if (!secret.value) {
+                throw new CliError(
+                    'Provide the Klipy API key via --api-key-stdin or --api-key-file.',
+                    'invalid_input',
+                    2
+                )
+            }
+            const current = await result(route.get())
+            const body = await result(route.put({ enabled: current.enabled, apiKey: secret.value }))
+            output(
+                body,
+                body.hasApiKey ? 'The Klipy API key is stored.' : 'No key is stored.',
+                options
+            )
+        })
+
     settings
         .command('browser-access [level]')
         .description(

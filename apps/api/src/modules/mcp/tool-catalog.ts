@@ -166,6 +166,18 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Turns experimental Labs features on or off for this installation at runtime without a redeploy, and sets Project browser access to editors (the default, admitting editors and owners) or owners only. Changing browser access to owners only takes the panel away from every project editor at once.',
     },
+    {
+        operationId: 'getGifSettings',
+        guidance:
+            'Returns whether the composer GIF picker is on and whether a Klipy API key is stored. The key is never returned.',
+    },
+    {
+        operationId: 'saveGifSettings',
+        confirm: true,
+        openWorld: true,
+        guidance:
+            'Stores the installation own Klipy API key, encrypted like other secrets, and the picker switch. Omit apiKey to keep the stored key; pass null to remove it. Turning the picker on needs a key. Whoever registers the key accepts the Klipy terms, and Postdot ships no key: never paste a key belonging to another installation.',
+    },
     { operationId: 'getAssistantSettings' },
     {
         operationId: 'saveAssistantSettings',

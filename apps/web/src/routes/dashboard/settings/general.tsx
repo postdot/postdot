@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { ErrorReportingSettings } from '@/components/error-reporting-settings'
+import { GifSettings } from '@/components/gif-settings'
 import { InstallationSettingsPage } from '@/components/installation-settings-page'
 import { LabsSettings } from '@/components/labs-settings'
 import { MediaSettings } from '@/components/media-settings'
@@ -29,6 +30,7 @@ function GeneralSettingsRoute() {
             <UsageTelemetrySettings />
             <TrashSettings />
             <MediaSettings />
+            <GifSettings />
             <LabsSettings />
             <ErrorReportingSettings />
             <RecoverySettings />

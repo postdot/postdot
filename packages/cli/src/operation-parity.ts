@@ -134,6 +134,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'getDiagnosticsReport',
     'getEmailSettings',
     'getErrorReportingSettings',
+    'getGifSettings',
     'getFacebookProviderAnalytics',
     'getHealth',
     'getInstagramProviderAnalytics',
@@ -316,6 +317,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'saveAssistantMemorySettings',
     'saveAssistantSettings',
     'saveChannelProfileDraft',
+    'saveGifSettings',
     'saveEmailSettings',
     'saveErrorReportingSettings',
     'saveLabsSettings',
@@ -400,6 +402,10 @@ export const cliCoveredOperationIds: readonly string[] = [
 
 /** Operations with no CLI command, each with the reason it stays out. */
 export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
+    getGifAvailability:
+        'studio-only: the composer reads it to decide whether to offer its GIF tab.',
+    searchGifs: 'studio-only: the GIF picker searches while a person types in the composer.',
+    listTrendingGifs: 'studio-only: the GIF picker lists trending images while its panel is open.',
     acceptAccessInvitation:
         'session-only: the invited person accepts in the browser where the link opened.',
     acceptWorkspaceInvitation:
