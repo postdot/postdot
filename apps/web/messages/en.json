@@ -794,12 +794,13 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "{confirmed} of {c} channel confirmed",
-                "totalPlural=other": "{confirmed} of {c} channels confirmed"
+                "totalPlural=one": "{m} of {c} channel confirmed",
+                "totalPlural=other": "{m} of {c} channels confirmed"
             }
         }
     ],
@@ -819,12 +820,12 @@
         }
     ],
     "publication_confirm_changed": "This post changed while you were confirming it. Reload and try again.",
-    "publication_review_content_rules_reason": "This channel's content rules changed after this version was written.",
+    "publication_review_content_rules_note": "This channel’s content rules changed after this version was written.",
     "publication_review_open_channel": "Open the channel version",
     "publication_review_open_channel_hint": "Open the post to adjust this channel.",
-    "publication_review_approval_reason": "This project asks for someone else's approval before a post is scheduled.",
+    "publication_review_approval_note": "This project asks for someone else’s approval before a post is scheduled.",
     "publication_review_approve": "Review the request",
-    "publication_review_ask_approver": "Ask a project owner or someone who can approve.",
+    "publication_review_approver_hint": "Ask a project owner or someone who can approve.",
     "calendar_slot_compose_label": "Compose at {time} on {channel}",
     "publication_state_ready": "Due",
     "publication_state_publishing": "Publishing",

@@ -878,16 +878,17 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local cA = total: number numberingSystem=arab"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=zero": "تم تأكيد {confirmed} من {cA} قنوات",
-                "totalPlural=one": "تم تأكيد {confirmed} من {cA} قناة",
-                "totalPlural=two": "تم تأكيد {confirmed} من {cA} قناتين",
-                "totalPlural=few": "تم تأكيد {confirmed} من {cA} قنوات",
-                "totalPlural=many": "تم تأكيد {confirmed} من {cA} قناة",
-                "totalPlural=other": "تم تأكيد {confirmed} من {cA} قناة"
+                "totalPlural=zero": "تم تأكيد {m} من {cA} قنوات",
+                "totalPlural=one": "تم تأكيد {m} من {cA} قناة",
+                "totalPlural=two": "تم تأكيد {m} من {cA} قناتين",
+                "totalPlural=few": "تم تأكيد {m} من {cA} قنوات",
+                "totalPlural=many": "تم تأكيد {m} من {cA} قناة",
+                "totalPlural=other": "تم تأكيد {m} من {cA} قناة"
             }
         }
     ],
@@ -911,12 +912,12 @@
         }
     ],
     "publication_confirm_changed": "تغيّر هذا المنشور أثناء تأكيده. أعد التحميل وحاول مرة أخرى.",
-    "publication_review_content_rules_reason": "تغيّرت قواعد المحتوى لهذه القناة بعد كتابة هذه النسخة.",
+    "publication_review_content_rules_note": "تغيّرت قواعد المحتوى لهذه القناة بعد كتابة هذه النسخة.",
     "publication_review_open_channel": "فتح نسخة القناة",
     "publication_review_open_channel_hint": "افتح المنشور لتعديل هذه القناة.",
-    "publication_review_approval_reason": "يطلب هذا المشروع موافقة شخص آخر قبل جدولة منشور.",
+    "publication_review_approval_note": "يطلب هذا المشروع موافقة شخص آخر قبل جدولة منشور.",
     "publication_review_approve": "مراجعة الطلب",
-    "publication_review_ask_approver": "اطلب من مالك المشروع أو من يستطيع الموافقة.",
+    "publication_review_approver_hint": "اطلب من مالك المشروع أو من يستطيع الموافقة.",
     "calendar_slot_compose_label": "إنشاء منشور لـ {time} على {channel}",
     "publication_state_ready": "مستحق",
     "publication_state_publishing": "جارٍ النشر",

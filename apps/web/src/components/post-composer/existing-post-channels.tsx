@@ -28,7 +28,6 @@ import { PublicationReviewNotice } from '@/components/publication-review-notice'
 import { StatusText } from '@/components/status-text'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
-import { formatMessageNumber } from '@/lib/message-number'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { isManualPublicationDue } from '@/lib/publication-lifecycle'
 import { confirmedChannelProgress, showsConfirmProgress } from '@/lib/publication-queue'
@@ -391,7 +390,7 @@ export function ExistingPostChannels({
                         {showsConfirmProgress(progress) ? (
                             <span className="text-xs tabular-nums text-muted-foreground">
                                 {m.publication_confirm_progress({
-                                    confirmed: formatMessageNumber(progress.confirmed, locale),
+                                    confirmed: progress.confirmed,
                                     total: progress.total,
                                 })}
                             </span>

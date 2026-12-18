@@ -815,13 +815,14 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "{confirmed} su {c} canale confermato",
-                "totalPlural=many": "{confirmed} su {c} di canali confermati",
-                "totalPlural=other": "{confirmed} su {c} canali confermati"
+                "totalPlural=one": "{m} su {c} canale confermato",
+                "totalPlural=many": "{m} su {c} di canali confermati",
+                "totalPlural=other": "{m} su {c} canali confermati"
             }
         }
     ],
@@ -842,12 +843,12 @@
         }
     ],
     "publication_confirm_changed": "Questo post è cambiato durante la conferma. Ricarica e riprova.",
-    "publication_review_content_rules_reason": "Le regole di contenuto di questo canale sono cambiate dopo la scrittura di questa versione.",
+    "publication_review_content_rules_note": "Le regole di contenuto di questo canale sono cambiate dopo la scrittura di questa versione.",
     "publication_review_open_channel": "Apri la versione del canale",
     "publication_review_open_channel_hint": "Apri il post per sistemare questo canale.",
-    "publication_review_approval_reason": "Questo progetto richiede l’approvazione di un’altra persona prima di programmare un post.",
+    "publication_review_approval_note": "Questo progetto richiede l’approvazione di un’altra persona prima di programmare un post.",
     "publication_review_approve": "Esamina la richiesta",
-    "publication_review_ask_approver": "Chiedi a chi nel progetto può approvare.",
+    "publication_review_approver_hint": "Chiedi a chi nel progetto può approvare.",
     "calendar_slot_compose_label": "Componi per {time} su {channel}",
     "publication_state_ready": "Da pubblicare",
     "publication_state_publishing": "In pubblicazione",

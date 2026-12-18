@@ -836,14 +836,15 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "Подтверждено {confirmed} из {c} канала",
-                "totalPlural=few": "Подтверждено {confirmed} из {c} каналов",
-                "totalPlural=many": "Подтверждено {confirmed} из {c} каналов",
-                "totalPlural=other": "Подтверждено {confirmed} из {c} канала"
+                "totalPlural=one": "Подтверждено {m} из {c} канала",
+                "totalPlural=few": "Подтверждено {m} из {c} каналов",
+                "totalPlural=many": "Подтверждено {m} из {c} каналов",
+                "totalPlural=other": "Подтверждено {m} из {c} канала"
             }
         }
     ],
@@ -865,12 +866,12 @@
         }
     ],
     "publication_confirm_changed": "Этот пост изменился во время подтверждения. Обновите и повторите попытку.",
-    "publication_review_content_rules_reason": "Правила содержимого этого канала изменились после сохранения этой версии.",
+    "publication_review_content_rules_note": "Правила содержимого этого канала изменились после сохранения этой версии.",
     "publication_review_open_channel": "Открыть версию канала",
     "publication_review_open_channel_hint": "Откройте пост, чтобы поправить этот канал.",
-    "publication_review_approval_reason": "В этом проекте публикацию планирует кто-то другой после согласования.",
+    "publication_review_approval_note": "В этом проекте публикацию планирует кто-то другой после согласования.",
     "publication_review_approve": "Рассмотреть запрос",
-    "publication_review_ask_approver": "Попросите владельца проекта или того, кто может согласовать.",
+    "publication_review_approver_hint": "Попросите владельца проекта или того, кто может согласовать.",
     "calendar_slot_compose_label": "Составить на {time} в {channel}",
     "publication_state_ready": "Срок подошёл",
     "publication_state_publishing": "Публикуется",

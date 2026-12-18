@@ -794,12 +794,13 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "{confirmed} dari {c} kanal dikonfirmasi",
-                "totalPlural=other": "{confirmed} dari {c} kanal dikonfirmasi"
+                "totalPlural=one": "{m} dari {c} kanal dikonfirmasi",
+                "totalPlural=other": "{m} dari {c} kanal dikonfirmasi"
             }
         }
     ],
@@ -819,12 +820,12 @@
         }
     ],
     "publication_confirm_changed": "Post ini berubah saat Anda mengonfirmasi. Muat ulang lalu coba lagi.",
-    "publication_review_content_rules_reason": "Aturan konten kanal ini berubah setelah versi ini ditulis.",
+    "publication_review_content_rules_note": "Aturan konten kanal ini berubah setelah versi ini ditulis.",
     "publication_review_open_channel": "Buka versi kanal",
     "publication_review_open_channel_hint": "Buka post untuk menyesuaikan kanal ini.",
-    "publication_review_approval_reason": "Proyek ini meminta persetujuan orang lain sebelum post dijadwalkan.",
+    "publication_review_approval_note": "Proyek ini meminta persetujuan orang lain sebelum post dijadwalkan.",
     "publication_review_approve": "Tinjau permintaan",
-    "publication_review_ask_approver": "Minta pemilik proyek atau orang yang dapat menyetujui.",
+    "publication_review_approver_hint": "Minta pemilik proyek atau orang yang dapat menyetujui.",
     "calendar_slot_compose_label": "Tulis untuk {time} di {channel}",
     "publication_state_ready": "Jatuh tempo",
     "publication_state_publishing": "Sedang dipublikasikan",

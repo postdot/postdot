@@ -794,12 +794,13 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "{c} چینل میں سے {confirmed} کی تصدیق ہو گئی",
-                "totalPlural=other": "{c} چینل میں سے {confirmed} کی تصدیق ہو گئی"
+                "totalPlural=one": "{c} چینل میں سے {m} کی تصدیق ہو گئی",
+                "totalPlural=other": "{c} چینل میں سے {m} کی تصدیق ہو گئی"
             }
         }
     ],
@@ -819,12 +820,12 @@
         }
     ],
     "publication_confirm_changed": "تصدیق کے دوران یہ پوسٹ تبدیل ہو گئی۔ دوبارہ لوڈ کر کے کوشش کریں۔",
-    "publication_review_content_rules_reason": "یہ ورژن لکھے جانے کے بعد اس چینل کے مواد کے قواعد بدل گئے ہیں۔",
+    "publication_review_content_rules_note": "یہ ورژن لکھے جانے کے بعد اس چینل کے مواد کے قواعد بدل گئے ہیں۔",
     "publication_review_open_channel": "چینل ورژن کھولیں",
     "publication_review_open_channel_hint": "اس چینل کو درست کرنے کے لیے پوسٹ کھولیں۔",
-    "publication_review_approval_reason": "یہ پروجیکٹ پوسٹ شیڈول ہونے سے پہلے کسی اور کی منظوری مانگتا ہے۔",
+    "publication_review_approval_note": "یہ پروجیکٹ پوسٹ شیڈول ہونے سے پہلے کسی اور کی منظوری مانگتا ہے۔",
     "publication_review_approve": "درخواست کا جائزہ لیں",
-    "publication_review_ask_approver": "پروجیکٹ کے مالک یا منظوری دینے والے شخص سے کہیں۔",
+    "publication_review_approver_hint": "پروجیکٹ کے مالک یا منظوری دینے والے شخص سے کہیں۔",
     "calendar_slot_compose_label": "{channel} پر {time} کے لیے لکھیں",
     "publication_state_ready": "باقی",
     "publication_state_publishing": "شائع ہو رہی ہے",

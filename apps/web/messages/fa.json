@@ -794,12 +794,13 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local cF = total: number numberingSystem=arabext"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "{confirmed} از {cF} کانال تأیید شد",
-                "totalPlural=other": "{confirmed} از {cF} کانال تأیید شد"
+                "totalPlural=one": "{m} از {cF} کانال تأیید شد",
+                "totalPlural=other": "{m} از {cF} کانال تأیید شد"
             }
         }
     ],
@@ -819,12 +820,12 @@
         }
     ],
     "publication_confirm_changed": "این نوشته هنگام تأیید تغییر کرد. دوباره بارگذاری کنید و تلاش کنید.",
-    "publication_review_content_rules_reason": "قواعد محتوای این کانال پس از نوشته‌شدن این نسخه تغییر کرده است.",
+    "publication_review_content_rules_note": "قواعد محتوای این کانال پس از نوشته‌شدن این نسخه تغییر کرده است.",
     "publication_review_open_channel": "بازکردن نسخه کانال",
     "publication_review_open_channel_hint": "نوشته را باز کنید تا این کانال را تنظیم کنید.",
-    "publication_review_approval_reason": "این پروژه پیش از زمان‌بندی نوشته، تأیید شخص دیگری را می‌خواهد.",
+    "publication_review_approval_note": "این پروژه پیش از زمان‌بندی نوشته، تأیید شخص دیگری را می‌خواهد.",
     "publication_review_approve": "بررسی درخواست",
-    "publication_review_ask_approver": "از مالک پروژه یا کسی که می‌تواند تأیید کند بخواهید.",
+    "publication_review_approver_hint": "از مالک پروژه یا کسی که می‌تواند تأیید کند بخواهید.",
     "calendar_slot_compose_label": "نوشتن برای {time} در {channel}",
     "publication_state_ready": "سررسید",
     "publication_state_publishing": "در حال انتشار",

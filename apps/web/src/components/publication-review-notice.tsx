@@ -53,7 +53,7 @@ export function PublicationReviewNotice({
                         <span dir="auto">{editor.channel.name}</span>
                     </span>
                     <span className="text-muted-foreground">
-                        {m.publication_review_content_rules_reason()}
+                        {m.publication_review_content_rules_note()}
                     </span>
                     <Link
                         className="text-link hover:underline"
@@ -70,7 +70,7 @@ export function PublicationReviewNotice({
             {requests.map(request => (
                 <p key={request.id} className="flex flex-wrap items-baseline gap-x-2">
                     <span className="inline-flex items-center gap-1.5 font-medium">
-                        {m.publication_review_approval_reason()}
+                        {m.publication_review_approval_note()}
                     </span>
                     {request.canDecide ? (
                         <Link
@@ -83,7 +83,7 @@ export function PublicationReviewNotice({
                     ) : (
                         <span className="text-muted-foreground">
                             {otherApproverCount > 0
-                                ? m.publication_review_ask_approver()
+                                ? m.publication_review_approver_hint()
                                 : m.approval_requests_other_approver_note()}
                         </span>
                     )}

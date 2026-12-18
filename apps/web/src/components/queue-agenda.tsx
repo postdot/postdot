@@ -48,7 +48,6 @@ import { api, type Channel, type PublicationSummary } from '@/lib/api'
 import { formatProjectDateTime, formatProjectTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
-import { formatMessageNumber } from '@/lib/message-number'
 import { publicationIdentityLabel, shortExcerpt } from '@/lib/publication-identity'
 import {
     canEditPublication,
@@ -577,7 +576,7 @@ const AgendaRow = memo(function AgendaRow({
                         data-queue-confirm-progress="true"
                         className="truncate text-xs tabular-nums text-muted-foreground">
                         {m.publication_confirm_progress({
-                            confirmed: formatMessageNumber(confirmProgress.confirmed, locale),
+                            confirmed: confirmProgress.confirmed,
                             total: confirmProgress.total,
                         })}
                     </span>

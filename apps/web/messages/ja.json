@@ -794,12 +794,13 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "{c} チャンネル中 {confirmed} 件確認済み",
-                "totalPlural=other": "{c} チャンネル中 {confirmed} 件確認済み"
+                "totalPlural=one": "{c} チャンネル中 {m} 件確認済み",
+                "totalPlural=other": "{c} チャンネル中 {m} 件確認済み"
             }
         }
     ],
@@ -819,12 +820,12 @@
         }
     ],
     "publication_confirm_changed": "確認中にこの投稿が変更されました。再読み込みしてやり直してください。",
-    "publication_review_content_rules_reason": "このバージョンを書いた後に、このチャンネルの内容ルールが変わりました。",
+    "publication_review_content_rules_note": "このバージョンを書いた後に、このチャンネルの内容ルールが変わりました。",
     "publication_review_open_channel": "チャンネルのバージョンを開く",
     "publication_review_open_channel_hint": "投稿を開いてこのチャンネルを調整してください。",
-    "publication_review_approval_reason": "このプロジェクトでは、投稿を予定する前に別の人の承認が必要です。",
+    "publication_review_approval_note": "このプロジェクトでは、投稿を予定する前に別の人の承認が必要です。",
     "publication_review_approve": "リクエストを確認",
-    "publication_review_ask_approver": "プロジェクトのオーナーか承認できる人に依頼してください。",
+    "publication_review_approver_hint": "プロジェクトのオーナーか承認できる人に依頼してください。",
     "calendar_slot_compose_label": "{channel}で{time}に投稿を作成",
     "publication_state_ready": "公開予定",
     "publication_state_publishing": "公開中",

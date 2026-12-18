@@ -815,13 +815,14 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "{confirmed} de {c} canal confirmado",
-                "totalPlural=many": "{confirmed} de {c} de canales confirmados",
-                "totalPlural=other": "{confirmed} de {c} canales confirmados"
+                "totalPlural=one": "{m} de {c} canal confirmado",
+                "totalPlural=many": "{m} de {c} de canales confirmados",
+                "totalPlural=other": "{m} de {c} canales confirmados"
             }
         }
     ],
@@ -842,12 +843,12 @@
         }
     ],
     "publication_confirm_changed": "Este post cambió mientras se confirmaba. Recarga y vuelve a intentarlo.",
-    "publication_review_content_rules_reason": "Las reglas de contenido de este canal cambiaron después de escribir esta versión.",
+    "publication_review_content_rules_note": "Las reglas de contenido de este canal cambiaron después de escribir esta versión.",
     "publication_review_open_channel": "Abrir la versión del canal",
     "publication_review_open_channel_hint": "Abre el post para ajustar este canal.",
-    "publication_review_approval_reason": "Este proyecto pide la aprobación de otra persona antes de programar un post.",
+    "publication_review_approval_note": "Este proyecto pide la aprobación de otra persona antes de programar un post.",
     "publication_review_approve": "Revisar la solicitud",
-    "publication_review_ask_approver": "Pide a alguien del proyecto que pueda aprobar.",
+    "publication_review_approver_hint": "Pide a alguien del proyecto que pueda aprobar.",
     "calendar_slot_compose_label": "Redactar para {time} en {channel}",
     "publication_state_ready": "Pendiente",
     "publication_state_publishing": "Publicando",

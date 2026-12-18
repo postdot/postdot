@@ -794,12 +794,13 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "{confirmed} von {c} Kanal bestätigt",
-                "totalPlural=other": "{confirmed} von {c} Kanälen bestätigt"
+                "totalPlural=one": "{m} von {c} Kanal bestätigt",
+                "totalPlural=other": "{m} von {c} Kanälen bestätigt"
             }
         }
     ],
@@ -819,12 +820,12 @@
         }
     ],
     "publication_confirm_changed": "Dieser Beitrag hat sich während der Bestätigung geändert. Laden Sie neu und versuchen Sie es erneut.",
-    "publication_review_content_rules_reason": "Die Inhaltsregeln dieses Kanals haben sich geändert, seit diese Version geschrieben wurde.",
+    "publication_review_content_rules_note": "Die Inhaltsregeln dieses Kanals haben sich geändert, seit diese Version geschrieben wurde.",
     "publication_review_open_channel": "Kanalversion öffnen",
     "publication_review_open_channel_hint": "Öffnen Sie den Beitrag, um diesen Kanal anzupassen.",
-    "publication_review_approval_reason": "Dieses Projekt verlangt die Zustimmung einer anderen Person, bevor ein Beitrag geplant wird.",
+    "publication_review_approval_note": "Dieses Projekt verlangt die Zustimmung einer anderen Person, bevor ein Beitrag geplant wird.",
     "publication_review_approve": "Anfrage prüfen",
-    "publication_review_ask_approver": "Bitten Sie eine Projektinhaberin, einen Projektinhaber oder eine Person mit Zustimmungsrecht.",
+    "publication_review_approver_hint": "Bitten Sie eine Projektinhaberin, einen Projektinhaber oder eine Person mit Zustimmungsrecht.",
     "calendar_slot_compose_label": "Beitrag für {time} auf {channel} verfassen",
     "publication_state_ready": "Fällig",
     "publication_state_publishing": "Wird veröffentlicht",

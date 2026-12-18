@@ -794,12 +794,13 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "{confirmed} van {c} kanaal bevestigd",
-                "totalPlural=other": "{confirmed} van {c} kanalen bevestigd"
+                "totalPlural=one": "{m} van {c} kanaal bevestigd",
+                "totalPlural=other": "{m} van {c} kanalen bevestigd"
             }
         }
     ],
@@ -819,12 +820,12 @@
         }
     ],
     "publication_confirm_changed": "Deze post is gewijzigd tijdens het bevestigen. Herlaad en probeer opnieuw.",
-    "publication_review_content_rules_reason": "De inhoudsregels van dit kanaal zijn gewijzigd sinds deze versie is geschreven.",
+    "publication_review_content_rules_note": "De inhoudsregels van dit kanaal zijn gewijzigd sinds deze versie is geschreven.",
     "publication_review_open_channel": "Kanaalversie openen",
     "publication_review_open_channel_hint": "Open de post om dit kanaal aan te passen.",
-    "publication_review_approval_reason": "Dit project vraagt goedkeuring van iemand anders voordat een post wordt ingepland.",
+    "publication_review_approval_note": "Dit project vraagt goedkeuring van iemand anders voordat een post wordt ingepland.",
     "publication_review_approve": "Verzoek bekijken",
-    "publication_review_ask_approver": "Vraag iemand in het project die kan goedkeuren.",
+    "publication_review_approver_hint": "Vraag iemand in het project die kan goedkeuren.",
     "calendar_slot_compose_label": "Opstellen voor {time} op {channel}",
     "publication_state_ready": "Aan de beurt",
     "publication_state_publishing": "Bezig met publiceren",

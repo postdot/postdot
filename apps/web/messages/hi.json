@@ -794,12 +794,13 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "{c} चैनल में से {confirmed} की पुष्टि हुई",
-                "totalPlural=other": "{c} चैनल में से {confirmed} की पुष्टि हुई"
+                "totalPlural=one": "{c} चैनल में से {m} की पुष्टि हुई",
+                "totalPlural=other": "{c} चैनल में से {m} की पुष्टि हुई"
             }
         }
     ],
@@ -819,12 +820,12 @@
         }
     ],
     "publication_confirm_changed": "पुष्टि के दौरान यह पोस्ट बदल गई। पुनः लोड करके फिर से प्रयास करें।",
-    "publication_review_content_rules_reason": "यह संस्करण लिखे जाने के बाद इस चैनल के सामग्री नियम बदल गए।",
+    "publication_review_content_rules_note": "यह संस्करण लिखे जाने के बाद इस चैनल के सामग्री नियम बदल गए।",
     "publication_review_open_channel": "चैनल संस्करण खोलें",
     "publication_review_open_channel_hint": "इस चैनल को ठीक करने के लिए पोस्ट खोलें।",
-    "publication_review_approval_reason": "यह प्रोजेक्ट पोस्ट निर्धारित करने से पहले किसी और की स्वीकृति माँगता है।",
+    "publication_review_approval_note": "यह प्रोजेक्ट पोस्ट निर्धारित करने से पहले किसी और की स्वीकृति माँगता है।",
     "publication_review_approve": "अनुरोध देखें",
-    "publication_review_ask_approver": "प्रोजेक्ट के स्वामी या स्वीकृति दे सकने वाले व्यक्ति से कहें।",
+    "publication_review_approver_hint": "प्रोजेक्ट के स्वामी या स्वीकृति दे सकने वाले व्यक्ति से कहें।",
     "calendar_slot_compose_label": "{channel} पर {time} के लिए लिखें",
     "publication_state_ready": "समय आ गया",
     "publication_state_publishing": "प्रकाशित हो रहा है",

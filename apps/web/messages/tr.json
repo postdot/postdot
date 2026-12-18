@@ -794,12 +794,13 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "{c} kanaldan {confirmed} tanesi onaylandı",
-                "totalPlural=other": "{c} kanaldan {confirmed} tanesi onaylandı"
+                "totalPlural=one": "{c} kanaldan {m} tanesi onaylandı",
+                "totalPlural=other": "{c} kanaldan {m} tanesi onaylandı"
             }
         }
     ],
@@ -819,12 +820,12 @@
         }
     ],
     "publication_confirm_changed": "Bu gönderi siz onaylarken değişti. Yenileyip tekrar deneyin.",
-    "publication_review_content_rules_reason": "Bu sürüm yazıldıktan sonra bu kanalın içerik kuralları değişti.",
+    "publication_review_content_rules_note": "Bu sürüm yazıldıktan sonra bu kanalın içerik kuralları değişti.",
     "publication_review_open_channel": "Kanal sürümünü aç",
     "publication_review_open_channel_hint": "Bu kanalı düzeltmek için gönderiyi açın.",
-    "publication_review_approval_reason": "Bu proje, gönderi planlanmadan önce başka birinin onayını ister.",
+    "publication_review_approval_note": "Bu proje, gönderi planlanmadan önce başka birinin onayını ister.",
     "publication_review_approve": "İsteği incele",
-    "publication_review_ask_approver": "Proje sahibinden veya onaylayabilecek birinden isteyin.",
+    "publication_review_approver_hint": "Proje sahibinden veya onaylayabilecek birinden isteyin.",
     "calendar_slot_compose_label": "{time} için {channel} gönderisi oluştur",
     "publication_state_ready": "Zamanı geldi",
     "publication_state_publishing": "Yayınlanıyor",

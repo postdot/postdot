@@ -815,13 +815,14 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "{confirmed} sur {c} canal confirmé",
-                "totalPlural=many": "{confirmed} sur {c} de canaux confirmés",
-                "totalPlural=other": "{confirmed} sur {c} canaux confirmés"
+                "totalPlural=one": "{m} sur {c} canal confirmé",
+                "totalPlural=many": "{m} sur {c} de canaux confirmés",
+                "totalPlural=other": "{m} sur {c} canaux confirmés"
             }
         }
     ],
@@ -842,12 +843,12 @@
         }
     ],
     "publication_confirm_changed": "Ce post a changé pendant la confirmation. Rechargez et réessayez.",
-    "publication_review_content_rules_reason": "Les règles de contenu de ce canal ont changé depuis l’écriture de cette version.",
+    "publication_review_content_rules_note": "Les règles de contenu de ce canal ont changé depuis l’écriture de cette version.",
     "publication_review_open_channel": "Ouvrir la version du canal",
     "publication_review_open_channel_hint": "Ouvrez le post pour ajuster ce canal.",
-    "publication_review_approval_reason": "Ce projet demande l’approbation d’une autre personne avant de programmer un post.",
+    "publication_review_approval_note": "Ce projet demande l’approbation d’une autre personne avant de programmer un post.",
     "publication_review_approve": "Examiner la demande",
-    "publication_review_ask_approver": "Demandez à une personne propriétaire du projet ou qui peut approuver.",
+    "publication_review_approver_hint": "Demandez à une personne propriétaire du projet ou qui peut approuver.",
     "calendar_slot_compose_label": "Composer pour {time} sur {channel}",
     "publication_state_ready": "À publier",
     "publication_state_publishing": "Publication en cours",

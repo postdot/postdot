@@ -794,12 +794,13 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "{c} 个频道中已确认 {confirmed} 个",
-                "totalPlural=other": "{c} 个频道中已确认 {confirmed} 个"
+                "totalPlural=one": "{c} 个频道中已确认 {m} 个",
+                "totalPlural=other": "{c} 个频道中已确认 {m} 个"
             }
         }
     ],
@@ -819,12 +820,12 @@
         }
     ],
     "publication_confirm_changed": "确认期间该帖子已变更。请重新加载后再试。",
-    "publication_review_content_rules_reason": "该频道的内容规则在此版本写入后已变更。",
+    "publication_review_content_rules_note": "该频道的内容规则在此版本写入后已变更。",
     "publication_review_open_channel": "打开频道版本",
     "publication_review_open_channel_hint": "打开帖子以调整此频道。",
-    "publication_review_approval_reason": "该项目需要他人批准后才能安排帖子。",
+    "publication_review_approval_note": "该项目需要他人批准后才能安排帖子。",
     "publication_review_approve": "查看请求",
-    "publication_review_ask_approver": "请项目所有者或可批准的人处理。",
+    "publication_review_approver_hint": "请项目所有者或可批准的人处理。",
     "calendar_slot_compose_label": "在{channel}上为{time}撰写",
     "publication_state_ready": "到期",
     "publication_state_publishing": "发布中",

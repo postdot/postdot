@@ -794,12 +794,13 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "Đã xác nhận {confirmed}/{c} kênh",
-                "totalPlural=other": "Đã xác nhận {confirmed}/{c} kênh"
+                "totalPlural=one": "Đã xác nhận {m}/{c} kênh",
+                "totalPlural=other": "Đã xác nhận {m}/{c} kênh"
             }
         }
     ],
@@ -819,12 +820,12 @@
         }
     ],
     "publication_confirm_changed": "Bài đăng này đã thay đổi trong khi bạn xác nhận. Hãy tải lại và thử lại.",
-    "publication_review_content_rules_reason": "Quy tắc nội dung của kênh này đã thay đổi sau khi phiên bản này được viết.",
+    "publication_review_content_rules_note": "Quy tắc nội dung của kênh này đã thay đổi sau khi phiên bản này được viết.",
     "publication_review_open_channel": "Mở phiên bản kênh",
     "publication_review_open_channel_hint": "Mở bài đăng để chỉnh kênh này.",
-    "publication_review_approval_reason": "Dự án này cần người khác phê duyệt trước khi lên lịch bài đăng.",
+    "publication_review_approval_note": "Dự án này cần người khác phê duyệt trước khi lên lịch bài đăng.",
     "publication_review_approve": "Xem yêu cầu",
-    "publication_review_ask_approver": "Hãy nhờ chủ dự án hoặc người có quyền phê duyệt.",
+    "publication_review_approver_hint": "Hãy nhờ chủ dự án hoặc người có quyền phê duyệt.",
     "calendar_slot_compose_label": "Soạn cho {time} trên {channel}",
     "publication_state_ready": "Đến hạn",
     "publication_state_publishing": "Đang đăng",

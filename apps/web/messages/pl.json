@@ -836,14 +836,15 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "Potwierdzono {confirmed} z {c} kanału",
-                "totalPlural=few": "Potwierdzono {confirmed} z {c} kanałów",
-                "totalPlural=many": "Potwierdzono {confirmed} z {c} kanałów",
-                "totalPlural=other": "Potwierdzono {confirmed} z {c} kanału"
+                "totalPlural=one": "Potwierdzono {m} z {c} kanału",
+                "totalPlural=few": "Potwierdzono {m} z {c} kanałów",
+                "totalPlural=many": "Potwierdzono {m} z {c} kanałów",
+                "totalPlural=other": "Potwierdzono {m} z {c} kanału"
             }
         }
     ],
@@ -865,12 +866,12 @@
         }
     ],
     "publication_confirm_changed": "Ten post zmienił się podczas potwierdzania. Odśwież i spróbuj ponownie.",
-    "publication_review_content_rules_reason": "Zasady treści tego kanału zmieniły się po zapisaniu tej wersji.",
+    "publication_review_content_rules_note": "Zasady treści tego kanału zmieniły się po zapisaniu tej wersji.",
     "publication_review_open_channel": "Otwórz wersję kanału",
     "publication_review_open_channel_hint": "Otwórz post, aby poprawić ten kanał.",
-    "publication_review_approval_reason": "Ten projekt wymaga zatwierdzenia przez inną osobę, zanim post zostanie zaplanowany.",
+    "publication_review_approval_note": "Ten projekt wymaga zatwierdzenia przez inną osobę, zanim post zostanie zaplanowany.",
     "publication_review_approve": "Przejrzyj prośbę",
-    "publication_review_ask_approver": "Poproś osobę w projekcie, która może zatwierdzać.",
+    "publication_review_approver_hint": "Poproś osobę w projekcie, która może zatwierdzać.",
     "calendar_slot_compose_label": "Komponuj na {time} w {channel}",
     "publication_state_ready": "Wymagalna",
     "publication_state_publishing": "Publikowanie",

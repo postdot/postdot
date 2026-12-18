@@ -794,12 +794,13 @@
                 "input confirmed",
                 "input total",
                 "local totalPlural = total: plural",
+                "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
             "selectors": ["totalPlural"],
             "match": {
-                "totalPlural=one": "ยืนยันแล้ว {confirmed} จาก {c} ช่อง",
-                "totalPlural=other": "ยืนยันแล้ว {confirmed} จาก {c} ช่อง"
+                "totalPlural=one": "ยืนยันแล้ว {m} จาก {c} ช่อง",
+                "totalPlural=other": "ยืนยันแล้ว {m} จาก {c} ช่อง"
             }
         }
     ],
@@ -819,12 +820,12 @@
         }
     ],
     "publication_confirm_changed": "โพสต์นี้เปลี่ยนไประหว่างที่คุณยืนยัน โหลดใหม่แล้วลองอีกครั้ง",
-    "publication_review_content_rules_reason": "กฎเนื้อหาของช่องนี้เปลี่ยนไปหลังเขียนเวอร์ชันนี้",
+    "publication_review_content_rules_note": "กฎเนื้อหาของช่องนี้เปลี่ยนไปหลังเขียนเวอร์ชันนี้",
     "publication_review_open_channel": "เปิดเวอร์ชันของช่อง",
     "publication_review_open_channel_hint": "เปิดโพสต์เพื่อปรับช่องนี้",
-    "publication_review_approval_reason": "โปรเจกต์นี้ต้องให้คนอื่นอนุมัติก่อนตั้งเวลาโพสต์",
+    "publication_review_approval_note": "โปรเจกต์นี้ต้องให้คนอื่นอนุมัติก่อนตั้งเวลาโพสต์",
     "publication_review_approve": "ตรวจดูคำขอ",
-    "publication_review_ask_approver": "ขอให้เจ้าของโปรเจกต์หรือผู้ที่อนุมัติได้",
+    "publication_review_approver_hint": "ขอให้เจ้าของโปรเจกต์หรือผู้ที่อนุมัติได้",
     "calendar_slot_compose_label": "เขียนสำหรับ {time} บน {channel}",
     "publication_state_ready": "ถึงกำหนด",
     "publication_state_publishing": "กำลังเผยแพร่",
