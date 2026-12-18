@@ -12,5 +12,5 @@ import * as m from 'motion/react-m'
 // The light `m` entry: components render as plain elements until the async
 // domMax features arrive, and never pin the full library into this chunk.
 export { m }
-export { MotionLazy, prefetchMotionFeatures } from './lazy'
+export { MotionLazy, prefetchMotionFeatures, useMotionFeaturesReady } from './lazy'
 export { SPRINGS, useMotionPrefs, type SpringName } from './springs'

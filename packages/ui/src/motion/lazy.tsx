@@ -1,5 +1,7 @@
 import { LazyMotion } from 'motion/react'
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+
+import { motionFeaturesReady, prefetchMotionFeatures } from './prefetch'
 
 // The documented LazyMotion async pattern: the features live in a wrapper
 // module that is only dynamically imported, so domMax splits into its own
@@ -8,9 +10,22 @@ import type { ReactNode } from 'react'
 // component, which would pin the whole library into the importing chunk.
 const loadFeatures = () => import('./features').then(module => module.default)
 
-/** Warms the async feature chunk so a surface's first gesture never waits on it. */
-export function prefetchMotionFeatures(): void {
-    void import('./features')
+/**
+ * Whether the async domMax features have loaded. Surfaces gate their first
+ * flight on this so a cold chunk never leaves a half-animated element behind.
+ */
+export function useMotionFeaturesReady(): boolean {
+    const [ready, setReady] = useState(false)
+    useEffect(() => {
+        let live = true
+        void motionFeaturesReady().then(() => {
+            if (live) setReady(true)
+        })
+        return () => {
+            live = false
+        }
+    }, [])
+    return ready
 }
 
 /**
@@ -21,3 +36,5 @@ export function prefetchMotionFeatures(): void {
 export function MotionLazy({ children }: { readonly children: ReactNode }) {
     return <LazyMotion features={loadFeatures}>{children}</LazyMotion>
 }
+
+export { prefetchMotionFeatures }

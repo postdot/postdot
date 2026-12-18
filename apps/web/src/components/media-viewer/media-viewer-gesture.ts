@@ -1,8 +1,8 @@
 /**
- * Pure gesture math for the media viewer. The component owns pointer events
- * and DOM transforms; every decision here is a function of offsets,
- * velocities and stage size so the thresholds are unit-testable without a
- * browser. Velocities are in pixels per second, offsets in CSS pixels.
+ * Pure gesture math for the media viewer. The component owns the Motion drag
+ * session; every release decision here is a function of offsets, velocities
+ * and stage size so the thresholds are unit-testable without a browser.
+ * Velocities are in pixels per second, offsets in CSS pixels.
  */
 
 /** Movement below this distance is still a tap, not a drag direction. */
@@ -10,12 +10,6 @@ export const GESTURE_AXIS_LOCK_SLOP_PX = 8
 
 /** Full-width slide duration, matching the old spring's settle time. */
 export const MEDIA_VIEWER_SLIDE_DURATION_MS = 280
-
-export interface GestureSample {
-    readonly x: number
-    readonly y: number
-    readonly t: number
-}
 
 export type GestureAxis = 'horizontal' | 'vertical'
 
@@ -31,47 +25,6 @@ export function lockGestureAxis(
     return Math.abs(offsetX) >= Math.abs(offsetY) ? 'horizontal' : 'vertical'
 }
 
-/**
- * Velocity over the trailing window (default 120 ms), not the last segment
- * alone: a pointer that pauses before lifting keeps its real approach speed
- * instead of a near-zero or noise value.
- */
-export function gestureVelocity(
-    samples: readonly GestureSample[],
-    axis: GestureAxis,
-    windowMs: number = 120
-): number {
-    if (samples.length < 2) return 0
-    const last = samples[samples.length - 1]!
-    let first = samples[0]!
-    for (const sample of samples) {
-        if (sample.t >= last.t - windowMs) {
-            first = sample
-            break
-        }
-    }
-    const elapsedMs = last.t - first.t
-    if (elapsedMs <= 0) return 0
-    const travel = axis === 'horizontal' ? last.x - first.x : last.y - first.y
-    return (travel / elapsedMs) * 1000
-}
-
-/**
- * Diminishing resistance for drags past a gallery end (and upward drags):
- * small movement follows at about half strength, larger movement asymptotes
- * instead of running away. Sign is preserved and zero stays zero.
- */
-export function rubberBandOffset(
-    offset: number,
-    dimension: number,
-    resistance: number = 0.55
-): number {
-    if (offset === 0 || dimension <= 0) return 0
-    const distance = Math.abs(offset)
-    const resisted = (dimension * resistance * distance) / (dimension + resistance * distance)
-    return offset < 0 ? -resisted : resisted
-}
-
 export function clampProgress(value: number): number {
     if (value <= 0) return 0
     if (value >= 1) return 1
@@ -83,7 +36,7 @@ export function clampProgress(value: number): number {
  * flicked fast enough past a minimum distance, or under the confidence
  * weighting the motion version used (|offset| x |velocity| >= 10_000).
  * Velocity must agree in sign with the offset. Gallery ends never navigate:
- * the caller rubber-bands those drags and springs them back.
+ * the drag constraints rubber-band those and the release springs back.
  */
 export function resolveHorizontalSwipe(input: {
     readonly offsetX: number
@@ -124,18 +77,6 @@ export function resolveVerticalDismiss(input: {
     return false
 }
 
-/** Scale while dragging down to dismiss: the image recedes slightly. */
-export function verticalDismissScale(offsetY: number, stageHeight: number): number {
-    if (offsetY <= 0 || stageHeight <= 0) return 1
-    return 1 - 0.06 * clampProgress(offsetY / stageHeight)
-}
-
-/** Scale of the peeking neighbour as it arrives: from 0.96 to full size. */
-export function peekScale(travelPx: number, stageWidth: number): number {
-    if (stageWidth <= 0) return 1
-    return 0.96 + 0.04 * clampProgress(Math.abs(travelPx) / stageWidth)
-}
-
 /** Time left to finish a slide from a partially dragged position. */
 export function remainingSlideDurationMs(
     progress: number,
@@ -143,13 +84,4 @@ export function remainingSlideDurationMs(
 ): number {
     const remaining = Math.round((1 - clampProgress(progress)) * fullMs)
     return Math.min(fullMs, Math.max(120, remaining))
-}
-
-/** Time to spring a short drag back: at least the fast token, never a crawl. */
-export function settleDurationMs(
-    progress: number,
-    fullMs: number = MEDIA_VIEWER_SLIDE_DURATION_MS
-): number {
-    const settled = Math.round(120 + clampProgress(progress) * (fullMs - 120))
-    return Math.min(fullMs, Math.max(120, settled))
 }
