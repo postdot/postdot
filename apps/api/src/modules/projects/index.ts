@@ -941,6 +941,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
             store: connectionHealthStore,
         }),
         now: options.now,
+        onError: (_error, { provider }) => {
+            options.logger?.warn({ provider }, 'Connection health check or notification failed')
+        },
     })
     const analyticsCollection: AnalyticsCollectionRuntime = createAnalyticsCollectionRuntime({
         settings: analyticsSettings,

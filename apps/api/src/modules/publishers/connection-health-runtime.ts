@@ -506,11 +506,12 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
         start() {
             if (started) return
             started = true
-            void this.runOnce()
-            timer = setInterval(() => {
+            const runInBackground = () => {
                 if (!started) return
-                void this.runOnce()
-            }, intervalMs)
+                void this.runOnce().catch(error => options.onError?.(error, {}))
+            }
+            runInBackground()
+            timer = setInterval(runInBackground, intervalMs)
             timer.unref?.()
         },
 

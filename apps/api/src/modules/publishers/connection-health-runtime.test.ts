@@ -269,6 +269,42 @@ function runtimeFor(input: {
 }
 
 describe('connection health runtime', () => {
+    test('reports a failed background pass and can run again', async () => {
+        const databaseError = new Error('Database temporarily unavailable')
+        const reported = Promise.withResolvers<unknown>()
+        const store = createFakeStore([], [])
+        let available = false
+        const runtime = createConnectionHealthRuntime({
+            store: {
+                ...store,
+                async countMaintenanceCandidates() {
+                    if (!available) throw databaseError
+                    return store.countMaintenanceCandidates()
+                },
+            },
+            policyOf: () => rotatingPolicy,
+            maintainer: {
+                async maintain() {
+                    return { kind: 'unsupported' }
+                },
+            },
+            notifier: {
+                async notify() {
+                    return 0
+                },
+            },
+            onError: error => reported.resolve(error),
+        })
+        try {
+            runtime.start()
+            expect(await reported.promise).toBe(databaseError)
+            available = true
+            expect((await runtime.runOnce()).candidates).toBe(0)
+        } finally {
+            await runtime.stop()
+        }
+    })
+
     test('refreshes ahead of expiry and leaves a token with time left alone', async () => {
         const record = credential({
             credentialId: 'cred-x',
