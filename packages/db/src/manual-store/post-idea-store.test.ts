@@ -59,7 +59,7 @@ async function seed(database: Database) {
 }
 
 describe('post assignment and ideas', () => {
-    it('assigns, reassigns and unassigns a post, refusing non-members', async () => {
+    it('assigns, reassigns and clears a post, refusing non-members', async () => {
         const database = (await openTestDatabase()).database
         try {
             const { clock, store, projectId, post } = await seed(database)

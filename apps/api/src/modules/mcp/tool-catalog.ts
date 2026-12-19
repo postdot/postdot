@@ -1009,7 +1009,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'setPostAssignee',
         guidance:
-            'Assigns a post to a project member by user id, or unassigns it with null. The assignee gets a notification when someone else assigns them. List publications with assignee=me to see only the caller’s assigned work.',
+            'Assigns a post to a project member by user id, or clears the assignee with null. The assignee gets a notification when someone else assigns them. List publications with assignee=me to see only the caller’s assigned work.',
     },
     {
         operationId: 'createIdea',
