@@ -9,6 +9,7 @@ import {
     createAssistantConversationStore,
     createAssistantDueStore,
     createOnboardingChecklistStore,
+    createProjectArchiveStore,
     createProjectOverviewStore,
     type ResourceLifecycleStore,
 } from '@postdot/db'
@@ -40,6 +41,7 @@ import type {
     MediaAssetStore,
     NotificationStore,
     OnboardingChecklistStore,
+    ProjectArchiveStore,
     ProjectOverviewStore,
     ProviderAnalyticsStore,
     PublicationCommentStore,
@@ -56,6 +58,7 @@ import type {
     UpdateNoticeDismissalsStore,
     WebhookStore,
 } from '@postdot/db'
+import type { MediaStore } from '@postdot/media'
 import type { Logger } from 'pino'
 
 import { createAuthenticatedElysia } from '../../plugins/auth'
@@ -95,6 +98,7 @@ import { registerDiagnosticsRoutes } from '../diagnostics/routes'
 import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
 import { registerErrorReportingRoutes } from '../error-reporting/routes'
+import { registerExportRoutes } from '../exports/export-routes'
 import { registerChannelGifRoutes } from '../gif/channel-routes'
 import { createKlipyClient, type KlipyClient } from '../gif/klipy'
 import { registerGifRoutes } from '../gif/routes'
@@ -295,6 +299,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly analytics: AnalyticsStore
     readonly analyticsInsights?: AnalyticsInsightsStore
     readonly analyticsSettings?: AnalyticsSettingsStore
+    readonly projectArchives?: ProjectArchiveStore
     /** Hands the leader-only collection runtime to the host that starts it. */
     readonly onAnalyticsCollection?: (runtime: AnalyticsCollectionRuntime) => void
     readonly bestTime?: BestTimeStore
@@ -863,8 +868,38 @@ export function createProjectModule(input: ProjectModuleOptions) {
         manualStore: options.manualStore,
         now: options.now,
     })
+    const projectArchives = options.projectArchives ?? createProjectArchiveStore(options.database)
+    // A minimal test app has no object store; the routes still describe the
+    // surface, and asking for an archive there fails with a clear error instead
+    // of pretending the installation can store one.
+    const exportMedia: MediaStore =
+        options.mediaStore ??
+        ({
+            storeId: 'unavailable',
+            maxObjectBytes: 0,
+            async put() {
+                throw new Error('This installation has no media store to write an archive to')
+            },
+            async stat() {
+                return null
+            },
+            async open() {
+                return null
+            },
+            async delete() {
+                return
+            },
+        } satisfies MediaStore)
+    const exportRoutes = registerExportRoutes(insightRoutes, {
+        store: projectArchives,
+        access: options.access,
+        media: exportMedia,
+        manualStore: options.manualStore,
+        database: options.database,
+        now: options.now,
+    })
     const providerAnalyticsRoutes = registerProjectProviderAnalytics(
-        insightRoutes,
+        exportRoutes,
         options,
         analyticsServices
     )

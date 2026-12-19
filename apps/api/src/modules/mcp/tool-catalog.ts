@@ -1238,6 +1238,30 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     },
     ...providerAnalyticsDetailTools,
 
+    // Project archives
+    {
+        operationId: 'listProjectExports',
+        guidance:
+            'Archives requested for a project, newest first. downloadUrl is present only while the archive is ready and its link has not expired.',
+    },
+    {
+        operationId: 'createProjectExport',
+        guidance:
+            'Starts a zip of the whole project: its documents, its media files, and nothing secret. A leader-run job writes it; poll getProjectExport until status is ready, then hand the person downloadUrl.',
+    },
+    { operationId: 'getProjectExport' },
+    {
+        operationId: 'downloadProjectExport',
+        guidance:
+            'Returns the archive bytes for an expiring link. Call it only to fetch a file for the person; never paste the bytes into a message.',
+    },
+    {
+        operationId: 'importProjectExport',
+        confirm: true,
+        guidance:
+            'Creates a new project from a Postdot archive, validated against the archive schema version. Recreates the project and its writing (tags, signatures, posts, post tags); channels, publications, comments and media are reported in skipped instead of recreated. Ask which workspace to import into when the person has more than one.',
+    },
+
     // Audit
     {
         operationId: 'listProjectActivity',

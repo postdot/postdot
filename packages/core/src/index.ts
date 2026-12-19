@@ -63,6 +63,9 @@ export * from './pin-protocol'
 export * from './labs'
 export * from './gif'
 export * from './browser-access'
+export * from './project-archive'
+export { crc32, createZipWriter, readZipEntries } from './zip'
+export type { ZipArchiveEntry, ZipEntryWriter, ZipWriter } from './zip'
 export * from './usage-telemetry'
 
 export {

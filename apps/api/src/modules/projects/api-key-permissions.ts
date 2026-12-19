@@ -230,6 +230,16 @@ export function requiredApiKeyCapability(
             : null
     }
 
+    // An archive link names one file and nothing else; the caller still signs in.
+    if (segments[1] === 'project-exports') {
+        return segments.length === 3 && normalizedMethod === 'GET' ? 'project:read' : null
+    }
+
+    // Importing writes a new project into the key's workspace.
+    if (segments[1] === 'exports' && segments[2] === 'import') {
+        return segments.length === 3 && normalizedMethod === 'POST' ? 'project:manage' : null
+    }
+
     if (segments[1] === 'identity-images') {
         return segments.length === 3 && normalizedMethod === 'GET' ? 'project:read' : null
     }
@@ -664,6 +674,16 @@ export function requiredApiKeyCapability(
         if (detail.length === 0 && normalizedMethod === 'POST') return 'channel:manage'
         if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
             return 'channel:manage'
+        return null
+    }
+
+    if (resource === 'exports') {
+        if (detail.length === 0) {
+            if (normalizedMethod === 'GET') return 'project:read'
+            if (normalizedMethod === 'POST') return 'project:manage'
+            return null
+        }
+        if (detail.length === 1 && normalizedMethod === 'GET') return 'project:read'
         return null
     }
 
