@@ -98,6 +98,12 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/settings/trash', 'instance:admin'],
         ['PUT', '/api/settings/trash', 'instance:admin'],
         ['GET', '/api/access/key', 'project:read'],
+        ['GET', '/api/settings/analytics', 'instance:admin'],
+        ['PUT', '/api/settings/analytics', 'instance:admin'],
+        ['GET', '/api/projects/project-1/analytics/top-publications', 'project:read'],
+        ['GET', '/api/projects/project-1/channels/channel-1/best-time/matrix', 'project:read'],
+        ['GET', '/api/workspaces/workspace-1/analytics', 'project:read'],
+        ['GET', '/api/analytics/provider-metrics', 'project:read'],
         ['GET', '/api/settings/updates', 'instance:admin'],
         ['PUT', '/api/settings/updates', 'instance:admin'],
         ['GET', '/api/settings/updates/latest', 'instance:admin'],
@@ -448,6 +454,9 @@ describe('user API-key capability policy', () => {
         ['DELETE', '/api/projects/project-1/posts/post-1/pending-quotes'],
         ['GET', '/api/projects/project-1/posts/post-1/pending-quotes/quote-1'],
         ['GET', '/api/instance/users'],
+        ['POST', '/api/projects/project-1/analytics/top-publications'],
+        ['POST', '/api/analytics/provider-metrics'],
+        ['PUT', '/api/analytics/provider-metrics'],
         ['GET', '/api/unregistered-project-operation'],
     ] as const)('keeps %s %s outside API-key access', (method, path) => {
         expect(requiredApiKeyCapability(method, path)).toBeNull()

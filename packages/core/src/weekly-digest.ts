@@ -177,7 +177,12 @@ export const weeklyDigestEngagementLabels = [
 ] as const
 export type WeeklyDigestEngagementLabel = (typeof weeklyDigestEngagementLabels)[number]
 
-const engagementLabelsByMetric: Readonly<Record<string, WeeklyDigestEngagementLabel>> = {
+/**
+ * The provider metric to shared engagement group table. Exported so the workspace read can
+ * aggregate with the same mapping the digest and the best-time hint rank by, instead of
+ * keeping a second copy of it in SQL.
+ */
+export const weeklyDigestMetricLabels: Readonly<Record<string, WeeklyDigestEngagementLabel>> = {
     total_interactions: 'interactions',
     totalInteractions: 'interactions',
     like_count: 'likes',
@@ -210,7 +215,7 @@ const engagementLabelsByMetric: Readonly<Record<string, WeeklyDigestEngagementLa
 export function weeklyDigestEngagementLabel(
     metricName: string
 ): WeeklyDigestEngagementLabel | null {
-    return engagementLabelsByMetric[metricName] ?? null
+    return weeklyDigestMetricLabels[metricName] ?? null
 }
 
 export interface WeeklyDigestCandidateMetric {

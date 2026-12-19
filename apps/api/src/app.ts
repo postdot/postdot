@@ -147,6 +147,7 @@ import {
 } from './modules/access/public-routes'
 import type { ApiKeyFirstUse } from './modules/access/user-api-key-authentication'
 import { createAccountRoutes } from './modules/account/routes'
+import type { AnalyticsCollectionRuntime } from './modules/analytics/collection-runtime'
 import { assistantKeyCapabilities } from './modules/assistant/assistant-tools'
 import type { AssistantBrowser } from './modules/assistant/browser'
 import type { BrowserArchivePurger } from './modules/assistant/browser-purge'
@@ -416,6 +417,8 @@ export interface PostdotAppOptions {
     readonly personalNotifications?: PersonalNotificationRoutesOptions
     readonly notifications?: NotificationStore
     readonly analytics?: AnalyticsStore
+    /** Receives the leader-only scheduled engagement collection runtime. */
+    readonly onAnalyticsCollection?: (runtime: AnalyticsCollectionRuntime) => void
     readonly providerAnalytics?: ProviderAnalyticsStore
     readonly taxonomy?: TaxonomyStore
     readonly clientGroups?: ClientGroupsStore
@@ -496,6 +499,7 @@ function resolveOAuthSecurity(
 }
 
 function createDomainApp({
+    onAnalyticsCollection,
     browserAccess,
     browserQueue,
     browserCommand,
@@ -1070,6 +1074,9 @@ function createDomainApp({
                 notifications: notificationStore,
                 analytics: analyticsStore,
                 bestTime: bestTimeStore,
+                ...(onAnalyticsCollection === undefined
+                    ? {}
+                    : { onAnalyticsCollection: onAnalyticsCollection }),
                 publicationComments: createPublicationCommentStore(database),
                 database,
                 providerAnalytics: providerAnalyticsStore,
@@ -1158,6 +1165,7 @@ function createDomainApp({
 export type PostdotApp = ReturnType<typeof createDomainApp>
 
 export function createApp({
+    onAnalyticsCollection,
     browserService,
     browserSessions,
     browserPurger,
@@ -1467,6 +1475,7 @@ export function createApp({
     // Set by startAssistant while the shared worker runs; routes wake through it.
     let wakeSharedAssistant: (() => void) | undefined
     const app = createDomainApp({
+        onAnalyticsCollection,
         sharedAssistantWake: () => wakeSharedAssistant?.(),
         browserAccess: browserAccessGate,
         browserQueue,

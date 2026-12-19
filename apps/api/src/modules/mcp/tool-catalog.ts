@@ -1145,6 +1145,29 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     ...providerAnalyticsReadTools,
     { operationId: 'getProjectAnalytics' },
     { operationId: 'getChannelBestTime' },
+    {
+        operationId: 'listProjectTopPublications',
+        guidance:
+            'Ranked published posts of a period, by the same shared engagement signal the weekly digest uses. A post the providers did not measure is counted in unmeasured and never ranked as zero. Pass channelId or tagId to narrow, limit defaults to 8 and accepts at most 50.',
+    },
+    {
+        operationId: 'getChannelBestTimeMatrix',
+        guidance:
+            'Weekday x hour response matrix for one channel over the last 180 days. status is insufficient below 20 measured posts. bucketHours pools the hour dimension and is stated in the response; cells under three posts are absent, never zero.',
+    },
+    { operationId: 'getWorkspaceAnalytics' },
+    { operationId: 'listAnalyticsProviderMetrics' },
+    {
+        operationId: 'getAnalyticsSettings',
+        guidance:
+            'The installation ladder of hours after publish at which a post is read again, whether scheduled collection is on, and the channels that opted out. Installation administrators only.',
+    },
+    {
+        operationId: 'saveAnalyticsSettings',
+        confirm: true,
+        guidance:
+            'Changes installation-wide collection timing. Read the current ladder first, state the new rungs in hours and whether collection stays on, then get confirmation. Omitted fields keep their saved value; stepsHours is sorted, deduplicated, and stops after 24 rungs. Turning collection off leaves stored observations in place.',
+    },
     ...providerAnalyticsDetailTools,
 
     // Audit

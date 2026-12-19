@@ -220,6 +220,16 @@ export function requiredApiKeyCapability(
         return segments.length === 2 && normalizedMethod === 'GET' ? 'project:read' : null
     }
 
+    // Which metrics each platform reports is static catalog data: it names no project
+    // and no account, so the shared read grant is enough to fill a dashboard legend.
+    if (segments[1] === 'analytics') {
+        return segments.length === 3 &&
+            segments[2] === 'provider-metrics' &&
+            normalizedMethod === 'GET'
+            ? 'project:read'
+            : null
+    }
+
     if (segments[1] === 'identity-images') {
         return segments.length === 3 && normalizedMethod === 'GET' ? 'project:read' : null
     }
@@ -422,6 +432,13 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             return null
         }
+        // The collection ladder is one installation-wide switch the assistant may
+        // read and change behind the usual confirmation of a write tool.
+        if (segments[2] === 'analytics') {
+            if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
+                return 'instance:admin'
+            return null
+        }
         if (segments[2] === 'single-sign-on') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
@@ -552,6 +569,10 @@ export function requiredApiKeyCapability(
                 return 'workspace:manage'
             }
             return null
+        }
+        // The workspace roll-up pools every project the key can already read.
+        if (segments[3] === 'analytics' && segments.length === 4) {
+            return normalizedMethod === 'GET' ? 'project:read' : null
         }
         if (segments[3] === 'clients') {
             if (segments.length === 4 && normalizedMethod === 'GET') return 'project:read'
@@ -755,6 +776,13 @@ export function requiredApiKeyCapability(
                   ? 'channel:manage'
                   : null
         if (detail[1] === 'best-time' && detail.length === 2 && normalizedMethod === 'GET')
+            return 'project:read'
+        if (
+            detail[1] === 'best-time' &&
+            detail.length === 3 &&
+            detail[2] === 'matrix' &&
+            normalizedMethod === 'GET'
+        )
             return 'project:read'
         // Composer reads through the channel's own connection are reads: they send
         // no credential to the caller and change nothing on the provider.
@@ -1034,6 +1062,8 @@ export function requiredApiKeyCapability(
 
     if (resource === 'analytics') {
         if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 1 && detail[0] === 'top-publications' && normalizedMethod === 'GET')
+            return 'project:read'
         if (
             (detail.length === 2 || (detail.length === 3 && detail[2] === 'latest')) &&
             detail[0] === 'provider' &&
