@@ -108,7 +108,11 @@ function isProseBinding(
     binding: ChannelProfileDefinition['fieldBindings'][number],
     textFieldIds: ReadonlySet<string>
 ): boolean {
-    if (binding.semantic === 'ordered_media' || binding.semantic === 'language' || binding.semantic === 'tags') {
+    if (
+        binding.semantic === 'ordered_media' ||
+        binding.semantic === 'language' ||
+        binding.semantic === 'tags'
+    ) {
         return false
     }
     return (
@@ -140,9 +144,7 @@ export function trackTargetContent<T>(
             prosePaths.add(binding.path)
         }
     }
-    const threadTextPattern = new RegExp(
-        `^${THREAD_CONTENT_PATH.replace(/\//g, '\\/')}/\\d+/text$`
-    )
+    const threadTextPattern = new RegExp(`^${THREAD_CONTENT_PATH.replace(/\//g, '\\/')}/\\d+/text$`)
 
     const inMedia = (path: string) =>
         mediaPaths.some(mediaPath => path === mediaPath || path.startsWith(`${mediaPath}/`))

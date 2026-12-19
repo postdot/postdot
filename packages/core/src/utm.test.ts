@@ -78,8 +78,7 @@ describe('composeTrackedUrl', () => {
     })
 
     test('never rewrites a signed URL', () => {
-        const signed =
-            'https://cdn.example.com/image.png?X-Amz-Signature=abc123&X-Amz-Expires=60'
+        const signed = 'https://cdn.example.com/image.png?X-Amz-Signature=abc123&X-Amz-Expires=60'
         expect(composeTrackedUrl(signed, params)).toBe(signed)
         const sig = 'https://example.com/a?sig=xyz'
         expect(composeTrackedUrl(sig, params)).toBe(sig)
