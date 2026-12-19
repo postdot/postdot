@@ -96,7 +96,7 @@ describe('portable schema parity (ADR-097 §6)', () => {
                     '0079_gif_picker',
                     '0080_media_asset_editor_state',
                     '0081_analytics_insights',
-                    '0082_post_comments',
+                    '0083_post_comments',
                 ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {
