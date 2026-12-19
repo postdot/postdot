@@ -781,6 +781,7 @@ export const publicationSummarySchema = Type.Unsafe<PublicationSummary>(
             draftDiffersFromTarget: Type.Boolean(),
             tagIds: Type.Array(Type.String({ minLength: 1 })),
             unresolvedCommentCount: Type.Integer({ minimum: 0 }),
+            assigneeUserId: Type.Union([Type.String(), Type.Null()]),
             /**
              * How this publication's channel received the post's GIF, or why it got none.
              * Null when the post carries no GIF.
@@ -1022,6 +1023,8 @@ export const taxonomyListQuery = Type.Object({
 export const publicationListQuery = Type.Object({
     channelId: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
     postId: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
+    /** A member user id, or `me` for the caller, to list only their assigned posts. */
+    assignee: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
     /** Accepts both ?tagIds=a&tagIds=b and ?tagIds=a,b. */
     tagIds: Type.Optional(
         Type.Union([

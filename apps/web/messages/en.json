@@ -5939,5 +5939,21 @@
     "composer_assist_usage": "Suggestions made on this installation: {count}",
     "composer_assist_settings_title": "Composer writing help",
     "composer_assist_settings_description": "Writing suggestions in the post composer, through the configured assistant model. Nothing applies until accepted.",
-    "composer_assist_settings_enabled": "Writing help in the composer"
+    "composer_assist_settings_enabled": "Writing help in the composer",
+    "post_assignee_label": "Assignee",
+    "post_assignee_unassigned_label": "Unassigned",
+    "activity_post_assigned_message": "Post assigned",
+    "activity_post_assigned_to_message": "Assigned to {name}",
+    "activity_post_unassigned_message": "Assignee removed",
+    "activity_idea_created": "Idea captured",
+    "personal_notifications_event_post_assigned_label": "A post is assigned to you",
+    "queue_assignee_filter_label": "Assignee",
+    "queue_assignee_everyone_label": "Everyone",
+    "queue_assigned_to_me_label": "Assigned to me",
+    "ideas_title": "Ideas",
+    "ideas_empty": "No ideas yet. Capture the next one above.",
+    "ideas_capture_label": "New idea",
+    "ideas_capture_placeholder": "Write the idea down",
+    "ideas_turn_into_post_label": "Turn into a post",
+    "composer_save_as_idea_label": "Save as idea"
 }

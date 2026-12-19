@@ -2005,6 +2005,8 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/posts/{postId}/comments',
                 '/api/projects/{projectId}/posts/{postId}/comments/{commentId}',
                 '/api/projects/{projectId}/posts/{postId}/comments/{commentId}/resolution',
+                '/api/projects/{projectId}/posts/{postId}/assignee',
+                '/api/projects/{projectId}/ideas',
                 '/api/projects/{projectId}/publications/{publicationId}/move',
                 '/api/projects/{projectId}/publications/{publicationId}/cadence',
                 '/api/projects/{projectId}/publications/{publicationId}/cadence-override',
@@ -2967,8 +2969,8 @@ describe('Postdot API', () => {
                 channels: { channel: string; configured: boolean; secretSet: boolean }[]
                 email: { address: string | null; verified: boolean; available: boolean }
             }
-            // Six events (the weekly digest is the last), one column per channel.
-            expect(initialBody.preferences).toHaveLength(18)
+            // Seven events (the weekly digest is the last), one column per channel.
+            expect(initialBody.preferences).toHaveLength(21)
             expect(initialBody.preferences.every(preference => !preference.enabled)).toBe(true)
             expect(initialBody.channels.map(channel => channel.channel)).toEqual([
                 'email',
@@ -3462,7 +3464,7 @@ describe('Postdot API', () => {
             expect(userPreferencesResponse.status).toBe(200)
             expect(
                 ((await userPreferencesResponse.json()) as { preferences: unknown[] }).preferences
-            ).toHaveLength(8)
+            ).toHaveLength(9)
 
             const userPreferenceUpdate = await jsonRequest(
                 app,

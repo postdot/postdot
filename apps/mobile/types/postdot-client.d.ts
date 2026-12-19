@@ -102,6 +102,8 @@ export interface PublicationSummary {
     readonly tagIds: readonly string[]
     /** Unresolved comments on this post: whole-post ones plus this version's. */
     readonly unresolvedCommentCount: number
+    /** Project member user id the post is assigned to, or null. */
+    readonly assigneeUserId: string | null
     /** The latest decision of a reviewer outside the project, or null while none came back. */
     readonly clientReview: PublicationClientReview | null
 }
@@ -120,6 +122,19 @@ export interface PostComment {
     readonly resolvedAt: number | null
     readonly createdAt: number
     readonly updatedAt: number
+}
+
+/** One project member, as the members list reports them. */
+export interface ProjectMemberSummary {
+    readonly userId: string
+    readonly name: string
+    readonly role: 'owner' | 'editor' | 'viewer'
+}
+
+/** A destination-less post (an idea) with its post-level tag ids. */
+export interface IdeaSummary {
+    readonly post: SourcePost
+    readonly tagIds: readonly string[]
 }
 
 /** What a reviewer outside the project last decided about one publication. */
@@ -186,6 +201,7 @@ export interface SourcePost {
     readonly id: string
     readonly projectId: string
     readonly title: string | null
+    readonly assigneeUserId: string | null
     readonly sourceRevision: number
     readonly sourceContent: {
         readonly headline?: string
@@ -847,6 +863,29 @@ interface ProjectRoute {
             }>
         >
     }
+    readonly members: {
+        get(
+            args?: ReadOptions
+        ): Promise<TreatyResult<{ readonly members: readonly ProjectMemberSummary[] }>>
+    }
+    readonly ideas: {
+        get(args?: ReadOptions): Promise<TreatyResult<{ readonly ideas: readonly IdeaSummary[] }>>
+        post(body: {
+            readonly title?: string | null
+            readonly sourceContent: {
+                readonly headline?: string
+                readonly body?: {
+                    readonly text: string
+                    readonly format: 'plain_text' | 'markdown'
+                }
+                readonly media: readonly {
+                    readonly assetId: string
+                    readonly accessibilityText?: string
+                }[]
+            }
+            readonly tagIds?: readonly string[]
+        }): Promise<TreatyResult<IdeaSummary>>
+    }
     readonly posts: {
         post(body: CreatePostBody): Promise<
             TreatyResult<{
@@ -871,6 +910,11 @@ interface ProjectRoute {
             }
             readonly purge: {
                 post(body: Record<string, never>): Promise<TreatyResult<unknown>>
+            }
+            readonly assignee: {
+                put(body: {
+                    readonly assigneeUserId: string | null
+                }): Promise<TreatyResult<{ readonly post: SourcePost }>>
             }
             readonly comments: {
                 get(
@@ -960,6 +1004,7 @@ export type PersonalNotificationEventKind =
     | 'manual_due'
     | 'client_review_decided'
     | 'post_comment_mention'
+    | 'post_assigned'
     | 'weekly_digest'
 
 export interface PersonalNotificationPreferenceRow {

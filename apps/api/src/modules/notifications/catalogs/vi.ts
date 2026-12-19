@@ -33,6 +33,11 @@ export const catalogVi: LocaleText = {
         body: '{reviewer} đã nhắc bạn trong bình luận về {post}.',
         genericBody: 'Ai đó đã nhắc bạn trong bình luận.',
     },
+    post_assigned: {
+        title: 'Bài đăng đã được giao cho bạn',
+        body: '{post} đã được giao cho bạn.',
+        genericBody: 'Một bài đăng đã được giao cho bạn.',
+    },
     actionLabel: 'Mở bài đăng',
     test: {
         title: 'Cảnh báo thử Postdot',

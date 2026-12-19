@@ -538,6 +538,12 @@ const en = {
     post_comment_save_action: 'Save',
     api_request_failed: 'Postdot could not be reached. Check your connection and try again.',
     personal_notifications_event_post_comment_mention: 'Mentioned in a comment',
+    personal_notifications_event_post_assigned: 'A post is assigned to you',
+    post_assignee_label: 'Assignee',
+    post_assignee_unassigned_label: 'Unassigned',
+    ideas_capture_label: 'New idea',
+    ideas_capture_placeholder: 'Write the idea down',
+    ideas_saved_message: 'Idea saved',
 } as const
 
 type Catalog = { readonly [Key in keyof typeof en]: string }
@@ -1014,6 +1020,12 @@ const fr: Catalog = {
     post_comment_save_action: 'Enregistrer',
     api_request_failed: 'Impossible de joindre Postdot. Vérifiez votre connexion et réessayez.',
     personal_notifications_event_post_comment_mention: 'Mentionné dans un commentaire',
+    personal_notifications_event_post_assigned: 'Une publication vous est assignée',
+    post_assignee_label: 'Responsable',
+    post_assignee_unassigned_label: 'Non assigné',
+    ideas_capture_label: 'Nouvelle idée',
+    ideas_capture_placeholder: 'Notez l’idée',
+    ideas_saved_message: 'Idée enregistrée',
 }
 
 const de: Catalog = {
@@ -1497,6 +1509,12 @@ const de: Catalog = {
     api_request_failed:
         'Postdot ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
     personal_notifications_event_post_comment_mention: 'In einem Kommentar erwähnt',
+    personal_notifications_event_post_assigned: 'Ein Beitrag wurde Ihnen zugewiesen',
+    post_assignee_label: 'Bearbeiter',
+    post_assignee_unassigned_label: 'Nicht zugewiesen',
+    ideas_capture_label: 'Neue Idee',
+    ideas_capture_placeholder: 'Idee notieren',
+    ideas_saved_message: 'Idee gespeichert',
 }
 
 const es: Catalog = {
@@ -1969,6 +1987,12 @@ const es: Catalog = {
     api_request_failed:
         'No se pudo contactar con Postdot. Revisa tu conexión e inténtalo de nuevo.',
     personal_notifications_event_post_comment_mention: 'Mencionado en un comentario',
+    personal_notifications_event_post_assigned: 'Se te asignó una publicación',
+    post_assignee_label: 'Responsable',
+    post_assignee_unassigned_label: 'Sin asignar',
+    ideas_capture_label: 'Nueva idea',
+    ideas_capture_placeholder: 'Escribe la idea',
+    ideas_saved_message: 'Idea guardada',
 }
 
 const it: Catalog = {
@@ -2441,6 +2465,12 @@ const it: Catalog = {
     post_comment_save_action: 'Salva',
     api_request_failed: 'Impossibile raggiungere Postdot. Controlla la connessione e riprova.',
     personal_notifications_event_post_comment_mention: 'Menzionato in un commento',
+    personal_notifications_event_post_assigned: 'Ti è stato assegnato un post',
+    post_assignee_label: 'Assegnatario',
+    post_assignee_unassigned_label: 'Nessuno',
+    ideas_capture_label: 'Nuova idea',
+    ideas_capture_placeholder: 'Scrivi l’idea',
+    ideas_saved_message: 'Idea salvata',
 }
 
 const pt: Catalog = {
@@ -2910,6 +2940,12 @@ const pt: Catalog = {
     api_request_failed:
         'Não foi possível alcançar o Postdot. Verifique a conexão e tente novamente.',
     personal_notifications_event_post_comment_mention: 'Mencionado em um comentário',
+    personal_notifications_event_post_assigned: 'Uma publicação foi atribuída a si',
+    post_assignee_label: 'Responsável',
+    post_assignee_unassigned_label: 'Não atribuído',
+    ideas_capture_label: 'Nova ideia',
+    ideas_capture_placeholder: 'Escreva a ideia',
+    ideas_saved_message: 'Ideia guardada',
 }
 
 const ptPt: Catalog = {
@@ -3381,6 +3417,12 @@ const ptPt: Catalog = {
     api_request_failed:
         'Não foi possível contactar o Postdot. Verifique a ligação e tente novamente.',
     personal_notifications_event_post_comment_mention: 'Mencionado num comentário',
+    personal_notifications_event_post_assigned: 'Uma publicação foi-lhe atribuída',
+    post_assignee_label: 'Responsável',
+    post_assignee_unassigned_label: 'Não atribuído',
+    ideas_capture_label: 'Nova ideia',
+    ideas_capture_placeholder: 'Escreva a ideia',
+    ideas_saved_message: 'Ideia guardada',
 }
 
 const nl: Catalog = {
@@ -3849,6 +3891,12 @@ const nl: Catalog = {
     api_request_failed:
         'Postdot kon niet worden bereikt. Controleer je verbinding en probeer het opnieuw.',
     personal_notifications_event_post_comment_mention: 'Vermeld in een reactie',
+    personal_notifications_event_post_assigned: 'Een post is aan jou toegewezen',
+    post_assignee_label: 'Verantwoordelijke',
+    post_assignee_unassigned_label: 'Niet toegewezen',
+    ideas_capture_label: 'Nieuw idee',
+    ideas_capture_placeholder: 'Schrijf het idee op',
+    ideas_saved_message: 'Idee vastgelegd',
 }
 
 const pl: Catalog = {
@@ -4316,6 +4364,12 @@ const pl: Catalog = {
     post_comment_save_action: 'Zapisz',
     api_request_failed: 'Nie można połączyć się z Postdot. Sprawdź połączenie i spróbuj ponownie.',
     personal_notifications_event_post_comment_mention: 'Wzmianka w komentarzu',
+    personal_notifications_event_post_assigned: 'Przypisano ci post',
+    post_assignee_label: 'Osoba odpowiedzialna',
+    post_assignee_unassigned_label: 'Nieprzypisane',
+    ideas_capture_label: 'Nowy pomysł',
+    ideas_capture_placeholder: 'Zapisz pomysł',
+    ideas_saved_message: 'Zapisano pomysł',
 }
 
 const ja: Catalog = {
@@ -4783,6 +4837,12 @@ const ja: Catalog = {
     post_comment_save_action: '保存',
     api_request_failed: 'Postdotに接続できませんでした。接続を確認して、もう一度お試しください。',
     personal_notifications_event_post_comment_mention: 'コメントでメンションされました',
+    personal_notifications_event_post_assigned: '投稿が割り当てられました',
+    post_assignee_label: '担当者',
+    post_assignee_unassigned_label: '未割り当て',
+    ideas_capture_label: '新しいアイデア',
+    ideas_capture_placeholder: 'アイデアを書く',
+    ideas_saved_message: 'アイデアを保存しました',
 }
 
 const zh: Catalog = {
@@ -5229,6 +5289,12 @@ const zh: Catalog = {
     post_comment_save_action: '保存',
     api_request_failed: '无法连接 Postdot。请检查网络后重试。',
     personal_notifications_event_post_comment_mention: '在评论中被提及',
+    personal_notifications_event_post_assigned: '一个帖子已分配给你',
+    post_assignee_label: '负责人',
+    post_assignee_unassigned_label: '未分配',
+    ideas_capture_label: '新建想法',
+    ideas_capture_placeholder: '写下想法',
+    ideas_saved_message: '已保存想法',
 }
 
 const ko: Catalog = {
@@ -5691,6 +5757,12 @@ const ko: Catalog = {
     post_comment_save_action: '저장',
     api_request_failed: 'Postdot에 연결하지 못했습니다. 연결 상태를 확인하고 다시 시도하세요.',
     personal_notifications_event_post_comment_mention: '댓글에서 멘션됨',
+    personal_notifications_event_post_assigned: '게시물이 할당되었습니다',
+    post_assignee_label: '담당자',
+    post_assignee_unassigned_label: '미할당',
+    ideas_capture_label: '새 아이디어',
+    ideas_capture_placeholder: '아이디어 적기',
+    ideas_saved_message: '아이디어가 저장되었습니다',
 }
 
 const id: Catalog = {
@@ -6158,6 +6230,12 @@ const id: Catalog = {
     post_comment_save_action: 'Simpan',
     api_request_failed: 'Postdot tidak dapat dihubungi. Periksa koneksi lalu coba lagi.',
     personal_notifications_event_post_comment_mention: 'Disebutkan dalam komentar',
+    personal_notifications_event_post_assigned: 'Sebuah post ditugaskan kepada Anda',
+    post_assignee_label: 'Penanggung jawab',
+    post_assignee_unassigned_label: 'Belum ditugaskan',
+    ideas_capture_label: 'Ide baru',
+    ideas_capture_placeholder: 'Tulis idenya',
+    ideas_saved_message: 'Ide tersimpan',
 }
 
 const ru: Catalog = {
@@ -6623,6 +6701,12 @@ const ru: Catalog = {
     post_comment_save_action: 'Сохранить',
     api_request_failed: 'Postdot недоступен. Проверьте соединение и попробуйте снова.',
     personal_notifications_event_post_comment_mention: 'Упоминание в комментарии',
+    personal_notifications_event_post_assigned: 'Вам назначили публикацию',
+    post_assignee_label: 'Ответственный',
+    post_assignee_unassigned_label: 'Не назначен',
+    ideas_capture_label: 'Новая идея',
+    ideas_capture_placeholder: 'Запишите идею',
+    ideas_saved_message: 'Идея сохранена',
 }
 
 const tr: Catalog = {
@@ -7088,6 +7172,12 @@ const tr: Catalog = {
     post_comment_save_action: 'Kaydet',
     api_request_failed: 'Postdot’a ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
     personal_notifications_event_post_comment_mention: 'Bir yorumda bahsedildiniz',
+    personal_notifications_event_post_assigned: 'Size bir gönderi atandı',
+    post_assignee_label: 'Sorumlu',
+    post_assignee_unassigned_label: 'Atanmadı',
+    ideas_capture_label: 'Yeni fikir',
+    ideas_capture_placeholder: 'Fikri yazın',
+    ideas_saved_message: 'Fikir kaydedildi',
 }
 
 const vi: Catalog = {
@@ -7551,6 +7641,12 @@ const vi: Catalog = {
     post_comment_save_action: 'Lưu',
     api_request_failed: 'Không kết nối được tới Postdot. Kiểm tra kết nối và thử lại.',
     personal_notifications_event_post_comment_mention: 'Được nhắc trong bình luận',
+    personal_notifications_event_post_assigned: 'Một bài đăng đã được giao cho bạn',
+    post_assignee_label: 'Người phụ trách',
+    post_assignee_unassigned_label: 'Chưa chỉ định',
+    ideas_capture_label: 'Ý tưởng mới',
+    ideas_capture_placeholder: 'Viết ý tưởng',
+    ideas_saved_message: 'Đã lưu ý tưởng',
 }
 
 const th: Catalog = {
@@ -7993,6 +8089,12 @@ const th: Catalog = {
     post_comment_save_action: 'บันทึก',
     api_request_failed: 'เชื่อมต่อ Postdot ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
     personal_notifications_event_post_comment_mention: 'ถูกกล่าวถึงในความคิดเห็น',
+    personal_notifications_event_post_assigned: 'โพสต์ถูกมอบหมายให้คุณ',
+    post_assignee_label: 'ผู้รับผิดชอบ',
+    post_assignee_unassigned_label: 'ยังไม่มอบหมาย',
+    ideas_capture_label: 'ไอเดียใหม่',
+    ideas_capture_placeholder: 'เขียนไอเดีย',
+    ideas_saved_message: 'บันทึกไอเดียแล้ว',
 }
 
 const hi: Catalog = {
@@ -8450,6 +8552,12 @@ const hi: Catalog = {
     post_comment_save_action: 'सहेजें',
     api_request_failed: 'Postdot से कनेक्ट नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।',
     personal_notifications_event_post_comment_mention: 'टिप्पणी में उल्लेख किया गया',
+    personal_notifications_event_post_assigned: 'आपको एक पोस्ट सौंपी गई',
+    post_assignee_label: 'ज़िम्मेदार',
+    post_assignee_unassigned_label: 'असाइन नहीं',
+    ideas_capture_label: 'नया विचार',
+    ideas_capture_placeholder: 'विचार लिखें',
+    ideas_saved_message: 'विचार सहेजा गया',
 }
 
 const ar: Catalog = {
@@ -8904,6 +9012,12 @@ const ar: Catalog = {
     post_comment_save_action: 'حفظ',
     api_request_failed: 'تعذّر الوصول إلى Postdot. تحقق من اتصالك وحاول مجددًا.',
     personal_notifications_event_post_comment_mention: 'تم ذكرك في تعليق',
+    personal_notifications_event_post_assigned: 'تم تعيين منشور لك',
+    post_assignee_label: 'المسؤول',
+    post_assignee_unassigned_label: 'غير معيّن',
+    ideas_capture_label: 'فكرة جديدة',
+    ideas_capture_placeholder: 'اكتب الفكرة',
+    ideas_saved_message: 'تم حفظ الفكرة',
 }
 
 const fa: Catalog = {
@@ -9366,6 +9480,12 @@ const fa: Catalog = {
     post_comment_save_action: 'ذخیره',
     api_request_failed: 'Postdot در دسترس نبود. اتصال خود را بررسی کنید و دوباره تلاش کنید.',
     personal_notifications_event_post_comment_mention: 'در یک دیدگاه به شما اشاره شد',
+    personal_notifications_event_post_assigned: 'یک نوشته به شما محول شد',
+    post_assignee_label: 'مسئول',
+    post_assignee_unassigned_label: 'تعیین نشده',
+    ideas_capture_label: 'ایده جدید',
+    ideas_capture_placeholder: 'ایده را بنویسید',
+    ideas_saved_message: 'ایده ذخیره شد',
 }
 
 const ur: Catalog = {
@@ -9830,6 +9950,12 @@ const ur: Catalog = {
     post_comment_save_action: 'محفوظ کریں',
     api_request_failed: 'Postdot تک رسائی نہیں ہو سکی۔ اپنا کنکشن دیکھیں اور دوبارہ کوشش کریں۔',
     personal_notifications_event_post_comment_mention: 'تبصرے میں ذکر کیا گیا',
+    personal_notifications_event_post_assigned: 'ایک پوسٹ آپ کو تفویض کی گئی',
+    post_assignee_label: 'ذمہ دار',
+    post_assignee_unassigned_label: 'تفویض نہیں',
+    ideas_capture_label: 'نیا خیال',
+    ideas_capture_placeholder: 'خیال لکھیں',
+    ideas_saved_message: 'خیال محفوظ ہوا',
 }
 
 /* cspell:enable */

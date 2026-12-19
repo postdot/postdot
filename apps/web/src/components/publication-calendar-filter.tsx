@@ -14,13 +14,18 @@ export function calendarFilterGroups({
     states,
     channelIds,
     selectedStates,
+    assignedToMe,
+    teamProject,
     onChange,
 }: {
     readonly channels: readonly Channel[]
     readonly states: readonly string[]
     readonly channelIds: readonly string[]
     readonly selectedStates: readonly string[]
-    readonly onChange: (channels: string[], states: string[]) => void
+    readonly assignedToMe: boolean
+    /** Solo projects get no Assigned-to-me filter: it is team machinery. */
+    readonly teamProject: boolean
+    readonly onChange: (channels: string[], states: string[], assignedToMe: boolean) => void
 }): FilterGroup[] {
     const labels: Record<string, string> = {
         draft: m.publication_state_draft(),
@@ -35,7 +40,7 @@ export function calendarFilterGroups({
             id: 'channels',
             label: m.calendar_filter_channels(),
             multiple: true,
-            onChange: next => onChange(next, [...selectedStates]),
+            onChange: next => onChange(next, [...selectedStates], assignedToMe),
             options: channels.map(channel => ({
                 label: channel.name,
                 media: <ChannelAvatar channel={channel} size="xs" />,
@@ -47,11 +52,27 @@ export function calendarFilterGroups({
             id: 'states',
             label: m.calendar_filter_states(),
             multiple: true,
-            onChange: next => onChange([...channelIds], next),
+            onChange: next => onChange([...channelIds], next, assignedToMe),
             options: Object.entries(labels)
                 .filter(([state]) => states.includes(state) || selectedStates.includes(state))
                 .map(([state, label]) => ({ label, value: state })),
             selected: selectedStates,
         },
+        ...(teamProject
+            ? [
+                  {
+                      anyValue: 'all',
+                      id: 'assignee',
+                      label: m.queue_assignee_filter_label(),
+                      onChange: (values: string[]) =>
+                          onChange([...channelIds], [...selectedStates], values[0] === 'me'),
+                      options: [
+                          { label: m.queue_assignee_everyone_label(), value: 'all' },
+                          { label: m.queue_assigned_to_me_label(), value: 'me' },
+                      ],
+                      selected: [assignedToMe ? 'me' : 'all'],
+                  },
+              ]
+            : []),
     ]
 }

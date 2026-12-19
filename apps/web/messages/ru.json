@@ -6139,5 +6139,21 @@
     "composer_assist_usage": "Предложения в этой установке: {count}",
     "composer_assist_settings_title": "Помощь в написании",
     "composer_assist_settings_description": "Предложения текста в редакторе через настроенную модель ассистента. Без согласия ничего не применяется.",
-    "composer_assist_settings_enabled": "Помощь при создании"
+    "composer_assist_settings_enabled": "Помощь при создании",
+    "post_assignee_label": "Ответственный",
+    "post_assignee_unassigned_label": "Не назначен",
+    "activity_post_assigned_message": "Публикация назначена",
+    "activity_post_assigned_to_message": "Назначено: {name}",
+    "activity_post_unassigned_message": "Ответственный снят",
+    "activity_idea_created": "Идея сохранена",
+    "personal_notifications_event_post_assigned_label": "Вам назначили публикацию",
+    "queue_assignee_filter_label": "Ответственный",
+    "queue_assignee_everyone_label": "Все",
+    "queue_assigned_to_me_label": "Назначено мне",
+    "ideas_title": "Идеи",
+    "ideas_empty": "Идей пока нет. Запишите следующую выше.",
+    "ideas_capture_label": "Новая идея",
+    "ideas_capture_placeholder": "Запишите идею",
+    "ideas_turn_into_post_label": "Превратить в публикацию",
+    "composer_save_as_idea_label": "Сохранить как идею"
 }

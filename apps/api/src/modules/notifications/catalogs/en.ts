@@ -33,6 +33,11 @@ export const catalogEn: LocaleText = {
         body: '{reviewer} mentioned you in a comment on {post}.',
         genericBody: 'Someone mentioned you in a comment.',
     },
+    post_assigned: {
+        title: 'Post assigned to you',
+        body: '{post} was assigned to you.',
+        genericBody: 'A post was assigned to you.',
+    },
     actionLabel: 'Open publication',
     test: {
         title: 'Postdot test alert',

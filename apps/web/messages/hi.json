@@ -5939,5 +5939,21 @@
     "composer_assist_usage": "इस इंस्टॉलेशन के सुझाव: {count}",
     "composer_assist_settings_title": "लेखन सहायता",
     "composer_assist_settings_description": "कॉन्फ़िगर असिस्टेंट मॉडल से कंपोज़र में लेखन सुझाव। स्वीकृति से पहले कुछ लागू नहीं होता।",
-    "composer_assist_settings_enabled": "लिखते समय सहायता"
+    "composer_assist_settings_enabled": "लिखते समय सहायता",
+    "post_assignee_label": "ज़िम्मेदार",
+    "post_assignee_unassigned_label": "असाइन नहीं",
+    "activity_post_assigned_message": "पोस्ट असाइन हुआ",
+    "activity_post_assigned_to_message": "{name} को असाइन हुआ",
+    "activity_post_unassigned_message": "ज़िम्मेदार हटा दिया गया",
+    "activity_idea_created": "विचार सहेजा गया",
+    "personal_notifications_event_post_assigned_label": "आपको एक पोस्ट सौंपी गई",
+    "queue_assignee_filter_label": "ज़िम्मेदार",
+    "queue_assignee_everyone_label": "सभी",
+    "queue_assigned_to_me_label": "मुझे असाइन हुआ",
+    "ideas_title": "विचार",
+    "ideas_empty": "अभी कोई विचार नहीं। अगला विचार ऊपर दर्ज करें।",
+    "ideas_capture_label": "नया विचार",
+    "ideas_capture_placeholder": "विचार लिखें",
+    "ideas_turn_into_post_label": "पोस्ट में बदलें",
+    "composer_save_as_idea_label": "विचार के रूप में सहेजें"
 }

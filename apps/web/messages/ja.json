@@ -5934,5 +5934,21 @@
     "composer_assist_usage": "このインストールの提案数: {count}",
     "composer_assist_settings_title": "執筆ヘルプ",
     "composer_assist_settings_description": "設定したアシスタントモデルによる作成時の執筆提案。承認されるまで何も適用されません。",
-    "composer_assist_settings_enabled": "作成時の執筆ヘルプ"
+    "composer_assist_settings_enabled": "作成時の執筆ヘルプ",
+    "post_assignee_label": "担当者",
+    "post_assignee_unassigned_label": "未割り当て",
+    "activity_post_assigned_message": "投稿を割り当てました",
+    "activity_post_assigned_to_message": "担当：{name}",
+    "activity_post_unassigned_message": "担当者を外しました",
+    "activity_idea_created": "アイデアを保存しました",
+    "personal_notifications_event_post_assigned_label": "投稿が割り当てられました",
+    "queue_assignee_filter_label": "担当者",
+    "queue_assignee_everyone_label": "全員",
+    "queue_assigned_to_me_label": "自分に割り当て済み",
+    "ideas_title": "アイデア",
+    "ideas_empty": "アイデアはまだありません。上で1つ保存しましょう。",
+    "ideas_capture_label": "新しいアイデア",
+    "ideas_capture_placeholder": "アイデアを書く",
+    "ideas_turn_into_post_label": "投稿にする",
+    "composer_save_as_idea_label": "アイデアとして保存"
 }

@@ -50,6 +50,7 @@ const events: readonly { readonly kind: EventKind; readonly label: () => string 
         kind: 'post_comment_mention',
         label: m.personal_notifications_event_post_comment_mention,
     },
+    { kind: 'post_assigned', label: m.personal_notifications_event_post_assigned_label },
     { kind: 'weekly_digest', label: m.personal_notifications_digest_label },
 ]
 

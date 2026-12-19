@@ -33,6 +33,11 @@ export const catalogJa: LocaleText = {
         body: '{reviewer} さんが {post} のコメントであなたをメンションしました。',
         genericBody: 'コメントであなたがメンションされました。',
     },
+    post_assigned: {
+        title: '投稿が割り当てられました',
+        body: '{post} があなたに割り当てられました。',
+        genericBody: '投稿があなたに割り当てられました。',
+    },
     actionLabel: '投稿を開く',
     test: {
         title: 'Postdot テスト通知',

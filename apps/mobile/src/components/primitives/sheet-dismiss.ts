@@ -42,3 +42,20 @@ export function sheetDragOffset(offsetY: number): number {
     'worklet'
     return offsetY < 0 ? offsetY * 0.35 : offsetY
 }
+
+/**
+ * Where the sheet's open spring starts, as a translateY offset from its
+ * rest position (positive starts lower, negative starts higher). Without
+ * an origin the sheet starts fully below the screen; with one its top
+ * edge starts at the summoning card's top edge, clamped to the screen,
+ * so the sheet opens from the card that summoned it (M11).
+ */
+export function sheetOpenOffset(
+    originY: number | null | undefined,
+    restTop: number,
+    windowHeight: number,
+    sheetHeight: number
+): number {
+    if (originY === null || originY === undefined) return sheetHeight + 48
+    return Math.min(Math.max(originY, 0), windowHeight) - restTop
+}

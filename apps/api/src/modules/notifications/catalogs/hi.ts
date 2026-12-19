@@ -33,6 +33,11 @@ export const catalogHi: LocaleText = {
         body: '{reviewer} ने {post} पर टिप्पणी में आपका उल्लेख किया।',
         genericBody: 'किसी ने टिप्पणी में आपका उल्लेख किया।',
     },
+    post_assigned: {
+        title: 'आपको एक पोस्ट सौंपी गई',
+        body: '{post} आपको सौंपी गई।',
+        genericBody: 'आपको एक पोस्ट सौंपी गई।',
+    },
     actionLabel: 'पोस्ट खोलें',
     test: {
         title: 'Postdot परीक्षण अलर्ट',

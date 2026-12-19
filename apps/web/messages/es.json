@@ -6039,5 +6039,21 @@
     "composer_assist_usage": "Sugerencias hechas en esta instalación: {count}",
     "composer_assist_settings_title": "Ayuda de escritura",
     "composer_assist_settings_description": "Sugerencias de escritura en el compositor mediante el modelo de asistente configurado. Nada se aplica sin aceptar.",
-    "composer_assist_settings_enabled": "Ayuda de escritura al redactar"
+    "composer_assist_settings_enabled": "Ayuda de escritura al redactar",
+    "post_assignee_label": "Responsable",
+    "post_assignee_unassigned_label": "Sin asignar",
+    "activity_post_assigned_message": "Publicación asignada",
+    "activity_post_assigned_to_message": "Asignada a {name}",
+    "activity_post_unassigned_message": "Responsable retirado",
+    "activity_idea_created": "Idea guardada",
+    "personal_notifications_event_post_assigned_label": "Se te asignó una publicación",
+    "queue_assignee_filter_label": "Responsable",
+    "queue_assignee_everyone_label": "Todos",
+    "queue_assigned_to_me_label": "Asignada a mí",
+    "ideas_title": "Ideas",
+    "ideas_empty": "Aún no hay ideas. Captura la siguiente arriba.",
+    "ideas_capture_label": "Nueva idea",
+    "ideas_capture_placeholder": "Escribe la idea",
+    "ideas_turn_into_post_label": "Convertir en publicación",
+    "composer_save_as_idea_label": "Guardar como idea"
 }

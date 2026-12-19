@@ -469,4 +469,25 @@ describe('Arabic count and state agreement', () => {
             'Programmées'
         )
     })
+
+    test('a state word beside a publication agrees in the feminine', () => {
+        // #560 set the mobile catalog to the feminine forms; Studio must agree with it.
+        // The assertion pins the agreement, not the copy: adjectives carry the feminine
+        // ta marbuta ending, and the verb forms carry the feminine ta (suffix for the
+        // past, prefix for the present), where the masculine used lam or ya.
+        const adjectives = [
+            m.publication_state_queued,
+            m.publication_state_ready,
+            m.publication_state_published,
+            m.publication_state_cancelled,
+            m.publication_unscheduled,
+        ]
+        for (const state of adjectives) {
+            expect(String(state({}, { locale: 'ar' })).endsWith('ة')).toBe(true)
+        }
+        expect(String(m.publication_state_failed({}, { locale: 'ar' })).endsWith('ت')).toBe(true)
+        expect(String(m.publication_state_needs_review({}, { locale: 'ar' })).startsWith('ت')).toBe(
+            true
+        )
+    })
 })

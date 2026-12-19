@@ -5941,5 +5941,21 @@
     "composer_assist_usage": "Vorschläge auf dieser Installation: {count}",
     "composer_assist_settings_title": "Schreibhilfe",
     "composer_assist_settings_description": "Schreibvorschläge im Composer über das konfigurierte Assistentenmodell. Nichts wird ohne Zustimmung übernommen.",
-    "composer_assist_settings_enabled": "Schreibhilfe beim Verfassen"
+    "composer_assist_settings_enabled": "Schreibhilfe beim Verfassen",
+    "post_assignee_label": "Bearbeiter",
+    "post_assignee_unassigned_label": "Nicht zugewiesen",
+    "activity_post_assigned_message": "Beitrag zugewiesen",
+    "activity_post_assigned_to_message": "{name} zugewiesen",
+    "activity_post_unassigned_message": "Bearbeiter entfernt",
+    "activity_idea_created": "Idee erfasst",
+    "personal_notifications_event_post_assigned_label": "Ein Beitrag wurde Ihnen zugewiesen",
+    "queue_assignee_filter_label": "Bearbeiter",
+    "queue_assignee_everyone_label": "Alle",
+    "queue_assigned_to_me_label": "Mir zugewiesen",
+    "ideas_title": "Ideen",
+    "ideas_empty": "Noch keine Ideen. Erfasse oben die nächste.",
+    "ideas_capture_label": "Neue Idee",
+    "ideas_capture_placeholder": "Idee notieren",
+    "ideas_turn_into_post_label": "In einen Beitrag verwandeln",
+    "composer_save_as_idea_label": "Als Idee speichern"
 }

@@ -33,6 +33,11 @@ export const catalogNl: LocaleText = {
         body: '{reviewer} heeft je vermeld in een reactie op {post}.',
         genericBody: 'Iemand heeft je vermeld in een reactie.',
     },
+    post_assigned: {
+        title: 'Post aan jou toegewezen',
+        body: '{post} is aan jou toegewezen.',
+        genericBody: 'Een post is aan jou toegewezen.',
+    },
     actionLabel: 'Publicatie openen',
     test: {
         title: 'Postdot testmelding',
