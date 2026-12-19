@@ -1,9 +1,11 @@
+import { type LegendListRenderItemProps } from '@legendapp/list/react-native'
 // cspell:ignore أيام آخر ديسمبر فاشل فاشلان فاشلات فاشلة فاشلتان مؤكد مؤكدان مؤكدات مجدولة مجدولتان مجدولات منشور منشورات منشوران يوم يومان يومًا
-import { LegendList, type LegendListRenderItemProps } from '@legendapp/list/react-native'
+import { AnimatedLegendList } from '@legendapp/list/reanimated'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { LinearTransition } from 'react-native-reanimated'
 
 import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { SolarIcon } from '../components/Icon'
@@ -57,6 +59,12 @@ const filterKeys: Record<Exclude<QueueFilter, 'all'>, MessageKey> = {
 }
 
 const filterOrder: readonly QueueFilter[] = ['all', 'scheduled', 'planned', 'drafts', 'attention']
+
+/**
+ * The list closes a removed row's gap over 200 ms (M10). Module scope so
+ * every render shares one transition instance.
+ */
+const ROW_CLOSE = LinearTransition.duration(200)
 
 function filterLabel(value: QueueFilter, t: (key: MessageKey) => string): string {
     return value === 'all' ? t('queue_filter_all') : t(filterKeys[value])
@@ -235,6 +243,13 @@ export function QueueScreen() {
     const [selected, setSelected] = useState<QueuePublication | null>(null)
     const [filter, setFilter] = useState<QueueFilter>('all')
     const [ideaCaptureOpen, setIdeaCaptureOpen] = useState(false)
+    // M10: the row playing its handled exit, and the sheet's summoning
+    // origin for M11.
+    const [exitingId, setExitingId] = useState<string | null>(null)
+    const [sheetOriginY, setSheetOriginY] = useState<number | null>(null)
+    const exitResolver = useRef<(() => void) | null>(null)
+    const exitSafetyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const exitRestoreTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
     const loadPage = useCallback(
         async (signal: AbortSignal): Promise<PublicationsPage> => {
@@ -419,9 +434,85 @@ export function QueueScreen() {
     const isEmptyAll = groups !== null && counts.all === 0
     const isFilterEmpty = groups !== null && !isEmptyAll && rows.length === 0
 
-    const openPublication = useCallback((item: QueuePublication) => {
+    const openPublication = useCallback((item: QueuePublication, originY: number | null) => {
         setSelected(item)
+        setSheetOriginY(originY)
     }, [])
+
+    const closePublication = useCallback(() => {
+        setSelected(null)
+        setSheetOriginY(null)
+    }, [])
+
+    /** Resolves the pending exit wait; safe to call with none pending. */
+    const handleExitComplete = useCallback(() => {
+        if (exitSafetyTimer.current !== null) {
+            clearTimeout(exitSafetyTimer.current)
+            exitSafetyTimer.current = null
+        }
+        const resolve = exitResolver.current
+        exitResolver.current = null
+        resolve?.()
+    }, [])
+
+    /**
+     * Waits for the exiting row's completion callback. The safety timer
+     * keeps a lost callback (an unmounted row, an interrupted animation)
+     * from stranding the action chain.
+     */
+    const waitForExit = useCallback(
+        () =>
+            new Promise<void>(resolve => {
+                exitResolver.current = resolve
+                exitSafetyTimer.current = setTimeout(() => {
+                    exitSafetyTimer.current = null
+                    exitResolver.current = null
+                    resolve()
+                }, 500)
+            }),
+        []
+    )
+
+    /**
+     * M10: a cancelled publication leaves the list it came from. The
+     * sheet closes first (the same instant close as before), the row
+     * settles toward the trailing edge and fades while it is still in
+     * the data, and only then does the action's list refresh drop the
+     * row so the list closes the gap under its layout transition.
+     */
+    const handleHandled = useCallback(
+        async (item: QueuePublication) => {
+            closePublication()
+            setExitingId(item.id)
+            await waitForExit()
+            // If the refresh does not drop the row (a failed
+            // revalidate), the card comes back rather than stranding an
+            // invisible row. Cleared early when the row does leave.
+            exitRestoreTimer.current = setTimeout(() => setExitingId(null), 2000)
+        },
+        [closePublication, waitForExit]
+    )
+
+    // The row left the data: the exit served its purpose, clear it and
+    // disarm the restore timer.
+    useEffect(() => {
+        if (exitingId === null) return
+        const stillListed = rows.some(row => row.kind === 'item' && row.item.id === exitingId)
+        if (stillListed) return
+        if (exitRestoreTimer.current !== null) {
+            clearTimeout(exitRestoreTimer.current)
+            exitRestoreTimer.current = null
+        }
+        setExitingId(null)
+    }, [rows, exitingId])
+
+    useEffect(
+        () => () => {
+            if (exitSafetyTimer.current !== null) clearTimeout(exitSafetyTimer.current)
+            if (exitRestoreTimer.current !== null) clearTimeout(exitRestoreTimer.current)
+        },
+        []
+    )
 
     const renderRow = useCallback(
         ({ item: row }: LegendListRenderItemProps<QueueRow>) => {
@@ -466,6 +557,8 @@ export function QueueScreen() {
                     item={row.item}
                     onPress={openPublication}
                     channelImageSource={avatarByChannelId.get(row.item.channelId) ?? null}
+                    exiting={exitingId === row.item.id}
+                    onExitComplete={handleExitComplete}
                 />
             )
         },
@@ -478,6 +571,8 @@ export function QueueScreen() {
             avatarByChannelId,
             projectTimeZone,
             locale,
+            exitingId,
+            handleExitComplete,
         ]
     )
 
@@ -746,7 +841,7 @@ export function QueueScreen() {
                 ) : (
                     // Recycled cells keep headers worded in the first-render
                     // locale; remount the list per locale.
-                    <LegendList
+                    <AnimatedLegendList
                         key={locale}
                         data={rows}
                         keyExtractor={(row: QueueRow) => row.key}
@@ -754,6 +849,7 @@ export function QueueScreen() {
                         recycleItems
                         estimatedItemSize={68}
                         renderItem={renderRow}
+                        itemLayoutAnimation={ROW_CLOSE}
                         ListEmptyComponent={renderEmpty}
                         ListFooterComponent={renderFooter}
                         contentContainerStyle={{ paddingBottom: FAB_CLEARANCE }}
@@ -776,8 +872,10 @@ export function QueueScreen() {
                 <PublicationSheet
                     key={selectedItem.id}
                     item={selectedItem}
-                    onClose={() => setSelected(null)}
+                    onClose={closePublication}
                     onChanged={revalidate}
+                    onHandled={handleHandled}
+                    originY={sheetOriginY}
                 />
             ) : null}
         </Screen>
