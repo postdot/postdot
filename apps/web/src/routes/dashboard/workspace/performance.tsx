@@ -4,7 +4,7 @@ import { PageFrame } from '@/components/page-frame'
 import { ProjectPerformanceToolbar } from '@/components/performance/performance-toolbar'
 import { WorkspacePerformanceDashboard } from '@/components/performance/workspace-performance-dashboard'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
-import { performancePeriod } from '@/lib/performance-dashboard'
+import { performancePeriod } from '@/lib/publication-performance-search'
 import * as m from '@/paraglide/messages.js'
 
 /**

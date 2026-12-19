@@ -8,11 +8,12 @@ import { ProjectPerformanceToolbar } from '@/components/performance/performance-
 import { ProjectPerformanceDashboard } from '@/components/performance/project-performance-dashboard'
 import { api } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
-import { performancePeriod, type PerformancePeriod } from '@/lib/performance-dashboard'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import {
     parseDeliveryAnalyticsChannel,
     parsePerformanceTagSelection,
+    performancePeriod,
+    type PerformancePeriod,
 } from '@/lib/publication-performance-search'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'

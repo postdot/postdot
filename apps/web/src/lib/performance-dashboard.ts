@@ -4,6 +4,12 @@ import {
     deliveryDays,
     previousDeliveryRange,
 } from './delivery-analytics'
+import {
+    performancePeriod,
+    performancePeriods,
+    performancePeriodSearch,
+    type PerformancePeriod,
+} from './publication-performance-search'
 
 /**
  * The arithmetic behind the Performance dashboard, kept out of the components so a wrong
@@ -18,19 +24,9 @@ import {
  *   and no covered day falls outside the weekly panels.
  */
 
-export const performancePeriods = [7, 30, 90] as const
-export type PerformancePeriod = (typeof performancePeriods)[number]
+export { performancePeriod, performancePeriodSearch, performancePeriods, type PerformancePeriod }
 
 const dayMs = 86_400_000
-
-export function performancePeriod(value: unknown): PerformancePeriod {
-    const period = typeof value === 'string' ? Number(value) : value
-    return performancePeriods.find(days => days === period) ?? 30
-}
-
-export function performancePeriodSearch(value: PerformancePeriod): number | undefined {
-    return value === 30 ? undefined : value
-}
 
 export interface CivilDay {
     readonly date: string
