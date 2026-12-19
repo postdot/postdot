@@ -520,9 +520,7 @@ export function registerPublicationCommands(program: Command) {
                 client.api
                     .projects({ projectId })
                     .posts({ postId: options.post })
-                    .assignee.put({
-                        body: { assigneeUserId: options.user ?? null },
-                    })
+                    .assignee.put({ assigneeUserId: options.user ?? null })
             )
             output(
                 body,
@@ -626,6 +624,7 @@ export function registerPublicationCommands(program: Command) {
                     limit: number
                     channel?: string
                     post?: string
+                    assignee?: string
                     tags?: string[]
                     from?: number
                     to?: number
@@ -648,6 +647,7 @@ export function registerPublicationCommands(program: Command) {
                         state: options.state,
                         channelId: options.channel,
                         postId: options.post,
+                        assignee: options.assignee,
                         tagIds: options.tags,
                         from: options.from,
                         to: options.to,

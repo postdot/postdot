@@ -5897,5 +5897,21 @@
                 "countPlural=other": "{c} 条未解决评论"
             }
         }
-    ]
+    ],
+    "post_assignee_label": "负责人",
+    "post_assignee_unassigned_label": "未分配",
+    "activity_post_assigned_message": "帖子已分配",
+    "activity_post_assigned_to_message": "已分配给{name}",
+    "activity_post_unassigned_message": "已移除负责人",
+    "activity_idea_created": "已保存想法",
+    "personal_notifications_event_post_assigned_label": "一个帖子已分配给你",
+    "queue_assignee_filter_label": "负责人",
+    "queue_assignee_everyone_label": "所有人",
+    "queue_assigned_to_me_label": "分配给我",
+    "ideas_title": "想法",
+    "ideas_empty": "暂无想法，在上方捕捉下一个。",
+    "ideas_capture_label": "新建想法",
+    "ideas_capture_placeholder": "写下想法",
+    "ideas_turn_into_post_label": "转为帖子",
+    "composer_save_as_idea_label": "存为想法"
 }

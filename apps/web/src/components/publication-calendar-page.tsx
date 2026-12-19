@@ -17,7 +17,7 @@ import { calendarFilterGroups, calendarFilterState } from '@/components/publicat
 import { PublicationSummaryBar } from '@/components/publication-summary-bar'
 import { QueryErrorState } from '@/components/query-error-state'
 import { api } from '@/lib/api'
-import { useProjectDashboard } from '@/lib/dashboard-context'
+import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { projectQueryKeys } from '@/lib/project-realtime'
@@ -58,13 +58,16 @@ export function PublicationCalendarPage({
     const navigate = useNavigate({ from: '/dashboard/projects/$projectId/overview' })
     const filterChannels = search.channelIds?.split(',').filter(Boolean) ?? []
     const filterStates = search.states?.split(',').filter(Boolean) ?? []
-    function changeFilters(channelIds: string[], states: string[]) {
+    const assignedToMe = search.assignee === 'me'
+    const currentUserId = useDashboardGlobal().session.user.id
+    function changeFilters(channelIds: string[], states: string[], nextAssignedToMe: boolean) {
         setSelectedPublicationIds(new Set())
         void navigate({
             search: previous => ({
                 ...previous,
                 channelIds: channelIds.join(',') || undefined,
                 states: states.join(',') || undefined,
+                assignee: nextAssignedToMe ? ('me' as const) : undefined,
             }),
             replace: true,
         })
@@ -119,14 +122,17 @@ export function PublicationCalendarPage({
     const filteredPublications = calendarPublications.filter(
         p =>
             (filterChannels.length === 0 || filterChannels.includes(p.channelId)) &&
-            (filterStates.length === 0 || filterStates.includes(calendarFilterState(p, dueIds)))
+            (filterStates.length === 0 || filterStates.includes(calendarFilterState(p, dueIds))) &&
+            (!assignedToMe || p.assigneeUserId === currentUserId)
     )
     const filterGroups = calendarFilterGroups({
         channels,
         states: [...new Set(calendarPublications.map(p => calendarFilterState(p, dueIds)))],
         channelIds: filterChannels,
         selectedStates: filterStates,
-        onChange: (nextChannels, nextStates) => changeFilters(nextChannels, nextStates),
+        assignedToMe,
+        onChange: (nextChannels, nextStates, nextAssignedToMe) =>
+            changeFilters(nextChannels, nextStates, nextAssignedToMe),
     })
     // The next publication is read from the project's work, not the visible month.
     const nextScheduledPublication = useMemo(() => {

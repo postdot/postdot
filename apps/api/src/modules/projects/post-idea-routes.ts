@@ -155,6 +155,7 @@ export function registerPostIdeaRoutes<const Routes extends Record<string, unkno
                 response: {
                     200: Type.Object({ ideas: Type.Array(ideaSchema) }),
                     401: errorResponse,
+                    403: errorResponse,
                     404: errorResponse,
                 },
                 detail: {

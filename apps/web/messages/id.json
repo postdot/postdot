@@ -5897,5 +5897,21 @@
                 "countPlural=other": "{c} komentar belum selesai"
             }
         }
-    ]
+    ],
+    "post_assignee_label": "Penanggung jawab",
+    "post_assignee_unassigned_label": "Belum ditugaskan",
+    "activity_post_assigned_message": "Post ditugaskan",
+    "activity_post_assigned_to_message": "Ditugaskan kepada {name}",
+    "activity_post_unassigned_message": "Penanggung jawab dihapus",
+    "activity_idea_created": "Ide tersimpan",
+    "personal_notifications_event_post_assigned_label": "Sebuah post ditugaskan kepada Anda",
+    "queue_assignee_filter_label": "Penanggung jawab",
+    "queue_assignee_everyone_label": "Semua orang",
+    "queue_assigned_to_me_label": "Ditugaskan kepada saya",
+    "ideas_title": "Ide",
+    "ideas_empty": "Belum ada ide. Tangkap ide berikutnya di atas.",
+    "ideas_capture_label": "Ide baru",
+    "ideas_capture_placeholder": "Tulis idenya",
+    "ideas_turn_into_post_label": "Ubah menjadi post",
+    "composer_save_as_idea_label": "Simpan sebagai ide"
 }

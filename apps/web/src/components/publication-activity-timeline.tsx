@@ -475,6 +475,16 @@ function publicationActivityTitle(event: AuditEvent): string | null {
             return m.activity_comment_resolved_message()
         case 'post_comment.reopened':
             return m.activity_comment_reopened_message()
+        case 'post.assigned': {
+            const name = readText(parseMetadata(event.metadataJson).assigneeName)
+            return name === null
+                ? m.activity_post_assigned_message()
+                : m.activity_post_assigned_to_message({ name })
+        }
+        case 'post.unassigned':
+            return m.activity_post_unassigned_message()
+        case 'idea.created':
+            return m.activity_idea_created()
         default:
             return null
     }

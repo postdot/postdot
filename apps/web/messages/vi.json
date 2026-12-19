@@ -5897,5 +5897,21 @@
                 "countPlural=other": "{c} bình luận chưa giải quyết"
             }
         }
-    ]
+    ],
+    "post_assignee_label": "Người phụ trách",
+    "post_assignee_unassigned_label": "Chưa chỉ định",
+    "activity_post_assigned_message": "Đã chỉ định bài đăng",
+    "activity_post_assigned_to_message": "Đã chỉ định cho {name}",
+    "activity_post_unassigned_message": "Đã gỡ người phụ trách",
+    "activity_idea_created": "Đã lưu ý tưởng",
+    "personal_notifications_event_post_assigned_label": "Một bài đăng đã được giao cho bạn",
+    "queue_assignee_filter_label": "Người phụ trách",
+    "queue_assignee_everyone_label": "Mọi người",
+    "queue_assigned_to_me_label": "Đã giao cho tôi",
+    "ideas_title": "Ý tưởng",
+    "ideas_empty": "Chưa có ý tưởng nào. Ghi lại ý tưởng tiếp theo ở trên.",
+    "ideas_capture_label": "Ý tưởng mới",
+    "ideas_capture_placeholder": "Viết ý tưởng",
+    "ideas_turn_into_post_label": "Chuyển thành bài đăng",
+    "composer_save_as_idea_label": "Lưu làm ý tưởng"
 }
