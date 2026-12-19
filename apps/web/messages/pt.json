@@ -6002,5 +6002,24 @@
                 "countPlural=many": "{c} comentários não resolvidos"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "Ferramentas de marketing",
+    "marketing_tools_description": "Rastreamento de links e campanhas, desativados até você ativar.",
+    "marketing_tools_enable_label": "Ativar ferramentas de marketing",
+    "marketing_tools_on_note": "Ativas. Links publicados levam parâmetros de rastreamento, e posts podem ser agrupados em campanhas.",
+    "campaigns_title": "Campanhas",
+    "campaigns_empty": "Nenhuma campanha ainda.",
+    "campaign_name_label": "Nome",
+    "campaign_name_placeholder": "Lançamento, temporada, produto",
+    "campaign_add_button": "Adicionar campanha",
+    "campaign_delete_button": "Excluir",
+    "campaign_delete_note": "Excluir esta campanha? Os posts dela são desvinculados, não excluídos.",
+    "campaign_filter_label": "Campanha",
+    "campaign_filter_all": "Todas as campanhas",
+    "post_campaign_label": "Campanha",
+    "post_campaign_none": "Sem campanha",
+    "post_utm_opt_out_label": "Não rastrear links deste post",
+    "links_tracked_note": "Os links são rastreados na publicação deste post.",
+    "links_tracked_preview_button": "Ver link rastreado",
+    "links_tracked_preview_title": "Link rastreado"
 }

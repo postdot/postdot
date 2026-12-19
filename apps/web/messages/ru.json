@@ -6102,5 +6102,24 @@
                 "countPlural=many": "{c} нерещённых комментариев"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "Маркетинговые инструменты",
+    "marketing_tools_description": "Отслеживание ссылок и кампании, выключены, пока вы их не включите.",
+    "marketing_tools_enable_label": "Включить маркетинговые инструменты",
+    "marketing_tools_on_note": "Включены. Опубликованные ссылки несут параметры отслеживания, а посты можно группировать в кампании.",
+    "campaigns_title": "Кампании",
+    "campaigns_empty": "Пока нет кампаний.",
+    "campaign_name_label": "Название",
+    "campaign_name_placeholder": "Запуск, сезон, продукт",
+    "campaign_add_button": "Добавить кампанию",
+    "campaign_delete_button": "Удалить",
+    "campaign_delete_note": "Удалить эту кампанию? Её посты открепятся, но не удалятся.",
+    "campaign_filter_label": "Кампания",
+    "campaign_filter_all": "Все кампании",
+    "post_campaign_label": "Кампания",
+    "post_campaign_none": "Без кампании",
+    "post_utm_opt_out_label": "Не отслеживать ссылки этого поста",
+    "links_tracked_note": "Ссылки отслеживаются при публикации поста.",
+    "links_tracked_preview_button": "Предпросмотр ссылки",
+    "links_tracked_preview_title": "Отслеживаемая ссылка"
 }

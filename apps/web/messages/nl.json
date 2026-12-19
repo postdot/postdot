@@ -5902,5 +5902,24 @@
                 "countPlural=other": "{c} onopgeloste reacties"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "Marketinghulpmiddelen",
+    "marketing_tools_description": "Linktracking en campagnes, uit totdat je ze aanzet.",
+    "marketing_tools_enable_label": "Marketinghulpmiddelen aanzetten",
+    "marketing_tools_on_note": "Aan. Gepubliceerde links dragen trackingparameters en posts kunnen in campagnes worden gegroepeerd.",
+    "campaigns_title": "Campagnes",
+    "campaigns_empty": "Nog geen campagne.",
+    "campaign_name_label": "Naam",
+    "campaign_name_placeholder": "Lancering, seizoen, product",
+    "campaign_add_button": "Campagne toevoegen",
+    "campaign_delete_button": "Verwijderen",
+    "campaign_delete_note": "Deze campagne verwijderen? De posts ervan worden losgekoppeld, niet verwijderd.",
+    "campaign_filter_label": "Campagne",
+    "campaign_filter_all": "Alle campagnes",
+    "post_campaign_label": "Campagne",
+    "post_campaign_none": "Geen campagne",
+    "post_utm_opt_out_label": "Links van deze post niet tracken",
+    "links_tracked_note": "Links worden gevolgd bij publicatie van deze post.",
+    "links_tracked_preview_button": "Getrackte link bekijken",
+    "links_tracked_preview_title": "Getrackte link"
 }

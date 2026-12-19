@@ -5904,5 +5904,24 @@
                 "countPlural=other": "{c} ungelöste Kommentare"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "Marketing-Werkzeuge",
+    "marketing_tools_description": "Link-Tracking und Kampagnen, aus bis Sie sie einschalten.",
+    "marketing_tools_enable_label": "Marketing-Werkzeuge einschalten",
+    "marketing_tools_on_note": "An. Veröffentlichte Links tragen Tracking-Parameter, und Posts lassen sich in Kampagnen gruppieren.",
+    "campaigns_title": "Kampagnen",
+    "campaigns_empty": "Noch keine Kampagne.",
+    "campaign_name_label": "Name",
+    "campaign_name_placeholder": "Start, Saison, Produkt",
+    "campaign_add_button": "Kampagne hinzufügen",
+    "campaign_delete_button": "Löschen",
+    "campaign_delete_note": "Diese Kampagne löschen? Ihre Posts werden entfernt, nicht gelöscht.",
+    "campaign_filter_label": "Kampagne",
+    "campaign_filter_all": "Alle Kampagnen",
+    "post_campaign_label": "Kampagne",
+    "post_campaign_none": "Keine Kampagne",
+    "post_utm_opt_out_label": "Links dieses Posts nicht tracken",
+    "links_tracked_note": "Links werden beim Veröffentlichen tracked.",
+    "links_tracked_preview_button": "Getrackten Link ansehen",
+    "links_tracked_preview_title": "Getrackter Link"
 }

@@ -58,6 +58,7 @@ export function PublicationCalendarPage({
     const navigate = useNavigate({ from: '/dashboard/projects/$projectId/overview' })
     const filterChannels = search.channelIds?.split(',').filter(Boolean) ?? []
     const filterStates = search.states?.split(',').filter(Boolean) ?? []
+    const filterCampaignId = typeof search.campaignId === 'string' ? search.campaignId : undefined
     function changeFilters(channelIds: string[], states: string[]) {
         setSelectedPublicationIds(new Set())
         void navigate({
@@ -69,8 +70,26 @@ export function PublicationCalendarPage({
             replace: true,
         })
     }
+    function changeCampaign(campaignId: string | undefined) {
+        setSelectedPublicationIds(new Set())
+        void navigate({
+            search: previous => ({
+                ...previous,
+                campaignId,
+            }),
+            replace: true,
+        })
+    }
     const { channels, project, projectRole } = useProjectDashboard()
     const { due, publications, publicationSummary } = useProjectPublicationData(project.id)
+    const campaignsQuery = useQuery({
+        queryKey: projectQueryKeys.campaigns(project.id),
+        queryFn: () => api.listCampaigns(project.id),
+        enabled: project.marketingEnabled,
+        staleTime: Number.POSITIVE_INFINITY,
+        retry: 1,
+    })
+    const campaigns = campaignsQuery.data?.campaigns ?? []
     const { onCancelPublications, onReschedulePublications, pending } =
         useProjectPublicationActions()
     const queryClient = useQueryClient()
@@ -93,8 +112,9 @@ export function PublicationCalendarPage({
             ...projectQueryKeys.calendarPublications(project.id),
             calendarRange.from,
             calendarRange.to,
+            filterCampaignId ?? 'all',
         ],
-        queryFn: () => loadCalendarPublications(project.id, calendarRange),
+        queryFn: () => loadCalendarPublications(project.id, calendarRange, filterCampaignId),
         enabled: channels.length > 0,
         staleTime: Number.POSITIVE_INFINITY,
         retry: 1,
@@ -121,13 +141,34 @@ export function PublicationCalendarPage({
             (filterChannels.length === 0 || filterChannels.includes(p.channelId)) &&
             (filterStates.length === 0 || filterStates.includes(calendarFilterState(p, dueIds)))
     )
-    const filterGroups = calendarFilterGroups({
-        channels,
-        states: [...new Set(calendarPublications.map(p => calendarFilterState(p, dueIds)))],
-        channelIds: filterChannels,
-        selectedStates: filterStates,
-        onChange: (nextChannels, nextStates) => changeFilters(nextChannels, nextStates),
-    })
+    const filterGroups = [
+        ...calendarFilterGroups({
+            channels,
+            states: [...new Set(calendarPublications.map(p => calendarFilterState(p, dueIds)))],
+            channelIds: filterChannels,
+            selectedStates: filterStates,
+            onChange: (nextChannels, nextStates) => changeFilters(nextChannels, nextStates),
+        }),
+        ...(project.marketingEnabled && campaigns.length > 0
+            ? [
+                  {
+                      anyValue: 'all',
+                      id: 'campaign',
+                      label: m.campaign_filter_label(),
+                      onChange: (values: string[]) =>
+                          changeCampaign(values[0] === 'all' ? undefined : values[0]),
+                      options: [
+                          { label: m.campaign_filter_all(), value: 'all' },
+                          ...campaigns.map(campaign => ({
+                              label: campaign.name,
+                              value: campaign.id,
+                          })),
+                      ],
+                      selected: [filterCampaignId ?? 'all'],
+                  },
+              ]
+            : []),
+    ]
     // The next publication is read from the project's work, not the visible month.
     const nextScheduledPublication = useMemo(() => {
         const upcoming = [...publications, ...calendarPublications].filter(
@@ -458,7 +499,8 @@ export function PublicationCalendarPage({
 
 async function loadCalendarPublications(
     projectId: string,
-    range: { readonly from: number; readonly to: number }
+    range: { readonly from: number; readonly to: number },
+    campaignId?: string
 ) {
     const publications = [] as Awaited<ReturnType<typeof api.listPublications>>['publications']
     let cursor: string | undefined
@@ -469,6 +511,7 @@ async function loadCalendarPublications(
             from: range.from,
             limit: 100,
             to: range.to,
+            campaignId,
             // The traversal never reads the per-page summary; the calendar's
             // counts come from the project's first page. Skipping the counts
             // read saves a scan of the whole filtered set on every page.

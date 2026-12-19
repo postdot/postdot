@@ -5897,5 +5897,24 @@
                 "countPlural=other": "{c} ความคิดเห็นที่ยังไม่แก้ไข"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "เครื่องมือการตลาด",
+    "marketing_tools_description": "การติดตามลิงก์และแคมเปญ ปิดอยู่จนกว่าคุณจะเปิด",
+    "marketing_tools_enable_label": "เปิดเครื่องมือการตลาด",
+    "marketing_tools_on_note": "เปิดแล้ว ลิงก์ที่เผยแพร่มีพารามิเตอร์การติดตาม และจัดกลุ่มโพสต์เป็นแคมเปญได้",
+    "campaigns_title": "แคมเปญ",
+    "campaigns_empty": "ยังไม่มีแคมเปญ",
+    "campaign_name_label": "ชื่อ",
+    "campaign_name_placeholder": "เปิดตัว ฤดูกาล ผลิตภัณฑ์",
+    "campaign_add_button": "เพิ่มแคมเปญ",
+    "campaign_delete_button": "ลบ",
+    "campaign_delete_note": "ลบแคมเปญนี้หรือไม่ โพสต์ของแคมเปญจะถูกแยกออก ไม่ได้ถูกลบ",
+    "campaign_filter_label": "แคมเปญ",
+    "campaign_filter_all": "แคมเปญทั้งหมด",
+    "post_campaign_label": "แคมเปญ",
+    "post_campaign_none": "ไม่มีแคมเปญ",
+    "post_utm_opt_out_label": "ไม่ติดตามลิงก์ของโพสต์นี้",
+    "links_tracked_note": "ลิงก์จะถูกติดตามเมื่อโพสต์นี้เผยแพร่",
+    "links_tracked_preview_button": "ดูลิงก์ที่ติดตาม",
+    "links_tracked_preview_title": "ลิงก์ที่ติดตาม"
 }

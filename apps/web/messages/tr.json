@@ -5902,5 +5902,24 @@
                 "countPlural=other": "{c} çözülmemiş yorum"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "Pazarlama araçları",
+    "marketing_tools_description": "Bağlantı takibi ve kampanyalar, siz açana kadar kapalı.",
+    "marketing_tools_enable_label": "Pazarlama araçlarını aç",
+    "marketing_tools_on_note": "Açık. Yayınlanan bağlantılar izleme parametreleri taşır ve gönderiler kampanyalarda gruplanabilir.",
+    "campaigns_title": "Kampanyalar",
+    "campaigns_empty": "Henüz kampanya yok.",
+    "campaign_name_label": "Ad",
+    "campaign_name_placeholder": "Lansman, sezon, ürün",
+    "campaign_add_button": "Kampanya ekle",
+    "campaign_delete_button": "Sil",
+    "campaign_delete_note": "Bu kampanya silinsin mi? Gönderileri ayrılır, silinmez.",
+    "campaign_filter_label": "Kampanya",
+    "campaign_filter_all": "Tüm kampanyalar",
+    "post_campaign_label": "Kampanya",
+    "post_campaign_none": "Kampanya yok",
+    "post_utm_opt_out_label": "Bu gönderinin bağlantılarını izleme",
+    "links_tracked_note": "Bu gönderi yayınlandığında bağlantılar izlenir.",
+    "links_tracked_preview_button": "İzlenen bağlantıyı ön izle",
+    "links_tracked_preview_title": "İzlenen bağlantı"
 }

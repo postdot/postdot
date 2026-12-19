@@ -5897,5 +5897,24 @@
                 "countPlural=other": "{c} komentar belum selesai"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "Alat pemasaran",
+    "marketing_tools_description": "Pelacakan tautan dan kampanye, nonaktif sampai Anda menyalakannya.",
+    "marketing_tools_enable_label": "Aktifkan alat pemasaran",
+    "marketing_tools_on_note": "Aktif. Tautan yang diterbitkan membawa parameter pelacakan, dan post dapat dikelompokkan ke kampanye.",
+    "campaigns_title": "Kampanye",
+    "campaigns_empty": "Belum ada kampanye.",
+    "campaign_name_label": "Nama",
+    "campaign_name_placeholder": "Peluncuran, musim, produk",
+    "campaign_add_button": "Tambah kampanye",
+    "campaign_delete_button": "Hapus",
+    "campaign_delete_note": "Hapus kampanye ini? Post-nya dilepas, bukan dihapus.",
+    "campaign_filter_label": "Kampanye",
+    "campaign_filter_all": "Semua kampanye",
+    "post_campaign_label": "Kampanye",
+    "post_campaign_none": "Tanpa kampanye",
+    "post_utm_opt_out_label": "Jangan lacak tautan post ini",
+    "links_tracked_note": "Tautan dilacak saat post ini diterbitkan.",
+    "links_tracked_preview_button": "Pratinjau tautan terlacak",
+    "links_tracked_preview_title": "Tautan terlacak"
 }

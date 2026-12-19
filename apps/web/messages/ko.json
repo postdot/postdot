@@ -5897,5 +5897,24 @@
                 "countPlural=other": "미해결 댓글 {c}개"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "마케팅 도구",
+    "marketing_tools_description": "링크 추적과 캠페인, 켜기 전까지 꺼져 있습니다.",
+    "marketing_tools_enable_label": "마케팅 도구 켜기",
+    "marketing_tools_on_note": "켜짐. 게시된 링크에 추적 매개변수가 붙고, 게시물을 캠페인으로 그룹화할 수 있습니다.",
+    "campaigns_title": "캠페인",
+    "campaigns_empty": "아직 캠페인이 없습니다.",
+    "campaign_name_label": "이름",
+    "campaign_name_placeholder": "출시, 시즌, 제품",
+    "campaign_add_button": "캠페인 추가",
+    "campaign_delete_button": "삭제",
+    "campaign_delete_note": "이 캠페인을 삭제할까요? 게시물은 해제될 뿐 삭제되지 않습니다.",
+    "campaign_filter_label": "캠페인",
+    "campaign_filter_all": "모든 캠페인",
+    "post_campaign_label": "캠페인",
+    "post_campaign_none": "캠페인 없음",
+    "post_utm_opt_out_label": "이 게시물의 링크를 추적하지 않기",
+    "links_tracked_note": "이 게시물이 게시될 때 링크가 추적됩니다.",
+    "links_tracked_preview_button": "추적 링크 미리보기",
+    "links_tracked_preview_title": "추적 링크"
 }

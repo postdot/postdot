@@ -6002,5 +6002,24 @@
                 "countPlural=many": "{c} commenti irrisolti"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "Strumenti di marketing",
+    "marketing_tools_description": "Tracciamento dei link e campagne, spenti finché non li attivi.",
+    "marketing_tools_enable_label": "Attiva strumenti di marketing",
+    "marketing_tools_on_note": "Attivi. I link pubblicati portano parametri di tracciamento e i post si possono raggruppare in campagne.",
+    "campaigns_title": "Campagne",
+    "campaigns_empty": "Nessuna campagna.",
+    "campaign_name_label": "Nome",
+    "campaign_name_placeholder": "Lancio, stagione, prodotto",
+    "campaign_add_button": "Aggiungi campagna",
+    "campaign_delete_button": "Elimina",
+    "campaign_delete_note": "Eliminare questa campagna? I suoi post vengono scollegati, non eliminati.",
+    "campaign_filter_label": "Campagna",
+    "campaign_filter_all": "Tutte le campagne",
+    "post_campaign_label": "Campagna",
+    "post_campaign_none": "Nessuna campagna",
+    "post_utm_opt_out_label": "Non tracciare i link di questo post",
+    "links_tracked_note": "I link vengono tracciati alla pubblicazione del post.",
+    "links_tracked_preview_button": "Anteprima link tracciato",
+    "links_tracked_preview_title": "Link tracciato"
 }

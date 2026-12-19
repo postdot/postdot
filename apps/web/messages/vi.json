@@ -5897,5 +5897,24 @@
                 "countPlural=other": "{c} bình luận chưa giải quyết"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "Công cụ tiếp thị",
+    "marketing_tools_description": "Theo dõi liên kết và chiến dịch, tắt cho đến khi bạn bật.",
+    "marketing_tools_enable_label": "Bật công cụ tiếp thị",
+    "marketing_tools_on_note": "Đang bật. Liên kết đã đăng mang tham số theo dõi và bài viết có thể được nhóm vào chiến dịch.",
+    "campaigns_title": "Chiến dịch",
+    "campaigns_empty": "Chưa có chiến dịch.",
+    "campaign_name_label": "Tên",
+    "campaign_name_placeholder": "Ra mắt, mùa, sản phẩm",
+    "campaign_add_button": "Thêm chiến dịch",
+    "campaign_delete_button": "Xóa",
+    "campaign_delete_note": "Xóa chiến dịch này? Bài viết của nó được gỡ liên kết, không bị xóa.",
+    "campaign_filter_label": "Chiến dịch",
+    "campaign_filter_all": "Tất cả chiến dịch",
+    "post_campaign_label": "Chiến dịch",
+    "post_campaign_none": "Không có chiến dịch",
+    "post_utm_opt_out_label": "Không theo dõi liên kết của bài viết này",
+    "links_tracked_note": "Liên kết được theo dõi khi bài viết này được đăng.",
+    "links_tracked_preview_button": "Xem trước liên kết theo dõi",
+    "links_tracked_preview_title": "Liên kết theo dõi"
 }

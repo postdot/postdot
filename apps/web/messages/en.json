@@ -5902,5 +5902,24 @@
                 "countPlural=other": "{c} unresolved comments"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "Marketing tools",
+    "marketing_tools_description": "Link tracking and campaigns, off until you turn them on.",
+    "marketing_tools_enable_label": "Enable marketing tools",
+    "marketing_tools_on_note": "On. Published links carry tracking parameters, and posts can be grouped into campaigns.",
+    "campaigns_title": "Campaigns",
+    "campaigns_empty": "No campaign yet.",
+    "campaign_name_label": "Name",
+    "campaign_name_placeholder": "Launch, season, product",
+    "campaign_add_button": "Add campaign",
+    "campaign_delete_button": "Delete",
+    "campaign_delete_note": "Delete this campaign? Its posts are unassigned, not deleted.",
+    "campaign_filter_label": "Campaign",
+    "campaign_filter_all": "All campaigns",
+    "post_campaign_label": "Campaign",
+    "post_campaign_none": "No campaign",
+    "post_utm_opt_out_label": "Do not track links in this post",
+    "links_tracked_note": "Links are tracked when this post publishes.",
+    "links_tracked_preview_button": "Preview tracked link",
+    "links_tracked_preview_title": "Tracked link"
 }

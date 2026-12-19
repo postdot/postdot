@@ -5902,5 +5902,24 @@
                 "countPlural=other": "{cE} دیدگاه حل‌نشده"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "ابزارهای بازاریابی",
+    "marketing_tools_description": "ردیابی پیوندها و کمپینها، خاموش تا زمانی که روشنشان کنید.",
+    "marketing_tools_enable_label": "روشنکردن ابزارهای بازاریابی",
+    "marketing_tools_on_note": "روشن. پیوندهای منتشرشده پارامترهای ردیابی دارند و نوشتهها را میتوان در کمپینها گروهبندی کرد.",
+    "campaigns_title": "کمپینها",
+    "campaigns_empty": "هنوز کمپینی نیست.",
+    "campaign_name_label": "نام",
+    "campaign_name_placeholder": "راهاندازی، فصل، محصول",
+    "campaign_add_button": "افزودن کمپین",
+    "campaign_delete_button": "حذف",
+    "campaign_delete_note": "این کمپین حذف شود؟ نوشتههایش جدا میشوند، نه حذف.",
+    "campaign_filter_label": "کمپین",
+    "campaign_filter_all": "همه کمپینها",
+    "post_campaign_label": "کمپین",
+    "post_campaign_none": "بدون کمپین",
+    "post_utm_opt_out_label": "پیوندهای این نوشته ردیابی نشود",
+    "links_tracked_note": "پیوندها هنگام انتشار این نوشته ردیابی میشوند.",
+    "links_tracked_preview_button": "پیشنمایش پیوند ردیابیشده",
+    "links_tracked_preview_title": "پیوند ردیابیشده"
 }

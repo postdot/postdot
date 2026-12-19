@@ -87,12 +87,14 @@ import * as m from '@/paraglide/messages.js'
 
 export function PublicationQueuePage({
     channelId,
+    campaignId,
     initialFilter = 'all',
     initialSort,
     initialTagIds = [],
     initialView = 'posts',
 }: {
     readonly channelId?: string
+    readonly campaignId?: string
     readonly initialView?: 'queue' | 'posts'
     readonly initialFilter?: QueueFilter
     readonly initialSort?: PublicationQueueSort
@@ -110,6 +112,14 @@ export function PublicationQueuePage({
     const needsFirstChannel = channels.length === 0 && publications.length === 0
     const catalogQuery = useProjectTagCatalog(project.id)
     const projectTags = catalogQuery.data?.tags.filter(tag => tag.state === 'active') ?? []
+    const campaignsQuery = useQuery({
+        queryKey: projectQueryKeys.campaigns(project.id),
+        queryFn: () => api.listCampaigns(project.id),
+        enabled: project.marketingEnabled,
+        staleTime: Number.POSITIVE_INFINITY,
+        retry: 1,
+    })
+    const campaigns = campaignsQuery.data?.campaigns ?? []
     const {
         error: actionError,
         onBulkEditPublications,
@@ -236,7 +246,7 @@ export function PublicationQueuePage({
     )
     const channelOrder = useMemo(() => channelOrderOf(channels), [channels])
     const channel = channels.find(item => item.id === channelId)
-    const hasActiveFilters = !!channelId || tagIds.length > 0 || filter === 'manual'
+    const hasActiveFilters = !!channelId || !!campaignId || tagIds.length > 0 || filter === 'manual'
     // The author's unfinished composer draft is a server draft like any other (PUB-10):
     // the queue lists it in Drafts instead of the composer hiding it.
     const composerDraftQuery = useQuery({
@@ -304,11 +314,13 @@ export function PublicationQueuePage({
     // One scope set per queue, whatever tab is open (QA1A-25). Every tab states what it lists
     // from these rows, so no count can promise rows the list does not hold, and no row is
     // counted twice. The server pages the set when a filter narrows it.
-    const useServerQueue = tagIds.length > 0 || sort !== 'queue' || channelId !== undefined
+    const useServerQueue =
+        tagIds.length > 0 || sort !== 'queue' || channelId !== undefined || campaignId !== undefined
     const queueQuery = useInfiniteQuery({
         queryKey: [
             ...projectQueryKeys.publicationQueues(project.id),
             channelId,
+            campaignId,
             sort,
             tagIds.join('\u0000'),
         ],
@@ -316,6 +328,7 @@ export function PublicationQueuePage({
             api.listPublications(project.id, {
                 cursor: pageParam,
                 channelId,
+                campaignId,
                 // 50 rows bounds one gesture's mount work at ~1.3 ms/row.
                 limit: 50,
                 sort,
@@ -631,7 +644,38 @@ export function PublicationQueuePage({
             options: projectTags.map(tag => ({ label: tag.name, value: tag.id })),
             selected: tagIds,
         },
+        ...(project.marketingEnabled && campaigns.length > 0
+            ? [
+                  {
+                      anyValue: 'all',
+                      id: 'campaign',
+                      label: m.campaign_filter_label(),
+                      onChange: (values: string[]) =>
+                          changeCampaign(values[0] === 'all' ? undefined : values[0]),
+                      options: [
+                          { label: m.campaign_filter_all(), value: 'all' },
+                          ...campaigns.map(campaign => ({
+                              label: campaign.name,
+                              value: campaign.id,
+                          })),
+                      ],
+                      selected: [campaignId ?? 'all'],
+                  },
+              ]
+            : []),
     ]
+
+    function changeCampaign(next: string | undefined) {
+        startTransition(() => {
+            clearPublicationSelection()
+            void navigate({
+                search: current => ({
+                    ...current,
+                    campaignId: next,
+                }),
+            })
+        })
+    }
 
     function changeFilter(nextFilter: QueueFilter) {
         // Transition: the tab control paints immediately; the list

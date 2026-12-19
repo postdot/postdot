@@ -154,10 +154,12 @@ export function PublicationPerformancePage({
     initialTagIds = [],
     deliveryDays = 30,
     deliveryChannel,
+    deliveryCampaign,
 }: {
     readonly initialTagIds?: readonly string[]
     readonly deliveryDays?: DeliveryAnalyticsPeriod
     readonly deliveryChannel?: string
+    readonly deliveryCampaign?: string
 }) {
     const [view, setView] = useState('engagement')
     const { locale } = useLanguage()
@@ -718,6 +720,7 @@ export function PublicationPerformancePage({
                     <DeliveryAnalyticsDashboard
                         days={deliveryDays}
                         channelId={deliveryChannel}
+                        campaignId={deliveryCampaign}
                         neverPublished={neverPublished}
                     />
                 </TabsContent>

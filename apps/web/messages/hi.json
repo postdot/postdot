@@ -5902,5 +5902,24 @@
                 "countPlural=other": "{c} अनसुलझी टिप्पणियाँ"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "मार्केटिंग टूल",
+    "marketing_tools_description": "लिंक ट्रैकिंग और कैंपेन, जब तक आप चालू न करें बंद रहते हैं।",
+    "marketing_tools_enable_label": "मार्केटिंग टूल चालू करें",
+    "marketing_tools_on_note": "चालू। प्रकाशित लिंक में ट्रैकिंग पैरामीटर होते हैं, और पोस्ट को कैंपेन में समूहित किया जा सकता है।",
+    "campaigns_title": "कैंपेन",
+    "campaigns_empty": "अभी कोई कैंपेन नहीं।",
+    "campaign_name_label": "नाम",
+    "campaign_name_placeholder": "लॉन्च, सीज़न, प्रोडक्ट",
+    "campaign_add_button": "कैंपेन जोड़ें",
+    "campaign_delete_button": "हटाएँ",
+    "campaign_delete_note": "यह कैंपेन हटाएँ? इसकी पोस्ट अलग हो जाती हैं, हटती नहीं।",
+    "campaign_filter_label": "कैंपेन",
+    "campaign_filter_all": "सभी कैंपेन",
+    "post_campaign_label": "कैंपेन",
+    "post_campaign_none": "कोई कैंपेन नहीं",
+    "post_utm_opt_out_label": "इस पोस्ट के लिंक ट्रैक न करें",
+    "links_tracked_note": "इस पोस्ट के प्रकाशित होने पर लिंक ट्रैक होते हैं।",
+    "links_tracked_preview_button": "ट्रैक किया लिंक देखें",
+    "links_tracked_preview_title": "ट्रैक किया लिंक"
 }

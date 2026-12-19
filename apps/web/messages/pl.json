@@ -6102,5 +6102,24 @@
                 "countPlural=many": "{c} nierozwiązanych komentarzy"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "Narzędzia marketingowe",
+    "marketing_tools_description": "Śledzenie linków i kampanie, wyłączone do czasu włączenia.",
+    "marketing_tools_enable_label": "Włącz narzędzia marketingowe",
+    "marketing_tools_on_note": "Włączone. Opublikowane linki mają parametry śledzenia, a posty można grupować w kampanie.",
+    "campaigns_title": "Kampanie",
+    "campaigns_empty": "Brak kampanii.",
+    "campaign_name_label": "Nazwa",
+    "campaign_name_placeholder": "Premiera, sezon, produkt",
+    "campaign_add_button": "Dodaj kampanię",
+    "campaign_delete_button": "Usuń",
+    "campaign_delete_note": "Usunąć tę kampanię? Jej posty zostaną odłączone, nie usunięte.",
+    "campaign_filter_label": "Kampania",
+    "campaign_filter_all": "Wszystkie kampanie",
+    "post_campaign_label": "Kampania",
+    "post_campaign_none": "Bez kampanii",
+    "post_utm_opt_out_label": "Nie śledź linków tego posta",
+    "links_tracked_note": "Linki są śledzone przy publikacji tego posta.",
+    "links_tracked_preview_button": "Podgląd śledzonego linku",
+    "links_tracked_preview_title": "Śledzony link"
 }

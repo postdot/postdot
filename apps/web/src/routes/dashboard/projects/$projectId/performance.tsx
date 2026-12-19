@@ -43,6 +43,7 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/performance
             tagIds: parsePerformanceTagSelection(search.tagIds),
             days: parseDeliveryAnalyticsPeriod(search.days),
             deliveryChannel: parseDeliveryAnalyticsChannel(search.deliveryChannel),
+            deliveryCampaign: parseDeliveryAnalyticsChannel(search.deliveryCampaign),
         }
     },
     component: PerformanceRoute,
@@ -56,7 +57,7 @@ function readTimestamp(value: unknown) {
 }
 
 function PerformanceRoute() {
-    const { tagIds, days, deliveryChannel, publicationId, provider, metric, from, to } =
+    const { tagIds, days, deliveryChannel, deliveryCampaign, publicationId, provider, metric, from, to } =
         Route.useSearch()
     return publicationId &&
         provider &&
@@ -75,6 +76,7 @@ function PerformanceRoute() {
             initialTagIds={tagIds ?? []}
             deliveryDays={days}
             deliveryChannel={deliveryChannel}
+            deliveryCampaign={deliveryCampaign}
         />
     )
 }
@@ -110,7 +112,12 @@ function PerformanceHistory({
                     className={buttonVariants({ variant: 'outline' })}
                     to="/dashboard/projects/$projectId/performance"
                     params={{ projectId: project.id }}
-                    search={{ tagIds: undefined, days: 30, deliveryChannel: undefined }}>
+                    search={{
+                        tagIds: undefined,
+                        days: 30,
+                        deliveryChannel: undefined,
+                        deliveryCampaign: undefined,
+                    }}>
                     {m.common_clear()}
                 </Link>
             }>

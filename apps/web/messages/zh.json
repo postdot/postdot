@@ -5897,5 +5897,24 @@
                 "countPlural=other": "{c} 条未解决评论"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "营销工具",
+    "marketing_tools_description": "链接跟踪和活动，在您开启前保持关闭。",
+    "marketing_tools_enable_label": "开启营销工具",
+    "marketing_tools_on_note": "已开启。已发布的链接带有跟踪参数，帖子可以分组到活动中。",
+    "campaigns_title": "活动",
+    "campaigns_empty": "还没有活动。",
+    "campaign_name_label": "名称",
+    "campaign_name_placeholder": "发布、季节、产品",
+    "campaign_add_button": "添加活动",
+    "campaign_delete_button": "删除",
+    "campaign_delete_note": "删除此活动？其帖子会被移出，不会被删除。",
+    "campaign_filter_label": "活动",
+    "campaign_filter_all": "全部活动",
+    "post_campaign_label": "活动",
+    "post_campaign_none": "无活动",
+    "post_utm_opt_out_label": "不跟踪此帖子的链接",
+    "links_tracked_note": "此帖子发布时链接会被跟踪。",
+    "links_tracked_preview_button": "预览跟踪链接",
+    "links_tracked_preview_title": "跟踪链接"
 }

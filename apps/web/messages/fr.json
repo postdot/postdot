@@ -6002,5 +6002,24 @@
                 "countPlural=many": "{c} commentaires non résolus"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "Outils marketing",
+    "marketing_tools_description": "Suivi des liens et campagnes, désactivés tant que vous ne les activez pas.",
+    "marketing_tools_enable_label": "Activer les outils marketing",
+    "marketing_tools_on_note": "Actifs. Les liens publiés portent des paramètres de suivi, et les publications peuvent être groupées en campagnes.",
+    "campaigns_title": "Campagnes",
+    "campaigns_empty": "Pas encore de campagne.",
+    "campaign_name_label": "Nom",
+    "campaign_name_placeholder": "Lancement, saison, produit",
+    "campaign_add_button": "Ajouter une campagne",
+    "campaign_delete_button": "Supprimer",
+    "campaign_delete_note": "Supprimer cette campagne ? Ses publications sont désassignées, pas supprimées.",
+    "campaign_filter_label": "Campagne",
+    "campaign_filter_all": "Toutes les campagnes",
+    "post_campaign_label": "Campagne",
+    "post_campaign_none": "Aucune campagne",
+    "post_utm_opt_out_label": "Ne pas suivre les liens de cette publication",
+    "links_tracked_note": "Les liens sont suivis à la publication.",
+    "links_tracked_preview_button": "Aperçu du lien suivi",
+    "links_tracked_preview_title": "Lien suivi"
 }

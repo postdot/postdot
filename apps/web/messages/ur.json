@@ -5902,5 +5902,24 @@
                 "countPlural=other": "{c} غیر حل شدہ تبصرے"
             }
         }
-    ]
+    ],
+    "marketing_tools_title": "مارکیٹنگ ٹولز",
+    "marketing_tools_description": "لنک ٹریکنگ اور مہمات، بند رہتی ہیں جب تک آپ آن نہ کریں۔",
+    "marketing_tools_enable_label": "مارکیٹنگ ٹولز آن کریں",
+    "marketing_tools_on_note": "آن ہیں۔ شائع شدہ لنکس میں ٹریکنگ پیرامیٹرز ہوتے ہیں، اور پوسٹس کو مہمات میں گروپ کیا جا سکتا ہے۔",
+    "campaigns_title": "مہمات",
+    "campaigns_empty": "ابھی کوئی مہم نہیں۔",
+    "campaign_name_label": "نام",
+    "campaign_name_placeholder": "لانچ، موسم، پروڈکٹ",
+    "campaign_add_button": "مہم شامل کریں",
+    "campaign_delete_button": "حذف کریں",
+    "campaign_delete_note": "یہ مہم حذف کریں؟ اس کی پوسٹس الگ ہو جاتی ہیں، حذف نہیں۔",
+    "campaign_filter_label": "مہم",
+    "campaign_filter_all": "تمام مہمات",
+    "post_campaign_label": "مہم",
+    "post_campaign_none": "کوئی مہم نہیں",
+    "post_utm_opt_out_label": "اس پوسٹ کے لنکس ٹریک نہ کریں",
+    "links_tracked_note": "اس پوسٹ کی اشاعت پر لنکس ٹریک ہوتے ہیں۔",
+    "links_tracked_preview_button": "ٹریک شدہ لنک کا پیش منظر",
+    "links_tracked_preview_title": "ٹریک شدہ لنک"
 }

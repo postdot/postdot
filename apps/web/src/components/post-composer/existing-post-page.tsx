@@ -74,6 +74,7 @@ import {
     compositionSource,
     isCompositionChannelLocked,
 } from './existing-post-composition'
+import { ExistingPostMarketing } from './existing-post-marketing'
 import { ExistingPostTags } from './existing-post-tags'
 import { loadExistingPost } from './load-existing-post'
 import { keepQuotesThenRewrite } from './pending-quote-keeping'
@@ -1054,12 +1055,21 @@ function ExistingPostEditor({
                 onError={session.reportError}
                 pickerTags={[]}
                 tags={
-                    <ExistingPostTags
-                        session={session}
-                        blocked={blocked}
-                        projectId={project.id}
-                        getAccessEpoch={access.getAccessEpoch}
-                    />
+                    <>
+                        <ExistingPostTags
+                            session={session}
+                            blocked={blocked}
+                            projectId={project.id}
+                            getAccessEpoch={access.getAccessEpoch}
+                        />
+                        <ExistingPostMarketing
+                            session={session}
+                            blocked={blocked}
+                            projectId={project.id}
+                            postId={data.post.id}
+                            getAccessEpoch={access.getAccessEpoch}
+                        />
+                    </>
                 }
                 settings={null}
                 sharedPanel={

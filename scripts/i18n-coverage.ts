@@ -273,6 +273,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'meme_preset_story_label', // Story is the loanword German uses for this format.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'channel_sets_name_label', // Name is spelled the same in German.
+            'campaign_name_label', // Name is spelled the same in German.
             'signatures_text_label', // Text is spelled the same in German.
             'review_links_link', // Link is the native word in this language too.
             'publication_activity_changed_text_label', // Text is spelled the same in German.

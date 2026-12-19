@@ -403,6 +403,7 @@ export type WebApiRequests = {
             | 'tagIds'
             | 'channelId'
             | 'postId'
+            | 'campaignId'
             | 'cursor'
             | 'limit'
             | 'sort'
