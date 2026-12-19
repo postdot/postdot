@@ -511,6 +511,60 @@ describe('OAuth agent sign-in', () => {
         }
     })
 
+    it('lets the document ChatGPT publishes reach the consent screen', async () => {
+        // The shape read from https://chatgpt.com/oauth/client.json on 2026-12-18,
+        // re-read for #548: ChatGPT prefers private_key_jwt and lists a jwt-bearer
+        // grant it does not need here, but supports none, so discovery sending it
+        // down the metadata-document path must end at consent, not invalid_client.
+        const chatgptClientId = 'https://chatgpt.com/oauth/client.json'
+        const resolver = createClientMetadataResolver({
+            fetch: (async () =>
+                new Response(
+                    JSON.stringify({
+                        client_id: chatgptClientId,
+                        client_uri: 'https://chatgpt.com/',
+                        redirect_uris: ['https://chatgpt.com/connector_platform_oauth_redirect'],
+                        client_name: 'ChatGPT',
+                        token_endpoint_auth_method: 'private_key_jwt',
+                        token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'],
+                        grant_types: [
+                            'authorization_code',
+                            'refresh_token',
+                            'urn:ietf:params:oauth:grant-type:jwt-bearer',
+                        ],
+                        response_types: ['code'],
+                    }),
+                    { status: 200, headers: { 'content-type': 'application/json' } }
+                )) as unknown as typeof fetch,
+        })
+        const fixture = await setup(resolver)
+        try {
+            const authorized = await authorize(fixture.app, chatgptClientId, {
+                redirect: 'https://chatgpt.com/connector_platform_oauth_redirect',
+                scope: 'project:read',
+            })
+            expect(authorized.status).toBe(302)
+            const requestId =
+                new URL(authorized.headers.get('location') ?? '').searchParams.get('request_id') ??
+                ''
+            expect(requestId.length).toBeGreaterThan(0)
+            const detail = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/authorize/${requestId}`, {
+                    headers: { cookie: `${fixture.cookie}; ${bindingCookieOf(authorized)}` },
+                })
+            )
+            expect(detail.status).toBe(200)
+            const detailBody = (await detail.json()) as {
+                clientName: string
+                clientHost: string | null
+            }
+            expect(detailBody.clientName).toBe('ChatGPT')
+            expect(detailBody.clientHost).toBe('chatgpt.com')
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('discovers metadata from the MCP URL and completes the code flow with rotation and reuse revocation', async () => {
         const fixture = await setup()
         try {
@@ -530,6 +584,9 @@ describe('OAuth agent sign-in', () => {
             expect(serverBody.authorization_endpoint).toBe(`${baseURL}/oauth/authorize`)
             expect(serverBody.token_endpoint).toBe(`${baseURL}/oauth/token`)
             expect(serverBody.registration_endpoint).toBe(`${baseURL}/oauth/register`)
+            // Clients such as Claude and ChatGPT read a metadata document only
+            // when this is advertised; without it they fall back to registration.
+            expect(serverBody.client_id_metadata_document_supported).toBe(true)
             expect(serverBody.device_authorization_endpoint).toBe(`${baseURL}/oauth/device/code`)
             expect(serverBody.code_challenge_methods_supported).toEqual(['S256'])
 
