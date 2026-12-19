@@ -10,6 +10,15 @@ import {
 
 describe('user API-key capability policy', () => {
     it.each([
+        ['GET', '/api/projects/project-1/marketing', 'project:read'],
+        ['PATCH', '/api/projects/project-1/marketing', 'project:manage'],
+        ['GET', '/api/projects/project-1/campaigns', 'project:read'],
+        ['POST', '/api/projects/project-1/campaigns', 'publication:manage'],
+        ['PATCH', '/api/projects/project-1/campaigns/campaign-1', 'publication:manage'],
+        ['DELETE', '/api/projects/project-1/campaigns/campaign-1', 'publication:manage'],
+        ['GET', '/api/projects/project-1/posts/post-1/marketing', 'project:read'],
+        ['PATCH', '/api/projects/project-1/posts/post-1/marketing', 'publication:manage'],
+        ['POST', '/api/projects/project-1/utm-preview', 'project:read'],
         ['GET', '/api/projects/project-1/analytics/provider/x', 'project:read'],
         ['GET', '/api/projects/project-1/analytics/provider/x/latest', 'project:read'],
         ['POST', '/api/projects/project-1/analytics/provider/x/collect', 'analytics:refresh'],

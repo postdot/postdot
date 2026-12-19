@@ -2,6 +2,7 @@ import { composeTrackedUrl } from '@postdot/core'
 import type { AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
+import type { PostdotAuthenticationMethod } from '../../plugins/auth'
 import { canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import {
     campaignListSchema,
@@ -25,11 +26,11 @@ import type { AuthenticatedElysia, ManualStore } from './types'
  * Marketing tools: link tracking and campaigns, an opt-in mode per project.
  *
  * The mode is off by default and the marketing routes answer not found while
- * it is off, so nothing about them is visible until a project editor or a
- * manager of the project's workspace turns "Marketing tools" on in the
- * project settings (the one route that stays reachable either way, because it
- * is the way on). Reads need any project role; writes need an editor role or
- * a workspace manager, the same right the mode toggle itself needs.
+ * it is off, so nothing about them is visible until a project editor turns
+ * "Marketing tools" on in the project settings (the one route that stays
+ * reachable either way, because it is the way on). Reads need any project
+ * role; writes need an editor role, the same right the mode toggle itself
+ * needs. A workspace manager without an editor grant gets no write here.
  *
  * Link tracking params are frozen with the target revision at
  * review/scheduling time and recomposed at dispatch from the pinned clean
@@ -46,13 +47,13 @@ export function registerMarketingRoutes<const Routes extends Record<string, unkn
     manualStore: ManualStore,
     access: AccessStore
 ) {
-    /** An editor of the project, or a manager of the workspace that owns it. */
-    const canManageMarketing = async (projectId: string, userId: string): Promise<boolean> => {
-        if (await access.canAccessProject(projectId, userId, 'editor')) return true
-        const marketing = await manualStore.getProjectMarketing(projectId)
-        if (marketing === null || marketing.workspaceId === null) return false
-        return await access.canManageWorkspace(marketing.workspaceId, userId)
-    }
+    /** Writes need a live editor grant on the project; no manager fallback. */
+    const canWriteMarketing = async (
+        authMethod: PostdotAuthenticationMethod,
+        projectId: string,
+        userId: string
+    ): Promise<boolean> =>
+        canAccessProjectRole({ access, authMethod, minimumRole: 'editor', projectId, userId })
 
     /** The mode gate: while off, the marketing routes are indistinguishable from missing. */
     const marketingEnabled = async (projectId: string): Promise<boolean> => {
@@ -116,8 +117,8 @@ export function registerMarketingRoutes<const Routes extends Record<string, unkn
                     tags: ['Projects'],
                 },
             },
-            async ({ params, body, status, user }) => {
-                if (!(await canManageMarketing(params.projectId, user.id))) {
+            async ({ authMethod, params, body, status, user }) => {
+                if (!(await canWriteMarketing(authMethod, params.projectId, user.id))) {
                     return status(403, forbiddenProjectMutation())
                 }
                 const project = await manualStore.setProjectMarketing({
@@ -186,8 +187,8 @@ export function registerMarketingRoutes<const Routes extends Record<string, unkn
                     tags: ['Projects'],
                 },
             },
-            async ({ params, body, status, user }) => {
-                if (!(await canManageMarketing(params.projectId, user.id))) {
+            async ({ authMethod, params, body, status, user }) => {
+                if (!(await canWriteMarketing(authMethod, params.projectId, user.id))) {
                     return status(403, forbiddenProjectMutation())
                 }
                 if (!(await marketingEnabled(params.projectId))) {
@@ -235,8 +236,8 @@ export function registerMarketingRoutes<const Routes extends Record<string, unkn
                     tags: ['Projects'],
                 },
             },
-            async ({ params, body, status, user }) => {
-                if (!(await canManageMarketing(params.projectId, user.id))) {
+            async ({ authMethod, params, body, status, user }) => {
+                if (!(await canWriteMarketing(authMethod, params.projectId, user.id))) {
                     return status(403, forbiddenProjectMutation())
                 }
                 if (!(await marketingEnabled(params.projectId))) {
@@ -282,8 +283,8 @@ export function registerMarketingRoutes<const Routes extends Record<string, unkn
                     tags: ['Projects'],
                 },
             },
-            async ({ params, status, user }) => {
-                if (!(await canManageMarketing(params.projectId, user.id))) {
+            async ({ authMethod, params, status, user }) => {
+                if (!(await canWriteMarketing(authMethod, params.projectId, user.id))) {
                     return status(403, forbiddenProjectMutation())
                 }
                 if (!(await marketingEnabled(params.projectId))) {
@@ -362,8 +363,8 @@ export function registerMarketingRoutes<const Routes extends Record<string, unkn
                     tags: ['Posts'],
                 },
             },
-            async ({ params, body, status, user }) => {
-                if (!(await canManageMarketing(params.projectId, user.id))) {
+            async ({ authMethod, params, body, status, user }) => {
+                if (!(await canWriteMarketing(authMethod, params.projectId, user.id))) {
                     return status(403, forbiddenProjectMutation())
                 }
                 if (!(await marketingEnabled(params.projectId))) {

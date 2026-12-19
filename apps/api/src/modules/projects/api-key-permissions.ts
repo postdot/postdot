@@ -941,6 +941,11 @@ export function requiredApiKeyCapability(
         if (detail.length === 2 && detail[1] === 'assignee' && normalizedMethod === 'PUT') {
             return 'publication:manage'
         }
+        // Campaign assignment on a post follows the same ceiling; reading is project data.
+        if (detail.length === 2 && detail[1] === 'marketing') {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'PATCH' ? 'publication:manage' : null
+        }
         if (detail.length === 3 && detail[1] === 'pending-quotes' && normalizedMethod === 'DELETE')
             return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'duplicate' && normalizedMethod === 'POST')
@@ -1109,6 +1114,27 @@ export function requiredApiKeyCapability(
             return 'publication:dispatch'
         }
         return null
+    }
+
+    // Marketing tools (opt-in per project): the mode switch is a project
+    // setting, campaign edits are publication management, reads are project
+    // data. The utm preview is read-shaped, so it stays on the read grant.
+    if (resource === 'marketing') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 0 && normalizedMethod === 'PATCH') return 'project:manage'
+        return null
+    }
+    if (resource === 'campaigns') {
+        if (detail.length === 0) {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'POST' ? 'publication:manage' : null
+        }
+        if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
+            return 'publication:manage'
+        return null
+    }
+    if (resource === 'utm-preview') {
+        return detail.length === 0 && normalizedMethod === 'POST' ? 'project:read' : null
     }
 
     if (resource === 'analytics') {

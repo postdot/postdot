@@ -851,7 +851,12 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.emailAlerts,
         options.personalNotifications
     )
-    const analyticsRoutes = registerAnalyticsRoutes(notificationRoutes, options.analytics)
+    const analyticsRoutes = registerAnalyticsRoutes(
+        notificationRoutes,
+        options.analytics,
+        options.manualStore,
+        options.access
+    )
     const bestTimeRoutes = registerBestTimeRoutes(
         analyticsRoutes,
         options.bestTime ?? createBestTimeStore(options.database)
