@@ -998,9 +998,7 @@ export interface PostdotClient {
             readonly 'connection-health': {
                 get(
                     args?: ReadOptions
-                ): Promise<
-                    TreatyResult<{ readonly channels: readonly ChannelConnectionHealth[] }>
-                >
+                ): Promise<TreatyResult<{ readonly channels: readonly ChannelConnectionHealth[] }>>
             }
         }
         readonly notifications: {

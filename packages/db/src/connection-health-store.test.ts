@@ -110,7 +110,14 @@ async function seedConnection(
             workspaceActorId,
             now
         )
-    return { database, close: () => opened.close(), workspaceId, projectId, channelId, credentialId }
+    return {
+        database,
+        close: () => opened.close(),
+        workspaceId,
+        projectId,
+        channelId,
+        credentialId,
+    }
 }
 
 describe('connection health store', () => {
