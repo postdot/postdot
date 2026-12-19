@@ -312,7 +312,7 @@ export function registerExportRoutes<const Routes extends Record<string, unknown
                     operationId: 'importProjectExport',
                     summary: 'Import a Postdot project archive as a new project',
                     description:
-                        'Requires a workspace owner or administrator. The decoded archive is at most 128 MB; a larger body answers 413 before anything is decoded. Validated against the archive schema version: a newer archive version or a damaged one answers 422. Recreates the project and its writing: tags, signatures, posts and their tags. Channels, publications, comments and media are archived but belong to the installation and its connections, so they are reported as skipped rather than recreated.',
+                        'Requires a workspace owner or administrator. The JSON request has a 16 MiB limit, which leaves just under 12 MiB for the archive after base64 encoding. Larger requests return 413. A newer archive schema version or a damaged archive returns 422. Recreates the project and its writing: tags, signatures, posts and their tags. Channels, publications, comments and media are archived but belong to the installation and its connections, so they are reported as skipped rather than recreated.',
                     tags: ['Projects'],
                 },
             },
