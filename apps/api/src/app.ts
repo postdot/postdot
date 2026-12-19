@@ -245,6 +245,7 @@ import {
 } from './modules/projects/signatures'
 import type { PublisherRuntime } from './modules/publishers/runtime'
 import { createReviewPageRoutes } from './modules/review/routes'
+import { createSharePageRoutes } from './modules/share/routes'
 import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
 import { createUpdateStatusReader, type UpdateStatusReader } from './modules/updates/release-check'
 import type { UsagePulseService } from './modules/usage-telemetry/pulse'
@@ -974,6 +975,16 @@ function createDomainApp({
         .use(
             createReviewPageRoutes({
                 manualStore,
+                ...(mediaPublicDelivery === undefined
+                    ? {}
+                    : { mediaDelivery: mediaPublicDelivery }),
+                ...(manualStoreOptions?.now === undefined ? {} : { now: manualStoreOptions.now }),
+            })
+        )
+        .use(
+            createSharePageRoutes({
+                manualStore,
+                access: accessStore,
                 ...(mediaPublicDelivery === undefined
                     ? {}
                     : { mediaDelivery: mediaPublicDelivery }),

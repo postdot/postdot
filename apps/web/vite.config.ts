@@ -162,6 +162,9 @@ export default defineConfig(({ mode }) => {
                 // A review link is a page the API renders without Studio, so the
                 // dev origin shows it exactly as an installation does.
                 '/review': apiOrigin,
+                // A share link is the same kind of page: calendar and report
+                // pages the API renders without Studio.
+                '/share': apiOrigin,
                 '/oauth': {
                     target: apiOrigin,
                     // Studio consent pages share the prefix with API endpoints.

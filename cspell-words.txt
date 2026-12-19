@@ -268,3 +268,4 @@ rehost
 rehosts
 reupload
 reuploaded
+sparkline

@@ -148,6 +148,7 @@ import { registerPostRoutes } from './post-routes'
 import { registerPostTrashRoutes } from './post-trash-routes'
 import { registerProjectBrowserRoutes } from './project-browser-routes'
 import { registerProjectOverviewRoutes } from './project-overview-routes'
+import { registerProjectShareLinkRoutes } from './project-share-link-routes'
 import { registerPublicationCommentsRoutes } from './publication-comments-routes'
 import { registerPublicationFirstCommentRoutes } from './publication-first-comment-routes'
 import type { PublicationFirstCommentService } from './publication-first-comment-service'
@@ -715,8 +716,19 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.access
     )
     const clientRoutes = registerClientRoutes(taxonomyRoutes, options.clients, options.access)
-    const channelRoutes = registerChannelRoutes(
+    const shareLinkRoutes = registerProjectShareLinkRoutes(
         clientRoutes,
+        options.manualStore,
+        options.access,
+        {
+            ...(options.reviewLinkOrigin === undefined
+                ? {}
+                : { publicOrigin: options.reviewLinkOrigin }),
+            ...(options.now === undefined ? {} : { now: options.now }),
+        }
+    )
+    const channelRoutes = registerChannelRoutes(
+        shareLinkRoutes,
         options.manualStore,
         options.access,
         options.onWorkScheduled,

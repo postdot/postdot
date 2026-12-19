@@ -819,6 +819,52 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).client.patch({ clientId }))
     },
 
+    async listProjectShareLinks(projectId: string) {
+        return unwrap(await client.api.projects({ projectId })['share-links'].get())
+    },
+
+    async createProjectShareLink(
+        projectId: string,
+        body: WebApiRequests['createProjectShareLink']
+    ) {
+        return unwrap(await client.api.projects({ projectId })['share-links'].post(body))
+    },
+
+    async revokeProjectShareLink(projectId: string, shareLinkId: string) {
+        return unwrap(
+            await client.api.projects({ projectId })['share-links']({ shareLinkId }).delete()
+        )
+    },
+
+    async listClientShareLinks(workspaceId: string, clientId: string) {
+        return unwrap(
+            await client.api.workspaces({ workspaceId }).clients({ clientId })['share-links'].get()
+        )
+    },
+
+    async createClientShareLink(
+        workspaceId: string,
+        clientId: string,
+        body: WebApiRequests['createClientShareLink']
+    ) {
+        return unwrap(
+            await client.api
+                .workspaces({ workspaceId })
+                .clients({ clientId })
+                ['share-links'].post(body)
+        )
+    },
+
+    async revokeClientShareLink(workspaceId: string, clientId: string, shareLinkId: string) {
+        return unwrap(
+            await client.api
+                .workspaces({ workspaceId })
+                .clients({ clientId })
+                ['share-links']({ shareLinkId })
+                .delete()
+        )
+    },
+
     async listProjectTags(projectId: string, options: WebApiRequests['listProjectTags'] = {}) {
         return unwrap(await client.api.projects({ projectId }).tags.get({ query: options }))
     },

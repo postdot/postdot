@@ -2,6 +2,7 @@ import { IdentityImageSection } from '@/components/identity-image-section'
 import { ProjectClientSection } from '@/components/project-client-section'
 import { ProjectGuidelinesSection } from '@/components/project-guidelines-section'
 import { ProjectPostPolicySection } from '@/components/project-post-policy-section'
+import { ProjectShareLinksSection } from '@/components/project-share-links-section'
 import { ProjectTimeZoneSection } from '@/components/project-time-zone-section'
 import { ProjectVideoRetentionSection } from '@/components/project-video-retention-section'
 import { ProjectWebhooksSection } from '@/components/project-webhooks-section'
@@ -28,6 +29,7 @@ export function ProjectSettingsPage() {
                     onRefusal={access.reportRefusal}
                 />
                 <ProjectClientSection />
+                <ProjectShareLinksSection />
                 <ProjectTimeZoneSection />
                 <ProjectGuidelinesSection key={`guidelines:${project.id}`} />
                 <ProjectVideoRetentionSection

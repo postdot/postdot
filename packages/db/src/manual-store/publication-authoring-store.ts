@@ -33,6 +33,7 @@ import {
 } from './content-codec'
 import { toWorkingDraft } from './mappers'
 import { PostCompositionConflictError } from './post-composition-conflict'
+import { createProjectShareLinkStore } from './project-share-link-store'
 import { createPublicationApprovalStore } from './publication-approval-store'
 import { createPublicationProfileAdoptionStore } from './publication-profile-adoption-store'
 import type { PublicationPromotionDependencies } from './publication-promotion-store'
@@ -76,6 +77,10 @@ export function createPublicationAuthoringStore(
         promotePublicationDraft: publicationPromotionStore.promotePublicationDraft,
     })
     const publicationReviewLinkStore = createPublicationReviewLinkStore(database, {
+        ...options,
+        loadPublicationEditorState: publicationReadStore.loadPublicationEditorState,
+    })
+    const projectShareLinkStore = createProjectShareLinkStore(database, {
         ...options,
         loadPublicationEditorState: publicationReadStore.loadPublicationEditorState,
     })
@@ -766,6 +771,7 @@ export function createPublicationAuthoringStore(
         ...publicationPromotionStore,
         ...publicationApprovalStore,
         ...publicationReviewLinkStore,
+        ...projectShareLinkStore,
 
         async savePostComposition(input: SavePostCompositionInput) {
             return savePostCompositionTransaction.immediate({

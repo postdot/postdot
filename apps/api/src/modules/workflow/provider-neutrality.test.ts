@@ -34,6 +34,11 @@ const apiComposition = new Set([
     'providers/removal-registry.ts',
     'providers/routes.ts',
     'providers/worker-context.ts',
+    // The share pages' provider-mark table is composition data like the
+    // registry: it names providers in one owned place (the same role
+    // apps/web's identity-logos.ts plays for the Studio) while the share
+    // routes and page only call its neutral lookup functions.
+    'modules/share/marks.ts',
 ])
 
 // Generated localization catalogs contain provider copy and message identifiers.

@@ -335,6 +335,10 @@ export type WebApiRequests = {
         RequestBody<PublicationRoute['approval-request']['approve']['post']>
     >
     createPublicationReviewLink: Readonly<RequestBody<PublicationRoute['review-links']['post']>>
+    createProjectShareLink: Readonly<RequestBody<ProjectRoute['share-links']['post']>>
+    createClientShareLink: Readonly<
+        RequestBody<ReturnType<WorkspaceRoute['clients']>['share-links']['post']>
+    >
     savePublicationDraft: RequestBody<PublicationRoute['draft']['patch']>
     resolvePlatformAction: RequestBody<PublicationRoute['platform-review']['post']>
     reconcileAmbiguousPublication: RequestBody<PublicationRoute['reconcile']['post']>

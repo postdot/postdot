@@ -15,6 +15,7 @@
         "apps/web/messages/**",
         "apps/api/src/modules/notifications/catalogs/**",
         "apps/api/src/modules/review/copy.ts",
+        "apps/api/src/modules/share/copy.ts",
         "apps/docs/content/docs/**/*.fr.mdx",
         "apps/docs/content/docs/**/*.es.mdx",
         "apps/docs/content/docs/**/*.de.mdx",

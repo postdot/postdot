@@ -214,6 +214,61 @@ export function publicationReviewLinkState(
     return 'active'
 }
 
+export const projectShareLinkKinds = ['calendar', 'report'] as const
+export type ProjectShareLinkKind = (typeof projectShareLinkKinds)[number]
+
+export const projectShareLinkStates = ['active', 'revoked', 'expired'] as const
+export type ProjectShareLinkState = (typeof projectShareLinkStates)[number]
+
+/** The expiry choices a sharer picks from; null means the link never expires on its own. */
+export const projectShareLinkExpiryChoices = [7, 30, 90] as const
+export type ProjectShareLinkExpiryDays = (typeof projectShareLinkExpiryChoices)[number]
+
+/** The period lengths a client report covers, ending at the day it is opened. */
+export const projectShareReportPeriodChoices = [7, 30, 90] as const
+export type ProjectShareReportPeriodDays = (typeof projectShareReportPeriodChoices)[number]
+
+/**
+ * One read-only public page shared with a person outside the project.
+ *
+ * The scope is exactly one of two shapes: a single project (`projectId` set,
+ * the workspace and client columns null), or a workspace client group
+ * (`workspaceId` and `clientId` set, `projectId` null) — the set of projects in
+ * the workspace that carry the client label. A report exists only on the
+ * client-group scope. The token itself is never stored, only its hash.
+ *
+ * `expiresAt` null means the link never expires on its own; it still dies when
+ * revoked, when the creating member's account is deleted (the foreign key
+ * cascades), or when that member no longer holds the right that created it,
+ * which the public page rechecks on every open.
+ */
+export interface ProjectShareLink extends Entity {
+    readonly kind: ProjectShareLinkKind
+    readonly projectId: string | null
+    readonly workspaceId: string | null
+    readonly clientId: string | null
+    /** The name the sharer typed for the recipient, shown next to the link in Studio. */
+    readonly label: string
+    readonly expiresAt: Timestamp | null
+    /** The sharer's opt-in to show undated drafts on a calendar; always false on a report. */
+    readonly includeDrafts: boolean
+    /** The report's period length in days; null on a calendar. */
+    readonly periodDays: number | null
+    readonly revokedAt: Timestamp | null
+    readonly revokedByUserId: string | null
+    readonly createdByUserId: string
+}
+
+/** The link's own state, without asking whether its creator still holds the right. */
+export function projectShareLinkState(
+    link: ProjectShareLink,
+    now: Timestamp
+): ProjectShareLinkState {
+    if (link.revokedAt !== null) return 'revoked'
+    if (link.expiresAt !== null && link.expiresAt <= now) return 'expired'
+    return 'active'
+}
+
 export interface Job extends ProjectEntity {
     readonly publicationId: string
     readonly state: JobState
