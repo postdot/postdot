@@ -51,7 +51,9 @@ describe('project archive zip codec', () => {
         // The first entry's data starts after its local header and name.
         corrupted[30 + 'a.txt'.length] = 'H'.charCodeAt(0)
         await expect(readZipEntries([corrupted])).rejects.toThrow('failed its checksum')
-        await expect(readZipEntries([archive.subarray(0, archive.byteLength - 10)])).rejects.toThrow()
+        await expect(
+            readZipEntries([archive.subarray(0, archive.byteLength - 10)])
+        ).rejects.toThrow()
         await expect(readZipEntries([archive], { maxTotalBytes: 10 })).rejects.toThrow(
             'larger than this installation accepts'
         )

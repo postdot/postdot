@@ -13,6 +13,17 @@
  * so an archive cannot leak them by accident.
  */
 
+import { Type, type Static } from 'typebox'
+import Schema from 'typebox/schema'
+
+import {
+    hasValidationErrors,
+    type ValidationIssue,
+    type ValidationResult,
+    validationFailure,
+    validationSuccess,
+} from './validation'
+
 export const projectArchiveFormat = 'postdot-project-archive'
 export const projectArchiveSchemaVersion = 1
 
@@ -39,14 +50,22 @@ export type ProjectArchiveCollection = (typeof projectArchiveCollections)[number
 
 /** Collections an import recreates. The rest are archived and reported as skipped. */
 export const projectArchiveImportedCollections: readonly ProjectArchiveCollection[] = [
-    'categories',
     'tags',
-    'channelSets',
     'signatures',
-    'channels',
     'posts',
     'postTags',
 ]
+
+/**
+ * Import bounds. An import arrives as one request body and is read whole, so
+ * the limits are the request's, not the format's: an installation that needs
+ * more than this imports through a future streaming path, not a bigger body.
+ */
+export const projectArchiveLimits = {
+    maxBytes: 128 * 1024 * 1024,
+    maxEntryBytes: 128 * 1024 * 1024,
+    maxEntries: 1024,
+} as const
 
 export interface ProjectArchiveManifest {
     readonly format: typeof projectArchiveFormat
@@ -96,4 +115,243 @@ export class ProjectArchiveVersionError extends Error {
         )
         this.name = 'ProjectArchiveVersionError'
     }
+}
+
+/**
+ * The import contract. Everything an archive carries into a new project is
+ * checked against these schemas before a single row is written, so a malformed
+ * or hostile archive fails whole instead of leaving a half-built project.
+ * Rows keep the database column names of the exporting installation; unknown
+ * columns are ignored here and never reach an insert.
+ */
+
+const timestamp = Type.Integer({ minimum: 0 })
+const optionalTimestamp = Type.Optional(timestamp)
+const nullableTimestamp = Type.Optional(Type.Union([timestamp, Type.Null()]))
+
+export const projectArchiveManifestSchema = Type.Object({
+    format: Type.Literal(projectArchiveFormat),
+    schemaVersion: Type.Integer({ minimum: 1 }),
+    exportedAt: timestamp,
+    generator: Type.String({ maxLength: 200 }),
+    project: Type.Object({
+        id: Type.String({ minLength: 1, maxLength: 255 }),
+        name: Type.String({ minLength: 1, maxLength: 10_000 }),
+        timeZone: Type.String({ minLength: 1, maxLength: 100 }),
+    }),
+    counts: Type.Record(Type.String(), Type.Integer({ minimum: 0 })),
+    media: Type.Object({
+        assets: Type.Integer({ minimum: 0 }),
+        bytes: Type.Integer({ minimum: 0 }),
+        missing: Type.Integer({ minimum: 0 }),
+    }),
+    skipped: Type.Array(Type.String({ maxLength: 100 })),
+})
+
+export const projectArchiveTagRowSchema = Type.Object({
+    id: Type.String({ minLength: 1, maxLength: 255 }),
+    name: Type.String({ minLength: 1, maxLength: 10_000 }),
+    state: Type.Optional(Type.Union([Type.Literal('active'), Type.Literal('archived')])),
+    archived_at: nullableTimestamp,
+    created_at: optionalTimestamp,
+    updated_at: optionalTimestamp,
+})
+
+export const projectArchiveSignatureRowSchema = Type.Object({
+    id: Type.String({ minLength: 1, maxLength: 255 }),
+    text: Type.String({ maxLength: 1_000_000 }),
+    is_default: Type.Optional(Type.Union([Type.Boolean(), Type.Literal(0), Type.Literal(1)])),
+    revision: Type.Optional(Type.Integer({ minimum: 1 })),
+    created_at: optionalTimestamp,
+    updated_at: optionalTimestamp,
+})
+
+export const projectArchivePostRowSchema = Type.Object({
+    id: Type.String({ minLength: 1, maxLength: 255 }),
+    title: Type.Optional(Type.Union([Type.String({ maxLength: 10_000 }), Type.Null()])),
+    source_content: Type.String({ maxLength: 4_000_000 }),
+    source_revision: Type.Optional(Type.Integer({ minimum: 1 })),
+    created_at: optionalTimestamp,
+    updated_at: optionalTimestamp,
+    deleted_at: nullableTimestamp,
+})
+
+export const projectArchivePostTagRowSchema = Type.Object({
+    post_id: Type.String({ minLength: 1, maxLength: 255 }),
+    tag_id: Type.String({ minLength: 1, maxLength: 255 }),
+    created_at: optionalTimestamp,
+})
+
+export const projectArchiveMediaAssetRowSchema = Type.Object({
+    id: Type.String({ minLength: 1, maxLength: 255 }),
+    original_filename: Type.String({ minLength: 1, maxLength: 10_000 }),
+    state: Type.Optional(Type.String({ maxLength: 50 })),
+    archived_at: nullableTimestamp,
+    created_at: optionalTimestamp,
+    updated_at: optionalTimestamp,
+})
+
+export type ProjectArchiveTagRow = Static<typeof projectArchiveTagRowSchema>
+export type ProjectArchiveSignatureRow = Static<typeof projectArchiveSignatureRowSchema>
+export type ProjectArchivePostRow = Static<typeof projectArchivePostRowSchema>
+export type ProjectArchivePostTagRow = Static<typeof projectArchivePostTagRowSchema>
+export type ProjectArchiveMediaAssetRow = Static<typeof projectArchiveMediaAssetRowSchema>
+
+function schemaIssuesOf(
+    validator: {
+        Errors(
+            value: unknown
+        ): readonly [unknown, readonly { instancePath: string; keyword: string; message: string }[]]
+    },
+    value: unknown,
+    path: string
+): ValidationIssue[] {
+    const [, errors] = validator.Errors(value)
+    return errors.map(error => ({
+        path: `${path}${error.instancePath}`,
+        code: `schema.${error.keyword}`,
+        message: error.message,
+        severity: 'error',
+        source: 'schema',
+    }))
+}
+
+const manifestValidator = Schema.Compile(projectArchiveManifestSchema)
+const tagValidator = Schema.Compile(projectArchiveTagRowSchema)
+const signatureValidator = Schema.Compile(projectArchiveSignatureRowSchema)
+const postValidator = Schema.Compile(projectArchivePostRowSchema)
+const postTagValidator = Schema.Compile(projectArchivePostTagRowSchema)
+const mediaAssetValidator = Schema.Compile(projectArchiveMediaAssetRowSchema)
+
+export function validateProjectArchiveManifest(
+    value: unknown
+): ValidationResult<ProjectArchiveManifest> {
+    if (!manifestValidator.Check(value))
+        return validationFailure(schemaIssuesOf(manifestValidator, value, ''))
+    return validationSuccess(value as ProjectArchiveManifest)
+}
+
+function validateRows<Row>(
+    value: unknown,
+    validator: {
+        Check(value: unknown): boolean
+        Errors(
+            value: unknown
+        ): readonly [unknown, readonly { instancePath: string; keyword: string; message: string }[]]
+    },
+    collection: string
+): ValidationResult<Row[]> {
+    if (!Array.isArray(value)) {
+        return validationFailure([
+            {
+                path: '',
+                code: 'archive.not_a_list',
+                message: `${collection} is not a list`,
+                severity: 'error',
+                source: 'domain',
+            },
+        ])
+    }
+    const issues: ValidationIssue[] = []
+    const rows: Row[] = []
+    for (const [index, row] of value.entries()) {
+        if (validator.Check(row)) {
+            rows.push(row as Row)
+        } else {
+            issues.push(...schemaIssuesOf(validator, row, `/${index}`))
+        }
+    }
+    return hasValidationErrors(issues) ? validationFailure(issues) : validationSuccess(rows, issues)
+}
+
+export function validateProjectArchiveTagRows(
+    value: unknown
+): ValidationResult<ProjectArchiveTagRow[]> {
+    return validateRows(value, tagValidator, 'tags')
+}
+
+export function validateProjectArchiveSignatureRows(
+    value: unknown
+): ValidationResult<ProjectArchiveSignatureRow[]> {
+    return validateRows(value, signatureValidator, 'signatures')
+}
+
+export function validateProjectArchivePostRows(
+    value: unknown
+): ValidationResult<ProjectArchivePostRow[]> {
+    return validateRows(value, postValidator, 'posts')
+}
+
+export function validateProjectArchivePostTagRows(
+    value: unknown
+): ValidationResult<ProjectArchivePostTagRow[]> {
+    return validateRows(value, postTagValidator, 'postTags')
+}
+
+export function validateProjectArchiveMediaAssetRows(
+    value: unknown
+): ValidationResult<ProjectArchiveMediaAssetRow[]> {
+    return validateRows(value, mediaAssetValidator, 'mediaAssets')
+}
+
+/** The slice of `project.json` an import reads: a name and a time zone. */
+export interface ProjectArchiveProjectDocument {
+    readonly name?: string
+    readonly time_zone?: string
+}
+
+export function validateProjectArchiveProjectDocument(
+    value: unknown
+): ValidationResult<ProjectArchiveProjectDocument> {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+        return validationFailure([
+            {
+                path: '',
+                code: 'archive.not_an_object',
+                message: 'project.json is not an object',
+                severity: 'error',
+                source: 'domain',
+            },
+        ])
+    }
+    const document = value as Record<string, unknown>
+    const issues: ValidationIssue[] = []
+    if (
+        document.name !== undefined &&
+        (typeof document.name !== 'string' ||
+            document.name.trim() === '' ||
+            document.name.length > 10_000)
+    ) {
+        issues.push({
+            path: '/name',
+            code: 'archive.project_name_invalid',
+            message: 'The archived project name is not a usable name',
+            severity: 'error',
+            source: 'domain',
+        })
+    }
+    if (document.time_zone !== undefined) {
+        let valid = typeof document.time_zone === 'string'
+        if (valid) {
+            try {
+                Intl.DateTimeFormat(undefined, { timeZone: document.time_zone as string })
+            } catch {
+                valid = false
+            }
+        }
+        if (!valid) {
+            issues.push({
+                path: '/time_zone',
+                code: 'archive.project_time_zone_invalid',
+                message: 'The archived project time zone is not recognized',
+                severity: 'error',
+                source: 'domain',
+            })
+        }
+    }
+    if (issues.length > 0) return validationFailure(issues)
+    return validationSuccess({
+        ...(typeof document.name === 'string' ? { name: document.name } : {}),
+        ...(typeof document.time_zone === 'string' ? { time_zone: document.time_zone } : {}),
+    })
 }

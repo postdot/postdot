@@ -103,7 +103,9 @@ export function createZipWriter(write: (chunk: Uint8Array) => void | Promise<voi
                         if (closed) throw new Error('The zip entry is already closed')
                         if (chunk.byteLength === 0) return
                         if (record.size > maxUint32 - chunk.byteLength)
-                            throw new Error(`The archive entry ${name} is too large for the zip format`)
+                            throw new Error(
+                                `The archive entry ${name} is too large for the zip format`
+                            )
                         if (offset > maxUint32 - chunk.byteLength)
                             throw new Error('The archive is too large for the zip format')
                         // `crc32` chains through the seed, so the checksum is never kept whole.
@@ -134,8 +136,7 @@ export function createZipWriter(write: (chunk: Uint8Array) => void | Promise<voi
         async finish() {
             if (entries.length > maxUint16)
                 throw new Error('The archive has too many entries for the zip format')
-            if (offset > maxUint32)
-                throw new Error('The archive is too large for the zip format')
+            if (offset > maxUint32) throw new Error('The archive is too large for the zip format')
             const start = offset
             for (const entry of entries) {
                 const header = new Uint8Array(46 + entry.name.byteLength)
@@ -162,8 +163,7 @@ export function createZipWriter(write: (chunk: Uint8Array) => void | Promise<voi
                 await write(header)
             }
             const size = offset - start
-            if (size > maxUint32)
-                throw new Error('The archive is too large for the zip format')
+            if (size > maxUint32) throw new Error('The archive is too large for the zip format')
             const end = new Uint8Array(22)
             const endView = new DataView(end.buffer)
             endView.setUint32(0, endOfCentralDirectorySignature, true)
@@ -268,12 +268,10 @@ export async function readZipEntries(
     for (let index = 0; index < count; index += 1) {
         need(pointer, 46)
         if (u32(pointer) !== centralHeaderSignature) throw damaged()
-        if (u16(pointer + 10) !== 0)
-            throw new Error('The archive entry is compressed')
+        if (u16(pointer + 10) !== 0) throw new Error('The archive entry is compressed')
         const crc = u32(pointer + 16)
         const compressedSize = u32(pointer + 20)
-        if (u32(pointer + 24) !== compressedSize)
-            throw new Error('The archive entry is compressed')
+        if (u32(pointer + 24) !== compressedSize) throw new Error('The archive entry is compressed')
         const nameLength = u16(pointer + 28)
         const extraLength = u16(pointer + 30)
         const commentLength = u16(pointer + 32)
