@@ -974,9 +974,35 @@ export interface PersonalNotificationSettings {
     readonly channels: readonly { readonly channel: string; readonly configured: boolean }[]
 }
 
+/** What Postdot knows about one channel's grant, as the health read reports it. */
+export interface ChannelConnectionHealth {
+    readonly channelId: string
+    readonly name: string
+    readonly archived: boolean
+    readonly projectIds: readonly string[]
+    readonly connectionState: 'active' | 'reconnect_required' | 'revoked'
+    readonly health: {
+        readonly state: 'healthy' | 'expires_soon' | 'reconnect_required' | 'failing'
+        readonly providerId: string
+        readonly tokenExpiresAt: number | null
+        readonly refreshTokenExpiresAt: number | null
+        readonly lastSuccessAt: number | null
+        readonly reconnectAt: number | null
+    }
+}
+
 export interface PostdotClient {
     readonly api: {
         readonly projects: ProjectsRoute
+        readonly workspaces: (args: { readonly workspaceId: string }) => {
+            readonly 'connection-health': {
+                get(
+                    args?: ReadOptions
+                ): Promise<
+                    TreatyResult<{ readonly channels: readonly ChannelConnectionHealth[] }>
+                >
+            }
+        }
         readonly notifications: {
             get(
                 args?: {

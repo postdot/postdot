@@ -602,6 +602,11 @@ export function requiredApiKeyCapability(
             if (segments.length === 5 && normalizedMethod === 'DELETE') return 'workspace:manage'
             return null
         }
+        // Connection health is a read of what the installation already knows, never a call to
+        // the platform, so a read capability is enough.
+        if (segments[3] === 'connection-health' && segments.length === 4) {
+            return normalizedMethod === 'GET' ? 'project:read' : null
+        }
         if (segments[3] === 'channels') {
             if (segments.length === 4 && normalizedMethod === 'GET') return 'project:read'
             if (segments.length !== 6) return null

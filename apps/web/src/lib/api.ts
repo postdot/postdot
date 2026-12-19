@@ -1779,6 +1779,13 @@ export const api = {
                 .channels.get({ query: { includeArchived } })
         )
     },
+    /**
+     * What Postdot knows about each channel's grant: when it expires, why it last failed, and
+     * when a person has to reconnect it. Served from observations, never a live platform call.
+     */
+    async getConnectionHealth(workspaceId: string) {
+        return unwrap(await client.api.workspaces({ workspaceId })['connection-health'].get())
+    },
     async attachWorkspaceChannel(
         workspaceId: string,
         channelId: string,

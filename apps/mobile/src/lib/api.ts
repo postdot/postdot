@@ -678,6 +678,28 @@ export async function listProjects(client: PostdotClient): Promise<readonly Proj
     return unwrap(await client.api.projects.get()).projects
 }
 
+/**
+ * The channels whose grant needs a person: expiring, failing, or already rejected. The phone
+ * reads it before a post so a channel that would fail says so while it can still be fixed.
+ */
+export async function listChannelHealth(
+    client: PostdotClient,
+    workspaceId: string,
+    signal?: AbortSignal
+): Promise<readonly { readonly channelId: string; readonly needsAttention: boolean }[]> {
+    return withReadSignal(signal, async () => {
+        const body = unwrap(
+            await client.api
+                .workspaces({ workspaceId })
+                ['connection-health'].get(readOptions(signal))
+        )
+        return body.channels.map(channel => ({
+            channelId: channel.channelId,
+            needsAttention: channel.health.state !== 'healthy',
+        }))
+    })
+}
+
 export async function listChannels(
     client: PostdotClient,
     projectId: string,
