@@ -5891,9 +5891,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{c} ความคิดเห็นที่ยังไม่แก้ไข",
                 "countPlural=other": "{c} ความคิดเห็นที่ยังไม่แก้ไข"

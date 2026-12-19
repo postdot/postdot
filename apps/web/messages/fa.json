@@ -5896,9 +5896,7 @@
                 "local countPlural = count: plural",
                 "local cE = count: number numberingSystem=arabext"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{cE} دیدگاه حل‌نشده",
                 "countPlural=other": "{cE} دیدگاه حل‌نشده"

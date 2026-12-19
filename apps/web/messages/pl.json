@@ -6094,9 +6094,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{c} nierozwiązany komentarz",
                 "countPlural=other": "{c} nierozwiązane komentarze",

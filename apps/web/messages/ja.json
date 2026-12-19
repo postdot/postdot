@@ -5891,9 +5891,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "未解決のコメント {c} 件",
                 "countPlural=other": "未解決のコメント {c} 件"

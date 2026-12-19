@@ -6292,9 +6292,7 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{cA} تعليق غير محلول",
                 "countPlural=other": "{cA} تعليقات غير محلولة",
