@@ -6,6 +6,7 @@ import {
     DomainInvariantError,
     requireNonBlank,
     requireTimestamp,
+    trackTargetContent,
     validateSourceContent,
     type ChannelProfileDefinition,
     type ChannelProfileCompiler,
@@ -38,6 +39,7 @@ import {
     parseProfile,
 } from './content-codec'
 import { toActor, toPost, toPublisher } from './mappers'
+import { createMarketingReader } from './marketing-store'
 import type { ProjectMemberApprovalPolicy } from './project-approval-policy'
 import { toChannel, toProject } from './project-channel-mappers'
 import type {
@@ -256,6 +258,7 @@ export function createPublicationCreationStore(
             validationIssuesJson: string,
             createdByActorId: string,
             now: number,
+            utmParamsJson: string | null,
         ]
     >(`
         insert into publication_target_revisions (
@@ -273,9 +276,11 @@ export function createPublicationCreationStore(
             schema_hash,
             validation_issues_json,
             created_by_actor_id,
-            created_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+            created_at,
+            utm_params_json
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
     `)
+    const marketingReader = createMarketingReader(database)
     /**
      * The GIF this publication carries and how its channel receives it. Pinned with the
      * revision, so a retry reproduces the same decision and the result can say why a channel got
@@ -542,6 +547,37 @@ export function createPublicationCreationStore(
                     ) {
                         throw invalidTargetContentError(validationIssues)
                     }
+                    // Scheduling pins the target revision now: freeze the
+                    // effective tracking params with it and refuse the
+                    // schedule when the tracked form would break the
+                    // channel's limits. Later renames, toggles and opt-out
+                    // changes cannot rewrite this approved payload.
+                    let utmParamsJson: string | null = null
+                    if (
+                        publicationInput.scheduledAt != null &&
+                        (publicationInput.deliveryMode ?? 'manual') === 'automatic'
+                    ) {
+                        const frozen = await marketingReader.readFrozenUtmParams(
+                            project.id,
+                            post.id,
+                            channelRow.id
+                        )
+                        if (frozen !== null) {
+                            const trackedValidation = profileResult.value.validate(
+                                trackTargetContent(targetContent, frozen, profile)
+                            )
+                            if (!trackedValidation.ok) {
+                                throw new DomainInvariantError(
+                                    'invalid_content',
+                                    `Publication target content exceeds channel limits after link tracking: ${trackedValidation.issues
+                                        .filter(issue => issue.severity === 'error')
+                                        .map(issue => issue.message)
+                                        .join('; ')}`
+                                )
+                            }
+                            utmParamsJson = JSON.stringify(frozen)
+                        }
+                    }
                     const targetMedia =
                         publicationInput.scheduledAt == null
                             ? []
@@ -587,6 +623,7 @@ export function createPublicationCreationStore(
                         targetMedia,
                         gif,
                         validationIssues,
+                        utmParamsJson,
                         tagIds,
                         workingDraftId: options.createId(),
                         targetRevisionId,
@@ -683,7 +720,8 @@ export function createPublicationCreationStore(
                         entry.profile.schemaHash,
                         JSON.stringify(entry.validationIssues),
                         actor.id,
-                        timestamp
+                        timestamp,
+                        entry.utmParamsJson
                     )
                     if (entry.gif !== null) {
                         await insertPublicationGifStatement.run(

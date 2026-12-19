@@ -31,9 +31,10 @@ import type { AuthenticatedElysia, ManualStore } from './types'
  * is the way on). Reads need any project role; writes need an editor role or
  * a workspace manager, the same right the mode toggle itself needs.
  *
- * Link tracking is composed at publish time by the workflow worker, never
- * stored; the utm-preview endpoint composes the same URL the worker will send
- * so the composer can show it on demand.
+ * Link tracking params are frozen with the target revision at
+ * review/scheduling time and recomposed at dispatch from the pinned clean
+ * content; the utm-preview endpoint composes the same URL the worker will
+ * send so the composer can show it on demand.
  */
 
 const notFound = (message: string) => ({

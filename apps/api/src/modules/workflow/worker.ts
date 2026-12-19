@@ -14,7 +14,7 @@ import {
     type CustomHttpMediaDescriptor,
     type CustomHttpTransport,
 } from '@postdot/custom-http'
-import { createMarketingReader, createPublicationThreadStore } from '@postdot/db'
+import { createPublicationThreadStore } from '@postdot/db'
 import {
     createWorkflowStore,
     createPublicationRemoteEditStore,
@@ -112,7 +112,6 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
     const remoteEdits = createPublicationRemoteEditStore(options.database)
     const remotePins = createPublicationRemotePinStore(options.database)
     const threadStore = createPublicationThreadStore(options.database)
-    const marketingReader = createMarketingReader(options.database)
     const publisherStore = options.publisherStore
     const providerMediaGroupDeliveryStore = createProviderMediaGroupDeliveryStore(
         options.database,
@@ -248,7 +247,6 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
                                             publicationGifStore: options.publicationGifStore,
                                             gifDownloader,
                                             threadStore,
-                                            marketingReader,
                                             publisherStore,
                                             publisherCredentialStore:
                                                 options.publisherCredentialStore,
@@ -348,7 +346,6 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
 async function performExternalEffect(input: {
     readonly job: Job
     readonly threadStore: ReturnType<typeof createPublicationThreadStore>
-    readonly marketingReader: ReturnType<typeof createMarketingReader>
     readonly signal: AbortSignal
     readonly assertActive: () => Promise<void>
     readonly builtInProviderRegistry: BuiltInProviderRegistry
@@ -382,22 +379,19 @@ async function performExternalEffect(input: {
         return permanentFailure('The publisher execution context is unavailable')
     }
 
-    // Marketing tools, when the project opted in: the tracked form of every
-    // link is composed here, at dispatch read, and never stored. The stored
-    // content stays clean, retries re-derive the same URLs (existing utm_*
-    // parameters always win), and a post's opt-out beats the project mode.
-    const marketing = await input.marketingReader.readDispatchMarketing(target.publicationId)
+    // Link tracking uses the params frozen with the pinned target revision
+    // at review/scheduling time. Dispatch never reads live marketing
+    // state: a campaign rename, a mode toggle or an opt-out change after
+    // approval cannot rewrite the approved payload, and every retry
+    // recomposes the identical tracked form from the pinned clean content
+    // (existing utm_* parameters always win).
     const dispatchTarget =
-        marketing !== null && marketing.enabled && !marketing.optOut
-            ? {
+        target.utmParams == null
+            ? target
+            : {
                   ...target,
-                  content: trackTargetContent(target.content, {
-                      source: target.providerId,
-                      medium: 'social',
-                      campaign: marketing.campaignName,
-                  }),
+                  content: trackTargetContent(target.content, target.utmParams, target.profile),
               }
-            : target
 
     if (
         await input.threadStore.hasPriorEffects(

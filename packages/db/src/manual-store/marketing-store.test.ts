@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import { trackTargetContent } from '@postdot/core'
+import { trackTargetContent, type ChannelProfileDefinition } from '@postdot/core'
 
 import { createManualStore } from '../manual-store'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '../testing'
@@ -11,6 +11,39 @@ const sourceContent = (text: string) => ({
     body: { text, format: 'plain_text' as const },
     media: [],
 })
+
+/** The profile the dispatch composition below walks content against. */
+const dispatchProfile: ChannelProfileDefinition = {
+    id: 'test-social',
+    version: 1,
+    profileHash: 'sha256:test-social-v1',
+    schemaHash: 'sha256:test-social-schema-v1',
+    origin: 'custom',
+    contentSchema: { type: 'object', properties: {} },
+    fieldBindings: [
+        { id: 'text', semantic: 'primary_text', path: '/text' },
+        {
+            id: 'media',
+            semantic: 'ordered_media',
+            path: '/media',
+            item: { assetIdPath: '/assetId', accessibilityTextPath: '/accessibilityText' },
+        },
+    ],
+    capabilities: {
+        revision: 'test-v1',
+        textFields: [{ bindingId: 'text', acceptedSourceFormats: ['plain_text'], maxLength: 3000 }],
+        mediaFields: [
+            {
+                bindingId: 'media',
+                families: ['image'],
+                mimeTypes: ['image/png'],
+                maxItems: 4,
+            },
+        ],
+        relations: [],
+    },
+    execution: { kind: 'manual' },
+}
 
 type Database = Awaited<ReturnType<typeof openTestDatabase>>['database']
 
@@ -346,9 +379,11 @@ describe('marketing tools', () => {
         const database = (await openTestDatabase()).database
         try {
             const { store, projectId, post, publication } = await seed(database)
-            // The worker reads this exact row at dispatch, then composes the
-            // target content with the provider id as utm_source — only when
-            // the mode is on and the post has not opted out.
+            // The frozen snapshot stored with the pinned revision decides
+            // tracking at dispatch: the worker recomposes the target
+            // content with the provider id as utm_source from that
+            // snapshot — only when the mode was on and the post had not
+            // opted out at pin time.
             const targetContent = {
                 text: 'Read more at https://example.test/launch.',
                 link: 'https://example.test/card',
@@ -359,11 +394,15 @@ describe('marketing tools', () => {
                 dispatch: Awaited<ReturnType<typeof store.readDispatchMarketing>>
             ) =>
                 dispatch !== null && dispatch.enabled && !dispatch.optOut
-                    ? trackTargetContent(targetContent, {
-                          source: 'mastodon',
-                          medium: 'social',
-                          campaign: dispatch.campaignName,
-                      })
+                    ? trackTargetContent(
+                          targetContent,
+                          {
+                              source: 'mastodon',
+                              medium: 'social',
+                              campaign: dispatch.campaignName,
+                          },
+                          dispatchProfile
+                      )
                     : targetContent
 
             // Mode off: the dispatch read says so and nothing is composed.
@@ -408,14 +447,15 @@ describe('marketing tools', () => {
             // A link that already carries utm_* keeps its own parameters.
             const alreadyTracked = trackTargetContent(
                 { text: 'See https://example.test/a?utm_source=newsletter' },
-                { source: 'mastodon', medium: 'social', campaign: 'Autumn launch' }
+                { source: 'mastodon', medium: 'social', campaign: 'Autumn launch' },
+                dispatchProfile
             )
             expect(alreadyTracked).toEqual({
                 text: 'See https://example.test/a?utm_source=newsletter',
             })
 
-            // The per-post opt-out beats the project mode: the worker skips
-            // the composition entirely when the dispatch read says optOut.
+            // The per-post opt-out beats the project mode: no snapshot is
+            // frozen for an opted-out post, so nothing is composed.
             await store.setPostMarketing({
                 projectId,
                 subjectId: 'user-1',
@@ -430,6 +470,38 @@ describe('marketing tools', () => {
                 campaignName: 'Autumn launch',
             })
             expect(composeDispatchContent(optedOut)).toEqual(targetContent)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('preserves the tracking opt-out when a post is duplicated', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            const { store, projectId, post } = await seed(database)
+            await store.setProjectMarketing({ projectId, subjectId: 'user-1', enabled: true })
+            await store.setPostMarketing({
+                projectId,
+                subjectId: 'user-1',
+                postId: post.id,
+                campaignId: null,
+                utmOptOut: true,
+            })
+
+            const duplicated = await store.duplicatePost({
+                projectId,
+                postId: post.id,
+                subjectId: 'user-1',
+            })
+            expect(duplicated.kind).toBe('duplicated')
+            if (duplicated.kind !== 'duplicated') throw new Error('The post was not duplicated')
+            // The copy starts opted out too: duplicating never silently
+            // re-enables tracking on its links.
+            expect(await store.readPostMarketing(projectId, duplicated.post.id)).toEqual({
+                campaignId: null,
+                campaignName: null,
+                utmOptOut: true,
+            })
         } finally {
             await closeTestDatabase(database)
         }

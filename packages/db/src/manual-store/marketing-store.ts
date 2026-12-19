@@ -6,6 +6,7 @@ import {
     requireTimestamp,
     type Campaign,
     type Project,
+    type UtmParams,
 } from '@postdot/core'
 
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from '../client'
@@ -14,8 +15,10 @@ import type { ActorRow, ProjectRow } from './rows'
 
 /**
  * Marketing tools: an opt-in mode per project that adds link tracking (UTM
- * parameters composed at publish time, never stored) and campaigns (a
- * lightweight label on posts whose name feeds utm_campaign).
+ * parameters frozen with the target revision when it is pinned for
+ * review/scheduling, then recomposed deterministically at dispatch from
+ * the pinned clean content) and campaigns (a lightweight label on posts
+ * whose name feeds utm_campaign).
  *
  * Everything here is off by default and invisible while it is off: the
  * campaign routes answer not found and the dispatch read reports the mode as
@@ -114,8 +117,9 @@ export interface PostMarketing {
 }
 
 /**
- * What the dispatch worker reads to decide whether and how to track the
- * links of one publication. No subject: the claimed job is the capability.
+ * The live marketing inputs of one publication, for previews and admin
+ * reads. Dispatch never reads this: it uses the params frozen with the
+ * publication's target revision (see `readFrozenUtmParams`).
  */
 export interface DispatchMarketing {
     readonly enabled: boolean
@@ -191,6 +195,19 @@ export function createMarketingReader(database: DatabaseHandle) {
         { readonly providerId: string },
         [projectId: string, channelId: string]
     >(channelProviderIdSql)
+    const readProjectMarketingEnabledStatement = sql.statement<
+        { readonly enabled: number },
+        [projectId: string]
+    >(`select marketing_enabled as enabled from projects where id = ?1`)
+    const readPostTrackingStatement = sql.statement<
+        { readonly optOut: number; readonly campaignName: string | null },
+        [projectId: string, postId: string]
+    >(
+        `select posts.utm_opt_out as optOut, campaigns.name as campaignName
+         from posts
+         left join campaigns on campaigns.id = posts.campaign_id
+         where posts.project_id = ?1 and posts.id = ?2`
+    )
 
     return {
         async readDispatchMarketing(publicationId: string): Promise<DispatchMarketing | null> {
@@ -211,6 +228,41 @@ export function createMarketingReader(database: DatabaseHandle) {
                 requireNonBlank(channelId, 'channelId')
             )
             return row?.providerId ?? null
+        },
+
+        /**
+         * The effective tracking params for a target revision being pinned
+         * right now, or null when no link may be tracked (mode off, the
+         * post opted out, or the channel has no publisher connection to
+         * track through). A post row that does not exist yet (a scheduled
+         * creation pinning before its post insert) reads as its defaults:
+         * no opt-out, no campaign. Callers freeze the result with the
+         * revision; later renames, toggles and opt-out changes must not
+         * rewrite it.
+         */
+        async readFrozenUtmParams(
+            projectId: string,
+            postId: string,
+            channelId: string
+        ): Promise<UtmParams | null> {
+            const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+            const row = await readProjectMarketingEnabledStatement.get(normalizedProjectId)
+            if (row === null || row.enabled !== 1) return null
+            const post = await readPostTrackingStatement.get(
+                normalizedProjectId,
+                requireNonBlank(postId, 'postId')
+            )
+            if (post?.optOut === 1) return null
+            const providerId = await readChannelProviderIdStatement.get(
+                normalizedProjectId,
+                requireNonBlank(channelId, 'channelId')
+            )
+            if (providerId === null) return null
+            return {
+                source: providerId.providerId,
+                medium: 'social',
+                campaign: post?.campaignName ?? null,
+            }
         },
     }
 }

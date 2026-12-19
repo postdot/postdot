@@ -12,6 +12,7 @@ import {
     type ChannelProfileDefinition,
     type Project,
     type Timestamp,
+    type UtmParams,
 } from '@postdot/core'
 
 import {
@@ -124,6 +125,12 @@ export interface PublisherExecutionTarget {
     readonly mediaReferenceCount: number
     readonly profile: ChannelProfileDefinition
     readonly content: Readonly<Record<string, unknown>>
+    /**
+     * Tracking params frozen with the pinned target revision, or null when
+     * no tracking was in effect for it. Dispatch recomposes the tracked
+     * form from these on every attempt; absent means no tracking.
+     */
+    readonly utmParams?: UtmParams | null
     readonly publisherId: string
     readonly channelId: string
     readonly channelName: string
@@ -235,6 +242,7 @@ interface ExecutionJobRow {
     readonly profileVersionId: string
     readonly mediaReferenceCount: number
     readonly contentJson: string
+    readonly utmParamsJson: string | null
 }
 
 interface ExecutionPublisherRow {
@@ -474,7 +482,8 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
                execution.id as executionRevisionId,
                execution.profile_version_id as profileVersionId,
                execution.media_reference_count as mediaReferenceCount,
-               execution.content_json as contentJson
+               execution.content_json as contentJson,
+               targets.utm_params_json as utmParamsJson
         from jobs
         inner join publications
             on publications.project_id = jobs.project_id
@@ -483,6 +492,10 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
             on execution.project_id = jobs.project_id
            and execution.job_id = jobs.id
            and execution.publication_id = jobs.publication_id
+        inner join publication_target_revisions as targets
+            on targets.project_id = execution.project_id
+           and targets.id = execution.target_revision_id
+           and targets.publication_id = jobs.publication_id
         inner join project_channel_attachments as attachments
             on attachments.project_id = publications.project_id
            and attachments.channel_id = publications.channel_id
@@ -1075,6 +1088,7 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
                     mediaReferenceCount: job.mediaReferenceCount,
                     profile: parseProfile(publisher.profileJson),
                     content: parseJsonObject(job.contentJson),
+                    utmParams: parseFrozenUtmParams(job.utmParamsJson),
                     publisherId: publisher.publisherId,
                     channelId: job.channelId,
                     channelName: job.channelName,
@@ -1308,6 +1322,32 @@ function parseAuthentication(value: string | null): CustomHttpAuthentication | n
         throw new Error('Stored publisher authentication is invalid')
     }
     return parsed
+}
+
+/**
+ * The frozen tracking params of a target revision. A malformed snapshot
+ * fails closed to no tracking instead of breaking dispatch: the approved
+ * clean content is sent as written.
+ */
+function parseFrozenUtmParams(json: string | null): UtmParams | null {
+    if (json === null) return null
+    let parsed: unknown
+    try {
+        parsed = JSON.parse(json)
+    } catch {
+        return null
+    }
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    const source = (parsed as { source?: unknown }).source
+    const medium = (parsed as { medium?: unknown }).medium
+    if (typeof source !== 'string' || source.trim() === '') return null
+    if (typeof medium !== 'string' || medium.trim() === '') return null
+    const campaign = (parsed as { campaign?: unknown }).campaign
+    return {
+        source,
+        medium,
+        campaign: typeof campaign === 'string' && campaign.trim() !== '' ? campaign : null,
+    }
 }
 
 function parseJsonObject(value: string): Readonly<Record<string, unknown>> {
