@@ -219,6 +219,45 @@ describe('connection health', () => {
         expect(recentlyUsed).toBeNull()
     })
 
+    test('a rejection a later success disproves is history, and maintenance may run again', () => {
+        const recovered = describeConnectionHealth(
+            facts({
+                lastSuccessAt: now,
+                lastFailure: { at: now - hour, reason: 'unauthorized', detail: null },
+            }),
+            x,
+            now
+        )
+        expect(recovered?.state).toBe('healthy')
+
+        // The rejected grant is not due: its retry clock is null by design, so without this
+        // gate the background job would present the dead grant on every tick.
+        const rejected = connectionMaintenanceDue({
+            facts: facts({
+                tokenExpiresAt: now + minute,
+                lastFailure: { at: now - hour, reason: 'unauthorized', detail: null },
+            }),
+            policy: x,
+            now,
+            lastUsedAt: null,
+            retryAfter: null,
+        })
+        expect(rejected).toBeNull()
+
+        const provenAgain = connectionMaintenanceDue({
+            facts: facts({
+                tokenExpiresAt: now + minute,
+                lastSuccessAt: now,
+                lastFailure: { at: now - hour, reason: 'unauthorized', detail: null },
+            }),
+            policy: x,
+            now,
+            lastUsedAt: null,
+            retryAfter: null,
+        })
+        expect(provenAgain).toEqual({ kind: 'refresh', because: 'expiring' })
+    })
+
     test('backoff follows the failure: a rejected grant is never retried automatically', () => {
         expect(connectionRetryDelayMs('unauthorized', null)).toBeNull()
         expect(connectionRetryDelayMs('quota', 90 * minute)).toBe(90 * minute)

@@ -79,8 +79,11 @@ function createFakeStore(records: ConnectionMaintenanceRecord[], channels: reado
     return {
         recorded,
         rows,
-        async listMaintenanceCandidates() {
-            return [...rows.values()]
+        async listMaintenanceCandidates(limit = 500, offset = 0) {
+            return [...rows.values()].slice(offset, offset + limit)
+        },
+        async countMaintenanceCandidates() {
+            return rows.size
         },
         async listChannelProjectsForCredential(credentialId: string) {
             return channels
@@ -160,6 +163,7 @@ function credential(
         refreshTokenLifetimeMs: null,
         retryAfter: null,
         notifiedReason: null,
+        revision: 1,
         ...input,
     }
 }
@@ -434,5 +438,162 @@ describe('connection health runtime', () => {
         const report = await runtime.runOnce()
         expect(calls).toHaveLength(1)
         expect(report.skippedByBudget).toBe(2)
+    })
+
+    test('an unsupported renewal does not spend the provider budget', async () => {
+        const records = ['unsupported', 'refreshable'].map(suffix =>
+            credential({
+                credentialId: `cred-${suffix}`,
+                providerId: 'x',
+                tokenExpiresAt: now + minute,
+            })
+        )
+        const store = createFakeStore(records, [])
+        const calls: string[] = []
+        const runtime = createConnectionHealthRuntime({
+            store,
+            policyOf: () => rotatingPolicy,
+            maintainer: {
+                async maintain({ record }) {
+                    calls.push(record.credentialId)
+                    return record.credentialId.endsWith('unsupported')
+                        ? { outcome: 'unsupported' }
+                        : { outcome: 'refreshed' }
+                },
+            },
+            notifier: { async notify() {} },
+            providerCallBudget: 1,
+            now: () => now,
+        })
+        const report = await runtime.runOnce()
+        expect(calls).toEqual(['cred-unsupported', 'cred-refreshable'])
+        expect(report.unsupported).toBe(1)
+        expect(report.refreshed).toBe(1)
+        expect(report.skippedByBudget).toBe(0)
+    })
+
+    test('a conflicted renewal records nothing against the connection', async () => {
+        const record = credential({
+            credentialId: 'cred-conflict',
+            providerId: 'x',
+            tokenExpiresAt: now + minute,
+        })
+        const store = createFakeStore([record], channelRows('cred-conflict'))
+        const { runtime } = runtimeFor({
+            store,
+            policyOf: () => rotatingPolicy,
+            maintain: async () => ({ outcome: 'conflict' }),
+        })
+        const report = await runtime.runOnce()
+        expect(report.conflicts).toBe(1)
+        expect(report.failed).toBe(0)
+        expect(store.rows.get('cred-conflict')?.lastFailure).toBeNull()
+        expect(store.rows.get('cred-conflict')?.retryAfter).toBeNull()
+        expect(store.rows.get('cred-conflict')?.lastMaintenanceAt).toBeNull()
+    })
+
+    test('a maintainer that throws still records the failure and backs off', async () => {
+        const record = credential({
+            credentialId: 'cred-throws',
+            providerId: 'x',
+            tokenExpiresAt: now + minute,
+        })
+        const store = createFakeStore([record], channelRows('cred-throws'))
+        const runtime = createConnectionHealthRuntime({
+            store,
+            policyOf: () => rotatingPolicy,
+            maintainer: {
+                async maintain() {
+                    throw new Error('provider exploded')
+                },
+            },
+            notifier: { async notify() {} },
+            now: () => now,
+        })
+        const report = await runtime.runOnce()
+        expect(report.failed).toBe(1)
+        expect(store.rows.get('cred-throws')?.lastFailure).toEqual({
+            at: now,
+            reason: 'unavailable',
+            detail: 'The platform could not be reached',
+        })
+        expect(store.rows.get('cred-throws')?.retryAfter).toBe(now + hour)
+    })
+
+    test('a notification that fails partway is still marked, so it never repeats', async () => {
+        const record = credential({
+            credentialId: 'cred-partial',
+            providerId: 'x',
+            tokenExpiresAt: now + hour,
+            lastSuccessAt: now - 2 * hour,
+            lastFailure: { at: now - hour, reason: 'unavailable', detail: 'gateway' },
+        })
+        const channels: ChannelRow[] = [
+            {
+                credentialId: 'cred-partial',
+                channelId: 'channel-a',
+                channelName: 'Field Notes',
+                projectId: 'project-1',
+            },
+            {
+                credentialId: 'cred-partial',
+                channelId: 'channel-b',
+                channelName: 'Field Notes',
+                projectId: 'project-2',
+            },
+        ]
+        const store = createFakeStore([record], channels)
+        const delivered: string[] = []
+        const runtime = createConnectionHealthRuntime({
+            store,
+            policyOf: () => rotatingPolicy,
+            maintainer: {
+                async maintain() {
+                    return { outcome: 'refreshed' }
+                },
+            },
+            notifier: {
+                async notify({ channels: notified }) {
+                    delivered.push(notified[0]!.projectId)
+                    throw new Error('journal write failed')
+                },
+            },
+            now: () => now,
+        })
+        await runtime.runOnce()
+        expect(delivered).toEqual(['project-1'])
+        expect(store.rows.get('cred-partial')?.notifiedReason).toBe('failing:unavailable')
+
+        delivered.length = 0
+        expect((await runtime.runOnce()).notifications).toBe(0)
+        expect(delivered).toEqual([])
+    })
+
+    test('more credentials than one tick may look at are all reached across ticks', async () => {
+        const records = ['a', 'b', 'c'].map(suffix =>
+            credential({
+                credentialId: `cred-${suffix}`,
+                providerId: 'x',
+                tokenExpiresAt: now + minute,
+            })
+        )
+        const store = createFakeStore(records, [])
+        const calls: string[] = []
+        const runtime = createConnectionHealthRuntime({
+            store,
+            policyOf: () => rotatingPolicy,
+            maintainer: {
+                async maintain({ record }) {
+                    calls.push(record.credentialId)
+                    return { outcome: 'refreshed' }
+                },
+            },
+            notifier: { async notify() {} },
+            candidateLimit: 2,
+            now: () => now,
+        })
+        expect((await runtime.runOnce()).candidates).toBe(2)
+        expect((await runtime.runOnce()).candidates).toBe(1)
+        expect(new Set(calls)).toEqual(new Set(['cred-a', 'cred-b', 'cred-c']))
     })
 })

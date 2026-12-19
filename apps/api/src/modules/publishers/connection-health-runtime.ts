@@ -41,6 +41,12 @@ export interface ConnectionMaintenanceOutcome {
         | 'reconnect_required'
         | 'rate_limited'
         | 'failed'
+        /**
+         * The renewal lost the revision race: the stored grant changed while the provider
+         * call was in flight (a concurrent refresh, or a reconnect). Benign by construction:
+         * the newer grant is the one that counts, so the runtime records nothing against it.
+         */
+        | 'conflict'
     /** Lifetime the provider reported for the new access token, when it says so. */
     readonly accessTokenExpiresInSeconds?: number | null
     /** Lifetime the provider reported for the new refresh token, when it says so. */
@@ -76,6 +82,7 @@ export interface ConnectionHealthRuntimeOptions {
     readonly store: Pick<
         ConnectionHealthStore,
         | 'listMaintenanceCandidates'
+        | 'countMaintenanceCandidates'
         | 'listChannelProjectsForCredential'
         | 'recordConnectionSuccess'
         | 'recordConnectionFailure'
@@ -104,6 +111,7 @@ export interface ConnectionHealthReport {
     readonly refreshed: number
     readonly keptAlive: number
     readonly unsupported: number
+    readonly conflicts: number
     readonly failed: number
     readonly skippedByBackoff: number
     readonly skippedByBudget: number
@@ -142,6 +150,7 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
     let timer: ReturnType<typeof setInterval> | undefined
     let running: Promise<ConnectionHealthReport> | undefined
     let started = false
+    let tick = 0
 
     async function notifyIfNeeded(input: {
         record: ConnectionMaintenanceRecord
@@ -152,7 +161,10 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
         if (reason === null) {
             // Recovered: forget the last alert so a later lapse can warn again.
             if (input.record.notifiedReason !== null) {
-                await options.store.clearConnectionNotification(input.record.credentialId)
+                await options.store.clearConnectionNotification(
+                    input.record.credentialId,
+                    input.record.revision
+                )
             }
             return 0
         }
@@ -161,29 +173,47 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
             input.record.credentialId
         )
         if (channels.length === 0) return 0
-        await options.notifier.notify({
-            record: input.record,
-            channels,
-            health: input.health,
-            reason,
-            at: input.at,
-        })
+        // The alert is marked even when delivery partially failed: the notifier attempts
+        // every project before throwing, and marking afterwards makes the next tick skip
+        // this credential entirely instead of duplicating the projects that succeeded.
+        // A project whose append failed misses this one alert rather than repeating it.
+        let failure: unknown
+        try {
+            await options.notifier.notify({
+                record: input.record,
+                channels,
+                health: input.health,
+                reason,
+                at: input.at,
+            })
+        } catch (error) {
+            failure = error
+        }
         await options.store.markConnectionNotified({
             credentialId: input.record.credentialId,
             at: input.at,
             reason,
+            expectedRevision: input.record.revision,
         })
+        if (failure !== undefined) options.onError?.(failure, { provider: input.record.providerId })
         return 1
     }
 
     async function runOnce(): Promise<ConnectionHealthReport> {
         const at = now()
-        const candidates = await options.store.listMaintenanceCandidates(candidateLimit)
+        // More credentials than one tick may look at: rotate the window each tick so every
+        // credential is reached within a bounded number of ticks instead of the oldest
+        // `candidateLimit` credentials holding every pass. At or below the limit there is one window.
+        const total = await options.store.countMaintenanceCandidates()
+        const offset = total > candidateLimit ? (tick * candidateLimit) % total : 0
+        tick += 1
+        const candidates = await options.store.listMaintenanceCandidates(candidateLimit, offset)
         const perProvider = new Map<string, number>()
         let attention = 0
         let refreshed = 0
         let keptAlive = 0
         let unsupported = 0
+        let conflicts = 0
         let failed = 0
         let skippedByBackoff = 0
         let skippedByBudget = 0
@@ -219,7 +249,6 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
                 skippedByBudget += 1
                 continue
             }
-            perProvider.set(record.providerId, calls + 1)
 
             try {
                 const result = await options.maintainer.maintain({
@@ -227,6 +256,9 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
                     maintenance: due,
                     policy,
                 })
+                // An unsupported renewal made no provider call, so it must not spend the
+                // provider's budget: credentials this job can renew keep their share.
+                if (result.outcome !== 'unsupported') perProvider.set(record.providerId, calls + 1)
                 if (result.outcome === 'refreshed' || result.outcome === 'keep_alive') {
                     await options.store.recordMaintenance({
                         credentialId: record.credentialId,
@@ -237,17 +269,23 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
                             result.refreshTokenExpiresInSeconds === null
                                 ? null
                                 : result.refreshTokenExpiresInSeconds * 1000,
+                        expectedRevision: record.revision,
                     })
                     // A completed call also proves the grant works, and carries the quota.
                     await options.store.recordConnectionSuccess({
                         credentialId: record.credentialId,
                         at,
                         quota: result.quota ?? null,
+                        expectedRevision: record.revision,
                     })
                     if (result.outcome === 'refreshed') refreshed += 1
                     else keptAlive += 1
                 } else if (result.outcome === 'unsupported') {
                     unsupported += 1
+                } else if (result.outcome === 'conflict') {
+                    // Another writer renewed or reconnected the grant first. Nothing about
+                    // the stored grant changed for the worse, so nothing is recorded.
+                    conflicts += 1
                 } else if (result.outcome === 'reconnect_required') {
                     failed += 1
                     await options.store.recordConnectionFailure({
@@ -256,6 +294,7 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
                         reason: 'unauthorized',
                         detail: result.detail ?? 'The platform rejected the credential',
                         retryAfter: null,
+                        expectedRevision: record.revision,
                     })
                 } else {
                     failed += 1
@@ -265,6 +304,7 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
                         credentialId: record.credentialId,
                         at,
                         retryAfter: at + (delay ?? 60 * 60 * 1000),
+                        expectedRevision: record.revision,
                     })
                     await options.store.recordConnectionFailure({
                         credentialId: record.credentialId,
@@ -272,6 +312,7 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
                         reason,
                         detail: result.detail ?? null,
                         retryAfter: delay === null ? null : at + delay,
+                        expectedRevision: record.revision,
                     })
                 }
             } catch (error) {
@@ -283,6 +324,18 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
                         credentialId: record.credentialId,
                         at,
                         retryAfter: at + delay,
+                        expectedRevision: record.revision,
+                    })
+                    // A thrown maintainer error is still an observed failure: without this
+                    // the connection stayed "healthy" with only a backoff to show for it,
+                    // and no alert ever fired.
+                    await options.store.recordConnectionFailure({
+                        credentialId: record.credentialId,
+                        at,
+                        reason: 'unavailable',
+                        detail: 'The platform could not be reached',
+                        retryAfter: at + delay,
+                        expectedRevision: record.revision,
                     })
                 } catch {
                     // A failing write must not stop the rest of the pass.
@@ -297,6 +350,7 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
             refreshed,
             keptAlive,
             unsupported,
+            conflicts,
             failed,
             skippedByBackoff,
             skippedByBudget,

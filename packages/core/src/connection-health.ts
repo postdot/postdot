@@ -209,10 +209,13 @@ export function describeConnectionHealth(
         facts.tokenExpiresAt <= now + connectionAttentionLeadMs &&
         policy.refresh === 'none'
 
+    // A rejected credential outranks a deadline. A rejection later proven wrong by a
+    // successful call is history, exactly like any other failure: the success is newer.
     const rejected =
         facts.connectionState === 'revoked' ||
         facts.connectionState === 'reconnect_required' ||
-        facts.lastFailure?.reason === 'unauthorized'
+        (facts.lastFailure?.reason === 'unauthorized' &&
+            (facts.lastSuccessAt === null || facts.lastFailure.at > facts.lastSuccessAt))
 
     const failing =
         facts.lastFailure !== null &&
@@ -288,6 +291,14 @@ export function connectionMaintenanceDue(input: {
 }): ConnectionMaintenance | null {
     const { facts, policy, now } = input
     if (facts.connectionState !== 'active') return null
+    // A grant the platform rejected is never retried automatically: only a reconnect (or a
+    // successful publication proving the rejection stale) reopens it. Without this gate the
+    // retry clock for `unauthorized` is null by design, and the job would call every tick.
+    if (
+        facts.lastFailure?.reason === 'unauthorized' &&
+        (facts.lastSuccessAt === null || facts.lastFailure.at > facts.lastSuccessAt)
+    )
+        return null
     if (input.retryAfter !== null && input.retryAfter > now) return null
 
     const canRefresh =

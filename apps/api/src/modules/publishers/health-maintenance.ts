@@ -1,8 +1,22 @@
-import type { EventJournalStore } from '@postdot/db'
-import type { ConnectionHealthStore } from '@postdot/db'
+import { createNetworkControlledFetcher } from '@postdot/custom-http'
+import type {
+    ConnectionHealthStore,
+    EventJournalStore,
+    PublisherCredentialRefreshContext,
+} from '@postdot/db'
+import { InstagramOAuthError } from '@postdot/instagram'
 import { isInvalidOAuthGrant, refreshAccessToken } from '@postdot/oauth'
+import {
+    ThreadsOAuthError,
+    normalizeThreadsAccessToken,
+    refreshThreadsAccessToken,
+    THREADS_MAX_RESPONSE_BYTES,
+    type ThreadsFetcher,
+} from '@postdot/threads'
 
+import { parseInstagramProviderSession } from '../../providers/instagram/session'
 import { resolveProviderGrantRenewal } from '../../providers/registry'
+import { parseThreadsProviderSession } from '../../providers/threads/session'
 import type {
     ConnectionAttentionNotifier,
     ConnectionMaintainer,
@@ -13,11 +27,18 @@ import type { PublisherRuntime } from './runtime'
 /**
  * The two things the health runtime cannot do itself: renew a grant, and tell a person.
  *
- * Renewal is per provider because only the provider's own module knows its token endpoint,
- * its client authentication and what its refresh response can narrow. The registry names the
- * providers whose renewal is the standard OAuth token endpoint with the application Postdot
- * stored, which is the documented mechanism for them. A provider without a renewal keeps its health states,
- * its failure record and its warnings; the publish path still refreshes it when a post is due.
+ * Renewal follows the policy the provider declared. A `refresh_token` grant renews at the
+ * standard OAuth token endpoint the registry resolves for that provider. An `access_token`
+ * grant (Instagram, Threads) renews with the token itself, reusing the exact guarded renewal
+ * the publication worker performs: the same issuance session, the same minimum token age, the
+ * same refusal to renew Unified or already-expired tokens. A provider this job cannot renew
+ * returns `unsupported`, which the runtime counts without spending provider-call budget on it
+ * and without ever calling it a rejected credential: its publish path still refreshes it when
+ * a post is due.
+ *
+ * A renewal whose write loses the revision race (someone else refreshed, or a person
+ * reconnected the account while the provider call was in flight) is `conflict`: benign. The
+ * stored grant is newer than the one just presented, so the job records nothing against it.
  *
  * The notifier writes one journal event per project the channel serves, with the actor who
  * connected it. Everything after that is the existing notification pipeline: the projection
@@ -25,19 +46,30 @@ import type { PublisherRuntime } from './runtime'
  * sender writes the line in the recipient's language.
  */
 
+const reconnectDetail = 'The platform no longer accepts the connection'
+
 function failureOutcome(error: unknown): ConnectionMaintenanceOutcome {
     if (isInvalidOAuthGrant(error)) {
-        return {
-            outcome: 'reconnect_required',
-            detail: 'The platform no longer accepts the connection',
-        }
+        return { outcome: 'reconnect_required', detail: reconnectDetail }
     }
     return { outcome: 'failed', detail: 'The platform could not be reached' }
 }
 
-export function createConnectionMaintainer(publisher: PublisherRuntime): ConnectionMaintainer {
+async function markReconnectRequired(context: PublisherCredentialRefreshContext): Promise<void> {
+    await context.markReconnectRequired().catch(() => {})
+}
+
+export interface ConnectionMaintainerOptions {
+    /** Transport for the Threads self-renewal; defaults to the controlled fetcher. */
+    readonly threadsFetcher?: ThreadsFetcher
+}
+
+export function createConnectionMaintainer(
+    publisher: PublisherRuntime,
+    options: ConnectionMaintainerOptions = {}
+): ConnectionMaintainer {
     return {
-        async maintain({ record, maintenance }): Promise<ConnectionMaintenanceOutcome> {
+        async maintain({ record, maintenance, policy }): Promise<ConnectionMaintenanceOutcome> {
             if (maintenance.kind === 'keep_alive') {
                 // No supported provider documents a grant that a read keeps alive today; the
                 // documented mechanism everywhere else is the refresh below.
@@ -49,50 +81,180 @@ export function createConnectionMaintainer(publisher: PublisherRuntime): Connect
                 record.credentialId,
                 async context => {
                     if (context === null) return { outcome: 'reconnect_required' }
-                    const refreshToken = context.secrets.refreshToken
-                    if (refreshToken === null) return { outcome: 'reconnect_required' }
+                    if (policy.refresh === 'access_token')
+                        return renewAccessTokenGrant(publisher, options, record.providerId, context)
+                    if (policy.refresh !== 'refresh_token') return { outcome: 'unsupported' }
+
                     const grant = await resolveProviderGrantRenewal(
                         publisher,
                         record.providerId,
                         context.credential.providerApplicationId ?? null
                     )
                     if (grant === null) return { outcome: 'unsupported' }
+                    const refreshToken = context.secrets.refreshToken
+                    if (refreshToken === null)
+                        return { outcome: 'reconnect_required', detail: reconnectDetail }
+                    let refreshed
                     try {
-                        const refreshed = await refreshAccessToken({
+                        refreshed = await refreshAccessToken({
                             authorizationServer: grant.authorizationServer,
                             clientId: grant.clientId,
                             clientAuthentication: grant.clientAuthentication,
                             refreshToken,
                         })
-                        const expiresAt =
-                            refreshed.expiresInSeconds === null
-                                ? null
-                                : context.now() + refreshed.expiresInSeconds * 1000
-                        const replaced = await context.replaceTokens({
-                            accessToken: refreshed.accessToken,
-                            refreshToken: refreshed.refreshToken ?? undefined,
-                            expiresAt,
-                        })
-                        if (replaced.kind !== 'updated') {
-                            return {
-                                outcome: 'reconnect_required',
-                                detail: 'The connection changed while it was being renewed',
-                            }
-                        }
-                        return {
-                            outcome: 'refreshed',
-                            accessTokenExpiresInSeconds: refreshed.expiresInSeconds,
-                            refreshTokenRotated:
-                                refreshed.refreshToken !== null &&
-                                refreshed.refreshToken !== refreshToken,
-                        }
                     } catch (error) {
+                        if (isInvalidOAuthGrant(error)) await markReconnectRequired(context)
                         return failureOutcome(error)
+                    }
+                    const expiresAt =
+                        refreshed.expiresInSeconds === null
+                            ? null
+                            : context.now() + refreshed.expiresInSeconds * 1000
+                    const replaced = await context.replaceTokens({
+                        accessToken: refreshed.accessToken,
+                        refreshToken: refreshed.refreshToken ?? undefined,
+                        expiresAt,
+                    })
+                    if (replaced.kind !== 'updated') return { outcome: 'conflict' }
+                    return {
+                        outcome: 'refreshed',
+                        accessTokenExpiresInSeconds: refreshed.expiresInSeconds,
+                        refreshTokenRotated:
+                            refreshed.refreshToken !== null &&
+                            refreshed.refreshToken !== refreshToken,
                     }
                 }
             )
         },
     }
+}
+
+/**
+ * The Meta renewal: the long-lived token refreshes itself. The guards mirror the Instagram
+ * publication worker exactly, because the job must never spend the one renewal a token gets
+ * wider than the worker would: unknown issuance, Unified tokens and tokens under a day old
+ * are left to publish (unsupported here), while a token with no known expiry or a past one
+ * can only be reconnected.
+ */
+async function renewAccessTokenGrant(
+    publisher: PublisherRuntime,
+    options: ConnectionMaintainerOptions,
+    providerId: string,
+    context: PublisherCredentialRefreshContext
+): Promise<ConnectionMaintenanceOutcome> {
+    if (providerId === 'instagram') {
+        const session = parseInstagramProviderSession(context.secrets.providerSession)
+        if (session === null) return { outcome: 'unsupported' }
+        const expiresAt = context.credential.expiresAt
+        const now = context.now()
+        if (expiresAt === null) {
+            if (
+                session.nonExpiring === true &&
+                session.graphOrigin === 'https://graph.facebook.com' &&
+                session.issuedAt <= now
+            )
+                return { outcome: 'unsupported' }
+            return { outcome: 'reconnect_required', detail: reconnectDetail }
+        }
+        if (expiresAt <= now) return { outcome: 'reconnect_required', detail: reconnectDetail }
+        // Unified tokens are not renewed by the direct Instagram refresh API.
+        if (session.graphOrigin === 'https://graph.facebook.com') return { outcome: 'unsupported' }
+        if (now - session.issuedAt < 24 * 60 * 60 * 1000) return { outcome: 'unsupported' }
+
+        const resolved = await publisher
+            .resolveInstagramApplication(context.credential.providerApplicationId ?? null)
+            .catch(() => undefined)
+        if (resolved === undefined) return { outcome: 'unsupported' }
+        let refreshed
+        try {
+            refreshed = await resolved.oauth.refresh({
+                accessToken: context.secrets.accessToken,
+                issuedAt: session.issuedAt,
+                expiresAt,
+            })
+        } catch (error) {
+            const code = error instanceof InstagramOAuthError ? error.code : null
+            if (code === 'token_invalid' || code === 'token_expired') {
+                await markReconnectRequired(context)
+                return { outcome: 'reconnect_required', detail: reconnectDetail }
+            }
+            if (code === 'token_too_new') return { outcome: 'unsupported' }
+            return { outcome: 'failed', detail: 'The platform could not be reached' }
+        }
+        const replaced = await context.replaceTokens({
+            accessToken: refreshed.accessToken,
+            // The provider grants no refresh token; none is invented.
+            refreshToken: null,
+            providerSession: JSON.stringify({
+                version: 1,
+                issuedAt: refreshed.issuedAt,
+                appScopedId: session.appScopedId,
+                accountType: session.accountType,
+            }),
+            expiresAt: refreshed.expiresAt,
+        })
+        if (replaced.kind !== 'updated') return { outcome: 'conflict' }
+        return {
+            outcome: 'refreshed',
+            accessTokenExpiresInSeconds: refreshed.expiresInSeconds,
+            refreshTokenRotated: false,
+        }
+    }
+
+    if (providerId === 'threads') {
+        const expiresAt = context.credential.expiresAt
+        if (expiresAt !== null && expiresAt <= context.now())
+            return { outcome: 'reconnect_required', detail: reconnectDetail }
+        const session = parseThreadsProviderSession(context.secrets.providerSession)
+        if (session === null) return { outcome: 'unsupported' }
+        if (context.now() - session.issuedAt < 24 * 60 * 60 * 1000)
+            return { outcome: 'unsupported' }
+        let accessToken: string
+        try {
+            accessToken = normalizeThreadsAccessToken(context.secrets.accessToken)
+        } catch {
+            return { outcome: 'reconnect_required', detail: reconnectDetail }
+        }
+        let refreshed
+        try {
+            refreshed = await refreshThreadsAccessToken(
+                { accessToken },
+                {
+                    fetcher:
+                        options.threadsFetcher ??
+                        createNetworkControlledFetcher({
+                            maxResponseBytes: THREADS_MAX_RESPONSE_BYTES,
+                        }),
+                    now: context.now,
+                }
+            )
+        } catch (error) {
+            const code = error instanceof ThreadsOAuthError ? error.code : null
+            if (code === 'unauthorized' || code === 'token_invalid') {
+                await markReconnectRequired(context)
+                return { outcome: 'reconnect_required', detail: reconnectDetail }
+            }
+            return { outcome: 'failed', detail: 'The platform could not be reached' }
+        }
+        const replaced = await context.replaceTokens({
+            accessToken: refreshed.accessToken,
+            refreshToken: null,
+            providerSession: JSON.stringify({
+                version: 1,
+                issuedAt: context.now(),
+                userId: session.userId,
+            }),
+            expiresAt: refreshed.expiresAt,
+        })
+        if (replaced.kind !== 'updated') return { outcome: 'conflict' }
+        return {
+            outcome: 'refreshed',
+            accessTokenExpiresInSeconds: refreshed.expiresInSeconds,
+            refreshTokenRotated: false,
+        }
+    }
+
+    return { outcome: 'unsupported' }
 }
 
 export function createConnectionAttentionNotifier(input: {
@@ -102,22 +264,31 @@ export function createConnectionAttentionNotifier(input: {
     return {
         async notify({ record, channels, health, reason, at }) {
             const attention = reason === 'failing' ? 'failing' : 'reconnect'
+            // Every project is attempted: one failing append must not silence the rest. The
+            // runtime still marks the credential notified after a partial failure, so a
+            // retry never duplicates the projects that did receive the alert.
+            let failure: unknown
             for (const channel of channels) {
-                await input.journal.append({
-                    projectId: channel.projectId,
-                    actorId: record.connectedByActorId,
-                    name: 'channel.connection.attention',
-                    version: 1,
-                    subject: { type: 'channel', id: channel.channelId },
-                    payload: {
-                        channelName: channel.channelName,
-                        providerId: record.providerId,
-                        attention,
-                        reconnectAt: health.reconnectAt,
-                    },
-                    occurredAt: at,
-                })
+                try {
+                    await input.journal.append({
+                        projectId: channel.projectId,
+                        actorId: record.connectedByActorId,
+                        name: 'channel.connection.attention',
+                        version: 1,
+                        subject: { type: 'channel', id: channel.channelId },
+                        payload: {
+                            channelName: channel.channelName,
+                            providerId: record.providerId,
+                            attention,
+                            reconnectAt: health.reconnectAt,
+                        },
+                        occurredAt: at,
+                    })
+                } catch (error) {
+                    failure ??= error
+                }
             }
+            if (failure !== undefined) throw failure
         },
     }
 }

@@ -243,6 +243,101 @@ describe('connection health store', () => {
         }
     })
 
+    test('marking notified before any other observation still sticks', async () => {
+        const fixture = await seedConnection('first-alert')
+        try {
+            const store = createConnectionHealthStore(fixture.database)
+            // No health row exists yet: the credential was never called, failed or maintained.
+            // An UPDATE-only mark would miss silently and the alert would repeat every tick.
+            await store.markConnectionNotified({
+                credentialId: fixture.credentialId,
+                at: now,
+                reason: 'expires_soon',
+            })
+            const [record] = await store.listWorkspaceConnectionHealth(fixture.workspaceId)
+            expect(record?.notifiedReason).toBe('expires_soon')
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('a write from a stale snapshot does not land after the credential moved on', async () => {
+        const fixture = await seedConnection('stale-snapshot')
+        try {
+            const store = createConnectionHealthStore(fixture.database)
+            const [candidate] = await store.listMaintenanceCandidates()
+            const revision = candidate!.revision
+            // A reconnect (or renewal) elsewhere replaces the grant and bumps the revision.
+            await fixture.database.sql
+                .statement(`update publisher_credentials set revision = revision + 1 where id = ?1`)
+                .run(fixture.credentialId)
+
+            await store.recordConnectionFailure({
+                credentialId: fixture.credentialId,
+                at: now,
+                reason: 'unauthorized',
+                detail: 'stale failure',
+                retryAfter: null,
+                expectedRevision: revision,
+            })
+            const [afterStale] = await store.listWorkspaceConnectionHealth(fixture.workspaceId)
+            expect(afterStale?.lastFailure).toBeNull()
+
+            await store.recordConnectionFailure({
+                credentialId: fixture.credentialId,
+                at: now,
+                reason: 'unauthorized',
+                detail: 'current failure',
+                retryAfter: null,
+                expectedRevision: revision + 1,
+            })
+            const [afterCurrent] = await store.listWorkspaceConnectionHealth(fixture.workspaceId)
+            expect(afterCurrent?.lastFailure?.detail).toBe('current failure')
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('maintenance candidates page in stable order, and the count covers every window', async () => {
+        const fixture = await seedConnection('paging')
+        try {
+            await fixture.database.sql
+                .statement(
+                    `insert into publisher_credentials
+                     (id, workspace_id, provider_id, external_account_id, scopes, state, expires_at,
+                      connected_by_actor_id, encryption_version, encryption_key_id,
+                      access_token_ciphertext, access_token_nonce,
+                      refresh_token_ciphertext, refresh_token_nonce, created_at, updated_at)
+                     values (?1, ?2, 'linkedin', 'account-paging-2', '[]', 'active', ?3, ?4, 1, 'primary', ?5, ?6, ?7, ?8, ?9, ?9)`
+                )
+                .run(
+                    'credential-paging-2',
+                    fixture.workspaceId,
+                    now + 30 * day,
+                    (await fixture.database.sql
+                        .statement<{ readonly connectedByActorId: string }, [string]>(
+                            `select connected_by_actor_id as connectedByActorId
+                                 from publisher_credentials where id = ?1`
+                        )
+                        .get(fixture.credentialId))!.connectedByActorId,
+                    new Uint8Array(24).fill(1),
+                    new Uint8Array(12).fill(2),
+                    new Uint8Array(24).fill(3),
+                    new Uint8Array(12).fill(4),
+                    now + 1
+                )
+            const store = createConnectionHealthStore(fixture.database)
+            expect(await store.countMaintenanceCandidates()).toBe(2)
+            const [first] = await store.listMaintenanceCandidates(1, 0)
+            const [second] = await store.listMaintenanceCandidates(1, 1)
+            expect(first?.credentialId).toBe(fixture.credentialId)
+            // The window past the old hard limit: previously unreachable beyond 500.
+            expect(second?.credentialId).toBe('credential-paging-2')
+        } finally {
+            await fixture.close()
+        }
+    })
+
     test('maintenance candidates are the active credentials, with their observations', async () => {
         const fixture = await seedConnection('candidates')
         try {

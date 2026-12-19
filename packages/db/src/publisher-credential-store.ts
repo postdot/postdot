@@ -54,7 +54,13 @@ export interface PublisherCredentialRefreshContext {
 }
 
 export interface ReplacePublisherCredentialTokensInput {
-    /** Bind network renewal to the version read before contacting the provider. */
+    /**
+     * Bind network renewal to the version read before contacting the provider. Omitting it
+     * means a fresh grant (a person reconnected the account): the remembered connection
+     * health is reset and the grant deadline re-anchored at the replacement, in the same
+     * transaction. A renewal that passes its revision never re-anchors the deadline, so a
+     * provider whose refresh token lifetime is fixed from authorization keeps it.
+     */
     readonly expectedRevision?: number
     readonly projectId: string
     readonly credentialId: string
@@ -435,6 +441,37 @@ export function createPublisherCredentialStore(
                 and visible.id = publisher_credentials.id
           )
     `)
+    // A fresh grant starts health from nothing: no remembered failure, backoff or alert, and
+    // the refresh-token anchor at the reconnect instant. The credential row is reused across
+    // reconnects, so without this the deadline would stay anchored at first connection.
+    const resetConnectionHealthStatement = sql.statement<
+        { changes: number },
+        [credentialId: string, at: number]
+    >(`
+        insert into publisher_credential_health (
+            credential_id, workspace_id, provider_id, last_success_at,
+            refresh_token_issued_at, maintenance_failures, updated_at
+        )
+        select cred.id, cred.workspace_id, cred.provider_id, ?2, ?2, 0, ?2
+        from publisher_credentials cred
+        where cred.id = ?1
+        on conflict(credential_id) do update set
+            last_success_at = excluded.last_success_at,
+            last_failure_at = null,
+            last_failure_reason = null,
+            last_failure_detail = null,
+            quota_remaining = null,
+            quota_limit = null,
+            quota_resets_at = null,
+            refresh_token_issued_at = excluded.refresh_token_issued_at,
+            refresh_token_lifetime_ms = null,
+            last_maintenance_at = null,
+            maintenance_failures = 0,
+            retry_after = null,
+            notified_at = null,
+            notified_reason = null,
+            updated_at = excluded.updated_at
+    `)
     const markReconnectRequiredStatement = sql.statement<
         { changes: number },
         [
@@ -546,6 +583,21 @@ export function createPublisherCredentialStore(
             if (inserted.changes !== 1)
                 throw new Error('Publisher credential insertion did not persist a row')
             return { kind: 'created', workspaceActorId: actor.id }
+        }
+    )
+
+    const persistReplacement = defineTransaction(
+        database,
+        async (
+            credentialId: string,
+            timestamp: number,
+            freshGrant: boolean,
+            values: () => Parameters<typeof replaceTokensStatement.run>
+        ): Promise<{ readonly changes: number }> => {
+            const result = await replaceTokensStatement.run(...values())
+            if (result.changes === 1 && freshGrant)
+                await resetConnectionHealthStatement.run(credentialId, timestamp)
+            return result
         }
     )
 
@@ -849,24 +901,29 @@ export function createPublisherCredentialStore(
                           providerSessionValue
                       )
             const timestamp = requireTimestamp(now(), 'now')
-            const result = await replaceTokensStatement.run(
-                accessToken.version,
-                accessToken.keyId,
-                accessToken.ciphertext,
-                accessToken.nonce,
-                refreshToken?.ciphertext ?? null,
-                refreshToken?.nonce ?? null,
-                providerSession?.ciphertext ?? null,
-                providerSession?.nonce ?? null,
-                expiresAt,
-                scopesJson,
-                input.providerApplicationId === undefined
-                    ? row.providerApplicationId
-                    : input.providerApplicationId,
-                timestamp,
-                projectId,
+            const result = await persistReplacement.immediate(
                 credentialId,
-                row.revision
+                timestamp,
+                input.expectedRevision === undefined,
+                () => [
+                    accessToken.version,
+                    accessToken.keyId,
+                    accessToken.ciphertext,
+                    accessToken.nonce,
+                    refreshToken?.ciphertext ?? null,
+                    refreshToken?.nonce ?? null,
+                    providerSession?.ciphertext ?? null,
+                    providerSession?.nonce ?? null,
+                    expiresAt,
+                    scopesJson,
+                    input.providerApplicationId === undefined
+                        ? row.providerApplicationId
+                        : input.providerApplicationId,
+                    timestamp,
+                    projectId,
+                    credentialId,
+                    row.revision,
+                ]
             )
             if (result.changes !== 1) return { kind: 'conflict' }
 

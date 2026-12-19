@@ -74,6 +74,12 @@ export interface ConnectionMaintenanceRecord {
     readonly refreshTokenLifetimeMs: number | null
     readonly retryAfter: number | null
     readonly notifiedReason: string | null
+    /**
+     * The credential revision this snapshot was read at. Writes made from a snapshot pass it
+     * back as `expectedRevision`, so a reconnect that replaced the grant in between makes the
+     * stale write a no-op instead of poisoning the fresh connection.
+     */
+    readonly revision: number
 }
 
 interface HealthRow {
@@ -107,6 +113,7 @@ interface MaintenanceRow {
     readonly providerId: string
     readonly projectId: string | null
     readonly connectedByActorId: string
+    readonly revision: number
     readonly hasRefreshToken: number
     readonly connectedAt: number
     readonly tokenExpiresAt: number | null
@@ -144,6 +151,18 @@ const connectionColumns = `
     cred.created_at as connectedAt,
     cred.expires_at as tokenExpiresAt
 `
+
+/**
+ * The revision a snapshot was read at, or null for an unguarded write. A guarded write is a
+ * no-op once the credential has moved on (a reconnect replaced the grant), which is what stops
+ * a slow background pass from recording yesterday's failure against today's connection.
+ */
+function expectedRevision(value: number | null | undefined): number | null {
+    if (value === undefined || value === null) return null
+    if (!Number.isSafeInteger(value) || value < 1)
+        throw new Error('expectedRevision must be a positive whole number')
+    return value
+}
 
 function failureReason(value: string | null): StoredConnectionFailure['reason'] | null {
     return value === 'unauthorized' || value === 'quota' || value === 'unavailable' ? value : null
@@ -260,11 +279,15 @@ export function createConnectionHealthStore(
         order by c.id, attachment.project_id
     `)
 
-    const listMaintenanceStatement = sql.statement<MaintenanceRow, [limit: number]>(`
+    const listMaintenanceStatement = sql.statement<
+        MaintenanceRow,
+        [limit: number, offset: number]
+    >(`
         select cred.id as credentialId,
                cred.workspace_id as workspaceId,
                cred.provider_id as providerId,
                cred.connected_by_actor_id as connectedByActorId,
+               cred.revision as revision,
                (select visible.project_id
                 from project_publisher_credential_contexts visible
                 where visible.id = cred.id
@@ -286,7 +309,13 @@ export function createConnectionHealthStore(
         left join publisher_credential_health h on h.credential_id = cred.id
         where cred.state = 'active'
         order by cred.created_at, cred.id
-        limit ?1
+        limit ?1 offset ?2
+    `)
+
+    const countMaintenanceStatement = sql.statement<{ readonly total: number }, []>(`
+        select count(*) as total
+        from publisher_credentials cred
+        where cred.state = 'active'
     `)
 
     // The insert reads the workspace and provider from the credential, so a caller only has to
@@ -299,6 +328,7 @@ export function createConnectionHealthStore(
             quotaRemaining: number | null,
             quotaLimit: number | null,
             quotaResetsAt: number | null,
+            expectedRevision: number | null,
         ]
     >(`
         insert into publisher_credential_health (
@@ -308,6 +338,7 @@ export function createConnectionHealthStore(
         select cred.id, cred.workspace_id, cred.provider_id, ?2, cast(?3 as bigint), cast(?4 as bigint), cast(?5 as bigint), null, ?2
         from publisher_credentials cred
         where cred.id = ?1
+          and (cast(?6 as bigint) is null or cred.revision = ?6)
         on conflict(credential_id) do update set
             last_success_at = excluded.last_success_at,
             quota_remaining = excluded.quota_remaining,
@@ -315,6 +346,11 @@ export function createConnectionHealthStore(
             quota_resets_at = excluded.quota_resets_at,
             retry_after = null,
             updated_at = excluded.updated_at
+        where cast(?6 as bigint) is null
+           or exists (
+                select 1 from publisher_credentials current_cred
+                where current_cred.id = ?1 and current_cred.revision = ?6
+           )
     `)
 
     const recordFailureStatement = sql.statement<
@@ -325,6 +361,8 @@ export function createConnectionHealthStore(
             reason: string,
             detail: string | null,
             retryAfter: number | null,
+            preserveRetryAfter: number,
+            expectedRevision: number | null,
         ]
     >(`
         insert into publisher_credential_health (
@@ -334,12 +372,20 @@ export function createConnectionHealthStore(
         select cred.id, cred.workspace_id, cred.provider_id, ?2, ?3, ?4, cast(?5 as bigint), ?2
         from publisher_credentials cred
         where cred.id = ?1
+          and (cast(?7 as bigint) is null or cred.revision = ?7)
         on conflict(credential_id) do update set
             last_failure_at = excluded.last_failure_at,
             last_failure_reason = excluded.last_failure_reason,
             last_failure_detail = excluded.last_failure_detail,
-            retry_after = excluded.retry_after,
+            retry_after = case when ?6 = 1
+                then publisher_credential_health.retry_after
+                else excluded.retry_after end,
             updated_at = excluded.updated_at
+        where cast(?7 as bigint) is null
+           or exists (
+                select 1 from publisher_credentials current_cred
+                where current_cred.id = ?1 and current_cred.revision = ?7
+           )
     `)
 
     const recordMaintenanceStatement = sql.statement<
@@ -349,6 +395,7 @@ export function createConnectionHealthStore(
             at: number,
             refreshTokenIssuedAt: number | null,
             refreshTokenLifetimeMs: number | null,
+            expectedRevision: number | null,
         ]
     >(`
         insert into publisher_credential_health (
@@ -359,6 +406,7 @@ export function createConnectionHealthStore(
         select cred.id, cred.workspace_id, cred.provider_id, ?2, 0, null, cast(?3 as bigint), cast(?4 as bigint), ?2
         from publisher_credentials cred
         where cred.id = ?1
+          and (cast(?5 as bigint) is null or cred.revision = ?5)
         on conflict(credential_id) do update set
             last_maintenance_at = excluded.last_maintenance_at,
             maintenance_failures = 0,
@@ -366,11 +414,16 @@ export function createConnectionHealthStore(
             refresh_token_issued_at = coalesce(excluded.refresh_token_issued_at, publisher_credential_health.refresh_token_issued_at),
             refresh_token_lifetime_ms = coalesce(excluded.refresh_token_lifetime_ms, publisher_credential_health.refresh_token_lifetime_ms),
             updated_at = excluded.updated_at
+        where cast(?5 as bigint) is null
+           or exists (
+                select 1 from publisher_credentials current_cred
+                where current_cred.id = ?1 and current_cred.revision = ?5
+           )
     `)
 
     const recordMaintenanceFailureStatement = sql.statement<
         { changes: number },
-        [credentialId: string, at: number, retryAfter: number]
+        [credentialId: string, at: number, retryAfter: number, expectedRevision: number | null]
     >(`
         insert into publisher_credential_health (
             credential_id, workspace_id, provider_id, last_maintenance_at,
@@ -379,33 +432,57 @@ export function createConnectionHealthStore(
         select cred.id, cred.workspace_id, cred.provider_id, ?2, 1, ?3, ?2
         from publisher_credentials cred
         where cred.id = ?1
+          and (cast(?4 as bigint) is null or cred.revision = ?4)
         on conflict(credential_id) do update set
             last_maintenance_at = excluded.last_maintenance_at,
             maintenance_failures = publisher_credential_health.maintenance_failures + 1,
             retry_after = excluded.retry_after,
             updated_at = excluded.updated_at
+        where cast(?4 as bigint) is null
+           or exists (
+                select 1 from publisher_credentials current_cred
+                where current_cred.id = ?1 and current_cred.revision = ?4
+           )
     `)
 
+    // Upsert, not update: a credential warned about before anything else was ever recorded
+    // has no health row yet, and an UPDATE would silently miss it, re-warning every tick.
     const markNotifiedStatement = sql.statement<
         { changes: number },
-        [credentialId: string, at: number, reason: string]
+        [credentialId: string, at: number, reason: string, expectedRevision: number | null]
     >(`
-        update publisher_credential_health
-        set notified_at = ?2,
-            notified_reason = ?3,
-            updated_at = ?2
-        where credential_id = ?1
+        insert into publisher_credential_health (
+            credential_id, workspace_id, provider_id, notified_at, notified_reason, updated_at
+        )
+        select cred.id, cred.workspace_id, cred.provider_id, ?2, ?3, ?2
+        from publisher_credentials cred
+        where cred.id = ?1
+          and (cast(?4 as bigint) is null or cred.revision = ?4)
+        on conflict(credential_id) do update set
+            notified_at = excluded.notified_at,
+            notified_reason = excluded.notified_reason,
+            updated_at = excluded.updated_at
+        where cast(?4 as bigint) is null
+           or exists (
+                select 1 from publisher_credentials current_cred
+                where current_cred.id = ?1 and current_cred.revision = ?4
+           )
     `)
 
-    const clearNotificationStatement = sql.statement<{ changes: number }, [credentialId: string]>(
-        `
+    const clearNotificationStatement = sql.statement<
+        { changes: number },
+        [credentialId: string, expectedRevision: number | null]
+    >(`
         update publisher_credential_health
         set notified_at = null,
             notified_reason = null
         where credential_id = ?1
           and notified_reason is not null
-    `
-    )
+          and (cast(?2 as bigint) is null or exists (
+                select 1 from publisher_credentials current_cred
+                where current_cred.id = ?1 and current_cred.revision = ?2
+           ))
+    `)
 
     function toConnection(row: HealthRow, projectIds: readonly string[]): ConnectionHealthRecord {
         return {
@@ -438,6 +515,7 @@ export function createConnectionHealthStore(
             providerId: row.providerId,
             projectId: row.projectId,
             connectedByActorId: row.connectedByActorId,
+            revision: row.revision,
             hasRefreshToken: row.hasRefreshToken === 1,
             connectedAt: row.connectedAt,
             tokenExpiresAt: row.tokenExpiresAt,
@@ -486,25 +564,37 @@ export function createConnectionHealthStore(
         },
 
         async listMaintenanceCandidates(
-            limit = 500
+            limit = 500,
+            offset = 0
         ): Promise<readonly ConnectionMaintenanceRecord[]> {
             if (!Number.isSafeInteger(limit) || limit <= 0) {
                 throw new Error('Maintenance candidate limit must be a positive whole number')
             }
-            return (await listMaintenanceStatement.all(limit)).map(toMaintenance)
+            if (!Number.isSafeInteger(offset) || offset < 0) {
+                throw new Error('Maintenance candidate offset must be a non-negative whole number')
+            }
+            return (await listMaintenanceStatement.all(limit, offset)).map(toMaintenance)
+        },
+
+        /** How many credentials a maintenance pass could look at, for rotating windows. */
+        async countMaintenanceCandidates(): Promise<number> {
+            const [row] = await countMaintenanceStatement.all()
+            return row?.total ?? 0
         },
 
         async recordConnectionSuccess(input: {
             readonly credentialId: string
             readonly at: number
             readonly quota?: StoredConnectionQuota | null
+            readonly expectedRevision?: number | null
         }): Promise<void> {
             await recordSuccessStatement.run(
                 requireNonBlank(input.credentialId, 'credentialId'),
                 requireTimestamp(input.at, 'at'),
                 input.quota?.remaining ?? null,
                 input.quota?.limit ?? null,
-                input.quota?.resetsAt ?? null
+                input.quota?.resetsAt ?? null,
+                expectedRevision(input.expectedRevision)
             )
         },
 
@@ -513,14 +603,25 @@ export function createConnectionHealthStore(
             readonly at: number
             readonly reason: StoredConnectionFailure['reason']
             readonly detail: string | null
-            readonly retryAfter: number | null
+            /**
+             * When the next maintenance attempt may run. `null` clears the clock;
+             * `undefined` leaves the clock a failing maintenance pass set untouched, which is
+             * what publication outcomes owe the job: they observe the connection, they do not
+             * reschedule its renewal.
+             */
+            readonly retryAfter?: number | null
+            readonly expectedRevision?: number | null
         }): Promise<void> {
             await recordFailureStatement.run(
                 requireNonBlank(input.credentialId, 'credentialId'),
                 requireTimestamp(input.at, 'at'),
                 input.reason,
                 input.detail === null ? null : input.detail.slice(0, 300),
-                input.retryAfter === null ? null : requireTimestamp(input.retryAfter, 'retryAfter')
+                input.retryAfter === undefined || input.retryAfter === null
+                    ? null
+                    : requireTimestamp(input.retryAfter, 'retryAfter'),
+                input.retryAfter === undefined ? 1 : 0,
+                expectedRevision(input.expectedRevision)
             )
         },
 
@@ -529,6 +630,7 @@ export function createConnectionHealthStore(
             readonly at: number
             readonly refreshTokenIssuedAt?: number | null
             readonly refreshTokenLifetimeMs?: number | null
+            readonly expectedRevision?: number | null
         }): Promise<void> {
             await recordMaintenanceStatement.run(
                 requireNonBlank(input.credentialId, 'credentialId'),
@@ -536,7 +638,8 @@ export function createConnectionHealthStore(
                 input.refreshTokenIssuedAt === undefined || input.refreshTokenIssuedAt === null
                     ? null
                     : requireTimestamp(input.refreshTokenIssuedAt, 'refreshTokenIssuedAt'),
-                input.refreshTokenLifetimeMs ?? null
+                input.refreshTokenLifetimeMs ?? null,
+                expectedRevision(input.expectedRevision)
             )
         },
 
@@ -544,11 +647,13 @@ export function createConnectionHealthStore(
             readonly credentialId: string
             readonly at: number
             readonly retryAfter: number
+            readonly expectedRevision?: number | null
         }): Promise<void> {
             await recordMaintenanceFailureStatement.run(
                 requireNonBlank(input.credentialId, 'credentialId'),
                 requireTimestamp(input.at, 'at'),
-                requireTimestamp(input.retryAfter, 'retryAfter')
+                requireTimestamp(input.retryAfter, 'retryAfter'),
+                expectedRevision(input.expectedRevision)
             )
         },
 
@@ -556,17 +661,25 @@ export function createConnectionHealthStore(
             readonly credentialId: string
             readonly at: number
             readonly reason: string
+            readonly expectedRevision?: number | null
         }): Promise<void> {
             await markNotifiedStatement.run(
                 requireNonBlank(input.credentialId, 'credentialId'),
                 requireTimestamp(input.at, 'at'),
-                requireNonBlank(input.reason, 'reason')
+                requireNonBlank(input.reason, 'reason'),
+                expectedRevision(input.expectedRevision)
             )
         },
 
         /** Forgets the last alert so a connection that recovers can warn again later. */
-        async clearConnectionNotification(credentialId: string): Promise<void> {
-            await clearNotificationStatement.run(requireNonBlank(credentialId, 'credentialId'))
+        async clearConnectionNotification(
+            credentialId: string,
+            expectedRevisionValue?: number | null
+        ): Promise<void> {
+            await clearNotificationStatement.run(
+                requireNonBlank(credentialId, 'credentialId'),
+                expectedRevision(expectedRevisionValue)
+            )
         },
 
         /** The clock the store's own timestamps use; exposed so callers stay in one time frame. */
