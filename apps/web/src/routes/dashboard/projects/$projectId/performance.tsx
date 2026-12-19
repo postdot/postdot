@@ -157,7 +157,18 @@ function PerformanceHistory({
                     className={buttonVariants({ variant: 'outline' })}
                     to="/dashboard/projects/$projectId/performance"
                     params={{ projectId: project.id }}
-                    search={{ days: 30 }}>
+                    search={{
+                        days: 30 as PerformancePeriod,
+                        deliveryChannel: undefined,
+                        compare: undefined,
+                        timeAxis: undefined,
+                        tagIds: undefined,
+                        publicationId: undefined,
+                        provider: undefined,
+                        metric: undefined,
+                        from: undefined,
+                        to: undefined,
+                    }}>
                     {m.common_clear()}
                 </Link>
             }>

@@ -15,6 +15,10 @@ import * as m from '@/paraglide/messages.js'
  */
 export const Route = createFileRoute('/dashboard/workspace/performance')({
     validateSearch: (search: Record<string, unknown>) => ({
+        workspaceId:
+            typeof search.workspaceId === 'string' && search.workspaceId.length > 0
+                ? search.workspaceId
+                : undefined,
         days: performancePeriod(search.days),
         clientId:
             typeof search.clientId === 'string' && search.clientId.length > 0

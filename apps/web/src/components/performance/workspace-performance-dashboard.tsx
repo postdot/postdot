@@ -106,12 +106,7 @@ export function WorkspacePerformanceDashboard({
     }
 
     if (workspaceQuery.isError) {
-        return (
-            <QueryErrorState
-                error={workspaceQuery.error}
-                onRetry={() => void workspaceQuery.refetch()}
-            />
-        )
+        return <QueryErrorState onRetry={() => void workspaceQuery.refetch()} />
     }
     if (workspaceQuery.data === undefined) {
         return (
@@ -311,7 +306,18 @@ export function WorkspacePerformanceDashboard({
                                                 <Link
                                                     to="/dashboard/projects/$projectId/performance"
                                                     params={{ projectId: project.projectId }}
-                                                    search={{ days }}
+                                                    search={{
+                                                        days,
+                                                        deliveryChannel: undefined,
+                                                        compare: undefined,
+                                                        timeAxis: undefined,
+                                                        tagIds: undefined,
+                                                        publicationId: undefined,
+                                                        provider: undefined,
+                                                        metric: undefined,
+                                                        from: undefined,
+                                                        to: undefined,
+                                                    }}
                                                     className="hover:underline">
                                                     {project.projectName}
                                                 </Link>
@@ -344,7 +350,7 @@ export function WorkspacePerformanceDashboard({
                                                     ? '—'
                                                     : formatDate(
                                                           project.lastCollectedAt,
-                                                          undefined,
+                                                          getBrowserTimeZone(),
                                                           locale
                                                       )}
                                             </td>

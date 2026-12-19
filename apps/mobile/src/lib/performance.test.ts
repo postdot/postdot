@@ -229,9 +229,9 @@ describe('mobile engagement shaping', () => {
         expect(
             interactionWeeks({
                 readings: [
-                    { day: '2026-03-02', channelId: 'a', interactions: 10 },
-                    { day: '2026-03-08', channelId: 'b', interactions: 5 },
-                    { day: '2026-03-09', channelId: 'a', interactions: 7 },
+                    { day: '2026-03-02', interactions: 10 },
+                    { day: '2026-03-08', interactions: 5 },
+                    { day: '2026-03-09', interactions: 7 },
                 ],
             })
         ).toEqual([
@@ -239,9 +239,9 @@ describe('mobile engagement shaping', () => {
             { start: '2026-03-09', interactions: 7 },
         ])
         expect(interactionWeeks({ readings: [] })).toEqual([])
-        expect(
-            interactionWeeks({ readings: [{ day: '2026-02-28', channelId: 'a', interactions: 3 }] })
-        ).toEqual([{ start: '2026-02-23', interactions: 3 }])
+        expect(interactionWeeks({ readings: [{ day: '2026-02-28', interactions: 3 }] })).toEqual([
+            { start: '2026-02-23', interactions: 3 },
+        ])
     })
 
     it('reports an unmeasured period instead of a zero', () => {

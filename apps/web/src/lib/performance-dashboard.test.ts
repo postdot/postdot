@@ -32,10 +32,10 @@ describe('complete weeks', () => {
             '2026-11-23',
             '2026-11-30',
         ])
-        expect(weeks[0]).toEqual({ start: '2026-11-09', end: '2026-11-15' })
+        expect(weeks[0]!).toEqual({ start: '2026-11-09', end: '2026-11-15' })
         // The last week has not ended: it stops at the period's last day rather than
         // inventing four days nobody has lived yet.
-        expect(weeks[3]).toEqual({ start: '2026-11-30', end: '2026-12-03' })
+        expect(weeks[3]!).toEqual({ start: '2026-11-30', end: '2026-12-03' })
     })
 
     it('draws nothing when the period holds no full day at all', () => {
@@ -105,9 +105,9 @@ describe('weekly cadence', () => {
             weeks
         )
 
-        expect(week.medianInteractions).toBe(50.5)
-        expect(week.sample).toBe(4)
-        expect(week.published).toBe(4)
+        expect(week!.medianInteractions).toBe(50.5)
+        expect(week!.sample).toBe(4)
+        expect(week!.published).toBe(4)
     })
 })
 

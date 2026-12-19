@@ -994,7 +994,7 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/workspace/performance"
-                search={{ workspaceId }}
+                search={{ workspaceId, days: 30, clientId: undefined }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
             />

@@ -222,12 +222,7 @@ export function ProjectPerformanceDashboard({
     })
 
     if (analyticsQuery.isError) {
-        return (
-            <QueryErrorState
-                error={analyticsQuery.error}
-                onRetry={() => void analyticsQuery.refetch()}
-            />
-        )
+        return <QueryErrorState onRetry={() => void analyticsQuery.refetch()} />
     }
     if (current === undefined) return <PerformanceSkeleton />
 
@@ -393,9 +388,10 @@ export function ProjectPerformanceDashboard({
             } finally {
                 window.setTimeout(() => URL.revokeObjectURL(url), 1000)
             }
-            toast.success(m.performance_export_done())
+            toast.add({ type: 'success', title: m.performance_export_done() })
         } catch {
-            if (!controller.signal.aborted) toast.error(m.performance_export_failed())
+            if (!controller.signal.aborted)
+                toast.add({ type: 'error', title: m.performance_export_failed() })
         } finally {
             if (exportAbort.current === controller) exportAbort.current = null
             setExporting(false)

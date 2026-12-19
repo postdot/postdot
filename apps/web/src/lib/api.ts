@@ -211,6 +211,23 @@ function parsePublicationComposerDraft(
 }
 
 export type ProjectAnalytics = Awaited<ReturnType<typeof api.getProjectAnalytics>>
+
+/** Which engagement facts each platform reports, in the shape the provider catalog serves. */
+export interface AnalyticsProviderMetrics {
+    readonly providers: readonly {
+        readonly provider: string
+        readonly name: string
+        readonly publicationMetrics: readonly {
+            readonly role: string
+            readonly metricName: string
+        }[]
+        readonly accountMetrics: readonly {
+            readonly role: string
+            readonly metricName: string
+        }[]
+        readonly missingRoles: readonly string[]
+    }[]
+}
 export type TrashedPost = Awaited<ReturnType<typeof api.listTrashedPosts>>['posts'][number]
 export type ProjectPolicy = Awaited<ReturnType<typeof api.getProjectPolicy>>
 export type AssistantMemory = Awaited<
@@ -276,7 +293,7 @@ export const api = {
         )
     },
     /** Which engagement facts each platform reports, so a dashboard states what it cannot know. */
-    async listAnalyticsProviderMetrics() {
+    async listAnalyticsProviderMetrics(): Promise<AnalyticsProviderMetrics> {
         return unwrap(await client.api.analytics['provider-metrics'].get())
     },
     ...providerApi,

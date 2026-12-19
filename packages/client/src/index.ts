@@ -351,6 +351,12 @@ export type WebApiRequests = {
     listPublicationTags: Pick<RequestQuery<PublicationRoute['tags']['get']>, 'includeArchived'>
     listProjectInboxComments: Readonly<RequestQuery<ProjectRoute['inbox']['get']>>
     getProjectAnalytics: Readonly<RequestQuery<ProjectRoute['analytics']['get']>>
+    getProjectEngagement: Readonly<RequestQuery<ProjectRoute['analytics']['engagement']['get']>>
+    getWorkspaceAnalytics: Readonly<RequestQuery<WorkspaceRoute['analytics']['get']>>
+    listProjectTopPublications: Readonly<
+        RequestQuery<ProjectRoute['analytics']['top-publications']['get']>
+    >
+    getChannelBestTimeMatrix: Readonly<RequestQuery<ChannelRoute['best-time']['matrix']['get']>>
     listBlueskyProviderAnalytics: Pick<
         RequestQuery<ProjectRoute['analytics']['provider']['bluesky']['get']>,
         | 'from'
