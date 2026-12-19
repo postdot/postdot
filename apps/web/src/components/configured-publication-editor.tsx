@@ -51,15 +51,16 @@ function modHomeSelection(view: EditorView, event: KeyboardEvent): boolean {
     if (
         event.key !== 'Home' ||
         (!event.ctrlKey && !event.metaKey) ||
+        event.altKey ||
         event.isComposing ||
         !view.editable
     )
         return false
     const { doc, selection } = view.state
-    const start = Selection.atStart(doc).from
+    const start = Selection.atStart(doc)
     const next = event.shiftKey
-        ? TextSelection.create(doc, selection.anchor, start)
-        : TextSelection.create(doc, start)
+        ? TextSelection.between(doc.resolve(selection.anchor), start.$from, -1)
+        : start
     view.dispatch(view.state.tr.setSelection(next).scrollIntoView())
     return true
 }
