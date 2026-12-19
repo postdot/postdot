@@ -13,6 +13,14 @@ export const cliCoveredOperationIds: readonly string[] = [
     'listAnalyticsProviderMetrics',
     'listProjectTopPublications',
     'saveAnalyticsSettings',
+    'createProjectFeed',
+    'deleteProjectFeed',
+    'getFeedSettings',
+    'listProjectFeedItems',
+    'listProjectFeeds',
+    'saveFeedSettings',
+    'saveProjectFeedSettings',
+    'updateProjectFeed',
     'activateChannelProfile',
     'addPostDestinationDrafts',
     'addPostPendingQuote',
@@ -134,6 +142,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'findFreeChannelSlots',
     'getAssistantMemorySettings',
     'getAssistantSettings',
+    'getComposerAssistSettings',
     'getBlueskyProviderAnalytics',
     'getChannelAssistantInstruction',
     'getChannelBestTime',
@@ -334,6 +343,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'saveAssistantMemory',
     'saveAssistantMemorySettings',
     'saveAssistantSettings',
+    'saveComposerAssistSettings',
     'saveChannelProfileDraft',
     'saveGifSettings',
     'saveEmailSettings',
@@ -440,6 +450,12 @@ export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
     approveOAuthDeviceRequest:
         'session-only: the consent and device screens are answered by the signed-in person in a browser.',
     bootstrapInstance: 'internal: the first-run setup form is served to a browser.',
+    createComposerAssistProposal:
+        'session-only: the Studio composer asks the configured model for a writing proposal while a person writes; the CLI has no open editor to propose into.',
+    getComposerAssistStatus:
+        'session-only: the Studio composer reads whether writing help is available to the signed-in person.',
+    saveComposerAssistPreference:
+        'session-only: the per-person writing help opt-out is a Studio preference.',
     browserActivateConversationTab:
         'studio-only: these record the browser tabs of the Studio chat pane.',
     browserCloseConversationTab:

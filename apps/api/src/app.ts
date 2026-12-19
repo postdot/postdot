@@ -20,6 +20,8 @@ import {
     type ProjectBrowserAccessStore,
     createAssistantSearchStore,
     type AssistantSearchStore,
+    createAssistantComposerStore,
+    type AssistantComposerStore,
     createAssistantMemoryStore,
     createProjectGuidelineStore,
     createProjectChannelSetStore,
@@ -156,6 +158,8 @@ import {
     type BrowserReadiness,
 } from './modules/assistant/browser-readiness'
 import { createAssistantBrowserRoutes } from './modules/assistant/browser-routes'
+import { createComposerAssistService } from './modules/assistant/composer-assist'
+import { createComposerAssistRoutes } from './modules/assistant/composer-assist-routes'
 import { createAssistantCredentials } from './modules/assistant/credentials'
 import { createAssistantDueAuthorization } from './modules/assistant/due-authorization'
 import { createAssistantLeadership, type AssistantLeadership } from './modules/assistant/leadership'
@@ -384,6 +388,8 @@ export interface PostdotAppOptions {
     readonly labsSettings?: InstallationLabsSettingsStore
     /** The GIF picker's key and switch; absent in minimal test apps, which serve no GIF routes. */
     readonly gifSettings?: GifSettingsService
+    /** Composer writing help storage; created from the database when absent. */
+    readonly composerAssistStore?: AssistantComposerStore
     readonly channelGifSettings?: ChannelGifSettingsStore
     /** Replaces the Klipy client in tests, so no request leaves the machine. */
     readonly gifClient?: (apiKey: string) => KlipyClient
@@ -426,6 +432,7 @@ export interface PostdotAppOptions {
     readonly webhooks?: WebhookStore
     readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly webhookSender?: WebhookEventSender
     readonly webhookStudioOrigin?: string | null
     readonly publicationFirstComments?: PublicationFirstCommentService
@@ -538,6 +545,7 @@ function createDomainApp({
     gifSettings,
     channelGifSettings,
     gifClient,
+    composerAssistStore: composerAssistStoreOption,
     updateSettings,
     updateStatus,
     usageTelemetry,
@@ -566,6 +574,7 @@ function createDomainApp({
     webhooks,
     webhookPrivateDestinations,
     webhookResolveHostname,
+    feedResolveHostname,
     webhookSender,
     webhookStudioOrigin,
     publicationReplies,
@@ -825,6 +834,9 @@ function createDomainApp({
         wake: sharedAssistantWake,
     }
 
+    const resolvedComposerAssistStore =
+        composerAssistStoreOption ?? createAssistantComposerStore(database)
+
     const app = new Elysia({ name: 'postdot-api' })
         .use(createHttpTracingPlugin(telemetry?.tracing === true))
         .use(createClientIpPolicy(trustedProxies))
@@ -1061,6 +1073,7 @@ function createDomainApp({
                 ...(gifSettings === undefined ? {} : { gifSettings }),
                 ...(channelGifSettings === undefined ? {} : { channelGifSettings }),
                 ...(gifClient === undefined ? {} : { gifClient }),
+                composerAssistStore: resolvedComposerAssistStore,
                 updateSettings: updateSettingsStore,
                 updateStatus: updateStatusReader,
                 ...(usageTelemetry === undefined ? {} : { usageTelemetry }),
@@ -1096,6 +1109,7 @@ function createDomainApp({
                 webhooks: webhookStore,
                 webhookPrivateDestinations,
                 webhookResolveHostname,
+                feedResolveHostname,
                 webhookSender,
                 webhookStudioOrigin: webhookStudioOrigin ?? accountOrigins?.[0] ?? null,
                 publicationReplies:
@@ -1196,6 +1210,7 @@ export function createApp({
     accountOrigins,
     mcp,
     assistant,
+    composerAssistStore: composerAssistStoreOption,
     mediaUrlImporter,
     mediaPublicDelivery,
     manualStore: manualStoreOptions,
@@ -1237,6 +1252,7 @@ export function createApp({
     webhooks,
     webhookPrivateDestinations,
     webhookResolveHostname,
+    feedResolveHostname,
     webhookSender,
     webhookStudioOrigin,
     publicationReplies,
@@ -1296,6 +1312,8 @@ export function createApp({
     const oauthClientMetadata = injectedClientMetadata ?? createClientMetadataResolver()
     const lifecycle = createResourceLifecycleStore(database)
     const assistantSettingsService = assistant?.settings
+    const composerAssistStore = composerAssistStoreOption ?? createAssistantComposerStore(database)
+    const composerChannelStore = createManualStore(database, manualStoreOptions ?? {})
     const resolvedLabsSettings =
         labsSettings ??
         createInstallationLabsSettingsStore(database, { now: manualStoreOptions?.now })
@@ -1488,6 +1506,7 @@ export function createApp({
     const app = createDomainApp({
         onAnalyticsCollection,
         sharedAssistantWake: () => wakeSharedAssistant?.(),
+        composerAssistStore,
         browserAccess: browserAccessGate,
         browserQueue,
         // Always the resolved store: omitting it would make a Labs save
@@ -1597,6 +1616,7 @@ export function createApp({
         webhooks,
         webhookPrivateDestinations,
         webhookResolveHostname,
+        feedResolveHostname,
         webhookSender,
         webhookStudioOrigin,
         publicationReplies,
@@ -1699,6 +1719,36 @@ export function createApp({
                 ...(assistant?.transcription === undefined
                     ? {}
                     : { transcription: assistant.transcription }),
+            })
+        )
+        .use(
+            createComposerAssistRoutes({
+                auth,
+                ...(assistantSettingsService === undefined
+                    ? {}
+                    : {
+                          service: createComposerAssistService({
+                              settings: assistantSettingsService,
+                              store: composerAssistStore,
+                              access: assistantAccess,
+                              channels: async (projectId, userId) => {
+                                  const listed = await composerChannelStore.listChannels(
+                                      projectId,
+                                      userId,
+                                      { includeActiveProfile: true }
+                                  )
+                                  return (
+                                      listed?.map(channel => ({
+                                          id: channel.id,
+                                          name: channel.name,
+                                          ...(channel.activeProfile === undefined
+                                              ? {}
+                                              : { profile: channel.activeProfile }),
+                                      })) ?? null
+                                  )
+                              },
+                          }),
+                      }),
             })
         )
         .use(

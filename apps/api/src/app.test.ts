@@ -1794,6 +1794,7 @@ describe('Postdot API', () => {
                 '/api/settings/assistant/transcription/test',
                 '/api/settings/assistant/web-search',
                 '/api/settings/assistant/web-search/test',
+                '/api/settings/composer-assist',
                 '/api/assistant/memories',
                 '/api/assistant/memories/export',
                 '/api/assistant/memories/{memoryId}',
@@ -2100,6 +2101,11 @@ describe('Postdot API', () => {
                 '/api/workspaces/{workspaceId}/analytics',
                 '/api/analytics/provider-metrics',
                 '/api/settings/analytics',
+                '/api/projects/{projectId}/feeds',
+                '/api/projects/{projectId}/feeds/{feedId}',
+                '/api/projects/{projectId}/feeds/items',
+                '/api/projects/{projectId}/feeds/settings',
+                '/api/settings/feeds',
                 '/api/projects/{projectId}/analytics/provider/bluesky',
                 '/api/projects/{projectId}/analytics/provider/bluesky/latest',
                 '/api/projects/{projectId}/analytics/provider/bluesky/collect',
@@ -2139,6 +2145,9 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/webhooks/{webhookId}/deliveries/{deliveryId}/redeliver',
                 '/api/projects/{projectId}/events',
                 '/api/notifications/events',
+                '/api/assistant/composer-assist',
+                '/api/assistant/composer-assist/status',
+                '/api/assistant/composer-assist/preference',
             ])
             const commentsPath = '/api/projects/{projectId}/publications/{publicationId}/comments'
             expect(specification.paths[commentsPath]?.get?.operationId).toBe(

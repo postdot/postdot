@@ -505,6 +505,14 @@ export const api = {
         return unwrap(await client.api.settings.assistant['web-search'].get())
     },
 
+    async getComposerAssistSettings() {
+        return unwrap(await client.api.settings['composer-assist'].get())
+    },
+
+    async saveComposerAssistSettings(input: { readonly enabled: boolean }) {
+        return unwrap(await client.api.settings['composer-assist'].put(input))
+    },
+
     async saveWebSearchSettings(
         input: Parameters<(typeof client.api.settings)['assistant']['web-search']['put']>[0]
     ) {

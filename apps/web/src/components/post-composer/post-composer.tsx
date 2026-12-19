@@ -1,3 +1,5 @@
+import type { ComposerAssistProposal } from '@postdot/core'
+import { composerAssistApplyProposal, composerAssistTargetText } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -19,11 +21,18 @@ import {
     useDeferredValue,
     useEffect,
     useMemo,
+    useRef,
     useState,
     type ComponentProps,
     type ReactNode,
 } from 'react'
 
+import {
+    ComposerAssistMenu,
+    ComposerAssistProposalCard,
+    ComposerAssistWorking,
+    type ComposerAssistActionRequest,
+} from '@/components/composer-assist'
 import { DashboardFormField } from '@/components/dashboard-form-field'
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { PublicationComposer } from '@/components/publication-composer'
@@ -38,6 +47,17 @@ import {
 import { PublicationTextCount } from '@/components/publication-text-count'
 import { PublicationTextEditor } from '@/components/publication-text-editor'
 import { api, type ChannelListItem, type MediaReference, type PublisherConnection } from '@/lib/api'
+import {
+    ComposerAssistError,
+    requestComposerAssistProposal,
+    saveComposerAssistPreference,
+    useComposerAssistStatus,
+} from '@/lib/composer-assist'
+import {
+    composerAssistAdaptAvailable,
+    composerAssistTargetAcceptRefused,
+    hasComposerAssistSelection,
+} from '@/lib/composer-assist-guards'
 import {
     type ComposerBodyConstraint,
     strictestTextMeasure,
@@ -54,7 +74,11 @@ import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
 
 import { useThreadPreviewMedia } from './thread-preview-media'
-import type { PostComposition, PostCompositionTarget } from './use-post-composition'
+import {
+    postSharedScopeId,
+    type PostComposition,
+    type PostCompositionTarget,
+} from './use-post-composition'
 
 /**
  * The GIF surfaces load only when the composer shows them.
@@ -397,6 +421,314 @@ export function PostComposer({
         defaultDeliveryMode === 'manual' ||
         selectedChannels.some(channel => channel.executionMode === 'manual')
 
+    // Composer writing help: proposals only, applied through the same actions as typing.
+    const assistStatus = useComposerAssistStatus()
+    const assistAvailable =
+        assistStatus.data?.available === true && assistStatus.data?.optedOut === false
+    const [assistProposal, setAssistProposal] = useState<ComposerAssistProposal | null>(null)
+    const [assistPending, setAssistPending] = useState(false)
+    const [assistError, setAssistError] = useState<string | null>(null)
+    const [bodySelection, setBodySelection] = useState<{ start: number; end: number } | null>(null)
+    const lastAssist = useRef<{
+        field: 'title' | 'body'
+        projectId: string
+        scopeId: string
+        text: string
+        selection: { start: number; end: number } | undefined
+        request: ComposerAssistActionRequest
+        /** Every adapt target effective text at request time, by target id. */
+        targets: Readonly<Record<string, string>>
+    } | null>(null)
+    // Monotonic request id: only the latest run may show its answer. Dismissing,
+    // refusing stale and opting out advance it, so a late answer never resurrects.
+    const assistRun = useRef(0)
+    const assistProjectId = useRef(project.id)
+    assistProjectId.current = project.id
+
+    useEffect(() => {
+        setBodySelection(null)
+    }, [resolvedActiveContentScopeId])
+
+    // A proposal belongs to the project whose text it was asked for; opening another
+    // project drops it instead of offering it against that project's words.
+    useEffect(() => {
+        assistRun.current++
+        setAssistPending(false)
+        setAssistProposal(null)
+        setAssistError(null)
+        setBodySelection(null)
+        lastAssist.current = null
+    }, [project.id])
+
+    const assistChannels = useMemo(
+        () =>
+            selectedChannels.flatMap(channel => {
+                const target = publicationTargets.find(item => item.channelId === channel.id)
+                if (target === undefined) return []
+                const profile = channelProfiles.get(channel.id)
+                const constraint =
+                    profile?.failed === false && profile.profile !== undefined
+                        ? getComposerTextFields(profile.profile, { media: sourceMedia }).body
+                        : null
+                return [
+                    {
+                        targetId: target.id,
+                        channelId: channel.id,
+                        channelName: channel.name,
+                        ...(constraint?.maxGraphemes !== null &&
+                        constraint?.maxGraphemes !== undefined
+                            ? { maxLength: constraint.maxGraphemes }
+                            : {}),
+                    },
+                ]
+            }),
+        [selectedChannels, publicationTargets, channelProfiles, sourceMedia]
+    )
+
+    // The effective text of a scope, the same reading the editors show: the shared
+    // text, or a customized or locked channel version own text. Undefined when a
+    // channel target no longer exists, so accepts refuse instead of guessing.
+    function scopeTextAt(scopeId: string): string | undefined {
+        if (scopeId === postSharedScopeId) return postContent
+        const target = publicationTargets.find(item => item.id === scopeId)
+        if (target === undefined) return undefined
+        return target.customized || target.locked ? target.content : postContent
+    }
+
+    async function runAssist(request: ComposerAssistActionRequest, field: 'title' | 'body') {
+        const text = field === 'title' ? postTitle : activeText
+        if (text.trim() === '') return
+        const scope =
+            field === 'body' &&
+            activeContentTarget !== undefined &&
+            activePreviewChannel !== undefined
+                ? {
+                      kind: 'channel' as const,
+                      targetId: activeContentTarget.id,
+                      channelId: activeContentTarget.channelId,
+                      channelName: activePreviewChannel.name,
+                  }
+                : { kind: 'shared' as const }
+        const selection = field === 'body' ? (bodySelection ?? undefined) : undefined
+        const activeChannel = assistChannels.find(
+            channel => channel.channelId === activePreviewChannel?.id
+        )
+        // Adapt is whole channel bodies only: never from the title or a selection,
+        // and never without real targets. The menu hides it there; refuse here too,
+        // so no request can carry adapted titles or selected slices into channels.
+        if (
+            request.action === 'adapt-channel' &&
+            !composerAssistAdaptAvailable({
+                field,
+                selection,
+                channelCount: assistChannels.length,
+            })
+        )
+            return
+        const channels =
+            request.action === 'adapt-channel'
+                ? assistChannels
+                : request.action === 'fit-channel' && activeChannel !== undefined
+                  ? [activeChannel]
+                  : undefined
+        // Snapshot the origin text (below) and every adapt target effective text now.
+        // Accepting rechecks each target against this snapshot, customized or not.
+        const targets: Record<string, string> = {}
+        if (request.action === 'adapt-channel') {
+            for (const channel of assistChannels) {
+                const snapshot = scopeTextAt(channel.targetId)
+                if (snapshot !== undefined) targets[channel.targetId] = snapshot
+            }
+        }
+        const runId = ++assistRun.current
+        setAssistPending(true)
+        setAssistError(null)
+        lastAssist.current = {
+            field,
+            projectId: project.id,
+            scopeId: resolvedActiveContentScopeId,
+            text,
+            selection,
+            request,
+            targets,
+        }
+        try {
+            const proposal = await requestComposerAssistProposal({
+                action: request.action,
+                projectId: project.id,
+                scope,
+                field,
+                text,
+                ...(selection === undefined ? {} : { selection }),
+                ...(request.tone === undefined ? {} : { tone: request.tone }),
+                ...(request.targetLanguage === undefined
+                    ? {}
+                    : { targetLanguage: request.targetLanguage }),
+                ...(channels === undefined || channels.length === 0 ? {} : { channels }),
+            })
+            if (runId !== assistRun.current) return
+            // The person may have opened another project while the model answered; a
+            // late proposal for the old project's words must not land here. Refreshing
+            // the preference also drops an answer that arrives after opting out
+            // elsewhere: sparks the person turned off never show a proposal.
+            if (assistProjectId.current !== project.id) return
+            const fresh = await assistStatus.refetch()
+            if (runId !== assistRun.current || assistProjectId.current !== project.id) return
+            if (fresh.data?.optedOut === true) return
+            setAssistProposal(proposal)
+        } catch (error) {
+            if (runId !== assistRun.current) return
+            if (assistProjectId.current === project.id)
+                setAssistError(
+                    error instanceof ComposerAssistError
+                        ? error.message
+                        : m.composer_assist_failed()
+                )
+        } finally {
+            if (runId === assistRun.current) setAssistPending(false)
+        }
+    }
+
+    // The words changed since the proposal was asked for, the project did, a target
+    // locked or vanished, or the person opted out: the proposal no longer describes
+    // the field, so accepting it would splice the suggestion into the wrong place.
+    // Drop it and leave the person's text alone.
+    function refuseStaleAssist() {
+        assistRun.current++
+        setAssistPending(false)
+        setAssistProposal(null)
+        setAssistError(m.composer_assist_failed())
+        setBodySelection(null)
+        lastAssist.current = null
+    }
+
+    function acceptAssist(text: string) {
+        const last = lastAssist.current
+        if (last === null || assistProposal === null || assistProposal.kind !== 'single') return
+        if (last.projectId !== project.id) return refuseStaleAssist()
+        if (assistStatus.data?.optedOut === true) return refuseStaleAssist()
+        if (last.field === 'title') {
+            if (contentReadOnly || disabled || pending) return refuseStaleAssist()
+        } else {
+            if (readOnly || disabled || pending) return refuseStaleAssist()
+            if (last.scopeId === postSharedScopeId) {
+                if (sharedReadOnly) return refuseStaleAssist()
+            } else {
+                const target = publicationTargets.find(item => item.id === last.scopeId)
+                if (target === undefined || target.locked === true) return refuseStaleAssist()
+            }
+        }
+        const currentText = last.field === 'title' ? postTitle : scopeTextAt(last.scopeId)
+        if (currentText === undefined || currentText !== last.text) return refuseStaleAssist()
+        const range = composerAssistTargetText(last.text, last.selection)
+        if (
+            assistProposal.field !== last.field ||
+            assistProposal.originalText !== range.originalText
+        )
+            return refuseStaleAssist()
+        if (last.field === 'title')
+            onPostTitleChange(composerAssistApplyProposal(currentText, range, text))
+        else editScopeText(last.scopeId, composerAssistApplyProposal(currentText, range, text))
+        setAssistProposal(null)
+        setAssistError(null)
+        setBodySelection(null)
+        lastAssist.current = null
+    }
+
+    // One adapt version against its request snapshot. Accept-all rechecks every
+    // version through here before editing any of them, so a stale accept-all
+    // applies nothing at all instead of landing half its versions.
+    function adaptVersionRefused(targetId: string): boolean {
+        const last = lastAssist.current
+        if (last === null || assistProposal === null || assistProposal.kind !== 'adapt') return true
+        if (
+            last.projectId !== project.id ||
+            last.field !== 'body' ||
+            hasComposerAssistSelection(last.selection)
+        )
+            return true
+        if (assistStatus.data?.optedOut === true || readOnly || disabled || pending) return true
+        const target = publicationTargets.find(item => item.id === targetId)
+        return composerAssistTargetAcceptRefused({
+            snapshotText: last.targets[targetId],
+            currentText: scopeTextAt(targetId),
+            writable: target !== undefined && target.locked !== true,
+            originText: assistProposal.originalText,
+        })
+    }
+
+    function acceptAssistVersion(targetId: string, text: string) {
+        if (assistProposal === null || assistProposal.kind !== 'adapt') return
+        if (adaptVersionRefused(targetId)) return refuseStaleAssist()
+        editScopeText(targetId, text)
+        if (assistProposal.versions.length === 1) {
+            setAssistProposal(null)
+            setAssistError(null)
+            lastAssist.current = null
+            return
+        }
+        setAssistProposal(current =>
+            current !== null && current.kind === 'adapt'
+                ? {
+                      ...current,
+                      versions: current.versions.filter(version => version.targetId !== targetId),
+                  }
+                : current
+        )
+    }
+
+    function acceptAllAssistVersions() {
+        if (assistProposal === null || assistProposal.kind !== 'adapt') return
+        if (assistProposal.versions.some(version => adaptVersionRefused(version.targetId)))
+            return refuseStaleAssist()
+        for (const version of assistProposal.versions)
+            editScopeText(version.targetId, version.proposedText)
+        setAssistProposal(null)
+        setAssistError(null)
+        lastAssist.current = null
+    }
+
+    function retryAssist() {
+        const last = lastAssist.current
+        if (last !== null) void runAssist(last.request, last.field)
+    }
+
+    async function toggleAssistOptOut() {
+        const next = !(assistStatus.data?.optedOut ?? false)
+        try {
+            await saveComposerAssistPreference(next)
+        } catch (error) {
+            // The preference did not change: keep the sparks and the proposal exactly
+            // as they were, and say so where the person is looking.
+            setAssistError(
+                error instanceof ComposerAssistError ? error.message : m.composer_assist_failed()
+            )
+            return
+        }
+        // Saved: an in-flight answer is unwanted now, whatever it says.
+        assistRun.current++
+        setAssistPending(false)
+        await assistStatus.refetch()
+        if (next) {
+            setAssistProposal(null)
+            setAssistError(null)
+            setBodySelection(null)
+            lastAssist.current = null
+        }
+    }
+
+    const assistUsageCount = Object.values(assistStatus.data?.usage ?? {}).reduce(
+        (total, count) => total + count,
+        0
+    )
+
+    const assistMenuProps = {
+        pending: assistPending,
+        optedOut: assistStatus.data?.optedOut === true,
+        onToggleOptOut: () => void toggleAssistOptOut(),
+        usageCount: assistUsageCount,
+    }
+
     function requestTargetRemoval(targetId: string) {
         const target = publicationTargets.find(item => item.id === targetId)
         if (target === undefined || target.locked || readOnly) return
@@ -469,17 +801,39 @@ export function PostComposer({
                                             ? m.builder_title_required()
                                             : m.builder_title_optional()
                                     }>
-                                    <Input
-                                        id="new-post-title"
-                                        disabled={contentReadOnly || disabled || pending}
-                                        aria-invalid={headlineCount?.invalid || undefined}
-                                        aria-describedby={
-                                            headlineCount ? 'new-post-title-count' : undefined
-                                        }
-                                        value={postTitle}
-                                        onChange={event => onPostTitleChange(event.target.value)}
-                                        placeholder={m.publication_new_post_title()}
-                                    />
+                                    <div className="relative">
+                                        <Input
+                                            id="new-post-title"
+                                            className={
+                                                assistAvailable && !contentReadOnly
+                                                    ? 'pe-10'
+                                                    : undefined
+                                            }
+                                            disabled={contentReadOnly || disabled || pending}
+                                            aria-invalid={headlineCount?.invalid || undefined}
+                                            aria-describedby={
+                                                headlineCount ? 'new-post-title-count' : undefined
+                                            }
+                                            value={postTitle}
+                                            onChange={event =>
+                                                onPostTitleChange(event.target.value)
+                                            }
+                                            placeholder={m.publication_new_post_title()}
+                                        />
+                                        {assistAvailable && !contentReadOnly ? (
+                                            <div
+                                                className="absolute top-1/2 end-2 -translate-y-1/2"
+                                                data-testid="composer-assist-title">
+                                                <ComposerAssistMenu
+                                                    {...assistMenuProps}
+                                                    align="end"
+                                                    onAction={request =>
+                                                        void runAssist(request, 'title')
+                                                    }
+                                                />
+                                            </div>
+                                        ) : null}
+                                    </div>
                                     {textFields?.headline &&
                                     textFields.headline.field.maxLength !== null &&
                                     headlineCount &&
@@ -530,6 +884,26 @@ export function PostComposer({
                                 </div>
                             ) : null}
 
+                            {assistAvailable && !contentReadOnly && mediaToolbar === null ? (
+                                <div
+                                    className="mb-2 flex items-center gap-2"
+                                    data-testid="composer-assist-body">
+                                    <ComposerAssistMenu
+                                        {...assistMenuProps}
+                                        adaptAvailable={composerAssistAdaptAvailable({
+                                            field: 'body',
+                                            selection: bodySelection ?? undefined,
+                                            channelCount: assistChannels.length,
+                                        })}
+                                        onAction={request => void runAssist(request, 'body')}
+                                    />
+                                    {bodySelection !== null ? (
+                                        <span className="text-xs text-muted-foreground">
+                                            {m.composer_assist_selection()}
+                                        </span>
+                                    ) : null}
+                                </div>
+                            ) : null}
                             <div
                                 data-new-publication-editor="true"
                                 className="overflow-hidden rounded-xl bg-surface-field shadow-surface focus-within:shadow-control">
@@ -651,11 +1025,17 @@ export function PostComposer({
                                                                     invalid={
                                                                         visible && activeTextInvalid
                                                                     }
-                                                                    onValueChange={text =>
+                                                                    onValueChange={text => {
+                                                                        setBodySelection(null)
                                                                         editScopeText(
                                                                             scope.id,
                                                                             text
                                                                         )
+                                                                    }}
+                                                                    onSelectionChange={
+                                                                        visible
+                                                                            ? setBodySelection
+                                                                            : undefined
                                                                     }
                                                                 />
                                                             )}
@@ -687,7 +1067,11 @@ export function PostComposer({
                                             aria-invalid={activeTextInvalid || undefined}
                                             value={activeText}
                                             disabled={pending || disabled || contentReadOnly}
-                                            onValueChange={editActiveText}
+                                            onValueChange={text => {
+                                                setBodySelection(null)
+                                                editActiveText(text)
+                                            }}
+                                            onSelectionChange={setBodySelection}
                                             placeholder={m.publication_new_source_placeholder()}
                                             rows={9}
                                         />
@@ -716,6 +1100,20 @@ export function PostComposer({
                                     ) : null}
                                 </div>
 
+                                {assistAvailable && !contentReadOnly && mediaToolbar !== null ? (
+                                    <ComposerAssistMenu
+                                        {...assistMenuProps}
+                                        adaptAvailable={composerAssistAdaptAvailable({
+                                            field: 'body',
+                                            selection: bodySelection ?? undefined,
+                                            channelCount: assistChannels.length,
+                                        })}
+                                        triggerContainer={mediaToolbar}
+                                        triggerTestId="composer-assist-body"
+                                        showSelectionHint={bodySelection !== null}
+                                        onAction={request => void runAssist(request, 'body')}
+                                    />
+                                ) : null}
                                 <MediaAttachmentPicker
                                     variant="publication-new-inline"
                                     triggerContainer={mediaToolbar}
@@ -765,6 +1163,33 @@ export function PostComposer({
                                 {!activeContentTarget ? sharedContinuation : null}
                             </div>
                         </div>
+
+                        {assistPending ? <ComposerAssistWorking /> : null}
+                        {assistProposal !== null ? (
+                            <ComposerAssistProposalCard
+                                proposal={assistProposal}
+                                pending={assistPending}
+                                error={assistError}
+                                onAccept={text => acceptAssist(text)}
+                                onAcceptVersion={(targetId, text) =>
+                                    acceptAssistVersion(targetId, text)
+                                }
+                                onAcceptAll={() => acceptAllAssistVersions()}
+                                onRetry={() => retryAssist()}
+                                onDismiss={() => {
+                                    assistRun.current++
+                                    setAssistPending(false)
+                                    setAssistProposal(null)
+                                    setAssistError(null)
+                                    setBodySelection(null)
+                                    lastAssist.current = null
+                                }}
+                            />
+                        ) : assistError !== null ? (
+                            <p role="alert" className="mt-2 text-xs text-destructive">
+                                {assistError}
+                            </p>
+                        ) : null}
 
                         {postPanel}
                         {activeContentTarget && channelPanel
