@@ -50,11 +50,30 @@ export interface PublisherCredentialRefreshContext {
             'projectId' | 'credentialId' | 'expectedRevision'
         >
     ): Promise<ReplacePublisherCredentialTokensResult>
-    markReconnectRequired(): Promise<void>
+    /**
+     * Marks the grant this context read as needing a reconnect, guarded by that read's
+     * revision. Resolves the revision the mark committed, or null when the guard lost (a
+     * concurrent reconnect or revoke already replaced the grant), so callers can record
+     * health against exactly the version they changed and never against a newer one.
+     */
+    markReconnectRequired(): Promise<number | null>
+}
+
+/** The publication-health observation of a credential: its state at one committed revision. */
+export interface PublisherCredentialSnapshot {
+    readonly state: PublisherCredentialState
+    readonly updatedAt: number
+    readonly revision: number
 }
 
 export interface ReplacePublisherCredentialTokensInput {
-    /** Bind network renewal to the version read before contacting the provider. */
+    /**
+     * Bind network renewal to the version read before contacting the provider. Omitting it
+     * means a fresh grant (a person reconnected the account): the remembered connection
+     * health is reset and the grant deadline re-anchored at the replacement, in the same
+     * transaction. A renewal that passes its revision never re-anchors the deadline, so a
+     * provider whose refresh token lifetime is fixed from authorization keeps it.
+     */
     readonly expectedRevision?: number
     readonly projectId: string
     readonly credentialId: string
@@ -71,7 +90,12 @@ export interface ReplacePublisherCredentialTokensInput {
 }
 
 export type ReplacePublisherCredentialTokensResult =
-    | { readonly kind: 'updated'; readonly credential: PublisherCredential }
+    | {
+          readonly kind: 'updated'
+          readonly credential: PublisherCredential
+          /** The credential revision this replacement committed (the previous revision plus one). */
+          readonly revision: number
+      }
     | { readonly kind: 'not_found' }
     | { readonly kind: 'conflict' }
 
@@ -342,6 +366,17 @@ export function createPublisherCredentialStore(
         where project_id = ?1
           and id = ?2
     `)
+    const loadCredentialSnapshotStatement = sql.statement<
+        PublisherCredentialSnapshot,
+        [projectId: string, credentialId: string]
+    >(`
+        select state,
+               updated_at as updatedAt,
+               revision
+        from project_publisher_credential_contexts as publisher_credentials
+        where project_id = ?1
+          and id = ?2
+    `)
     const insertCredentialStatement = sql.statement<
         { changes: number },
         [
@@ -434,6 +469,37 @@ export function createPublisherCredentialStore(
               where visible.project_id = ?13
                 and visible.id = publisher_credentials.id
           )
+    `)
+    // A fresh grant starts health from nothing: no remembered failure, backoff or alert, and
+    // the refresh-token anchor at the reconnect instant. The credential row is reused across
+    // reconnects, so without this the deadline would stay anchored at first connection.
+    const resetConnectionHealthStatement = sql.statement<
+        { changes: number },
+        [credentialId: string, at: number]
+    >(`
+        insert into publisher_credential_health (
+            credential_id, workspace_id, provider_id, last_success_at,
+            refresh_token_issued_at, maintenance_failures, updated_at
+        )
+        select cred.id, cred.workspace_id, cred.provider_id, ?2, ?2, 0, ?2
+        from publisher_credentials cred
+        where cred.id = ?1
+        on conflict(credential_id) do update set
+            last_success_at = excluded.last_success_at,
+            last_failure_at = null,
+            last_failure_reason = null,
+            last_failure_detail = null,
+            quota_remaining = null,
+            quota_limit = null,
+            quota_resets_at = null,
+            refresh_token_issued_at = excluded.refresh_token_issued_at,
+            refresh_token_lifetime_ms = null,
+            last_maintenance_at = null,
+            maintenance_failures = 0,
+            retry_after = null,
+            notified_at = null,
+            notified_reason = null,
+            updated_at = excluded.updated_at
     `)
     const markReconnectRequiredStatement = sql.statement<
         { changes: number },
@@ -549,6 +615,21 @@ export function createPublisherCredentialStore(
         }
     )
 
+    const persistReplacement = defineTransaction(
+        database,
+        async (
+            credentialId: string,
+            timestamp: number,
+            freshGrant: boolean,
+            values: () => Parameters<typeof replaceTokensStatement.run>
+        ): Promise<{ readonly changes: number }> => {
+            const result = await replaceTokensStatement.run(...values())
+            if (result.changes === 1 && freshGrant)
+                await resetConnectionHealthStatement.run(credentialId, timestamp)
+            return result
+        }
+    )
+
     const store = {
         async withPublisherCredentialRefresh<T>(
             projectId: string,
@@ -585,15 +666,19 @@ export function createPublisherCredentialStore(
                                 credentialId: id,
                                 expectedRevision: revision,
                             })
-                            if (result.kind === 'updated') revision++
+                            if (result.kind === 'updated') revision = result.revision
                             return result
                         },
                         async markReconnectRequired() {
-                            await store.markPublisherCredentialReconnectRequired(
+                            const result = await markReconnectRequiredStatement.run(
+                                requireTimestamp(now(), 'now'),
                                 project,
                                 id,
                                 revision
                             )
+                            if (result.changes !== 1) return null
+                            revision += 1
+                            return revision
                         },
                     })
                 },
@@ -716,6 +801,20 @@ export function createPublisherCredentialStore(
                 requireNonBlank(credentialId, 'credentialId')
             )
             return row === null ? null : toCredential(row)
+        },
+
+        /**
+         * One read of the facts a publication outcome is judged against, revision included,
+         * so a health write can be guarded by exactly the version the outcome observed.
+         */
+        async getPublisherCredentialSnapshot(
+            projectId: string,
+            credentialId: string
+        ): Promise<PublisherCredentialSnapshot | null> {
+            return await loadCredentialSnapshotStatement.get(
+                requireNonBlank(projectId, 'projectId'),
+                requireNonBlank(credentialId, 'credentialId')
+            )
         },
 
         async listPublisherCredentials(projectId: string): Promise<PublisherCredential[]> {
@@ -849,30 +948,42 @@ export function createPublisherCredentialStore(
                           providerSessionValue
                       )
             const timestamp = requireTimestamp(now(), 'now')
-            const result = await replaceTokensStatement.run(
-                accessToken.version,
-                accessToken.keyId,
-                accessToken.ciphertext,
-                accessToken.nonce,
-                refreshToken?.ciphertext ?? null,
-                refreshToken?.nonce ?? null,
-                providerSession?.ciphertext ?? null,
-                providerSession?.nonce ?? null,
-                expiresAt,
-                scopesJson,
-                input.providerApplicationId === undefined
-                    ? row.providerApplicationId
-                    : input.providerApplicationId,
-                timestamp,
-                projectId,
+            const result = await persistReplacement.immediate(
                 credentialId,
-                row.revision
+                timestamp,
+                input.expectedRevision === undefined,
+                () => [
+                    accessToken.version,
+                    accessToken.keyId,
+                    accessToken.ciphertext,
+                    accessToken.nonce,
+                    refreshToken?.ciphertext ?? null,
+                    refreshToken?.nonce ?? null,
+                    providerSession?.ciphertext ?? null,
+                    providerSession?.nonce ?? null,
+                    expiresAt,
+                    scopesJson,
+                    input.providerApplicationId === undefined
+                        ? row.providerApplicationId
+                        : input.providerApplicationId,
+                    timestamp,
+                    projectId,
+                    credentialId,
+                    row.revision,
+                ]
             )
             if (result.changes !== 1) return { kind: 'conflict' }
 
             const updated = await loadCredentialMetadataStatement.get(projectId, credentialId)
             if (updated === null) return { kind: 'not_found' }
-            return { kind: 'updated', credential: toCredential(updated) }
+            // The committed update matched `row.revision` and incremented it by one, so the
+            // revision this mutation committed is known without rereading it: a reread could
+            // already carry a concurrent writer's later revision.
+            return {
+                kind: 'updated',
+                credential: toCredential(updated),
+                revision: row.revision + 1,
+            }
         },
 
         async markPublisherCredentialReconnectRequired(

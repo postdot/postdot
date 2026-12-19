@@ -1028,6 +1028,8 @@
     "channel_active": "Actief",
     "channel_archived": "Gearchiveerd",
     "channel_connected": "Verbonden",
+    "channel_connection_expires_soon_label": "Verloopt binnenkort",
+    "channel_connection_failing_label": "Reageert niet",
     "channel_needs_connection": "Niet verbonden",
     "channel_manual": "Handmatig",
     "channel_manage": "{channel} beheren",
@@ -2411,6 +2413,7 @@
     "access_invitation_revoke_description": "De uitnodiging voor {email} werkt niet meer.",
     "access_invitation_revoke": "Uitnodiging intrekken",
     "notification_delivered_title": "Publicatie geleverd",
+    "notification_connection_title": "Kanaal heeft aandacht nodig",
     "notification_failed_title": "Publicatie mislukt",
     "notification_uncertain_title": "Kon publicatie niet bevestigen",
     "notification_reconciled_delivered_title": "Levering bevestigd",
@@ -5913,6 +5916,7 @@
     "activity_comment_resolved_message": "Reactie opgelost",
     "activity_comment_reopened_message": "Reactie heropend",
     "personal_notifications_event_post_comment_mention": "Vermeld in een reactie",
+    "personal_notifications_event_connection": "Kanaalproblemen",
     "post_comment_unresolved_count": [
         {
             "declarations": [

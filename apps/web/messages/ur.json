@@ -1042,6 +1042,8 @@
     "channel_active": "فعال",
     "channel_archived": "ارشیو شدہ",
     "channel_connected": "منسلک",
+    "channel_connection_expires_soon_label": "جلد ختم ہو رہی ہے",
+    "channel_connection_failing_label": "جواب نہیں دے رہا",
     "channel_needs_connection": "منسلک نہیں",
     "channel_manual": "دستی",
     "channel_manage": "{channel} منظم کریں",
@@ -2568,6 +2570,7 @@
     "access_invitation_revoke_description": "{email} کی دعوت کام کرنا بند کر دے گی۔",
     "access_invitation_revoke": "دعوت منسوخ کریں",
     "notification_delivered_title": "اشاعت ترسیل ہو گئی",
+    "notification_connection_title": "چینل کو توجہ درکار ہے",
     "notification_failed_title": "اشاعت ناکام ہوئی",
     "notification_uncertain_title": "اشاعت مصدقہ نہیں ہو سکی",
     "notification_reconciled_delivered_title": "ترسیل مصدقہ ہو گئی",
@@ -5913,6 +5916,7 @@
     "activity_comment_resolved_message": "تبصرہ حل ہو گیا",
     "activity_comment_reopened_message": "تبصرہ دوبارہ کھول دیا گیا",
     "personal_notifications_event_post_comment_mention": "تبصرے میں ذکر کیا گیا",
+    "personal_notifications_event_connection": "چینل کے مسائل",
     "post_comment_unresolved_count": [
         {
             "declarations": [

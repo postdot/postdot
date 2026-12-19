@@ -1042,6 +1042,8 @@
     "channel_active": "Active",
     "channel_archived": "Archived",
     "channel_connected": "Connected",
+    "channel_connection_expires_soon_label": "Expires soon",
+    "channel_connection_failing_label": "Not responding",
     "channel_needs_connection": "Not connected",
     "channel_manual": "Manual",
     "channel_manage": "Manage {channel}",
@@ -2570,6 +2572,7 @@
     "access_invitation_revoke_description": "The invitation for {email} will stop working.",
     "access_invitation_revoke": "Revoke invitation",
     "notification_delivered_title": "Publication delivered",
+    "notification_connection_title": "Channel needs attention",
     "notification_failed_title": "Publication failed",
     "notification_uncertain_title": "Couldn’t confirm publication",
     "notification_reconciled_delivered_title": "Delivery confirmed",
@@ -5913,6 +5916,7 @@
     "activity_comment_resolved_message": "Comment resolved",
     "activity_comment_reopened_message": "Comment reopened",
     "personal_notifications_event_post_comment_mention": "Mentioned in a comment",
+    "personal_notifications_event_connection": "Channel problems",
     "post_comment_unresolved_count": [
         {
             "declarations": [

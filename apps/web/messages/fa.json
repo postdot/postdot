@@ -1042,6 +1042,8 @@
     "channel_active": "فعال",
     "channel_archived": "بایگانی‌شده",
     "channel_connected": "متصل",
+    "channel_connection_expires_soon_label": "به‌زودی منقضی می‌شود",
+    "channel_connection_failing_label": "پاسخ نمی‌دهد",
     "channel_needs_connection": "متصل نیست",
     "channel_manual": "دستی",
     "channel_manage": "مدیریت {channel}",
@@ -2568,6 +2570,7 @@
     "access_invitation_revoke_description": "دعوت {email} از کار می‌افتد.",
     "access_invitation_revoke": "لغو دعوت",
     "notification_delivered_title": "انتشار تحویل شد",
+    "notification_connection_title": "کانال نیاز به بررسی دارد",
     "notification_failed_title": "انتشار ناموفق بود",
     "notification_uncertain_title": "انتشار تایید نشد",
     "notification_reconciled_delivered_title": "تحویل تایید شد",
@@ -5913,6 +5916,7 @@
     "activity_comment_resolved_message": "دیدگاه حل شد",
     "activity_comment_reopened_message": "دیدگاه بازگشایی شد",
     "personal_notifications_event_post_comment_mention": "در یک دیدگاه به شما اشاره شد",
+    "personal_notifications_event_connection": "مشکلات کانال",
     "post_comment_unresolved_count": [
         {
             "declarations": [

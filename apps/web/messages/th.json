@@ -1041,6 +1041,8 @@
     "channel_active": "ใช้งานอยู่",
     "channel_archived": "เก็บถาวรแล้ว",
     "channel_connected": "เชื่อมต่อแล้ว",
+    "channel_connection_expires_soon_label": "ใกล้หมดอายุ",
+    "channel_connection_failing_label": "ไม่ตอบสนอง",
     "channel_needs_connection": "ยังไม่เชื่อมต่อ",
     "channel_manual": "ด้วยตัวเอง",
     "channel_manage": "จัดการ {channel}",
@@ -2567,6 +2569,7 @@
     "access_invitation_revoke_description": "คำเชิญสำหรับ {email} จะใช้ไม่ได้อีก",
     "access_invitation_revoke": "เพิกถอนคำเชิญ",
     "notification_delivered_title": "นำส่งการเผยแพร่แล้ว",
+    "notification_connection_title": "ช่องทางต้องได้รับการดูแล",
     "notification_failed_title": "การเผยแพร่ล้มเหลว",
     "notification_uncertain_title": "ยืนยันการเผยแพร่ไม่ได้",
     "notification_reconciled_delivered_title": "ยืนยันการนำส่งแล้ว",
@@ -5908,6 +5911,7 @@
     "activity_comment_resolved_message": "แก้ไขความคิดเห็นแล้ว",
     "activity_comment_reopened_message": "เปิดความคิดเห็นใหม่แล้ว",
     "personal_notifications_event_post_comment_mention": "ถูกกล่าวถึงในความคิดเห็น",
+    "personal_notifications_event_connection": "ปัญหาของช่องทาง",
     "post_comment_unresolved_count": [
         {
             "declarations": [

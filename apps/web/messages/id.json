@@ -1041,6 +1041,8 @@
     "channel_active": "Aktif",
     "channel_archived": "Diarsipkan",
     "channel_connected": "Terhubung",
+    "channel_connection_expires_soon_label": "Segera berakhir",
+    "channel_connection_failing_label": "Tidak merespons",
     "channel_needs_connection": "Belum terhubung",
     "channel_manual": "Manual",
     "channel_manage": "Kelola {channel}",
@@ -2567,6 +2569,7 @@
     "access_invitation_revoke_description": "Undangan untuk {email} tidak akan berlaku lagi.",
     "access_invitation_revoke": "Cabut undangan",
     "notification_delivered_title": "Publikasi terkirim",
+    "notification_connection_title": "Kanal perlu ditangani",
     "notification_failed_title": "Publikasi gagal",
     "notification_uncertain_title": "Publikasi tidak dapat dipastikan",
     "notification_reconciled_delivered_title": "Pengiriman dikonfirmasi",
@@ -5908,6 +5911,7 @@
     "activity_comment_resolved_message": "Komentar selesai",
     "activity_comment_reopened_message": "Komentar dibuka kembali",
     "personal_notifications_event_post_comment_mention": "Disebutkan dalam komentar",
+    "personal_notifications_event_connection": "Masalah kanal",
     "post_comment_unresolved_count": [
         {
             "declarations": [

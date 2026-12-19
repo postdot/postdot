@@ -5,11 +5,13 @@ import type { ProviderWorkerContext } from '../worker-context'
 import { blueskyApplicationPolicy } from './application-policy'
 import { blueskyCommentPolicy } from './comment-policy'
 import { blueskyComposerReads } from './composer'
+import { blueskyConnectionHealthPolicy } from './connection-health'
 import { blueskyPublisherConnectionPolicy } from './connection-policy'
 import { quotePolicy, quoteProfile, quoteRevision } from './quote'
 import { createBlueskyProviderAdapter } from './worker'
 export const blueskyModule = {
     id: 'bluesky',
+    health: blueskyConnectionHealthPolicy,
     thread: { validateReceipt: isBlueskyThreadReceipt },
     connection: blueskyPublisherConnectionPolicy,
     profile: quoteProfile,

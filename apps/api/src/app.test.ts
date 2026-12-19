@@ -1862,6 +1862,7 @@ describe('Postdot API', () => {
                 '/api/workspaces/{workspaceId}/channels/{channelId}/withdraw',
                 '/api/workspaces/{workspaceId}/channels/{channelId}/management',
                 '/api/workspaces/{workspaceId}/channels/{channelId}/cadence',
+                '/api/workspaces/{workspaceId}/connection-health',
                 '/api/settings/provider-setup',
                 '/api/settings/provider-setup/{provider}/test',
                 '/api/settings/provider-applications',
@@ -2976,7 +2977,7 @@ describe('Postdot API', () => {
                 email: { address: string | null; verified: boolean; available: boolean }
             }
             // Seven events (the weekly digest is the last), one column per channel.
-            expect(initialBody.preferences).toHaveLength(21)
+            expect(initialBody.preferences).toHaveLength(24)
             expect(initialBody.preferences.every(preference => !preference.enabled)).toBe(true)
             expect(initialBody.channels.map(channel => channel.channel)).toEqual([
                 'email',
@@ -3470,7 +3471,7 @@ describe('Postdot API', () => {
             expect(userPreferencesResponse.status).toBe(200)
             expect(
                 ((await userPreferencesResponse.json()) as { preferences: unknown[] }).preferences
-            ).toHaveLength(9)
+            ).toHaveLength(10)
 
             const userPreferenceUpdate = await jsonRequest(
                 app,

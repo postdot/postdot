@@ -1559,6 +1559,7 @@ const notificationWords: Record<string, string> = {
     approval_waiting: 'approval waiting',
     manual_due: 'due by hand',
     client_review_decided: 'client review',
+    connection_needs_attention: 'needs attention',
 }
 
 /** One notice, as a line the model can name back without re-reading the JSON. */
@@ -2346,6 +2347,67 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 coming.length === 0 ? 'Next 7 days: nothing.' : 'Next 7 days:',
                 ...coming.map(line => line.line),
             ].join('\n')
+        },
+    },
+    {
+        name: 'list_channel_health',
+        description:
+            'Read how each channel of a project is connected: whether its token expires soon, whether it needs reconnecting, the last failure, and when it was last reached. Read this before scheduling a channel that has been quiet for weeks.',
+        parameters: {
+            type: 'object',
+            properties: { project: projectParameter },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const workspaceId = await resolveProjectWorkspace(api, project)
+            const body = await ok(
+                api,
+                'GET',
+                `/api/workspaces/${encode(workspaceId)}/connection-health`
+            )
+            const channels = (Array.isArray(body.channels) ? body.channels : [])
+                .filter(isRecord)
+                .filter(channel =>
+                    Array.isArray(channel.projectIds)
+                        ? channel.projectIds.includes(project.id)
+                        : false
+                )
+            if (channels.length === 0) return 'No connected channels in this project.'
+            const words: Record<string, string> = {
+                healthy: 'ok',
+                expires_soon: 'expires soon',
+                reconnect_required: 'reconnect',
+                failing: 'failing',
+            }
+            const lines = channels.map(channel => {
+                const health = isRecord(channel.health) ? channel.health : {}
+                const state = typeof health.state === 'string' ? health.state : 'healthy'
+                const details: string[] = [words[state] ?? state]
+                for (const [field, label] of [
+                    ['reconnectAt', 'reconnect by'],
+                    ['tokenExpiresAt', 'token ends'],
+                ] as const) {
+                    const value = health[field]
+                    if (typeof value === 'number')
+                        details.push(
+                            `${label} ${formatAssistantLocalTime(value, project.timeZone).replace(' at ', ' ')}`
+                        )
+                }
+                const lastSuccessAt = health.lastSuccessAt
+                if (typeof lastSuccessAt === 'number')
+                    details.push(
+                        `last reached ${formatAssistantLocalTime(lastSuccessAt, project.timeZone).replace(' at ', ' ')}`
+                    )
+                const failure = isRecord(health.lastFailure) ? health.lastFailure : null
+                if (failure !== null && typeof failure.reason === 'string')
+                    details.push(`last failure ${failure.reason}`)
+                const name = typeof channel.name === 'string' ? channel.name : 'Channel'
+                return `${name}: ${details.join(', ')}.`
+            })
+            return [`Times in ${project.timeZone}.`, ...lines].join('\n')
         },
     },
     {

@@ -10,6 +10,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'getAnalyticsSettings',
     'getChannelBestTimeMatrix',
     'getWorkspaceAnalytics',
+    'getWorkspaceConnectionHealth',
     'listAnalyticsProviderMetrics',
     'listProjectTopPublications',
     'saveAnalyticsSettings',

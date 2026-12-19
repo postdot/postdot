@@ -1067,6 +1067,8 @@
     "channel_active": "Ativo",
     "channel_archived": "Arquivado",
     "channel_connected": "Ligado",
+    "channel_connection_expires_soon_label": "Expira em breve",
+    "channel_connection_failing_label": "Sem resposta",
     "channel_needs_connection": "Sem ligação",
     "channel_manual": "Manual",
     "channel_manage": "Gerir {channel}",
@@ -2624,6 +2626,7 @@
     "access_invitation_revoke_description": "O convite para {email} deixará de funcionar.",
     "access_invitation_revoke": "Revogar convite",
     "notification_delivered_title": "Publicação entregue",
+    "notification_connection_title": "Canal precisa de atenção",
     "notification_failed_title": "Publicação falhou",
     "notification_uncertain_title": "Não foi possível confirmar a publicação",
     "notification_reconciled_delivered_title": "Entrega confirmada",
@@ -6012,6 +6015,7 @@
     "activity_comment_resolved_message": "Comentário resolvido",
     "activity_comment_reopened_message": "Comentário reaberto",
     "personal_notifications_event_post_comment_mention": "Mencionado num comentário",
+    "personal_notifications_event_connection": "Problemas de canal",
     "post_comment_unresolved_count": [
         {
             "declarations": [

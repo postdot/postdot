@@ -193,6 +193,16 @@ export {
     publisherCredentialEnvelopeVersion,
 } from './publisher-credential-crypto'
 export { createPublisherCredentialStore } from './publisher-credential-store'
+export { createConnectionHealthStore } from './connection-health-store'
+export type {
+    ConnectionChannelProject,
+    ConnectionHealthRecord,
+    ConnectionHealthStore,
+    ConnectionHealthStoreOptions,
+    ConnectionMaintenanceRecord,
+    StoredConnectionFailure,
+    StoredConnectionQuota,
+} from './connection-health-store'
 export {
     createProviderApplicationStore,
     providerApplicationOAuthModes,
@@ -252,6 +262,7 @@ export type {
     CreatePublisherCredentialResult,
     PublisherCredentialSecrets,
     PublisherCredentialRefreshContext,
+    PublisherCredentialSnapshot,
     PublisherCredentialStoreOptions,
     ReplacePublisherCredentialTokensInput,
     ReplacePublisherCredentialTokensResult,

@@ -1041,6 +1041,8 @@
     "channel_active": "启用中",
     "channel_archived": "已归档",
     "channel_connected": "已连接",
+    "channel_connection_expires_soon_label": "即将过期",
+    "channel_connection_failing_label": "无响应",
     "channel_needs_connection": "未连接",
     "channel_manual": "手动",
     "channel_manage": "管理 {channel}",
@@ -2567,6 +2569,7 @@
     "access_invitation_revoke_description": "发给 {email} 的邀请将失效。",
     "access_invitation_revoke": "撤销邀请",
     "notification_delivered_title": "发布内容已投递",
+    "notification_connection_title": "渠道需要处理",
     "notification_failed_title": "发布内容失败",
     "notification_uncertain_title": "无法确认发布结果",
     "notification_reconciled_delivered_title": "投递已确认",
@@ -5908,6 +5911,7 @@
     "activity_comment_resolved_message": "评论已解决",
     "activity_comment_reopened_message": "评论已重新打开",
     "personal_notifications_event_post_comment_mention": "在评论中被提及",
+    "personal_notifications_event_connection": "渠道问题",
     "post_comment_unresolved_count": [
         {
             "declarations": [

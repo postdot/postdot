@@ -1041,6 +1041,8 @@
     "channel_active": "활성",
     "channel_archived": "보관됨",
     "channel_connected": "연결됨",
+    "channel_connection_expires_soon_label": "곧 만료",
+    "channel_connection_failing_label": "응답 없음",
     "channel_needs_connection": "연결 안 됨",
     "channel_manual": "수동",
     "channel_manage": "{channel} 관리",
@@ -2567,6 +2569,7 @@
     "access_invitation_revoke_description": "{email} 초대가 더 이상 작동하지 않습니다.",
     "access_invitation_revoke": "초대 해지",
     "notification_delivered_title": "게시물 전달됨",
+    "notification_connection_title": "채널 확인 필요",
     "notification_failed_title": "게시물 실패",
     "notification_uncertain_title": "게시 여부를 확인하지 못했습니다",
     "notification_reconciled_delivered_title": "전달 확인됨",
@@ -5908,6 +5911,7 @@
     "activity_comment_resolved_message": "댓글을 해결했습니다",
     "activity_comment_reopened_message": "댓글을 다시 열었습니다",
     "personal_notifications_event_post_comment_mention": "댓글에서 멘션됨",
+    "personal_notifications_event_connection": "채널 문제",
     "post_comment_unresolved_count": [
         {
             "declarations": [

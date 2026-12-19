@@ -1042,6 +1042,8 @@
     "channel_active": "Aktiv",
     "channel_archived": "Archiviert",
     "channel_connected": "Verbunden",
+    "channel_connection_expires_soon_label": "Läuft bald ab",
+    "channel_connection_failing_label": "Antwortet nicht",
     "channel_needs_connection": "Nicht verbunden",
     "channel_manual": "Manuell",
     "channel_manage": "{channel} verwalten",
@@ -2569,6 +2571,7 @@
     "access_invitation_revoke_description": "Die Einladung für {email} wird nicht mehr funktionieren.",
     "access_invitation_revoke": "Einladung widerrufen",
     "notification_delivered_title": "Veröffentlichung bereitgestellt",
+    "notification_connection_title": "Kanal braucht Aufmerksamkeit",
     "notification_failed_title": "Veröffentlichung fehlgeschlagen",
     "notification_uncertain_title": "Veröffentlichung nicht bestätigt",
     "notification_reconciled_delivered_title": "Bereitstellung bestätigt",
@@ -5915,6 +5918,7 @@
     "activity_comment_resolved_message": "Kommentar erledigt",
     "activity_comment_reopened_message": "Kommentar wieder geöffnet",
     "personal_notifications_event_post_comment_mention": "In einem Kommentar erwähnt",
+    "personal_notifications_event_connection": "Kanalprobleme",
     "post_comment_unresolved_count": [
         {
             "declarations": [

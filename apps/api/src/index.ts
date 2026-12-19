@@ -127,6 +127,7 @@ import {
     createProjectRealtimeRuntime,
     type DraftChangeSignal,
 } from './modules/projects/realtime-runtime'
+import type { ConnectionHealthRuntime } from './modules/publishers/connection-health-runtime'
 import { createPublisherRuntime } from './modules/publishers/runtime'
 import { createOidcSettingsService } from './modules/sign-in/oidc-settings'
 import { createUsagePulseService } from './modules/usage-telemetry/pulse'
@@ -661,6 +662,7 @@ async function startServerWithRuntimeLock(
     })
     const posterExtractor = createVideoPosterExtractor(objectStorage)
     let analyticsCollectionRuntime: AnalyticsCollectionRuntime | undefined
+    let connectionHealthRuntime: ConnectionHealthRuntime | undefined
     let feedPollingRuntime: ReturnType<typeof createFeedRuntime> | undefined
     let posterRuntime: ReturnType<typeof createVideoPosterRuntime> | undefined
     const media = createMediaAssetStore(database, objectStorage, {
@@ -1081,6 +1083,7 @@ async function startServerWithRuntimeLock(
         await assistantRuntime?.close()
         await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
         await analyticsCollectionRuntime?.stop()
+        await connectionHealthRuntime?.stop()
         await feedPollingRuntime?.stop()
         await emailRuntime?.stop()
         await personalRuntime?.stop()
@@ -1107,6 +1110,9 @@ async function startServerWithRuntimeLock(
     const baseApp = createApp({
         onAnalyticsCollection: runtime => {
             analyticsCollectionRuntime = runtime
+        },
+        onConnectionHealth: runtime => {
+            connectionHealthRuntime = runtime
         },
         browserAccessSettings,
         browserQueue,
@@ -1303,6 +1309,7 @@ async function startServerWithRuntimeLock(
     resumeRuntimes = async () => {
         webhookRuntime?.start()
         analyticsCollectionRuntime?.start()
+        connectionHealthRuntime?.start()
         feedPollingRuntime?.start()
         usagePulseRuntime.start()
         assistantDueRuntime.start()

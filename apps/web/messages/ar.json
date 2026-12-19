@@ -1142,6 +1142,8 @@
     "channel_active": "نشطة",
     "channel_archived": "مؤرشفة",
     "channel_connected": "متصلة",
+    "channel_connection_expires_soon_label": "تنتهي قريباً",
+    "channel_connection_failing_label": "لا تستجيب",
     "channel_needs_connection": "غير متصلة",
     "channel_manual": "يدوية",
     "channel_manage": "إدارة {channel}",
@@ -2792,6 +2794,7 @@
     "access_invitation_revoke_description": "ستتوقف دعوة {email} عن العمل.",
     "access_invitation_revoke": "إلغاء الدعوة",
     "notification_delivered_title": "تم تسليم المنشور",
+    "notification_connection_title": "قناة تحتاج إلى مراجعة",
     "notification_failed_title": "فشل المنشور",
     "notification_uncertain_title": "تعذّر تأكيد النشر",
     "notification_reconciled_delivered_title": "تأكّد التسليم",
@@ -6309,6 +6312,7 @@
     "activity_comment_resolved_message": "تم حل تعليق",
     "activity_comment_reopened_message": "تمت إعادة فتح تعليق",
     "personal_notifications_event_post_comment_mention": "تم ذكرك في تعليق",
+    "personal_notifications_event_connection": "مشكلات القنوات",
     "post_comment_unresolved_count": [
         {
             "declarations": [

@@ -1042,6 +1042,8 @@
     "channel_active": "Đang hoạt động",
     "channel_archived": "Đã lưu trữ",
     "channel_connected": "Đã kết nối",
+    "channel_connection_expires_soon_label": "Sắp hết hạn",
+    "channel_connection_failing_label": "Không phản hồi",
     "channel_needs_connection": "Chưa kết nối",
     "channel_manual": "Thủ công",
     "channel_manage": "Quản lý {channel}",
@@ -2568,6 +2570,7 @@
     "access_invitation_revoke_description": "Lời mời cho {email} sẽ hết hiệu lực.",
     "access_invitation_revoke": "Thu hồi lời mời",
     "notification_delivered_title": "Đã gửi bản đăng",
+    "notification_connection_title": "Kênh cần xử lý",
     "notification_failed_title": "Bản đăng thất bại",
     "notification_uncertain_title": "Không xác nhận được bản đăng",
     "notification_reconciled_delivered_title": "Đã xác nhận gửi",
@@ -5913,6 +5916,7 @@
     "activity_comment_resolved_message": "Bình luận đã giải quyết",
     "activity_comment_reopened_message": "Bình luận đã mở lại",
     "personal_notifications_event_post_comment_mention": "Được nhắc trong bình luận",
+    "personal_notifications_event_connection": "Sự cố kênh",
     "post_comment_unresolved_count": [
         {
             "declarations": [

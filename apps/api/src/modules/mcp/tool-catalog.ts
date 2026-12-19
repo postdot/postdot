@@ -610,6 +610,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
 
     // Workspaces, teams, projects, access, and lifecycle
     { operationId: 'listWorkspaceChannels' },
+    {
+        operationId: 'getWorkspaceConnectionHealth',
+        guidance:
+            'Read before scheduling a channel that has been quiet for weeks: state names a connection that expires soon or needs reconnecting long before a post fails. It reports what Postdot observed, never a live probe.',
+    },
     { operationId: 'attachWorkspaceChannel', confirm: true },
     { operationId: 'withdrawWorkspaceChannel', confirm: true, destructive: true },
     { operationId: 'transferWorkspaceChannelManagement', confirm: true },

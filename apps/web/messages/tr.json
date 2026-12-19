@@ -1042,6 +1042,8 @@
     "channel_active": "Etkin",
     "channel_archived": "Arşivlendi",
     "channel_connected": "Bağlı",
+    "channel_connection_expires_soon_label": "Süresi doluyor",
+    "channel_connection_failing_label": "Yanıt vermiyor",
     "channel_needs_connection": "Bağlı değil",
     "channel_manual": "Elle",
     "channel_manage": "{channel} yönet",
@@ -2568,6 +2570,7 @@
     "access_invitation_revoke_description": "{email} için davet çalışmayı durduracak.",
     "access_invitation_revoke": "Daveti iptal et",
     "notification_delivered_title": "Yayın teslim edildi",
+    "notification_connection_title": "Kanal dikkat istiyor",
     "notification_failed_title": "Yayın başarısız",
     "notification_uncertain_title": "Yayın doğrulanamadı",
     "notification_reconciled_delivered_title": "Teslimat doğrulandı",
@@ -5913,6 +5916,7 @@
     "activity_comment_resolved_message": "Yorum çözüldü",
     "activity_comment_reopened_message": "Yorum yeniden açıldı",
     "personal_notifications_event_post_comment_mention": "Bir yorumda bahsedildiniz",
+    "personal_notifications_event_connection": "Kanal sorunları",
     "post_comment_unresolved_count": [
         {
             "declarations": [

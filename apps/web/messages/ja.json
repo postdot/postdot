@@ -1041,6 +1041,8 @@
     "channel_active": "有効",
     "channel_archived": "アーカイブ済み",
     "channel_connected": "接続済み",
+    "channel_connection_expires_soon_label": "まもなく期限",
+    "channel_connection_failing_label": "応答なし",
     "channel_needs_connection": "未接続",
     "channel_manual": "手動",
     "channel_manage": "{channel}を管理",
@@ -2567,6 +2569,7 @@
     "access_invitation_revoke_description": "{email}への招待が使えなくなります。",
     "access_invitation_revoke": "招待を失効",
     "notification_delivered_title": "投稿を公開しました",
+    "notification_connection_title": "チャンネルの再接続が必要です",
     "notification_failed_title": "投稿の公開に失敗しました",
     "notification_uncertain_title": "公開を確認できませんでした",
     "notification_reconciled_delivered_title": "配信を確認しました",
@@ -5908,6 +5911,7 @@
     "activity_comment_resolved_message": "コメントを解決済みにしました",
     "activity_comment_reopened_message": "コメントを再開しました",
     "personal_notifications_event_post_comment_mention": "コメントでメンションされました",
+    "personal_notifications_event_connection": "チャンネルの問題",
     "post_comment_unresolved_count": [
         {
             "declarations": [

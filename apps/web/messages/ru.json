@@ -1092,6 +1092,8 @@
     "channel_active": "Активен",
     "channel_archived": "В архиве",
     "channel_connected": "Подключён",
+    "channel_connection_expires_soon_label": "Скоро истечёт",
+    "channel_connection_failing_label": "Не отвечает",
     "channel_needs_connection": "Не подключён",
     "channel_manual": "Вручную",
     "channel_manage": "Управление {channel}",
@@ -2680,6 +2682,7 @@
     "access_invitation_revoke_description": "Приглашение для {email} перестанет работать.",
     "access_invitation_revoke": "Отозвать приглашение",
     "notification_delivered_title": "Публикация доставлена",
+    "notification_connection_title": "Канал требует внимания",
     "notification_failed_title": "Публикация не удалась",
     "notification_uncertain_title": "Не удалось подтвердить публикацию",
     "notification_reconciled_delivered_title": "Доставка подтверждена",
@@ -6111,6 +6114,7 @@
     "activity_comment_resolved_message": "Комментарий решён",
     "activity_comment_reopened_message": "Комментарий открыт снова",
     "personal_notifications_event_post_comment_mention": "Упоминание в комментарии",
+    "personal_notifications_event_connection": "Проблемы с каналом",
     "post_comment_unresolved_count": [
         {
             "declarations": [

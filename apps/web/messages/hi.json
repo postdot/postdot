@@ -1042,6 +1042,8 @@
     "channel_active": "सक्रिय",
     "channel_archived": "आर्काइव किया गया",
     "channel_connected": "जुड़ा हुआ",
+    "channel_connection_expires_soon_label": "जल्द समाप्त",
+    "channel_connection_failing_label": "कोई प्रतिक्रिया नहीं",
     "channel_needs_connection": "जुड़ा नहीं",
     "channel_manual": "हाथ से",
     "channel_manage": "{channel} प्रबंधित करें",
@@ -2568,6 +2570,7 @@
     "access_invitation_revoke_description": "{email} का आमंत्रण अमान्य हो जाएगा।",
     "access_invitation_revoke": "आमंत्रण वापस लें",
     "notification_delivered_title": "प्रकाशन भेजा गया",
+    "notification_connection_title": "चैनल पर ध्यान दें",
     "notification_failed_title": "प्रकाशन विफल",
     "notification_uncertain_title": "प्रकाशन की पुष्टि नहीं हो सकी",
     "notification_reconciled_delivered_title": "भेजने की पुष्टि हुई",
@@ -5913,6 +5916,7 @@
     "activity_comment_resolved_message": "टिप्पणी हल की गई",
     "activity_comment_reopened_message": "टिप्पणी फिर खोली गई",
     "personal_notifications_event_post_comment_mention": "टिप्पणी में उल्लेख किया गया",
+    "personal_notifications_event_connection": "चैनल की समस्याएँ",
     "post_comment_unresolved_count": [
         {
             "declarations": [
