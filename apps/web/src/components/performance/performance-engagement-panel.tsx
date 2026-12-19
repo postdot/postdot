@@ -1,0 +1,122 @@
+import { lazy, Suspense } from 'react'
+
+import {
+    ChartFrame,
+    ChartReadout,
+    ChartTable,
+    LegendMark,
+    PerformancePanel,
+} from '@/components/performance/performance-panel'
+import { formatNumber } from '@/lib/format'
+import type { WeeklyEngagement } from '@/lib/performance-dashboard'
+import * as m from '@/paraglide/messages.js'
+
+const EngagementByChannel = lazy(() =>
+    import('./performance-charts').then(module => ({ default: module.EngagementByChannel }))
+)
+
+export interface EngagementChannel {
+    readonly channelId: string
+    readonly name: string
+    readonly color: string
+}
+
+/**
+ * How much response came back, and from where.
+ *
+ * Weekly, not daily: engagement is a snapshot of the last collection, so a daily series is
+ * mostly its own sampling noise while a week survives one refresh. Only complete weeks are
+ * drawn, and the panel says which ones, so the total always equals the sum of the columns.
+ */
+export function EngagementPanel({
+    weeks,
+    channels,
+    labels,
+    locale,
+    reverse = false,
+}: {
+    readonly weeks: readonly WeeklyEngagement[]
+    readonly channels: readonly EngagementChannel[]
+    readonly labels: ReadonlyMap<string, string>
+    readonly locale: string
+    readonly reverse?: boolean
+}) {
+    const drawn = weeks.filter(week =>
+        channels.some(channel => (week.perChannel.get(channel.channelId) ?? 0) > 0)
+    )
+    const total = drawn.reduce((sum, week) => sum + week.total, 0)
+    const points = drawn.flatMap(week =>
+        channels
+            .filter(channel => (week.perChannel.get(channel.channelId) ?? 0) > 0)
+            .map(channel => ({
+                week: week.start,
+                channelId: channel.channelId,
+                value: week.perChannel.get(channel.channelId) ?? 0,
+            }))
+    )
+    const first = drawn[0]?.start
+    const last = drawn[drawn.length - 1]?.start
+
+    if (points.length === 0) {
+        return (
+            <PerformancePanel
+                title={m.performance_engagement_over_time()}
+                qualifier={m.performance_not_collected()}>
+                <p className="text-xs text-muted-foreground">{m.performance_collection_note()}</p>
+            </PerformancePanel>
+        )
+    }
+
+    return (
+        <PerformancePanel
+            title={m.performance_engagement_over_time()}
+            qualifier={m.performance_interactions_in_view({ count: formatNumber(total, locale) })}
+            actions={
+                <ChartTable
+                    label={m.performance_show_table()}
+                    columns={[m.performance_week(), ...channels.map(channel => channel.name)]}
+                    rows={drawn.map(week => [
+                        labels.get(week.start) ?? week.start,
+                        ...channels.map(channel =>
+                            formatNumber(week.perChannel.get(channel.channelId) ?? 0, locale)
+                        ),
+                    ])}
+                />
+            }>
+            <ChartFrame height={168} label={m.performance_engagement_over_time()}>
+                <div dir="ltr" className="min-w-0">
+                    <Suspense
+                        fallback={
+                            <div className="rounded-sm bg-surface-inset" style={{ height: 168 }} />
+                        }>
+                        <EngagementByChannel
+                            points={points}
+                            labels={labels}
+                            domain={channels.map(channel => channel.channelId)}
+                            range={channels.map(channel => channel.color)}
+                            ariaLabel={m.performance_engagement_over_time()}
+                            ariaDescription={m.performance_collection_note()}
+                            reverse={reverse}
+                        />
+                    </Suspense>
+                </div>
+            </ChartFrame>
+            <ul className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                {channels.map(channel => (
+                    <li key={channel.channelId} className="inline-flex items-center gap-1.5">
+                        <LegendMark color={channel.color} shape="square" />
+                        {channel.name}
+                    </li>
+                ))}
+            </ul>
+            <ChartReadout>
+                {first === undefined || last === undefined
+                    ? m.performance_collection_note()
+                    : m.performance_complete_weeks({
+                          from: labels.get(first) ?? first,
+                          to: labels.get(last) ?? last,
+                      })}
+            </ChartReadout>
+        </PerformancePanel>
+    )
+}

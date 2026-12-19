@@ -227,6 +227,58 @@ export const api = {
             await deliveryAnalyticsClient.api.projects({ projectId }).analytics.get({ query })
         )
     },
+    /**
+     * Engagement of one project for a period, split by channel with one reading per
+     * measured publication, so the page can total it, split it and bucket it into weeks
+     * without a second read.
+     */
+    async getProjectEngagement(
+        projectId: string,
+        query: WebApiRequests['getProjectEngagement'] = {}
+    ) {
+        return unwrap(
+            await deliveryAnalyticsClient.api.projects({ projectId }).analytics.engagement.get({
+                query,
+            })
+        )
+    },
+    /** The publications a period did best in, ranked by their strongest shared signal. */
+    async listProjectTopPublications(
+        projectId: string,
+        query: WebApiRequests['listProjectTopPublications'] = {}
+    ) {
+        return unwrap(
+            await deliveryAnalyticsClient.api
+                .projects({ projectId })
+                .analytics['top-publications'].get({ query })
+        )
+    },
+    /** The weekday x hour response matrix of one channel, with the band it was pooled at. */
+    async getChannelBestTimeMatrix(
+        projectId: string,
+        channelId: string,
+        query: WebApiRequests['getChannelBestTimeMatrix'] = {}
+    ) {
+        return unwrap(
+            await deliveryAnalyticsClient.api
+                .projects({ projectId })
+                .channels({ channelId })
+                ['best-time'].matrix.get({ query })
+        )
+    },
+    /** One row per project the caller may see, with only the counts that add. */
+    async getWorkspaceAnalytics(
+        workspaceId: string,
+        query: WebApiRequests['getWorkspaceAnalytics'] = {}
+    ) {
+        return unwrap(
+            await deliveryAnalyticsClient.api.workspaces({ workspaceId }).analytics.get({ query })
+        )
+    },
+    /** Which engagement facts each platform reports, so a dashboard states what it cannot know. */
+    async listAnalyticsProviderMetrics() {
+        return unwrap(await client.api.analytics['provider-metrics'].get())
+    },
     ...providerApi,
     async getRecoveryStatus() {
         return unwrap(await client.api.recovery.status.get())

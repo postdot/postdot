@@ -4,14 +4,15 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { lazy, Suspense } from 'react'
 
 import { PageFrame } from '@/components/page-frame'
-import { PublicationPerformancePage } from '@/components/publication-performance-page'
+import { ProjectPerformanceToolbar } from '@/components/performance/performance-toolbar'
+import { ProjectPerformanceDashboard } from '@/components/performance/project-performance-dashboard'
 import { api } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
-import { projectQueryKeys } from '@/lib/project-realtime'
+import { performancePeriod, type PerformancePeriod } from '@/lib/performance-dashboard'
+import { projectQueryKeys } from '@/lib/project-query-keys'
 import {
-    parsePerformanceTagSelection,
-    parseDeliveryAnalyticsPeriod,
     parseDeliveryAnalyticsChannel,
+    parsePerformanceTagSelection,
 } from '@/lib/publication-performance-search'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
@@ -41,8 +42,15 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/performance
         return {
             ...history,
             tagIds: parsePerformanceTagSelection(search.tagIds),
-            days: parseDeliveryAnalyticsPeriod(search.days),
+            days: performancePeriod(search.days),
             deliveryChannel: parseDeliveryAnalyticsChannel(search.deliveryChannel),
+            compare:
+                search.compare === false || search.compare === '0' ? (false as const) : undefined,
+            /**
+             * Draws the time axis newest-first. It exists so the right-to-left comparison can
+             * be reproduced from a shipped build; the product default is left to right.
+             */
+            timeAxis: search.timeAxis === 'mirror' ? ('mirror' as const) : undefined,
         }
     },
     component: PerformanceRoute,
@@ -56,7 +64,7 @@ function readTimestamp(value: unknown) {
 }
 
 function PerformanceRoute() {
-    const { tagIds, days, deliveryChannel, publicationId, provider, metric, from, to } =
+    const { days, deliveryChannel, compare, timeAxis, publicationId, provider, metric, from, to } =
         Route.useSearch()
     return publicationId &&
         provider &&
@@ -71,11 +79,50 @@ function PerformanceRoute() {
             to={to}
         />
     ) : (
-        <PublicationPerformancePage
-            initialTagIds={tagIds ?? []}
-            deliveryDays={days}
-            deliveryChannel={deliveryChannel}
+        <PerformancePage
+            days={days}
+            compare={compare !== false}
+            channelId={deliveryChannel ?? null}
+            timeAxis={timeAxis ?? 'ltr'}
         />
+    )
+}
+
+function PerformancePage({
+    days,
+    compare,
+    channelId,
+    timeAxis,
+}: {
+    readonly days: PerformancePeriod
+    readonly compare: boolean
+    readonly channelId: string | null
+    readonly timeAxis: 'ltr' | 'mirror'
+}) {
+    const navigate = Route.useNavigate()
+    const update = (search: Record<string, unknown>) =>
+        void navigate({ search: current => ({ ...current, ...search }), replace: true })
+
+    return (
+        <PageFrame
+            title={m.nav_performance()}
+            action={
+                <ProjectPerformanceToolbar
+                    days={days}
+                    compare={compare}
+                    onDaysChange={next => update({ days: next })}
+                    onCompareChange={next => update({ compare: next ? undefined : false })}
+                />
+            }>
+            <ProjectPerformanceDashboard
+                days={days}
+                compare={compare}
+                channelId={channelId}
+                timeAxis={timeAxis}
+                onCompareChange={next => update({ compare: next ? undefined : false })}
+                onChannelChange={next => update({ deliveryChannel: next ?? undefined })}
+            />
+        </PageFrame>
     )
 }
 
@@ -110,7 +157,7 @@ function PerformanceHistory({
                     className={buttonVariants({ variant: 'outline' })}
                     to="/dashboard/projects/$projectId/performance"
                     params={{ projectId: project.id }}
-                    search={{ tagIds: undefined, days: 30, deliveryChannel: undefined }}>
+                    search={{ days: 30 }}>
                     {m.common_clear()}
                 </Link>
             }>
