@@ -8,6 +8,7 @@ import {
     Pressable,
     ScrollView,
     Text,
+    useWindowDimensions,
     View,
 } from 'react-native'
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -24,7 +25,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS_SHEET } from '../../lib/theme'
-import { sheetDragOffset, sheetSpring, shouldDismissSheet } from './sheet-dismiss'
+import { sheetDragOffset, sheetOpenOffset, sheetSpring, shouldDismissSheet } from './sheet-dismiss'
 
 const HIDDEN_OFFSET = 1200
 
@@ -41,6 +42,7 @@ export function BottomSheet({
     canDismiss,
     onCloseRequest,
     scrollToEndOnOpen,
+    originY,
     children,
 }: {
     readonly visible: boolean
@@ -66,11 +68,20 @@ export function BottomSheet({
      * actions must come into view instead of sitting below the fold.
      */
     readonly scrollToEndOnOpen?: boolean
+    /**
+     * Window Y of the summoning card's top edge. When set, the sheet's
+     * top edge starts there, clamped to the screen, and springs to rest,
+     * so the sheet opens from the card that summoned it (M11). Null or
+     * undefined keeps the plain rise from below the screen. Dismiss
+     * keeps the existing spring down either way.
+     */
+    readonly originY?: number | null
     readonly children: ReactNode
 }) {
     const { locale, t, theme, rtl } = useApp()
     const insets = useSafeAreaInsets()
     const reducedMotion = useReducedMotion()
+    const { height: windowHeight } = useWindowDimensions()
     const translateY = useSharedValue(HIDDEN_OFFSET)
     const backdropOpacity = useSharedValue(0)
     const sheetHeight = useSharedValue(0)
@@ -243,7 +254,18 @@ export function BottomSheet({
                             sheetHeight.set(event.nativeEvent.layout.height)
                             if (visible && !entered.current && !reducedMotion) {
                                 entered.current = true
-                                translateY.set(sheetHeight.value + 48)
+                                // The sheet's top edge at rest sits at
+                                // restTop in window coordinates; a
+                                // translateY of t puts it at restTop + t.
+                                const restTop = windowHeight - keyboardHeight - sheetHeight.get()
+                                translateY.set(
+                                    sheetOpenOffset(
+                                        originY,
+                                        restTop,
+                                        windowHeight,
+                                        sheetHeight.get()
+                                    )
+                                )
                                 backdropOpacity.set(withTiming(0.45, { duration: 200 }))
                                 translateY.set(withSpring(0, sheetSpring))
                                 focusSheet()
