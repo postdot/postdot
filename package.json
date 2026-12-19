@@ -66,7 +66,7 @@
         "@tala-tools/oxfmt": "0.1.1",
         "@tala-tools/oxlint": "0.1.0",
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "@types/node": "26.6.12",
         "@types/ws": "8.18.2",
         "cspell": "^10.7.0",
@@ -94,9 +94,9 @@
         "ws": "^8.23.0"
     },
     "engines": {
-        "bun": ">=1.4.5"
+        "bun": ">=1.5.0"
     },
-    "packageManager": "bun@1.4.5",
+    "packageManager": "bun@1.5.0",
     "patchedDependencies": {
         "@expo/cli@54.0.28": "patches/@expo%2Fcli@54.0.28.patch"
     }
