@@ -18,6 +18,8 @@ const apiComposition = new Set([
     'app.ts',
     'config.ts',
     'index.ts',
+    'providers/analytics-collector.ts',
+    'providers/analytics-metrics.ts',
     'providers/application-presentation.ts',
     'providers/comments-readers.ts',
     'providers/diagnostic-hosts.ts',

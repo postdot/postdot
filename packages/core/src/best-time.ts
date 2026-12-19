@@ -67,7 +67,14 @@ export interface BestTimeResponse {
 
 const partsFormatters = new Map<string, Intl.DateTimeFormat>()
 
-function zonedWeekdayHour(instant: number, timeZone: string): { weekday: number; hour: number } {
+/**
+ * The weekday and hour a publication landed on, read in the project time zone.
+ * Exported so the matrix read pools the same civil slots the three-slot hint ranks.
+ */
+export function zonedWeekdayHour(
+    instant: number,
+    timeZone: string
+): { weekday: number; hour: number } {
     let formatter = partsFormatters.get(timeZone)
     if (formatter === undefined) {
         formatter = new Intl.DateTimeFormat('en-US', {

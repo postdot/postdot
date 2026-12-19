@@ -2,6 +2,8 @@ import type { PostdotAuth } from '@postdot/auth'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
 import {
     createAgentOnboardingStore,
+    createAnalyticsInsightsStore,
+    createAnalyticsSettingsStore,
     createBestTimeStore,
     createOAuthStore,
     createAssistantConversationStore,
@@ -17,6 +19,8 @@ import type {
 } from '@postdot/db'
 import type {
     AgentOnboardingStore,
+    AnalyticsInsightsStore,
+    AnalyticsSettingsStore,
     AnalyticsStore,
     BestTimeStore,
     ApiKeyUsageStore,
@@ -55,11 +59,13 @@ import type {
 import type { Logger } from 'pino'
 
 import { createAuthenticatedElysia } from '../../plugins/auth'
+import { createProviderAnalyticsCollector } from '../../providers/analytics-collector'
 import {
     createProjectCommentsReaders,
     registerProjectProviderAnalytics,
     type ProjectProviderOptions,
 } from '../../providers/project-routes'
+import { createProviderAnalyticsServices } from '../../providers/project-routes'
 import { createQuoteValidation } from '../../providers/quote-validation'
 import type { RecoveryService } from '../../recovery'
 import { registerAgentOnboardingRoutes } from '../access/agent-onboarding-routes'
@@ -68,6 +74,10 @@ import { registerAccessRoutes } from '../access/routes'
 import { registerSecuritySettingsRoutes } from '../access/security-settings-routes'
 import type { ApiKeyFirstUse } from '../access/user-api-key-authentication'
 import { registerWorkspaceRoutes } from '../access/workspace-routes'
+import {
+    createAnalyticsCollectionRuntime,
+    type AnalyticsCollectionRuntime,
+} from '../analytics/collection-runtime'
 import type { BrowserArchivePurger } from '../assistant/browser-purge'
 import type { BrowserReadiness } from '../assistant/browser-readiness'
 import type { AssistantMemoryService } from '../assistant/memory'
@@ -110,6 +120,7 @@ import type { UsagePulseService } from '../usage-telemetry/pulse'
 import { registerUsageTelemetryRoutes } from '../usage-telemetry/routes'
 import type { WebhookEventSender } from '../webhooks/runtime'
 import { registerProjectAccessGrantRoutes } from './access-grant-routes'
+import { registerAnalyticsInsightRoutes } from './analytics-insight-routes'
 import { registerAnalyticsRoutes } from './analytics-routes'
 import { canApiKeyAccessRequest, requiredApiKeyCapability } from './api-key-permissions'
 import { registerAuditEventRoutes } from './audit-event-routes'
@@ -280,6 +291,10 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly personalNotifications?: PersonalNotificationRoutesOptions
     readonly notifications: NotificationStore
     readonly analytics: AnalyticsStore
+    readonly analyticsInsights?: AnalyticsInsightsStore
+    readonly analyticsSettings?: AnalyticsSettingsStore
+    /** Hands the leader-only collection runtime to the host that starts it. */
+    readonly onAnalyticsCollection?: (runtime: AnalyticsCollectionRuntime) => void
     readonly bestTime?: BestTimeStore
     readonly publicationFirstComments: PublicationFirstCommentService
     readonly publicationReplies: PublicationRepliesService
@@ -825,7 +840,24 @@ export function createProjectModule(input: ProjectModuleOptions) {
         analyticsRoutes,
         options.bestTime ?? createBestTimeStore(options.database)
     )
-    const providerAnalyticsRoutes = registerProjectProviderAnalytics(bestTimeRoutes, options)
+    const analyticsInsights =
+        options.analyticsInsights ?? createAnalyticsInsightsStore(options.database)
+    const analyticsSettings =
+        options.analyticsSettings ?? createAnalyticsSettingsStore(options.database)
+    const analyticsServices = createProviderAnalyticsServices(options)
+    const insightRoutes = registerAnalyticsInsightRoutes(bestTimeRoutes, {
+        insights: analyticsInsights,
+        settings: analyticsSettings,
+        bestTime: options.bestTime ?? createBestTimeStore(options.database),
+        access: options.access,
+        manualStore: options.manualStore,
+        now: options.now,
+    })
+    const providerAnalyticsRoutes = registerProjectProviderAnalytics(
+        insightRoutes,
+        options,
+        analyticsServices
+    )
     const commentRoutes = registerPublicationCommentsRoutes(providerAnalyticsRoutes, {
         store: options.publicationComments,
         manual: options.manualStore,
@@ -858,7 +890,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         studioOrigin: options.webhookStudioOrigin,
         now: options.now,
     })
-    return registerRealtimeRoutes(
+    const routes = registerRealtimeRoutes(
         webhookRoutes,
         options.eventJournal,
         options.notifications,
@@ -867,4 +899,13 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.projectChanges,
         options.userChanges
     )
+    // Leader-only work, started by the server under leadership (see apps/api/src/index.ts).
+    const analyticsCollection: AnalyticsCollectionRuntime = createAnalyticsCollectionRuntime({
+        settings: analyticsSettings,
+        insights: analyticsInsights,
+        collector: createProviderAnalyticsCollector(analyticsServices, { now: options.now }),
+        now: options.now,
+    })
+    options.onAnalyticsCollection?.(analyticsCollection)
+    return Object.assign(routes, { analyticsCollection })
 }

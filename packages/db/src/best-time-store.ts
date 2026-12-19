@@ -4,7 +4,10 @@ import {
     requireNonBlank,
     requireProjectTimeZone,
     requireTimestamp,
+    scoreBestTimeMatrix,
     scoreBestTimeSlots,
+    type BestTimeMatrix,
+    type BestTimeMatrixBucketHours,
     type BestTimePublication,
     type BestTimeResult,
     type WeeklyDigestCandidateMetric,
@@ -28,6 +31,19 @@ export interface ChannelBestTimeInput {
 export interface ChannelBestTime {
     readonly timeZone: string
     readonly result: BestTimeResult
+}
+
+export interface ChannelBestTimeMatrixInput {
+    readonly projectId: string
+    readonly channelId: string
+    readonly subjectId: string
+    /** Forces a grid width; absent pools from the measured sample. */
+    readonly bucketHours?: BestTimeMatrixBucketHours
+}
+
+export interface ChannelBestTimeMatrix {
+    readonly timeZone: string
+    readonly matrix: BestTimeMatrix
 }
 
 interface ProjectAccessRow {
@@ -133,59 +149,87 @@ export function createBestTimeStore(database: DatabaseHandle, options: BestTimeS
         `
         )
 
+    /**
+     * The measured posts of the window for one channel, or null when the project or
+     * channel is not visible. One read serves the three-slot hint and the matrix, so the
+     * two cannot disagree about which posts were measured.
+     */
+    async function readMeasuredPublications(input: {
+        projectId: string
+        channelId: string
+        subjectId: string
+    }): Promise<{ timeZone: string; publications: BestTimePublication[] } | null> {
+        const projectId = requireNonBlank(input.projectId, 'projectId')
+        const channelId = requireNonBlank(input.channelId, 'channelId')
+        const subjectId = requireNonBlank(input.subjectId, 'subjectId')
+        const at = requireTimestamp(now(), 'now')
+        const project = await projectAccessStatement.get(projectId, subjectId)
+        if (project === null) return null
+        const channel = await channelStatement.get(projectId, channelId)
+        if (channel === null) return null
+        const timeZone = requireProjectTimeZone(project.timeZone)
+        const from = at - bestTimeWindowDays * dayMs
+        const rows = await publicationsStatement.all(projectId, channelId, from, at)
+        const metrics = new Map<string, WeeklyDigestCandidateMetric[]>()
+        for (const chunk of chunksOf(rows.map(row => row.id))) {
+            const observations = await latestObservationsStatement(chunk).all(projectId, ...chunk)
+            for (const observation of observations) {
+                const list = metrics.get(observation.publicationId) ?? []
+                list.push({
+                    metricName: observation.metricName,
+                    value: observation.availability === 'measured' ? observation.value : null,
+                })
+                metrics.set(observation.publicationId, list)
+            }
+        }
+        return {
+            timeZone,
+            publications: rows.map(row => ({
+                publishedAt: row.publishedAt,
+                engagement: bestTimeEngagement(metrics.get(row.id) ?? []),
+            })),
+        }
+    }
+
     return {
         /**
          * The best-time hint for one channel, or null when the project or channel
          * is not visible to the subject.
          */
         async getChannelBestTime(input: ChannelBestTimeInput): Promise<ChannelBestTime | null> {
-            const projectId = requireNonBlank(input.projectId, 'projectId')
-            const channelId = requireNonBlank(input.channelId, 'channelId')
-            const subjectId = requireNonBlank(input.subjectId, 'subjectId')
-            const at = requireTimestamp(now(), 'now')
-
             return database.sql.transaction(async () => {
-                const project = await projectAccessStatement.get(projectId, subjectId)
-                if (project === null) return null
-                const channel = await channelStatement.get(projectId, channelId)
-                if (channel === null) return null
-
-                const timeZone = requireProjectTimeZone(project.timeZone)
-                const from = at - bestTimeWindowDays * dayMs
-                const rows = await publicationsStatement.all(projectId, channelId, from, at)
-                if (rows.length === 0) {
-                    return {
-                        timeZone,
-                        result: { status: 'insufficient', sampleSize: 0 },
-                    }
-                }
-
-                // Read the latest observation per (publication, metric) in bounded chunks.
-                const metrics = new Map<string, WeeklyDigestCandidateMetric[]>()
-                for (const chunk of chunksOf(rows.map(row => row.id))) {
-                    const observations = await latestObservationsStatement(chunk).all(
-                        projectId,
-                        ...chunk
-                    )
-                    for (const observation of observations) {
-                        const list = metrics.get(observation.publicationId) ?? []
-                        list.push({
-                            metricName: observation.metricName,
-                            value:
-                                observation.availability === 'measured' ? observation.value : null,
-                        })
-                        metrics.set(observation.publicationId, list)
-                    }
-                }
-
-                const publications: BestTimePublication[] = rows.map(row => ({
-                    publishedAt: row.publishedAt,
-                    engagement: bestTimeEngagement(metrics.get(row.id) ?? []),
-                }))
-
+                const measured = await readMeasuredPublications(input)
+                if (measured === null) return null
                 return {
-                    timeZone,
-                    result: scoreBestTimeSlots(publications, timeZone, at),
+                    timeZone: measured.timeZone,
+                    result: scoreBestTimeSlots(
+                        measured.publications,
+                        measured.timeZone,
+                        requireTimestamp(now(), 'now')
+                    ),
+                }
+            })
+        },
+
+        /**
+         * The weekday x hour response matrix for one channel. Same posts, same window and
+         * same scoring rule as the hint; the matrix states every cell it can score and the
+         * grid width it pooled, which the three-slot hint has no shape to carry.
+         */
+        async getChannelBestTimeMatrix(
+            input: ChannelBestTimeMatrixInput
+        ): Promise<ChannelBestTimeMatrix | null> {
+            return database.sql.transaction(async () => {
+                const measured = await readMeasuredPublications(input)
+                if (measured === null) return null
+                return {
+                    timeZone: measured.timeZone,
+                    matrix: scoreBestTimeMatrix(
+                        measured.publications,
+                        measured.timeZone,
+                        requireTimestamp(now(), 'now'),
+                        { bucketHours: input.bucketHours }
+                    ),
                 }
             })
         },

@@ -77,27 +77,27 @@ export interface ProjectProviderOptions extends ProviderConnectionFetchers {
     readonly blueskyAnalyticsNow?: () => number
 }
 
-export function registerProjectProviderAnalytics<const Routes extends Record<string, unknown>>(
-    analyticsRoutes: AuthenticatedElysia<Routes>,
-    options: ProjectModuleOptions
-) {
-    const providerAnalyticsRoutes = registerProviderAnalyticsRoutes(
-        analyticsRoutes,
-        options.providerAnalytics,
-        createBlueskyAnalyticsService({
+/**
+ * The analytics services one API process serves. Constructed once and shared by the HTTP
+ * routes and the scheduled collection runtime, so a manual refresh and a background read run
+ * through the same provider code and the same access checks.
+ */
+export function createProviderAnalyticsServices(options: ProjectModuleOptions) {
+    return {
+        bluesky: createBlueskyAnalyticsService({
             providerAnalytics: options.providerAnalytics,
             publisher: options.publisher,
             fetcher: options.blueskyAnalyticsFetcher,
             timeoutMs: options.blueskyAnalyticsTimeoutMs,
             now: options.blueskyAnalyticsNow,
         }),
-        createDevtoAnalyticsService({
+        devto: createDevtoAnalyticsService({
             providerAnalytics: options.providerAnalytics,
             publisher: options.publisher,
             fetcher: options.devtoFetcher,
             now: options.now,
         }),
-        createFacebookAnalyticsService({
+        facebook: createFacebookAnalyticsService({
             providerAnalytics: options.providerAnalytics,
             publisher: options.publisher,
             manual: options.manualStore,
@@ -106,7 +106,7 @@ export function registerProjectProviderAnalytics<const Routes extends Record<str
             fetcher: options.facebookAnalyticsFetcher,
             now: options.now,
         }),
-        createInstagramAnalyticsService({
+        instagram: createInstagramAnalyticsService({
             providerAnalytics: options.providerAnalytics,
             publisher: options.publisher,
             manual: options.manualStore,
@@ -115,12 +115,7 @@ export function registerProjectProviderAnalytics<const Routes extends Record<str
             fetcher: options.instagramAnalyticsFetcher,
             now: options.now,
         }),
-        options.access
-    )
-    const mastodon = registerMastodonAnalyticsRoutes(
-        providerAnalyticsRoutes,
-        options.providerAnalytics,
-        createMastodonAnalyticsService({
+        mastodon: createMastodonAnalyticsService({
             providerAnalytics: options.providerAnalytics,
             manual: options.manualStore,
             access: options.access,
@@ -128,6 +123,31 @@ export function registerProjectProviderAnalytics<const Routes extends Record<str
             reader: options.mastodonAnalyticsReader,
             now: options.now,
         }),
+        x: createXAnalytics(options),
+        linkedin: createLinkedInAnalytics(options),
+    }
+}
+
+export type ProviderAnalyticsServices = ReturnType<typeof createProviderAnalyticsServices>
+
+export function registerProjectProviderAnalytics<const Routes extends Record<string, unknown>>(
+    analyticsRoutes: AuthenticatedElysia<Routes>,
+    options: ProjectModuleOptions,
+    services: ProviderAnalyticsServices = createProviderAnalyticsServices(options)
+) {
+    const providerAnalyticsRoutes = registerProviderAnalyticsRoutes(
+        analyticsRoutes,
+        options.providerAnalytics,
+        services.bluesky,
+        services.devto,
+        services.facebook,
+        services.instagram,
+        options.access
+    )
+    const mastodon = registerMastodonAnalyticsRoutes(
+        providerAnalyticsRoutes,
+        options.providerAnalytics,
+        services.mastodon,
         options.access
     )
     return registerConnectedAnalyticsRoutes(
@@ -138,14 +158,14 @@ export function registerProjectProviderAnalytics<const Routes extends Record<str
             'x',
             'X',
             'X',
-            createXAnalytics(options).collect
+            services.x.collect
         ),
         options.providerAnalytics,
         options.access,
         'linkedin',
         'LinkedIn',
         'LinkedIn',
-        createLinkedInAnalytics(options).collect
+        services.linkedin.collect
     )
 }
 

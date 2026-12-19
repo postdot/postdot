@@ -1,0 +1,389 @@
+import { describe, expect, it } from 'bun:test'
+
+import { createAnalyticsInsightsStore } from './analytics-insights-store'
+import { createAnalyticsSettingsStore } from './analytics-settings-store'
+import { createBestTimeStore } from './best-time-store'
+import type { DatabaseHandle } from './client'
+import { openTestDatabase, seedTestWorkspace } from './testing'
+
+const now = 1_800_000_000_000
+const hour = 60 * 60 * 1000
+const day = 24 * hour
+
+interface Fixture {
+    readonly workspaceId: string
+    readonly projectId: string
+    readonly channelId: string
+    readonly subjectId: string
+}
+
+/**
+ * A workspace with one project, one attached channel and its member, written with the
+ * smallest set of rows the reads join: a channel attachment of `migrated` origin needs no
+ * workspace actor, so the fixture stays independent of the profile tooling.
+ */
+async function seedFixture(database: DatabaseHandle, suffix = 'analytics'): Promise<Fixture> {
+    const workspaceId = await seedTestWorkspace(database, `workspace-${suffix}`)
+    const projectId = `project-${suffix}`
+    const channelId = `channel-${suffix}`
+    const subjectId = `subject-${suffix}`
+    await database.sql
+        .statement(
+            `insert into projects (id, name, time_zone, workspace_id, created_at, updated_at)
+             values (?1, ?2, 'Europe/Paris', ?3, ?4, ?4)`
+        )
+        .run(projectId, `Project ${suffix}`, workspaceId, now)
+    await database.sql
+        .statement(
+            `insert into actors (id, project_id, kind, subject_id, display_name, created_at, updated_at)
+             values (?1, ?2, 'human', ?3, ?4, ?5, ?5)`
+        )
+        .run(`actor-${suffix}`, projectId, subjectId, `Member ${suffix}`, now)
+    await database.sql
+        .statement(
+            `insert into channels (id, workspace_id, name, profile_version_id, state, created_at, updated_at)
+             values (?1, ?2, ?3, 'profile-v1', 'active', ?4, ?4)`
+        )
+        .run(channelId, workspaceId, `Channel ${suffix}`, now)
+    await database.sql
+        .statement(
+            `insert into project_channel_attachments (project_id, channel_id, workspace_id, state, origin, attached_at)
+             values (?1, ?2, ?3, 'active', 'migrated', ?4)`
+        )
+        .run(projectId, channelId, workspaceId, now)
+    return { workspaceId, projectId, channelId, subjectId }
+}
+
+async function seedPublication(
+    database: DatabaseHandle,
+    fixture: Fixture,
+    input: {
+        readonly id: string
+        readonly publishedAt: number
+        readonly title?: string
+        readonly state?: 'published' | 'failed' | 'ambiguous'
+    }
+) {
+    const state = input.state ?? 'published'
+    await database.sql
+        .statement(
+            `insert into posts (id, project_id, title, source_content, source_revision, created_by_actor_id)
+             values (?1, ?2, ?5, ?3, 1, ?4)`
+        )
+        .run(
+            `post-${input.id}`,
+            fixture.projectId,
+            JSON.stringify({
+                body: { text: input.title ?? input.id, format: 'plain_text' },
+                media: [],
+            }),
+            `actor-${fixture.projectId.replace('project-', '')}`,
+            input.title ?? null
+        )
+    const actorId = `actor-${fixture.projectId.replace('project-', '')}`
+    const published = state === 'published'
+    await database.sql
+        .statement(
+            `insert into publications (id, project_id, post_id, channel_id, delivery_mode, review_state, state, published_at, published_by_actor_id, error_message, created_by_actor_id, state_changed_by_actor_id, updated_at)
+             values (?1, ?2, ?3, ?4, 'manual', 'compatible', ?5, ?6, ?7, ?8, ?9, ?9, ?6)`
+        )
+        .run(
+            input.id,
+            fixture.projectId,
+            `post-${input.id}`,
+            fixture.channelId,
+            state,
+            published ? input.publishedAt : null,
+            published ? actorId : null,
+            published ? null : 'Delivery failed while the test ran',
+            actorId
+        )
+}
+
+async function seedObservation(
+    database: DatabaseHandle,
+    fixture: Fixture,
+    input: {
+        readonly publicationId: string
+        readonly metricName: string
+        readonly value: number | null
+        readonly fetchedAt: number
+        readonly availability?: 'measured' | 'not_reported'
+    }
+) {
+    await database.sql
+        .statement(
+            `insert into provider_analytics_observations
+                (id, project_id, provider, subject_type, provider_subject_id, provider_subject_label,
+                 provider_content_revision_id, postdot_entity_type, postdot_entity_id, metric_name, value,
+                 unit, aggregation, reporting_period_start, reporting_period_end, observed_at, fetched_at,
+                 availability, freshness, provenance)
+             values (?1, ?2, 'bluesky', 'content', ?3, null, null, 'publication', ?4, ?5, ?6,
+                     'count', 'cumulative_snapshot', null, null, null, ?7, ?8, 'unknown', 'bluesky_api')`
+        )
+        .run(
+            `observation-${crypto.randomUUID()}`,
+            fixture.projectId,
+            input.publicationId,
+            input.publicationId,
+            input.metricName,
+            input.value,
+            input.fetchedAt,
+            input.availability ?? (input.value === null ? 'not_reported' : 'measured')
+        )
+}
+
+describe('analytics insights store', () => {
+    it('ranks the period by the shared signal and counts what was never measured', async () => {
+        const { database, close } = await openTestDatabase()
+        try {
+            const fixture = await seedFixture(database)
+            await seedPublication(database, fixture, {
+                id: 'likes',
+                publishedAt: now - 2 * day,
+                title: 'Likes',
+            })
+            await seedPublication(database, fixture, {
+                id: 'views',
+                publishedAt: now - 3 * day,
+                title: 'Views',
+            })
+            await seedPublication(database, fixture, { id: 'silent', publishedAt: now - day })
+            await seedObservation(database, fixture, {
+                publicationId: 'likes',
+                metricName: 'like_count',
+                value: 12,
+                fetchedAt: now - day,
+            })
+            await seedObservation(database, fixture, {
+                publicationId: 'views',
+                metricName: 'impression_count',
+                value: 9_000,
+                fetchedAt: now - day,
+            })
+
+            const store = createAnalyticsInsightsStore(database, { now: () => now })
+            const result = await store.listTopPublications({
+                projectId: fixture.projectId,
+                subjectId: fixture.subjectId,
+                from: now - 7 * day,
+                to: now,
+            })
+
+            expect(result).not.toBeNull()
+            expect(result!.publications.map(entry => entry.publicationId)).toEqual([
+                'likes',
+                'views',
+            ])
+            expect(result!.publications[0]!.signal).toMatchObject({ label: 'likes', value: 12 })
+            expect(result!.publications[0]!.title).toBe('Likes')
+            expect(result!.unmeasured).toBe(1)
+            expect(result!.measured).toBe(2)
+            expect(result!.lastCollectedAt).toBe(now - day)
+        } finally {
+            await close()
+        }
+    })
+
+    it('hides a project from a subject without access and honours the channel filter', async () => {
+        const { database, close } = await openTestDatabase()
+        try {
+            const fixture = await seedFixture(database)
+            await seedPublication(database, fixture, { id: 'one', publishedAt: now - day })
+            await seedObservation(database, fixture, {
+                publicationId: 'one',
+                metricName: 'like_count',
+                value: 3,
+                fetchedAt: now,
+            })
+            const store = createAnalyticsInsightsStore(database, { now: () => now })
+            expect(
+                await store.listTopPublications({
+                    projectId: fixture.projectId,
+                    subjectId: 'stranger',
+                    from: now - day,
+                    to: now,
+                })
+            ).toBeNull()
+            expect(
+                await store.listTopPublications({
+                    projectId: fixture.projectId,
+                    subjectId: fixture.subjectId,
+                    from: now - day,
+                    to: now,
+                    channelId: 'another-channel',
+                })
+            ).toBeNull()
+            const filtered = await store.listTopPublications({
+                projectId: fixture.projectId,
+                subjectId: fixture.subjectId,
+                from: now - day,
+                to: now,
+                channelId: fixture.channelId,
+            })
+            expect(filtered?.publications).toHaveLength(1)
+        } finally {
+            await close()
+        }
+    })
+
+    it('rolls a workspace up per project without leaking projects the caller cannot see', async () => {
+        const { database, close } = await openTestDatabase()
+        try {
+            const fixture = await seedFixture(database, 'alpha')
+            const other = await seedFixture(database, 'beta')
+            await seedPublication(database, fixture, { id: 'alpha-post', publishedAt: now - day })
+            await seedPublication(database, other, { id: 'beta-post', publishedAt: now - day })
+            await seedObservation(database, fixture, {
+                publicationId: 'alpha-post',
+                metricName: 'like_count',
+                value: 5,
+                fetchedAt: now,
+            })
+            await seedObservation(database, fixture, {
+                publicationId: 'alpha-post',
+                metricName: 'reply_count',
+                value: 2,
+                fetchedAt: now,
+            })
+            await seedObservation(database, other, {
+                publicationId: 'beta-post',
+                metricName: 'like_count',
+                value: 99,
+                fetchedAt: now,
+            })
+
+            const store = createAnalyticsInsightsStore(database, { now: () => now })
+            const result = await store.getWorkspaceAnalytics({
+                workspaceId: fixture.workspaceId,
+                from: now - 7 * day,
+                to: now,
+                projectIds: [fixture.projectId],
+            })
+
+            expect(result.projects).toHaveLength(1)
+            // Likes rank above comments, so the publication counts once, by its likes.
+            expect(result.projects[0]!.interactions).toBe(5)
+            expect(result.projects[0]!.measuredPublications).toBe(1)
+            expect(result.totals.published).toBe(1)
+            expect(result.lastCollectedAt).toBe(now)
+        } finally {
+            await close()
+        }
+    })
+
+    it('lists due work with the time each post was last read', async () => {
+        const { database, close } = await openTestDatabase()
+        try {
+            const fixture = await seedFixture(database)
+            await seedPublication(database, fixture, { id: 'recent', publishedAt: now - 2 * hour })
+            await seedObservation(database, fixture, {
+                publicationId: 'recent',
+                metricName: 'like_count',
+                value: 1,
+                fetchedAt: now - hour,
+            })
+            const store = createAnalyticsInsightsStore(database, { now: () => now })
+            const candidates = await store.listCollectionCandidates({
+                from: now - 30 * day,
+                to: now,
+            })
+            const candidate = candidates.find(entry => entry.publicationId === 'recent')
+            expect(candidate?.lastCollectedAt).toBe(now - hour)
+            expect(candidate?.projectName).toBe('Project analytics')
+
+            const projects = await store.listCollectionProjects()
+            expect(projects).toContainEqual({
+                projectId: fixture.projectId,
+                projectName: 'Project analytics',
+                subjectId: fixture.subjectId,
+            })
+        } finally {
+            await close()
+        }
+    })
+})
+
+describe('analytics settings store', () => {
+    it('seeds the ladder, saves it, and keeps only channel exceptions', async () => {
+        const { database, close } = await openTestDatabase()
+        try {
+            const fixture = await seedFixture(database, 'settings')
+            const settings = createAnalyticsSettingsStore(database, {
+                now: () => now,
+                initialEnabled: false,
+            })
+            const initial = await settings.read()
+            expect(initial.enabled).toBe(false)
+            expect(initial.stepsHours.length).toBeGreaterThan(1)
+
+            const saved = await settings.write({ enabled: true, stepsHours: [24, 1, 1] })
+            expect(saved.enabled).toBe(true)
+            expect(saved.stepsHours).toEqual([1, 24])
+            expect((await settings.read()).enabled).toBe(true)
+
+            expect(await settings.isChannelEnabled(fixture.channelId)).toBe(true)
+            const off = await settings.writeChannel({
+                channelId: fixture.channelId,
+                enabled: false,
+            })
+            expect(off.enabled).toBe(false)
+            expect(await settings.isChannelEnabled(fixture.channelId)).toBe(false)
+            expect(await settings.listChannels()).toHaveLength(1)
+
+            await settings.writeChannel({ channelId: fixture.channelId, enabled: true })
+            expect(await settings.listChannels()).toHaveLength(0)
+            expect(await settings.isChannelEnabled(fixture.channelId)).toBe(true)
+        } finally {
+            await close()
+        }
+    })
+})
+
+describe('best-time matrix read', () => {
+    it('states the insufficient sample and then scores cells with their own counts', async () => {
+        const { database, close } = await openTestDatabase()
+        try {
+            const fixture = await seedFixture(database)
+            const bestTime = createBestTimeStore(database, { now: () => now })
+            const empty = await bestTime.getChannelBestTimeMatrix({
+                projectId: fixture.projectId,
+                channelId: fixture.channelId,
+                subjectId: fixture.subjectId,
+            })
+            expect(empty?.matrix.status).toBe('insufficient')
+            expect(empty?.matrix.sampleSize).toBe(0)
+
+            // Twenty measured posts all at the same local hour: the gate opens.
+            const published = now - 150 * day
+            for (let index = 0; index < 30; index++) {
+                const id = `matrix-${index}`
+                await seedPublication(database, fixture, {
+                    id,
+                    publishedAt: published + index * 5 * day,
+                })
+                await seedObservation(database, fixture, {
+                    publicationId: id,
+                    metricName: 'like_count',
+                    value: 10,
+                    fetchedAt: now - day,
+                })
+            }
+
+            const matrix = await bestTime.getChannelBestTimeMatrix({
+                projectId: fixture.projectId,
+                channelId: fixture.channelId,
+                subjectId: fixture.subjectId,
+                bucketHours: 1,
+            })
+            expect(matrix?.matrix.status).toBe('ok')
+            expect(matrix?.matrix.sampleSize).toBe(30)
+            expect(matrix?.matrix.cells.length).toBeGreaterThan(0)
+            const cell = matrix!.matrix.cells[0]!
+            expect(cell.sampleSize).toBeGreaterThanOrEqual(3)
+            expect(matrix?.matrix.bestSlots.length).toBeGreaterThan(0)
+        } finally {
+            await close()
+        }
+    })
+})

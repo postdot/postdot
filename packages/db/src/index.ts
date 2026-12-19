@@ -80,6 +80,26 @@ export type {
     ReadAllEventJournalInput,
     ReadEventJournalInput,
 } from './event-journal-store'
+export { createAnalyticsInsightsStore } from './analytics-insights-store'
+export type {
+    AnalyticsCollectionCandidate,
+    AnalyticsCollectionProject,
+    AnalyticsInsightsStore,
+    AnalyticsInsightsStoreOptions,
+    AnalyticsRange,
+    TopPublicationsInput,
+    TopPublicationsResult,
+    WorkspaceAnalyticsInput,
+    WorkspaceAnalyticsResult,
+    WorkspaceProjectAnalytics,
+} from './analytics-insights-store'
+export { createAnalyticsSettingsStore } from './analytics-settings-store'
+export type {
+    AnalyticsCollectionSetting,
+    AnalyticsSettingsStore,
+    AnalyticsSettingsStoreOptions,
+    ChannelAnalyticsCollectionSetting,
+} from './analytics-settings-store'
 export { createAnalyticsStore } from './analytics-store'
 export { createBestTimeStore } from './best-time-store'
 export type {

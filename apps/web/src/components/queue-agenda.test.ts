@@ -1,9 +1,9 @@
-import { expect, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 
 import type { PublicationSummary } from '@/lib/api'
 import { agendaSections } from '@/lib/publication-queue'
 
-import { queueRowTimeLabel, queueRowTimeParts } from './queue-agenda'
+import { queueRowMotion, queueRowTimeLabel, queueRowTimeParts } from './queue-agenda'
 
 /* cspell:disable — the zone and count words this file asserts are French and Arabic. */
 
@@ -112,4 +112,36 @@ test('a dated row keeps its zone words apart from the time', () => {
     expect(
         queueRowTimeParts({ locale: 'fr', time: null, timeStyle: 'date', timeZone: 'UTC' })
     ).toEqual({ label: '', zone: '' })
+})
+
+describe('queueRowMotion', () => {
+    const scaleKeys = (value: unknown): string[] => {
+        if (value === null || typeof value !== 'object') return []
+        return Object.entries(value).flatMap(([key, nested]) => [
+            ...(key.startsWith('scale') ? [key] : []),
+            ...scaleKeys(nested),
+        ])
+    }
+
+    test('a row leaves toward its menu and returns from the right, on spring crisp', () => {
+        const motion = queueRowMotion(false)
+        expect(motion.initial).toEqual({ opacity: 0, x: 24 })
+        expect(motion.animate).toEqual({ opacity: 1, x: 0 })
+        expect(motion.exit.x).toBe(32)
+        expect(motion.exit.transition.duration).toBe(0.18)
+        expect(motion.transition).toMatchObject({
+            layout: { type: 'spring', stiffness: 500, damping: 40, mass: 1 },
+            x: { type: 'spring', stiffness: 500, damping: 40, mass: 1 },
+        })
+        expect(scaleKeys(motion)).toEqual([])
+    })
+
+    test('reduced motion collapses to an instant swap with no travel', () => {
+        const motion = queueRowMotion(true)
+        expect(motion.initial).toBe(false)
+        expect(motion.exit.x).toBe(0)
+        expect(motion.exit.transition.duration).toBe(0.01)
+        expect(motion.transition).toEqual({ duration: 0.01 })
+        expect(scaleKeys(motion)).toEqual([])
+    })
 })

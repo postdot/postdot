@@ -7,6 +7,12 @@
  * operation has to either gain a command or record why the CLI stays out.
  */
 export const cliCoveredOperationIds: readonly string[] = [
+    'getAnalyticsSettings',
+    'getChannelBestTimeMatrix',
+    'getWorkspaceAnalytics',
+    'listAnalyticsProviderMetrics',
+    'listProjectTopPublications',
+    'saveAnalyticsSettings',
     'activateChannelProfile',
     'addPostDestinationDrafts',
     'addPostPendingQuote',

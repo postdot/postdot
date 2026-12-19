@@ -11,12 +11,22 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 import { cn } from '@postdot/ui/lib/utils'
+import {
+    AnimatePresence,
+    m as motion,
+    MotionLazy,
+    SPRINGS,
+    useMotionFeaturesReady,
+    useMotionPrefs,
+    usePresence,
+} from '@postdot/ui/motion'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { LayersMinimalisticIcon } from '@solar-icons/react/linear/layers-minimalistic'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
+    forwardRef,
     useEffect,
     useRef,
     useState,
@@ -164,6 +174,131 @@ export interface PublicationChannelTabsProps {
     readonly timeZone: string
 }
 
+/**
+ * The M6 chip motion, as data so a test can pin the contract: a new chip
+ * arrives from the right edge the row grows toward (x 24 with a fade), a
+ * removed chip slides back out to the right the way it came, siblings glide
+ * on spring crisp, and no scale anywhere. Reduced motion collapses every
+ * duration to an instant step and drops the travel.
+ */
+export function channelChipMotion(reduce: boolean, delay = 0) {
+    return {
+        initial: reduce ? false : { opacity: 0, x: 24 },
+        animate: { opacity: 1, x: 0 },
+        exit: {
+            opacity: 0,
+            x: reduce ? 0 : 24,
+            transition: { duration: reduce ? 0.01 : 0.15, ease: 'easeIn' as const },
+        },
+        transition: reduce
+            ? { duration: 0.01 }
+            : {
+                  layout: SPRINGS.crisp,
+                  ...SPRINGS.crisp,
+                  delay,
+                  opacity: { duration: 0.18, delay },
+              },
+    }
+}
+
+/** A bulk set fans its chips out in order: 30ms per chip, capped at 210ms. */
+export function channelChipEnterDelay(index: number, reduce: boolean) {
+    return reduce ? 0 : Math.min(index * 0.03, 0.21)
+}
+
+/**
+ * The M6 chip. A leaving chip keeps its exit slide, but the moment the exit
+ * starts it leaves every query and interaction surface at once: aria-hidden
+ * for role queries, inert for focus and pointers, and its data attributes
+ * drop off for attribute locators, so a remove followed quickly by a re-add
+ * never shows two chips while the first one slides out, and an audit never
+ * finds focusable content inside an aria-hidden subtree.
+ *
+ * Animations only run once the async domMax chunk is ready (featuresReady):
+ * on a cold chunk the chip swaps instantly with no exit prop at all, because
+ * an exit animation that cannot run strands the ghost in the DOM after its
+ * final frame (ADR-116: a cold chunk degrades to a plain swap). popLayout
+ * measures the shell, so the ref forwards to the motion.div.
+ */
+const ChannelChip = forwardRef<
+    HTMLDivElement,
+    {
+        readonly chipMotion: ReturnType<typeof channelChipMotion>
+        readonly featuresReady: boolean
+        readonly active: boolean
+        readonly channel: Channel
+        readonly label: string
+        readonly disabled: boolean
+        readonly removeDisabled: boolean | undefined
+        readonly onActivate: () => void
+        readonly onRemove: () => void
+    }
+>(function ChannelChip(
+    {
+        chipMotion,
+        featuresReady,
+        active,
+        channel,
+        label,
+        disabled,
+        removeDisabled,
+        onActivate,
+        onRemove,
+    },
+    ref
+) {
+    const [isPresent] = usePresence()
+    return (
+        <motion.div
+            ref={ref}
+            layout
+            data-channel-selected={isPresent ? 'true' : undefined}
+            aria-hidden={isPresent ? undefined : true}
+            inert={!isPresent}
+            initial={featuresReady ? chipMotion.initial : false}
+            animate={chipMotion.animate}
+            exit={featuresReady ? chipMotion.exit : undefined}
+            transition={chipMotion.transition}
+            className={cn(
+                'publication-channel-chip flex h-9 min-w-0 max-w-64 items-center overflow-hidden rounded-full',
+                active
+                    ? 'bg-primary/12 text-primary ring-2 ring-primary/70'
+                    : 'bg-surface-control shadow-control'
+            )}>
+            <Button
+                type="button"
+                variant="ghost"
+                className="h-9 min-w-0 shrink justify-start gap-2 rounded-full rounded-e-none border-0 ps-1.5 pe-1 text-sm hover:bg-transparent"
+                aria-pressed={active}
+                data-channel-selected-button={isPresent ? 'true' : undefined}
+                data-channel-id={channel.id}
+                disabled={disabled}
+                onClick={onActivate}>
+                <ChannelAvatar channel={channel} size="sm" className="rounded-full" />
+                <span className="min-w-0 truncate" dir="auto">
+                    {label}
+                </span>
+            </Button>
+            <IconButton
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className={cn(
+                    // P3: a full control inside the chip, not a mark on its corner: 32 px of
+                    // target for the pointer and the thumb.
+                    'me-1 size-8 shrink-0 rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground',
+                    // On touch and narrow screens only the active chip offers removal.
+                    !active && 'max-page-sm:hidden [@media(pointer:coarse)]:hidden'
+                )}
+                label={m.publication_new_remove_channel({ channel: label })}
+                disabled={removeDisabled}
+                onClick={onRemove}>
+                <CloseIcon aria-hidden="true" className="size-3.5" />
+            </IconButton>
+        </motion.div>
+    )
+})
+
 export function PublicationChannelTabs({
     createChannel,
     activeTabId,
@@ -218,6 +353,31 @@ export function PublicationChannelTabs({
         channel => !selectedTargets.some(target => target.channelId === channel.id)
     )
 
+    // M6: a chip that appears since the last commit enters from the right
+    // edge. The delay is assigned once per target and cached, so a re-render
+    // while the enter animation runs cannot change it; a bulk set fans its
+    // chips out in order, a single add keeps delay 0.
+    const { reduce } = useMotionPrefs()
+    // M6: until the async domMax chunk arrives the chips swap instantly (no
+    // enter, no exit prop), so a cold load can never strand an exit ghost.
+    const featuresReady = useMotionFeaturesReady()
+    const seenTargetIdsRef = useRef<ReadonlySet<string> | null>(null)
+    const enterDelayRef = useRef<Map<string, number>>(new Map())
+    {
+        const seen = seenTargetIdsRef.current
+        if (seen !== null) {
+            let index = 0
+            for (const target of selectedTargets) {
+                if (!seen.has(target.id) && !enterDelayRef.current.has(target.id)) {
+                    enterDelayRef.current.set(target.id, channelChipEnterDelay(index++, reduce))
+                }
+            }
+        }
+    }
+    useEffect(() => {
+        seenTargetIdsRef.current = new Set(selectedTargets.map(target => target.id))
+    })
+
     useEffect(() => {
         const nextFocus = pendingFocus.current
         if (nextFocus === null) return
@@ -253,7 +413,7 @@ export function PublicationChannelTabs({
     }
 
     return (
-        <>
+        <MotionLazy>
             {/* P1 to P3: labelled chips. The pressed chip is what the editor edits; "All channels"
                 edits the text every channel shares. Channels not yet chosen follow, then
                 channel creation closes the list. */}
@@ -262,7 +422,7 @@ export function PublicationChannelTabs({
                 data-publication-channel-selection="true"
                 className="flex min-w-0 flex-col gap-2 py-1">
                 <div
-                    className="flex min-w-0 flex-wrap items-center gap-2"
+                    className="relative flex min-w-0 flex-wrap items-center gap-2"
                     role="group"
                     aria-label={m.publication_new_editing_scope()}>
                     <Button
@@ -280,62 +440,34 @@ export function PublicationChannelTabs({
                         <LayersMinimalisticIcon aria-hidden="true" className="size-4" />
                         {m.publication_new_common_tab()}
                     </Button>
-                    {selectedTargets.map(target => {
-                        const channel = channels.find(item => item.id === target.channelId)
-                        if (channel === undefined) return null
-                        const active = activeTabId === target.id
-                        return (
-                            <div
-                                key={target.id}
-                                data-channel-selected="true"
-                                className={cn(
-                                    'publication-channel-chip flex h-9 min-w-0 max-w-64 items-center overflow-hidden rounded-full',
-                                    active
-                                        ? 'bg-primary/12 text-primary ring-2 ring-primary/70'
-                                        : 'bg-surface-control shadow-control'
-                                )}>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    className="h-9 min-w-0 shrink justify-start gap-2 rounded-full rounded-e-none border-0 ps-1.5 pe-1 text-sm hover:bg-transparent"
-                                    aria-pressed={active}
-                                    data-channel-selected-button="true"
-                                    data-channel-id={channel.id}
+                    <AnimatePresence initial={false} mode="popLayout">
+                        {selectedTargets.map(target => {
+                            const channel = channels.find(item => item.id === target.channelId)
+                            if (channel === undefined) return null
+                            const active = activeTabId === target.id
+                            const label = channelLabel(channel)
+                            const chipMotion = channelChipMotion(
+                                reduce,
+                                enterDelayRef.current.get(target.id) ?? 0
+                            )
+                            return (
+                                <ChannelChip
+                                    key={target.id}
+                                    chipMotion={chipMotion}
+                                    featuresReady={featuresReady}
+                                    active={active}
+                                    channel={channel}
+                                    label={label}
                                     disabled={disabled}
-                                    onClick={() => onActiveTabChange(target.id)}>
-                                    <ChannelAvatar
-                                        channel={channel}
-                                        size="sm"
-                                        className="rounded-full"
-                                    />
-                                    <span className="min-w-0 truncate" dir="auto">
-                                        {channelLabel(channel)}
-                                    </span>
-                                </Button>
-                                <IconButton
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    className={cn(
-                                        // P3: a full control inside the chip, not a mark on its
-                                        // corner: 32 px of target for the pointer and the thumb.
-                                        'me-1 size-8 shrink-0 rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground',
-                                        // On touch and narrow screens only the active chip offers removal.
-                                        !active &&
-                                            'max-page-sm:hidden [@media(pointer:coarse)]:hidden'
-                                    )}
-                                    label={m.publication_new_remove_channel({
-                                        channel: channelLabel(channel),
-                                    })}
-                                    disabled={
+                                    removeDisabled={
                                         disabled || readOnly || lockedTargetIds?.has(target.id)
                                     }
-                                    onClick={() => removeChannel(target)}>
-                                    <CloseIcon aria-hidden="true" className="size-3.5" />
-                                </IconButton>
-                            </div>
-                        )
-                    })}
+                                    onActivate={() => onActiveTabChange(target.id)}
+                                    onRemove={() => removeChannel(target)}
+                                />
+                            )
+                        })}
+                    </AnimatePresence>
                 </div>
                 {availableChannels.length > 0 ||
                 createChannel !== undefined ||
@@ -397,7 +529,7 @@ export function PublicationChannelTabs({
                     </div>
                 ) : null}
             </div>
-        </>
+        </MotionLazy>
     )
 }
 

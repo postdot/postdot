@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom'
 import { prepareSettleClone } from './publication-calendar-settle-clone'
 
 export interface CalendarSettleFlight {
+    /** Identifies the flight so a superseded ghost cannot release its chip. */
+    readonly id: number
     /** The rect the drag carry clone held at release. */
     readonly fromRect: DOMRect
     /** The rect the entry's chip occupies after the move committed. */
@@ -15,7 +17,7 @@ export interface CalendarSettleFlight {
 
 interface PublicationCalendarSettleProps {
     readonly flight: CalendarSettleFlight
-    readonly onDone: () => void
+    readonly onDone: (id: number) => void
 }
 
 /**
@@ -65,7 +67,7 @@ function SettleGhost({ flight, onDone }: PublicationCalendarSettleProps) {
         ]
         let cancelled = false
         void Promise.all(controls.map(control => control.finished)).then(() => {
-            if (!cancelled) doneRef.current()
+            if (!cancelled) doneRef.current(flight.id)
         })
         return () => {
             cancelled = true
@@ -77,6 +79,7 @@ function SettleGhost({ flight, onDone }: PublicationCalendarSettleProps) {
         <m.div
             ref={hostRef}
             aria-hidden="true"
+            data-calendar-settle-ghost="true"
             style={{
                 position: 'fixed',
                 left: flight.fromRect.left,
