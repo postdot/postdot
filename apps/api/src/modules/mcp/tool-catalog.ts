@@ -1155,7 +1155,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'setPublicationRecurrence',
         confirm: true,
         guidance:
-            'Enables evergreen recycling on one publication: after it publishes, Postdot schedules the next occurrence intervalDays later. maxRuns caps the total occurrences in the chain (omit or null for unlimited). Set enabled false to stop future occurrences; the current occurrence still publishes.',
+            'Enables evergreen recycling on one publication. Cadence is either intervalDays (every N days) or cadenceKind weekday with weekday 0-6 (0 is Sunday) and time HH:MM in the project time zone. maxRuns caps total occurrences and endsAt (epoch ms, inclusive) stops the chain after that instant; whichever comes first applies. paused true holds the chain without disabling it; resume with paused false. variants holds 2-5 alternative texts rotated per occurrence, ordered (default) or shuffle without repeating the previous text. Omit a field to keep it. Set enabled false to stop future occurrences; the current occurrence still publishes.',
     },
     { operationId: 'cancelPublications', destructive: true },
     {

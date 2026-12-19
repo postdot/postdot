@@ -164,18 +164,42 @@ export function toPublication(row: PublicationRow): Publication {
             : null,
         // Rows read without the recurrence columns keep no key at all, so their
         // shape stays exactly what those readers have always returned.
-        ...(row.recurrenceIntervalDays === undefined
+        ...(row.recurrenceCadenceKind === undefined
             ? {}
             : {
                   recurrence:
-                      row.recurrenceIntervalDays == null
-                          ? null
-                          : {
-                                intervalDays: row.recurrenceIntervalDays,
+                      row.recurrenceCadenceKind === 'weekday'
+                          ? {
+                                cadence: {
+                                    kind: 'weekday' as const,
+                                    weekday: row.recurrenceWeekday ?? 1,
+                                    time: row.recurrenceTime ?? '09:00',
+                                },
                                 maxRuns: row.recurrenceMaxRuns ?? null,
+                                endsAt: row.recurrenceEndsAt ?? null,
+                                paused: row.recurrencePausedAt != null,
+                                variants: parseRecurrenceVariants(row.recurrenceVariantsJson),
+                                rotation:
+                                    row.recurrenceRotation === 'shuffle' ? 'shuffle' : 'ordered',
                                 runCount: row.recurrenceRunCount ?? 0,
                                 active: Boolean(row.recurrenceActive),
-                            },
+                            }
+                          : row.recurrenceIntervalDays == null
+                            ? null
+                            : {
+                                  cadence: {
+                                      kind: 'interval' as const,
+                                      intervalDays: row.recurrenceIntervalDays,
+                                  },
+                                  maxRuns: row.recurrenceMaxRuns ?? null,
+                                  endsAt: row.recurrenceEndsAt ?? null,
+                                  paused: row.recurrencePausedAt != null,
+                                  variants: parseRecurrenceVariants(row.recurrenceVariantsJson),
+                                  rotation:
+                                      row.recurrenceRotation === 'shuffle' ? 'shuffle' : 'ordered',
+                                  runCount: row.recurrenceRunCount ?? 0,
+                                  active: Boolean(row.recurrenceActive),
+                              },
               }),
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
@@ -247,6 +271,18 @@ export function toPublicationSummary(row: PublicationSummaryRow): PublicationSum
         // in one query; a summary built anywhere else carries none.
         clientReview: null,
         gif: null,
+    }
+}
+
+function parseRecurrenceVariants(value: string | null | undefined): readonly string[] {
+    if (value === null || value === undefined || value === '') return []
+    try {
+        const parsed: unknown = JSON.parse(value)
+        return Array.isArray(parsed)
+            ? parsed.filter((item): item is string => typeof item === 'string')
+            : []
+    } catch {
+        return []
     }
 }
 

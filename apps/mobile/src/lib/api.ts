@@ -1059,7 +1059,14 @@ export async function setPublicationRecurrence(
     body: {
         readonly enabled: boolean
         readonly intervalDays?: number
+        readonly cadenceKind?: 'interval' | 'weekday'
+        readonly weekday?: number
+        readonly time?: string
         readonly maxRuns?: number | null
+        readonly endsAt?: number | null
+        readonly paused?: boolean
+        readonly variants?: readonly string[]
+        readonly rotation?: 'ordered' | 'shuffle'
     }
 ) {
     unwrap(

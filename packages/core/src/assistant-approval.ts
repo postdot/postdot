@@ -39,6 +39,23 @@ export interface AssistantApprovalChannel {
     readonly imageUrl?: string | null
 }
 
+/**
+ * The exact recurrence settings a parked `set_publication_recurrence` call will write.
+ * Only the fields the call gave are present; omitted fields keep the stored value.
+ */
+export interface AssistantApprovalRecurrence {
+    readonly enabled: boolean
+    readonly intervalDays?: number
+    readonly cadenceKind?: 'interval' | 'weekday'
+    readonly weekday?: number
+    readonly time?: string
+    readonly maxRuns?: number | null
+    readonly endsAt?: number | null
+    readonly paused?: boolean
+    readonly variants?: readonly string[]
+    readonly rotation?: 'ordered' | 'shuffle'
+}
+
 export type AssistantBrowserAutonomyMode = 'confirm' | 'autonomous'
 
 /** How a gated browser action would publish, as probed on the page. */
@@ -81,6 +98,7 @@ export interface AssistantApprovalSnapshot {
     readonly draftExcerpt?: string
     readonly scheduledAt?: number
     readonly exceedCadence?: boolean
+    readonly recurrence?: AssistantApprovalRecurrence
     readonly url?: string
     readonly browserSubmit?: AssistantBrowserSubmitSnapshot
     /**
