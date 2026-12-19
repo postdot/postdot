@@ -102,6 +102,8 @@ export type {
 } from './analytics-settings-store'
 export { createAnalyticsStore } from './analytics-store'
 export { createBestTimeStore } from './best-time-store'
+export { createFeedStore } from './feed-store'
+export type { FeedItem, FeedSettings, FeedStore, ProjectFeed } from './feed-store'
 export type {
     BestTimeStore,
     BestTimeStoreOptions,
