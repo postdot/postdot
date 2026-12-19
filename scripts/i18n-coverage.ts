@@ -32,39 +32,14 @@ const unchangedInEveryLocale: ReadonlySet<string> = new Set([
     'publication_gif_tab', // GIF is the acronym in every supported locale.
     'meme_format_jpeg_label', // JPEG is the acronym in every supported locale.
     'meme_format_png_label', // PNG is the acronym in every supported locale.
-    // CSV import mapping step. Some locales share words with English (Link,
-    // Tags, Text in German; format examples everywhere); the remaining
-    // locales ship English placeholders pending translator review.
-    'csv_import_mapping_title',
-    'csv_import_mapping_description',
-    'csv_import_mapping_preset_label',
-    'csv_import_mapping_preset_custom_label',
-    'csv_import_mapping_field_text_label',
-    'csv_import_mapping_field_date_label',
-    'csv_import_mapping_field_title',
-    'csv_import_mapping_field_channel_label',
-    'csv_import_mapping_field_media_label',
-    'csv_import_mapping_field_link_label',
-    'csv_import_mapping_field_tags_label',
-    'csv_import_mapping_field_ignore_label',
-    'csv_import_mapping_date_format_label',
-    'csv_import_mapping_date_format_iso_label',
-    'csv_import_mapping_date_format_us_label',
-    'csv_import_mapping_date_format_eu_label',
-    'csv_import_mapping_date_ambiguous_hint',
-    'csv_import_mapping_channel_mapping_title',
-    'csv_import_mapping_channel_mapping_help',
-    'csv_import_mapping_no_channel_match_label',
-    'csv_import_mapping_continue_button',
-    'csv_import_mapping_back_button',
-    'csv_import_mapping_detected_preset_label',
-    'csv_import_media_expired_warning',
 ])
 
 const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
+            'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
             'post_comment_thread_title', // Discussion is the French noun too.
             'activity_kind_publication_label', // Publications is the French plural too.
             'meme_format', // Format is the native French noun too.
@@ -206,6 +181,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'es',
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'ideas_title', // Ideas is the Spanish noun too.
             'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
@@ -295,6 +271,11 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'de',
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
+            'csv_import_mapping_field_text_label', // Text is spelled the same in German.
+            'csv_import_mapping_field_link_label', // Link is the native word in this language too.
+            'csv_import_mapping_field_tags_label', // Tags is spelled the same in German.
+            'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
             'activity_feed_filter_person_label', // Person is the German noun too.
             'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'meme_format', // Format is the native German noun too.
@@ -426,6 +407,10 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'it',
         // Brand names, technical terms and English loanwords Italian Studio copy uses as is.
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
+            'csv_import_mapping_field_link_label', // Link is the loanword this locale uses too.
+            'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
+            'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
             'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'review_links_link', // Link is the native word in this language too.
@@ -551,6 +536,11 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pt',
         // Brand names, URLs, units and words spelled the same in Portuguese.
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
+            'csv_import_mapping_field_link_label', // Link is the loanword this locale uses too.
+            'csv_import_mapping_field_tags_label', // Tags is the loanword this locale uses too.
+            'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
+            'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
             'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'meme_preset_story_label', // Story is the loanword Portuguese uses for this format.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
@@ -658,6 +648,12 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'nl',
         // Brand names, URLs, units and words spelled the same in Dutch.
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
+            'csv_import_mapping_field_link_label', // Link is the loanword this locale uses too.
+            'csv_import_mapping_field_tags_label', // Tags is spelled the same in Dutch.
+            'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
+            'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
+            'csv_import_mapping_date_format_eu_label', // EU is the abbreviation this locale uses too.
             'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'review_links_link', // Link is the native word in this language too.
@@ -797,6 +793,10 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pl',
         // Brand names, URLs, units and words spelled the same in Polish.
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
+            'csv_import_mapping_field_link_label', // Link is the loanword this locale uses too.
+            'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
+            'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
             'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'meme_format', // Format is the native Polish noun too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
@@ -901,6 +901,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'ja',
         // Brand names, acronyms, URLs and units that stay in Latin script in Japanese.
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'access_invite_email_placeholder',
             'access_workspace_invite_email_placeholder',
             'channel_bluesky_profile',
@@ -966,6 +967,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'zh',
         // Brand names, acronyms, URLs and units that stay in Latin script in Simplified Chinese.
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'access_invite_email_placeholder',
             'access_workspace_invite_email_placeholder',
             'channel_bluesky_profile',
@@ -1032,6 +1034,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'ko',
         // Brand names, acronyms, URLs and units that stay in Latin script in Korean.
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'access_invite_email_placeholder',
             'access_workspace_invite_email_placeholder',
@@ -1097,6 +1100,10 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'id',
         // Brand names, acronyms, URLs and units spelled the same in Indonesian.
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
+            'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
+            'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
+            'csv_import_mapping_date_format_eu_label', // EU is the abbreviation this locale uses too.
             'post_comment_edit_action', // Edit is the loanword this locale uses too.
             'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'meme_font_label', // Font is the loanword Indonesian uses for a typeface.
@@ -1221,6 +1228,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'ru',
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in ru.
             'access_invite_email_placeholder',
@@ -1290,6 +1298,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'tr',
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
@@ -1371,6 +1380,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'vi',
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'meme_preset_story_label', // Story is the loanword Vietnamese uses for this format.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
@@ -1457,6 +1467,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'th',
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in th.
             'access_invite_email_placeholder',
@@ -1530,6 +1541,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'hi',
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in hi.
             'access_invite_email_placeholder',
@@ -1605,6 +1617,9 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'pt-pt',
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
+            'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
+            'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
             'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'meme_preset_story_label', // Story is the loanword Portuguese uses for this format.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
@@ -1696,6 +1711,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'ar',
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in Arabic. The three vendor
             // console paths keep the labels the vendor shows in its English interface.
@@ -1766,6 +1782,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fa',
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in Persian. The vendor console
             // paths keep the labels the vendor shows in its English interface.
@@ -1834,6 +1851,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'ur',
         new Set([
+            'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in Urdu. The vendor console
             // paths keep the labels the vendor shows in its English interface.

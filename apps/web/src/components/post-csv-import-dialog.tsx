@@ -23,7 +23,17 @@ import { useEffect, useRef, useState } from 'react'
 import { api, formatApiError } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
-import { buildCsvTemplate, MAX_CSV_IMPORT_BYTES, type CsvImportResult } from '@/lib/post-csv-import'
+import {
+    buildCsvTemplate,
+    csvDateFormatReady,
+    csvMediaColumnHasValues,
+    excludeCsvRows,
+    MAX_CSV_IMPORT_BYTES,
+    remapCsvRowNumbers,
+    type CsvDateFormatChoice,
+    type CsvImportResult,
+    type CsvImportRowResult,
+} from '@/lib/post-csv-import'
 import { refreshPublicationResources } from '@/lib/project-query-invalidation'
 import * as m from '@/paraglide/messages.js'
 
@@ -93,10 +103,14 @@ export function PostCsvImportDialog({
     // Mapping step state
     const [detection, setDetection] = useState<DetectResult | null>(null)
     const [mapping, setMapping] = useState<ColumnMapping | null>(null)
-    const [dateFormat, setDateFormat] = useState<'iso' | 'us' | 'eu'>('iso')
+    const [dateChoice, setDateChoice] = useState<CsvDateFormatChoice | null>(null)
     const [presetId, setPresetId] = useState<string | null>(null)
     const [channelNameToId, setChannelNameToId] = useState<Record<string, string>>({})
     const [detecting, setDetecting] = useState(false)
+    // Rows a finished import already created, by source row number. Retries
+    // send only the remaining rows so a partial import never duplicates.
+    const [createdRowNumbers, setCreatedRowNumbers] = useState<number[]>([])
+    const [importedRows, setImportedRows] = useState<readonly CsvImportRowResult[]>([])
 
     const previewRun = useRef(0)
 
@@ -112,10 +126,12 @@ export function PostCsvImportDialog({
         setImporting(false)
         setDetection(null)
         setMapping(null)
-        setDateFormat('iso')
+        setDateChoice(null)
         setPresetId(null)
         setChannelNameToId({})
         setDetecting(false)
+        setCreatedRowNumbers([])
+        setImportedRows([])
     }, [open])
 
     async function chooseFile(file: File | undefined) {
@@ -133,8 +149,12 @@ export function PostCsvImportDialog({
             const result = await api.detectCsvMapping(projectId, text)
             setDetection(result)
             setMapping(result.detected)
-            setDateFormat(result.dateFormat)
+            // Ambiguous slash dates start unchosen: the person picks the
+            // format instead of inheriting the detection guess.
+            setDateChoice(result.dateFormatAmbiguous ? null : result.dateFormat)
             setPresetId(result.preset?.id ?? null)
+            setCreatedRowNumbers([])
+            setImportedRows([])
             // Auto-resolve channel names that match exactly one project channel.
             const resolved: Record<string, string> = {}
             for (const value of result.channelValues) {
@@ -168,25 +188,38 @@ export function PostCsvImportDialog({
         }
     }
 
+    const dateFormat: CsvDateFormatChoice = dateChoice ?? detection?.dateFormat ?? 'iso'
+    const dateReady =
+        detection === null || csvDateFormatReady(detection.dateFormatAmbiguous, dateChoice)
+    const networkFlags = presetId === 'metricool'
+
     // Run the preview whenever the mapping step is confirmed or default channels change.
+    // Already-created rows stay out of every later payload in this session.
     useEffect(() => {
         if (step !== 'preview' || csv === null) return
         const run = ++previewRun.current
+        const filtered = excludeCsvRows(csv, new Set(createdRowNumbers))
         setChecking(true)
         setPreviewError(null)
         void api
             .importPostsCsv(projectId, {
-                csv,
+                csv: filtered.csv,
                 dryRun: true,
                 defaultChannelIds,
                 preset: presetId ?? undefined,
                 mapping: mapping ?? undefined,
                 dateFormat,
+                timeZone,
                 channelNameToId:
                     Object.keys(channelNameToId).length > 0 ? channelNameToId : undefined,
             })
             .then(result => {
-                if (previewRun.current === run) setPreview(result)
+                if (previewRun.current === run) {
+                    setPreview({
+                        ...result,
+                        rows: remapCsvRowNumbers(result.rows, filtered.keptRowNumbers),
+                    })
+                }
             })
             .catch((error: unknown) => {
                 if (previewRun.current === run) {
@@ -197,34 +230,63 @@ export function PostCsvImportDialog({
             .finally(() => {
                 if (previewRun.current === run) setChecking(false)
             })
-    }, [step, csv, defaultChannelIds, projectId, presetId, mapping, dateFormat, channelNameToId])
+    }, [
+        step,
+        csv,
+        defaultChannelIds,
+        projectId,
+        presetId,
+        mapping,
+        dateFormat,
+        channelNameToId,
+        createdRowNumbers,
+        timeZone,
+    ])
 
     const validCount =
         preview === null ? 0 : preview.rows.filter(row => row.status === 'valid').length
+    const displayRows = [...importedRows, ...(preview?.rows ?? [])].toSorted(
+        (a, b) => a.rowNumber - b.rowNumber
+    )
+    const hasMediaValues =
+        csv !== null && mapping !== null ? csvMediaColumnHasValues(csv, mapping.mediaUrl) : false
 
     async function importRows() {
         if (csv === null || validCount === 0 || importing) return
         setImporting(true)
         try {
+            const filtered = excludeCsvRows(csv, new Set(createdRowNumbers))
             const result = await api.importPostsCsv(projectId, {
-                csv,
+                csv: filtered.csv,
                 dryRun: false,
                 defaultChannelIds,
                 preset: presetId ?? undefined,
                 mapping: mapping ?? undefined,
                 dateFormat,
+                timeZone,
                 channelNameToId:
                     Object.keys(channelNameToId).length > 0 ? channelNameToId : undefined,
             })
+            const remappedRows = remapCsvRowNumbers(result.rows, filtered.keptRowNumbers)
+            const createdRows = remappedRows.filter(row => row.status === 'created')
+            if (createdRows.length > 0) {
+                setCreatedRowNumbers(current => [
+                    ...new Set([...current, ...createdRows.map(row => row.rowNumber)]),
+                ])
+                setImportedRows(current => [
+                    ...current.filter(
+                        row => !createdRows.some(created => created.rowNumber === row.rowNumber)
+                    ),
+                    ...createdRows,
+                ])
+            }
             await refreshPublicationResources(queryClient, projectId)
             toast.add({
                 title: m.csv_import_title(),
                 description: `${m.csv_import_result_created({ count: result.createdCount })}. ${m.csv_import_result_failed({ count: result.failedCount })}.`,
                 type: result.failedCount > 0 ? 'warning' : 'success',
             })
-            if (result.failedCount > 0) {
-                setPreview(result)
-            } else {
+            if (result.failedCount === 0) {
                 onOpenChange(false)
             }
         } catch (error) {
@@ -235,6 +297,9 @@ export function PostCsvImportDialog({
     }
 
     function updateMappingField(field: TargetFieldKey, value: string) {
+        // Network-flag presets read channels from flag columns, not from a
+        // channels column. Choosing one by hand leaves that mode behind.
+        if (field === 'channels' && presetId === 'metricool') setPresetId(null)
         setMapping(current => {
             if (current === null) return current
             // Clear any other field that currently uses this header.
@@ -314,6 +379,27 @@ export function PostCsvImportDialog({
                             </p>
                         ) : null}
 
+                        <Field className="gap-1.5">
+                            <FieldLabel>{m.csv_import_mapping_preset_label()}</FieldLabel>
+                            <Select
+                                value={presetId ?? '__custom__'}
+                                onValueChange={value => {
+                                    if (value === null) return
+                                    setPresetId(value === '__custom__' ? null : value)
+                                }}>
+                                <SelectTrigger>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="__custom__">
+                                        {m.csv_import_mapping_preset_custom_label()}
+                                    </SelectItem>
+                                    <SelectItem value="hootsuite">Hootsuite</SelectItem>
+                                    <SelectItem value="metricool">Metricool</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </Field>
+
                         <div className="flex flex-col gap-2">
                             {targetFields.map(field => (
                                 <div className="flex items-center gap-2" key={field.key}>
@@ -347,13 +433,15 @@ export function PostCsvImportDialog({
                         <Field className="gap-1.5">
                             <FieldLabel>{m.csv_import_mapping_date_format_label()}</FieldLabel>
                             <Select
-                                value={dateFormat}
+                                value={dateChoice ?? ''}
                                 onValueChange={value => {
                                     if (value === null) return
-                                    setDateFormat(value as 'iso' | 'us' | 'eu')
+                                    setDateChoice(value as CsvDateFormatChoice)
                                 }}>
                                 <SelectTrigger>
-                                    <SelectValue />
+                                    <SelectValue
+                                        placeholder={m.csv_import_mapping_date_format_choose_label()}
+                                    />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="iso">
@@ -367,9 +455,14 @@ export function PostCsvImportDialog({
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
-                            {detection.dateFormatAmbiguous ? (
-                                <p className="text-xs text-muted-foreground">
+                            {detection.dateFormatAmbiguous && dateChoice === null ? (
+                                <p className="text-xs text-muted-foreground" role="status">
                                     {m.csv_import_mapping_date_ambiguous_hint()}
+                                </p>
+                            ) : null}
+                            {mapping.scheduledAt !== null ? (
+                                <p className="text-xs text-muted-foreground">
+                                    {m.csv_import_mapping_timezone_hint({ timeZone })}
                                 </p>
                             ) : null}
                         </Field>
@@ -380,7 +473,9 @@ export function PostCsvImportDialog({
                                     {m.csv_import_mapping_channel_mapping_title()}
                                 </FieldLabel>
                                 <p className="text-xs text-muted-foreground">
-                                    {m.csv_import_mapping_channel_mapping_help()}
+                                    {networkFlags
+                                        ? m.csv_import_mapping_network_flags_help()
+                                        : m.csv_import_mapping_channel_mapping_help()}
                                 </p>
                                 <div className="flex flex-col gap-1.5">
                                     {detection.channelValues.map(value => (
@@ -469,8 +564,13 @@ export function PostCsvImportDialog({
                                 {previewError}
                             </p>
                         ) : null}
-                        {preview !== null ? (
-                            preview.rows.length === 0 ? (
+                        {hasMediaValues ? (
+                            <p className="text-sm text-muted-foreground" role="status">
+                                {m.csv_import_preview_media_warning()}
+                            </p>
+                        ) : null}
+                        {preview !== null || importedRows.length > 0 ? (
+                            displayRows.length === 0 ? (
                                 <p className="text-sm text-muted-foreground" role="status">
                                     {m.csv_import_no_rows_empty()}
                                 </p>
@@ -497,7 +597,7 @@ export function PostCsvImportDialog({
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {preview.rows.map(row => (
+                                            {displayRows.map(row => (
                                                 <tr
                                                     className="border-b align-top last:border-0"
                                                     key={row.rowNumber}>
@@ -560,7 +660,7 @@ export function PostCsvImportDialog({
                             </Button>
                             <Button
                                 type="button"
-                                disabled={mapping?.text === null}
+                                disabled={mapping?.text === null || !dateReady}
                                 onClick={() => setStep('preview')}>
                                 {m.csv_import_mapping_continue_button()}
                             </Button>
