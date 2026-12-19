@@ -125,6 +125,20 @@ describe('nextRecurrenceInstants', () => {
             endsAt: anchor + 10 * dayMs,
         })
         expect(endFirst).toEqual([anchor + 7 * dayMs])
+
+        // An occurrence landing exactly on endsAt still runs; the web end
+        // date input sends the end of that day, so the last day counts.
+        const endExact = nextRecurrenceInstants({
+            cadence: { kind: 'interval', intervalDays: 7 },
+            anchorAt: anchor,
+            afterAt: anchor,
+            timeZone: 'UTC',
+            count: 3,
+            runCount: 0,
+            maxRuns: null,
+            endsAt: anchor + 14 * dayMs,
+        })
+        expect(endExact).toEqual([anchor + 7 * dayMs, anchor + 14 * dayMs])
     })
 })
 

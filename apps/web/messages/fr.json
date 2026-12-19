@@ -3499,7 +3499,7 @@
     "publication_recurrence_paused_note": "En pause, cette publication n’arrive pas à échéance. À la reprise, la prochaine occurrence est programmée après aujourd’hui.",
     "publication_recurrence_variants_label": "Versions du texte",
     "publication_recurrence_variants_hint": "Chaque successeur utilise la version suivante au lieu de répéter les mêmes mots. Laissez toutes les versions vides pour garder un seul texte.",
-    "publication_recurrence_rotation_label": "Rotation",
+    "publication_recurrence_rotation_label": "Ordre de rotation",
     "publication_recurrence_rotation_ordered_label": "Dans l’ordre",
     "publication_recurrence_rotation_shuffle_label": "Aléatoire, jamais deux fois de suite le même texte",
     "publication_recurrence_variant_add_label": "Ajouter une version",
