@@ -49,6 +49,18 @@ describe('nextRecurrenceInstants', () => {
         expect(instants).toEqual([Date.UTC(2026, 0, 12, 8, 0), Date.UTC(2026, 0, 19, 8, 0)])
     })
 
+    it('moves skipped times forward by the gap and uses the first repeated time', () => {
+        expect(zonedTimeToUtc(2026, 3, 8, 2, 30, 'America/New_York')).toBe(
+            Date.UTC(2026, 2, 8, 7, 30)
+        )
+        expect(zonedTimeToUtc(2026, 3, 29, 2, 30, 'Europe/Paris')).toBe(
+            Date.UTC(2026, 2, 29, 1, 30)
+        )
+        expect(zonedTimeToUtc(2026, 10, 25, 2, 30, 'Europe/Paris')).toBe(
+            Date.UTC(2026, 9, 25, 0, 30)
+        )
+    })
+
     it('keeps a weekday slot at the same wall time across spring forward', () => {
         // America/New_York springs forward on Sunday 2026-03-08 (02:00 -> 03:00).
         // EST (UTC-5) before, EDT (UTC-4) after: 09:00 local moves from 14:00

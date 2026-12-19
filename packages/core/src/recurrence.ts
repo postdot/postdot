@@ -92,7 +92,7 @@ export function nextWeekdayInstant(
     return zonedTimeToUtc(date.year, date.month, date.day, hour, minute, timeZone)
 }
 
-/** The UTC instant of a wall-clock time in `timeZone`, DST-safe via a two-pass offset read. */
+/** The UTC instant of a wall-clock time in `timeZone`, using compatible DST disambiguation. */
 export function zonedTimeToUtc(
     year: number,
     month: number,
@@ -102,10 +102,14 @@ export function zonedTimeToUtc(
     timeZone: string
 ): number {
     const guess = Date.UTC(year, month - 1, day, hour, minute)
-    const firstOffset = timeZoneOffsetMs(guess, timeZone)
-    const firstPass = guess - firstOffset
-    const secondOffset = timeZoneOffsetMs(firstPass, timeZone)
-    return guess - secondOffset
+    const before = timeZoneOffsetMs(guess - recurrenceDayMs, timeZone)
+    const after = timeZoneOffsetMs(guess + recurrenceDayMs, timeZone)
+    const candidate = guess - before
+    // Prefer the pre-transition offset on overlaps. In a gap neither
+    // offset matches, and the same choice advances by the gap duration.
+    if (before === after || timeZoneOffsetMs(candidate, timeZone) === before) return candidate
+    const alternate = guess - after
+    return timeZoneOffsetMs(alternate, timeZone) === after ? alternate : candidate
 }
 
 export function parseRecurrenceTime(time: string): { hour: number; minute: number } {
