@@ -1,4 +1,10 @@
-import type { AccessStore, DatabaseHandle, ManualStore, ProjectArchiveStore } from '@postdot/db'
+import type { createManualStore } from '@postdot/db'
+import type {
+    AccessStore,
+    DatabaseHandle,
+    ProjectArchiveStore,
+    ProjectExportRecord,
+} from '@postdot/db'
 import type { MediaStore } from '@postdot/media'
 import { Type } from 'typebox'
 
@@ -38,6 +44,17 @@ const exportSchema = Type.Object({
     downloadUrl: nullableText,
 })
 
+interface ExportView {
+    readonly id: string
+    readonly status: 'queued' | 'running' | 'ready' | 'failed'
+    readonly bytes: number | null
+    readonly error: string | null
+    readonly createdAt: number
+    readonly completedAt: number | null
+    readonly expiresAt: number
+    readonly downloadUrl: string | null
+}
+
 const errors = {
     400: errorResponse,
     401: errorResponse,
@@ -48,11 +65,7 @@ const errors = {
     422: errorResponse,
 }
 
-function presentExport(
-    request: Awaited<ReturnType<ProjectArchiveStore['get']>>,
-    now: number
-): Record<string, unknown> | null {
-    if (request === null) return null
+function presentExport(request: ProjectExportRecord, now: number): ExportView {
     const downloadable = request.status === 'ready' && request.expiresAt > now
     return {
         id: request.id,
@@ -75,7 +88,7 @@ export interface ExportRouteOptions {
     readonly importer?: (
         input: Parameters<typeof importProjectArchive>[0]
     ) => ReturnType<typeof importProjectArchive>
-    readonly manualStore: ManualStore
+    readonly manualStore: ReturnType<typeof createManualStore>
     readonly database: DatabaseHandle
 }
 
@@ -110,11 +123,7 @@ export function registerExportRoutes<const Routes extends Record<string, unknown
                     })
                 const rows = await options.store.list(params.projectId)
                 const at = now()
-                return {
-                    exports: rows
-                        .map(row => presentExport(row, at))
-                        .filter((row): row is Record<string, unknown> => row !== null),
-                }
+                return { exports: rows.map(row => presentExport(row, at)) }
             }
         )
         .post(
@@ -145,7 +154,7 @@ export function registerExportRoutes<const Routes extends Record<string, unknown
                     createdAt,
                     expiresAt: createdAt + projectExportDefaults.linkTtlMs,
                 })
-                return status(201, presentExport(request, createdAt) ?? {})
+                return status(201, presentExport(request, createdAt))
             }
         )
         .get(
@@ -170,7 +179,7 @@ export function registerExportRoutes<const Routes extends Record<string, unknown
                     return status(404, {
                         error: { code: 'not_found', message: 'Export not found' },
                     })
-                return presentExport(request, now()) ?? {}
+                return presentExport(request, now())
             }
         )
         .get(
