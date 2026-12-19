@@ -53,6 +53,9 @@ export function PostAssigneePicker({
         onError: () => setCurrent(assigneeUserId),
     })
 
+    // A solo project has no assignee control: nobody else could own the post.
+    if ((membersQuery.data?.members.length ?? 0) <= 1) return null
+
     if (readOnly) {
         const name = members.find(member => member.userId === current)?.name
         if (current === null) return null

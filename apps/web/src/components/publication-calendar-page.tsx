@@ -118,6 +118,12 @@ export function PublicationCalendarPage({
         retry: 1,
     })
     const occupancy = hasSharedChannel ? (occupancyQuery.data ?? []) : []
+    // The Assigned-to-me filter is team machinery: solo projects never see it.
+    const membersQuery = useQuery({
+        queryKey: ['project-members', project.id],
+        queryFn: () => api.listProjectMembers(project.id),
+    })
+    const teamProject = (membersQuery.data?.members.length ?? 0) > 1
     const dueIds = useMemo(() => new Set(due.map(publication => publication.id)), [due])
     const filteredPublications = calendarPublications.filter(
         p =>
@@ -131,6 +137,7 @@ export function PublicationCalendarPage({
         channelIds: filterChannels,
         selectedStates: filterStates,
         assignedToMe,
+        teamProject,
         onChange: (nextChannels, nextStates, nextAssignedToMe) =>
             changeFilters(nextChannels, nextStates, nextAssignedToMe),
     })

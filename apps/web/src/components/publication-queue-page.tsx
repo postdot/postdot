@@ -253,6 +253,12 @@ export function PublicationQueuePage({
         retry: 1,
     })
     const composerDraft = composerDraftQuery.data?.draft ?? null
+    // The Assigned-to-me filter is team machinery: solo projects never see it.
+    const membersQuery = useQuery({
+        queryKey: ['project-members', project.id],
+        queryFn: () => api.listProjectMembers(project.id),
+    })
+    const teamProject = (membersQuery.data?.members.length ?? 0) > 1
     const composerDraftVisible =
         composerDraft !== null &&
         canEditProject &&
@@ -651,17 +657,21 @@ export function PublicationQueuePage({
             options: projectTags.map(tag => ({ label: tag.name, value: tag.id })),
             selected: tagIds,
         },
-        {
-            anyValue: 'all',
-            id: 'assignee',
-            label: m.queue_assignee_filter_label(),
-            onChange: values => changeAssignedToMe(values[0] === 'me'),
-            options: [
-                { label: m.queue_assignee_everyone_label(), value: 'all' },
-                { label: m.queue_assigned_to_me_label(), value: 'me' },
-            ],
-            selected: [assignedToMe ? 'me' : 'all'],
-        },
+        ...(teamProject
+            ? [
+                  {
+                      anyValue: 'all',
+                      id: 'assignee',
+                      label: m.queue_assignee_filter_label(),
+                      onChange: (values: string[]) => changeAssignedToMe(values[0] === 'me'),
+                      options: [
+                          { label: m.queue_assignee_everyone_label(), value: 'all' },
+                          { label: m.queue_assigned_to_me_label(), value: 'me' },
+                      ],
+                      selected: [assignedToMe ? 'me' : 'all'],
+                  },
+              ]
+            : []),
     ]
 
     function changeFilter(nextFilter: QueueFilter) {

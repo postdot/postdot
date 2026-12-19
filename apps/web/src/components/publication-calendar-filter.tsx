@@ -15,6 +15,7 @@ export function calendarFilterGroups({
     channelIds,
     selectedStates,
     assignedToMe,
+    teamProject,
     onChange,
 }: {
     readonly channels: readonly Channel[]
@@ -22,6 +23,8 @@ export function calendarFilterGroups({
     readonly channelIds: readonly string[]
     readonly selectedStates: readonly string[]
     readonly assignedToMe: boolean
+    /** Solo projects get no Assigned-to-me filter: it is team machinery. */
+    readonly teamProject: boolean
     readonly onChange: (channels: string[], states: string[], assignedToMe: boolean) => void
 }): FilterGroup[] {
     const labels: Record<string, string> = {
@@ -55,16 +58,21 @@ export function calendarFilterGroups({
                 .map(([state, label]) => ({ label, value: state })),
             selected: selectedStates,
         },
-        {
-            anyValue: 'all',
-            id: 'assignee',
-            label: m.queue_assignee_filter_label(),
-            onChange: values => onChange([...channelIds], [...selectedStates], values[0] === 'me'),
-            options: [
-                { label: m.queue_assignee_everyone_label(), value: 'all' },
-                { label: m.queue_assigned_to_me_label(), value: 'me' },
-            ],
-            selected: [assignedToMe ? 'me' : 'all'],
-        },
+        ...(teamProject
+            ? [
+                  {
+                      anyValue: 'all',
+                      id: 'assignee',
+                      label: m.queue_assignee_filter_label(),
+                      onChange: (values: string[]) =>
+                          onChange([...channelIds], [...selectedStates], values[0] === 'me'),
+                      options: [
+                          { label: m.queue_assignee_everyone_label(), value: 'all' },
+                          { label: m.queue_assigned_to_me_label(), value: 'me' },
+                      ],
+                      selected: [assignedToMe ? 'me' : 'all'],
+                  },
+              ]
+            : []),
     ]
 }

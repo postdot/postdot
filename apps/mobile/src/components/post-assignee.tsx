@@ -70,6 +70,9 @@ export function PostAssignee({
         }
     }
 
+    // A solo project has no assignee control: nobody else could own the post.
+    if ((membersQuery.data?.length ?? 0) <= 1) return null
+
     return (
         <View style={{ marginTop: 20 }}>
             <Pressable
