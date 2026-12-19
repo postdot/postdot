@@ -636,14 +636,14 @@ export function createPublicationPromotionStore(
             // can never push an approved payload over a platform limit.
             let frozenUtmParams: UtmParams | null = null
             if (deliveryMode === 'automatic') {
-                const carriedJson =
-                    approvalTargetRevision?.utmParamsJson ?? selected?.utmParamsJson
+                const carriedJson = approvalTargetRevision?.utmParamsJson ?? selected?.utmParamsJson
                 frozenUtmParams =
                     carriedJson === undefined
                         ? await marketingReader.readFrozenUtmParams(
                               input.projectId,
                               publicationRow.postId,
-                              publicationRow.channelId
+                              publicationRow.channelId,
+                              profileRow.id
                           )
                         : parseFrozenUtmParams(carriedJson)
             }

@@ -34,8 +34,11 @@ import type { AuthenticatedElysia, ManualStore } from './types'
  *
  * Link tracking params are frozen with the target revision at
  * review/scheduling time and recomposed at dispatch from the pinned clean
- * content; the utm-preview endpoint composes the same URL the worker will
- * send so the composer can show it on demand.
+ * content. The utm-preview endpoint is a current estimate: it composes
+ * the tracked form for the channel's currently eligible destination
+ * (bound publisher, active credential, automatic channel), which is
+ * what a pin right now would freeze; only the frozen snapshot decides
+ * what the worker sends.
  */
 
 const notFound = (message: string) => ({

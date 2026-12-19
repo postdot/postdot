@@ -798,7 +798,8 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
                     const frozen = await marketingReader.readFrozenUtmParams(
                         input.projectId,
                         ids.postId,
-                        ids.channelId
+                        ids.channelId,
+                        input.profileVersionId
                     )
                     utmParamsJson = frozen === null ? null : JSON.stringify(frozen)
                 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DatabaseHandle } from '@postdot/db'
 import {
     createManualStore,
+    createMarketingReader,
     createPublisherCredentialCipher,
     createPublisherCredentialStore,
     createPublisherStore,
@@ -26,6 +27,7 @@ interface Fixture {
     readonly manualStore: ManualStore
     readonly projectId: string
     readonly channelId: string
+    readonly credentialId: string
 }
 
 async function seedFixture(): Promise<Fixture> {
@@ -71,7 +73,13 @@ async function seedFixture(): Promise<Fixture> {
         destination: { type: 'organization', id: '12345', name: 'Tala Web' },
     })
     if (connection.kind !== 'created') throw new Error('The test connection was not created')
-    return { database, manualStore, projectId: project.project.id, channelId: channel.id }
+    return {
+        database,
+        manualStore,
+        projectId: project.project.id,
+        channelId: channel.id,
+        credentialId: credential.credential.id,
+    }
 }
 
 function createTestWorker(fixture: Fixture, commentaries: string[]) {
@@ -128,6 +136,22 @@ async function createDraftPost(fixture: Fixture, text: string) {
         throw new Error('The draft post was not created')
     }
     return created
+}
+
+async function pinnedUtmParamsJson(
+    fixture: Fixture,
+    publicationId: string
+): Promise<string | null> {
+    const rows = await fixture.database.sql
+        .statement<{ readonly utmParamsJson: string | null }, [publicationId: string]>(
+            `select utm_params_json as utmParamsJson
+             from publication_target_revisions
+             where publication_id = ?1
+             order by sequence desc
+             limit 1`
+        )
+        .all(publicationId)
+    return rows[0]?.utmParamsJson ?? null
 }
 
 async function draftRevision(fixture: Fixture, publicationId: string): Promise<number> {
@@ -200,10 +224,7 @@ describe('publication worker link tracking', () => {
                 subjectId: 'user-1',
                 enabled: true,
             })
-            const created = await createDraftPost(
-                fixture,
-                'Approval https://example.test/approved'
-            )
+            const created = await createDraftPost(fixture, 'Approval https://example.test/approved')
             const publicationId = created.publications[0]!.id
             const campaign = await fixture.manualStore.createCampaign({
                 projectId: fixture.projectId,
@@ -314,10 +335,7 @@ describe('publication worker link tracking', () => {
                 subjectId: 'user-1',
                 enabled: true,
             })
-            const created = await createDraftPost(
-                fixture,
-                'Opted out https://example.test/optout'
-            )
+            const created = await createDraftPost(fixture, 'Opted out https://example.test/optout')
             const publicationId = created.publications[0]!.id
             await fixture.manualStore.setPostMarketing({
                 projectId: fixture.projectId,
@@ -380,6 +398,120 @@ describe('publication worker link tracking', () => {
                     ],
                 })
             ).rejects.toThrow('after link tracking')
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('freezes no tracking when the bound credential is revoked at pin time', async () => {
+        const fixture = await seedFixture()
+        try {
+            await fixture.manualStore.setProjectMarketing({
+                projectId: fixture.projectId,
+                subjectId: 'user-1',
+                enabled: true,
+            })
+            // Control: the active bound credential is the preview provider.
+            expect(
+                await fixture.manualStore.readChannelProviderId(
+                    fixture.projectId,
+                    fixture.channelId
+                )
+            ).toBe('linkedin')
+
+            const credentialStore = createPublisherCredentialStore(fixture.database, {
+                cipher: createPublisherCredentialCipher({ keyId: 'test-v1', key: encryptionKey }),
+                now: () => now,
+            })
+            await credentialStore.revokePublisherCredential(fixture.projectId, fixture.credentialId)
+            // A revoked credential cannot dispatch, so neither the frozen
+            // snapshot nor the preview may claim its provider.
+            expect(
+                await fixture.manualStore.readChannelProviderId(
+                    fixture.projectId,
+                    fixture.channelId
+                )
+            ).toBeNull()
+
+            const created = await fixture.manualStore.createPost({
+                projectId: fixture.projectId,
+                subjectId: 'user-1',
+                sourceContent: {
+                    body: {
+                        text: 'Revoked https://example.test/revoked',
+                        format: 'plain_text',
+                    },
+                    media: [],
+                },
+                publications: [
+                    {
+                        channelId: fixture.channelId,
+                        deliveryMode: 'automatic',
+                        scheduledAt: now,
+                    },
+                ],
+            })
+            if (created === null || created.publications[0] === undefined) {
+                throw new Error('The scheduled post was not created')
+            }
+            const publicationId = created.publications[0].id
+            expect(await pinnedUtmParamsJson(fixture, publicationId)).toBeNull()
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('reads no tracking provider for a manual channel, frozen or previewed', async () => {
+        const fixture = await seedFixture()
+        try {
+            await fixture.manualStore.setProjectMarketing({
+                projectId: fixture.projectId,
+                subjectId: 'user-1',
+                enabled: true,
+            })
+            const created = await createDraftPost(fixture, 'Manual https://example.test/manual')
+            const reader = createMarketingReader(fixture.database)
+            const profile = await fixture.database.sql
+                .statement<{ readonly profileVersionId: string }, [channelId: string]>(
+                    `select profile_version_id as profileVersionId from channels where id = ?1`
+                )
+                .get(fixture.channelId)
+            if (profile === null) throw new Error('The test channel has no profile version')
+            const frozen = () =>
+                reader.readFrozenUtmParams(
+                    fixture.projectId,
+                    created.post.id,
+                    fixture.channelId,
+                    profile.profileVersionId
+                )
+            expect(await frozen()).toEqual({
+                source: 'linkedin',
+                medium: 'social',
+                campaign: null,
+            })
+
+            // The channel became manual: real dispatch only claims
+            // automatic channels, so neither a pin nor the preview may
+            // claim a tracking provider for it.
+            await fixture.database.sql
+                .statement(`update channels set execution_mode = 'manual' where id = ?1`)
+                .run(fixture.channelId)
+            expect(await frozen()).toBeNull()
+            expect(
+                await fixture.manualStore.readChannelProviderId(
+                    fixture.projectId,
+                    fixture.channelId
+                )
+            ).toBeNull()
+
+            await fixture.database.sql
+                .statement(`update channels set execution_mode = 'automatic' where id = ?1`)
+                .run(fixture.channelId)
+            expect(await frozen()).toEqual({
+                source: 'linkedin',
+                medium: 'social',
+                campaign: null,
+            })
         } finally {
             await closeTestDatabase(fixture.database)
         }

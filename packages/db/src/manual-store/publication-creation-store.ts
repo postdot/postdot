@@ -560,7 +560,8 @@ export function createPublicationCreationStore(
                         const frozen = await marketingReader.readFrozenUtmParams(
                             project.id,
                             post.id,
-                            channelRow.id
+                            channelRow.id,
+                            channelRow.profileVersionId
                         )
                         if (frozen !== null) {
                             const trackedValidation = profileResult.value.validate(

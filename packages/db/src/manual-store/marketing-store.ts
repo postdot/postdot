@@ -163,21 +163,47 @@ const dispatchMarketingSql = `
      where publications.id = ?1`
 
 /**
- * The provider a channel's connection would dispatch through, read through
- * the same views the publisher store uses, so the utm-preview endpoint
- * composes the same utm_source the worker will apply at publish time.
+ * The provider real dispatch would use for a channel, mirroring the
+ * publisher store's execution lookup (`loadExecutionPublisherStatement`):
+ * the publisher bound to the project and channel attaches through its
+ * connection to a credential, and the bound profile version must exist
+ * for that channel. Claim eligibility adds its share: the channel must
+ * be automatic and the profile not disabled, and dispatch adapters only
+ * send through an active credential. The third parameter is the profile
+ * version being pinned; null falls back to the channel's current one
+ * (the preview's currently eligible destination). Ordering is only a
+ * tiebreak for determinism: the unique publisher and connection rows
+ * already leave at most one candidate.
  */
 const channelProviderIdSql = `
     select publisher_credentials.provider_id as providerId
-     from project_publisher_connection_contexts as publisher_connections
-     inner join project_publisher_contexts as publishers
-         on publishers.project_id = publisher_connections.project_id
-        and publishers.id = publisher_connections.publisher_id
-     inner join project_publisher_credential_contexts as publisher_credentials
-         on publisher_credentials.project_id = publisher_connections.project_id
+     from project_channel_attachments as attachments
+     inner join channels
+         on channels.workspace_id = attachments.workspace_id
+        and channels.id = attachments.channel_id
+     inner join project_channel_publishers as channel_publishers
+         on channel_publishers.project_id = attachments.project_id
+        and channel_publishers.channel_id = attachments.channel_id
+     inner join publishers
+         on publishers.workspace_id = attachments.workspace_id
+        and publishers.channel_id = channel_publishers.channel_id
+        and publishers.id = channel_publishers.publisher_id
+     inner join publisher_connections
+         on publisher_connections.workspace_id = publishers.workspace_id
+        and publisher_connections.publisher_id = publishers.id
+     inner join publisher_credentials
+         on publisher_credentials.workspace_id = publisher_connections.workspace_id
         and publisher_credentials.id = publisher_connections.credential_id
-     where publisher_connections.project_id = ?1
-       and publishers.channel_id = ?2
+     inner join channel_profile_versions as channel_profiles
+         on channel_profiles.workspace_id = publishers.workspace_id
+        and channel_profiles.channel_id = publishers.channel_id
+        and channel_profiles.id = coalesce(cast(?3 as text), channels.profile_version_id)
+     where attachments.project_id = ?1
+       and attachments.channel_id = ?2
+       and channels.execution_mode = 'automatic'
+       and channel_profiles.state <> 'disabled'
+       and publisher_credentials.state = 'active'
+     order by publisher_connections.created_at, publisher_connections.id
      limit 1`
 
 /**
@@ -193,7 +219,7 @@ export function createMarketingReader(database: DatabaseHandle) {
     >(dispatchMarketingSql)
     const readChannelProviderIdStatement = sql.statement<
         { readonly providerId: string },
-        [projectId: string, channelId: string]
+        [projectId: string, channelId: string, profileVersionId: string | null]
     >(channelProviderIdSql)
     const readProjectMarketingEnabledStatement = sql.statement<
         { readonly enabled: number },
@@ -222,10 +248,21 @@ export function createMarketingReader(database: DatabaseHandle) {
             }
         },
 
+        /**
+         * The provider of the channel's currently eligible destination:
+         * the bound publisher connection whose credential is active, on
+         * an automatic channel with its current profile not disabled. A
+         * revoked or reconnect-required credential, a manual channel and
+         * a channel without a bound publisher all read as null. This is
+         * a current estimate for previews only; pinning freezes the
+         * provider of the profile version being pinned, and dispatch
+         * sends only what was frozen then.
+         */
         async readChannelProviderId(projectId: string, channelId: string): Promise<string | null> {
             const row = await readChannelProviderIdStatement.get(
                 requireNonBlank(projectId, 'projectId'),
-                requireNonBlank(channelId, 'channelId')
+                requireNonBlank(channelId, 'channelId'),
+                null
             )
             return row?.providerId ?? null
         },
@@ -233,17 +270,23 @@ export function createMarketingReader(database: DatabaseHandle) {
         /**
          * The effective tracking params for a target revision being pinned
          * right now, or null when no link may be tracked (mode off, the
-         * post opted out, or the channel has no publisher connection to
-         * track through). A post row that does not exist yet (a scheduled
-         * creation pinning before its post insert) reads as its defaults:
-         * no opt-out, no campaign. Callers freeze the result with the
-         * revision; later renames, toggles and opt-out changes must not
+         * post opted out, or the channel has no eligible destination to
+         * track through: no bound publisher, a credential that is not
+         * active, a manual channel, or the pinned profile version
+         * missing or disabled). `profileVersionId` is the version being
+         * pinned, the same one dispatch binds at publish time; omitting
+         * it reads the channel's current profile version. A post row
+         * that does not exist yet (a scheduled creation pinning before
+         * its post insert) reads as its defaults: no opt-out, no
+         * campaign. Callers freeze the result with the revision; later
+         * renames, toggles, opt-out and credential changes must not
          * rewrite it.
          */
         async readFrozenUtmParams(
             projectId: string,
             postId: string,
-            channelId: string
+            channelId: string,
+            profileVersionId?: string
         ): Promise<UtmParams | null> {
             const normalizedProjectId = requireNonBlank(projectId, 'projectId')
             const row = await readProjectMarketingEnabledStatement.get(normalizedProjectId)
@@ -255,7 +298,10 @@ export function createMarketingReader(database: DatabaseHandle) {
             if (post?.optOut === 1) return null
             const providerId = await readChannelProviderIdStatement.get(
                 normalizedProjectId,
-                requireNonBlank(channelId, 'channelId')
+                requireNonBlank(channelId, 'channelId'),
+                profileVersionId === undefined
+                    ? null
+                    : requireNonBlank(profileVersionId, 'profileVersionId')
             )
             if (providerId === null) return null
             return {
