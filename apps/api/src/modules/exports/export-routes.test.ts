@@ -70,6 +70,13 @@ function setup(
             completedAt: null,
         }),
         record({ id: 'export-b1', projectId: projectB, token: 'tok_ready_bbbbbbb' }),
+        // Expired and already swept: the object is gone and the key cleared.
+        record({
+            id: 'export-a4',
+            token: 'tok_expired_cleaned',
+            mediaKey: null,
+            expiresAt: now - 1,
+        }),
     ]
     const files = new Map([['exports/project-a/export-a1.zip', 'zip-bytes']])
     const keys = new Map<string, KeyRecord>([
@@ -283,6 +290,11 @@ describe('project archive access', () => {
             get('/api/project-exports/tok_expired_aaaaaa', asUser('editor-1'))
         )
         expect(expired.status).toBe(410)
+        // A swept expiry (key cleared) still answers expired, never not-ready.
+        const swept = await app.handle(
+            get('/api/project-exports/tok_expired_cleaned', asUser('editor-1'))
+        )
+        expect(swept.status).toBe(410)
         const queued = await app.handle(
             get('/api/project-exports/tok_queued_aaaaaa', asUser('editor-1'))
         )

@@ -1,6 +1,6 @@
 import type { ProjectArchiveCollection } from '@postdot/core'
 
-import type { DatabaseHandle } from './client'
+import { defineTransaction, type DatabaseHandle } from './client'
 
 /**
  * Reading side of the project archive, and the small table behind the export job.
@@ -492,58 +492,246 @@ export function createProjectArchiveStore(database: DatabaseHandle) {
                 .get(token)
             return row === null ? null : toExport(row)
         },
-        /** Requests a leader may pick up, oldest first. */
-        async claimable(limit: number): Promise<ProjectExportRecord[]> {
+        /**
+         * Requests a leader may pick up, oldest first: queued rows, plus running
+         * rows whose lease has lapsed. A live lease is never listed, however long
+         * the build has been running, because the heartbeat keeps renewing it.
+         */
+        async claimable(limit: number, at: number): Promise<ProjectExportRecord[]> {
             const rows = await database.sql
                 .statement<ExportRow>(
-                    `select ${exportColumns} from "project_exports" where "status" in ('queued', 'running')
+                    `select ${exportColumns} from "project_exports"
+                    where "status" = 'queued'
+                    or ("status" = 'running' and ("lease_expires_at" is null or "lease_expires_at" <= ?2))
                     order by "created_at" asc limit ?1`
                 )
-                .all(limit)
+                .all(limit, at)
             return rows.map(toExport)
         },
-        async markRunning(id: string, at: number): Promise<boolean> {
+        /**
+         * Takes the lease for one attempt and records its unique object key for
+         * cleanup in the same transaction, so a build that dies mid-write leaves
+         * a partial object queued for deletion rather than orphaned. Only a
+         * queued row or a lapsed lease can be taken; a live lease stays with the
+         * attempt that holds it.
+         */
+        async claim(input: {
+            readonly id: string
+            readonly claimToken: string
+            readonly attemptKey: string
+            readonly at: number
+            readonly leaseExpiresAt: number
+        }): Promise<boolean> {
+            const claim = defineTransaction(
+                database,
+                async (input: {
+                    readonly id: string
+                    readonly claimToken: string
+                    readonly attemptKey: string
+                    readonly at: number
+                    readonly leaseExpiresAt: number
+                }) => {
+                    const result = await database.sql
+                        .statement(
+                            `update "project_exports"
+                            set "status" = 'running', "started_at" = ?2, "claim_token" = ?3,
+                                "lease_expires_at" = ?4, "error" = null
+                            where "id" = ?1
+                            and ("status" = 'queued'
+                                or ("status" = 'running'
+                                    and ("lease_expires_at" is null or "lease_expires_at" <= ?2)))`
+                        )
+                        .run(input.id, input.at, input.claimToken, input.leaseExpiresAt)
+                    if (result.changes === 0) return false
+                    await database.sql
+                        .statement(
+                            `insert into "project_export_cleanups"
+                                ("object_key", "export_id", "attempts", "created_at", "updated_at")
+                             values (?1, ?2, 0, ?3, ?3) on conflict do nothing`
+                        )
+                        .run(input.attemptKey, input.id, input.at)
+                    return true
+                }
+            )
+            return claim.immediate(input)
+        },
+        /**
+         * Renews a live lease. A lapsed lease cannot be revived by heartbeat: it
+         * becomes reclaimable instead, and the attempt holding it loses the
+         * right to finish the row as soon as another claim replaces its token.
+         */
+        async heartbeat(input: {
+            readonly id: string
+            readonly claimToken: string
+            readonly at: number
+            readonly leaseExpiresAt: number
+        }): Promise<boolean> {
             const result = await database.sql
                 .statement(
-                    `update "project_exports" set "status" = 'running', "started_at" = ?2
-                    where "id" = ?1 and "status" in ('queued', 'running')`
+                    `update "project_exports" set "lease_expires_at" = ?2
+                    where "id" = ?1 and "status" = 'running' and "claim_token" = ?3
+                    and "lease_expires_at" is not null and "lease_expires_at" > ?4`
                 )
-                .run(id, at)
+                .run(input.id, input.leaseExpiresAt, input.claimToken, input.at)
             return result.changes > 0
         },
+        /**
+         * Fenced completion: only the attempt holding the claim token can mark
+         * the row ready, and the same transaction drops its cleanup record and
+         * starts the download window at `at`. A superseded attempt changes
+         * nothing, so it can never overwrite the archive that replaced it.
+         */
         async markReady(input: {
             readonly id: string
+            readonly claimToken: string
             readonly mediaKey: string
             readonly bytes: number
             readonly at: number
+            readonly expiresAt: number
+        }): Promise<boolean> {
+            const complete = defineTransaction(
+                database,
+                async (input: {
+                    readonly id: string
+                    readonly claimToken: string
+                    readonly mediaKey: string
+                    readonly bytes: number
+                    readonly at: number
+                    readonly expiresAt: number
+                }) => {
+                    const result = await database.sql
+                        .statement(
+                            `update "project_exports"
+                            set "status" = 'ready', "media_key" = ?2, "bytes" = ?3,
+                                "completed_at" = ?4, "expires_at" = ?5, "error" = null,
+                                "claim_token" = null, "lease_expires_at" = null
+                            where "id" = ?1 and "status" = 'running' and "claim_token" = ?6`
+                        )
+                        .run(
+                            input.id,
+                            input.mediaKey,
+                            input.bytes,
+                            input.at,
+                            input.expiresAt,
+                            input.claimToken
+                        )
+                    if (result.changes === 0) return false
+                    await database.sql
+                        .statement(`delete from "project_export_cleanups" where "object_key" = ?1`)
+                        .run(input.mediaKey)
+                    return true
+                }
+            )
+            return complete.immediate(input)
+        },
+        /**
+         * Fenced failure, like {@link markReady}: a superseded attempt cannot
+         * fail a row its replacement now owns. The attempt's cleanup record
+         * stays queued, so its partial object is deleted by the sweep.
+         */
+        async markFailed(input: {
+            readonly id: string
+            readonly claimToken: string
+            readonly error: string
+            readonly at: number
+        }): Promise<boolean> {
+            const result = await database.sql
+                .statement(
+                    `update "project_exports"
+                    set "status" = 'failed', "error" = ?2, "completed_at" = ?3,
+                        "claim_token" = null, "lease_expires_at" = null
+                    where "id" = ?1 and "status" = 'running' and "claim_token" = ?4`
+                )
+                .run(input.id, input.error.slice(0, 500), input.at, input.claimToken)
+            return result.changes > 0
+        },
+        /**
+         * Queues the objects of archives whose link window has closed. The row
+         * keeps naming its key until the sweep has deleted the object and
+         * cleared the key, so a failed deletion is retried on the next pass.
+         */
+        async enqueueExpiredCleanups(input: {
+            readonly at: number
+            readonly limit: number
         }): Promise<void> {
             await database.sql
                 .statement(
-                    `update "project_exports" set "status" = 'ready', "media_key" = ?2, "bytes" = ?3,
-                    "completed_at" = ?4, "error" = null where "id" = ?1`
+                    `insert into "project_export_cleanups"
+                        ("object_key", "export_id", "attempts", "created_at", "updated_at")
+                     select "media_key", "id", 0, ?1, ?1 from "project_exports"
+                     where "status" = 'ready' and "expires_at" <= ?1 and "media_key" is not null
+                     order by "expires_at" asc limit ?2
+                     on conflict do nothing`
                 )
-                .run(input.id, input.mediaKey, input.bytes, input.at)
+                .run(input.at, input.limit)
         },
-        async markFailed(input: {
-            readonly id: string
-            readonly error: string
+        /**
+         * Cleanup records whose object may be deleted now: everything except a
+         * live attempt's in-flight object and a ready archive whose window is
+         * still open. Oldest-updated first, so a record whose deletion keeps
+         * failing cannot starve the rest of the queue.
+         */
+        async pendingCleanups(input: {
+            readonly at: number
+            readonly limit: number
+        }): Promise<readonly { readonly objectKey: string; readonly exportId: string }[]> {
+            const rows = await database.sql
+                .statement<{ readonly objectKey: string; readonly exportId: string }>(
+                    `select c."object_key" as "objectKey", c."export_id" as "exportId"
+                    from "project_export_cleanups" c
+                    join "project_exports" e on e."id" = c."export_id"
+                    where not (e."status" = 'running' and e."lease_expires_at" is not null
+                        and e."lease_expires_at" > ?1)
+                    and not (e."status" = 'ready' and e."media_key" = c."object_key"
+                        and e."expires_at" > ?1)
+                    order by c."updated_at" asc, c."object_key" asc limit ?2`
+                )
+                .all(input.at, input.limit)
+            return rows
+        },
+        /**
+         * Drops a cleanup record after its object was deleted, clearing the
+         * export's media key in the same transaction when the deleted object
+         * was an expired ready archive. Another attempt's key is untouched.
+         */
+        async completeCleanup(input: {
+            readonly objectKey: string
+            readonly at: number
+        }): Promise<void> {
+            const complete = defineTransaction(
+                database,
+                async (input: { readonly objectKey: string; readonly at: number }) => {
+                    const row = await database.sql
+                        .statement<{ readonly export_id: string }>(
+                            `select "export_id" from "project_export_cleanups" where "object_key" = ?1`
+                        )
+                        .get(input.objectKey)
+                    await database.sql
+                        .statement(`delete from "project_export_cleanups" where "object_key" = ?1`)
+                        .run(input.objectKey)
+                    if (row !== null)
+                        await database.sql
+                            .statement(
+                                `update "project_exports" set "media_key" = null
+                                where "id" = ?1 and "media_key" = ?2 and "status" = 'ready'
+                                and "expires_at" <= ?3`
+                            )
+                            .run(row.export_id, input.objectKey, input.at)
+                }
+            )
+            await complete.immediate(input)
+        },
+        /** Counts a failed deletion and moves the record behind the rest. */
+        async failCleanup(input: {
+            readonly objectKey: string
             readonly at: number
         }): Promise<void> {
             await database.sql
                 .statement(
-                    `update "project_exports" set "status" = 'failed', "error" = ?2, "completed_at" = ?3 where "id" = ?1`
+                    `update "project_export_cleanups"
+                    set "attempts" = "attempts" + 1, "updated_at" = ?2 where "object_key" = ?1`
                 )
-                .run(input.id, input.error.slice(0, 500), input.at)
-        },
-        /** A leader that died mid-build leaves a running row; it is rebuilt. */
-        async requeueStale(before: number): Promise<number> {
-            const result = await database.sql
-                .statement(
-                    `update "project_exports" set "status" = 'queued', "started_at" = null
-                    where "status" = 'running' and coalesce("started_at", 0) < ?1`
-                )
-                .run(before)
-            return result.changes
+                .run(input.objectKey, input.at)
         },
     }
 }

@@ -5,7 +5,7 @@ import { createManualStore, createProjectArchiveStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '@postdot/db/testing'
 import type { MediaStore } from '@postdot/media'
 
-import { createProjectExportRuntime } from './export-runtime'
+import { createProjectExportRuntime, projectExportDefaults } from './export-runtime'
 import {
     importProjectArchive,
     ProjectArchiveImportError,
@@ -323,8 +323,16 @@ describe('project archive', () => {
             const ready = await store.get(project.id, 'export-1')
             expect(ready?.status).toBe('ready')
             expect(ready?.bytes).toBeGreaterThan(0)
-            expect(ready?.mediaKey).toBe(`exports/${project.id}/export-1.zip`)
-            expect(media.objects.has(`exports/${project.id}/export-1.zip`)).toBe(true)
+            // Each attempt writes a unique key named by its claim token.
+            expect(ready?.mediaKey).toMatch(
+                new RegExp(`^exports/${project.id}/export-1/[^/]+\\.zip$`)
+            )
+            expect(media.objects.has(ready?.mediaKey ?? '')).toBe(true)
+            // The download window runs from readiness, not from the request:
+            // the requested expiry (20) is long past by completion time here.
+            expect(ready?.expiresAt).toBe(
+                (ready?.completedAt ?? 0) + projectExportDefaults.linkTtlMs
+            )
 
             // A second tick has nothing left to do and rewrites nothing.
             const size = ready?.bytes
@@ -833,6 +841,431 @@ describe('project archive', () => {
                 caught = error
             }
             expect(caught).toBeInstanceOf(ProjectArchiveImportError)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('fences completion to the lease holder and reclaims only a lapsed lease', async () => {
+        const { database, project } = await setup()
+        try {
+            const store = createProjectArchiveStore(database)
+            const t0 = 1_800_000_000_000
+            const minute = 60_000
+            const week = projectExportDefaults.linkTtlMs
+            await store.request({
+                id: 'export-lease',
+                projectId: project.id,
+                requestedByUserId: 'archivist',
+                token: 'token-lease-1',
+                createdAt: t0,
+                expiresAt: t0 + week,
+            })
+            const attemptA = `exports/${project.id}/export-lease/a.zip`
+            const attemptB = `exports/${project.id}/export-lease/b.zip`
+            expect(
+                await store.claim({
+                    id: 'export-lease',
+                    claimToken: 'attempt-a',
+                    attemptKey: attemptA,
+                    at: t0,
+                    leaseExpiresAt: t0 + 30 * minute,
+                })
+            ).toBe(true)
+            // A live lease cannot be taken, however the new attempt asks.
+            expect(
+                await store.claim({
+                    id: 'export-lease',
+                    claimToken: 'attempt-b',
+                    attemptKey: attemptB,
+                    at: t0 + 10 * minute,
+                    leaseExpiresAt: t0 + 40 * minute,
+                })
+            ).toBe(false)
+            expect(
+                await store.heartbeat({
+                    id: 'export-lease',
+                    claimToken: 'attempt-b',
+                    at: t0 + 20 * minute,
+                    leaseExpiresAt: t0 + 50 * minute,
+                })
+            ).toBe(false)
+            // The holder renews: past the original thirty minutes the row is
+            // still claimed, and a heartbeat after lapse cannot revive it.
+            expect(
+                await store.heartbeat({
+                    id: 'export-lease',
+                    claimToken: 'attempt-a',
+                    at: t0 + 20 * minute,
+                    leaseExpiresAt: t0 + 50 * minute,
+                })
+            ).toBe(true)
+            expect(await store.claimable(10, t0 + 40 * minute)).toEqual([])
+            expect((await store.claimable(10, t0 + 51 * minute)).map(row => row.id)).toEqual([
+                'export-lease',
+            ])
+            expect(
+                await store.heartbeat({
+                    id: 'export-lease',
+                    claimToken: 'attempt-a',
+                    at: t0 + 51 * minute,
+                    leaseExpiresAt: t0 + 81 * minute,
+                })
+            ).toBe(false)
+            expect(
+                await store.claim({
+                    id: 'export-lease',
+                    claimToken: 'attempt-b',
+                    attemptKey: attemptB,
+                    at: t0 + 51 * minute,
+                    leaseExpiresAt: t0 + 81 * minute,
+                })
+            ).toBe(true)
+
+            const readyAt = t0 + 52 * minute
+            const expiresAt = readyAt + week
+            // The superseded attempt can neither finish nor fail the row.
+            expect(
+                await store.markReady({
+                    id: 'export-lease',
+                    claimToken: 'attempt-a',
+                    mediaKey: attemptA,
+                    bytes: 1,
+                    at: readyAt,
+                    expiresAt,
+                })
+            ).toBe(false)
+            expect(
+                await store.markFailed({
+                    id: 'export-lease',
+                    claimToken: 'attempt-a',
+                    error: 'stale failure',
+                    at: readyAt,
+                })
+            ).toBe(false)
+            expect(
+                await store.markReady({
+                    id: 'export-lease',
+                    claimToken: 'attempt-b',
+                    mediaKey: attemptB,
+                    bytes: 2,
+                    at: readyAt,
+                    expiresAt,
+                })
+            ).toBe(true)
+            const row = await store.get(project.id, 'export-lease')
+            expect(row?.status).toBe('ready')
+            expect(row?.mediaKey).toBe(attemptB)
+            expect(row?.expiresAt).toBe(expiresAt)
+            // A late stale completion still cannot overwrite the ready archive.
+            expect(
+                await store.markReady({
+                    id: 'export-lease',
+                    claimToken: 'attempt-a',
+                    mediaKey: attemptA,
+                    bytes: 1,
+                    at: readyAt + minute,
+                    expiresAt: readyAt + minute + week,
+                })
+            ).toBe(false)
+            expect((await store.get(project.id, 'export-lease'))?.mediaKey).toBe(attemptB)
+            // The losing attempt's object stays queued; the winner left the queue.
+            const pending = await store.pendingCleanups({ at: readyAt, limit: 10 })
+            expect(pending.map(record => record.objectKey)).toEqual([attemptA])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('does not reclaim a long-running build whose heartbeat renews its lease', async () => {
+        const { database, project } = await setup()
+        try {
+            const store = createProjectArchiveStore(database)
+            const inner = memoryMediaStore()
+            const t0 = 1_800_000_000_000
+            const minute = 60_000
+            let nowValue = t0
+            let puts = 0
+            let signalEntered!: () => void
+            const entered = new Promise<void>(resolve => {
+                signalEntered = resolve
+            })
+            let release!: () => void
+            const gate = new Promise<void>(resolve => {
+                release = resolve
+            })
+            const media: MediaStore = {
+                ...inner,
+                async put(key, source, options) {
+                    puts += 1
+                    if (puts === 1) {
+                        signalEntered()
+                        await gate
+                    }
+                    return inner.put(key, source, options)
+                },
+            }
+            await store.request({
+                id: 'export-long',
+                projectId: project.id,
+                requestedByUserId: 'archivist',
+                token: 'token-long-1',
+                createdAt: t0,
+                expiresAt: t0 + projectExportDefaults.linkTtlMs,
+            })
+            const runtime = createProjectExportRuntime({
+                database,
+                store,
+                media,
+                now: () => nowValue,
+                newId: () => 'attempt-long',
+                leaseMs: 30 * minute,
+                heartbeatMs: 2,
+                generator: 'test',
+            })
+            const building = runtime.tick()
+            try {
+                await entered
+                // Twenty minutes in, the heartbeat has renewed the lease well
+                // past the original thirty-minute expiry.
+                nowValue = t0 + 20 * minute
+                const leaseExpiresAt = async () => {
+                    const row = await database.sql
+                        .statement<{ readonly lease_expires_at: number }>(
+                            `select "lease_expires_at" from "project_exports" where "id" = 'export-long'`
+                        )
+                        .get()
+                    return Number(row?.lease_expires_at ?? 0)
+                }
+                // The initial lease ends at t0+30m; a renewal at t0+20m moves
+                // it to t0+50m, which is the value that proves a heartbeat ran.
+                for (let attempt = 0; attempt < 2000; attempt += 1) {
+                    if ((await leaseExpiresAt()) >= t0 + 50 * minute) break
+                    await Bun.sleep(1)
+                }
+                expect(await leaseExpiresAt()).toBeGreaterThanOrEqual(t0 + 50 * minute)
+                // Past the original expiry, a second leader finds nothing to take.
+                nowValue = t0 + 40 * minute
+                const rival = createProjectExportRuntime({
+                    database,
+                    store,
+                    media,
+                    now: () => nowValue,
+                    newId: () => 'attempt-rival',
+                    leaseMs: 30 * minute,
+                    heartbeatMs: 60_000,
+                    generator: 'test',
+                })
+                await rival.tick()
+                expect(puts).toBe(1)
+                expect((await store.get(project.id, 'export-long'))?.status).toBe('running')
+            } finally {
+                release()
+                await building.catch(() => undefined)
+            }
+            expect((await store.get(project.id, 'export-long'))?.status).toBe('ready')
+            expect(puts).toBe(1)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('keeps the takeover archive when a superseded build finishes late', async () => {
+        const { database, project } = await setup()
+        try {
+            const store = createProjectArchiveStore(database)
+            const inner = memoryMediaStore()
+            const t0 = 1_800_000_000_000
+            const minute = 60_000
+            let nowValue = t0
+            let puts = 0
+            let signalEntered!: () => void
+            const entered = new Promise<void>(resolve => {
+                signalEntered = resolve
+            })
+            let release!: () => void
+            const gate = new Promise<void>(resolve => {
+                release = resolve
+            })
+            const media: MediaStore = {
+                ...inner,
+                async put(key, source, options) {
+                    puts += 1
+                    if (puts === 1) {
+                        signalEntered()
+                        await gate
+                    }
+                    return inner.put(key, source, options)
+                },
+            }
+            await store.request({
+                id: 'export-race',
+                projectId: project.id,
+                requestedByUserId: 'archivist',
+                token: 'token-race-1',
+                createdAt: t0,
+                expiresAt: t0 + projectExportDefaults.linkTtlMs,
+            })
+            let counter = 0
+            const newId = () => `attempt-${++counter}`
+            const first = createProjectExportRuntime({
+                database,
+                store,
+                media,
+                now: () => nowValue,
+                newId,
+                leaseMs: 30 * minute,
+                heartbeatMs: 60_000,
+                generator: 'test',
+            })
+            const building = first.tick()
+            try {
+                await entered
+                // The first attempt stalls past its lease with no heartbeat, so
+                // the second leader takes over and finishes with its own key.
+                nowValue = t0 + 31 * minute
+                const rival = createProjectExportRuntime({
+                    database,
+                    store,
+                    media,
+                    now: () => nowValue,
+                    newId,
+                    leaseMs: 30 * minute,
+                    heartbeatMs: 60_000,
+                    generator: 'test',
+                })
+                await rival.tick()
+                const winnerKey = `exports/${project.id}/export-race/attempt-2.zip`
+                expect((await store.get(project.id, 'export-race'))?.mediaKey).toBe(winnerKey)
+                expect(inner.objects.has(winnerKey)).toBe(true)
+            } finally {
+                release()
+                await building.catch(() => undefined)
+            }
+            // The stale attempt's object was discarded, not promoted over the winner.
+            const ready = await store.get(project.id, 'export-race')
+            expect(ready?.status).toBe('ready')
+            expect(ready?.mediaKey).toBe(`exports/${project.id}/export-race/attempt-2.zip`)
+            expect(inner.objects.has(`exports/${project.id}/export-race/attempt-1.zip`)).toBe(false)
+            expect(inner.objects.has(ready?.mediaKey ?? '')).toBe(true)
+            expect(puts).toBe(2)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('deletes an expired archive object, retrying a failed deletion', async () => {
+        const { database, project } = await setup()
+        try {
+            const store = createProjectArchiveStore(database)
+            const inner = memoryMediaStore()
+            let deleteFailures = 0
+            const media: MediaStore = {
+                ...inner,
+                async delete(key) {
+                    if (deleteFailures > 0) {
+                        deleteFailures -= 1
+                        throw new Error('storage unavailable')
+                    }
+                    return inner.delete(key)
+                },
+            }
+            const t0 = 1_800_000_000_000
+            let nowValue = t0
+            await store.request({
+                id: 'export-expired',
+                projectId: project.id,
+                requestedByUserId: 'archivist',
+                token: 'token-expired-1',
+                createdAt: t0,
+                expiresAt: t0 + 1,
+            })
+            const runtime = createProjectExportRuntime({
+                database,
+                store,
+                media,
+                now: () => nowValue,
+                newId: () => 'attempt-expired',
+                generator: 'test',
+            })
+            await runtime.tick()
+            const ready = await store.get(project.id, 'export-expired')
+            expect(ready?.status).toBe('ready')
+            const key = ready?.mediaKey ?? ''
+            expect(inner.objects.has(key)).toBe(true)
+
+            // The window closes; the first deletion fails, so the object and
+            // its key survive for the next pass instead of being forgotten.
+            nowValue = ready?.expiresAt ?? t0
+            deleteFailures = 1
+            await runtime.tick()
+            expect(inner.objects.has(key)).toBe(true)
+            expect((await store.get(project.id, 'export-expired'))?.mediaKey).toBe(key)
+
+            await runtime.tick()
+            expect(inner.objects.has(key)).toBe(false)
+            const cleaned = await store.get(project.id, 'export-expired')
+            expect(cleaned?.status).toBe('ready')
+            expect(cleaned?.mediaKey).toBeNull()
+            expect(await store.pendingCleanups({ at: nowValue, limit: 10 })).toEqual([])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('deletes a partial object from a failed build, retrying the sweep', async () => {
+        const { database, project } = await setup()
+        try {
+            const store = createProjectArchiveStore(database)
+            const inner = memoryMediaStore()
+            let deleteFailures = 1
+            const media: MediaStore = {
+                ...inner,
+                async put(key, source, options) {
+                    await inner.put(key, source, options)
+                    inner.objects.set(key, new TextEncoder().encode('partial'))
+                    throw new Error('write broke')
+                },
+                async delete(key) {
+                    if (deleteFailures > 0) {
+                        deleteFailures -= 1
+                        throw new Error('storage unavailable')
+                    }
+                    return inner.delete(key)
+                },
+            }
+            const t0 = 1_800_000_000_000
+            await store.request({
+                id: 'export-partial',
+                projectId: project.id,
+                requestedByUserId: 'archivist',
+                token: 'token-partial-1',
+                createdAt: t0,
+                expiresAt: t0 + projectExportDefaults.linkTtlMs,
+            })
+            const runtime = createProjectExportRuntime({
+                database,
+                store,
+                media,
+                now: () => t0,
+                newId: () => 'attempt-partial',
+                generator: 'test',
+            })
+            await runtime.tick()
+            const failed = await store.get(project.id, 'export-partial')
+            expect(failed?.status).toBe('failed')
+            expect(failed?.mediaKey).toBeNull()
+            // The immediate discard failed too, so the partial object is still
+            // there, queued in the cleanup table rather than orphaned.
+            expect(inner.objects.size).toBe(1)
+            expect(
+                (await store.pendingCleanups({ at: t0, limit: 10 })).map(record => record.objectKey)
+            ).toEqual([...inner.objects.keys()])
+
+            await runtime.tick()
+            expect(inner.objects.size).toBe(0)
+            expect(await store.pendingCleanups({ at: t0, limit: 10 })).toEqual([])
+            expect((await store.get(project.id, 'export-partial'))?.status).toBe('failed')
         } finally {
             await closeTestDatabase(database)
         }

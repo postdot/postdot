@@ -255,19 +255,25 @@ export function registerExportRoutes<const Routes extends Record<string, unknown
                     return status(404, {
                         error: { code: 'not_found', message: 'Archive not found' },
                     })
-                if (request.status !== 'ready' || request.mediaKey === null)
+                if (request.status !== 'ready')
                     return status(409, {
                         error: {
                             code: 'not_ready',
                             message: 'The archive is still being written',
                         },
                     })
+                // Expiry before the stored key: once the sweep deletes an
+                // expired archive it clears the key, and the answer stays 410.
                 if (request.expiresAt <= now())
                     return status(410, {
                         error: {
                             code: 'expired',
                             message: 'This download link expired; request a new archive',
                         },
+                    })
+                if (request.mediaKey === null)
+                    return status(404, {
+                        error: { code: 'not_found', message: 'The archive is no longer stored' },
                     })
                 const read = await options.media.open(request.mediaKey)
                 if (read === null)
