@@ -194,7 +194,7 @@ export function PublicationRecurrencePanel({
             className="grid gap-3 rounded-lg border border-border bg-surface-raised px-3 py-3"
             data-publication-recurrence={publication.id}>
             <div className="flex items-center justify-between gap-3">
-                <h3 className="text-sm font-medium">{m.publication_recurrence_title()}</h3>
+                <h2 className="text-sm font-medium">{m.publication_recurrence_title()}</h2>
                 {editable ? (
                     <Switch
                         checked={draft.enabled}
