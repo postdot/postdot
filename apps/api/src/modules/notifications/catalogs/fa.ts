@@ -33,6 +33,18 @@ export const catalogFa: LocaleText = {
         body: '{reviewer} در دیدگاهی درباره {post} به شما اشاره کرد.',
         genericBody: 'کسی در دیدگاهی به شما اشاره کرد.',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'کانال نیاز به بررسی دارد',
+            body: 'پیش از انتشار بعدی باید {channel} دوباره متصل شود.',
+            genericBody: 'پیش از انتشار بعدی باید یک کانال دوباره متصل شود.',
+        },
+        failing: {
+            title: 'کانال خطا می\u200cدهد',
+            body: 'درخواست\u200cها به {channel} ناموفق است.',
+            genericBody: 'درخواست\u200cها به یک کانال ناموفق است.',
+        },
+    },
     actionLabel: 'باز کردن پست',
     test: {
         title: 'هشدار آزمایشی Postdot',

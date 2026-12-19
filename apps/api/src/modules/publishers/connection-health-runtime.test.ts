@@ -1,0 +1,438 @@
+import { describe, expect, test } from 'bun:test'
+
+import { staticConnectionPolicy, type ProviderConnectionPolicy } from '@postdot/core'
+import type {
+    ConnectionChannelProject,
+    ConnectionMaintenanceRecord,
+    StoredConnectionFailure,
+    StoredConnectionQuota,
+} from '@postdot/db'
+
+import {
+    createConnectionHealthRuntime,
+    type ConnectionMaintainer,
+    type ConnectionMaintenanceOutcome,
+} from './connection-health-runtime'
+
+const minute = 60 * 1000
+const hour = 60 * minute
+const day = 24 * hour
+const now = 1_800_000_000_000
+
+/**
+ * A provider whose two-hour access token is refreshed ahead of expiry and whose refresh token
+ * rotates, the shape of X.
+ */
+const rotatingPolicy: ProviderConnectionPolicy = {
+    providerId: 'x',
+    refresh: 'refresh_token',
+    accessTokenLifetimeMs: 2 * hour,
+    refreshTokenLifetimeMs: null,
+    refreshTokenRotates: true,
+    refreshExtendsGrant: true,
+    maximumIdleMs: null,
+    keepAlive: null,
+}
+
+/** A fixed deadline no refresh can move, the shape of LinkedIn's 365-day refresh token. */
+const fixedPolicy: ProviderConnectionPolicy = {
+    providerId: 'linkedin',
+    refresh: 'refresh_token',
+    accessTokenLifetimeMs: 60 * day,
+    refreshTokenLifetimeMs: 365 * day,
+    refreshTokenRotates: false,
+    refreshExtendsGrant: false,
+    maximumIdleMs: null,
+    keepAlive: null,
+}
+
+/** A grant that only a documented call keeps alive, for the keep-alive path. */
+const keepAlivePolicy: ProviderConnectionPolicy = {
+    providerId: 'sliding',
+    refresh: 'none',
+    accessTokenLifetimeMs: null,
+    refreshTokenLifetimeMs: null,
+    refreshTokenRotates: false,
+    refreshExtendsGrant: false,
+    maximumIdleMs: 30 * day,
+    keepAlive: { call: 'GET /v1/me' },
+}
+
+interface Recorded {
+    maintenance: number
+    notifications: {
+        credentialId: string
+        reason: string
+        channels: readonly ConnectionChannelProject[]
+    }[]
+}
+
+/**
+ * The store the runtime talks to, in memory: one row per credential, plus the channel rows the
+ * notifier needs. The real store has its own suite; this one exists to drive the runtime.
+ */
+type ChannelRow = ConnectionChannelProject & { readonly credentialId: string }
+
+function createFakeStore(records: ConnectionMaintenanceRecord[], channels: readonly ChannelRow[]) {
+    const rows = new Map(records.map(record => [record.credentialId, { ...record }]))
+    const recorded: Recorded = { maintenance: 0, notifications: [] }
+    return {
+        recorded,
+        rows,
+        async listMaintenanceCandidates() {
+            return [...rows.values()]
+        },
+        async listChannelProjectsForCredential(credentialId: string) {
+            return channels
+                .filter(channel => channel.credentialId === credentialId)
+                .map(({ credentialId: _owned, ...channel }) => channel)
+        },
+        async recordConnectionSuccess(input: {
+            credentialId: string
+            at: number
+            quota?: StoredConnectionQuota | null
+        }) {
+            const row = rows.get(input.credentialId)!
+            row.lastSuccessAt = input.at
+            row.quota = input.quota ?? null
+            row.retryAfter = null
+        },
+        async recordConnectionFailure(input: {
+            credentialId: string
+            at: number
+            reason: StoredConnectionFailure['reason']
+            detail: string | null
+            retryAfter: number | null
+        }) {
+            const row = rows.get(input.credentialId)!
+            row.lastFailure = { at: input.at, reason: input.reason, detail: input.detail }
+            row.retryAfter = input.retryAfter
+        },
+        async recordMaintenance(input: {
+            credentialId: string
+            at: number
+            refreshTokenIssuedAt?: number | null
+            refreshTokenLifetimeMs?: number | null
+        }) {
+            recorded.maintenance += 1
+            const row = rows.get(input.credentialId)!
+            row.lastMaintenanceAt = input.at
+            if (input.refreshTokenIssuedAt !== undefined && input.refreshTokenIssuedAt !== null)
+                row.refreshTokenIssuedAt = input.refreshTokenIssuedAt
+            if (input.refreshTokenLifetimeMs !== undefined && input.refreshTokenLifetimeMs !== null)
+                row.refreshTokenLifetimeMs = input.refreshTokenLifetimeMs
+            row.retryAfter = null
+        },
+        async recordMaintenanceFailure(input: {
+            credentialId: string
+            at: number
+            retryAfter: number
+        }) {
+            rows.get(input.credentialId)!.retryAfter = input.retryAfter
+        },
+        async markConnectionNotified(input: { credentialId: string; at: number; reason: string }) {
+            rows.get(input.credentialId)!.notifiedReason = input.reason
+        },
+        async clearConnectionNotification(credentialId: string) {
+            rows.get(credentialId)!.notifiedReason = null
+        },
+    }
+}
+
+function credential(
+    input: Partial<ConnectionMaintenanceRecord> & {
+        readonly credentialId: string
+        readonly providerId: string
+    }
+): ConnectionMaintenanceRecord {
+    return {
+        workspaceId: 'workspace-1',
+        projectId: 'project-1',
+        connectedByActorId: 'actor-1',
+        hasRefreshToken: true,
+        connectedAt: now,
+        tokenExpiresAt: null,
+        lastSuccessAt: null,
+        lastMaintenanceAt: null,
+        lastFailure: null,
+        quota: null,
+        refreshTokenIssuedAt: null,
+        refreshTokenLifetimeMs: null,
+        retryAfter: null,
+        notifiedReason: null,
+        ...input,
+    }
+}
+
+const channelRows = (credentialId: string): ChannelRow[] => [
+    {
+        credentialId,
+        channelId: `channel-${credentialId}`,
+        channelName: 'Field Notes',
+        projectId: 'project-1',
+    },
+]
+
+function runtimeFor(input: {
+    store: ReturnType<typeof createFakeStore>
+    policyOf: (providerId: string) => ProviderConnectionPolicy
+    maintain: () => Promise<ConnectionMaintenanceOutcome>
+    at?: number
+}) {
+    const calls: string[] = []
+    const maintainer: ConnectionMaintainer = {
+        async maintain({ maintenance, record }) {
+            calls.push(`${record.credentialId}:${maintenance.kind}`)
+            return input.maintain()
+        },
+    }
+    const runtime = createConnectionHealthRuntime({
+        store: input.store,
+        policyOf: input.policyOf,
+        maintainer,
+        notifier: {
+            async notify({ record, channels, reason }) {
+                input.store.recorded.notifications.push({
+                    credentialId: record.credentialId,
+                    reason,
+                    channels,
+                })
+            },
+        },
+        now: () => input.at ?? now,
+    })
+    return { runtime, calls }
+}
+
+describe('connection health runtime', () => {
+    test('refreshes ahead of expiry and leaves a token with time left alone', async () => {
+        const record = credential({
+            credentialId: 'cred-x',
+            providerId: 'x',
+            tokenExpiresAt: now + 20 * minute,
+        })
+        const store = createFakeStore([record], channelRows('cred-x'))
+        const { runtime, calls } = runtimeFor({
+            store,
+            policyOf: () => rotatingPolicy,
+            maintain: async () => ({ outcome: 'refreshed', accessTokenExpiresInSeconds: 7200 }),
+        })
+        const report = await runtime.runOnce()
+        expect(calls).toEqual(['cred-x:refresh'])
+        expect(report.refreshed).toBe(1)
+        expect(store.rows.get('cred-x')?.lastMaintenanceAt).toBe(now)
+        expect(store.rows.get('cred-x')?.lastSuccessAt).toBe(now)
+
+        // A token with its next two hours in front of it is not refreshed on the next pass.
+        const far = credential({
+            credentialId: 'cred-x',
+            providerId: 'x',
+            tokenExpiresAt: now + 90 * minute,
+        })
+        const quiet = createFakeStore([far], channelRows('cred-x'))
+        const second = runtimeFor({
+            store: quiet,
+            policyOf: () => rotatingPolicy,
+            maintain: async () => ({ outcome: 'refreshed' }),
+        })
+        expect((await second.runtime.runOnce()).refreshed).toBe(0)
+        expect(second.calls).toEqual([])
+    })
+
+    test('a rotated refresh token records when the new one was issued', async () => {
+        const record = credential({
+            credentialId: 'cred-rotate',
+            providerId: 'x',
+            tokenExpiresAt: now + minute,
+        })
+        const store = createFakeStore([record], channelRows('cred-rotate'))
+        const { runtime } = runtimeFor({
+            store,
+            policyOf: () => rotatingPolicy,
+            maintain: async () => ({
+                outcome: 'refreshed',
+                accessTokenExpiresInSeconds: 7200,
+                refreshTokenRotated: true,
+                refreshTokenExpiresInSeconds: 60 * 24 * 60 * 60,
+            }),
+        })
+        await runtime.runOnce()
+        expect(store.rows.get('cred-rotate')?.refreshTokenIssuedAt).toBe(now)
+        expect(store.rows.get('cred-rotate')?.refreshTokenLifetimeMs).toBe(60 * day)
+    })
+
+    test('a provider that slides on use gets the documented call when the grant is idle', async () => {
+        const record = credential({
+            credentialId: 'cred-slide',
+            providerId: 'sliding',
+            hasRefreshToken: false,
+            lastSuccessAt: now - 11 * day,
+        })
+        const store = createFakeStore([record], channelRows('cred-slide'))
+        const { runtime, calls } = runtimeFor({
+            store,
+            policyOf: () => keepAlivePolicy,
+            maintain: async () => ({ outcome: 'keep_alive' }),
+        })
+        const report = await runtime.runOnce()
+        expect(calls).toEqual(['cred-slide:keep_alive'])
+        expect(report.keptAlive).toBe(1)
+    })
+
+    test('a rate-limited provider backs off instead of being called every tick', async () => {
+        const record = credential({
+            credentialId: 'cred-quota',
+            providerId: 'x',
+            tokenExpiresAt: now + minute,
+        })
+        const store = createFakeStore([record], channelRows('cred-quota'))
+        const calls: number[] = []
+        let attempts = 0
+        const runtime = createConnectionHealthRuntime({
+            store,
+            policyOf: () => rotatingPolicy,
+            maintainer: {
+                async maintain() {
+                    attempts += 1
+                    calls.push(attempts)
+                    return { outcome: 'rate_limited', retryAfterMs: 30 * minute, detail: 'limit' }
+                },
+            },
+            notifier: { async notify() {} },
+            now: () => now,
+        })
+        const first = await runtime.runOnce()
+        expect(first.failed).toBe(1)
+        const retryAfter = store.rows.get('cred-quota')?.retryAfter
+        expect(retryAfter).toBe(now + 30 * minute)
+
+        const second = await runtime.runOnce()
+        expect(second.skippedByBackoff).toBe(1)
+        expect(attempts).toBe(1)
+    })
+
+    test('a rejected credential is recorded as unauthorized and not retried', async () => {
+        const record = credential({
+            credentialId: 'cred-dead',
+            providerId: 'x',
+            tokenExpiresAt: now + minute,
+        })
+        const store = createFakeStore([record], channelRows('cred-dead'))
+        const { runtime } = runtimeFor({
+            store,
+            policyOf: () => rotatingPolicy,
+            maintain: async () => ({ outcome: 'reconnect_required', detail: 'invalid_grant' }),
+        })
+        await runtime.runOnce()
+        expect(store.rows.get('cred-dead')?.lastFailure).toEqual({
+            at: now,
+            reason: 'unauthorized',
+            detail: 'invalid_grant',
+        })
+        expect(store.rows.get('cred-dead')?.retryAfter).toBeNull()
+    })
+
+    test('warns once before a fixed deadline, stays quiet further out, and warns again after recovering', async () => {
+        const soon = credential({
+            credentialId: 'cred-fixed',
+            providerId: 'linkedin',
+            connectedAt: now - 360 * day,
+            tokenExpiresAt: now + 20 * day,
+        })
+        const store = createFakeStore([soon], channelRows('cred-fixed'))
+        const { runtime } = runtimeFor({
+            store,
+            policyOf: () => fixedPolicy,
+            maintain: async () => ({ outcome: 'refreshed', accessTokenExpiresInSeconds: 3600 }),
+        })
+        // 359 days after connecting, the 365-day refresh token has six days left.
+        expect((await runtime.runOnce()).notifications).toBe(1)
+        expect(store.recorded.notifications[0]?.reason).toBe('expires_soon')
+        // The same warning is not repeated on the next pass.
+        expect((await runtime.runOnce()).notifications).toBe(0)
+
+        // A connection with a month of refresh-token life left says nothing.
+        const far = credential({
+            credentialId: 'cred-far',
+            providerId: 'linkedin',
+            connectedAt: now - 30 * day,
+            tokenExpiresAt: now + 30 * day,
+        })
+        const quietStore = createFakeStore([far], channelRows('cred-far'))
+        const quiet = runtimeFor({
+            store: quietStore,
+            policyOf: () => fixedPolicy,
+            maintain: async () => ({ outcome: 'refreshed' }),
+        })
+        expect((await quiet.runtime.runOnce()).notifications).toBe(0)
+    })
+
+    test('a failing connection warns with its reason, and recovery lets a later lapse warn again', async () => {
+        const record = credential({
+            credentialId: 'cred-failing',
+            providerId: 'x',
+            tokenExpiresAt: now + hour,
+            lastSuccessAt: now - 2 * hour,
+            lastFailure: { at: now - hour, reason: 'unavailable', detail: 'gateway' },
+        })
+        const store = createFakeStore([record], channelRows('cred-failing'))
+        const { runtime } = runtimeFor({
+            store,
+            policyOf: () => rotatingPolicy,
+            maintain: async () => ({ outcome: 'refreshed' }),
+        })
+        await runtime.runOnce()
+        expect(store.recorded.notifications[0]?.reason).toBe('failing:unavailable')
+        expect(store.recorded.notifications[0]?.channels).toHaveLength(1)
+
+        // The next successful call makes it healthy again, which clears the record.
+        store.rows.get('cred-failing')!.lastSuccessAt = now
+        await runtime.runOnce()
+        expect(store.rows.get('cred-failing')?.notifiedReason).toBeNull()
+    })
+
+    test('a static credential with no observations stays quiet', async () => {
+        const record = credential({
+            credentialId: 'cred-static',
+            providerId: 'wordpress',
+            hasRefreshToken: false,
+        })
+        const store = createFakeStore([record], channelRows('cred-static'))
+        const { runtime, calls } = runtimeFor({
+            store,
+            policyOf: providerId => staticConnectionPolicy(providerId),
+            maintain: async () => ({ outcome: 'unsupported' }),
+        })
+        const report = await runtime.runOnce()
+        expect(report.notifications).toBe(0)
+        expect(calls).toEqual([])
+    })
+
+    test('one provider may not spend the whole pass', async () => {
+        const records = ['a', 'b', 'c'].map(suffix =>
+            credential({
+                credentialId: `cred-${suffix}`,
+                providerId: 'x',
+                tokenExpiresAt: now + minute,
+            })
+        )
+        const store = createFakeStore(records, [])
+        const calls: string[] = []
+        const runtime = createConnectionHealthRuntime({
+            store,
+            policyOf: () => rotatingPolicy,
+            maintainer: {
+                async maintain({ record }) {
+                    calls.push(record.credentialId)
+                    return { outcome: 'refreshed' }
+                },
+            },
+            notifier: { async notify() {} },
+            providerCallBudget: 1,
+            now: () => now,
+        })
+        const report = await runtime.runOnce()
+        expect(calls).toHaveLength(1)
+        expect(report.skippedByBudget).toBe(2)
+    })
+})

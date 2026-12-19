@@ -234,6 +234,7 @@ export function createPersonalNotificationSender(
                     channelName: delivery.context.channelName,
                     reviewer: delivery.context.reviewer ?? null,
                     decision: delivery.context.decision ?? null,
+                    attention: delivery.context.attention ?? null,
                 })
                 message = {
                     title: copy.title,

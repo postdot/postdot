@@ -33,6 +33,18 @@ export const catalogKo: LocaleText = {
         body: '{reviewer}님이 {post} 댓글에서 당신을 멘션했습니다.',
         genericBody: '댓글에서 당신을 멘션했습니다.',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: '채널 확인 필요',
+            body: '{channel}은(는) 다음 게시 전에 다시 연결해야 합니다.',
+            genericBody: '채널을 다음 게시 전에 다시 연결해야 합니다.',
+        },
+        failing: {
+            title: '채널 오류',
+            body: '{channel} 호출이 실패하고 있습니다.',
+            genericBody: '채널 호출이 실패하고 있습니다.',
+        },
+    },
     actionLabel: '게시물 열기',
     test: {
         title: 'Postdot 테스트 알림',

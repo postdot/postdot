@@ -33,6 +33,18 @@ export const catalogUr: LocaleText = {
         body: '{reviewer} نے {post} پر تبصرے میں آپ کا ذکر کیا۔',
         genericBody: 'کسی نے تبصرے میں آپ کا ذکر کیا۔',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'چینل کو توجہ درکار ہے',
+            body: 'اگلی پوسٹ سے پہلے {channel} دوبارہ منسلک کرنا ہوگا۔',
+            genericBody: 'اگلی پوسٹ سے پہلے ایک چینل دوبارہ منسلک کرنا ہوگا۔',
+        },
+        failing: {
+            title: 'چینل میں خرابی',
+            body: '{channel} کی درخواستیں ناکام ہو رہی ہیں۔',
+            genericBody: 'کسی چینل کی درخواستیں ناکام ہو رہی ہیں۔',
+        },
+    },
     actionLabel: 'اشاعت کھولیں',
     test: {
         title: 'Postdot ٹیسٹ الرٹ',

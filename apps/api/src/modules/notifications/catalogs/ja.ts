@@ -33,6 +33,18 @@ export const catalogJa: LocaleText = {
         body: '{reviewer} さんが {post} のコメントであなたをメンションしました。',
         genericBody: 'コメントであなたがメンションされました。',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'チャンネルの再接続が必要です',
+            body: '{channel} は次の投稿の前に再接続が必要です。',
+            genericBody: 'チャンネルは次の投稿の前に再接続が必要です。',
+        },
+        failing: {
+            title: 'チャンネルでエラーが発生しています',
+            body: '{channel} への接続が失敗しています。',
+            genericBody: 'チャンネルへの接続が失敗しています。',
+        },
+    },
     actionLabel: '投稿を開く',
     test: {
         title: 'Postdot テスト通知',

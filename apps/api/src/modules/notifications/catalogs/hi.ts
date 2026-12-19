@@ -33,6 +33,18 @@ export const catalogHi: LocaleText = {
         body: '{reviewer} ने {post} पर टिप्पणी में आपका उल्लेख किया।',
         genericBody: 'किसी ने टिप्पणी में आपका उल्लेख किया।',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'चैनल पर ध्यान दें',
+            body: 'अगली पोस्ट से पहले {channel} को फिर से जोड़ना होगा।',
+            genericBody: 'अगली पोस्ट से पहले एक चैनल को फिर से जोड़ना होगा।',
+        },
+        failing: {
+            title: 'चैनल में गड़बड़ी',
+            body: '{channel} के कॉल विफल हो रहे हैं।',
+            genericBody: 'एक चैनल के कॉल विफल हो रहे हैं।',
+        },
+    },
     actionLabel: 'पोस्ट खोलें',
     test: {
         title: 'Postdot परीक्षण अलर्ट',

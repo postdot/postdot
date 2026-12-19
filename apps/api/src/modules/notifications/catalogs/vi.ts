@@ -33,6 +33,18 @@ export const catalogVi: LocaleText = {
         body: '{reviewer} đã nhắc bạn trong bình luận về {post}.',
         genericBody: 'Ai đó đã nhắc bạn trong bình luận.',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'Kênh cần xử lý',
+            body: '{channel} cần được kết nối lại trước bài đăng tiếp theo.',
+            genericBody: 'Một kênh cần được kết nối lại trước bài đăng tiếp theo.',
+        },
+        failing: {
+            title: 'Kênh đang lỗi',
+            body: 'Các lệnh gọi tới {channel} đang thất bại.',
+            genericBody: 'Các lệnh gọi tới một kênh đang thất bại.',
+        },
+    },
     actionLabel: 'Mở bài đăng',
     test: {
         title: 'Cảnh báo thử Postdot',

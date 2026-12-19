@@ -1,4 +1,4 @@
-import type { PersonalNotificationEventKind } from '@postdot/core'
+import type { ConnectionAttentionKind, PersonalNotificationEventKind } from '@postdot/core'
 
 import { catalogAr } from './catalogs/ar'
 import { catalogDe } from './catalogs/de'
@@ -34,6 +34,12 @@ export interface ReviewDecisionText {
     readonly changesRequested: KindText
 }
 
+/** A connection alert reads as the repair it needs: a new grant, or calls that keep failing. */
+export interface ConnectionAttentionText {
+    readonly reconnect: KindText
+    readonly failing: KindText
+}
+
 /**
  * A run of a body line. User content (a post title, a reviewer's name) is isolated so a
  * Latin word inside a right-to-left sentence keeps the sentence's order.
@@ -51,6 +57,7 @@ export interface LocaleText {
     readonly manual_due: KindText
     readonly client_review_decided: ReviewDecisionText
     readonly post_comment_mention: KindText
+    readonly connection_needs_attention: ConnectionAttentionText
     readonly test: { readonly title: string; readonly body: string }
 }
 
@@ -96,12 +103,18 @@ export function personalNotificationText(input: {
     /** The reviewer's name a client decision carries. */
     readonly reviewer?: string | null
     readonly decision?: 'approved' | 'changes_requested' | null
+    readonly attention?: ConnectionAttentionKind | null
 }): PersonalNotificationCopy {
     const text = catalog[input.locale ?? 'en'] ?? catalog.en!
     const values = {
         post: input.postTitle,
         channel: input.channelName,
         reviewer: input.reviewer ?? null,
+    }
+    if (input.kind === 'connection_needs_attention') {
+        const attention = text.connection_needs_attention
+        const kind = input.attention === 'failing' ? attention.failing : attention.reconnect
+        return { title: kind.title, ...fillKindText(kind, values) }
     }
     if (input.kind === 'client_review_decided') {
         // The projection only creates this kind from a decision, so the verdict is one of two.

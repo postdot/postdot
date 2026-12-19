@@ -33,6 +33,18 @@ export const catalogEs: LocaleText = {
         body: '{reviewer} te mencionó en un comentario en {post}.',
         genericBody: 'Alguien te mencionó en un comentario.',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'Canal necesita atención',
+            body: '{channel} debe reconectarse antes de la próxima publicación.',
+            genericBody: 'Un canal debe reconectarse antes de la próxima publicación.',
+        },
+        failing: {
+            title: 'Canal con errores',
+            body: 'Las llamadas a {channel} fallan.',
+            genericBody: 'Las llamadas a un canal fallan.',
+        },
+    },
     actionLabel: 'Abrir la publicación',
     test: {
         title: 'Alerta de prueba de Postdot',

@@ -33,6 +33,18 @@ export const catalogPl: LocaleText = {
         body: 'W komentarzu do {post} pojawiła się wzmianka od {reviewer}.',
         genericBody: 'Pojawiła się wzmianka o Tobie w komentarzu.',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'Kanał wymaga połączenia',
+            body: 'Kanał {channel} trzeba połączyć ponownie przed następną publikacją.',
+            genericBody: 'Kanał trzeba połączyć ponownie przed następną publikacją.',
+        },
+        failing: {
+            title: 'Kanał zgłasza błędy',
+            body: 'Wywołania do {channel} kończą się błędem.',
+            genericBody: 'Wywołania do kanału kończą się błędem.',
+        },
+    },
     actionLabel: 'Otwórz publikację',
     test: {
         title: 'Testowy alert Postdot',

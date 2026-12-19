@@ -243,6 +243,7 @@ import {
     createProjectSignatureService,
     type ProjectSignatureService,
 } from './modules/projects/signatures'
+import type { ConnectionHealthRuntime } from './modules/publishers/connection-health-runtime'
 import type { PublisherRuntime } from './modules/publishers/runtime'
 import { createReviewPageRoutes } from './modules/review/routes'
 import { createSharePageRoutes } from './modules/share/routes'
@@ -420,6 +421,8 @@ export interface PostdotAppOptions {
     readonly analytics?: AnalyticsStore
     /** Receives the leader-only scheduled engagement collection runtime. */
     readonly onAnalyticsCollection?: (runtime: AnalyticsCollectionRuntime) => void
+    /** The leader-only connection health runtime, handed back to start and stop it. */
+    readonly onConnectionHealth?: (runtime: ConnectionHealthRuntime) => void
     readonly providerAnalytics?: ProviderAnalyticsStore
     readonly taxonomy?: TaxonomyStore
     readonly clientGroups?: ClientGroupsStore
@@ -501,6 +504,7 @@ function resolveOAuthSecurity(
 
 function createDomainApp({
     onAnalyticsCollection,
+    onConnectionHealth,
     browserAccess,
     browserQueue,
     browserCommand,
@@ -1088,6 +1092,9 @@ function createDomainApp({
                 ...(onAnalyticsCollection === undefined
                     ? {}
                     : { onAnalyticsCollection: onAnalyticsCollection }),
+                ...(onConnectionHealth === undefined
+                    ? {}
+                    : { onConnectionHealth: onConnectionHealth }),
                 publicationComments: createPublicationCommentStore(database),
                 database,
                 providerAnalytics: providerAnalyticsStore,
@@ -1177,6 +1184,7 @@ export type PostdotApp = ReturnType<typeof createDomainApp>
 
 export function createApp({
     onAnalyticsCollection,
+    onConnectionHealth,
     browserService,
     browserSessions,
     browserPurger,
@@ -1487,6 +1495,7 @@ export function createApp({
     let wakeSharedAssistant: (() => void) | undefined
     const app = createDomainApp({
         onAnalyticsCollection,
+        onConnectionHealth,
         sharedAssistantWake: () => wakeSharedAssistant?.(),
         browserAccess: browserAccessGate,
         browserQueue,

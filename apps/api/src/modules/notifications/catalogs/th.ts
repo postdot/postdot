@@ -33,6 +33,18 @@ export const catalogTh: LocaleText = {
         body: '{reviewer} กล่าวถึงคุณในความคิดเห็นเกี่ยวกับ {post}',
         genericBody: 'มีผู้กล่าวถึงคุณในความคิดเห็น',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'ช่องทางต้องได้รับการดูแล',
+            body: 'ต้องเชื่อมต่อ {channel} ใหม่ก่อนโพสต์ถัดไป',
+            genericBody: 'ต้องเชื่อมต่อช่องทางใหม่ก่อนโพสต์ถัดไป',
+        },
+        failing: {
+            title: 'ช่องทางมีข้อผิดพลาด',
+            body: 'การเรียกไปยัง {channel} ล้มเหลว',
+            genericBody: 'การเรียกไปยังช่องทางล้มเหลว',
+        },
+    },
     actionLabel: 'เปิดโพสต์',
     test: {
         title: 'การแจ้งเตือนทดสอบ Postdot',

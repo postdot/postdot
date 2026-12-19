@@ -33,6 +33,18 @@ export const catalogAr: LocaleText = {
         body: 'ذكرك {reviewer} في تعليق على {post}.',
         genericBody: 'ذكرك أحدهم في تعليق.',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'قناة تحتاج إلى مراجعة',
+            body: 'يلزم إعادة ربط {channel} قبل المنشور التالي.',
+            genericBody: 'يلزم إعادة ربط إحدى القنوات قبل المنشور التالي.',
+        },
+        failing: {
+            title: 'قناة تتعثر',
+            body: 'تفشل الطلبات إلى {channel}.',
+            genericBody: 'تفشل الطلبات إلى إحدى القنوات.',
+        },
+    },
     actionLabel: 'افتح المنشور',
     test: {
         title: 'تنبيه اختبار Postdot',
