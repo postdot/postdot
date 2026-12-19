@@ -133,14 +133,14 @@ export function RecurrencePanel({
                     }}>
                     {recurrence.cadence.kind === 'weekday'
                         ? recurrence.maxRuns === null
-                            ? fillTrashTemplate(t('publication_recurrence_summary_weekday'), {
+                            ? fillTrashTemplate(t('publication_recurrence_weekday_summary'), {
                                   weekday: recurrenceWeekdayName(
                                       recurrence.cadence.weekday,
                                       locale
                                   ),
                                   time: recurrence.cadence.time,
                               })
-                            : fillTrashTemplate(t('publication_recurrence_summary_weekday_max'), {
+                            : fillTrashTemplate(t('publication_recurrence_weekday_max_summary'), {
                                   weekday: recurrenceWeekdayName(
                                       recurrence.cadence.weekday,
                                       locale

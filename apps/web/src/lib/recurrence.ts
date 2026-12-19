@@ -46,8 +46,8 @@ export function recurrenceCadenceSummary(
         const weekday = weekdayLongName(recurrence.cadence.weekday, locale)
         const time = recurrenceTimeLabel(recurrence.cadence.time, locale, timeZone)
         return recurrence.maxRuns === null
-            ? m.publication_recurrence_summary_weekday({ weekday, time })
-            : m.publication_recurrence_summary_weekday_max({
+            ? m.publication_recurrence_weekday_summary({ weekday, time })
+            : m.publication_recurrence_weekday_max_summary({
                   weekday,
                   time,
                   maxRuns: formatMessageNumber(recurrence.maxRuns),

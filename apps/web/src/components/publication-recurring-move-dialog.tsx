@@ -64,7 +64,7 @@ export function PublicationRecurringMoveDialog({
                     <DialogTitle>{m.calendar_recur_move_title()}</DialogTitle>
                     <DialogDescription>
                         {cadence.kind === 'weekday'
-                            ? m.calendar_recur_move_description_weekday({
+                            ? m.calendar_recur_move_weekday_description({
                                   weekday: weekdayLongName(cadence.weekday, locale),
                                   time: recurrenceTimeLabel(cadence.time, locale, 'UTC'),
                                   newTime,
