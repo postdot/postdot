@@ -65,7 +65,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个帖子",
                 "countPlural=other": "{c} 个帖子"
@@ -109,7 +111,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 篇发布内容",
                 "countPlural=other": "{c} 篇发布内容"
@@ -123,7 +127,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个已排期",
                 "countPlural=other": "{c} 个已排期"
@@ -137,7 +143,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个渠道",
                 "countPlural=other": "{c} 个渠道"
@@ -151,7 +159,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个已连接",
                 "countPlural=other": "{c} 个已连接"
@@ -165,7 +175,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个令牌",
                 "countPlural=other": "{c} 个令牌"
@@ -179,7 +191,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个 API 密钥",
                 "countPlural=other": "{c} 个 API 密钥"
@@ -193,7 +207,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "已选择 {c} 个",
                 "countPlural=other": "已选择 {c} 个"
@@ -208,7 +224,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 条未读",
                 "countPlural=other": "{c} 条未读"
@@ -222,7 +240,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 处规则变更",
                 "countPlural=other": "{c} 处规则变更"
@@ -236,7 +256,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 份草稿受影响",
                 "countPlural=other": "{c} 份草稿受影响"
@@ -250,7 +272,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个渠道版本受影响",
                 "countPlural=other": "{c} 个渠道版本受影响"
@@ -552,7 +576,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "已选择 {c} 项",
                 "countPlural=other": "已选择 {c} 项"
@@ -587,7 +613,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "导入 {c} 篇帖子",
                 "countPlural=other": "导入 {c} 篇帖子"
@@ -603,7 +631,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "已导入 {c} 篇帖子",
                 "countPlural=other": "已导入 {c} 篇帖子"
@@ -617,7 +647,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 行失败",
                 "countPlural=other": "{c} 行失败"
@@ -719,7 +751,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "已选择 {c} 项",
                 "countPlural=other": "已选择 {c} 项"
@@ -733,7 +767,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "已选择 {c} 项",
                 "countPlural=other": "已选择 {c} 项"
@@ -769,7 +805,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=other": "另有 {c} 个"
             }
@@ -789,7 +827,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "重新排期 {c} 个帖子",
                 "countPlural=other": "重新排期 {c} 个帖子"
@@ -803,7 +843,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 篇渠道发布内容会一起移动",
                 "countPlural=other": "{c} 篇渠道发布内容会一起移动"
@@ -822,7 +864,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "取消 {c} 篇发布内容",
                 "countPlural=other": "取消 {c} 篇发布内容"
@@ -874,7 +918,9 @@
                 "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
-            "selectors": ["totalPlural"],
+            "selectors": [
+                "totalPlural"
+            ],
             "match": {
                 "totalPlural=one": "{c} 个频道中已确认 {m} 个",
                 "totalPlural=other": "{c} 个频道中已确认 {m} 个"
@@ -889,7 +935,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "已确认 {c} 个频道",
                 "countPlural=other": "已确认 {c} 个频道"
@@ -972,7 +1020,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个渠道",
                 "countPlural=other": "{c} 个渠道"
@@ -1041,6 +1091,8 @@
     "channel_active": "启用中",
     "channel_archived": "已归档",
     "channel_connected": "已连接",
+    "channel_connection_expires_soon": "即将过期",
+    "channel_connection_failing": "无响应",
     "channel_needs_connection": "未连接",
     "channel_manual": "手动",
     "channel_manage": "管理 {channel}",
@@ -1336,7 +1388,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "已恢复 {c} 个文件。",
                 "countPlural=other": "已恢复 {c} 个文件。"
@@ -1350,7 +1404,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "需重新选择 {c} 个文件。",
                 "countPlural=other": "需重新选择 {c} 个文件。"
@@ -1411,7 +1467,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 条生效中的发布内容",
                 "countPlural=other": "{c} 条生效中的发布内容"
@@ -1425,7 +1483,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "历史记录中有 {c} 条发布内容",
                 "countPlural=other": "历史记录中有 {c} 条发布内容"
@@ -1439,7 +1499,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "项目历史中有 {c} 条记录",
                 "countPlural=other": "项目历史中有 {c} 条记录"
@@ -1467,7 +1529,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "已选择 {c} 项",
                 "countPlural=other": "已选择 {c} 项"
@@ -1482,7 +1546,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "删除此文件？",
                 "countPlural=other": "删除 {c} 个文件？"
@@ -1492,8 +1558,14 @@
     "media_bulk_delete_preview_label": "所选媒体",
     "media_bulk_delete_description": [
         {
-            "declarations": ["input count", "input duration", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "input duration",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "在回收站保留 {duration} 后永久删除。",
                 "countPlural=other": "将在回收站保留 {duration} 后永久删除。"
@@ -1507,7 +1579,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "将永久删除，无法恢复。",
                 "countPlural=other": "{c} 个文件将永久删除，无法恢复。"
@@ -1521,7 +1595,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "正在检查此文件的使用位置…",
                 "countPlural=other": "正在检查这 {c} 个文件的使用位置…"
@@ -1535,7 +1611,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "无法检查此文件的使用情况。",
                 "countPlural=other": "无法检查 {c} 个文件的使用情况。"
@@ -1549,7 +1627,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "有 1 个所选文件仍在使用。",
                 "countPlural=other": "有 {c} 个所选文件仍在使用。"
@@ -1563,7 +1643,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "还有 1 个文件无法删除。",
                 "countPlural=other": "还有 {c} 个文件无法删除。"
@@ -1579,7 +1661,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "有 1 个文件无法删除，其使用情况可能已变化。",
                 "countPlural=other": "有 {c} 个文件无法删除，其使用情况可能已变化。"
@@ -1637,7 +1721,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "文件已移入回收站。",
                 "countPlural=other": "{c} 个文件已移入回收站。"
@@ -1651,7 +1737,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 秒",
                 "countPlural=other": "{c} 秒"
@@ -1665,7 +1753,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 分钟",
                 "countPlural=other": "{c} 分钟"
@@ -1679,7 +1769,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 小时",
                 "countPlural=other": "{c} 小时"
@@ -1693,7 +1785,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 天",
                 "countPlural=other": "{c} 天"
@@ -1789,7 +1883,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个上传失败",
                 "countPlural=other": "{c} 个上传失败"
@@ -1835,7 +1931,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 条未读",
                 "countPlural=other": "{c} 条未读"
@@ -1871,7 +1969,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 个项目",
                 "countPlural=other": "{c} 个项目"
@@ -1886,7 +1986,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 个项目: {projects}",
                 "countPlural=other": "{c} 个项目: {projects}"
@@ -1900,7 +2002,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 个项目",
                 "countPlural=other": "{c} 个项目"
@@ -1915,7 +2019,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 项操作",
                 "countPlural=other": "{c} 项操作"
@@ -2151,7 +2257,9 @@
                 "local countPlural = count: plural",
                 "local t = total: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{t} 个待处理邀请指定了此用户组，这些邀请将不带用户组加入工作区。",
                 "countPlural=other": "{t} 个待处理邀请指定了此用户组，这些邀请将不带用户组加入工作区。"
@@ -2320,7 +2428,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 条发布内容",
                 "countPlural=other": "{c} 条发布内容"
@@ -2336,7 +2446,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "还有 1 条",
                 "countPlural=other": "还有 {c} 条"
@@ -2362,7 +2474,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 天",
                 "countPlural=other": "{c} 天"
@@ -2421,7 +2535,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个渠道",
                 "countPlural=other": "{c} 个渠道"
@@ -2440,7 +2556,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "排期",
                 "countPlural=other": "在 {c} 个渠道排期"
@@ -2567,6 +2685,7 @@
     "access_invitation_revoke_description": "发给 {email} 的邀请将失效。",
     "access_invitation_revoke": "撤销邀请",
     "notification_delivered_title": "发布内容已投递",
+    "notification_connection_title": "渠道需要处理",
     "notification_failed_title": "发布内容失败",
     "notification_uncertain_title": "无法确认发布结果",
     "notification_reconciled_delivered_title": "投递已确认",
@@ -2703,7 +2822,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "请至少选择 {c} 项。",
                 "countPlural=other": "请至少选择 {c} 项。"
@@ -2717,7 +2838,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "最多选择 {c} 项。",
                 "countPlural=other": "最多选择 {c} 项。"
@@ -2872,7 +2995,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "帖子已更改，{c} 个渠道仍在使用旧版本。",
                 "countPlural=other": "帖子已更改，{c} 个渠道仍在使用旧版本。"
@@ -2886,7 +3011,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "更新 {c} 个渠道",
                 "countPlural=other": "更新 {c} 个渠道"
@@ -2911,7 +3038,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个媒体文件",
                 "countPlural=other": "{c} 个媒体文件"
@@ -2941,7 +3070,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "取消此已排期渠道？",
                 "countPlural=other": "取消 {c} 个已排期渠道？"
@@ -2950,8 +3081,13 @@
     ],
     "post_cancel_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "将不会被发布。帖子和历史记录会保留，草稿不受影响。",
                 "countPlural=other": "将不会被发布。帖子和历史记录会保留，草稿不受影响。"
@@ -2965,7 +3101,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "取消 {c} 个渠道",
                 "countPlural=other": "取消 {c} 个渠道"
@@ -2980,7 +3118,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个渠道已取消。",
                 "countPlural=other": "{c} 个渠道已取消。"
@@ -3406,7 +3546,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=other": "来自 {c} 篇帖子"
             }
@@ -3558,8 +3700,13 @@
     "thread_overflow_limit": "这个话题串已达到 Postdot 的消息上限，拆分后放不下。",
     "pending_quote_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "待发布引用",
                 "countPlural=other": "待发布引用"
@@ -3726,7 +3873,9 @@
                 "countPlural=one": "将取消 {t} 条已排期的发布内容。",
                 "countPlural=other": "将取消 {t} 条已排期的发布内容。"
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_scheduled_pending": [
@@ -3741,7 +3890,9 @@
                 "countPlural=one": "在你勾选下方选项前，{t} 条已排期的发布内容将保持排期。",
                 "countPlural=other": "在你勾选下方选项前，{t} 条已排期的发布内容将保持排期。"
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_project_channels_removed": [
@@ -3756,7 +3907,9 @@
                 "countPlural=one": "{t} 个渠道将被解除关联，但仍保留在工作区中。",
                 "countPlural=other": "{t} 个渠道将被解除关联，但仍保留在工作区中。"
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_workspace_channels_deleted": [
@@ -3771,7 +3924,9 @@
                 "countPlural=one": "{t} 个渠道将在所有项目中永久删除。",
                 "countPlural=other": "{t} 个渠道将在所有项目中永久删除。"
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_project_channels_stopped": [
@@ -3786,7 +3941,9 @@
                 "countPlural=one": "{t} 个渠道将停止在此项目发布。",
                 "countPlural=other": "{t} 个渠道将停止在此项目发布。"
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_workspace_channels_stopped": [
@@ -3801,7 +3958,9 @@
                 "countPlural=one": "{t} 个渠道将在所有项目中停止发布。",
                 "countPlural=other": "{t} 个渠道将在所有项目中停止发布。"
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_media_deleted": [
@@ -3816,7 +3975,9 @@
                 "countPlural=one": "{t} 个媒体文件及所有本地帖子将被永久删除。已发布的帖子仍在线。",
                 "countPlural=other": "{t} 个媒体文件及所有本地帖子将被永久删除。已发布的帖子仍在线。"
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_media_retained": [
@@ -3831,7 +3992,9 @@
                 "countPlural=one": "{t} 个媒体文件及所有帖子将保留以便恢复。",
                 "countPlural=other": "{t} 个媒体文件及所有帖子将保留以便恢复。"
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_posts_retained": "所有帖子和媒体都会保留以便恢复。",
@@ -3840,8 +4003,13 @@
     "overview_status_nothing_next": "还没有排期",
     "overview_status_scheduled": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=other": "已排期"
             }
@@ -3849,8 +4017,13 @@
     ],
     "overview_status_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=other": "失败"
             }
@@ -3858,8 +4031,13 @@
     ],
     "overview_status_unscheduled": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=other": "还没有时间"
             }
@@ -3924,7 +4102,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "另有 1 个",
                 "countPlural=other": "另有 {c} 个"
@@ -4262,7 +4442,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "有 {c} 项检查失败。",
                 "countPlural=other": "有 {c} 项检查失败。"
@@ -4276,7 +4458,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "有 {c} 项检查需要处理。",
                 "countPlural=other": "有 {c} 项检查需要处理。"
@@ -4335,7 +4519,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个渠道已更改",
                 "countPlural=other": "{c} 个渠道已更改"
@@ -4598,7 +4784,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个模型",
                 "countPlural=other": "{c} 个模型"
@@ -4616,7 +4804,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个对话使用此服务商。它们会保留历史，并在继续前要求选择其他模型。已保存的 API 密钥将被删除。",
                 "countPlural=other": "{c} 个对话使用此服务商。它们会保留历史，并在继续前要求选择其他模型。已保存的 API 密钥将被删除。"
@@ -4631,7 +4821,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 个对话使用此服务商。继续前会要求选择其他模型。重新开启此服务商即可恢复。",
                 "countPlural=other": "{c} 个对话使用此服务商。继续前会要求选择其他模型。重新开启此服务商即可恢复。"
@@ -4745,7 +4937,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "这会一次删除 {c} 条偏好，且无法撤销。",
                 "countPlural=other": "这会一次删除 {c} 条偏好，且无法撤销。"
@@ -4776,7 +4970,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "此安装有 {c} 条已保存的偏好",
                 "countPlural=other": "此安装有 {c} 条已保存的偏好"
@@ -4792,7 +4988,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "这会一次删除所有成员的 {c} 条已保存偏好，且无法撤销。",
                 "countPlural=other": "这会一次删除所有成员的 {c} 条已保存偏好，且无法撤销。"
@@ -4807,7 +5005,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "已保存 {c} 条助手偏好",
                 "countPlural=other": "已保存 {c} 条助手偏好"
@@ -4823,7 +5023,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "这会删除 {c} 条已保存的偏好。你看不到其内容。",
                 "countPlural=other": "这会删除 {c} 条已保存的偏好。你看不到其内容。"
@@ -4870,7 +5072,9 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=one": "它会在回收站保留 {d} 天，之后被永久删除。在此之前可以恢复。",
                 "daysPlural=other": "它会在回收站保留 {d} 天，之后被永久删除。在此之前可以恢复。"
@@ -4885,7 +5089,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "此已排期渠道将被取消：",
                 "countPlural=other": "这 {c} 个已排期渠道将被取消："
@@ -4899,7 +5105,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "已发布在此渠道：",
                 "countPlural=other": "已发布在这 {c} 个渠道："
@@ -4925,7 +5133,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "它已发布在 {c} 个渠道，仍会留在该平台。",
                 "countPlural=other": "它已发布在 {c} 个渠道，仍会留在该平台。"
@@ -4942,7 +5152,9 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=one": "已删除的帖子会在此保留 {d} 天，之后被永久删除。",
                 "daysPlural=other": "已删除的帖子会在此保留 {d} 天，之后被永久删除。"
@@ -4956,7 +5168,9 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=one": "已删除的帖子会在此保留 {d} 天。恢复后会回到删除前的样子，已取消的渠道仍为已取消。",
                 "daysPlural=other": "已删除的帖子会在此保留 {d} 天。恢复后会回到删除前的样子，已取消的渠道仍为已取消。"
@@ -5461,7 +5675,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 个项目",
                 "countPlural=other": "{c} 个项目"
@@ -5489,7 +5705,9 @@
                 "local m = max: number numberingSystem=latn",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "已选 {m} 个项目中的 1 个",
                 "countPlural=other": "已选 {m} 个项目中的 {c} 个"
@@ -5616,7 +5834,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "已选择 {c} 个帖子",
                 "countPlural=other": "已选择 {c} 个帖子"
@@ -5884,6 +6104,7 @@
     "activity_comment_resolved_message": "评论已解决",
     "activity_comment_reopened_message": "评论已重新打开",
     "personal_notifications_event_post_comment_mention": "在评论中被提及",
+    "personal_notifications_event_connection": "渠道问题",
     "post_comment_unresolved_count": [
         {
             "declarations": [
@@ -5891,7 +6112,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} 条未解决评论",
                 "countPlural=other": "{c} 条未解决评论"

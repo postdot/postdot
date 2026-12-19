@@ -65,7 +65,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} पोस्ट",
                 "countPlural=other": "{c} पोस्ट"
@@ -109,7 +111,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} पब्लिकेशन",
                 "countPlural=other": "{c} पब्लिकेशन"
@@ -123,7 +127,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} शेड्यूल किया गया",
                 "countPlural=other": "{c} शेड्यूल किए गए"
@@ -137,7 +143,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} चैनल",
                 "countPlural=other": "{c} चैनल"
@@ -151,7 +159,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} जुड़ा",
                 "countPlural=other": "{c} जुड़े"
@@ -165,7 +175,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} टोकन",
                 "countPlural=other": "{c} टोकन"
@@ -179,7 +191,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} API कुंजी",
                 "countPlural=other": "{c} API कुंजियाँ"
@@ -193,7 +207,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} चुना गया",
                 "countPlural=other": "{c} चुने गए"
@@ -208,7 +224,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} बिना पढ़ा",
                 "countPlural=other": "{c} बिना पढ़े"
@@ -222,7 +240,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} नियम बदलाव",
                 "countPlural=other": "{c} नियम बदलाव"
@@ -236,7 +256,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} कामकाजी ड्राफ़्ट प्रभावित",
                 "countPlural=other": "{c} कामकाजी ड्राफ़्ट प्रभावित"
@@ -250,7 +272,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} चैनल वर्ज़न प्रभावित",
                 "countPlural=other": "{c} चैनल वर्ज़न प्रभावित"
@@ -552,7 +576,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} चुना गया",
                 "countPlural=other": "{c} चुने गए"
@@ -587,7 +613,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} पोस्ट आयात करें",
                 "countPlural=other": "{c} पोस्ट आयात करें"
@@ -603,7 +631,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} पोस्ट आयात हुआ",
                 "countPlural=other": "{c} पोस्ट आयात हुए"
@@ -617,7 +647,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} पंक्ति विफल",
                 "countPlural=other": "{c} पंक्तियाँ विफल"
@@ -719,7 +751,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} चुना गया",
                 "countPlural=other": "{c} चुने गए"
@@ -733,7 +767,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} चुना गया",
                 "countPlural=other": "{c} चुने गए"
@@ -769,7 +805,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "और {c} और",
                 "countPlural=other": "और {c} और"
@@ -790,7 +828,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} पोस्ट का समय बदलें",
                 "countPlural=other": "{c} पोस्टों का समय बदलें"
@@ -804,7 +844,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} चैनल पब्लिकेशन साथ में खिसकेगा",
                 "countPlural=other": "{c} चैनल पब्लिकेशन साथ में खिसकेंगे"
@@ -823,7 +865,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} पब्लिकेशन रद्द करें",
                 "countPlural=other": "{c} पब्लिकेशन रद्द करें"
@@ -875,7 +919,9 @@
                 "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
-            "selectors": ["totalPlural"],
+            "selectors": [
+                "totalPlural"
+            ],
             "match": {
                 "totalPlural=one": "{c} चैनल में से {m} की पुष्टि हुई",
                 "totalPlural=other": "{c} चैनल में से {m} की पुष्टि हुई"
@@ -890,7 +936,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} चैनल की पुष्टि हुई",
                 "countPlural=other": "{c} चैनलों की पुष्टि हुई"
@@ -973,7 +1021,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} चैनल",
                 "countPlural=other": "{c} चैनल"
@@ -1042,6 +1092,8 @@
     "channel_active": "सक्रिय",
     "channel_archived": "आर्काइव किया गया",
     "channel_connected": "जुड़ा हुआ",
+    "channel_connection_expires_soon": "जल्द समाप्त",
+    "channel_connection_failing": "कोई प्रतिक्रिया नहीं",
     "channel_needs_connection": "जुड़ा नहीं",
     "channel_manual": "हाथ से",
     "channel_manage": "{channel} प्रबंधित करें",
@@ -1337,7 +1389,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} फ़ाइल बहाल हुई।",
                 "countPlural=other": "{c} फ़ाइलें बहाल हुईं।"
@@ -1351,7 +1405,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} फ़ाइल फिर से चुननी होगी।",
                 "countPlural=other": "{c} फ़ाइलें फिर से चुननी होंगी।"
@@ -1412,7 +1468,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} सक्रिय पब्लिकेशन",
                 "countPlural=other": "{c} सक्रिय पब्लिकेशन"
@@ -1426,7 +1484,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "इतिहास में {c} पब्लिकेशन",
                 "countPlural=other": "इतिहास में {c} पब्लिकेशन"
@@ -1440,7 +1500,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "प्रोजेक्ट इतिहास में {c} प्रविष्टि",
                 "countPlural=other": "प्रोजेक्ट इतिहास में {c} प्रविष्टियाँ"
@@ -1468,7 +1530,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} चुना गया",
                 "countPlural=other": "{c} चुने गए"
@@ -1483,7 +1547,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "यह फ़ाइल हटाएँ?",
                 "countPlural=other": "{c} फ़ाइलें हटाएँ?"
@@ -1493,8 +1559,14 @@
     "media_bulk_delete_preview_label": "चुना गया मीडिया",
     "media_bulk_delete_description": [
         {
-            "declarations": ["input count", "input duration", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "input duration",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{duration} तक ट्रैश में रहेगी, फिर हमेशा के लिए हट जाएगी।",
                 "countPlural=other": "{duration} तक ट्रैश में रहेंगी, फिर हमेशा के लिए हट जाएँगी।"
@@ -1508,7 +1580,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "हमेशा के लिए हट जाती है, बहाली का विकल्प नहीं।",
                 "countPlural=other": "{c} फ़ाइलें हमेशा के लिए हट जाएँगी, बहाली का विकल्प नहीं।"
@@ -1522,7 +1596,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "देखा जा रहा है कि यह फ़ाइल कहाँ इस्तेमाल होती है…",
                 "countPlural=other": "देखा जा रहा है कि ये {c} फ़ाइलें कहाँ इस्तेमाल होती हैं…"
@@ -1536,7 +1612,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "एक फ़ाइल का उपयोग जाँचा नहीं जा सका।",
                 "countPlural=other": "{c} फ़ाइलों का उपयोग जाँचा नहीं जा सका।"
@@ -1550,7 +1628,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "चुनी गई एक फ़ाइल अभी भी इस्तेमाल हो रही है।",
                 "countPlural=other": "चुनी गई {c} फ़ाइलें अभी भी इस्तेमाल हो रही हैं।"
@@ -1564,7 +1644,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "एक और फ़ाइल रुकी हुई है।",
                 "countPlural=other": "{c} और फ़ाइलें रुकी हुई हैं।"
@@ -1580,7 +1662,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "एक फ़ाइल हटाई नहीं जा सकी। इसका उपयोग बदल गया हो सकता है।",
                 "countPlural=other": "{c} फ़ाइलें हटाई नहीं जा सकीं। उनका उपयोग बदल गया हो सकता है।"
@@ -1638,7 +1722,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "फ़ाइल ट्रैश में चली गई।",
                 "countPlural=other": "{c} फ़ाइलें ट्रैश में चली गईं।"
@@ -1652,7 +1738,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} सेकंड",
                 "countPlural=other": "{c} सेकंड"
@@ -1666,7 +1754,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} मिनट",
                 "countPlural=other": "{c} मिनट"
@@ -1680,7 +1770,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} घंटा",
                 "countPlural=other": "{c} घंटे"
@@ -1694,7 +1786,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} दिन",
                 "countPlural=other": "{c} दिन"
@@ -1790,7 +1884,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} अपलोड विफल",
                 "countPlural=other": "{c} अपलोड विफल"
@@ -1836,7 +1932,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} बिना पढ़ा",
                 "countPlural=other": "{c} बिना पढ़े"
@@ -1872,7 +1970,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 प्रोजेक्ट",
                 "countPlural=other": "{c} प्रोजेक्ट"
@@ -1887,7 +1987,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 प्रोजेक्ट: {projects}",
                 "countPlural=other": "{c} प्रोजेक्ट: {projects}"
@@ -1901,7 +2003,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 प्रोजेक्ट",
                 "countPlural=other": "{c} प्रोजेक्ट"
@@ -1916,7 +2020,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 क्रिया",
                 "countPlural=other": "{c} क्रियाएँ"
@@ -2152,7 +2258,9 @@
                 "local countPlural = count: plural",
                 "local t = total: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{t} बाकी न्योता इस समूह का नाम लेता है। वह बिना समूह के वर्कस्पेस में जुड़ेगा।",
                 "countPlural=other": "{t} बाकी न्योते इस समूह का नाम लेते हैं। वे बिना समूह के वर्कस्पेस में जुड़ेंगे।"
@@ -2321,7 +2429,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} पब्लिकेशन",
                 "countPlural=other": "{c} पब्लिकेशन"
@@ -2337,7 +2447,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 और",
                 "countPlural=other": "{c} और"
@@ -2363,7 +2475,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} दिन",
                 "countPlural=other": "{c} दिन"
@@ -2422,7 +2536,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} चैनल",
                 "countPlural=other": "{c} चैनल"
@@ -2441,7 +2557,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "शेड्यूल करें",
                 "countPlural=other": "{c} चैनल पर शेड्यूल करें"
@@ -2568,6 +2686,7 @@
     "access_invitation_revoke_description": "{email} का आमंत्रण अमान्य हो जाएगा।",
     "access_invitation_revoke": "आमंत्रण वापस लें",
     "notification_delivered_title": "प्रकाशन भेजा गया",
+    "notification_connection_title": "चैनल पर ध्यान दें",
     "notification_failed_title": "प्रकाशन विफल",
     "notification_uncertain_title": "प्रकाशन की पुष्टि नहीं हो सकी",
     "notification_reconciled_delivered_title": "भेजने की पुष्टि हुई",
@@ -2704,7 +2823,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "कम से कम {c} आइटम चुनें",
                 "countPlural=other": "कम से कम {c} आइटम चुनें"
@@ -2718,7 +2839,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "अधिकतम {c} आइटम चुनें",
                 "countPlural=other": "अधिकतम {c} आइटम चुनें"
@@ -2873,7 +2996,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "पोस्ट बदल गया। {c} चैनल अब भी पिछला वर्ज़न इस्तेमाल करता है।",
                 "countPlural=other": "पोस्ट बदल गया। {c} चैनल अब भी पिछला वर्ज़न इस्तेमाल करते हैं।"
@@ -2887,7 +3012,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} चैनल अपडेट करें",
                 "countPlural=other": "{c} चैनल अपडेट करें"
@@ -2912,7 +3039,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} मीडिया फ़ाइल",
                 "countPlural=other": "{c} मीडिया फ़ाइल"
@@ -2942,7 +3071,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "शेड्यूल किया चैनल रद्द करें?",
                 "countPlural=other": "{c} शेड्यूल किए चैनल रद्द करें?"
@@ -2951,8 +3082,13 @@
     ],
     "post_cancel_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "यह प्रकाशित नहीं होगा। पोस्ट और उसका इतिहास बना रहता है, ड्राफ़्ट प्रभावित नहीं होते।",
                 "countPlural=other": "ये प्रकाशित नहीं होंगे। पोस्ट और उसका इतिहास बना रहता है, ड्राफ़्ट प्रभावित नहीं होते।"
@@ -2966,7 +3102,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} चैनल रद्द करें",
                 "countPlural=other": "{c} चैनल रद्द करें"
@@ -2981,7 +3119,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} चैनल रद्द हुआ।",
                 "countPlural=other": "{c} चैनल रद्द हुआ।"
@@ -3407,7 +3547,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} पोस्ट से",
                 "countPlural=other": "{c} पोस्ट से"
@@ -3560,8 +3702,13 @@
     "thread_overflow_limit": "यह थ्रेड Postdot की संदेश सीमा पर है, बँटवारा इसमें नहीं आता।",
     "pending_quote_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "प्रतीक्षारत उद्धरण",
                 "countPlural=other": "प्रतीक्षारत उद्धरण"
@@ -3724,7 +3871,9 @@
                 "local countPlural = count: plural",
                 "local t = total: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{t} शेड्यूल किया प्रकाशन रद्द हो जाएगा।",
                 "countPlural=other": "{t} शेड्यूल किए प्रकाशन रद्द हो जाएँगे।"
@@ -3739,7 +3888,9 @@
                 "local countPlural = count: plural",
                 "local t = total: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{t} शेड्यूल किया प्रकाशन तब तक शेड्यूल में रहेगा जब तक आप नीचे बॉक्स चिह्नित नहीं करते।",
                 "countPlural=other": "{t} शेड्यूल किए प्रकाशन तब तक शेड्यूल में रहेंगे जब तक आप नीचे बॉक्स चिह्नित नहीं करते।"
@@ -3754,7 +3905,9 @@
                 "local countPlural = count: plural",
                 "local t = total: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{t} चैनल अनलिंक हो जाएगा। यह वर्कस्पेस में उपलब्ध रहेगा।",
                 "countPlural=other": "{t} चैनल अनलिंक हो जाएँगे। ये वर्कस्पेस में उपलब्ध रहेंगे।"
@@ -3769,7 +3922,9 @@
                 "local countPlural = count: plural",
                 "local t = total: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{t} चैनल सभी प्रोजेक्ट में हमेशा के लिए हटाया जाएगा।",
                 "countPlural=other": "{t} चैनल सभी प्रोजेक्ट में हमेशा के लिए हटाए जाएँगे।"
@@ -3784,7 +3939,9 @@
                 "local countPlural = count: plural",
                 "local t = total: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{t} चैनल इस प्रोजेक्ट में प्रकाशन बंद कर देगा।",
                 "countPlural=other": "{t} चैनल इस प्रोजेक्ट में प्रकाशन बंद कर देंगे।"
@@ -3799,7 +3956,9 @@
                 "local countPlural = count: plural",
                 "local t = total: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{t} चैनल सभी प्रोजेक्ट में प्रकाशन बंद कर देगा।",
                 "countPlural=other": "{t} चैनल सभी प्रोजेक्ट में प्रकाशन बंद कर देंगे।"
@@ -3814,7 +3973,9 @@
                 "local countPlural = count: plural",
                 "local t = total: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{t} मीडिया फ़ाइल और सभी स्थानीय पोस्ट हमेशा के लिए हटाए जाएँगे। प्रकाशित पोस्ट ऑनलाइन रहते हैं।",
                 "countPlural=other": "{t} मीडिया फ़ाइलें और सभी स्थानीय पोस्ट हमेशा के लिए हटाए जाएँगे। प्रकाशित पोस्ट ऑनलाइन रहते हैं।"
@@ -3829,7 +3990,9 @@
                 "local countPlural = count: plural",
                 "local t = total: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{t} मीडिया फ़ाइल और सभी पोस्ट बहाली के लिए रखे जाएँगे।",
                 "countPlural=other": "{t} मीडिया फ़ाइलें और सभी पोस्ट बहाली के लिए रखे जाएँगे।"
@@ -3842,8 +4005,13 @@
     "overview_status_nothing_next": "अभी कुछ शेड्यूल नहीं",
     "overview_status_scheduled": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "शेड्यूल किया",
                 "countPlural=other": "शेड्यूल किया"
@@ -3852,8 +4020,13 @@
     ],
     "overview_status_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "विफल",
                 "countPlural=other": "विफल"
@@ -3862,8 +4035,13 @@
     ],
     "overview_status_unscheduled": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "अभी समय नहीं",
                 "countPlural=other": "अभी समय नहीं"
@@ -3929,7 +4107,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 और",
                 "countPlural=other": "{c} और"
@@ -4267,7 +4447,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} जाँच विफल।",
                 "countPlural=other": "{c} जाँचें विफल।"
@@ -4281,7 +4463,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} जाँच को ध्यान चाहिए।",
                 "countPlural=other": "{c} जाँचों को ध्यान चाहिए।"
@@ -4340,7 +4524,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} चैनल बदला गया",
                 "countPlural=other": "{c} चैनल बदले गए"
@@ -4603,7 +4789,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} मॉडल",
                 "countPlural=other": "{c} मॉडल"
@@ -4621,7 +4809,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} बातचीत इसे इस्तेमाल करती हैं। इतिहास रहेगा। API कुंजी हट जाएगी।",
                 "countPlural=other": "{c} बातचीत इसे इस्तेमाल करती हैं। इतिहास रहेगा। API कुंजी हट जाएगी।"
@@ -4636,7 +4826,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} बातचीत इसे इस्तेमाल करती हैं। दूसरा मॉडल माँगा जाएगा। फिर चालू करके बहाल करें।",
                 "countPlural=other": "{c} बातचीत इसे इस्तेमाल करती हैं। दूसरा मॉडल माँगा जाएगा। फिर चालू करके बहाल करें।"
@@ -4750,7 +4942,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "इससे {c} प्राथमिकता एक साथ हटती है। इसे वापस नहीं लाया जा सकता।",
                 "countPlural=other": "इससे {c} प्राथमिकताएँ एक साथ हटती हैं। इसे वापस नहीं लाया जा सकता।"
@@ -4781,7 +4975,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "इस इंस्टॉलेशन पर {c} सहेजी प्राथमिकता",
                 "countPlural=other": "इस इंस्टॉलेशन पर {c} सहेजी प्राथमिकताएँ"
@@ -4797,7 +4993,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "इससे हर सदस्य की {c} सहेजी प्राथमिकता एक साथ हटती है। इसे वापस नहीं लाया जा सकता।",
                 "countPlural=other": "इससे हर सदस्य की {c} सहेजी प्राथमिकताएँ एक साथ हटती हैं। इसे वापस नहीं लाया जा सकता।"
@@ -4812,7 +5010,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} सहेजी सहायक प्राथमिकता",
                 "countPlural=other": "{c} सहेजी सहायक प्राथमिकताएँ"
@@ -4828,7 +5028,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "इससे {c} सहेजी प्राथमिकता हटती है। आपको इसका टेक्स्ट कभी नहीं दिखता।",
                 "countPlural=other": "इससे {c} सहेजी प्राथमिकताएँ हटती हैं। आपको इनका टेक्स्ट कभी नहीं दिखता।"
@@ -4875,7 +5077,9 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=one": "यह ट्रैश में {d} दिन रहता है, फिर हमेशा के लिए हट जाता है। तब तक आप इसे बहाल कर सकते हैं।",
                 "daysPlural=other": "यह ट्रैश में {d} दिन रहता है, फिर हमेशा के लिए हट जाता है। तब तक आप इसे बहाल कर सकते हैं।"
@@ -4890,7 +5094,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "यह शेड्यूल किया चैनल रद्द होता है:",
                 "countPlural=other": "ये {c} शेड्यूल किए चैनल रद्द होते हैं:"
@@ -4904,7 +5110,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "इस चैनल पर प्रकाशित:",
                 "countPlural=other": "इन {c} चैनल पर प्रकाशित:"
@@ -4930,7 +5138,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "यह {c} चैनल पर प्रकाशित हुआ: वह उस प्लैटफ़ॉर्म पर रहता है।",
                 "countPlural=other": "यह {c} चैनल पर प्रकाशित हुआ: वह उन प्लैटफ़ॉर्म पर रहता है।"
@@ -4947,7 +5157,9 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=one": "हटाए पोस्ट यहाँ {d} दिन रहते हैं, फिर हमेशा के लिए हट जाते हैं।",
                 "daysPlural=other": "हटाए पोस्ट यहाँ {d} दिन रहते हैं, फिर हमेशा के लिए हट जाते हैं।"
@@ -4961,7 +5173,9 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=one": "हटाए पोस्ट यहाँ {d} दिन रहते हैं। किसी को बहाल करके उसे पहले जैसा लौटाएँ। रद्द चैनल रद्द ही रहते हैं।",
                 "daysPlural=other": "हटाए पोस्ट यहाँ {d} दिन रहते हैं। किसी को बहाल करके उसे पहले जैसा लौटाएँ। रद्द चैनल रद्द ही रहते हैं।"
@@ -5466,7 +5680,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 प्रोजेक्ट",
                 "countPlural=other": "{c} प्रोजेक्ट"
@@ -5494,7 +5710,9 @@
                 "local m = max: number numberingSystem=latn",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{m} में से 1 प्रोजेक्ट चुना",
                 "countPlural=other": "{m} में से {c} प्रोजेक्ट चुने"
@@ -5621,7 +5839,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} पोस्ट चुना गया",
                 "countPlural=other": "{c} पोस्ट चुने गए"
@@ -5889,6 +6109,7 @@
     "activity_comment_resolved_message": "टिप्पणी हल की गई",
     "activity_comment_reopened_message": "टिप्पणी फिर खोली गई",
     "personal_notifications_event_post_comment_mention": "टिप्पणी में उल्लेख किया गया",
+    "personal_notifications_event_connection": "चैनल की समस्याएँ",
     "post_comment_unresolved_count": [
         {
             "declarations": [
@@ -5896,7 +6117,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} अनसुलझी टिप्पणी",
                 "countPlural=other": "{c} अनसुलझी टिप्पणियाँ"

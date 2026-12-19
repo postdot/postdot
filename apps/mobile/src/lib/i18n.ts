@@ -538,6 +538,8 @@ const en = {
     post_comment_save_action: 'Save',
     api_request_failed: 'Postdot could not be reached. Check your connection and try again.',
     personal_notifications_event_post_comment_mention: 'Mentioned in a comment',
+    personal_notifications_event_connection: 'Channel problems',
+    channels_needs_attention: 'Needs attention',
 } as const
 
 type Catalog = { readonly [Key in keyof typeof en]: string }
@@ -1014,6 +1016,8 @@ const fr: Catalog = {
     post_comment_save_action: 'Enregistrer',
     api_request_failed: 'Impossible de joindre Postdot. Vérifiez votre connexion et réessayez.',
     personal_notifications_event_post_comment_mention: 'Mentionné dans un commentaire',
+    personal_notifications_event_connection: 'Problèmes de canal',
+    channels_needs_attention: 'À vérifier',
 }
 
 const de: Catalog = {
@@ -1497,6 +1501,8 @@ const de: Catalog = {
     api_request_failed:
         'Postdot ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
     personal_notifications_event_post_comment_mention: 'In einem Kommentar erwähnt',
+    personal_notifications_event_connection: 'Kanalprobleme',
+    channels_needs_attention: 'Prüfen',
 }
 
 const es: Catalog = {
@@ -1969,6 +1975,8 @@ const es: Catalog = {
     api_request_failed:
         'No se pudo contactar con Postdot. Revisa tu conexión e inténtalo de nuevo.',
     personal_notifications_event_post_comment_mention: 'Mencionado en un comentario',
+    personal_notifications_event_connection: 'Problemas de canal',
+    channels_needs_attention: 'Revisar',
 }
 
 const it: Catalog = {
@@ -2441,6 +2449,8 @@ const it: Catalog = {
     post_comment_save_action: 'Salva',
     api_request_failed: 'Impossibile raggiungere Postdot. Controlla la connessione e riprova.',
     personal_notifications_event_post_comment_mention: 'Menzionato in un commento',
+    personal_notifications_event_connection: 'Problemi di canale',
+    channels_needs_attention: 'Da controllare',
 }
 
 const pt: Catalog = {
@@ -2910,6 +2920,8 @@ const pt: Catalog = {
     api_request_failed:
         'Não foi possível alcançar o Postdot. Verifique a conexão e tente novamente.',
     personal_notifications_event_post_comment_mention: 'Mencionado em um comentário',
+    personal_notifications_event_connection: 'Problemas de canal',
+    channels_needs_attention: 'Verificar',
 }
 
 const ptPt: Catalog = {
@@ -3381,6 +3393,8 @@ const ptPt: Catalog = {
     api_request_failed:
         'Não foi possível contactar o Postdot. Verifique a ligação e tente novamente.',
     personal_notifications_event_post_comment_mention: 'Mencionado num comentário',
+    personal_notifications_event_connection: 'Problemas de canal',
+    channels_needs_attention: 'Verificar',
 }
 
 const nl: Catalog = {
@@ -3849,6 +3863,8 @@ const nl: Catalog = {
     api_request_failed:
         'Postdot kon niet worden bereikt. Controleer je verbinding en probeer het opnieuw.',
     personal_notifications_event_post_comment_mention: 'Vermeld in een reactie',
+    personal_notifications_event_connection: 'Kanaalproblemen',
+    channels_needs_attention: 'Controleren',
 }
 
 const pl: Catalog = {
@@ -4316,6 +4332,8 @@ const pl: Catalog = {
     post_comment_save_action: 'Zapisz',
     api_request_failed: 'Nie można połączyć się z Postdot. Sprawdź połączenie i spróbuj ponownie.',
     personal_notifications_event_post_comment_mention: 'Wzmianka w komentarzu',
+    personal_notifications_event_connection: 'Problemy z kanałem',
+    channels_needs_attention: 'Sprawdź',
 }
 
 const ja: Catalog = {
@@ -4783,6 +4801,8 @@ const ja: Catalog = {
     post_comment_save_action: '保存',
     api_request_failed: 'Postdotに接続できませんでした。接続を確認して、もう一度お試しください。',
     personal_notifications_event_post_comment_mention: 'コメントでメンションされました',
+    personal_notifications_event_connection: 'チャンネルの問題',
+    channels_needs_attention: '要確認',
 }
 
 const zh: Catalog = {
@@ -5229,6 +5249,8 @@ const zh: Catalog = {
     post_comment_save_action: '保存',
     api_request_failed: '无法连接 Postdot。请检查网络后重试。',
     personal_notifications_event_post_comment_mention: '在评论中被提及',
+    personal_notifications_event_connection: '渠道问题',
+    channels_needs_attention: '需检查',
 }
 
 const ko: Catalog = {
@@ -5691,6 +5713,8 @@ const ko: Catalog = {
     post_comment_save_action: '저장',
     api_request_failed: 'Postdot에 연결하지 못했습니다. 연결 상태를 확인하고 다시 시도하세요.',
     personal_notifications_event_post_comment_mention: '댓글에서 멘션됨',
+    personal_notifications_event_connection: '채널 문제',
+    channels_needs_attention: '확인 필요',
 }
 
 const id: Catalog = {
@@ -6158,6 +6182,8 @@ const id: Catalog = {
     post_comment_save_action: 'Simpan',
     api_request_failed: 'Postdot tidak dapat dihubungi. Periksa koneksi lalu coba lagi.',
     personal_notifications_event_post_comment_mention: 'Disebutkan dalam komentar',
+    personal_notifications_event_connection: 'Masalah kanal',
+    channels_needs_attention: 'Periksa',
 }
 
 const ru: Catalog = {
@@ -6623,6 +6649,8 @@ const ru: Catalog = {
     post_comment_save_action: 'Сохранить',
     api_request_failed: 'Postdot недоступен. Проверьте соединение и попробуйте снова.',
     personal_notifications_event_post_comment_mention: 'Упоминание в комментарии',
+    personal_notifications_event_connection: 'Проблемы с каналом',
+    channels_needs_attention: 'Проверить',
 }
 
 const tr: Catalog = {
@@ -7088,6 +7116,8 @@ const tr: Catalog = {
     post_comment_save_action: 'Kaydet',
     api_request_failed: 'Postdot’a ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
     personal_notifications_event_post_comment_mention: 'Bir yorumda bahsedildiniz',
+    personal_notifications_event_connection: 'Kanal sorunları',
+    channels_needs_attention: 'Kontrol et',
 }
 
 const vi: Catalog = {
@@ -7551,6 +7581,8 @@ const vi: Catalog = {
     post_comment_save_action: 'Lưu',
     api_request_failed: 'Không kết nối được tới Postdot. Kiểm tra kết nối và thử lại.',
     personal_notifications_event_post_comment_mention: 'Được nhắc trong bình luận',
+    personal_notifications_event_connection: 'Sự cố kênh',
+    channels_needs_attention: 'Cần kiểm tra',
 }
 
 const th: Catalog = {
@@ -7993,6 +8025,8 @@ const th: Catalog = {
     post_comment_save_action: 'บันทึก',
     api_request_failed: 'เชื่อมต่อ Postdot ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
     personal_notifications_event_post_comment_mention: 'ถูกกล่าวถึงในความคิดเห็น',
+    personal_notifications_event_connection: 'ปัญหาของช่องทาง',
+    channels_needs_attention: 'ตรวจสอบ',
 }
 
 const hi: Catalog = {
@@ -8450,6 +8484,8 @@ const hi: Catalog = {
     post_comment_save_action: 'सहेजें',
     api_request_failed: 'Postdot से कनेक्ट नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।',
     personal_notifications_event_post_comment_mention: 'टिप्पणी में उल्लेख किया गया',
+    personal_notifications_event_connection: 'चैनल की समस्याएँ',
+    channels_needs_attention: 'जाँचें',
 }
 
 const ar: Catalog = {
@@ -8904,6 +8940,8 @@ const ar: Catalog = {
     post_comment_save_action: 'حفظ',
     api_request_failed: 'تعذّر الوصول إلى Postdot. تحقق من اتصالك وحاول مجددًا.',
     personal_notifications_event_post_comment_mention: 'تم ذكرك في تعليق',
+    personal_notifications_event_connection: 'مشكلات القنوات',
+    channels_needs_attention: 'يجب التحقق',
 }
 
 const fa: Catalog = {
@@ -9366,6 +9404,8 @@ const fa: Catalog = {
     post_comment_save_action: 'ذخیره',
     api_request_failed: 'Postdot در دسترس نبود. اتصال خود را بررسی کنید و دوباره تلاش کنید.',
     personal_notifications_event_post_comment_mention: 'در یک دیدگاه به شما اشاره شد',
+    personal_notifications_event_connection: 'مشکلات کانال',
+    channels_needs_attention: 'بررسی کنید',
 }
 
 const ur: Catalog = {
@@ -9830,6 +9870,8 @@ const ur: Catalog = {
     post_comment_save_action: 'محفوظ کریں',
     api_request_failed: 'Postdot تک رسائی نہیں ہو سکی۔ اپنا کنکشن دیکھیں اور دوبارہ کوشش کریں۔',
     personal_notifications_event_post_comment_mention: 'تبصرے میں ذکر کیا گیا',
+    personal_notifications_event_connection: 'چینل کے مسائل',
+    channels_needs_attention: 'جانچ کریں',
 }
 
 /* cspell:enable */

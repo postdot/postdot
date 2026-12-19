@@ -29,20 +29,31 @@ import * as m from '@/paraglide/messages.js'
 
 import type { ChannelLifecycleAction } from './channel-lifecycle-dialog'
 
+/**
+ * The word a channel row carries. A working connection is quiet: muted text, no coloured mark
+ * on every row of a list. Colour is kept for the states a person has to act on.
+ */
 export function channelStatus({
     archived,
     connectionState,
+    health,
     manual,
     needsSetup = false,
 }: {
     readonly archived: boolean
     readonly connectionState: WorkspaceChannelConnectionState
+    readonly health?: 'healthy' | 'expires_soon' | 'reconnect_required' | 'failing' | null
     readonly manual: boolean
     readonly needsSetup?: boolean
 }): { readonly label: string; readonly tone: StatusTone } | null {
     if (archived) return { label: m.channel_archived(), tone: 'neutral' }
     if (manual) return null
-    if (connectionState === 'active') return { label: m.channel_connected(), tone: 'positive' }
+    if (health === 'reconnect_required')
+        return { label: m.publisher_reconnect_required_status(), tone: 'attention' }
+    if (health === 'expires_soon')
+        return { label: m.channel_connection_expires_soon(), tone: 'attention' }
+    if (health === 'failing') return { label: m.channel_connection_failing(), tone: 'critical' }
+    if (connectionState === 'active') return { label: m.channel_connected(), tone: 'neutral' }
     if (connectionState === 'revoked')
         return { label: m.publisher_access_revoked(), tone: 'critical' }
     if (connectionState === 'reconnect_required')
