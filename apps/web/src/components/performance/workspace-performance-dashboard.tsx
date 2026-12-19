@@ -229,7 +229,15 @@ export function WorkspacePerformanceDashboard({
             ) : (
                 <>
                     <KpiStrip cells={kpis} />
-                    {points.length === 0 ? null : (
+                    {seriesQueries.some(query => query.isError) ? (
+                        <QueryErrorState
+                            onRetry={() => {
+                                for (const query of seriesQueries) {
+                                    if (query.isError) void query.refetch()
+                                }
+                            }}
+                        />
+                    ) : points.length === 0 ? null : (
                         <PerformancePanel title={m.performance_publications_per_week()}>
                             <div dir="ltr" className="min-w-0">
                                 <ProjectTrendChart

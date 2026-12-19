@@ -25,11 +25,19 @@ async function setup(page: Page) {
     })
     expect(channelResponse.status()).toBe(201)
     const { channel } = (await channelResponse.json()) as { channel: { id: string } }
-    const workspaces = await page.request.get('/api/workspaces')
-    expect(workspaces.status()).toBe(200)
-    const workspaceId = ((await workspaces.json()) as { workspaces: { id: string }[] })
-        .workspaces[0]?.id
-    if (workspaceId === undefined) throw new Error('The account has no workspace')
+    // The workspace is the one holding the created project: the first workspace
+    // on the account need not hold it.
+    const listed = await page.request.get('/api/projects')
+    expect(listed.status()).toBe(200)
+    const found = (
+        (await listed.json()) as {
+            projects: { id: string; workspaceId?: string | null }[]
+        }
+    ).projects.find(entry => entry.id === project.id)
+    const workspaceId = found?.workspaceId
+    if (workspaceId === undefined || workspaceId === null) {
+        throw new Error('The created project has no workspace')
+    }
     return { project, channel, workspaceId }
 }
 
@@ -133,12 +141,46 @@ test('draws the workspace glance across projects and keeps the mirrored time axi
     await publishManually(page, project.id, channel.id)
     await page.setViewportSize({ width: 1440, height: 1000 })
 
+    // The page shows the counts the rollup endpoint reports for the period.
+    const rollup = await page.request.get(`/api/workspaces/${workspaceId}/analytics?days=30`)
+    expect(rollup.status()).toBe(200)
+    const totals = (
+        (await rollup.json()) as {
+            totals: { published: number }
+            projects: { projectId: string; published: number }[]
+        }
+    )
+    expect(totals.totals.published).toBeGreaterThan(0)
+    const publishingProjects = totals.projects.filter(entry => entry.published > 0).length
+
     await page.goto(`/dashboard/workspace/performance?workspaceId=${workspaceId}`)
     await expect(page.getByRole('heading', { name: en.nav_performance }).first()).toBeVisible()
+    // The dashboard shell is around the page: its Performance destination renders.
+    await expect(
+        page.getByRole('link', { name: en.nav_performance, exact: true }).first()
+    ).toBeVisible()
     await expect(page.locator('[data-kpi="published"]')).toContainText(
         en.performance_workspace_projects
     )
+    await expect(page.locator('[data-kpi="published"]').locator('dd').first()).toHaveText(
+        String(publishingProjects)
+    )
+    await expect(page.locator('[data-kpi="interactions"]').locator('dd').first()).toHaveText(
+        String(totals.totals.published)
+    )
     await expect(page.getByRole('table').first()).toContainText(project.name)
+
+    // The row for this project carries its real published count.
+    const row = page
+        .getByRole('row')
+        .filter({ has: page.getByRole('link', { name: project.name, exact: true }) })
+    await expect(row).toBeVisible()
+    await expect(row.locator('td').nth(1)).toHaveText('1')
+
+    // The row drills into the project's own Performance page, same period.
+    await page.getByRole('link', { name: project.name, exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${project.id}/performance`))
+    await expect(page.locator('[data-kpi="published"]').locator('dd').first()).toHaveText('1')
 
     // The two Arabic axes are one URL apart, so the owner can compare them side by side.
     await page.goto(`/dashboard/projects/${project.id}/performance?timeAxis=mirror`)
@@ -149,4 +191,62 @@ test('draws the workspace glance across projects and keeps the mirrored time axi
     await page.goto(`/dashboard/projects/${project.id}/performance`)
     await expect(page).not.toHaveURL(/timeAxis=mirror/)
     await expect(page.locator('[data-kpi="published"]')).toContainText(en.delivery_published)
+})
+
+test('reports a failed workspace read as an error inside the shell, not as an empty workspace', async ({
+    page,
+}) => {
+    const { project, channel, workspaceId } = await setup(page)
+    await publishManually(page, project.id, channel.id)
+    await page.setViewportSize({ width: 1440, height: 1000 })
+
+    await page.route(
+        url => url.pathname === `/api/workspaces/${workspaceId}/analytics`,
+        route =>
+            route.fulfill({
+                status: 500,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    error: { code: 'internal_error', message: 'Analytics unavailable' },
+                }),
+            })
+    )
+    await page.goto(`/dashboard/workspace/performance?workspaceId=${workspaceId}`)
+
+    await expect(
+        page.getByRole('button', { name: en.common_retry, exact: true })
+    ).toBeVisible()
+    await expect(page.getByText(en.performance_workspace_empty, { exact: true })).toBeHidden()
+    await expect(
+        page.getByRole('link', { name: en.nav_performance, exact: true }).first()
+    ).toBeVisible()
+})
+
+test('keeps the loaded workspace rows when a project series read fails', async ({ page }) => {
+    const { project, channel, workspaceId } = await setup(page)
+    await publishManually(page, project.id, channel.id)
+    await page.setViewportSize({ width: 1440, height: 1000 })
+
+    await page.route(
+        url => url.pathname === `/api/projects/${project.id}/analytics`,
+        route =>
+            route.fulfill({
+                status: 500,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    error: { code: 'internal_error', message: 'Series unavailable' },
+                }),
+            })
+    )
+    await page.goto(`/dashboard/workspace/performance?workspaceId=${workspaceId}`)
+
+    // The rollup loaded, so its counts and rows stay; only the trend reports the failure.
+    await expect(
+        page.getByRole('button', { name: en.common_retry, exact: true })
+    ).toBeVisible()
+    const row = page
+        .getByRole('row')
+        .filter({ has: page.getByRole('link', { name: project.name, exact: true }) })
+    await expect(row).toBeVisible()
+    await expect(row.locator('td').nth(1)).toHaveText('1')
 })
