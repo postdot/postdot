@@ -1,3 +1,4 @@
+import { staticConnectionPolicy, type ProviderConnectionPolicy } from '@postdot/core'
 import type { StoredSecretGroup, ThreadReceiptValidationInput } from '@postdot/db'
 
 import type { PostPublishCheckFactory } from '../modules/workflow/post-publish-checks'
@@ -139,6 +140,21 @@ export function composerReads(providerId: string) {
 export const publisherConnectionPolicies = Object.fromEntries(
     serverProviders.map(provider => [provider.id, provider.connection])
 )
+
+/**
+ * How each provider's grant behaves, as that provider's module documents it. A provider absent
+ * here issues a credential that does not expire on its own, which is true of every app token and
+ * API key Postdot stores; the default below says exactly that.
+ */
+export const providerConnectionHealthPolicies: readonly ProviderConnectionPolicy[] =
+    serverProviders.flatMap(provider => ('health' in provider ? [provider.health] : []))
+
+export function providerConnectionHealthPolicy(providerId: string): ProviderConnectionPolicy {
+    return (
+        providerConnectionHealthPolicies.find(policy => policy.providerId === providerId) ??
+        staticConnectionPolicy(providerId)
+    )
+}
 export type ProviderRuntimeOptions = LinkedInRuntimeOptions &
     BlueskyRuntimeOptions &
     MastodonRuntimeOptions &

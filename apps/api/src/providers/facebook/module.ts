@@ -7,11 +7,13 @@ import {
 import type { ProviderWorkerContext } from '../worker-context'
 import { facebookApplicationPolicy } from './application-policy'
 import { facebookCommentPolicy } from './comment-policy'
+import { facebookConnectionHealthPolicy } from './connection-health'
 import { facebookPublisherConnectionPolicy } from './connection-policy'
 import { facebookSetup } from './setup'
 import { createFacebookProviderAdapter } from './worker'
 export const facebookModule = {
     id: 'facebook',
+    health: facebookConnectionHealthPolicy,
     connection: facebookPublisherConnectionPolicy,
     profile: facebookChannelProfile,
     application: facebookApplicationPolicy,
