@@ -1,12 +1,8 @@
 import type { EventJournalStore } from '@postdot/db'
 import type { ConnectionHealthStore } from '@postdot/db'
-import {
-    isInvalidOAuthGrant,
-    refreshAccessToken,
-    type OAuthAuthorizationServer,
-    type OAuthClientAuthentication,
-} from '@postdot/oauth'
+import { isInvalidOAuthGrant, refreshAccessToken } from '@postdot/oauth'
 
+import { resolveProviderGrantRenewal } from '../../providers/registry'
 import type {
     ConnectionAttentionNotifier,
     ConnectionMaintainer,
@@ -18,9 +14,9 @@ import type { PublisherRuntime } from './runtime'
  * The two things the health runtime cannot do itself: renew a grant, and tell a person.
  *
  * Renewal is per provider because only the provider's own module knows its token endpoint,
- * its client authentication and what its refresh response can narrow. The providers wired here
- * refresh through the standard OAuth token endpoint with the application Postdot stored, which
- * is the documented mechanism for them. A provider without a renewal keeps its health states,
+ * its client authentication and what its refresh response can narrow. The registry names the
+ * providers whose renewal is the standard OAuth token endpoint with the application Postdot
+ * stored, which is the documented mechanism for them. A provider without a renewal keeps its health states,
  * its failure record and its warnings; the publish path still refreshes it when a post is due.
  *
  * The notifier writes one journal event per project the channel serves, with the actor who
@@ -28,47 +24,6 @@ import type { PublisherRuntime } from './runtime'
  * creates the in-app notice, the delivery projection applies each member's preference, and the
  * sender writes the line in the recipient's language.
  */
-
-interface OAuthGrant {
-    readonly authorizationServer: OAuthAuthorizationServer
-    readonly clientId: string
-    readonly clientAuthentication: OAuthClientAuthentication
-}
-
-/**
- * The application a credential was connected with, as the provider module resolves it. The
- * deployment environment is the fallback, exactly as it is for publishing.
- */
-async function resolveGrant(
-    publisher: PublisherRuntime,
-    providerId: string,
-    providerApplicationId: string | null
-): Promise<OAuthGrant | null> {
-    if (providerId === 'linkedin') {
-        const resolved = await publisher.resolveLinkedInOAuth(providerApplicationId)
-        return resolved === undefined
-            ? null
-            : {
-                  authorizationServer: resolved.authorizationServer,
-                  clientId: resolved.clientId,
-                  clientAuthentication: resolved.clientAuthentication,
-              }
-    }
-    if (providerId === 'x') {
-        const resolved = await publisher.resolveXOAuth(providerApplicationId)
-        return resolved === undefined
-            ? null
-            : {
-                  authorizationServer: resolved.authorizationServer,
-                  clientId: resolved.clientId,
-                  clientAuthentication: resolved.clientAuthentication,
-              }
-    }
-    // Anything else needs its provider module's own renewal, which runs inside the publish
-    // execution today: Meta's self-refreshing long-lived token, TikTok and Pinterest rotations,
-    // YouTube's authorization and the AT Protocol session.
-    return null
-}
 
 function failureOutcome(error: unknown): ConnectionMaintenanceOutcome {
     if (isInvalidOAuthGrant(error)) {
@@ -96,7 +51,7 @@ export function createConnectionMaintainer(publisher: PublisherRuntime): Connect
                     if (context === null) return { outcome: 'reconnect_required' }
                     const refreshToken = context.secrets.refreshToken
                     if (refreshToken === null) return { outcome: 'reconnect_required' }
-                    const grant = await resolveGrant(
+                    const grant = await resolveProviderGrantRenewal(
                         publisher,
                         record.providerId,
                         context.credential.providerApplicationId ?? null

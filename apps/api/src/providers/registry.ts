@@ -1,6 +1,8 @@
 import { staticConnectionPolicy, type ProviderConnectionPolicy } from '@postdot/core'
 import type { StoredSecretGroup, ThreadReceiptValidationInput } from '@postdot/db'
+import type { OAuthAuthorizationServer, OAuthClientAuthentication } from '@postdot/oauth'
 
+import type { PublisherRuntime } from '../modules/publishers/runtime'
 import type { PostPublishCheckFactory } from '../modules/workflow/post-publish-checks'
 import { blueskyModule, createBlueskyAdapters } from './bluesky/module'
 import { createBlueskyRuntime, type BlueskyRuntimeOptions } from './bluesky/runtime'
@@ -154,6 +156,51 @@ export function providerConnectionHealthPolicy(providerId: string): ProviderConn
         providerConnectionHealthPolicies.find(policy => policy.providerId === providerId) ??
         staticConnectionPolicy(providerId)
     )
+}
+
+/**
+ * The OAuth application a grant is renewed with, as the provider module resolves it. The
+ * deployment environment is the fallback, exactly as it is for publishing.
+ */
+export interface ProviderGrantRenewal {
+    readonly authorizationServer: OAuthAuthorizationServer
+    readonly clientId: string
+    readonly clientAuthentication: OAuthClientAuthentication
+}
+
+/**
+ * A provider's standard OAuth token endpoint, when refreshing is how its grant stays alive and
+ * Postdot already stores the application the credential was connected with. Providers whose
+ * renewal runs inside their own publish execution are not listed here; a provider missing from
+ * this table keeps its health states, its failure record and its warnings, and still refreshes
+ * when a post is due.
+ */
+export async function resolveProviderGrantRenewal(
+    publisher: PublisherRuntime,
+    providerId: string,
+    providerApplicationId: string | null
+): Promise<ProviderGrantRenewal | null> {
+    if (providerId === 'linkedin') {
+        const resolved = await publisher.resolveLinkedInOAuth(providerApplicationId)
+        return resolved === undefined
+            ? null
+            : {
+                  authorizationServer: resolved.authorizationServer,
+                  clientId: resolved.clientId,
+                  clientAuthentication: resolved.clientAuthentication,
+              }
+    }
+    if (providerId === 'x') {
+        const resolved = await publisher.resolveXOAuth(providerApplicationId)
+        return resolved === undefined
+            ? null
+            : {
+                  authorizationServer: resolved.authorizationServer,
+                  clientId: resolved.clientId,
+                  clientAuthentication: resolved.clientAuthentication,
+              }
+    }
+    return null
 }
 export type ProviderRuntimeOptions = LinkedInRuntimeOptions &
     BlueskyRuntimeOptions &

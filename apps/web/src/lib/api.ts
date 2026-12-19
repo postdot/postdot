@@ -1638,6 +1638,7 @@ export const api = {
             | 'manual_due'
             | 'client_review_decided'
             | 'post_comment_mention'
+            | 'connection_needs_attention'
             | 'post_assigned'
             | 'weekly_digest'
         channel: string
