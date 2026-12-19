@@ -183,7 +183,7 @@ describe('composer assist adapt guards', () => {
         ).toBe(true)
     })
 
-    test('a locked, removed or unsnapshotted target refuses', () => {
+    test('refuses a locked or removed target, or one missing from the snapshot', () => {
         const base = {
             snapshotText: 'Shared text',
             currentText: 'Shared text',
