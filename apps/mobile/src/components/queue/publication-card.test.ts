@@ -31,6 +31,7 @@ function publication(overrides: Partial<QueuePublication> = {}): QueuePublicatio
         externalUrl: null,
         tagIds: [],
         unresolvedCommentCount: 0,
+        assigneeUserId: null,
         clientReview: null,
         ...overrides,
     }
