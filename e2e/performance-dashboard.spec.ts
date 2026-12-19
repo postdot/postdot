@@ -1,0 +1,152 @@
+import { expect, type Page, test } from '@playwright/test'
+
+import en from '../apps/web/messages/en.json' with { type: 'json' }
+import { authenticateAsAdmin } from './support/session'
+
+// The Performance screen: one page that answers "did we show up" with the strip, and
+// "what happened" with the charts each of which offers its own data table. The dates are read
+// in the project's zone, so the viewer stays UTC and the day the numbers land on is the
+// project's day rather than the machine's.
+test.use({ timezoneId: 'UTC' })
+
+async function setup(page: Page) {
+    await page.addInitScript(() => {
+        localStorage.setItem('PARAGLIDE_LOCALE', 'en')
+        localStorage.setItem('postdot-theme', 'light')
+    })
+    await authenticateAsAdmin(page)
+    const created = await page.request.post('/api/projects', {
+        data: { name: 'Glance analytics', timeZone: 'Europe/Paris' },
+    })
+    expect(created.status()).toBe(201)
+    const { project } = (await created.json()) as { project: { id: string; name: string } }
+    const channelResponse = await page.request.post(`/api/projects/${project.id}/channels`, {
+        data: { name: 'Glance desk' },
+    })
+    expect(channelResponse.status()).toBe(201)
+    const { channel } = (await channelResponse.json()) as { channel: { id: string } }
+    const workspaces = await page.request.get('/api/workspaces')
+    expect(workspaces.status()).toBe(200)
+    const workspaceId = ((await workspaces.json()) as { workspaces: { id: string }[] })
+        .workspaces[0]?.id
+    if (workspaceId === undefined) throw new Error('The account has no workspace')
+    return { project, channel, workspaceId }
+}
+
+/** One real publication, through the same promote and publish endpoints Studio calls. */
+async function publishManually(page: Page, projectId: string, channelId: string) {
+    const base = `/api/projects/${projectId}`
+    const made = await page.request.post(`${base}/posts`, {
+        data: {
+            title: 'The gauge at first light',
+            sourceContent: {
+                body: {
+                    text: 'Readings from the tide gauge, taken before the wind got up.',
+                    format: 'plain_text',
+                },
+                media: [],
+            },
+            publications: [{ channelId, deliveryMode: 'manual' }],
+        },
+    })
+    expect(made.status()).toBe(201)
+    const publicationId = ((await made.json()) as { publications: { id: string }[] })
+        .publications[0]!.id
+    const path = `${base}/publications/${publicationId}`
+    const editor = (await (await page.request.get(`${path}/editor`)).json()) as {
+        editor: { draft: { revision: number } }
+    }
+    expect(
+        (
+            await page.request.post(`${path}/draft/promote`, {
+                data: {
+                    expectedRevision: editor.editor.draft.revision,
+                    scheduledAt: Date.now() + 1000,
+                },
+            })
+        ).status()
+    ).toBe(200)
+    await expect
+        .poll(async () =>
+            (
+                (await (await page.request.get(`${base}/publications/due`)).json()) as {
+                    publications: { id: string }[]
+                }
+            ).publications.some(publication => publication.id === publicationId)
+        )
+        .toBe(true)
+    expect(
+        (
+            await page.request.post(`${path}/publish`, {
+                data: { externalUrl: 'https://example.com/glance' },
+            })
+        ).status()
+    ).toBe(200)
+}
+
+test('reads the period at a glance, opens a chart as a table, and says what nobody measured', async ({
+    page,
+}) => {
+    const { project, channel } = await setup(page)
+    await publishManually(page, project.id, channel.id)
+    await page.setViewportSize({ width: 1440, height: 1000 })
+
+    await page.goto(`/dashboard/projects/${project.id}/performance`)
+
+    // The strip answers before the charts, one numeral per cell and no boxed card.
+    const published = page.locator('[data-kpi="published"]')
+    await expect(published).toContainText(en.delivery_published)
+    await expect(published.locator('dd').first()).toHaveText('1')
+    // Nothing has collected engagement for that publication, and the cell says so rather
+    // than drawing a zero.
+    await expect(page.locator('[data-kpi="interactions"]')).toContainText(
+        en.performance_not_collected
+    )
+    await expect(page.locator('[data-kpi="reach"]')).toContainText(
+        en.performance_not_reported_by_platform
+    )
+
+    // Every chart offers its own table, closed until asked for.
+    const tableToggle = page.getByRole('button', { name: en.performance_show_table, exact: true })
+    const firstToggle = tableToggle.first()
+    await expect(firstToggle).toHaveAttribute('aria-expanded', 'false')
+    await firstToggle.click()
+    await expect(firstToggle).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByRole('table').first()).toBeVisible()
+
+    // The period is in the URL, so a reload reads the same window.
+    await page.getByRole('button', { name: 'Last 30 days', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Last 7 days', exact: true }).click()
+    await expect(page).toHaveURL(/days=7/)
+    await page.reload()
+    await expect(page.locator('[data-kpi="published"]').locator('dd').first()).toHaveText('1')
+
+    // The detailed report keeps the long table the summary leaves out.
+    await page.getByRole('link', { name: en.performance_full_report, exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${project.id}/report`))
+})
+
+test('draws the workspace glance across projects and keeps the mirrored time axis on request', async ({
+    page,
+}) => {
+    const { project, channel, workspaceId } = await setup(page)
+    await publishManually(page, project.id, channel.id)
+    await page.setViewportSize({ width: 1440, height: 1000 })
+
+    await page.goto(`/dashboard/workspace/performance?workspaceId=${workspaceId}`)
+    await expect(page.getByRole('heading', { name: en.nav_performance }).first()).toBeVisible()
+    await expect(page.locator('[data-kpi="published"]')).toContainText(
+        en.performance_workspace_projects
+    )
+    await expect(page.getByRole('table').first()).toContainText(project.name)
+
+    // The two Arabic axes are one URL apart, so the owner can compare them side by side.
+    await page.goto(`/dashboard/projects/${project.id}/performance?timeAxis=mirror`)
+    await expect(page).toHaveURL(/timeAxis=mirror/)
+    await expect(page.locator('[data-kpi="published"]')).toContainText(en.delivery_published)
+
+    // The mirrored axis is a reading aid, not a second page: nothing behind it changes.
+    await page.goto(`/dashboard/projects/${project.id}/performance`)
+    await expect(page).not.toHaveURL(/timeAxis=mirror/)
+    await expect(page.locator('[data-kpi="published"]')).toContainText(en.delivery_published)
+})

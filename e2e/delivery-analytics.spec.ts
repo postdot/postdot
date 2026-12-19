@@ -86,7 +86,7 @@ test('reports real manual outcomes, filters periods and destinations, and preser
     })
     await page.setViewportSize({ width: 1440, height: 1000 })
     await page.clock.install()
-    await page.goto(`/dashboard/projects/${project.id}/performance`)
+    await page.goto(`/dashboard/projects/${project.id}/report`)
     await page.getByRole('tab', { name: 'Publishing', exact: true }).click()
     const dashboard = page.locator('[data-delivery-dashboard]')
     await expect(dashboard).toBeVisible()
@@ -164,7 +164,7 @@ test('shows an empty delivery period and keeps comparison failures separate from
             })
         return route.continue()
     })
-    await page.goto(`/dashboard/projects/${project.id}/performance?days=30`)
+    await page.goto(`/dashboard/projects/${project.id}/report?days=30`)
     await page.getByRole('tab', { name: 'Publishing', exact: true }).click()
     const dashboard = page.locator('[data-delivery-dashboard]')
     await expect(
@@ -201,7 +201,7 @@ test('warns about incomplete history and suppresses misleading period changes', 
             report.coverage = { ...report.coverage, skippedFactCount: 1 }
         })
     })
-    await page.goto(`/dashboard/projects/${project.id}/performance`)
+    await page.goto(`/dashboard/projects/${project.id}/report`)
     await page.getByRole('tab', { name: 'Publishing', exact: true }).click()
     const dashboard = page.locator('[data-delivery-dashboard]')
     await expect(
@@ -219,7 +219,7 @@ test('keeps publishing filters available when a channel has no results', async (
     const { base, project, channels } = await setup(page)
     await publishManually(page, base, channels[0]!.id)
     await page.goto(
-        `/dashboard/projects/${project.id}/performance?deliveryChannel=${channels[1]!.id}`
+        `/dashboard/projects/${project.id}/report?deliveryChannel=${channels[1]!.id}`
     )
     await page.getByRole('tab', { name: 'Publishing', exact: true }).click()
     const dashboard = page.locator('[data-delivery-dashboard]')
@@ -274,7 +274,7 @@ test('hides destination filter for a single channel, adapts non-zero counters, a
         })
     })
 
-    await page.goto(`/dashboard/projects/${project.id}/performance`)
+    await page.goto(`/dashboard/projects/${project.id}/report`)
     await page.getByRole('tab', { name: 'Publishing', exact: true }).click()
     const dashboard = page.locator('[data-delivery-dashboard]')
     await expect(dashboard.locator('[data-delivery-period="true"]')).toBeVisible()
@@ -449,7 +449,7 @@ for (const [provider, metrics] of [
             })
         })
         await page.setViewportSize({ width: 1440, height: 1000 })
-        await page.goto(`/dashboard/projects/${project.id}/performance`)
+        await page.goto(`/dashboard/projects/${project.id}/report`)
         const publication = page.locator(`[data-performance-publication="${publicationId}"]`)
         await expect(publication).toBeVisible()
         expect(historyReads).toBe(0)
