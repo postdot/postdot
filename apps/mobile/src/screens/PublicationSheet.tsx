@@ -125,10 +125,25 @@ export function PublicationSheet({
     item,
     onClose,
     onChanged,
+    onHandled,
+    originY,
 }: {
     readonly item: QueuePublication
     readonly onClose: () => void
     readonly onChanged: () => Promise<boolean>
+    /**
+     * Optional handler for an action that removes the publication from
+     * the list behind the sheet (cancel). It runs after the action
+     * commits and before the list refresh, so the parent can close the
+     * sheet and play the row's exit while the row is still in the data
+     * (M10). When absent, cancel closes the sheet as before.
+     */
+    readonly onHandled?: (item: QueuePublication) => Promise<void> | void
+    /**
+     * Window Y of the summoning card's top edge, forwarded to the sheet
+     * so it opens from that card (M11).
+     */
+    readonly originY?: number | null
 }) {
     const { t, theme, client, projectId, connection, locale, rtl, projectTimeZone, expireSession } =
         useApp()
@@ -329,6 +344,13 @@ export function PublicationSheet({
              * invalidation and the list refresh without that wasted round trip.
              */
             readonly reloadEditor?: boolean
+            /**
+             * Runs afterSuccess before the list refresh instead of after it.
+             * A handled action needs this: the parent closes the sheet and
+             * plays the row's exit while the row is still in the list data,
+             * and only the refresh that follows drops the row (M10).
+             */
+            readonly refreshLast?: boolean
         } = {}
     ): Promise<boolean> {
         if (!beginAction(kind)) return false
@@ -337,8 +359,14 @@ export function PublicationSheet({
             notifySuccess()
             setNotice(successKey)
             announce(successKey)
+            const afterSuccess = options.afterSuccess
+            if (options.refreshLast === true && afterSuccess !== undefined) {
+                await afterSuccess()
+            }
             await refreshAfterAction(options.reloadEditor ?? true)
-            if (options.afterSuccess !== undefined) await options.afterSuccess()
+            if (options.refreshLast !== true && afterSuccess !== undefined) {
+                await afterSuccess()
+            }
             return true
         } catch (caught) {
             failWith(caught)
@@ -509,7 +537,15 @@ export function PublicationSheet({
             'cancel',
             () => cancelPublication(client!, projectId!, item.id),
             'pub_cancelled',
-            { afterSuccess: onClose, reloadEditor: false }
+            onHandled !== undefined
+                ? {
+                      // The parent closes the sheet and plays the row's
+                      // exit before the refresh drops the row (M10).
+                      afterSuccess: () => onHandled(item),
+                      reloadEditor: false,
+                      refreshLast: true,
+                  }
+                : { afterSuccess: onClose, reloadEditor: false }
         )
     }
 
@@ -578,6 +614,7 @@ export function PublicationSheet({
         <BottomSheet
             visible
             onClose={handleClose}
+            originY={originY}
             canDismiss={() => {
                 // Drag and backdrop dismissals pass here before animating
                 // away: a typed link holds the sheet back and asks instead.
