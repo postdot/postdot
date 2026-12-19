@@ -68,6 +68,8 @@ export interface Project extends Entity {
     readonly primaryCategoryId: string | null
     /** The workspace client this project is labelled with, when one is assigned. */
     readonly clientId: string | null
+    /** Marketing tools are off until a project editor or workspace manager turns them on. */
+    readonly marketingEnabled: boolean
     readonly websiteUrl?: string | null
     readonly imageUrl?: string | null
     readonly imageSource?: IdentityImageSource | null
@@ -204,6 +206,49 @@ export interface PublicationApprovalReviewLink extends ProjectEntity {
 }
 
 export const postCommentBodyLimit = 2000
+
+export const campaignNameLimit = 120
+
+/** A campaign name is non-blank and at most campaignNameLimit characters. */
+export function requireCampaignName(value: string): string {
+    const name = requireNonBlank(value, 'name')
+    if (name.length > campaignNameLimit) {
+        throw new DomainInvariantError(
+            'invalid_campaign_name',
+            `name must be at most ${campaignNameLimit} characters`,
+            { field: 'name' }
+        )
+    }
+    return name
+}
+
+/** A campaign date range, when both ends are set, ends after it starts. */
+export function requireCampaignRange(
+    startsAt: number | null,
+    endsAt: number | null
+): { readonly startsAt: number | null; readonly endsAt: number | null } {
+    if (startsAt !== null) requireTimestamp(startsAt, 'startsAt')
+    if (endsAt !== null) requireTimestamp(endsAt, 'endsAt')
+    if (startsAt !== null && endsAt !== null && endsAt <= startsAt) {
+        throw new DomainInvariantError('invalid_campaign_range', 'endsAt must be after startsAt', {
+            field: 'endsAt',
+        })
+    }
+    return { startsAt, endsAt }
+}
+
+/**
+ * A lightweight label that groups posts for tracking and reporting. The name
+ * is unique per project and feeds utm_campaign at publish time; the color and
+ * the date range are optional presentation. There are no budgets, goals or
+ * CRM fields.
+ */
+export interface Campaign extends ProjectEntity {
+    readonly name: string
+    readonly color: string | null
+    readonly startsAt: Timestamp | null
+    readonly endsAt: Timestamp | null
+}
 
 /**
  * One comment in a post's thread. A comment scoped to a publication speaks
@@ -343,6 +388,7 @@ export function createProject(
         workspaceId: requireNonBlank(input.workspaceId, 'workspaceId'),
         primaryCategoryId: null,
         clientId: null,
+        marketingEnabled: false,
         websiteUrl: null,
         imageUrl: null,
         imageSource: null,

@@ -27,6 +27,7 @@ export * from './remote-removal'
 
 export * from './structured-text'
 export * from './thread'
+export * from './utm'
 export * from './thread-split'
 export * from './text-fold'
 export * from './content-exclusions'

@@ -97,6 +97,7 @@ interface ProjectRow {
     readonly websiteUrl: string | null
     readonly imageUrl: string | null
     readonly imageSource: string | null
+    readonly marketingEnabled?: number
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -211,6 +212,7 @@ function toProject(row: ProjectRow): Project {
         workspaceId: row.workspaceId,
         primaryCategoryId: row.primaryCategoryId,
         clientId: row.clientId ?? null,
+        marketingEnabled: row.marketingEnabled === 1,
         websiteUrl: row.websiteUrl,
         imageUrl: row.imageUrl,
         imageSource,
@@ -282,6 +284,7 @@ export function createPublisherCredentialStore(
                workspace_id as workspaceId,
                primary_category_id as primaryCategoryId,
                client_id as clientId,
+               marketing_enabled as marketingEnabled,
                website_url as websiteUrl,
                image_url as imageUrl,
                image_source as imageSource,

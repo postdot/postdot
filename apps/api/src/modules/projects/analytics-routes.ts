@@ -38,6 +38,7 @@ export function registerAnalyticsRoutes<const Routes extends Record<string, unkn
                 channelId: query.channelId,
                 provider: query.provider,
                 deliveryMode: query.deliveryMode,
+                campaignId: query.campaignId,
             })
             return result === null
                 ? status(404, { error: { code: 'not_found', message: 'Project not found' } })

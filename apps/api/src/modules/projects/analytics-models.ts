@@ -202,6 +202,8 @@ export const analyticsQuery = Type.Object({
     channelId: Type.Optional(Type.String({ minLength: 1 })),
     provider: Type.Optional(Type.String({ minLength: 1 })),
     deliveryMode: Type.Optional(deliveryModeSchema),
+    /** Marketing tools only: restrict to the posts of one campaign. */
+    campaignId: Type.Optional(Type.String({ minLength: 1 })),
 })
 
 export const projectAnalyticsSchema = Type.Unsafe<ProjectAnalytics>(

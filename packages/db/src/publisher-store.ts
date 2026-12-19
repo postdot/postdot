@@ -162,6 +162,7 @@ interface ProjectRow {
     readonly workspaceId: string | null
     readonly primaryCategoryId: string | null
     readonly clientId?: string | null
+    readonly marketingEnabled?: number
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -302,6 +303,7 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
                workspace_id as workspaceId,
                primary_category_id as primaryCategoryId,
                client_id as clientId,
+               marketing_enabled as marketingEnabled,
                created_at as createdAt,
                updated_at as updatedAt
         from projects
@@ -1151,6 +1153,7 @@ function toProject(row: ProjectRow): Project {
         workspaceId: row.workspaceId,
         primaryCategoryId: row.primaryCategoryId,
         clientId: row.clientId ?? null,
+        marketingEnabled: row.marketingEnabled === 1,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
     }

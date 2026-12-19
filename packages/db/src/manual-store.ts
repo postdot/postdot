@@ -25,6 +25,7 @@ import { recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { createChannelLifecycleStore } from './manual-store/channel-lifecycle-store'
 import { createChannelProfileStore } from './manual-store/channel-profile-store'
 import { parseProfile } from './manual-store/content-codec'
+import { createMarketingStore } from './manual-store/marketing-store'
 import { toAuditEvent, toProfileVersion, toPublication, toPublisher } from './manual-store/mappers'
 import { createPostCommentStore } from './manual-store/post-comment-store'
 import { createPostTrashStore } from './manual-store/post-trash-store'
@@ -103,6 +104,20 @@ export type {
     UnresolvedCommentCount,
     UpdatePostCommentInput,
 } from './manual-store/post-comment-store'
+export type {
+    CampaignDeleteResult,
+    CampaignWriteResult,
+    CreateCampaignInput,
+    DeleteCampaignInput,
+    DispatchMarketing,
+    MarketingStoreOptions,
+    PostMarketing,
+    PostMarketingWriteResult,
+    ProjectMarketing,
+    SetPostMarketingInput,
+    SetProjectMarketingInput,
+    UpdateCampaignInput,
+} from './manual-store/marketing-store'
 export type {
     ListProjectActivityInput,
     ProjectActivityEntry,
@@ -1429,6 +1444,26 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         },
     })
 
+    const marketingStore = createMarketingStore(database, {
+        now,
+        createId,
+        loadActor: async (projectId, subjectId) =>
+            await loadActorStatement.get(projectId, subjectId),
+        insertAuditEvent: async input => {
+            recordDatabaseCommitProject(database, input.projectId)
+            return await insertAuditEventStatement.run(
+                input.id,
+                input.projectId,
+                input.actorId,
+                input.action,
+                input.entityType,
+                input.entityId,
+                input.metadataJson,
+                input.createdAt
+            )
+        },
+    })
+
     const projectActivityStore = createProjectActivityStore(database, {
         loadActor: async (projectId, subjectId) =>
             await loadActorStatement.get(projectId, subjectId),
@@ -1514,6 +1549,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         ...publicationDraftLifecycleStore,
         ...postTrashStore,
         ...postCommentStore,
+        ...marketingStore,
         ...projectActivityStore,
         ...createPublicationMoveStore(database, {
             now,

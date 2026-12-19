@@ -138,6 +138,7 @@ import { registerProjectGuidelineRoutes } from './guideline-routes'
 import type { ProjectGuidelineService } from './guidelines'
 import { registerProjectInboxRoutes } from './inbox-routes'
 import { registerProjectMemberRoutes } from './member-routes'
+import { registerMarketingRoutes } from './marketing-routes'
 import {
     registerNotificationRoutes,
     type PersonalNotificationRoutesOptions,
@@ -728,8 +729,13 @@ export function createProjectModule(input: ProjectModuleOptions) {
             ...(options.now === undefined ? {} : { now: options.now }),
         }
     )
-    const channelRoutes = registerChannelRoutes(
+    const marketingRoutes = registerMarketingRoutes(
         shareLinkRoutes,
+        options.manualStore,
+        options.access
+    )
+    const channelRoutes = registerChannelRoutes(
+        marketingRoutes,
         options.manualStore,
         options.access,
         options.onWorkScheduled,

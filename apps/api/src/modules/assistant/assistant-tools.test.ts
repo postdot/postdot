@@ -69,6 +69,7 @@ describe('assistant tools', () => {
             'reject_publication_request',
             'create_review_link',
             'revoke_review_link',
+            'set_post_campaign',
         ])
         expect(assistantKeyCapabilities).toContain('publication:delete')
         expect(assistantKeyCapabilities).not.toContain('publication:permanently_delete')

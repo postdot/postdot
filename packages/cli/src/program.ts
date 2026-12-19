@@ -14,6 +14,7 @@ import { registerDiagnosticsCommands } from './diagnostics-commands'
 import { registerDiscoveryCommands } from './discovery-commands'
 import { registerDoctorCommands } from './doctor-commands'
 import { registerInboxCommands } from './inbox-commands'
+import { registerMarketingCommands } from './marketing-commands'
 import { registerMediaCommands } from './media-commands'
 import { registerMediaOperations } from './media-operations'
 import { refreshProfileCredentialIfExpired } from './oauth-login'
@@ -91,6 +92,7 @@ export function createProgram({
     registerProviderSetupCommands(program)
     registerDoctorCommands(program)
     registerProjectOperations(program)
+    registerMarketingCommands(program)
     registerProjectGuidelineCommands(program)
     registerProjectChannelSetCommands(program)
     registerProjectSignatureCommands(program)

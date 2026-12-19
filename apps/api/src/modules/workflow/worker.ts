@@ -2,6 +2,7 @@ import {
     createExponentialRetryPolicy,
     NextEventScheduler,
     processNextWorkflowEvent,
+    trackTargetContent,
     type ExternalEffectOutcome,
     type Job,
     type RetryPolicy,
@@ -13,7 +14,7 @@ import {
     type CustomHttpMediaDescriptor,
     type CustomHttpTransport,
 } from '@postdot/custom-http'
-import { createPublicationThreadStore } from '@postdot/db'
+import { createMarketingReader, createPublicationThreadStore } from '@postdot/db'
 import {
     createWorkflowStore,
     createPublicationRemoteEditStore,
@@ -111,6 +112,7 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
     const remoteEdits = createPublicationRemoteEditStore(options.database)
     const remotePins = createPublicationRemotePinStore(options.database)
     const threadStore = createPublicationThreadStore(options.database)
+    const marketingReader = createMarketingReader(options.database)
     const publisherStore = options.publisherStore
     const providerMediaGroupDeliveryStore = createProviderMediaGroupDeliveryStore(
         options.database,
@@ -246,6 +248,7 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
                                             publicationGifStore: options.publicationGifStore,
                                             gifDownloader,
                                             threadStore,
+                                            marketingReader,
                                             publisherStore,
                                             publisherCredentialStore:
                                                 options.publisherCredentialStore,
@@ -345,6 +348,7 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
 async function performExternalEffect(input: {
     readonly job: Job
     readonly threadStore: ReturnType<typeof createPublicationThreadStore>
+    readonly marketingReader: ReturnType<typeof createMarketingReader>
     readonly signal: AbortSignal
     readonly assertActive: () => Promise<void>
     readonly builtInProviderRegistry: BuiltInProviderRegistry
@@ -378,6 +382,23 @@ async function performExternalEffect(input: {
         return permanentFailure('The publisher execution context is unavailable')
     }
 
+    // Marketing tools, when the project opted in: the tracked form of every
+    // link is composed here, at dispatch read, and never stored. The stored
+    // content stays clean, retries re-derive the same URLs (existing utm_*
+    // parameters always win), and a post's opt-out beats the project mode.
+    const marketing = await input.marketingReader.readDispatchMarketing(target.publicationId)
+    const dispatchTarget =
+        marketing !== null && marketing.enabled && !marketing.optOut
+            ? {
+                  ...target,
+                  content: trackTargetContent(target.content, {
+                      source: target.providerId,
+                      medium: 'social',
+                      campaign: marketing.campaignName,
+                  }),
+              }
+            : target
+
     if (
         await input.threadStore.hasPriorEffects(
             target.projectId,
@@ -393,7 +414,7 @@ async function performExternalEffect(input: {
         if (target.providerId !== CUSTOM_HTTP_PUBLISHER_KIND) {
             return permanentFailure('The custom HTTP publisher credential is invalid')
         }
-        return performCustomHttpEffect(input, target)
+        return performCustomHttpEffect(input, dispatchTarget)
     }
 
     const adapter = builtInProviderRegistry.resolve({
@@ -422,7 +443,7 @@ async function performExternalEffect(input: {
         claimToken: job.claimToken,
         signal: input.signal,
         assertActive: input.assertActive,
-        target,
+        target: dispatchTarget,
         ...(gif === undefined ? {} : { gif }),
         ...(input.publicationGifStore === undefined
             ? {}

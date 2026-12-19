@@ -177,7 +177,7 @@ export function createWorkspaceChannelStore(
     const journal = createEventJournalStore(database, { createId })
     const compiler = new ChannelProfileCompiler()
     const project = sql.statement<ProjectRow, [string]>(
-        `select id,name,time_zone as timeZone,workspace_id as workspaceId,primary_category_id as primaryCategoryId,client_id as clientId,website_url as websiteUrl,image_url as imageUrl,image_source as imageSource,created_at as createdAt,updated_at as updatedAt from projects where id=?`
+        `select id,name,time_zone as timeZone,workspace_id as workspaceId,primary_category_id as primaryCategoryId,client_id as clientId,marketing_enabled as marketingEnabled,website_url as websiteUrl,image_url as imageUrl,image_source as imageSource,created_at as createdAt,updated_at as updatedAt from projects where id=?`
     )
     const channelSelect = `select c.id,c.workspace_id as workspaceId,c.name,c.profile_version_id as profileVersionId,p.profile_id as profileId,coalesce(cred.state,'none') as connectionState,c.state,c.archived_at as archivedAt,c.revision,c.website_url as websiteUrl,c.image_url as imageUrl,c.image_source as imageSource,c.execution_mode as executionMode,c.created_at as createdAt,c.updated_at as updatedAt from channels c join channel_profile_versions p on p.workspace_id=c.workspace_id and p.channel_id=c.id and p.id=c.profile_version_id left join publishers pub on pub.workspace_id=c.workspace_id and pub.channel_id=c.id left join publisher_connections conn on conn.workspace_id=pub.workspace_id and conn.publisher_id=pub.id left join publisher_credentials cred on cred.workspace_id=conn.workspace_id and cred.id=conn.credential_id`
     const channel = sql.statement<ChannelRecord, [string]>(`${channelSelect} where c.id=?`)

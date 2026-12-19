@@ -30,6 +30,7 @@ export const projectRowSchema = Type.Object({
     workspaceId: Type.Union([Type.String(), Type.Null()]),
     primaryCategoryId: Type.Union([Type.String(), Type.Null()]),
     clientId: Type.Union([Type.String(), Type.Null()]),
+    marketingEnabled: Type.Boolean(),
     websiteUrl: Type.Optional(Type.Union([Type.String(), Type.Null()])),
     imageUrl: Type.Optional(Type.Union([Type.String(), Type.Null()])),
     imageSource: Type.Optional(identityImageSourceSchema),
