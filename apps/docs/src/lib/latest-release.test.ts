@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { formatReleaseDate } from './latest-release'
 
 describe('formatReleaseDate', () => {
-    test('null and unparseable dates pass through', () => {
+    test('null and invalid dates pass through', () => {
         expect(formatReleaseDate(null, 'ar')).toBeNull()
         expect(formatReleaseDate('not a date', 'en')).toBe('not a date')
     })
