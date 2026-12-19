@@ -1301,9 +1301,9 @@ async function startServerWithRuntimeLock(
     resumeRuntimes = async () => {
         webhookRuntime?.start()
         analyticsCollectionRuntime?.start()
-        void projectExportRuntime?.start().catch(error =>
-            console.error('[postdot-export] runtime start failed', error)
-        )
+        void projectExportRuntime
+            ?.start()
+            .catch(error => console.error('[postdot-export] runtime start failed', error))
         usagePulseRuntime.start()
         assistantDueRuntime.start()
         await Promise.all([
