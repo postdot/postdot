@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
-import { openAllChannels, openChannel, replaceComposerText } from './support/post-editor'
+import { composerText, openAllChannels, replaceComposerText } from './support/post-editor'
 import { createAuthenticatedProject } from './support/session'
 
 // Composer writing help: the spark stays hidden while the installation answers
@@ -123,7 +123,10 @@ async function stubComposerAssist(page: Page, state: ComposerAssistStubState) {
                 action: 'improve',
                 scope: { kind: 'shared' },
                 field: 'body',
-                originalText: 'Draft text https://old.example',
+                // The real endpoint echoes the requested text as the text replaced; the
+                // fixture model may rewrite it freely, but a stale original would make
+                // every fresh accept refuse against the current field text.
+                originalText: text,
                 proposedText: 'Improved draft text https://new.example',
                 warnings: [
                     {
@@ -140,6 +143,19 @@ async function stubComposerAssist(page: Page, state: ComposerAssistStubState) {
             body: JSON.stringify(proposal),
         })
     })
+}
+
+/**
+ * Opens a channel tab on the new-post composer, whose chips carry no
+ * `data-channel-active` and no read view to edit out of (that marker belongs to the
+ * existing-post page): the shared helper would wait forever here. The channel opens
+ * straight in its editor, customized or sharing the post text.
+ */
+async function openNewPostChannel(page: Page, channelId: string) {
+    const tab = page.locator(`[data-channel-selected-button][data-channel-id="${channelId}"]`)
+    if ((await tab.getAttribute('aria-pressed')) !== 'true') await tab.click()
+    await expect(tab).toHaveAttribute('aria-pressed', 'true')
+    return composerText(page)
 }
 
 test.use({ timezoneId: 'UTC' })
@@ -361,7 +377,10 @@ test('writing help turns off and back on in personal settings, and late answers 
 
     // Personal settings is where writing help turns back on, sparks still hidden.
     await page.goto('/dashboard/preferences')
-    const writingHelpSwitch = page.getByLabel(en.composer_assist_settings_enabled, {
+    // The Base UI switch renders a hidden checkbox under the same label; the switch
+    // role is the control a person operates, so locate that one.
+    const writingHelpSwitch = page.getByRole('switch', {
+        name: en.composer_assist_settings_enabled,
         exact: true,
     })
     await expect(writingHelpSwitch).toBeVisible()
@@ -369,10 +388,11 @@ test('writing help turns off and back on in personal settings, and late answers 
     await writingHelpSwitch.click()
     await expect(writingHelpSwitch).toBeChecked()
 
-    // A proposal requested before opting out elsewhere never lands afterwards.
+    // A proposal requested before opting out elsewhere never lands afterwards. Returning
+    // to the composer restores the draft autosaved above, so replace its text outright
+    // instead of typing after it.
     await page.goto(`/dashboard/projects/${projectId}/publications/new`)
-    await editor.click()
-    await editor.pressSequentially('Late draft text')
+    await replaceComposerText(page, 'Late draft text')
     let releaseLate!: () => void
     state.gate = new Promise<void>(resolve => {
         releaseLate = resolve
@@ -383,7 +403,10 @@ test('writing help turns off and back on in personal settings, and late answers 
     const other = await page.context().newPage()
     await stubComposerAssist(other, state)
     await other.goto('/dashboard/preferences')
-    const otherSwitch = other.getByLabel(en.composer_assist_settings_enabled, { exact: true })
+    const otherSwitch = other.getByRole('switch', {
+        name: en.composer_assist_settings_enabled,
+        exact: true,
+    })
     await expect(otherSwitch).toBeChecked()
     await otherSwitch.click()
     await expect(otherSwitch).not.toBeChecked()
@@ -434,15 +457,22 @@ test('adapt writes each channel version, and a stale accept-all writes nothing',
     await stubComposerAssist(page, state)
     await page.goto(`/dashboard/projects/${projectId}/publications/new`)
 
+    // The composer pre-selects the first active channel on its single placeholder
+    // target, so that channel is already a destination before any click; add whichever
+    // of the two is still only available.
+    await expect(page.locator('[data-channel-selected-button]')).toHaveCount(1)
     for (const channelId of channelIds) {
-        await page.locator(`[data-channel-available][data-channel-id="${channelId}"]`).click()
-        await expect(
-            page.locator(`[data-channel-selected-button][data-channel-id="${channelId}"]`)
-        ).toBeVisible()
+        const selected = page.locator(
+            `[data-channel-selected-button][data-channel-id="${channelId}"]`
+        )
+        if (!(await selected.isVisible())) {
+            await page.locator(`[data-channel-available][data-channel-id="${channelId}"]`).click()
+        }
+        await expect(selected).toBeVisible()
     }
     // Visit both channel editors so their scopes render with real target ids.
-    await openChannel(page, alphaName)
-    await openChannel(page, betaName)
+    await openNewPostChannel(page, channelIds[0] as string)
+    await openNewPostChannel(page, channelIds[1] as string)
     await openAllChannels(page)
     const domScopeIds = await page
         .locator('[data-editor-scope]')
@@ -480,8 +510,8 @@ test('adapt writes each channel version, and a stale accept-all writes nothing',
     await expect(card).toHaveCount(0)
     const alphaText = `${alphaName} version: Shared announcement`
     const betaText = `${betaName} version: Shared announcement`
-    await expect(await openChannel(page, alphaName)).toHaveText(alphaText)
-    await expect(await openChannel(page, betaName)).toHaveText(betaText)
+    await expect(await openNewPostChannel(page, channelIds[0] as string)).toHaveText(alphaText)
+    await expect(await openNewPostChannel(page, channelIds[1] as string)).toHaveText(betaText)
     await expect(await openAllChannels(page)).toHaveText('Shared announcement')
 
     // Both channels now hold their own words, so a fresh adapt from the shared text
@@ -494,8 +524,8 @@ test('adapt writes each channel version, and a stale accept-all writes nothing',
     await expect(
         page.getByRole('alert').filter({ hasText: en.composer_assist_failed })
     ).toBeVisible()
-    await expect(await openChannel(page, alphaName)).toHaveText(alphaText)
-    await expect(await openChannel(page, betaName)).toHaveText(betaText)
+    await expect(await openNewPostChannel(page, channelIds[0] as string)).toHaveText(alphaText)
+    await expect(await openNewPostChannel(page, channelIds[1] as string)).toHaveText(betaText)
 
     // Accepting one stale version refuses too and leaves the other version untouched.
     await openAllChannels(page)
@@ -504,6 +534,6 @@ test('adapt writes each channel version, and a stale accept-all writes nothing',
     await expect(card).toBeVisible()
     await card.getByRole('button', { name: en.composer_assist_accept, exact: true }).first().click()
     await expect(card).toHaveCount(0)
-    await expect(await openChannel(page, alphaName)).toHaveText(alphaText)
+    await expect(await openNewPostChannel(page, channelIds[0] as string)).toHaveText(alphaText)
     await expect(await openAllChannels(page)).toHaveText('Shared announcement')
 })

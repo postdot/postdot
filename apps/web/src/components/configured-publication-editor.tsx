@@ -16,6 +16,7 @@ import {
     editorExtensions,
     markdownCodec,
     plainDocument,
+    plainSelectionOffsets,
     plainText,
     requiresSourceMode,
     type EditorProfile,
@@ -74,7 +75,12 @@ export function ConfiguredPublicationEditor({
     readonly customEmojiSets?: readonly ChannelCustomEmojiSet[]
     /** The channel whose connection suggests mention accounts, when it supports them. */
     readonly mentionTarget?: { readonly projectId: string; readonly channelId: string } | null
-    /** Reports the selected range in source mode; the rich document keeps its own selection. */
+    /**
+     * Reports the selected range as plain-text offsets: in source mode from the field,
+     * in the plain rich document from its document positions. Rich formatted documents
+     * keep their own selection and report nothing, so no action can splice a proposal
+     * at document positions read as string offsets.
+     */
     readonly onSelectionChange?: (
         selection: { readonly start: number; readonly end: number } | null
     ) => void
@@ -138,8 +144,18 @@ export function ConfiguredPublicationEditor({
         ],
         [profile, codec, maxLength]
     )
+    // The editor reads the latest reporter through this ref, like the mention handler
+    // below: the instance outlives the render that created its callbacks.
+    const selectionReporter = useRef(onSelectionChange)
+    selectionReporter.current = onSelectionChange
     const editor = useEditor({
         extensions,
+        onSelectionUpdate: ({ editor: current }) => {
+            const report = selectionReporter.current
+            if (report === undefined || profile !== 'plain' || !current.isEditable) return
+            const { from, to } = current.state.selection
+            report(plainSelectionOffsets(current.state.doc, from, to))
+        },
         editable: !disabled,
         content:
             codec && !requiresSourceMode(profile, initial)
