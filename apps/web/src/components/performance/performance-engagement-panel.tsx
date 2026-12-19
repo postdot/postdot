@@ -8,7 +8,7 @@ import {
     PerformancePanel,
 } from '@/components/performance/performance-panel'
 import { formatNumber } from '@/lib/format'
-import type { WeeklyEngagement } from '@/lib/performance-dashboard'
+import { civilDayLabel, drawnWeekSpan, type WeeklyEngagement } from '@/lib/performance-dashboard'
 import * as m from '@/paraglide/messages.js'
 
 const EngagementByChannel = lazy(() =>
@@ -54,8 +54,21 @@ export function EngagementPanel({
                 value: week.perChannel.get(channel.channelId) ?? 0,
             }))
     )
-    const first = drawn[0]?.start
-    const last = drawn[drawn.length - 1]?.start
+    const span = drawnWeekSpan(drawn)
+
+    // The covered span, never two week starts: with one drawn week those starts coincide
+    // and the caption would repeat a single date.
+    let coverageLabel = m.performance_collection_note()
+    if (span !== null && span.from === span.to) {
+        coverageLabel = `${m.performance_week()} ${civilDayLabel(span.from, locale)}`
+    } else if (span !== null && span.count === 1) {
+        coverageLabel = `${m.performance_week()} ${civilDayLabel(span.from, locale)} – ${civilDayLabel(span.to, locale)}`
+    } else if (span !== null) {
+        coverageLabel = m.performance_complete_weeks({
+            from: civilDayLabel(span.from, locale),
+            to: civilDayLabel(span.to, locale),
+        })
+    }
 
     if (points.length === 0) {
         return (
@@ -109,14 +122,7 @@ export function EngagementPanel({
                     </li>
                 ))}
             </ul>
-            <ChartReadout>
-                {first === undefined || last === undefined
-                    ? m.performance_collection_note()
-                    : m.performance_complete_weeks({
-                          from: labels.get(first) ?? first,
-                          to: labels.get(last) ?? last,
-                      })}
-            </ChartReadout>
+            <ChartReadout>{coverageLabel}</ChartReadout>
         </PerformancePanel>
     )
 }

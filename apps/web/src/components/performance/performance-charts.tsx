@@ -16,6 +16,8 @@ import { scaleLinear } from '@tanstack/charts/scales/linear'
 import { scalePoint } from '@tanstack/charts/scales/point'
 
 const published = 'var(--chart-delivery-published)'
+/** The previous period in the neutral series token: never the current series' hue. */
+const previousPeriod = 'var(--chart-series-6)'
 const failed = 'var(--chart-delivery-failed)'
 const unconfirmed = 'var(--chart-delivery-unconfirmed)'
 
@@ -55,9 +57,19 @@ export function DeliveryTrend({
     // means handing it the days in the other order rather than reversing the scale.
     const ordered = reverse ? [...points].reverse() : points
     const current = ordered.map(point => ({ date: point.date, value: point.published }))
-    const previous = ordered
-        .filter(point => point.previous !== null)
-        .map(point => ({ date: point.date, value: point.previous ?? 0 }))
+    // A missing previous day breaks the line: filtering it out would join the days either
+    // side into a segment nobody measured, and substituting zero would invent one.
+    const previousSegments: { date: string; value: number }[][] = []
+    let segment: { date: string; value: number }[] = []
+    for (const point of ordered) {
+        if (point.previous === null) {
+            if (segment.length > 0) previousSegments.push(segment)
+            segment = []
+        } else {
+            segment.push({ date: point.date, value: point.previous })
+        }
+    }
+    if (segment.length > 0) previousSegments.push(segment)
     const domain = ordered.map(point => point.date)
     const definition = defineChart({
         marks: [
@@ -69,17 +81,18 @@ export function DeliveryTrend({
                 fillOpacity: 0.1,
             }),
             ...(showPrevious
-                ? [
-                      lineY(previous, {
+                ? previousSegments.map(part =>
+                      lineY(part, {
                           x: 'date',
                           y: 'value',
                           key: row => row.date,
-                          stroke: published,
-                          strokeOpacity: 0.45,
-                          strokeWidth: 1.5,
+                          stroke: previousPeriod,
+                          strokeWidth: 1.75,
                           strokeDasharray: '4 4',
-                      }),
-                  ]
+                          // A lone measured day has no segment to stroke; its point is the mark.
+                          points: part.length === 1,
+                      })
+                  )
                 : []),
             lineY(current, {
                 x: 'date',
@@ -228,6 +241,8 @@ export function EngagementByChannel({
                 color: 'channelId',
                 key: row => `${row.week}:${row.channelId}`,
                 layout: stack({ order: [...domain] }),
+                // A period holding one drawn week must not stretch it across the plot.
+                maxThickness: 72,
                 radius: 1,
             }),
             ruleY([0]),
@@ -422,7 +437,15 @@ export function CadenceBars({
 }) {
     const definition = defineChart({
         marks: [
-            barY(weeks, { x: 'key', y: 'value', key: row => row.key, fill: published, radius: 1 }),
+            barY(weeks, {
+                x: 'key',
+                y: 'value',
+                key: row => row.key,
+                fill: published,
+                // A period holding one drawn week must not stretch it across the plot.
+                maxThickness: 64,
+                radius: 1,
+            }),
             ruleY([0]),
         ],
         scales: {

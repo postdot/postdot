@@ -122,8 +122,24 @@ export interface EngagementReading {
 
 export interface WeeklyEngagement {
     readonly start: string
+    /** The week's last covered day: its Sunday, clipped to the period's last day. */
+    readonly end: string
     readonly total: number
     readonly perChannel: ReadonlyMap<string, number>
+}
+
+/**
+ * The covered span of the weeks a panel actually draws: the first drawn week's start
+ * through the last drawn week's covered end. Naming a range by two week starts collapses
+ * to one date repeated when a period holds a single drawn week.
+ */
+export function drawnWeekSpan(
+    weeks: readonly WeeklyEngagement[]
+): { readonly from: string; readonly to: string; readonly count: number } | null {
+    const first = weeks[0]
+    const last = weeks[weeks.length - 1]
+    if (first === undefined || last === undefined) return null
+    return { from: first.start, to: last.end, count: weeks.length }
 }
 
 /** Interaction volume per week, summing the readings a week holds. */
@@ -145,7 +161,7 @@ export function weeklyEngagement(
         const channels = byWeek.get(week.start) ?? new Map<string, number>()
         let total = 0
         for (const value of channels.values()) total += value
-        return { start: week.start, total, perChannel: channels }
+        return { start: week.start, end: week.end, total, perChannel: channels }
     })
 }
 

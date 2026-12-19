@@ -143,10 +143,22 @@ export function ChartReadout({ children }: { readonly children: ReactNode }) {
 export function LegendMark({
     color,
     shape = 'line',
+    dashed = false,
 }: {
     readonly color: string
     readonly shape?: 'line' | 'square'
+    /** Draws the dashed stroke the series itself uses, so the key matches the line. */
+    readonly dashed?: boolean
 }) {
+    if (dashed) {
+        return (
+            <span
+                aria-hidden="true"
+                className="inline-block h-0 w-4 shrink-0 border-t-2 border-dashed"
+                style={{ borderColor: color }}
+            />
+        )
+    }
     return (
         <span
             aria-hidden="true"

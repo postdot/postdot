@@ -4,6 +4,7 @@ import {
     channelPerformance,
     completeWeeks,
     delta,
+    drawnWeekSpan,
     engagementComparisonIsHonest,
     fitLabel,
     heatBucket,
@@ -65,10 +66,31 @@ describe('weekly engagement', () => {
         )
 
         expect(result).toHaveLength(2)
-        expect(result[0]).toMatchObject({ start: '2026-11-02', total: 22 })
+        expect(result[0]).toMatchObject({ start: '2026-11-02', end: '2026-11-08', total: 22 })
         expect(result[0]!.perChannel.get('a')).toBe(15)
         expect(result[0]!.perChannel.get('b')).toBe(7)
-        expect(result[1]).toMatchObject({ start: '2026-11-09', total: 2 })
+        expect(result[1]).toMatchObject({ start: '2026-11-09', end: '2026-11-15', total: 2 })
+    })
+
+    it('spans from the first drawn week start to the last drawn week covered end', () => {
+        // The still-running last week stops at the period end (3 Dec), so a span named by
+        // week starts alone would repeat one date when only that week is drawn.
+        const weeks = completeWeeks(
+            Array.from({ length: 30 }, (_, index) => ({ date: shiftDayKey('2026-11-04', index) }))
+        )
+        const engagement = weeklyEngagement([], weeks)
+
+        expect(drawnWeekSpan(engagement)).toEqual({
+            from: '2026-11-09',
+            to: '2026-12-03',
+            count: 4,
+        })
+        expect(drawnWeekSpan(engagement.slice(3))).toEqual({
+            from: '2026-11-30',
+            to: '2026-12-03',
+            count: 1,
+        })
+        expect(drawnWeekSpan([])).toBeNull()
     })
 })
 

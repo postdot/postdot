@@ -22,8 +22,9 @@ const FailureStrip = lazy(() =>
  * Did we show up, and did it hold up, day by day.
  *
  * Delivery facts are recorded as they happen, so this panel compares freely. The previous
- * period is the same hue, thinner and dashed: one colour per series, and weight carries
- * "then". The failure strip shares the day axis, so one readout explains both plots.
+ * period is neutral grey and dashed against the current period's solid green, and each
+ * legend key is drawn as its series is drawn. The failure strip shares the day axis, so
+ * one readout explains both plots.
  */
 export function ResultsPanel({
     days,
@@ -53,6 +54,9 @@ export function ResultsPanel({
         published: day.published,
         previous: compare ? (previous[index]?.published ?? null) : null,
     }))
+    // A previous period with no measured day has no series and no legend key: a key for a
+    // line that is not drawn promises a comparison the plot does not make.
+    const hasPrevious = points.some(point => point.previous !== null)
 
     return (
         <PerformancePanel
@@ -90,7 +94,7 @@ export function ResultsPanel({
                         <DeliveryTrend
                             points={points}
                             labels={labels}
-                            showPrevious={compare}
+                            showPrevious={compare && hasPrevious}
                             reverse={reverse}
                             showXLabels={!hasFailures}
                             ariaLabel={m.performance_results_over_time()}
@@ -125,9 +129,9 @@ export function ResultsPanel({
                     <LegendMark color="var(--chart-delivery-published)" />
                     {m.delivery_published()}
                 </li>
-                {compare ? (
+                {compare && hasPrevious ? (
                     <li className="inline-flex items-center gap-1.5">
-                        <LegendMark color="var(--chart-delivery-published)" />
+                        <LegendMark color="var(--chart-series-6)" dashed />
                         {m.performance_previous_period()}
                     </li>
                 ) : null}
