@@ -90,8 +90,12 @@ describe('publication recurrence', () => {
                 maxRuns: null,
             })
             expect(enabled?.recurrence).toEqual({
-                intervalDays: 14,
+                cadence: { kind: 'interval', intervalDays: 14 },
                 maxRuns: null,
+                endsAt: null,
+                paused: false,
+                variants: [],
+                rotation: 'ordered',
                 runCount: 0,
                 active: true,
             })
@@ -331,8 +335,12 @@ describe('publication recurrence', () => {
                 maxRuns: 2,
             })
             expect(updatedNext?.recurrence).toEqual({
-                intervalDays: 14,
+                cadence: { kind: 'interval', intervalDays: 14 },
                 maxRuns: 2,
+                endsAt: null,
+                paused: false,
+                variants: [],
+                rotation: 'ordered',
                 runCount: 1,
                 active: true,
             })
@@ -434,6 +442,167 @@ describe('publication recurrence', () => {
                     intervalDays: 14,
                 })
             ).rejects.toBeInstanceOf(DomainInvariantError)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('a paused occurrence is not due, and resuming recomputes its time from the cadence', async () => {
+        const { database, store, now, projectId, publication } = await setup()
+        try {
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 14,
+            })
+
+            const paused = await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                paused: true,
+            })
+            expect(paused?.recurrence?.paused).toBe(true)
+            expect(
+                await store.listDueManualPublications(projectId, 'user-1', now + 30 * dayMs)
+            ).toEqual([])
+
+            const resumed = await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                paused: false,
+            })
+            expect(resumed?.recurrence?.paused).toBe(false)
+            // The original slot is in the past at resume time, so the
+            // occurrence moves to the next cadence point after now.
+            expect(resumed?.scheduledAt).toBe(now + 14 * dayMs)
+            const due = await store.listDueManualPublications(projectId, 'user-1', now + 14 * dayMs)
+            expect(due.map(item => item.id)).toEqual([publication.id])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('endsAt stops the chain before maxRuns would', async () => {
+        const { database, store, now, projectId, publication } = await setup()
+        try {
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 7,
+                maxRuns: 10,
+                endsAt: now + 3 * dayMs,
+            })
+
+            const published = await store.publishManualPublication({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                publishedAt: now,
+            })
+            expect(published?.state).toBe('published')
+            // The first successor would land after endsAt, so the chain stops
+            // even though maxRuns would allow nine more occurrences.
+            expect(
+                await store.listDueManualPublications(projectId, 'user-1', now + 30 * dayMs)
+            ).toEqual([])
+            const rows = await recurrenceRows(database, projectId)
+            expect(rows).toHaveLength(1)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('a weekday cadence spawns the next weekday slot in the project zone', async () => {
+        const { database, store, now, projectId, publication } = await setup()
+        try {
+            // `now` is Friday 2027-01-15 08:00 UTC; the seeded project zone is UTC.
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                cadence: { kind: 'weekday', weekday: 1, time: '09:00' },
+            })
+
+            await store.publishManualPublication({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                publishedAt: now,
+            })
+            const due = await store.listDueManualPublications(
+                projectId,
+                'user-1',
+                Date.UTC(2027, 0, 18, 9, 0)
+            )
+            expect(due).toEqual([
+                expect.objectContaining({ scheduledAt: Date.UTC(2027, 0, 18, 9, 0) }),
+            ])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('ordered variants rotate the successor text and wrap around', async () => {
+        const { database, store, now, projectId, publication } = await setup()
+        try {
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 7,
+                variants: [
+                    'A guide that stays true.',
+                    'Second version of the guide.',
+                    'Third version of the guide.',
+                ],
+                rotation: 'ordered',
+            })
+
+            await store.publishManualPublication({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                publishedAt: now,
+            })
+            let due = await store.listDueManualPublications(projectId, 'user-1', now + 7 * dayMs)
+            expect(due[0]?.targetContent).toEqual({
+                body: 'Second version of the guide.',
+                media: [],
+            })
+
+            await store.publishManualPublication({
+                projectId,
+                publicationId: due[0]!.id,
+                subjectId: 'user-1',
+                publishedAt: now + 7 * dayMs,
+            })
+            due = await store.listDueManualPublications(projectId, 'user-1', now + 14 * dayMs)
+            expect(due[0]?.targetContent).toEqual({
+                body: 'Third version of the guide.',
+                media: [],
+            })
+
+            await store.publishManualPublication({
+                projectId,
+                publicationId: due[0]!.id,
+                subjectId: 'user-1',
+                publishedAt: now + 14 * dayMs,
+            })
+            due = await store.listDueManualPublications(projectId, 'user-1', now + 21 * dayMs)
+            expect(due[0]?.targetContent).toEqual({
+                body: 'A guide that stays true.',
+                media: [],
+            })
         } finally {
             await closeTestDatabase(database)
         }

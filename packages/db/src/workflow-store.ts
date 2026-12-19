@@ -274,9 +274,9 @@ export function createWorkflowStore(
 
     const eligiblePublicationSql =
         sql.dialect === 'sqlite'
-            ? `channel_profiles.state <> 'disabled' and ${notInTrashSql}`
+            ? `channel_profiles.state <> 'disabled' and publications.recurrence_paused_at is null and ${notInTrashSql}`
             : `
-        ${notInTrashSql} and exists (
+        publications.recurrence_paused_at is null and ${notInTrashSql} and exists (
             select 1 from project_publisher_contexts as publishers
             where publishers.project_id = publications.project_id
               and publishers.channel_id = publications.channel_id
@@ -368,6 +368,7 @@ export function createWorkflowStore(
           and publications.target_revision_id is not null
           and publications.scheduled_at is not null
           and publications.scheduled_at <= ?2
+          and publications.recurrence_paused_at is null
           and ${notInTrashSql}
           and not exists (
               select 1 from resource_lifecycles
