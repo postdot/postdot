@@ -354,9 +354,20 @@ async function startServerWithRuntimeLock(
     shutdownRequested: () => boolean,
     server: ServerTopology
 ) {
+    // A signal that lands during synchronous startup cannot run its handler
+    // until the event loop turns: delivery waits for a macrotask turn, so
+    // microtask awaits in between still read a stale flag. Yield to the
+    // macrotask queue before every startup decision gated on the flag, so a
+    // stop sent any time after the runtime lock was acquired keeps the next
+    // step — opening the database, starting runtimes, or serving — from
+    // running at all.
+    const letPendingTerminationRun = async () => {
+        await new Promise(resolve => setTimeout(resolve, 0))
+    }
     const telemetryReady = initializeTelemetry()
     dependencies.flushTelemetry = async () => (await telemetryReady).shutdown()
     const telemetry = await telemetryReady
+    await letPendingTerminationRun()
     if (shutdownRequested()) return
     const { coordination } = server
     let resumeRuntimes: (() => Promise<void>) | undefined
@@ -1446,14 +1457,15 @@ async function startServerWithRuntimeLock(
         // One server: it leads at once, and runtimes start before serving.
         coordination.lead({ acquired: () => {}, lost: () => server.lose('Runtime leadership') })
         // A termination received during startup must not start a runtime that is
-        // already draining, and must not start serving. No signal can arrive
-        // between this check and the listen call, because no await separates them.
+        // already draining, and must not start serving.
+        await letPendingTerminationRun()
         if (shutdownRequested()) return
         if (!recovery.held()) {
             await resumeRuntimes().catch(error =>
                 console.error('[postdot-runtime] start failed', error)
             )
         }
+        await letPendingTerminationRun()
         if (shutdownRequested()) return
         notificationProjection.start()
         if (recovery.held())
@@ -1465,9 +1477,11 @@ async function startServerWithRuntimeLock(
                 console.info('[postdot-topology] this server now leads the background runtimes')
                 assistantLeadership?.acquired()
                 void (async () => {
+                    await letPendingTerminationRun()
                     if (shutdownRequested()) return
                     await reconcileAtStart()
                     await resumeRuntimes?.()
+                    await letPendingTerminationRun()
                     if (shutdownRequested()) return
                     notificationProjection.start()
                 })().catch(error => console.error('[postdot-runtime] start failed', error))
@@ -1476,11 +1490,9 @@ async function startServerWithRuntimeLock(
         })
         if (shutdownRequested()) return
     }
-    // A termination that arrived during synchronous startup queues behind
-    // that work, so its handler has not run yet and the flag above still
-    // reads false. Yield once so the pending handler runs before serving.
-    // Tracked in issue 254.
-    await new Promise(resolve => setTimeout(resolve, 0))
+    // Yield so a termination that queued behind synchronous startup runs
+    // its handler before the server starts serving.
+    await letPendingTerminationRun()
     if (shutdownRequested()) return
     app.listen({
         port: config.server.port,
