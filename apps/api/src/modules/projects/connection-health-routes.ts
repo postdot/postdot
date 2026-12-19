@@ -1,6 +1,4 @@
 import {
-    connectionHealthStates,
-    connectionFailureReasons,
     describeConnectionHealth,
     type ConnectionHealthFacts,
     type ProviderConnectionPolicy,
@@ -24,7 +22,12 @@ import type { AuthenticatedElysia } from './types'
 const params = Type.Object({ workspaceId: Type.String({ minLength: 1 }) })
 
 const healthSchema = Type.Object({
-    state: Type.Union(connectionHealthStates.map(state => Type.Literal(state))),
+    state: Type.Union([
+        Type.Literal('healthy'),
+        Type.Literal('expires_soon'),
+        Type.Literal('reconnect_required'),
+        Type.Literal('failing'),
+    ]),
     providerId: Type.String(),
     tokenExpiresAt: Type.Union([Type.Integer(), Type.Null()]),
     refreshTokenExpiresAt: Type.Union([Type.Integer(), Type.Null()]),
@@ -33,7 +36,11 @@ const healthSchema = Type.Object({
         Type.Null(),
         Type.Object({
             at: Type.Integer(),
-            reason: Type.Union(connectionFailureReasons.map(reason => Type.Literal(reason))),
+            reason: Type.Union([
+                Type.Literal('unauthorized'),
+                Type.Literal('quota'),
+                Type.Literal('unavailable'),
+            ]),
             detail: Type.Union([Type.String(), Type.Null()]),
         }),
     ]),
@@ -123,7 +130,7 @@ export function registerConnectionHealthRoutes<const Routes extends Record<strin
                     channelId: record.channelId,
                     name: record.channelName,
                     archived: record.channelArchived,
-                    projectIds: record.projectIds,
+                    projectIds: [...record.projectIds],
                     connectionState: record.connectionState,
                     health,
                 })
