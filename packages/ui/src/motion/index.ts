@@ -16,6 +16,7 @@ import * as m from 'motion/react-m'
 // domMax features arrive, and never pin the full library into this chunk.
 export { m }
 export { MotionLazy, prefetchMotionFeatures, useMotionFeaturesReady } from './lazy'
+export { useExitWatchdog } from './exit-watchdog'
 export { SPRINGS, useMotionPrefs, type SpringName } from './springs'
 
 /**
