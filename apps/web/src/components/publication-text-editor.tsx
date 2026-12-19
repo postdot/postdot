@@ -47,7 +47,11 @@ type Props = Omit<ComponentProps<typeof Textarea>, 'value' | 'onChange' | 'ref'>
     readonly customEmojiSets?: readonly ChannelCustomEmojiSet[]
     /** The channel whose connection suggests mention accounts, when it supports them. */
     readonly mentionTarget?: { readonly projectId: string; readonly channelId: string } | null
-    /** Reports the selected range while the person selects text; null when collapsed. */
+    /**
+     * Reports the selected range while the person selects text; null when collapsed in
+     * the field. Blurring to a toolbar control (the writing-help spark) keeps the last
+     * range, so a spark action can still target the selection it was opened from.
+     */
     readonly onSelectionChange?: (
         selection: { readonly start: number; readonly end: number } | null
     ) => void
@@ -283,7 +287,6 @@ export function PublicationTextEditor({
                     setCaret(event.target.selectionStart)
                 }}
                 onSelect={trackCaret}
-                onBlur={() => onSelectionChange?.(null)}
                 onKeyDown={event => {
                     const action = mentionKeyAction(
                         event.key,

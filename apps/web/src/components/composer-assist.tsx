@@ -82,6 +82,7 @@ export function ComposerAssistMenu({
     triggerContainer,
     triggerTestId,
     showSelectionHint,
+    adaptAvailable = false,
 }: {
     readonly onAction: (request: ComposerAssistActionRequest) => void
     readonly pending: boolean
@@ -93,6 +94,8 @@ export function ComposerAssistMenu({
     readonly triggerContainer?: HTMLElement | null
     readonly triggerTestId?: string
     readonly showSelectionHint?: boolean
+    /** Adapt rewrites whole channel bodies only; the composer enables it just there. */
+    readonly adaptAvailable?: boolean
 }) {
     const { locale } = useLanguage()
     const [open, setOpen] = useState(false)
@@ -158,11 +161,13 @@ export function ComposerAssistMenu({
                             disabled={pending}
                             onClick={() => setView('translate')}
                         />
-                        <MenuItem
-                            label={m.composer_assist_adapt_channel()}
-                            disabled={pending}
-                            onClick={() => act({ action: 'adapt-channel' })}
-                        />
+                        {adaptAvailable ? (
+                            <MenuItem
+                                label={m.composer_assist_adapt_channel()}
+                                disabled={pending}
+                                onClick={() => act({ action: 'adapt-channel' })}
+                            />
+                        ) : null}
                         <div className="mt-1 border-t border-border pt-1">
                             <MenuItem
                                 label={

@@ -3,6 +3,11 @@ import { describe, expect, test } from 'bun:test'
 import { composerAssistApplyProposal, composerAssistTargetText } from '@postdot/core'
 
 import {
+    composerAssistAdaptAvailable,
+    composerAssistTargetAcceptRefused,
+} from '@/lib/composer-assist-guards'
+
+import {
     initialPostComposition,
     postSharedScopeId,
     reducePostComposition,
@@ -114,5 +119,78 @@ describe('composer assist accept', () => {
             content: 'Should not land',
         })
         expect(next.publicationTargets.find(target => target.id === 'one')?.content).toBe('')
+    })
+})
+
+describe('composer assist adapt guards', () => {
+    test('adapt is available only for a whole body with at least one channel', () => {
+        expect(
+            composerAssistAdaptAvailable({ field: 'body', selection: undefined, channelCount: 2 })
+        ).toBe(true)
+        expect(
+            composerAssistAdaptAvailable({ field: 'title', selection: undefined, channelCount: 2 })
+        ).toBe(false)
+        expect(
+            composerAssistAdaptAvailable({
+                field: 'body',
+                selection: { start: 0, end: 5 },
+                channelCount: 2,
+            })
+        ).toBe(false)
+        expect(
+            composerAssistAdaptAvailable({ field: 'body', selection: undefined, channelCount: 0 })
+        ).toBe(false)
+        // A collapsed range selects nothing, so the whole body still adapts.
+        expect(
+            composerAssistAdaptAvailable({
+                field: 'body',
+                selection: { start: 3, end: 3 },
+                channelCount: 1,
+            })
+        ).toBe(true)
+    })
+
+    test('an untouched target at the origin text accepts', () => {
+        expect(
+            composerAssistTargetAcceptRefused({
+                snapshotText: 'Shared text',
+                currentText: 'Shared text',
+                writable: true,
+                originText: 'Shared text',
+            })
+        ).toBe(false)
+    })
+
+    test('a target edited or customized since the snapshot refuses', () => {
+        expect(
+            composerAssistTargetAcceptRefused({
+                snapshotText: 'Shared text',
+                currentText: 'Own words typed meanwhile',
+                writable: true,
+                originText: 'Shared text',
+            })
+        ).toBe(true)
+    })
+
+    test('a target that already held its own words at request time refuses', () => {
+        expect(
+            composerAssistTargetAcceptRefused({
+                snapshotText: 'Channel own text',
+                currentText: 'Channel own text',
+                writable: true,
+                originText: 'Shared text',
+            })
+        ).toBe(true)
+    })
+
+    test('a locked, removed or unsnapshotted target refuses', () => {
+        const base = { snapshotText: 'Shared text', currentText: 'Shared text', originText: 'Shared text' }
+        expect(composerAssistTargetAcceptRefused({ ...base, writable: false })).toBe(true)
+        expect(
+            composerAssistTargetAcceptRefused({ ...base, writable: true, currentText: undefined })
+        ).toBe(true)
+        expect(
+            composerAssistTargetAcceptRefused({ ...base, writable: true, snapshotText: undefined })
+        ).toBe(true)
     })
 })
