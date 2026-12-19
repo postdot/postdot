@@ -27,7 +27,11 @@ import type {
  *
  * It also speaks to people: an expiring or failing connection raises a personal notification once
  * per reason, through the same kinds, preferences and delivery queue as every other alert. A
- * connection that recovers clears the record so a later lapse can warn again.
+ * connection that recovers clears the record so a later lapse can warn again. A credential the
+ * maintainer marks reconnect-required leaves the active candidates in that same tick, so the
+ * runtime alerts from the rejection it just recorded, and sweeps undelivered reconnect alerts
+ * every tick until one lands. An alert that reached nobody is never marked notified: the next
+ * pass retries it instead of losing it silently.
  *
  * Leader-only, like every other background runtime: a second instance serves HTTP and does nothing
  * here.
@@ -56,6 +60,17 @@ export interface ConnectionMaintenanceOutcome {
     readonly detail?: string | null
     readonly retryAfterMs?: number | null
     readonly quota?: ConnectionQuota | null
+    /**
+     * The credential revision the maintainer's own mutation committed, when it made one
+     * (a token replacement, or the reconnect-required mark). The runtime guards its health
+     * writes with this revision: the mutation already moved the credential past the
+     * snapshot's revision, so guarding with the snapshot would silently skip the writes.
+     * `null` means the mutation lost its race to a concurrent reconnect or revoke, and the
+     * outcome belongs to the superseded grant: the runtime records and alerts nothing.
+     * Absent means the maintainer changed no credential (a purely local verdict), and the
+     * snapshot revision guards as before.
+     */
+    readonly credentialRevision?: number | null
 }
 
 export interface ConnectionMaintainer {
@@ -69,13 +84,19 @@ export interface ConnectionMaintainer {
 
 /** How a connection that needs a person reaches them. */
 export interface ConnectionAttentionNotifier {
+    /**
+     * Attempts every project and resolves how many the alert reached. A partial delivery
+     * resolves its count (the runtime marks the alert notified, so a retry would not
+     * duplicate the projects that received it); reaching nobody throws, and the runtime
+     * leaves the alert unmarked so a later pass retries it whole.
+     */
     notify(input: {
         readonly record: ConnectionMaintenanceRecord
         readonly channels: readonly ConnectionChannelProject[]
         readonly health: ConnectionHealth
         readonly reason: string
         readonly at: number
-    }): Promise<void>
+    }): Promise<number>
 }
 
 export interface ConnectionHealthRuntimeOptions {
@@ -83,6 +104,7 @@ export interface ConnectionHealthRuntimeOptions {
         ConnectionHealthStore,
         | 'listMaintenanceCandidates'
         | 'countMaintenanceCandidates'
+        | 'listReconnectCandidates'
         | 'listChannelProjectsForCredential'
         | 'recordConnectionSuccess'
         | 'recordConnectionFailure'
@@ -156,7 +178,12 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
         record: ConnectionMaintenanceRecord
         health: ConnectionHealth
         at: number
-    }): Promise<number> {
+    }): Promise<{
+        readonly notified: boolean
+        readonly reason: string | null
+        /** True when a delivery was attempted this call (the notifier was invoked). */
+        readonly attempted: boolean
+    }> {
         const reason = connectionAttentionReason(input.health)
         if (reason === null) {
             // Recovered: forget the last alert so a later lapse can warn again.
@@ -166,20 +193,18 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
                     input.record.revision
                 )
             }
-            return 0
+            return { notified: false, reason: null, attempted: false }
         }
-        if (input.record.notifiedReason === reason) return 0
+        if (input.record.notifiedReason === reason)
+            return { notified: false, reason, attempted: false }
         const channels = await options.store.listChannelProjectsForCredential(
             input.record.credentialId
         )
-        if (channels.length === 0) return 0
-        // The alert is marked even when delivery partially failed: the notifier attempts
-        // every project before throwing, and marking afterwards makes the next tick skip
-        // this credential entirely instead of duplicating the projects that succeeded.
-        // A project whose append failed misses this one alert rather than repeating it.
+        if (channels.length === 0) return { notified: false, reason, attempted: false }
+        let delivered: number | undefined
         let failure: unknown
         try {
-            await options.notifier.notify({
+            delivered = await options.notifier.notify({
                 record: input.record,
                 channels,
                 health: input.health,
@@ -189,14 +214,39 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
         } catch (error) {
             failure = error
         }
+        const reached =
+            typeof delivered === 'number' ? delivered : failure === undefined ? channels.length : 0
+        if (reached <= 0) {
+            // Nobody received the alert: leave it unmarked so a later pass retries it.
+            // Marking here would suppress every retry, and for a credential that just
+            // left the active candidates there would be no later pass at all.
+            options.onError?.(
+                failure ??
+                    new Error(`Connection alert for ${input.record.providerId} reached no project`),
+                { provider: input.record.providerId }
+            )
+            return { notified: false, reason, attempted: true }
+        }
+        // At least one project received the alert. Marking it notified is what keeps the
+        // next pass from duplicating those projects; a project the delivery missed loses
+        // this one alert rather than repeating it to everyone.
         await options.store.markConnectionNotified({
             credentialId: input.record.credentialId,
             at: input.at,
             reason,
             expectedRevision: input.record.revision,
         })
-        if (failure !== undefined) options.onError?.(failure, { provider: input.record.providerId })
-        return 1
+        if (failure !== undefined) {
+            options.onError?.(failure, { provider: input.record.providerId })
+        } else if (reached < channels.length) {
+            options.onError?.(
+                new Error(
+                    `Connection alert for ${input.record.providerId} reached ${reached} of ${channels.length} projects`
+                ),
+                { provider: input.record.providerId }
+            )
+        }
+        return { notified: true, reason, attempted: true }
     }
 
     async function runOnce(): Promise<ConnectionHealthReport> {
@@ -209,6 +259,9 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
         tick += 1
         const candidates = await options.store.listMaintenanceCandidates(candidateLimit, offset)
         const perProvider = new Map<string, number>()
+        // Alerts already attempted this tick: the reconnect sweep must not immediately
+        // retry a delivery that just failed in the same pass (the next tick will).
+        const attemptedAlerts = new Set<string>()
         let attention = 0
         let refreshed = 0
         let keptAlive = 0
@@ -225,8 +278,14 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
             const health = describeConnectionHealth(facts, policy, at)
             if (health === null) continue
             if (connectionHealthNeedsAttention(health)) attention += 1
+            let alertedReason: string | null = null
             try {
-                notifications += await notifyIfNeeded({ record, health, at })
+                const alerted = await notifyIfNeeded({ record, health, at })
+                if (alerted.attempted) attemptedAlerts.add(record.credentialId)
+                if (alerted.notified) {
+                    notifications += 1
+                    alertedReason = alerted.reason
+                }
             } catch (error) {
                 options.onError?.(error, { provider: record.providerId })
             }
@@ -260,6 +319,13 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
                 // provider's budget: credentials this job can renew keep their share.
                 if (result.outcome !== 'unsupported') perProvider.set(record.providerId, calls + 1)
                 if (result.outcome === 'refreshed' || result.outcome === 'keep_alive') {
+                    // Guard with the revision the renewal itself committed: the snapshot's
+                    // revision is already superseded by the replacement, and rereading the
+                    // latest revision here would claim a grant a concurrent reconnect owns.
+                    const guardRevision =
+                        typeof result.credentialRevision === 'number'
+                            ? result.credentialRevision
+                            : record.revision
                     await options.store.recordMaintenance({
                         credentialId: record.credentialId,
                         at,
@@ -269,14 +335,14 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
                             result.refreshTokenExpiresInSeconds === null
                                 ? null
                                 : result.refreshTokenExpiresInSeconds * 1000,
-                        expectedRevision: record.revision,
+                        expectedRevision: guardRevision,
                     })
                     // A completed call also proves the grant works, and carries the quota.
                     await options.store.recordConnectionSuccess({
                         credentialId: record.credentialId,
                         at,
                         quota: result.quota ?? null,
-                        expectedRevision: record.revision,
+                        expectedRevision: guardRevision,
                     })
                     if (result.outcome === 'refreshed') refreshed += 1
                     else keptAlive += 1
@@ -287,15 +353,57 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
                     // the stored grant changed for the worse, so nothing is recorded.
                     conflicts += 1
                 } else if (result.outcome === 'reconnect_required') {
-                    failed += 1
-                    await options.store.recordConnectionFailure({
-                        credentialId: record.credentialId,
-                        at,
-                        reason: 'unauthorized',
-                        detail: result.detail ?? 'The platform rejected the credential',
-                        retryAfter: null,
-                        expectedRevision: record.revision,
-                    })
+                    if (result.credentialRevision === null) {
+                        // The maintainer's mark lost its race to a concurrent reconnect or
+                        // revoke: the rejection was of the superseded grant, so recording
+                        // or alerting on it would poison the grant now stored.
+                        conflicts += 1
+                    } else {
+                        failed += 1
+                        const guardRevision =
+                            typeof result.credentialRevision === 'number'
+                                ? result.credentialRevision
+                                : record.revision
+                        const detail = result.detail ?? 'The platform rejected the credential'
+                        const applied = await options.store.recordConnectionFailure({
+                            credentialId: record.credentialId,
+                            at,
+                            reason: 'unauthorized',
+                            detail,
+                            retryAfter: null,
+                            expectedRevision: guardRevision,
+                        })
+                        if (applied) {
+                            // Alert from the rejection just recorded, in this same tick:
+                            // the maintainer's mark may have moved the credential out of
+                            // the active candidates, so no later pass would see it again.
+                            // A total delivery failure stays unmarked here and is retried
+                            // by the reconnect sweep below on the next tick.
+                            const postRecord: ConnectionMaintenanceRecord = {
+                                ...record,
+                                revision: guardRevision,
+                                notifiedReason: alertedReason ?? record.notifiedReason,
+                                lastFailure: { at, reason: 'unauthorized', detail },
+                            }
+                            const postHealth = describeConnectionHealth(
+                                connectionHealthFacts(postRecord, policy),
+                                policy,
+                                at
+                            )
+                            if (postHealth !== null) {
+                                const post = await notifyIfNeeded({
+                                    record: postRecord,
+                                    health: postHealth,
+                                    at,
+                                }).catch((error: unknown) => {
+                                    options.onError?.(error, { provider: record.providerId })
+                                    return { notified: false, reason: null, attempted: true }
+                                })
+                                if (post.attempted) attemptedAlerts.add(record.credentialId)
+                                if (post.notified) notifications += 1
+                            }
+                        }
+                    }
                 } else {
                     failed += 1
                     const reason = result.outcome === 'rate_limited' ? 'quota' : 'unavailable'
@@ -340,6 +448,32 @@ export function createConnectionHealthRuntime(options: ConnectionHealthRuntimeOp
                 } catch {
                     // A failing write must not stop the rest of the pass.
                 }
+            }
+        }
+
+        // Credentials marked reconnect-required are no longer maintenance candidates, so
+        // an alert whose delivery failed outright (or a rejection recorded by a
+        // publication rather than this pass) would never be retried there. Sweep the
+        // undelivered ones: each tick attempts them until one delivery lands.
+        const reconnectCandidates = await options.store.listReconnectCandidates(candidateLimit, 0)
+        for (const record of reconnectCandidates) {
+            if (attemptedAlerts.has(record.credentialId)) continue
+            try {
+                const reconnectPolicy = options.policyOf(record.providerId)
+                const health = describeConnectionHealth(
+                    {
+                        ...connectionHealthFacts(record, reconnectPolicy),
+                        connectionState: 'reconnect_required',
+                    },
+                    reconnectPolicy,
+                    at
+                )
+                if (health === null) continue
+                if (connectionHealthNeedsAttention(health)) attention += 1
+                const alerted = await notifyIfNeeded({ record, health, at })
+                if (alerted.notified) notifications += 1
+            } catch (error) {
+                options.onError?.(error, { provider: record.providerId })
             }
         }
 

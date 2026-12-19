@@ -374,8 +374,10 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
                             projectId,
                             credentialId,
                         }),
-                    markReconnectRequired: async () =>
-                        credentialPort.markPublisherCredentialReconnectRequired(projectId),
+                    markReconnectRequired: async () => {
+                        await credentialPort.markPublisherCredentialReconnectRequired(projectId)
+                        return null
+                    },
                 })
             },
             resolvePublisherCredentialSecrets: async () => ({
@@ -387,7 +389,7 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
                 input: ReplacePublisherCredentialTokensInput
             ) => {
                 replacements.push(input)
-                return { kind: 'updated' as const, credential: undefined as never }
+                return { kind: 'updated' as const, credential: undefined as never, revision: 2 }
             },
             markPublisherCredentialReconnectRequired: (projectId: string) => {
                 reconnects.push(projectId)

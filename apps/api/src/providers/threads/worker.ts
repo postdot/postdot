@@ -139,7 +139,7 @@ async function executeThreadsPublication(input: {
         | {
               readonly ok: true
               readonly accessToken: string
-              readonly markReconnectRequired: () => Promise<void>
+              readonly markReconnectRequired: () => Promise<number | null>
           }
         | { readonly ok: false; readonly outcome: ExternalEffectOutcome }
     try {
@@ -203,7 +203,7 @@ interface ThreadsContainerRun {
     readonly execution: BuiltInProviderExecutionInput
     readonly publisher: ThreadsPublisher
     readonly accessToken: string
-    readonly markReconnectRequired: () => Promise<void>
+    readonly markReconnectRequired: () => Promise<number | null>
     readonly userId: string
     readonly text: string | null
 }

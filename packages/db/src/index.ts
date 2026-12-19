@@ -256,6 +256,7 @@ export type {
     CreatePublisherCredentialResult,
     PublisherCredentialSecrets,
     PublisherCredentialRefreshContext,
+    PublisherCredentialSnapshot,
     PublisherCredentialStoreOptions,
     ReplacePublisherCredentialTokensInput,
     ReplacePublisherCredentialTokensResult,

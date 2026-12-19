@@ -4,14 +4,15 @@ import type { ExternalEffectOutcome } from '@postdot/core'
 
 import { classifyPublicationHealth, recordPublicationHealth } from './publication-health'
 
-const active = { state: 'active', updatedAt: 100 }
-const marked = { state: 'reconnect_required', updatedAt: 200 }
-const renewed = { state: 'active', updatedAt: 200 }
+const active = { state: 'active', updatedAt: 100, revision: 3 }
+const marked = { state: 'reconnect_required', updatedAt: 200, revision: 4 }
+// Same millisecond, next revision: only the revision tells the grant changed.
+const renewed = { state: 'active', updatedAt: 100, revision: 4 }
 
 function classify(
     outcome: ExternalEffectOutcome,
-    before: { state: string; updatedAt: number } | null = active,
-    after: { state: string; updatedAt: number } | null = active
+    before: { state: string; updatedAt: number; revision: number } | null = active,
+    after: { state: string; updatedAt: number; revision: number } | null = active
 ): ReturnType<typeof classifyPublicationHealth> {
     return classifyPublicationHealth({ outcome, credentialBefore: before, credentialAfter: after })
 }
@@ -74,10 +75,20 @@ describe('publication health classification', () => {
     })
 
     test('recording is best-effort and never leaks the provider error text', async () => {
-        const calls: { reason?: string; detail?: string | null }[] = []
+        const calls: {
+            reason?: string
+            detail?: string | null
+            expectedRevision?: number | null
+        }[] = []
         const store = {
-            async recordConnectionSuccess() {},
-            async recordConnectionFailure(input: { reason: string; detail: string | null }) {
+            async recordConnectionSuccess() {
+                return true
+            },
+            async recordConnectionFailure(input: {
+                reason: string
+                detail: string | null
+                expectedRevision?: number | null
+            }) {
                 calls.push(input)
                 throw new Error('health write failed')
             },
@@ -99,6 +110,8 @@ describe('publication health classification', () => {
         ).resolves.toBeUndefined()
         expect(calls).toHaveLength(1)
         expect(calls[0]?.reason).toBe('unavailable')
+        // The write is guarded by the revision observed after the effect.
+        expect(calls[0]?.expectedRevision).toBe(active.revision)
         expect(calls[0]?.detail).not.toContain('THQ-secret-value')
     })
 })

@@ -23,6 +23,8 @@ import type { ConnectionHealthStore } from '@postdot/db'
 type CredentialObservation = {
     readonly state: string
     readonly updatedAt: number
+    /** The credential revision the observation was read at; health writes guard on it. */
+    readonly revision: number
 } | null
 
 export type PublicationHealthObservation =
@@ -48,10 +50,13 @@ export function classifyPublicationHealth(input: {
         // Transient by the provider's own contract. If the credential changed during the
         // execution (a renewal, a reconnect, a marking), the failure belongs to the grant
         // that produced it, not to the one now stored, so it is not recorded.
+        // Revision equality is the unchanged test: every credential mutation (renewal,
+        // reconnect, mark, revoke) commits a new revision, where updatedAt alone could
+        // tie within one millisecond.
         const unchanged =
             credentialBefore !== null &&
             credentialAfter !== null &&
-            credentialAfter.updatedAt === credentialBefore.updatedAt &&
+            credentialAfter.revision === credentialBefore.revision &&
             credentialAfter.state === credentialBefore.state
         if (!unchanged) return null
         return {
@@ -88,12 +93,17 @@ export async function recordPublicationHealth(input: {
 }): Promise<void> {
     const observation = classifyPublicationHealth(input)
     if (observation === null) return
+    // Guard by the revision observed after the effect: if a reconnect or renewal commits
+    // after that read, the write is skipped instead of recording this outcome against a
+    // grant it never proved anything about.
+    const expectedRevision = input.credentialAfter?.revision
     try {
         if (observation.kind === 'success') {
             await input.store.recordConnectionSuccess({
                 credentialId: input.credentialId,
                 at: input.at,
                 quota: null,
+                expectedRevision,
             })
         } else {
             // retryAfter stays undefined: a publication observes the connection but must not
@@ -103,6 +113,7 @@ export async function recordPublicationHealth(input: {
                 at: input.at,
                 reason: observation.reason,
                 detail: observation.detail,
+                expectedRevision,
             })
         }
     } catch {

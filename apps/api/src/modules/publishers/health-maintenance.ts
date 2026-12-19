@@ -55,8 +55,21 @@ function failureOutcome(error: unknown): ConnectionMaintenanceOutcome {
     return { outcome: 'failed', detail: 'The platform could not be reached' }
 }
 
-async function markReconnectRequired(context: PublisherCredentialRefreshContext): Promise<void> {
-    await context.markReconnectRequired().catch(() => {})
+/**
+ * Marks the presented grant reconnect-required and reports the revision that mark committed:
+ * a number when this renewal changed the credential, null when a concurrent reconnect had
+ * already replaced it (the rejection belongs to the superseded grant), and undefined when
+ * the context could not say. The runtime records health against exactly that revision.
+ */
+async function markReconnectRequired(
+    context: PublisherCredentialRefreshContext
+): Promise<number | null | undefined> {
+    try {
+        const committed = await context.markReconnectRequired()
+        return typeof committed === 'number' || committed === null ? committed : undefined
+    } catch {
+        return undefined
+    }
 }
 
 export interface ConnectionMaintainerOptions {
@@ -103,7 +116,14 @@ export function createConnectionMaintainer(
                             refreshToken,
                         })
                     } catch (error) {
-                        if (isInvalidOAuthGrant(error)) await markReconnectRequired(context)
+                        if (isInvalidOAuthGrant(error)) {
+                            const credentialRevision = await markReconnectRequired(context)
+                            return {
+                                outcome: 'reconnect_required',
+                                detail: reconnectDetail,
+                                credentialRevision,
+                            }
+                        }
                         return failureOutcome(error)
                     }
                     const expiresAt =
@@ -122,6 +142,7 @@ export function createConnectionMaintainer(
                         refreshTokenRotated:
                             refreshed.refreshToken !== null &&
                             refreshed.refreshToken !== refreshToken,
+                        credentialRevision: replaced.revision,
                     }
                 }
             )
@@ -175,8 +196,12 @@ async function renewAccessTokenGrant(
         } catch (error) {
             const code = error instanceof InstagramOAuthError ? error.code : null
             if (code === 'token_invalid' || code === 'token_expired') {
-                await markReconnectRequired(context)
-                return { outcome: 'reconnect_required', detail: reconnectDetail }
+                const credentialRevision = await markReconnectRequired(context)
+                return {
+                    outcome: 'reconnect_required',
+                    detail: reconnectDetail,
+                    credentialRevision,
+                }
             }
             if (code === 'token_too_new') return { outcome: 'unsupported' }
             return { outcome: 'failed', detail: 'The platform could not be reached' }
@@ -198,6 +223,7 @@ async function renewAccessTokenGrant(
             outcome: 'refreshed',
             accessTokenExpiresInSeconds: refreshed.expiresInSeconds,
             refreshTokenRotated: false,
+            credentialRevision: replaced.revision,
         }
     }
 
@@ -231,8 +257,12 @@ async function renewAccessTokenGrant(
         } catch (error) {
             const code = error instanceof ThreadsOAuthError ? error.code : null
             if (code === 'unauthorized' || code === 'token_invalid') {
-                await markReconnectRequired(context)
-                return { outcome: 'reconnect_required', detail: reconnectDetail }
+                const credentialRevision = await markReconnectRequired(context)
+                return {
+                    outcome: 'reconnect_required',
+                    detail: reconnectDetail,
+                    credentialRevision,
+                }
             }
             return { outcome: 'failed', detail: 'The platform could not be reached' }
         }
@@ -251,6 +281,7 @@ async function renewAccessTokenGrant(
             outcome: 'refreshed',
             accessTokenExpiresInSeconds: refreshed.expiresInSeconds,
             refreshTokenRotated: false,
+            credentialRevision: replaced.revision,
         }
     }
 
@@ -265,8 +296,11 @@ export function createConnectionAttentionNotifier(input: {
         async notify({ record, channels, health, at }) {
             const attention = health.state === 'failing' ? 'failing' : 'reconnect'
             // Every project is attempted: one failing append must not silence the rest. The
-            // runtime still marks the credential notified after a partial failure, so a
-            // retry never duplicates the projects that did receive the alert.
+            // count returned tells the runtime what landed: a partial delivery still marks
+            // the credential notified (a retry would duplicate the projects that received
+            // the alert), while zero deliveries throws so the runtime leaves it unmarked
+            // and a later tick retries the whole alert.
+            let delivered = 0
             let failure: unknown
             for (const channel of channels) {
                 try {
@@ -284,11 +318,13 @@ export function createConnectionAttentionNotifier(input: {
                         },
                         occurredAt: at,
                     })
+                    delivered += 1
                 } catch (error) {
                     failure ??= error
                 }
             }
-            if (failure !== undefined) throw failure
+            if (delivered === 0 && failure !== undefined) throw failure
+            return delivered
         },
     }
 }

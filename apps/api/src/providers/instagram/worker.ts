@@ -158,7 +158,7 @@ async function executeInstagramPublication(input: {
               readonly ok: true
               readonly accessToken: string
               readonly graphOrigin?: string
-              readonly markReconnectRequired: () => Promise<void>
+              readonly markReconnectRequired: () => Promise<number | null>
           }
         | { readonly ok: false; readonly outcome: ExternalEffectOutcome }
     try {
@@ -362,7 +362,7 @@ async function resolveInstagramAccessToken(input: {
  * recreates a container and a lost write acknowledgement is never replayed.
  */
 type InstagramImageRun = {
-    readonly markReconnectRequired: () => Promise<void>
+    readonly markReconnectRequired: () => Promise<number | null>
     readonly execution: BuiltInProviderExecutionInput
     readonly publisher: InstagramPublisher
     readonly accessToken: string

@@ -39,7 +39,7 @@ const credentials: PublisherCredentialExecutionPort = {
             secrets,
             now: () => now,
             replaceTokens: async () => ({ kind: 'conflict' }),
-            markReconnectRequired: async () => {},
+            markReconnectRequired: async () => null,
         })
     },
     async resolvePublisherCredentialSecrets() {
@@ -485,7 +485,7 @@ it('uploads a reply’s media on Mastodon and attaches it to that status', async
                     secrets: mastodonSecrets,
                     now: () => now,
                     replaceTokens: async () => ({ kind: 'conflict' }),
-                    markReconnectRequired: async () => {},
+                    markReconnectRequired: async () => null,
                 })
             },
         },

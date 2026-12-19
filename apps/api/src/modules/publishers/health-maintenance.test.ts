@@ -97,11 +97,12 @@ function renewalFake(input: {
             replaced.push(value)
             const kind = input.replaceKind ?? 'updated'
             return kind === 'updated'
-                ? { kind, credential }
+                ? { kind, credential, revision: 4 }
                 : { kind: kind as 'conflict' | 'not_found' }
         },
         async markReconnectRequired() {
             marked += 1
+            return 4
         },
     }
     const publisher = {
@@ -179,6 +180,9 @@ describe('connection health maintainer', () => {
             policy: instagramPolicy,
         })
         expect(outcome.outcome).toBe('refreshed')
+        // The maintainer propagates the revision its replacement committed (record
+        // revision 3, replacement committed 4) for the runtime's guarded health writes.
+        expect(outcome.credentialRevision).toBe(4)
         expect(fake.replaced).toHaveLength(1)
         expect(fake.replaced[0]).toMatchObject({
             accessToken: 'renewed-access-token',
@@ -263,6 +267,7 @@ describe('connection health maintainer', () => {
             policy: instagramPolicy,
         })
         expect(outcome.outcome).toBe('reconnect_required')
+        expect(outcome.credentialRevision).toBe(4)
         expect(fake.markedReconnectRequired()).toBe(1)
     })
 

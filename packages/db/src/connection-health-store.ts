@@ -61,7 +61,12 @@ export interface ConnectionMaintenanceRecord {
     readonly providerId: string
     /** A project that can read the credential, the scope its refresh runs under. */
     readonly projectId: string | null
-    /** The actor the credential was connected by, the actor a system alert speaks as. */
+    /**
+     * The actor the credential was connected by, the actor a system alert speaks as. The
+     * stored attribution is a workspace actor snapshot; this resolves to its origin project
+     * actor where one exists, because project journal appends must speak as a project actor
+     * of the project they land in (the snapshot itself satisfies no project actor FK).
+     */
     readonly connectedByActorId: string
     readonly hasRefreshToken: boolean
     readonly connectedAt: number
@@ -155,7 +160,9 @@ const connectionColumns = `
 /**
  * The revision a snapshot was read at, or null for an unguarded write. A guarded write is a
  * no-op once the credential has moved on (a reconnect replaced the grant), which is what stops
- * a slow background pass from recording yesterday's failure against today's connection.
+ * a slow background pass from recording yesterday's failure against today's connection. Every
+ * write resolves whether it applied, so a caller whose guard lost can tell a skipped write
+ * from a recorded observation instead of discovering it a tick later.
  */
 function expectedRevision(value: number | null | undefined): number | null {
     if (value === undefined || value === null) return null
@@ -286,7 +293,7 @@ export function createConnectionHealthStore(
         select cred.id as credentialId,
                cred.workspace_id as workspaceId,
                cred.provider_id as providerId,
-               cred.connected_by_actor_id as connectedByActorId,
+               coalesce(origin_actor.id, cred.connected_by_actor_id) as connectedByActorId,
                cred.revision as revision,
                (select visible.project_id
                 from project_publisher_credential_contexts visible
@@ -307,6 +314,8 @@ export function createConnectionHealthStore(
                h.notified_reason as notifiedReason
         from publisher_credentials cred
         left join publisher_credential_health h on h.credential_id = cred.id
+        left join actors connected_actor on connected_actor.id = cred.connected_by_actor_id
+        left join actors origin_actor on origin_actor.id = connected_actor.origin_actor_id
         where cred.state = 'active'
         order by cred.created_at, cred.id
         limit ?1 offset ?2
@@ -317,6 +326,46 @@ export function createConnectionHealthStore(
         from publisher_credentials cred
         where cred.state = 'active'
     `)
+
+    // Credentials that left the active maintenance candidates by being marked
+    // reconnect-required, whose reconnect alert has not been delivered yet. The reason
+    // literal is the runtime's attention key for a rejected credential (see
+    // `connectionAttentionReason` in @postdot/core); the runtime rechecks it before
+    // sending, so a future rename here only widens this scan, never duplicates an alert.
+    const listReconnectStatement = sql.statement<MaintenanceRow, [limit: number, offset: number]>(
+        `
+        select cred.id as credentialId,
+               cred.workspace_id as workspaceId,
+               cred.provider_id as providerId,
+               coalesce(origin_actor.id, cred.connected_by_actor_id) as connectedByActorId,
+               cred.revision as revision,
+               (select visible.project_id
+                from project_publisher_credential_contexts visible
+                where visible.id = cred.id
+                limit 1) as projectId,
+               ${connectionColumns},
+               h.last_success_at as lastSuccessAt,
+               h.last_failure_at as lastFailureAt,
+               h.last_failure_reason as lastFailureReason,
+               h.last_failure_detail as lastFailureDetail,
+               h.quota_remaining as quotaRemaining,
+               h.quota_limit as quotaLimit,
+               h.quota_resets_at as quotaResetsAt,
+               h.refresh_token_issued_at as refreshTokenIssuedAt,
+               h.refresh_token_lifetime_ms as refreshTokenLifetimeMs,
+               h.last_maintenance_at as lastMaintenanceAt,
+               h.retry_after as retryAfter,
+               h.notified_reason as notifiedReason
+        from publisher_credentials cred
+        left join publisher_credential_health h on h.credential_id = cred.id
+        left join actors connected_actor on connected_actor.id = cred.connected_by_actor_id
+        left join actors origin_actor on origin_actor.id = connected_actor.origin_actor_id
+        where cred.state = 'reconnect_required'
+          and (h.notified_reason is null or h.notified_reason <> 'reconnect_required')
+        order by cred.created_at, cred.id
+        limit ?1 offset ?2
+    `
+    )
 
     // The insert reads the workspace and provider from the credential, so a caller only has to
     // name the credential and the fact it observed.
@@ -582,13 +631,31 @@ export function createConnectionHealthStore(
             return row?.total ?? 0
         },
 
+        /**
+         * Credentials marked reconnect-required whose reconnect alert is still undelivered.
+         * They are invisible to the active maintenance candidates, so the runtime sweeps
+         * this list each tick to retry alerts a failed delivery left pending.
+         */
+        async listReconnectCandidates(
+            limit = 500,
+            offset = 0
+        ): Promise<readonly ConnectionMaintenanceRecord[]> {
+            if (!Number.isSafeInteger(limit) || limit <= 0) {
+                throw new Error('Reconnect candidate limit must be a positive whole number')
+            }
+            if (!Number.isSafeInteger(offset) || offset < 0) {
+                throw new Error('Reconnect candidate offset must be a non-negative whole number')
+            }
+            return (await listReconnectStatement.all(limit, offset)).map(toMaintenance)
+        },
+
         async recordConnectionSuccess(input: {
             readonly credentialId: string
             readonly at: number
             readonly quota?: StoredConnectionQuota | null
             readonly expectedRevision?: number | null
-        }): Promise<void> {
-            await recordSuccessStatement.run(
+        }): Promise<boolean> {
+            const result = await recordSuccessStatement.run(
                 requireNonBlank(input.credentialId, 'credentialId'),
                 requireTimestamp(input.at, 'at'),
                 input.quota?.remaining ?? null,
@@ -596,6 +663,7 @@ export function createConnectionHealthStore(
                 input.quota?.resetsAt ?? null,
                 expectedRevision(input.expectedRevision)
             )
+            return result.changes === 1
         },
 
         async recordConnectionFailure(input: {
@@ -611,8 +679,8 @@ export function createConnectionHealthStore(
              */
             readonly retryAfter?: number | null
             readonly expectedRevision?: number | null
-        }): Promise<void> {
-            await recordFailureStatement.run(
+        }): Promise<boolean> {
+            const result = await recordFailureStatement.run(
                 requireNonBlank(input.credentialId, 'credentialId'),
                 requireTimestamp(input.at, 'at'),
                 input.reason,
@@ -623,6 +691,7 @@ export function createConnectionHealthStore(
                 input.retryAfter === undefined ? 1 : 0,
                 expectedRevision(input.expectedRevision)
             )
+            return result.changes === 1
         },
 
         async recordMaintenance(input: {
@@ -631,8 +700,8 @@ export function createConnectionHealthStore(
             readonly refreshTokenIssuedAt?: number | null
             readonly refreshTokenLifetimeMs?: number | null
             readonly expectedRevision?: number | null
-        }): Promise<void> {
-            await recordMaintenanceStatement.run(
+        }): Promise<boolean> {
+            const result = await recordMaintenanceStatement.run(
                 requireNonBlank(input.credentialId, 'credentialId'),
                 requireTimestamp(input.at, 'at'),
                 input.refreshTokenIssuedAt === undefined || input.refreshTokenIssuedAt === null
@@ -641,6 +710,7 @@ export function createConnectionHealthStore(
                 input.refreshTokenLifetimeMs ?? null,
                 expectedRevision(input.expectedRevision)
             )
+            return result.changes === 1
         },
 
         async recordMaintenanceFailure(input: {
@@ -648,13 +718,14 @@ export function createConnectionHealthStore(
             readonly at: number
             readonly retryAfter: number
             readonly expectedRevision?: number | null
-        }): Promise<void> {
-            await recordMaintenanceFailureStatement.run(
+        }): Promise<boolean> {
+            const result = await recordMaintenanceFailureStatement.run(
                 requireNonBlank(input.credentialId, 'credentialId'),
                 requireTimestamp(input.at, 'at'),
                 requireTimestamp(input.retryAfter, 'retryAfter'),
                 expectedRevision(input.expectedRevision)
             )
+            return result.changes === 1
         },
 
         async markConnectionNotified(input: {
@@ -662,24 +733,26 @@ export function createConnectionHealthStore(
             readonly at: number
             readonly reason: string
             readonly expectedRevision?: number | null
-        }): Promise<void> {
-            await markNotifiedStatement.run(
+        }): Promise<boolean> {
+            const result = await markNotifiedStatement.run(
                 requireNonBlank(input.credentialId, 'credentialId'),
                 requireTimestamp(input.at, 'at'),
                 requireNonBlank(input.reason, 'reason'),
                 expectedRevision(input.expectedRevision)
             )
+            return result.changes === 1
         },
 
         /** Forgets the last alert so a connection that recovers can warn again later. */
         async clearConnectionNotification(
             credentialId: string,
             expectedRevisionValue?: number | null
-        ): Promise<void> {
-            await clearNotificationStatement.run(
+        ): Promise<boolean> {
+            const result = await clearNotificationStatement.run(
                 requireNonBlank(credentialId, 'credentialId'),
                 expectedRevision(expectedRevisionValue)
             )
+            return result.changes === 1
         },
 
         /** The clock the store's own timestamps use; exposed so callers stay in one time frame. */

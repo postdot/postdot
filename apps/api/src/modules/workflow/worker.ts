@@ -387,7 +387,7 @@ async function performExternalEffect(input: {
     // failed read or write never changes the outcome being returned.
     const captureCredential = async () =>
         input.publisherCredentialStore
-            .getPublisherCredential(target.projectId, target.credentialId)
+            .getPublisherCredentialSnapshot(target.projectId, target.credentialId)
             .catch(() => null)
     const recordHealth = async (
         outcome: ExternalEffectOutcome,
@@ -484,7 +484,7 @@ async function performExternalEffect(input: {
                                       },
                                       markReconnectRequired: async () => {
                                           await input.assertActive()
-                                          await context.markReconnectRequired()
+                                          return context.markReconnectRequired()
                                       },
                                   }
                         )

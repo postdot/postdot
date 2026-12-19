@@ -94,11 +94,19 @@ function createFakeStore(records: ConnectionMaintenanceRecord[], channels: reado
             credentialId: string
             at: number
             quota?: StoredConnectionQuota | null
+            expectedRevision?: number | null
         }) {
             const row = rows.get(input.credentialId)!
+            if (
+                input.expectedRevision !== undefined &&
+                input.expectedRevision !== null &&
+                row.revision !== input.expectedRevision
+            )
+                return false
             row.lastSuccessAt = input.at
             row.quota = input.quota ?? null
             row.retryAfter = null
+            return true
         },
         async recordConnectionFailure(input: {
             credentialId: string
@@ -106,38 +114,89 @@ function createFakeStore(records: ConnectionMaintenanceRecord[], channels: reado
             reason: StoredConnectionFailure['reason']
             detail: string | null
             retryAfter: number | null
+            expectedRevision?: number | null
         }) {
             const row = rows.get(input.credentialId)!
+            if (
+                input.expectedRevision !== undefined &&
+                input.expectedRevision !== null &&
+                row.revision !== input.expectedRevision
+            )
+                return false
             row.lastFailure = { at: input.at, reason: input.reason, detail: input.detail }
             row.retryAfter = input.retryAfter
+            return true
         },
         async recordMaintenance(input: {
             credentialId: string
             at: number
             refreshTokenIssuedAt?: number | null
             refreshTokenLifetimeMs?: number | null
+            expectedRevision?: number | null
         }) {
-            recorded.maintenance += 1
             const row = rows.get(input.credentialId)!
+            if (
+                input.expectedRevision !== undefined &&
+                input.expectedRevision !== null &&
+                row.revision !== input.expectedRevision
+            )
+                return false
+            recorded.maintenance += 1
             row.lastMaintenanceAt = input.at
             if (input.refreshTokenIssuedAt !== undefined && input.refreshTokenIssuedAt !== null)
                 row.refreshTokenIssuedAt = input.refreshTokenIssuedAt
             if (input.refreshTokenLifetimeMs !== undefined && input.refreshTokenLifetimeMs !== null)
                 row.refreshTokenLifetimeMs = input.refreshTokenLifetimeMs
             row.retryAfter = null
+            return true
         },
         async recordMaintenanceFailure(input: {
             credentialId: string
             at: number
             retryAfter: number
+            expectedRevision?: number | null
         }) {
-            rows.get(input.credentialId)!.retryAfter = input.retryAfter
+            const row = rows.get(input.credentialId)!
+            if (
+                input.expectedRevision !== undefined &&
+                input.expectedRevision !== null &&
+                row.revision !== input.expectedRevision
+            )
+                return false
+            row.retryAfter = input.retryAfter
+            return true
         },
-        async markConnectionNotified(input: { credentialId: string; at: number; reason: string }) {
-            rows.get(input.credentialId)!.notifiedReason = input.reason
+        async markConnectionNotified(input: {
+            credentialId: string
+            at: number
+            reason: string
+            expectedRevision?: number | null
+        }) {
+            const row = rows.get(input.credentialId)!
+            if (
+                input.expectedRevision !== undefined &&
+                input.expectedRevision !== null &&
+                row.revision !== input.expectedRevision
+            )
+                return false
+            row.notifiedReason = input.reason
+            return true
         },
-        async clearConnectionNotification(credentialId: string) {
-            rows.get(credentialId)!.notifiedReason = null
+        async clearConnectionNotification(credentialId: string, expectedRevision?: number | null) {
+            const row = rows.get(credentialId)!
+            if (
+                expectedRevision !== undefined &&
+                expectedRevision !== null &&
+                row.revision !== expectedRevision
+            )
+                return false
+            row.notifiedReason = null
+            return true
+        },
+        // The sweep over inactive credentials is proven against the real store in the
+        // integration suite; the fake has no credential state to sweep.
+        async listReconnectCandidates() {
+            return []
         },
     }
 }
@@ -201,6 +260,7 @@ function runtimeFor(input: {
                     reason,
                     channels,
                 })
+                return channels.length
             },
         },
         now: () => input.at ?? now,
@@ -302,7 +362,11 @@ describe('connection health runtime', () => {
                     return { outcome: 'rate_limited', retryAfterMs: 30 * minute, detail: 'limit' }
                 },
             },
-            notifier: { async notify() {} },
+            notifier: {
+                async notify() {
+                    return 0
+                },
+            },
             now: () => now,
         })
         const first = await runtime.runOnce()
@@ -431,7 +495,11 @@ describe('connection health runtime', () => {
                     return { outcome: 'refreshed' }
                 },
             },
-            notifier: { async notify() {} },
+            notifier: {
+                async notify() {
+                    return 0
+                },
+            },
             providerCallBudget: 1,
             now: () => now,
         })
@@ -461,7 +529,11 @@ describe('connection health runtime', () => {
                         : { outcome: 'refreshed' }
                 },
             },
-            notifier: { async notify() {} },
+            notifier: {
+                async notify() {
+                    return 0
+                },
+            },
             providerCallBudget: 1,
             now: () => now,
         })
@@ -507,7 +579,11 @@ describe('connection health runtime', () => {
                     throw new Error('provider exploded')
                 },
             },
-            notifier: { async notify() {} },
+            notifier: {
+                async notify() {
+                    return 0
+                },
+            },
             now: () => now,
         })
         const report = await runtime.runOnce()
@@ -555,7 +631,8 @@ describe('connection health runtime', () => {
             notifier: {
                 async notify({ channels: notified }) {
                     delivered.push(notified[0]!.projectId)
-                    throw new Error('journal write failed')
+                    // The second project's append failed: one of two reached.
+                    return 1
                 },
             },
             now: () => now,
@@ -567,6 +644,46 @@ describe('connection health runtime', () => {
         delivered.length = 0
         expect((await runtime.runOnce()).notifications).toBe(0)
         expect(delivered).toEqual([])
+    })
+
+    test('a notification that reaches nobody is not marked and is retried next tick', async () => {
+        const record = credential({
+            credentialId: 'cred-total-failure',
+            providerId: 'x',
+            tokenExpiresAt: now + hour,
+            lastSuccessAt: now - 2 * hour,
+            lastFailure: { at: now - hour, reason: 'unavailable', detail: 'gateway' },
+        })
+        const store = createFakeStore([record], channelRows('cred-total-failure'))
+        let failDelivery = true
+        const runtime = createConnectionHealthRuntime({
+            store,
+            policyOf: () => rotatingPolicy,
+            maintainer: {
+                async maintain() {
+                    // No renewal outcome: the failing state persists into the next tick,
+                    // where the alert must be attempted again rather than suppressed.
+                    return { outcome: 'unsupported' }
+                },
+            },
+            notifier: {
+                async notify({ channels }) {
+                    if (failDelivery) throw new Error('journal unavailable')
+                    return channels.length
+                },
+            },
+            now: () => now,
+        })
+        const first = await runtime.runOnce()
+        expect(first.notifications).toBe(0)
+        expect(store.rows.get('cred-total-failure')?.notifiedReason).toBeNull()
+
+        failDelivery = false
+        const second = await runtime.runOnce()
+        expect(second.notifications).toBe(1)
+        expect(store.rows.get('cred-total-failure')?.notifiedReason).toBe('failing:unavailable')
+
+        expect((await runtime.runOnce()).notifications).toBe(0)
     })
 
     test('more credentials than one tick may look at are all reached across ticks', async () => {
@@ -588,7 +705,11 @@ describe('connection health runtime', () => {
                     return { outcome: 'refreshed' }
                 },
             },
-            notifier: { async notify() {} },
+            notifier: {
+                async notify() {
+                    return 0
+                },
+            },
             candidateLimit: 2,
             now: () => now,
         })
