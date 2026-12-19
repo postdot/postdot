@@ -1,5 +1,12 @@
 import { cn } from '@postdot/ui/lib/utils'
-import { AnimatePresence, m, MotionLazy, useMotionPrefs } from '@postdot/ui/motion'
+import {
+    AnimatePresence,
+    exitSurfaceProps,
+    m,
+    MotionLazy,
+    useMotionPrefs,
+    usePresence,
+} from '@postdot/ui/motion'
 
 import { statusWordRollMotion, type StatusTone } from './status-text'
 
@@ -35,6 +42,32 @@ const chipClass: Record<StatusTone, string> = {
  * static closure that renders a status mark; until the chunk arrives the word
  * simply swaps without the roll.
  */
+/**
+ * One word in the roll slot. While its exit plays the word leaves every
+ * query and interaction surface (the M6 chip rule), so a role query or a
+ * pointer never meets the word that is sliding out.
+ */
+function RollWord({
+    word,
+    roll,
+}: {
+    readonly word: string
+    readonly roll: ReturnType<typeof statusWordRollMotion>
+}) {
+    const [isPresent] = usePresence()
+    return (
+        <m.span
+            {...exitSurfaceProps(isPresent)}
+            initial={roll.initial}
+            animate={roll.animate}
+            exit={roll.exit}
+            transition={roll.transition}
+            style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>
+            {word}
+        </m.span>
+    )
+}
+
 export function StatusWordRoll({
     word,
     tone,
@@ -60,15 +93,7 @@ export function StatusWordRoll({
                     className
                 )}>
                 <AnimatePresence initial={false} mode="popLayout">
-                    <m.span
-                        key={word}
-                        initial={roll.initial}
-                        animate={roll.animate}
-                        exit={roll.exit}
-                        transition={roll.transition}
-                        style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>
-                        {word}
-                    </m.span>
+                    <RollWord key={word} word={word} roll={roll} />
                 </AnimatePresence>
             </span>
         </MotionLazy>

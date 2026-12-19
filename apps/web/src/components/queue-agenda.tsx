@@ -19,10 +19,12 @@ import {
 import { cn } from '@postdot/ui/lib/utils'
 import {
     AnimatePresence,
+    exitSurfaceProps,
     m as motion,
     MotionLazy,
     SPRINGS,
     useMotionPrefs,
+    usePresence,
 } from '@postdot/ui/motion'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { ClipboardCheckIcon } from '@solar-icons/react/linear/clipboard-check'
@@ -484,6 +486,10 @@ const AgendaRow = memo(
     ) {
         const { reduce } = useMotionPrefs()
         const rowMotion = queueRowMotion(reduce)
+        // M2 exit surface: the moment a row's exit starts it leaves every
+        // query and interaction surface, so the row gliding up beneath is
+        // clickable as soon as it is visible (the M6 chip rule).
+        const [isPresent] = usePresence()
         if (item.composerDraft !== undefined) {
             return (
                 <ComposerDraftRow
@@ -540,6 +546,7 @@ const AgendaRow = memo(
             <motion.li
                 ref={ref}
                 layout
+                {...exitSurfaceProps(isPresent)}
                 data-publication-selection-card="true"
                 data-publication-selection-active={selected || undefined}
                 data-queue-post-group={view === 'posts' ? item.postId : undefined}
@@ -815,6 +822,7 @@ const ComposerDraftRow = forwardRef<
 ) {
     const { reduce } = useMotionPrefs()
     const rowMotion = queueRowMotion(reduce)
+    const [isPresent] = usePresence()
     const title = composerDraft.title
     const channels = composerDraft.channelIds
         .map(channelId => channelsById.get(channelId))
@@ -823,6 +831,7 @@ const ComposerDraftRow = forwardRef<
         <motion.li
             ref={ref}
             layout
+            {...exitSurfaceProps(isPresent)}
             initial={rowMotion.initial}
             animate={rowMotion.animate}
             exit={rowMotion.exit}

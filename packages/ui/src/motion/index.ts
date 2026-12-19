@@ -17,3 +17,20 @@ import * as m from 'motion/react-m'
 export { m }
 export { MotionLazy, prefetchMotionFeatures, useMotionFeaturesReady } from './lazy'
 export { SPRINGS, useMotionPrefs, type SpringName } from './springs'
+
+/**
+ * The surface props of an element while its exit animation plays. The moment
+ * an AnimatePresence exit starts, the leaving element takes these props (via
+ * usePresence): aria-hidden for role queries and inert for focus and
+ * pointers, so the control settling into the leaving element's place is
+ * clickable as soon as it is visible instead of blocked by the exiting
+ * ghost, and a remove followed quickly by a re-add never shows two elements
+ * to a locator. Present elements get nothing and keep their natural surface.
+ * The M6 channel chip set this rule; every animated exit follows it.
+ */
+export function exitSurfaceProps(isPresent: boolean): {
+    'aria-hidden'?: true
+    inert?: boolean
+} {
+    return isPresent ? {} : { 'aria-hidden': true, inert: true }
+}

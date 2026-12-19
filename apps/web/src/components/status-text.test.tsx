@@ -1,6 +1,9 @@
-import { describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
+import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import type { ReactNode } from 'react'
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { LanguageProvider } from '@/lib/i18n'
@@ -66,5 +69,51 @@ describe('PublicationStatus', () => {
         const plain = render(<PublicationStatus state="scheduled" variant="chip" />)
         expect(plain).toContain(label)
         expect(plain).not.toContain('overflow-hidden')
+    })
+})
+
+// The exit surface is a client behavior: presence flips the moment AnimatePresence
+// keeps a removed child for its exit, so the DOM test drives a real word change.
+// requestAnimationFrame is frozen so no exit animation can complete mid-test and
+// the leaving word is always observed mid-exit.
+beforeAll(() => {
+    GlobalRegistrator.register()
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+    window.requestAnimationFrame = () => 0
+})
+
+afterAll(() => {
+    GlobalRegistrator.unregister()
+    // Bun shares one process across test files; leave no React act flag behind.
+    Reflect.deleteProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT')
+})
+
+describe('StatusWordRoll exit surface', () => {
+    test('the word sliding out leaves every query and interaction surface at once', async () => {
+        const container = document.createElement('div')
+        document.body.append(container)
+        const root = createRoot(container)
+        try {
+            await act(async () => {
+                root.render(<StatusWordRoll word="Scheduled" tone="progress" />)
+            })
+            await act(async () => {
+                root.render(<StatusWordRoll word="Published" tone="positive" />)
+            })
+            const words = [...container.querySelectorAll('span')]
+            const leaving = words.find(span => span.textContent === 'Scheduled')
+            const arriving = words.find(span => span.textContent === 'Published')
+            // The old word is still mounted mid-exit, already out of every surface.
+            expect(leaving).toBeDefined()
+            expect(leaving?.getAttribute('aria-hidden')).toBe('true')
+            expect(leaving?.hasAttribute('inert')).toBe(true)
+            // The arriving word keeps its natural surface.
+            expect(arriving).toBeDefined()
+            expect(arriving?.getAttribute('aria-hidden')).toBeNull()
+            expect(arriving?.hasAttribute('inert')).toBe(false)
+        } finally {
+            await act(async () => root.unmount())
+            container.remove()
+        }
     })
 })
