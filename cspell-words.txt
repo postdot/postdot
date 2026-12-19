@@ -288,3 +288,7 @@ sendat
 socialaccounts
 unparseable
 videourl
+fieldnotes
+Okabe
+recognising
+unscored

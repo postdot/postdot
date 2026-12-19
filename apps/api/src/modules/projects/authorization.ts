@@ -6,7 +6,13 @@ export type ProjectRole = 'owner' | 'editor' | 'viewer'
 
 interface ProjectRoleCheck {
     readonly access: AccessStore
-    readonly authMethod: PostdotAuthenticationMethod
+    readonly authMethod?: PostdotAuthenticationMethod
+    /**
+     * The projects an API key is limited to, when it is limited (`null` or absent means
+     * every project the key owner can access). A project outside the scope refuses here
+     * even when the owner holds a grant, matching the auth middleware's hidden 404.
+     */
+    readonly apiKeyProjectIds?: readonly string[] | null
     readonly minimumRole: ProjectRole
     readonly projectId: string
     readonly userId: string
@@ -14,11 +20,34 @@ interface ProjectRoleCheck {
 
 export async function canAccessProjectRole({
     access,
+    apiKeyProjectIds,
     minimumRole,
     projectId,
     userId,
 }: ProjectRoleCheck): Promise<boolean> {
+    if (apiKeyProjectIds != null && !apiKeyProjectIds.includes(projectId)) return false
     return await access.canAccessProject(projectId, userId, minimumRole)
+}
+
+/**
+ * A project read needs a live project grant for the caller and, for an API key limited
+ * to some projects, this project inside that key's scope. Either failure stays a
+ * hidden 404 at the route, the same answer the stores give for a project the caller
+ * cannot see.
+ */
+export async function canReadProject({
+    access,
+    apiKeyProjectIds,
+    projectId,
+    userId,
+}: Omit<ProjectRoleCheck, 'authMethod' | 'minimumRole'>): Promise<boolean> {
+    return canAccessProjectRole({
+        access,
+        apiKeyProjectIds,
+        minimumRole: 'viewer',
+        projectId,
+        userId,
+    })
 }
 
 /**

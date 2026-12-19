@@ -87,6 +87,10 @@ export type {
     AnalyticsInsightsStore,
     AnalyticsInsightsStoreOptions,
     AnalyticsRange,
+    ProjectEngagementChannel,
+    ProjectEngagementReading,
+    ProjectEngagementInput,
+    ProjectEngagementResult,
     TopPublicationsInput,
     TopPublicationsResult,
     WorkspaceAnalyticsInput,
@@ -102,6 +106,8 @@ export type {
 } from './analytics-settings-store'
 export { createAnalyticsStore } from './analytics-store'
 export { createBestTimeStore } from './best-time-store'
+export { createFeedStore } from './feed-store'
+export type { FeedItem, FeedSettings, FeedStore, ProjectFeed } from './feed-store'
 export type {
     BestTimeStore,
     BestTimeStoreOptions,
@@ -821,6 +827,11 @@ export {
     type AssistantInstallationConfigRecord,
     type AssistantInstallationConfigWriteInput,
 } from './assistant-connections-store'
+
+export {
+    createAssistantComposerStore,
+    type AssistantComposerStore,
+} from './assistant-composer-store'
 
 export {
     createResumableUploadCheckpointReader,

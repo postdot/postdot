@@ -95,11 +95,12 @@ describe('mobile catalogs', () => {
                 ([key, value]) => value === catalogs.en[key as MessageKey]
             )
             // Brand marks and a few international words stay, but a catalog
-            // that mirrors English is a copy, not a translation.
+            // that mirrors English is a copy, not a translation. French writes one more
+            // word as English does, because "interactions" is the French noun too.
             expect(
                 unchanged.length,
                 `${locale}: ${unchanged.map(([key]) => key).join(',')}`
-            ).toBeLessThanOrEqual(11)
+            ).toBeLessThanOrEqual(locale === 'fr' ? 12 : 11)
         }
     })
 

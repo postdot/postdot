@@ -14,6 +14,7 @@ import {
 } from '@postdot/core'
 
 import type { DatabaseHandle } from './client'
+import { liveProjectGrantVisibility } from './live-project-grant'
 import { chunksOf } from './sql/sequential'
 
 const dayMs = 24 * 60 * 60 * 1000
@@ -76,6 +77,8 @@ export function createBestTimeStore(database: DatabaseHandle, options: BestTimeS
     const sql = database.sql
     const now = options.now ?? Date.now
 
+    // The same live-grant rule as the other analytics reads: a direct or team grant
+    // admits the subject, an actor row left behind by a revoked grant does not.
     const projectAccessStatement = sql.statement<
         ProjectAccessRow,
         [projectId: string, subjectId: string]
@@ -83,11 +86,8 @@ export function createBestTimeStore(database: DatabaseHandle, options: BestTimeS
         String.raw`
         select projects.time_zone as timeZone
         from projects
-        inner join actors
-            on actors.project_id = projects.id
-           and actors.subject_id = ?2
-           and actors.kind in ('human', 'agent', 'api_token')
         where projects.id = ?1
+          and ${liveProjectGrantVisibility()}
         limit 1
     `
     )

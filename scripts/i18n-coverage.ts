@@ -105,6 +105,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'delivery_engagement_title',
             'performance_engagements',
             'performance_interactions',
+            'performance_workspace_publications', // Publications is the French plural too.
             'source_review_source',
             'delivery_destination',
             'thread_count',
@@ -680,6 +681,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'calendar_move_forward',
             'calendar_view_agenda',
             'calendar_view_week',
+            'performance_week', // Week is the native Dutch noun too.
             'channel_bluesky_profile',
             'channel_devto_profile',
             'channel_tiktok_profile',

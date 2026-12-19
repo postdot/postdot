@@ -454,6 +454,9 @@ const en = {
     delivery_retries: 'Retries scheduled',
     delivery_daily: 'Published per day',
     delivery_day_label: '{date}: {published} published, {failed} failed, {ambiguous} unconfirmed',
+    performance_interactions: 'Interactions',
+    performance_collection_note: 'Engagement is collected when a publication is refreshed.',
+    performance_not_collected: 'Not collected',
     delivery_by_destination: 'By channel',
     delivery_incomplete:
         'Some recorded events could not be interpreted. Totals may be incomplete, and comparisons are unavailable.',
@@ -934,6 +937,10 @@ const fr: Catalog = {
     delivery_daily: 'Publications par jour',
     delivery_day_label:
         '{date} : {published} publiées, {failed} en échec, {ambiguous} non confirmées',
+    performance_interactions: 'Interactions',
+    performance_collection_note:
+        'L’engagement est relevé lors de l’actualisation d’une publication.',
+    performance_not_collected: 'Pas encore collecté',
     delivery_by_destination: 'Par canal',
     delivery_incomplete:
         'Certains événements enregistrés n’ont pas pu être interprétés. Les totaux peuvent être incomplets et les comparaisons sont indisponibles.',
@@ -1420,6 +1427,9 @@ const de: Catalog = {
     delivery_daily: 'Veröffentlichungen pro Tag',
     delivery_day_label:
         '{date}: {published} veröffentlicht, {failed} fehlgeschlagen, {ambiguous} unbestätigt',
+    performance_interactions: 'Interaktionen',
+    performance_collection_note: 'Engagement wird beim Aktualisieren eines Beitrags erfasst.',
+    performance_not_collected: 'Nicht erfasst',
     delivery_by_destination: 'Nach Kanal',
     delivery_incomplete:
         'Einige gespeicherte Ereignisse konnten nicht ausgewertet werden. Summen können unvollständig sein und Vergleiche sind nicht verfügbar.',
@@ -1900,6 +1910,9 @@ const es: Catalog = {
     delivery_daily: 'Publicadas por día',
     delivery_day_label:
         '{date}: {published} publicadas, {failed} fallidas, {ambiguous} sin confirmar',
+    performance_interactions: 'Interacciones',
+    performance_collection_note: 'La interacción se recoge al actualizar una publicación.',
+    performance_not_collected: 'No recopilado',
     delivery_by_destination: 'Por canal',
     delivery_incomplete:
         'No se pudieron interpretar algunos eventos guardados. Los totales pueden estar incompletos y las comparaciones no están disponibles.',
@@ -2379,6 +2392,9 @@ const it: Catalog = {
     delivery_daily: 'Pubblicate al giorno',
     delivery_day_label:
         '{date}: {published} pubblicate, {failed} non riuscite, {ambiguous} non confermate',
+    performance_interactions: 'Interazioni',
+    performance_collection_note: 'Le interazioni si raccolgono aggiornando una pubblicazione.',
+    performance_not_collected: 'Non rilevato',
     delivery_by_destination: 'Per canale',
     delivery_incomplete:
         'Alcuni eventi registrati non hanno potuto essere interpretati. I totali potrebbero essere incompleti e i confronti non sono disponibili.',
@@ -2854,6 +2870,9 @@ const pt: Catalog = {
     delivery_retries: 'Novas tentativas agendadas',
     delivery_daily: 'Publicadas por dia',
     delivery_day_label: '{date}: {published} feitas, {failed} falhas, {ambiguous} pendentes',
+    performance_interactions: 'Interações',
+    performance_collection_note: 'O engajamento é coletado quando uma publicação é atualizada.',
+    performance_not_collected: 'Não coletado',
     delivery_by_destination: 'Por canal',
     delivery_incomplete:
         'Alguns eventos não puderam ser interpretados. Totais podem estar incompletos, e comparações indisponíveis.',
@@ -3331,6 +3350,9 @@ const ptPt: Catalog = {
     delivery_retries: 'Novas tentativas agendadas',
     delivery_daily: 'Publicadas por dia',
     delivery_day_label: '{date}: {published} ok, {failed} falhas, {ambiguous} por confirmar',
+    performance_interactions: 'Interações',
+    performance_collection_note: 'A interação é recolhida ao atualizar uma publicação.',
+    performance_not_collected: 'Não recolhido',
     delivery_by_destination: 'Por canal',
     delivery_incomplete:
         'Não foi possível interpretar alguns eventos registados. Os totais podem estar incompletos e as comparações não estão disponíveis.',
@@ -3805,6 +3827,9 @@ const nl: Catalog = {
     delivery_retries: 'Nieuwe pogingen gepland',
     delivery_daily: 'Gepubliceerd per dag',
     delivery_day_label: '{date}: {published} klaar, {failed} mislukt, {ambiguous} openstaand',
+    performance_interactions: 'Interacties',
+    performance_collection_note: 'Interactie wordt verzameld bij het verversen van een publicatie.',
+    performance_not_collected: 'Niet verzameld',
     delivery_by_destination: 'Per kanaal',
     delivery_incomplete:
         'Sommige gebeurtenissen konden niet worden gelezen. Totalen kunnen onvolledig zijn.',
@@ -4279,6 +4304,9 @@ const pl: Catalog = {
     delivery_retries: 'Zaplanowane ponowienia',
     delivery_daily: 'Opublikowano dziennie',
     delivery_day_label: '{date}: {published} opub., {failed} nieud., {ambiguous} niepotw.',
+    performance_interactions: 'Interakcje',
+    performance_collection_note: 'Zaangażowanie zbierane jest przy odświeżeniu publikacji.',
+    performance_not_collected: 'Nie zebrane',
     delivery_by_destination: 'Według kanału',
     delivery_incomplete:
         'Niektórych zapisanych zdarzeń nie można zinterpretować. Sumy mogą być niepełne, a porównania są niedostępne.',
@@ -4751,6 +4779,9 @@ const ja: Catalog = {
     delivery_retries: '再試行を予定',
     delivery_daily: '1日ごとの公開数',
     delivery_day_label: '{date}：公開{published}件、失敗{failed}件、未確認{ambiguous}件',
+    performance_interactions: 'インタラクション',
+    performance_collection_note: '反応は投稿を更新したときに取得します。',
+    performance_not_collected: '未取得',
     delivery_by_destination: 'チャンネル別',
     delivery_incomplete:
         '一部の記録を解釈できませんでした。合計が不完全な場合があり、比較は表示できません。',
@@ -5209,6 +5240,9 @@ const zh: Catalog = {
     delivery_retries: '已安排重试',
     delivery_daily: '每日发布量',
     delivery_day_label: '{date}：已发布 {published}，失败 {failed}，未确认 {ambiguous}',
+    performance_interactions: '互动',
+    performance_collection_note: '互动在刷新内容时采集。',
+    performance_not_collected: '未收集',
     delivery_by_destination: '按渠道',
     delivery_incomplete: '部分已记录的事件无法解析。总计可能不完整，也无法进行对比。',
     delivery_empty: '此周期内没有发布任何内容',
@@ -5673,6 +5707,9 @@ const ko: Catalog = {
     delivery_retries: '재시도 예약됨',
     delivery_daily: '일별 게시 수',
     delivery_day_label: '{date}: 게시됨 {published}, 실패 {failed}, 확인되지 않음 {ambiguous}',
+    performance_interactions: '상호작용',
+    performance_collection_note: '반응은 게시물을 새로고침할 때 수집합니다.',
+    performance_not_collected: '수집 안 됨',
     delivery_by_destination: '채널별',
     delivery_incomplete:
         '일부 기록된 이벤트를 해석하지 못했습니다. 합계가 불완전할 수 있고 비교는 제공되지 않습니다.',
@@ -6145,6 +6182,9 @@ const id: Catalog = {
     delivery_retries: 'Percobaan ulang terjadwal',
     delivery_daily: 'Dipublikasikan per hari',
     delivery_day_label: '{date}: {published} terbit, {failed} gagal, {ambiguous} belum jelas',
+    performance_interactions: 'Interaksi',
+    performance_collection_note: 'Interaksi dikumpulkan saat publikasi disegarkan.',
+    performance_not_collected: 'Belum dikumpulkan',
     delivery_by_destination: 'Per kanal',
     delivery_incomplete:
         'Sebagian peristiwa tercatat tidak dapat dibaca. Total mungkin tidak lengkap, dan perbandingan tidak tersedia.',
@@ -6616,6 +6656,9 @@ const ru: Catalog = {
     delivery_retries: 'Повторы запланированы',
     delivery_daily: 'Опубликовано по дням',
     delivery_day_label: '{date}: {published} опубл., {failed} сбой, {ambiguous} без подтв.',
+    performance_interactions: 'Взаимодействия',
+    performance_collection_note: 'Вовлечённость собирается при обновлении публикации.',
+    performance_not_collected: 'Не собирается',
     delivery_by_destination: 'По каналам',
     delivery_incomplete:
         'Часть записанных событий не удалось истолковать. Итоги могут быть неполными, а сравнения недоступны.',
@@ -7087,6 +7130,9 @@ const tr: Catalog = {
     delivery_retries: 'Yeniden denemeler planlandı',
     delivery_daily: 'Günlük yayınlanan',
     delivery_day_label: '{date}: {published} yayın, {failed} hata, {ambiguous} belirsiz',
+    performance_interactions: 'Etkileşimler',
+    performance_collection_note: 'Etkileşim, yayın yenilendiğinde toplanır.',
+    performance_not_collected: 'Toplanmıyor',
     delivery_by_destination: 'Kanala göre',
     delivery_incomplete:
         'Kaydedilen bazı olaylar yorumlanamadı. Toplamlar eksik olabilir ve karşılaştırmalar kullanılamaz.',
@@ -7556,6 +7602,9 @@ const vi: Catalog = {
     delivery_retries: 'Đã lên lịch thử lại',
     delivery_daily: 'Đăng theo ngày',
     delivery_day_label: '{date}: {published} đăng, {failed} lỗi, {ambiguous} chưa rõ',
+    performance_interactions: 'Tương tác',
+    performance_collection_note: 'Tương tác được thu thập khi làm mới một bài đăng.',
+    performance_not_collected: 'Không thu thập',
     delivery_by_destination: 'Theo kênh',
     delivery_incomplete:
         'Một số sự kiện đã ghi không đọc được. Tổng số có thể thiếu và không so sánh được.',
@@ -8010,6 +8059,9 @@ const th: Catalog = {
     delivery_retries: 'ตั้งเวลาลองใหม่แล้ว',
     delivery_daily: 'เผยแพร่รายวัน',
     delivery_day_label: '{date}: {published} เผยแพร่, {failed} ล้มเหลว, {ambiguous} ไม่ชัด',
+    performance_interactions: 'การโต้ตอบ',
+    performance_collection_note: 'การตอบรับจะถูกเก็บเมื่อรีเฟรชโพสต์',
+    performance_not_collected: 'ไม่ได้เก็บ',
     delivery_by_destination: 'ตามช่องทาง',
     delivery_incomplete: 'เหตุการณ์ที่บันทึกไว้บางรายการตีความไม่ได้ ยอดรวมอาจไม่ครบ และเทียบไม่ได้',
     delivery_empty: 'ไม่มีอะไรถูกเผยแพร่ในช่วงนี้',
@@ -8469,6 +8521,9 @@ const hi: Catalog = {
     delivery_retries: 'पुनःप्रयास शेड्यूल किए',
     delivery_daily: 'प्रति दिन प्रकाशित',
     delivery_day_label: '{date}: {published} प्रकाशित, {failed} विफल, {ambiguous} अपुष्ट',
+    performance_interactions: 'इंटरैक्शन',
+    performance_collection_note: 'प्रतिक्रिया पोस्ट रीफ़्रेश करने पर एकत्र होती है।',
+    performance_not_collected: 'एकत्र नहीं होता',
     delivery_by_destination: 'चैनल के अनुसार',
     delivery_incomplete: 'कुछ दर्ज घटनाएँ समझी नहीं जा सकीं। कुल अपूर्ण हो सकते हैं और तुलना उपलब्ध नहीं है।',
     delivery_empty: 'इस अवधि में कुछ प्रकाशित नहीं हुआ',
@@ -8929,6 +8984,9 @@ const ar: Catalog = {
     delivery_retries: 'إعادات محاولة مجدولة',
     delivery_daily: 'المنشور يوميًا',
     delivery_day_label: '{date}: {published} منشور، {failed} فاشل، {ambiguous} غير مؤكد',
+    performance_interactions: 'تفاعلات',
+    performance_collection_note: 'يُجمع التفاعل عند تحديث المنشور.',
+    performance_not_collected: 'لم يُجمع',
     delivery_by_destination: 'حسب القناة',
     delivery_incomplete:
         'تعذّر تفسير بعض الأحداث المسجّلة. قد تكون الإجماليات غير مكتملة، والمقارنات غير متاحة.',
@@ -9395,6 +9453,9 @@ const fa: Catalog = {
     delivery_retries: 'تلاش‌های دوباره زمان‌بندی‌شده',
     delivery_daily: 'انتشار به تفکیک روز',
     delivery_day_label: '{date}: {published} منتشرشده، {failed} ناموفق، {ambiguous} نامشخص',
+    performance_interactions: 'کنش‌های متقابل',
+    performance_collection_note: 'تعامل هنگام تازه‌سازی انتشار گردآوری می‌شود.',
+    performance_not_collected: 'جمع‌آوری نشده',
     delivery_by_destination: 'به تفکیک کانال',
     delivery_incomplete:
         'برخی رویدادهای ثبت‌شده خوانده نشد. ممکن است مجموع‌ها ناقص باشد و مقایسه‌ها در دسترس نباشد.',
@@ -9865,6 +9926,9 @@ const ur: Catalog = {
     delivery_retries: 'دوبارہ کوششیں شیڈول',
     delivery_daily: 'روزانہ شائع شدہ',
     delivery_day_label: '{date}: {published} شائع، {failed} ناکام، {ambiguous} غیر مصدقہ',
+    performance_interactions: 'تعاملات',
+    performance_collection_note: 'تعامل پوسٹ ریفریش کرنے پر جمع ہوتا ہے۔',
+    performance_not_collected: 'جمع نہیں ہوا',
     delivery_by_destination: 'چینل کے حساب سے',
     delivery_incomplete:
         'کچھ درج واقعات سمجھے نہیں جا سکے۔ مجموعے ادھورے ہو سکتے ہیں، اور موازنے دستیاب نہیں۔',

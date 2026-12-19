@@ -739,7 +739,6 @@ function WorkspaceMenuItem({
         projectId === null &&
         (destination === 'new-publication' ||
             destination === 'inbox' ||
-            destination === 'performance' ||
             destination === 'activity' ||
             destination === 'ideas' ||
             destination === 'queue' ||
@@ -988,6 +987,19 @@ function workspaceLink(
                 aria-current={active ? 'page' : undefined}
             />
         )
+
+    // Performance reads at both scopes: a project answers "how did this project do", a
+    // workspace answers "how are the projects doing", and the sidebar keeps one label.
+    if (projectId === null && destination === 'performance' && workspaceId !== null) {
+        return (
+            <Link
+                to="/dashboard/workspace/performance"
+                search={{ workspaceId, days: 30, clientId: undefined }}
+                aria-label={ariaLabel}
+                aria-current={active ? 'page' : undefined}
+            />
+        )
+    }
 
     if (projectId === null) {
         return (

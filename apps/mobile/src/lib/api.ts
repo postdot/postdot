@@ -19,6 +19,7 @@ import {
     type SavePostCompositionBody,
     type SourcePost,
     type ProjectAnalytics,
+    type ProjectEngagement,
     type BestTimeResponse,
     type ProviderAnalyticsPage,
     type ProjectInboxComment,
@@ -1214,7 +1215,13 @@ export async function rejectRequest(
 }
 
 /** One inbox page and its comments, as the Studio inbox reads them. */
-export type { BestTimeResponse, ProjectAnalytics, ProjectInboxComment, ProjectInboxPage }
+export type {
+    BestTimeResponse,
+    ProjectAnalytics,
+    ProjectEngagement,
+    ProjectInboxComment,
+    ProjectInboxPage,
+}
 
 export interface ListProjectInboxOptions {
     readonly status?: 'all' | 'unreplied' | 'replied'
@@ -1565,6 +1572,25 @@ export async function getProjectAnalytics(
                     days: options.days,
                     ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
                 },
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
+/**
+ * The engagement read of one project: per-channel totals beside one reading per measured
+ * publication, so the phone totals and buckets without a second request.
+ */
+export async function getProjectEngagement(
+    client: PostdotClient,
+    projectId: string,
+    options: { readonly days: number; readonly signal?: AbortSignal }
+): Promise<ProjectEngagement> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).analytics.engagement.get({
+                query: { days: options.days },
                 ...readOptions(options.signal),
             })
         )

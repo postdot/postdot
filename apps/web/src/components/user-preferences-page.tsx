@@ -1,6 +1,7 @@
 import { PaletteIcon } from '@solar-icons/react/linear/palette'
 import { TranslateIcon } from '@solar-icons/react/linear/translate'
 
+import { ComposerAssistPreferenceForm } from '@/components/composer-assist-preference-form'
 import { LanguageSelect } from '@/components/language-switcher'
 import {
     SettingsCard,
@@ -34,6 +35,7 @@ export function UserPreferencesPage() {
                     />
                 </SettingsCard>
             </SettingsSection>
+            <ComposerAssistPreferenceForm />
         </SettingsPage>
     )
 }

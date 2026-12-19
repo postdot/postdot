@@ -56,3 +56,14 @@ export function parseDeliveryAnalyticsChannel(value: unknown): string | undefine
         ? value.trim()
         : undefined
 }
+
+/** The periods the Performance page offers, read from a route search value. */
+export const performancePeriods = [7, 30, 90] as const
+export type PerformancePeriod = (typeof performancePeriods)[number]
+export function performancePeriod(value: unknown): PerformancePeriod {
+    const period = typeof value === 'string' ? Number(value) : value
+    return performancePeriods.find(days => days === period) ?? 30
+}
+export function performancePeriodSearch(value: PerformancePeriod): number | undefined {
+    return value === 30 ? undefined : value
+}
