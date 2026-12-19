@@ -16,7 +16,10 @@ async function setup(page: Page) {
     })
     await authenticateAsAdmin(page)
     const created = await page.request.post('/api/projects', {
-        data: { name: 'Glance analytics', timeZone: 'Europe/Paris' },
+        data: {
+            name: `Glance analytics ${crypto.randomUUID().slice(0, 8)}`,
+            timeZone: 'Europe/Paris',
+        },
     })
     expect(created.status()).toBe(201)
     const { project } = (await created.json()) as { project: { id: string; name: string } }

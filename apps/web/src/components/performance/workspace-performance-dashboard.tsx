@@ -65,6 +65,7 @@ export function WorkspacePerformanceDashboard({
         staleTime: 60_000,
     })
     const workspaceQuery = useQuery({
+        retry: 1,
         queryKey: ['workspace-analytics', workspaceId, days, clientId ?? 'all'],
         queryFn: () =>
             api.getWorkspaceAnalytics(workspaceId, {
@@ -83,6 +84,7 @@ export function WorkspacePerformanceDashboard({
     )
     const seriesQueries = useQueries({
         queries: charted.map(project => ({
+            retry: 1,
             queryKey: [
                 ...projectQueryKeys.deliveryAnalytics(project.projectId),
                 'workspace-series',
