@@ -58,7 +58,7 @@ export function EngagementPanel({
 
     // The covered span, never two week starts: with one drawn week those starts coincide
     // and the caption would repeat a single date.
-    let coverageLabel = m.performance_collection_note()
+    let coverageLabel: string = m.performance_collection_note()
     if (span !== null && span.from === span.to) {
         coverageLabel = `${m.performance_week()} ${civilDayLabel(span.from, locale)}`
     } else if (span !== null && span.count === 1) {
