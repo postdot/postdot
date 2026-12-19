@@ -326,6 +326,7 @@ export async function spawnNextRecurrence(
     let nextContentHash = targetRevision.contentHash
     let nextBaseSourceContent = draft?.baseSourceContent ?? null
     let nextDraftContentJson = draft?.contentJson ?? null
+    let variantApplied = false
     if (variantText !== null && variantText !== '') {
         let parsedDraftBase: unknown = null
         try {
@@ -348,6 +349,7 @@ export async function spawnNextRecurrence(
             if (parsedTarget !== null) {
                 const replaced = replaceTextDeep(parsedTarget, sourceText, variantText)
                 if (replaced.changed) {
+                    variantApplied = true
                     nextContentJson = JSON.stringify(replaced.value)
                     nextContentHash = contentHash(replaced.value as TargetContent)
                 }
@@ -371,7 +373,23 @@ export async function spawnNextRecurrence(
                 }
             }
         }
+        if (!variantApplied) {
+            // The successor may already carry the picked text (its target was
+            // built from the variant, or the source text already equals it).
+            try {
+                const parsedNext: unknown = JSON.parse(nextContentJson)
+                const deliveredText =
+                    isRecord(parsedNext) && typeof parsedNext.body === 'string'
+                        ? parsedNext.body
+                        : bodyTextOf(parsedNext)
+                if (deliveredText === variantText) variantApplied = true
+            } catch {
+                // Target content that is not valid JSON cannot prove the variant landed.
+            }
+        }
     }
+    const nextLastVariantIndex =
+        pickedIndex !== null && variantApplied ? pickedIndex : source.recurrenceLastVariantIndex
 
     const scheduledByActorId =
         source.publishedByActorId ?? source.scheduledByActorId ?? source.createdByActorId
@@ -417,7 +435,7 @@ export async function spawnNextRecurrence(
             source.recurrencePausedAt,
             source.recurrenceVariantsJson,
             source.recurrenceRotation,
-            pickedIndex ?? source.recurrenceLastVariantIndex,
+            nextLastVariantIndex,
             input.publishedAt,
             input.publishedAt
         )
@@ -556,7 +574,7 @@ export async function spawnNextRecurrence(
                 maxRuns: source.recurrenceMaxRuns,
                 endsAt: source.recurrenceEndsAt,
                 runCount,
-                variantIndex: pickedIndex,
+                variantIndex: nextLastVariantIndex,
             }),
             createdAt: input.publishedAt,
         })
@@ -610,6 +628,29 @@ export function createPublicationRecurrenceStore(
            and id = ?16
            and updated_at = ?17`
     )
+    const loadActiveJobStatement = sql.statement<
+        { readonly id: string; readonly state: 'pending' | 'running' },
+        [projectId: string, publicationId: string]
+    >(`
+        select id, state
+        from jobs
+        where project_id = ?1
+          and publication_id = ?2
+          and state in ('pending', 'running')
+        limit 1
+    `)
+    const updatePendingJobStatement = sql.statement<
+        { changes: number },
+        [runAt: number, updatedAt: number, projectId: string, jobId: string, publicationId: string]
+    >(`
+        update jobs
+        set run_at = ?1,
+            updated_at = ?2
+        where project_id = ?3
+          and id = ?4
+          and publication_id = ?5
+          and state = 'pending'
+    `)
     const loadPublicationStatement = sql.statement<PublicationRow, [string, string]>(
         `select ${publicationColumns} from publications where project_id = ?1 and id = ?2`
     )
@@ -636,6 +677,9 @@ export function createPublicationRecurrenceStore(
             let lastVariantIndex: number | null = null
             let scheduledAt: number | null = row.scheduledAt ?? null
             let cadence: PublicationRecurrenceCadence | null = null
+            let activeJob: { readonly id: string; readonly state: 'pending' | 'running' } | null =
+                null
+            let resumeScheduledAt: number | null = null
             if (input.enabled) {
                 const suppliedCadence: PublicationRecurrenceCadence | undefined =
                     input.cadence ??
@@ -746,25 +790,73 @@ export function createPublicationRecurrenceStore(
                         : input.paused
                           ? (row.recurrencePausedAt ?? timestamp)
                           : null
-                if (input.paused === false && wasPaused && scheduledAt !== null) {
-                    // Resume: the next occurrence is the first cadence instant
-                    // after now; slots missed while paused are skipped.
-                    const projectRow = await sql
-                        .statement<{ readonly timeZone: string }, [string]>(
-                            'select time_zone as timeZone from projects where id = ?1'
+                if (input.paused !== undefined) {
+                    activeJob = await loadActiveJobStatement.get(
+                        input.projectId,
+                        input.publicationId
+                    )
+                    if (input.paused && activeJob?.state === 'running')
+                        throw new DomainInvariantError(
+                            'invalid_transition',
+                            `Cannot pause publication ${input.publicationId} while its job is running`
                         )
-                        .get(input.projectId)
-                    const next = nextRecurrenceInstants({
-                        cadence,
-                        anchorAt: row.recurrenceAnchorAt ?? scheduledAt,
-                        afterAt: timestamp,
-                        timeZone: projectRow?.timeZone ?? 'UTC',
-                        count: 1,
-                        runCount: preservedRunCount,
-                        maxRuns,
-                        endsAt,
-                    })[0]
-                    if (next !== undefined) scheduledAt = next
+                }
+                if (input.paused === false && wasPaused && scheduledAt !== null) {
+                    // Resume moves this occurrence, it does not spawn a
+                    // successor: the current run already counts against
+                    // maxRuns, so no successor budget is consumed here.
+                    if (activeJob?.state === 'running')
+                        throw new DomainInvariantError(
+                            'invalid_transition',
+                            `Cannot resume publication ${input.publicationId} while its job is running`
+                        )
+                    if (maxRuns !== null && preservedRunCount + 1 > maxRuns)
+                        throw new DomainInvariantError(
+                            'invalid_input',
+                            'Recurrence has no occurrence left to resume; extend or clear its limits to resume'
+                        )
+                    const storedCadence = recurrenceCadenceOf(row)
+                    const cadenceUnchanged =
+                        storedCadence !== null &&
+                        storedCadence.kind === cadence.kind &&
+                        ((storedCadence.kind === 'interval' &&
+                            cadence.kind === 'interval' &&
+                            storedCadence.intervalDays === cadence.intervalDays) ||
+                            (storedCadence.kind === 'weekday' &&
+                                cadence.kind === 'weekday' &&
+                                storedCadence.weekday === cadence.weekday &&
+                                storedCadence.time === cadence.time))
+                    const preserveFuture =
+                        cadenceUnchanged &&
+                        scheduledAt > timestamp &&
+                        (endsAt === null || scheduledAt <= endsAt)
+                    if (!preserveFuture) {
+                        // Slots missed while paused are skipped: the resumed
+                        // occurrence takes the first cadence instant after
+                        // now, with no successor budget subtracted.
+                        const projectRow = await sql
+                            .statement<{ readonly timeZone: string }, [string]>(
+                                'select time_zone as timeZone from projects where id = ?1'
+                            )
+                            .get(input.projectId)
+                        const candidate = nextRecurrenceInstants({
+                            cadence,
+                            anchorAt: row.recurrenceAnchorAt ?? scheduledAt,
+                            afterAt: timestamp,
+                            timeZone: projectRow?.timeZone ?? 'UTC',
+                            count: 1,
+                            runCount: 0,
+                            maxRuns: null,
+                            endsAt: null,
+                        })[0]
+                        if (candidate === undefined || (endsAt !== null && candidate > endsAt))
+                            throw new DomainInvariantError(
+                                'invalid_input',
+                                'Recurrence has no occurrence left to resume; extend or clear its limits to resume'
+                            )
+                        scheduledAt = candidate
+                    }
+                    resumeScheduledAt = scheduledAt
                 }
             }
 
@@ -793,6 +885,21 @@ export function createPublicationRecurrenceStore(
                     'claim_mismatch',
                     'Publication settings changed; reload and try again'
                 )
+
+            if (resumeScheduledAt !== null && activeJob?.state === 'pending') {
+                const synced = await updatePendingJobStatement.run(
+                    resumeScheduledAt,
+                    timestamp,
+                    input.projectId,
+                    activeJob.id,
+                    input.publicationId
+                )
+                if (synced.changes !== 1)
+                    throw new DomainInvariantError(
+                        'claim_mismatch',
+                        `Could not reschedule job ${activeJob.id}`
+                    )
+            }
 
             await options.insertAuditEvent({
                 id: options.createId(),

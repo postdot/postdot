@@ -1,11 +1,40 @@
 import { describe, expect, it } from 'bun:test'
 
-import { DomainInvariantError } from '@postdot/core'
+import { DomainInvariantError, type ChannelProfileDefinition } from '@postdot/core'
 
 import type { DatabaseHandle } from './client'
 import { createManualStore } from './manual-store'
 import { spawnNextRecurrence } from './publication-recurrence-store'
-import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from './testing'
+import { closeTestDatabase, openTestDatabase, seedTestWorkspace, workspaceOf } from './testing'
+import { createWorkflowStore } from './workflow-store'
+
+const automaticTestProfile: ChannelProfileDefinition = {
+    id: 'future-provider',
+    version: 1,
+    profileHash: 'sha256:future-provider-profile-v1',
+    schemaHash: 'sha256:future-provider-schema-v1',
+    origin: 'built_in',
+    contentSchema: {
+        type: 'object',
+        properties: { body: { type: 'string', minLength: 1 } },
+        required: ['body'],
+        additionalProperties: false,
+    },
+    fieldBindings: [{ id: 'body', semantic: 'primary_text', path: '/body' }],
+    capabilities: {
+        revision: 'future-provider-v1',
+        textFields: [
+            {
+                bindingId: 'body',
+                acceptedSourceFormats: ['plain_text', 'markdown'],
+                maxLength: 1_000_000,
+            },
+        ],
+        mediaFields: [],
+        relations: [],
+    },
+    execution: { kind: 'built_in', contractId: 'future-provider', revision: 'v1' },
+}
 
 const dayMs = 86_400_000
 
@@ -60,6 +89,97 @@ async function setup() {
     }
 }
 
+async function setupAutomatic(scheduledAt: number) {
+    const database = (await openTestDatabase()).database
+    const now = 1_800_000_000_000
+    let currentTime = now
+    let sequence = 0
+    const store = createManualStore(database, {
+        now: () => currentTime,
+        createId: () => `generated-${++sequence}`,
+    })
+    const project = await store.createProject({
+        workspaceId: await seedTestWorkspace(database),
+        name: 'Automatic Evergreen Project',
+        subjectId: 'user-1',
+        displayName: 'Operator',
+    })
+    const channel = await store.createChannel({
+        projectId: project.project.id,
+        subjectId: 'user-1',
+        name: 'Automatic Destination',
+        profile: automaticTestProfile,
+    })
+    if (channel === null) throw new Error('channel missing')
+    await database.sql
+        .statement(
+            'insert into publishers (id, workspace_id, channel_id, kind) values (?1, ?2, ?3, ?4)'
+        )
+        .run(
+            'publisher-auto-1',
+            await workspaceOf(database, project.project.id),
+            channel.id,
+            'future-provider'
+        )
+    const created = await store.createPost({
+        projectId: project.project.id,
+        subjectId: 'user-1',
+        title: 'Timeless guide',
+        sourceContent: {
+            body: { text: 'A guide that stays true.', format: 'plain_text' },
+            media: [],
+        },
+        publications: [
+            {
+                channelId: channel.id,
+                deliveryMode: 'automatic',
+                targetContent: { body: 'A guide that stays true.' },
+                scheduledAt,
+            },
+        ],
+    })
+    const publication = created?.publications[0]
+    if (publication === undefined) throw new Error('publication missing')
+    const workflow = createWorkflowStore(database)
+    const systemActorId = (await workflow.ensureSystemActor(project.project.id, now))!
+    const claim = (claimToken: string, at: number) =>
+        workflow.claimNextDueJob({
+            actorId: systemActorId,
+            claimToken,
+            now: at,
+            leaseExpiresAt: at + 60_000,
+        })
+    return {
+        database,
+        store,
+        workflow,
+        claim,
+        now,
+        setTime: (value: number) => {
+            currentTime = value
+        },
+        projectId: project.project.id,
+        publication,
+    }
+}
+
+async function jobRows(database: DatabaseHandle, projectId: string, publicationId: string) {
+    return database.sql
+        .statement<{
+            readonly id: string
+            readonly state: string
+            readonly runAt: number
+            readonly attempts: number
+            readonly claimToken: string | null
+        }>(
+            `select id, state, run_at as runAt, attempts, claim_token as claimToken
+             from jobs
+             where project_id = ?1 and publication_id = ?2
+             order by created_at, id`
+        )
+        .all(projectId, publicationId)
+}
+
 async function recurrenceRows(database: DatabaseHandle, projectId: string) {
     return database.sql
         .statement<{
@@ -71,6 +191,8 @@ async function recurrenceRows(database: DatabaseHandle, projectId: string) {
             readonly runCount: number
             readonly active: number
             readonly anchorAt: number | null
+            readonly pausedAt: number | null
+            readonly lastVariantIndex: number | null
             readonly targetRevisionId: string | null
         }>(
             `select id, state, scheduled_at as scheduledAt,
@@ -79,6 +201,8 @@ async function recurrenceRows(database: DatabaseHandle, projectId: string) {
                     recurrence_run_count as runCount,
                     recurrence_active as active,
                     recurrence_anchor_at as anchorAt,
+                    recurrence_paused_at as pausedAt,
+                    recurrence_last_variant_index as lastVariantIndex,
                     target_revision_id as targetRevisionId
              from publications
              where project_id = ?1
@@ -632,6 +756,327 @@ describe('publication recurrence', () => {
             expect(due![0]?.scheduledAt).toBe(now + 21 * dayMs)
             expect(due![0]?.targetContent).toEqual({
                 body: 'A guide that stays true.',
+                media: [],
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('automatic resume moves the pending job with the publication and the worker claims only at the new slot', async () => {
+        const { database, store, claim, now, setTime, projectId, publication } =
+            await setupAutomatic(1_800_000_000_000)
+        try {
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 14,
+            })
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                paused: true,
+            })
+            setTime(now + 30 * dayMs)
+            // While paused the worker must not claim the overdue job.
+            expect(await claim('paused-claim', now + 30 * dayMs)).toBeNull()
+
+            const resumed = await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                paused: false,
+            })
+            expect(resumed?.scheduledAt).toBe(now + 42 * dayMs)
+            const jobs = await jobRows(database, projectId, publication.id)
+            expect(jobs).toHaveLength(1)
+            expect(jobs[0]).toMatchObject({ state: 'pending', runAt: now + 42 * dayMs })
+
+            expect(await claim('early-claim', now + 42 * dayMs - 1)).toBeNull()
+            const claimed = await claim('claim-a', now + 42 * dayMs)
+            expect(claimed).toMatchObject({
+                publicationId: publication.id,
+                runAt: now + 42 * dayMs,
+                state: 'running',
+                attempts: 1,
+            })
+            // A second worker cannot claim the same delivery.
+            expect(await claim('claim-b', now + 42 * dayMs)).toBeNull()
+            expect(await jobRows(database, projectId, publication.id)).toEqual([
+                expect.objectContaining({
+                    state: 'running',
+                    attempts: 1,
+                    claimToken: 'claim-a',
+                }),
+            ])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('automatic resume preserves a still-future slot', async () => {
+        const { database, store, claim, now, setTime, projectId, publication } =
+            await setupAutomatic(1_800_000_000_000 + 10 * dayMs)
+        try {
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 14,
+            })
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                paused: true,
+            })
+            setTime(now + dayMs)
+            const resumed = await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                paused: false,
+            })
+            expect(resumed?.scheduledAt).toBe(now + 10 * dayMs)
+            expect(await jobRows(database, projectId, publication.id)).toEqual([
+                expect.objectContaining({ state: 'pending', runAt: now + 10 * dayMs }),
+            ])
+            expect(await claim('early-claim', now + 10 * dayMs - 1)).toBeNull()
+            expect(await claim('claim-a', now + 10 * dayMs)).toMatchObject({
+                publicationId: publication.id,
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('resuming with no slot left before endsAt is rejected and leaves the occurrence paused', async () => {
+        const { database, store, claim, now, setTime, projectId, publication } =
+            await setupAutomatic(1_800_000_000_000)
+        try {
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 14,
+                endsAt: now + 20 * dayMs,
+            })
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                paused: true,
+            })
+            setTime(now + 15 * dayMs)
+            await expect(
+                store.setPublicationRecurrence({
+                    projectId,
+                    publicationId: publication.id,
+                    subjectId: 'user-1',
+                    enabled: true,
+                    paused: false,
+                })
+            ).rejects.toMatchObject({ code: 'invalid_input' })
+
+            const row = (await recurrenceRows(database, projectId)).find(
+                item => item.id === publication.id
+            )!
+            expect(row.pausedAt).not.toBeNull()
+            expect(row.scheduledAt).toBe(now)
+            expect(await jobRows(database, projectId, publication.id)).toEqual([
+                expect.objectContaining({ state: 'pending', runAt: now }),
+            ])
+            expect(await claim('stale-claim', now + 15 * dayMs)).toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('the last allowed occurrence resumes to the next slot instead of delivering stale', async () => {
+        const { database, store, claim, now, setTime, projectId, publication } =
+            await setupAutomatic(1_800_000_000_000)
+        try {
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 7,
+                maxRuns: 2,
+            })
+            await database.sql
+                .statement(
+                    `update publications
+                     set state = 'published', published_at = ?1, published_by_actor_id = ?2
+                     where project_id = ?3 and id = ?4`
+                )
+                .run(
+                    now,
+                    (await database.sql
+                        .statement<{ readonly id: string }>(
+                            'select created_by_actor_id as id from publications where project_id = ?1 and id = ?2'
+                        )
+                        .get(projectId, publication.id))!.id,
+                    projectId,
+                    publication.id
+                )
+            let sequence = 0
+            const spawnedId = await database.sql.transaction(async () =>
+                spawnNextRecurrence(database, {
+                    projectId,
+                    publicationId: publication.id,
+                    publishedAt: now,
+                    createId: () => `spawn-${++sequence}`,
+                })
+            )
+            expect(spawnedId).not.toBeNull()
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: spawnedId!,
+                subjectId: 'user-1',
+                enabled: true,
+                paused: true,
+            })
+            setTime(now + 10 * dayMs)
+            const resumed = await store.setPublicationRecurrence({
+                projectId,
+                publicationId: spawnedId!,
+                subjectId: 'user-1',
+                enabled: true,
+                paused: false,
+            })
+            expect(resumed?.scheduledAt).toBe(now + 14 * dayMs)
+            expect(await jobRows(database, projectId, spawnedId!)).toEqual([
+                expect.objectContaining({ state: 'pending', runAt: now + 14 * dayMs }),
+            ])
+            expect(await claim('early-claim', now + 14 * dayMs - 1)).toBeNull()
+            expect(await claim('claim-a', now + 14 * dayMs)).toMatchObject({
+                publicationId: spawnedId,
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('pausing during a worker claim is rejected and the claimed delivery completes once', async () => {
+        const { database, store, workflow, claim, now, projectId, publication } =
+            await setupAutomatic(1_800_000_000_000)
+        try {
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 7,
+            })
+            const claimed = await claim('claim-1', now)
+            expect(claimed).toMatchObject({ publicationId: publication.id, state: 'running' })
+            const jobId = claimed!.id
+
+            await expect(
+                store.setPublicationRecurrence({
+                    projectId,
+                    publicationId: publication.id,
+                    subjectId: 'user-1',
+                    enabled: true,
+                    paused: true,
+                })
+            ).rejects.toMatchObject({ code: 'invalid_transition' })
+            const row = (await recurrenceRows(database, projectId)).find(
+                item => item.id === publication.id
+            )!
+            expect(row.pausedAt).toBeNull()
+            expect(await jobRows(database, projectId, publication.id)).toEqual([
+                expect.objectContaining({ state: 'running', claimToken: 'claim-1', attempts: 1 }),
+            ])
+
+            expect(await workflow.startExternalEffect(jobId, 'claim-1', now + 1)).toBe(true)
+            await expect(
+                store.setPublicationRecurrence({
+                    projectId,
+                    publicationId: publication.id,
+                    subjectId: 'user-1',
+                    enabled: true,
+                    paused: true,
+                })
+            ).rejects.toMatchObject({ code: 'invalid_transition' })
+
+            expect(
+                await workflow.completeExternalEffect({
+                    jobId,
+                    claimToken: 'claim-1',
+                    completedAt: now + 2,
+                    outcome: { type: 'published', externalId: 'remote-1' },
+                })
+            ).toBe('published')
+            expect(
+                await workflow.completeExternalEffect({
+                    jobId,
+                    claimToken: 'claim-1',
+                    completedAt: now + 3,
+                    outcome: { type: 'published' },
+                })
+            ).toBeNull()
+            const rows = await recurrenceRows(database, projectId)
+            expect(rows).toHaveLength(2)
+            expect(rows.find(item => item.id === publication.id)?.active).toBe(0)
+            expect(rows.find(item => item.id !== publication.id)?.runCount).toBe(1)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('does not advance the variant index when the successor text was not replaced', async () => {
+        const { database, store, now, projectId, publication } = await setup()
+        try {
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 7,
+                variants: [
+                    'A guide that stays true.',
+                    'Second version of the guide.',
+                    'Third version of the guide.',
+                ],
+                rotation: 'ordered',
+            })
+            // Diverge the target revision so the picked variant text occurs
+            // nowhere in it: spawning must not record the variant as used.
+            await database.sql
+                .statement(
+                    `update publication_target_revisions
+                     set content_json = ?1
+                     where project_id = ?2 and id = ?3`
+                )
+                .run(
+                    JSON.stringify({ body: 'Unrelated target text.', media: [] }),
+                    projectId,
+                    publication.targetRevisionId
+                )
+            await store.publishManualPublication({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+            })
+            const rows = await recurrenceRows(database, projectId)
+            expect(rows).toHaveLength(2)
+            const next = rows.find(row => row.id !== publication.id)!
+            expect(next.lastVariantIndex).toBeNull()
+            const due = await store.listDueManualPublications(projectId, 'user-1', now + 7 * dayMs)
+            expect(due?.[0]?.targetContent).toEqual({
+                body: 'Unrelated target text.',
                 media: [],
             })
         } finally {
