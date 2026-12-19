@@ -134,6 +134,15 @@ describe('client ID metadata documents', () => {
             [{ redirect_uris: ['http://evil.example.com/cb'] }, 'invalid_redirect_uri'],
             [{ redirect_uris: ['https://claude.ai/cb#fragment'] }, 'invalid_redirect_uri'],
             [{ token_endpoint_auth_method: 'client_secret_basic' }, 'confidential_client'],
+            // A confidential preference is a refusal only when the client cannot
+            // exchange as a public client at all.
+            [
+                {
+                    token_endpoint_auth_method: 'private_key_jwt',
+                    token_endpoint_auth_methods_supported: ['private_key_jwt'],
+                },
+                'confidential_client',
+            ],
             [{ grant_types: ['client_credentials'] }, 'unsupported_grant'],
         ]
         for (const [overrides, reason] of cases) {
@@ -143,9 +152,11 @@ describe('client ID metadata documents', () => {
         }
     })
 
-    it('reads the documents Claude publishes and refuses the one ChatGPT publishes', () => {
-        // Both documents were read from the clients on 2026-12-18. ChatGPT asks for a
-        // confidential client, so it cannot use a document here and registers instead.
+    it('reads the documents Claude and ChatGPT publish', () => {
+        // Both documents were read from the clients on 2026-12-18. ChatGPT prefers
+        // private_key_jwt and lists a jwt-bearer grant, but it also supports none
+        // for public-client token exchange, so it is read as a public client and
+        // the grants it cannot use here are dropped, not refused (#548).
         const chatgpt = {
             client_id: 'https://chatgpt.com/oauth/client.json',
             client_uri: 'https://chatgpt.com/',
@@ -160,9 +171,18 @@ describe('client ID metadata documents', () => {
             ],
             response_types: ['code'],
         }
-        const refused = readClientMetadataDocument(chatgpt, chatgpt.client_id)
-        expect(refused.ok).toBe(false)
-        if (!refused.ok) expect(refused.reason).toBe('confidential_client')
+        const acceptedChatgpt = readClientMetadataDocument(chatgpt, chatgpt.client_id)
+        expect(acceptedChatgpt.ok).toBe(true)
+        if (acceptedChatgpt.ok) {
+            expect(acceptedChatgpt.client.clientName).toBe('ChatGPT')
+            expect(acceptedChatgpt.client.grantTypes).toEqual([
+                'authorization_code',
+                'refresh_token',
+            ])
+            expect(acceptedChatgpt.client.redirectUris).toEqual([
+                'https://chatgpt.com/connector_platform_oauth_redirect',
+            ])
+        }
 
         const claudeCode = {
             client_id: 'https://claude.ai/oauth/claude-code-client-metadata',
