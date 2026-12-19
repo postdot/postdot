@@ -31,7 +31,7 @@ export function createAssistantComposerStore(
     const incrementUsageStatement = sql.statement<void, [string, number]>(`
         insert into assistant_composer_usage (action, count, updated_at)
         values (?1, 1, ?2)
-        on conflict (action) do update set count = count + 1, updated_at = excluded.updated_at
+        on conflict (action) do update set count = assistant_composer_usage.count + 1, updated_at = excluded.updated_at
     `)
     const readUsageStatement = sql.statement<
         { readonly action: string; readonly count: number },

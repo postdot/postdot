@@ -426,15 +426,27 @@ export function PostComposer({
     const [bodySelection, setBodySelection] = useState<{ start: number; end: number } | null>(null)
     const lastAssist = useRef<{
         field: 'title' | 'body'
+        projectId: string
         scopeId: string
         text: string
         selection: { start: number; end: number } | undefined
         request: ComposerAssistActionRequest
     } | null>(null)
+    const assistProjectId = useRef(project.id)
+    assistProjectId.current = project.id
 
     useEffect(() => {
         setBodySelection(null)
     }, [resolvedActiveContentScopeId])
+
+    // A proposal belongs to the project whose text it was asked for; opening another
+    // project drops it instead of offering it against that project's words.
+    useEffect(() => {
+        setAssistProposal(null)
+        setAssistError(null)
+        setBodySelection(null)
+        lastAssist.current = null
+    }, [project.id])
 
     const assistChannels = useMemo(
         () =>
@@ -488,6 +500,7 @@ export function PostComposer({
         setAssistError(null)
         lastAssist.current = {
             field,
+            projectId: project.id,
             scopeId: resolvedActiveContentScopeId,
             text,
             selection,
@@ -507,11 +520,16 @@ export function PostComposer({
                     : { targetLanguage: request.targetLanguage }),
                 ...(channels === undefined || channels.length === 0 ? {} : { channels }),
             })
-            setAssistProposal(proposal)
+            // The person may have opened another project while the model answered; a
+            // late proposal for the old project's words must not land here.
+            if (assistProjectId.current === project.id) setAssistProposal(proposal)
         } catch (error) {
-            setAssistError(
-                error instanceof ComposerAssistError ? error.message : m.composer_assist_failed()
-            )
+            if (assistProjectId.current === project.id)
+                setAssistError(
+                    error instanceof ComposerAssistError
+                        ? error.message
+                        : m.composer_assist_failed()
+                )
         } finally {
             setAssistPending(false)
         }
@@ -525,23 +543,42 @@ export function PostComposer({
             : postContent
     }
 
+    // The words changed since the proposal was asked for, or the project did: the
+    // proposal no longer describes the field, so accepting it would splice the
+    // suggestion into the wrong place. Drop it and leave the person's text alone.
+    function refuseStaleAssist() {
+        setAssistProposal(null)
+        setAssistError(m.composer_assist_failed())
+        setBodySelection(null)
+        lastAssist.current = null
+    }
+
     function acceptAssist(text: string) {
         const last = lastAssist.current
         if (last === null || assistProposal === null || assistProposal.kind !== 'single') return
+        if (last.projectId !== project.id) return refuseStaleAssist()
+        const currentText = last.field === 'title' ? postTitle : currentScopeText(last.scopeId)
+        if (currentText !== last.text) return refuseStaleAssist()
         const range = composerAssistTargetText(last.text, last.selection)
         if (last.field === 'title')
-            onPostTitleChange(composerAssistApplyProposal(postTitle, range, text))
-        else
-            editScopeText(
-                last.scopeId,
-                composerAssistApplyProposal(currentScopeText(last.scopeId), range, text)
-            )
+            onPostTitleChange(composerAssistApplyProposal(currentText, range, text))
+        else editScopeText(last.scopeId, composerAssistApplyProposal(currentText, range, text))
         setAssistProposal(null)
         setAssistError(null)
         setBodySelection(null)
+        lastAssist.current = null
     }
 
     function acceptAssistVersion(targetId: string, text: string) {
+        const last = lastAssist.current
+        if (
+            last === null ||
+            last.projectId !== project.id ||
+            assistProposal === null ||
+            assistProposal.kind !== 'adapt' ||
+            currentScopeText(targetId) !== assistProposal.originalText
+        )
+            return refuseStaleAssist()
         editScopeText(targetId, text)
         setAssistProposal(current =>
             current !== null && current.kind === 'adapt'
@@ -554,11 +591,21 @@ export function PostComposer({
     }
 
     function acceptAllAssistVersions() {
+        const last = lastAssist.current
         if (assistProposal === null || assistProposal.kind !== 'adapt') return
+        if (
+            last === null ||
+            last.projectId !== project.id ||
+            assistProposal.versions.some(
+                version => currentScopeText(version.targetId) !== assistProposal.originalText
+            )
+        )
+            return refuseStaleAssist()
         for (const version of assistProposal.versions)
             editScopeText(version.targetId, version.proposedText)
         setAssistProposal(null)
         setAssistError(null)
+        lastAssist.current = null
     }
 
     function retryAssist() {
@@ -657,29 +704,39 @@ export function PostComposer({
                                             ? m.builder_title_required()
                                             : m.builder_title_optional()
                                     }>
-                                    <Input
-                                        id="new-post-title"
-                                        disabled={contentReadOnly || disabled || pending}
-                                        aria-invalid={headlineCount?.invalid || undefined}
-                                        aria-describedby={
-                                            headlineCount ? 'new-post-title-count' : undefined
-                                        }
-                                        value={postTitle}
-                                        onChange={event => onPostTitleChange(event.target.value)}
-                                        placeholder={m.publication_new_post_title()}
-                                    />
-                                    {assistAvailable && !contentReadOnly ? (
-                                        <div
-                                            className="mt-1 flex justify-end"
-                                            data-testid="composer-assist-title">
-                                            <ComposerAssistMenu
-                                                {...assistMenuProps}
-                                                onAction={request =>
-                                                    void runAssist(request, 'title')
-                                                }
-                                            />
-                                        </div>
-                                    ) : null}
+                                    <div className="relative">
+                                        <Input
+                                            id="new-post-title"
+                                            className={
+                                                assistAvailable && !contentReadOnly
+                                                    ? 'pe-10'
+                                                    : undefined
+                                            }
+                                            disabled={contentReadOnly || disabled || pending}
+                                            aria-invalid={headlineCount?.invalid || undefined}
+                                            aria-describedby={
+                                                headlineCount ? 'new-post-title-count' : undefined
+                                            }
+                                            value={postTitle}
+                                            onChange={event =>
+                                                onPostTitleChange(event.target.value)
+                                            }
+                                            placeholder={m.publication_new_post_title()}
+                                        />
+                                        {assistAvailable && !contentReadOnly ? (
+                                            <div
+                                                className="absolute top-1/2 end-2 -translate-y-1/2"
+                                                data-testid="composer-assist-title">
+                                                <ComposerAssistMenu
+                                                    {...assistMenuProps}
+                                                    align="end"
+                                                    onAction={request =>
+                                                        void runAssist(request, 'title')
+                                                    }
+                                                />
+                                            </div>
+                                        ) : null}
+                                    </div>
                                     {textFields?.headline &&
                                     textFields.headline.field.maxLength !== null &&
                                     headlineCount &&
@@ -730,7 +787,7 @@ export function PostComposer({
                                 </div>
                             ) : null}
 
-                            {assistAvailable && !contentReadOnly ? (
+                            {assistAvailable && !contentReadOnly && mediaToolbar === null ? (
                                 <div
                                     className="mb-2 flex items-center gap-2"
                                     data-testid="composer-assist-body">
@@ -866,12 +923,13 @@ export function PostComposer({
                                                                     invalid={
                                                                         visible && activeTextInvalid
                                                                     }
-                                                                    onValueChange={text =>
+                                                                    onValueChange={text => {
+                                                                        setBodySelection(null)
                                                                         editScopeText(
                                                                             scope.id,
                                                                             text
                                                                         )
-                                                                    }
+                                                                    }}
                                                                     onSelectionChange={
                                                                         visible
                                                                             ? setBodySelection
@@ -907,7 +965,10 @@ export function PostComposer({
                                             aria-invalid={activeTextInvalid || undefined}
                                             value={activeText}
                                             disabled={pending || disabled || contentReadOnly}
-                                            onValueChange={editActiveText}
+                                            onValueChange={text => {
+                                                setBodySelection(null)
+                                                editActiveText(text)
+                                            }}
                                             onSelectionChange={setBodySelection}
                                             placeholder={m.publication_new_source_placeholder()}
                                             rows={9}
@@ -937,6 +998,15 @@ export function PostComposer({
                                     ) : null}
                                 </div>
 
+                                {assistAvailable && !contentReadOnly && mediaToolbar !== null ? (
+                                    <ComposerAssistMenu
+                                        {...assistMenuProps}
+                                        triggerContainer={mediaToolbar}
+                                        triggerTestId="composer-assist-body"
+                                        showSelectionHint={bodySelection !== null}
+                                        onAction={request => void runAssist(request, 'body')}
+                                    />
+                                ) : null}
                                 <MediaAttachmentPicker
                                     variant="publication-new-inline"
                                     triggerContainer={mediaToolbar}
@@ -1002,6 +1072,8 @@ export function PostComposer({
                                 onDismiss={() => {
                                     setAssistProposal(null)
                                     setAssistError(null)
+                                    setBodySelection(null)
+                                    lastAssist.current = null
                                 }}
                             />
                         ) : assistError !== null ? (

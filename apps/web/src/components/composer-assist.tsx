@@ -11,8 +11,9 @@ import { Textarea } from '@postdot/ui/components/textarea'
 import { cn } from '@postdot/ui/lib/utils'
 import { Star2Icon } from '@solar-icons/react/linear/star-2'
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 
-import { composerAssistDiff } from '@/lib/composer-assist-diff'
+import { composerAssistDiff, composerAssistDisplaySegments } from '@/lib/composer-assist-diff'
 import { useLanguage } from '@/lib/i18n'
 import { listLanguageOptions } from '@/lib/languages'
 import { formatMessageNumber } from '@/lib/message-number'
@@ -78,6 +79,9 @@ export function ComposerAssistMenu({
     onToggleOptOut,
     usageCount,
     align = 'start',
+    triggerContainer,
+    triggerTestId,
+    showSelectionHint,
 }: {
     readonly onAction: (request: ComposerAssistActionRequest) => void
     readonly pending: boolean
@@ -85,6 +89,10 @@ export function ComposerAssistMenu({
     readonly onToggleOptOut: () => void
     readonly usageCount?: number
     readonly align?: 'start' | 'end'
+    /** The editor's own toolbar row, inside the field, when the spark lives there. */
+    readonly triggerContainer?: HTMLElement | null
+    readonly triggerTestId?: string
+    readonly showSelectionHint?: boolean
 }) {
     const { locale } = useLanguage()
     const [open, setOpen] = useState(false)
@@ -98,7 +106,7 @@ export function ComposerAssistMenu({
 
     const languages = listLanguageOptions(locale).slice(0, 40)
 
-    return (
+    const menu = (
         <Popover
             open={open}
             onOpenChange={next => {
@@ -216,6 +224,19 @@ export function ComposerAssistMenu({
             </PopoverContent>
         </Popover>
     )
+
+    if (!triggerContainer) return menu
+    return createPortal(
+        <span className="contents" data-testid={triggerTestId}>
+            {menu}
+            {showSelectionHint ? (
+                <span className="text-xs text-muted-foreground">
+                    {m.composer_assist_selection()}
+                </span>
+            ) : null}
+        </span>,
+        triggerContainer
+    )
 }
 
 /**
@@ -239,7 +260,7 @@ function DiffText({
             </p>
         )
     }
-    const segments = composerAssistDiff(original, proposed)
+    const segments = composerAssistDisplaySegments(composerAssistDiff(original, proposed))
     return (
         <p className="mt-1 max-h-64 overflow-y-auto whitespace-pre-wrap rounded-md bg-surface-inset p-2 text-sm">
             {segments.map((segment, index) =>
@@ -334,7 +355,9 @@ export function ComposerAssistProposalCard({
             variant="ghost"
             size="sm"
             onClick={() => setView(current => (current === 'diff' ? 'clean' : 'diff'))}>
-            {view === 'diff' ? m.composer_assist_show_clean_text() : m.composer_assist_show_changes()}
+            {view === 'diff'
+                ? m.composer_assist_show_clean_text()
+                : m.composer_assist_show_changes()}
         </Button>
     )
 

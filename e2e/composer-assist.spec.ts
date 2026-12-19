@@ -100,7 +100,28 @@ test('a proposal reaches the editor only on accept, and the spark hides when una
     await card.getByRole('button', { name: en.composer_assist_show_changes }).click()
     await expect(card.locator('span.line-through').first()).toContainText('Draft')
 
+    // Editing the text under an open proposal makes the proposal stale: accepting it
+    // must leave the person's own words exactly as written.
+    await editor.click()
+    await page.keyboard.press('Control+End')
+    await editor.pressSequentially(' changed')
     await card.getByRole('button', { name: en.composer_assist_accept }).click()
+    await expect(card).toHaveCount(0)
+    await expect(editor).toHaveText(`${originalText} changed`)
+
+    // A fresh proposal against the current text still accepts normally.
+    await spark.click()
+    await page.getByRole('menuitem', { name: en.composer_assist_improve_label }).click()
+    await expect(card).toBeVisible()
+    await card.getByRole('button', { name: en.composer_assist_accept }).click()
+    await expect(card).toHaveCount(0)
+    await expect(editor).toHaveText(proposedText)
+
+    // Dismissing a proposal also leaves the editor untouched.
+    await spark.click()
+    await page.getByRole('menuitem', { name: en.composer_assist_improve_label }).click()
+    await expect(card).toBeVisible()
+    await card.getByRole('button', { name: en.composer_assist_dismiss }).click()
     await expect(card).toHaveCount(0)
     await expect(editor).toHaveText(proposedText)
 })

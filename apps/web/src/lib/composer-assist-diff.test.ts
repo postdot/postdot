@@ -1,4 +1,4 @@
-import { composerAssistDiff } from './composer-assist-diff'
+import { composerAssistDiff, composerAssistDisplaySegments } from './composer-assist-diff'
 
 function joinTypes(segments: { type: string; text: string }[], types: string[]): string {
     return segments
@@ -80,5 +80,34 @@ describe('composer assist diff', () => {
         for (let index = 1; index < segments.length; index++) {
             expect(segments[index].type).not.toBe(segments[index - 1].type)
         }
+    })
+
+    test('shown segments keep a replaced word and its replacement apart', () => {
+        const original = 'Draft text https://old.example'
+        const proposed = 'Improved draft text https://new.example'
+        const shown = composerAssistDisplaySegments(composerAssistDiff(original, proposed))
+            .map(segment => segment.text)
+            .join('')
+        expect(shown).toBe('Draft Improved draft text https://old.example https://new.example')
+    })
+
+    test('shown segments add no second space where the change already carries one', () => {
+        const shown = composerAssistDisplaySegments([
+            { type: 'delete', text: 'word ' },
+            { type: 'insert', text: 'next' },
+        ])
+            .map(segment => segment.text)
+            .join('')
+        expect(shown).toBe('word next')
+    })
+
+    test('shown segments keep an insertion before a deletion apart too', () => {
+        const shown = composerAssistDisplaySegments([
+            { type: 'insert', text: 'new' },
+            { type: 'delete', text: 'old' },
+        ])
+            .map(segment => segment.text)
+            .join('')
+        expect(shown).toBe('new old')
     })
 })

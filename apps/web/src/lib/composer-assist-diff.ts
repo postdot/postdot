@@ -94,3 +94,36 @@ export function composerAssistDiff(
     }
     return segments
 }
+
+const whitespaceAtEnd = /\s$/u
+const whitespaceAtStart = /^\s/u
+
+/**
+ * The segments as they are shown, not as they are applied. A deleted word and its
+ * replacement are alternatives for the same place, and the one space between them
+ * belongs to the text after the change, so in the raw segments the pair touches
+ * ("DraftImproved"). Showing a space between a touching delete/insert pair keeps
+ * the words apart; the accepted text never comes from these segments, so what a
+ * person accepts is still the proposal word for word.
+ */
+export function composerAssistDisplaySegments(
+    segments: readonly ComposerAssistDiffSegment[]
+): ComposerAssistDiffSegment[] {
+    const display: ComposerAssistDiffSegment[] = []
+    for (const segment of segments) {
+        const previous = display[display.length - 1]
+        const touchesChange =
+            previous !== undefined &&
+            ((previous.type === 'delete' && segment.type === 'insert') ||
+                (previous.type === 'insert' && segment.type === 'delete'))
+        if (
+            touchesChange &&
+            !whitespaceAtEnd.test(previous.text) &&
+            !whitespaceAtStart.test(segment.text)
+        ) {
+            display.push({ type: 'same', text: ' ' })
+        }
+        display.push({ ...segment })
+    }
+    return display
+}
