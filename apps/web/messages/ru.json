@@ -3563,6 +3563,7 @@
     "publication_recurrence_ends_hint": "Оставьте пустым, чтобы повторять без даты окончания",
     "publication_recurrence_paused_label": "Приостановлено",
     "publication_recurrence_paused_note": "Пока публикация приостановлена, она не становится готовой к отправке. После возобновления следующее появление планируется после сегодняшнего дня.",
+    "publication_recurrence_paused_scheduled_note": "Возобновите эту публикацию, чтобы отключить повторение. Чтобы остановить её сейчас, отмените эту публикацию.",
     "publication_recurrence_variants_label": "Варианты текста",
     "publication_recurrence_variants_hint": "Каждый преемник использует следующий вариант вместо повторения тех же слов. Оставьте все варианты пустыми, чтобы сохранить один текст.",
     "publication_recurrence_rotation_label": "Порядок чередования",

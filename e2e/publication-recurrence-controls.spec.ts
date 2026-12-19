@@ -102,4 +102,23 @@ test('weekly cadence previews next repeats and pause persists', async ({ page })
         cadence: { kind: 'weekday', weekday: 1, time: '09:00' },
         paused: true,
     })
+
+    // A saved paused scheduled occurrence keeps repetition on: the repeat
+    // switch locks with a resume-or-cancel note, and the pause switch stays
+    // free so the resume itself can be saved.
+    await expect(
+        panel.getByRole('switch', { name: 'Repeat automatically (Evergreen)' })
+    ).toBeDisabled()
+    await expect(panel.getByText(/Resume this post to turn repetition off/)).toBeVisible()
+    await panel.getByRole('switch', { name: 'Paused' }).click()
+    await panel.getByRole('button', { name: 'Save repetition' }).click()
+    await expect(panel.getByRole('button', { name: 'Save repetition' })).toBeDisabled()
+    expect(await storedRecurrence(page, projectId, postId, publicationId)).toMatchObject({
+        cadence: { kind: 'weekday', weekday: 1, time: '09:00' },
+        paused: false,
+    })
+    // After the resume saves, repetition can be switched off again.
+    await expect(
+        panel.getByRole('switch', { name: 'Repeat automatically (Evergreen)' })
+    ).toBeEnabled()
 })

@@ -3695,6 +3695,7 @@
     "publication_recurrence_ends_hint": "اتركه فارغًا للتكرار بلا تاريخ انتهاء",
     "publication_recurrence_paused_label": "متوقف مؤقتًا",
     "publication_recurrence_paused_note": "أثناء الإيقاف المؤقت لا يحين وقت نشر هذا المنشور. عند الاستئناف يُجدول النسخة التالية بعد اليوم.",
+    "publication_recurrence_paused_scheduled_note": "استأنف هذا المنشور لإيقاف التكرار. لإيقافه الآن قم بإلغاء هذا المنشور.",
     "publication_recurrence_variants_label": "نسخ النص",
     "publication_recurrence_variants_hint": "تستخدم كل نسخة جديدة النص التالي بدل تكرار الكلمات نفسها. اترك كل النسخ فارغة للإبقاء على نص واحد.",
     "publication_recurrence_rotation_label": "التناوب",

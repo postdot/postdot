@@ -3431,6 +3431,7 @@
     "publication_recurrence_ends_hint": "Để trống để lặp lại không có ngày kết thúc",
     "publication_recurrence_paused_label": "Tạm dừng",
     "publication_recurrence_paused_note": "Khi tạm dừng, bài đăng này không đến hạn. Khi tiếp tục, lần tiếp theo được lên lịch sau hôm nay.",
+    "publication_recurrence_paused_scheduled_note": "Tiếp tục bài đăng này để tắt lặp lại. Để dừng ngay, hãy hủy bài đăng này.",
     "publication_recurrence_variants_label": "Phiên bản văn bản",
     "publication_recurrence_variants_hint": "Mỗi bài kế tiếp dùng phiên bản tiếp theo thay vì lặp lại cùng một câu chữ. Để trống mọi phiên bản để giữ một văn bản duy nhất.",
     "publication_recurrence_rotation_label": "Xoay vòng",

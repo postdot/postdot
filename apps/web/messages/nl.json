@@ -3229,6 +3229,7 @@
     "publication_recurrence_ends_hint": "Laat leeg om te herhalen zonder einddatum",
     "publication_recurrence_paused_label": "Gepauzeerd",
     "publication_recurrence_paused_note": "Tijdens de pauze is dit bericht niet aan de beurt. Na hervatten wordt de volgende keer na vandaag ingepland.",
+    "publication_recurrence_paused_scheduled_note": "Hervat dit bericht om de herhaling uit te zetten. Om het nu te stoppen, annuleer je dit bericht.",
     "publication_recurrence_variants_label": "Tekstversies",
     "publication_recurrence_variants_hint": "Elke opvolger gebruikt de volgende versie in plaats van dezelfde woorden te herhalen. Laat alle versies leeg om één tekst te behouden.",
     "publication_recurrence_rotation_label": "Rotatie",

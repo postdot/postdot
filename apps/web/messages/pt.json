@@ -3295,6 +3295,7 @@
     "publication_recurrence_ends_hint": "Deixe em branco para repetir sem data de término",
     "publication_recurrence_paused_label": "Pausado",
     "publication_recurrence_paused_note": "Enquanto está pausado, esta publicação não vence. Ao retomar, a próxima ocorrência é agendada depois de hoje.",
+    "publication_recurrence_paused_scheduled_note": "Retome esta publicação para desativar a repetição. Para interrompê-la agora, cancele esta publicação.",
     "publication_recurrence_variants_label": "Versões do texto",
     "publication_recurrence_variants_hint": "Cada sucessor usa a versão seguinte em vez de repetir as mesmas palavras. Deixe todas as versões em branco para manter um só texto.",
     "publication_recurrence_rotation_label": "Rotação",

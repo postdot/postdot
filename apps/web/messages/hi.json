@@ -3431,6 +3431,7 @@
     "publication_recurrence_ends_hint": "बिना समाप्ति तिथि के दोहराने के लिए खाली छोड़ें",
     "publication_recurrence_paused_label": "विरामित",
     "publication_recurrence_paused_note": "विराम के दौरान यह पोस्ट देय नहीं होती। फिर शुरू करने पर अगली बार आज के बाद निर्धारित होती है।",
+    "publication_recurrence_paused_scheduled_note": "दोहराव बंद करने के लिए इस पोस्ट को फिर से शुरू करें। इसे अभी रोकने के लिए इस पोस्ट को रद्द करें।",
     "publication_recurrence_variants_label": "पाठ संस्करण",
     "publication_recurrence_variants_hint": "हर उत्तराधिकारी समान शब्द दोहराने के बजाय अगला संस्करण उपयोग करता है। एक ही पाठ रखने के लिए सभी संस्करण खाली छोड़ें।",
     "publication_recurrence_rotation_label": "क्रम",

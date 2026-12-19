@@ -3431,6 +3431,7 @@
     "publication_recurrence_ends_hint": "برای تکرار بدون تاریخ پایان، خالی بگذارید",
     "publication_recurrence_paused_label": "متوقف شده",
     "publication_recurrence_paused_note": "در حالت توقف این پست سررسید نمی‌شود. با ازسرگیری، نوبت بعدی پس از امروز زمان‌بندی می‌شود.",
+    "publication_recurrence_paused_scheduled_note": "برای خاموش کردن تکرار، این پست را از سر بگیرید. برای توقف فوری، این پست را لغو کنید.",
     "publication_recurrence_variants_label": "نسخه‌های متن",
     "publication_recurrence_variants_hint": "هر جانشین از نسخه بعدی استفاده می‌کند به جای تکرار همان کلمات. همه نسخه‌ها را خالی بگذارید تا یک متن بماند.",
     "publication_recurrence_rotation_label": "چرخش",

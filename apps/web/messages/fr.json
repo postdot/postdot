@@ -3497,6 +3497,7 @@
     "publication_recurrence_ends_hint": "Laissez vide pour répéter sans date de fin",
     "publication_recurrence_paused_label": "En pause",
     "publication_recurrence_paused_note": "En pause, cette publication n’arrive pas à échéance. À la reprise, la prochaine occurrence est programmée après aujourd’hui.",
+    "publication_recurrence_paused_scheduled_note": "Reprenez cette publication pour désactiver la répétition. Pour l’arrêter maintenant, annulez cette occurrence.",
     "publication_recurrence_variants_label": "Versions du texte",
     "publication_recurrence_variants_hint": "Chaque successeur utilise la version suivante au lieu de répéter les mêmes mots. Laissez toutes les versions vides pour garder un seul texte.",
     "publication_recurrence_rotation_label": "Ordre de rotation",

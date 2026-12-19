@@ -20,6 +20,7 @@ import {
     recurrenceEndsAtFromDateInput,
     recurrenceEndsDateInput,
     recurrencePreviewInstants,
+    recurrenceRepeatDisabled,
     weekdayLongName,
 } from '@/lib/recurrence'
 import * as m from '@/paraglide/messages.js'
@@ -84,6 +85,10 @@ export function PublicationRecurrencePanel({
     const timeZone = project.timeZone
     const recurrence = publication.recurrence ?? null
     const editable = !readOnly && editableStates.includes(publication.state)
+    // Saved state, not the draft: the repeat switch stays locked until a
+    // resume is saved, while the pause switch below remains free to use.
+    const repeatDisabled = recurrenceRepeatDisabled(publication.state, recurrence)
+    const repeatNoteId = `publication-recurrence-repeat-note-${publication.id}`
     const [draft, setDraft] = useState<RecurrenceDraft>(() =>
         parseRecurrenceDraft(recurrence, timeZone)
     )
@@ -193,10 +198,12 @@ export function PublicationRecurrencePanel({
                 {editable ? (
                     <Switch
                         checked={draft.enabled}
+                        disabled={repeatDisabled}
                         onCheckedChange={checked =>
                             setDraft(current => ({ ...current, enabled: checked }))
                         }
                         aria-label={m.publication_recurrence_title()}
+                        aria-describedby={repeatDisabled ? repeatNoteId : undefined}
                     />
                 ) : recurrence !== null ? (
                     <span className="text-sm text-muted-foreground">
@@ -205,6 +212,11 @@ export function PublicationRecurrencePanel({
                     </span>
                 ) : null}
             </div>
+            {repeatDisabled && editable ? (
+                <p id={repeatNoteId} className="text-xs text-muted-foreground">
+                    {m.publication_recurrence_paused_scheduled_note()}
+                </p>
+            ) : null}
             {draft.enabled && editable ? (
                 <>
                     <div className="grid gap-2">

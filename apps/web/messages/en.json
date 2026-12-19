@@ -3431,6 +3431,7 @@
     "publication_recurrence_ends_hint": "Leave empty to repeat with no end date",
     "publication_recurrence_paused_label": "Paused",
     "publication_recurrence_paused_note": "While paused this post is not due. Resuming schedules the next occurrence after today.",
+    "publication_recurrence_paused_scheduled_note": "Resume this post to turn repetition off. To stop it now, cancel this occurrence.",
     "publication_recurrence_variants_label": "Text versions",
     "publication_recurrence_variants_hint": "Each successor uses the next version instead of repeating the same words. Leave every version empty to keep one text.",
     "publication_recurrence_rotation_label": "Rotation",

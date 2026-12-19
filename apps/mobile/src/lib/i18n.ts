@@ -239,6 +239,8 @@ const en = {
     publication_recurrence_summary: 'Repeats every {days} days',
     publication_recurrence_summary_max: 'Repeats every {days} days, up to {maxRuns} runs total',
     publication_recurrence_paused_label: 'Paused',
+    publication_recurrence_paused_scheduled_note:
+        'Resume this post to turn repetition off. To stop it now, cancel this occurrence.',
     publication_recurrence_next_label: 'Next repeats',
     publication_recurrence_weekday_summary: 'Repeats weekly on {weekday} at {time}',
     publication_recurrence_weekday_max_summary:
@@ -720,6 +722,8 @@ const fr: Catalog = {
     publication_recurrence_summary_max:
         'Se répète tous les {days} jours, jusqu’à {maxRuns} publications au total',
     publication_recurrence_paused_label: 'En pause',
+    publication_recurrence_paused_scheduled_note:
+        'Reprenez cette publication pour désactiver la répétition. Pour l’arrêter maintenant, annulez cette occurrence.',
     publication_recurrence_next_label: 'Prochaines répétitions',
     publication_recurrence_weekday_summary: 'Se répète chaque semaine le {weekday} à {time}',
     publication_recurrence_weekday_max_summary:
@@ -1205,6 +1209,8 @@ const de: Catalog = {
     publication_recurrence_summary_max:
         'Wiederholt sich alle {days} Tage, bis zu {maxRuns} Mal insgesamt',
     publication_recurrence_paused_label: 'Pausiert',
+    publication_recurrence_paused_scheduled_note:
+        'Setzen Sie diesen Beitrag fort, um die Wiederholung auszuschalten. Um ihn jetzt zu beenden, brechen Sie ihn ab.',
     publication_recurrence_next_label: 'Nächste Wiederholungen',
     publication_recurrence_weekday_summary: 'Wöchentlich jeden {weekday} um {time} wiederholt',
     publication_recurrence_weekday_max_summary:
@@ -1696,6 +1702,8 @@ const es: Catalog = {
     publication_recurrence_summary_max:
         'Se repite cada {days} días, hasta {maxRuns} envíos en total',
     publication_recurrence_paused_label: 'Pausado',
+    publication_recurrence_paused_scheduled_note:
+        'Reanuda esta publicación para desactivar la repetición. Para detenerla ahora, cancela esta publicación.',
     publication_recurrence_next_label: 'Próximas repeticiones',
     publication_recurrence_weekday_summary: 'Se repite semanalmente cada {weekday} a las {time}',
     publication_recurrence_weekday_max_summary:
@@ -2180,6 +2188,8 @@ const it: Catalog = {
     publication_recurrence_summary_max:
         'Si ripete ogni {days} giorni, fino a {maxRuns} volte in totale',
     publication_recurrence_paused_label: 'In pausa',
+    publication_recurrence_paused_scheduled_note:
+        'Riprendi questo post per disattivare la ripetizione. Per fermarlo ora, annulla questo post.',
     publication_recurrence_next_label: 'Prossime ripetizioni',
     publication_recurrence_weekday_summary: 'Si ripete ogni settimana di {weekday} alle {time}',
     publication_recurrence_weekday_max_summary:
@@ -2661,6 +2671,8 @@ const pt: Catalog = {
     publication_recurrence_summary_max:
         'Repete a cada {days} dias, até {maxRuns} publicações no total',
     publication_recurrence_paused_label: 'Pausado',
+    publication_recurrence_paused_scheduled_note:
+        'Retome esta publicação para desativar a repetição. Para interrompê-la agora, cancele esta publicação.',
     publication_recurrence_next_label: 'Próximas repetições',
     publication_recurrence_weekday_summary: 'Repete-se semanalmente toda {weekday} às {time}',
     publication_recurrence_weekday_max_summary:
@@ -3143,6 +3155,8 @@ const ptPt: Catalog = {
     publication_recurrence_summary_max:
         'Repete a cada {days} dias, até {maxRuns} execuções no total',
     publication_recurrence_paused_label: 'Pausado',
+    publication_recurrence_paused_scheduled_note:
+        'Retome esta publicação para desativar a repetição. Para terminá-la já, cancele esta publicação.',
     publication_recurrence_next_label: 'Próximas repetições',
     publication_recurrence_weekday_summary: 'Repete-se semanalmente à {weekday} às {time}',
     publication_recurrence_weekday_max_summary:
@@ -3622,6 +3636,8 @@ const nl: Catalog = {
     publication_recurrence_summary: 'Herhaalt elke {days} dagen',
     publication_recurrence_summary_max: 'Herhaalt elke {days} dagen, tot {maxRuns} keer in totaal',
     publication_recurrence_paused_label: 'Gepauzeerd',
+    publication_recurrence_paused_scheduled_note:
+        'Hervat dit bericht om de herhaling uit te zetten. Om het nu te stoppen, annuleer je dit bericht.',
     publication_recurrence_next_label: 'Volgende herhalingen',
     publication_recurrence_weekday_summary: 'Wordt wekelijks herhaald elke {weekday} om {time}',
     publication_recurrence_weekday_max_summary:
@@ -4101,6 +4117,8 @@ const pl: Catalog = {
     publication_recurrence_summary_max:
         'Powtarza się co {days} dni, maksymalnie {maxRuns} publikacji łącznie',
     publication_recurrence_paused_label: 'Wstrzymano',
+    publication_recurrence_paused_scheduled_note:
+        'Wznów tę publikację, aby wyłączyć powtarzanie. Aby zatrzymać ją teraz, anuluj tę publikację.',
     publication_recurrence_next_label: 'Następne powtórzenia',
     publication_recurrence_weekday_summary: 'Powtarza się co tydzień w {weekday} o {time}',
     publication_recurrence_weekday_max_summary:
@@ -4579,6 +4597,8 @@ const ja: Catalog = {
     publication_recurrence_summary: '{days}日ごとに繰り返し',
     publication_recurrence_summary_max: '{days}日ごとに繰り返し、合計{maxRuns}回まで',
     publication_recurrence_paused_label: '一時停止中',
+    publication_recurrence_paused_scheduled_note:
+        '繰り返しをオフにする前に、この投稿を再開してください。今すぐ止めるには、この投稿をキャンセルしてください。',
     publication_recurrence_next_label: '次回の繰り返し',
     publication_recurrence_weekday_summary: '毎週{weekday}の{time}に繰り返されます',
     publication_recurrence_weekday_max_summary:
@@ -5051,6 +5071,8 @@ const zh: Catalog = {
     publication_recurrence_summary: '每 {days} 天重复',
     publication_recurrence_summary_max: '每 {days} 天重复一次，总计最多 {maxRuns} 次',
     publication_recurrence_paused_label: '已暂停',
+    publication_recurrence_paused_scheduled_note:
+        '如需关闭重复，请先恢复这篇帖子。然后取消这篇帖子即可立即停止。',
     publication_recurrence_next_label: '接下来重复',
     publication_recurrence_weekday_summary: '每周{weekday} {time}重复',
     publication_recurrence_weekday_max_summary: '每周{weekday} {time}重复，最多共{maxRuns}次',
@@ -5512,6 +5534,8 @@ const ko: Catalog = {
     publication_recurrence_summary: '{days}일마다 반복',
     publication_recurrence_summary_max: '{days}일마다 반복, 최대 {maxRuns}회',
     publication_recurrence_paused_label: '일시 중지됨',
+    publication_recurrence_paused_scheduled_note:
+        '반복을 끄려면 이 게시물을 먼저 재개하세요. 지금 중단하려면 이 게시물을 취소하세요.',
     publication_recurrence_next_label: '다음 반복',
     publication_recurrence_weekday_summary: '매주 {weekday} {time}에 반복됩니다',
     publication_recurrence_weekday_max_summary:
@@ -5988,6 +6012,8 @@ const id: Catalog = {
     publication_recurrence_summary: 'Berulang setiap {days} hari',
     publication_recurrence_summary_max: 'Berulang setiap {days} hari, maksimal {maxRuns} kali',
     publication_recurrence_paused_label: 'Dijeda',
+    publication_recurrence_paused_scheduled_note:
+        'Lanjutkan postingan ini untuk mematikan pengulangan. Untuk menghentikannya sekarang, batalkan postingan ini.',
     publication_recurrence_next_label: 'Pengulangan berikutnya',
     publication_recurrence_weekday_summary: 'Berulang setiap minggu pada {weekday} pukul {time}',
     publication_recurrence_weekday_max_summary:
@@ -6463,6 +6489,8 @@ const ru: Catalog = {
     publication_recurrence_summary_max:
         'Повторяется каждые {days} дней, всего до {maxRuns} запусков',
     publication_recurrence_paused_label: 'Приостановлено',
+    publication_recurrence_paused_scheduled_note:
+        'Возобновите эту публикацию, чтобы отключить повторение. Чтобы остановить её сейчас, отмените эту публикацию.',
     publication_recurrence_next_label: 'Следующие повторы',
     publication_recurrence_weekday_summary: 'Повторяется еженедельно по {weekday} в {time}',
     publication_recurrence_weekday_max_summary:
@@ -6939,6 +6967,8 @@ const tr: Catalog = {
     publication_recurrence_summary_max:
         'Her {days} günde bir tekrarlar, toplam en fazla {maxRuns} çalıştırma',
     publication_recurrence_paused_label: 'Duraklatıldı',
+    publication_recurrence_paused_scheduled_note:
+        'Tekrarı kapatmak için bu gönderiyi sürdürün. Şimdi durdurmak için bu gönderiyi iptal edin.',
     publication_recurrence_next_label: 'Sonraki yinelemeler',
     publication_recurrence_weekday_summary: 'Her hafta {weekday} günü {time} saatinde yinelenir',
     publication_recurrence_weekday_max_summary:
@@ -7416,6 +7446,8 @@ const vi: Catalog = {
     publication_recurrence_summary_max:
         'Lặp lại mỗi {days} ngày, tổng cộng tối đa {maxRuns} lần chạy',
     publication_recurrence_paused_label: 'Tạm dừng',
+    publication_recurrence_paused_scheduled_note:
+        'Tiếp tục bài đăng này để tắt lặp lại. Để dừng ngay, hãy hủy bài đăng này.',
     publication_recurrence_next_label: 'Các lần lặp tiếp theo',
     publication_recurrence_weekday_summary: 'Lặp lại hàng tuần vào {weekday} lúc {time}',
     publication_recurrence_weekday_max_summary:
@@ -7883,6 +7915,8 @@ const th: Catalog = {
     publication_recurrence_summary: 'ทำซ้ำทุก {days} วัน',
     publication_recurrence_summary_max: 'ทำซ้ำทุก {days} วัน รวมสูงสุด {maxRuns} ครั้ง',
     publication_recurrence_paused_label: 'หยุดชั่วคราว',
+    publication_recurrence_paused_scheduled_note:
+        'กลับมาทำโพสต์นี้ต่อเพื่อปิดการทำซ้ำ หากต้องการหยุดตอนนี้ ให้ยกเลิกโพสต์นี้',
     publication_recurrence_next_label: 'การทำซ้ำถัดไป',
     publication_recurrence_weekday_summary: 'ทำซ้ำทุกสัปดาห์ในวัน{weekday} เวลา {time}',
     publication_recurrence_weekday_max_summary:
@@ -8340,6 +8374,8 @@ const hi: Catalog = {
     publication_recurrence_summary: 'हर {days} दिन दोहराता है',
     publication_recurrence_summary_max: 'हर {days} दिन दोहराता है, कुल अधिकतम {maxRuns} बार',
     publication_recurrence_paused_label: 'विरामित',
+    publication_recurrence_paused_scheduled_note:
+        'दोहराव बंद करने के लिए इस पोस्ट को फिर से शुरू करें। इसे अभी रोकने के लिए इस पोस्ट को रद्द करें।',
     publication_recurrence_next_label: 'अगले दोहराव',
     publication_recurrence_weekday_summary: 'हर सप्ताह {weekday} को {time} पर दोहराई जाती है',
     publication_recurrence_weekday_max_summary:
@@ -8806,6 +8842,8 @@ const ar: Catalog = {
     publication_recurrence_summary: 'يتكرر كل {days} أيام',
     publication_recurrence_summary_max: 'يتكرر كل {days} أيام، حتى {maxRuns} مرة إجمالًا',
     publication_recurrence_paused_label: 'متوقف مؤقتًا',
+    publication_recurrence_paused_scheduled_note:
+        'استأنف هذا المنشور لإيقاف التكرار. لإيقافه الآن قم بإلغاء هذا المنشور.',
     publication_recurrence_next_label: 'النشرات التالية',
     publication_recurrence_weekday_summary: 'يُعاد نشره أسبوعيًا كل {weekday} الساعة {time}',
     publication_recurrence_weekday_max_summary:
@@ -9274,6 +9312,8 @@ const fa: Catalog = {
     publication_recurrence_summary: 'هر {days} روز تکرار می‌شود',
     publication_recurrence_summary_max: 'هر {days} روز تکرار می‌شود، در مجموع تا {maxRuns} بار',
     publication_recurrence_paused_label: 'متوقف شده',
+    publication_recurrence_paused_scheduled_note:
+        'برای خاموش کردن تکرار، این پست را از سر بگیرید. برای توقف فوری، این پست را لغو کنید.',
     publication_recurrence_next_label: 'تکرارهای بعدی',
     publication_recurrence_weekday_summary: 'هر هفته روز {weekday} ساعت {time} تکرار می‌شود',
     publication_recurrence_weekday_max_summary:
@@ -9749,6 +9789,8 @@ const ur: Catalog = {
     publication_recurrence_summary_max:
         'ہر {days} دن بعد دہرائی جاتی ہے، زیادہ سے زیادہ {maxRuns} بار',
     publication_recurrence_paused_label: 'عارضی طور پر رکا ہوا',
+    publication_recurrence_paused_scheduled_note:
+        'تکرار بند کرنے کے لیے اس پوسٹ کو دوبارہ شروع کریں۔ اسے ابھی روکنے کے لیے اس پوسٹ کو منسوخ کریں۔',
     publication_recurrence_next_label: 'اگلی دہرائی',
     publication_recurrence_weekday_summary: 'ہر ہفتے {weekday} کو {time} پر دہرائی جاتی ہے',
     publication_recurrence_weekday_max_summary:

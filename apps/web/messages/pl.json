@@ -3563,6 +3563,7 @@
     "publication_recurrence_ends_hint": "Pozostaw puste, aby powtarzać bez daty końcowej",
     "publication_recurrence_paused_label": "Wstrzymano",
     "publication_recurrence_paused_note": "Gdy jest wstrzymana, ta publikacja nie staje się wymagalna. Po wznowieniu następne wystąpienie jest planowane po dniu dzisiejszym.",
+    "publication_recurrence_paused_scheduled_note": "Wznów tę publikację, aby wyłączyć powtarzanie. Aby zatrzymać ją teraz, anuluj tę publikację.",
     "publication_recurrence_variants_label": "Warianty tekstu",
     "publication_recurrence_variants_hint": "Każdy następnik używa kolejnego wariantu zamiast powtarzać te same słowa. Pozostaw wszystkie warianty puste, aby zachować jeden tekst.",
     "publication_recurrence_rotation_label": "Rotacja",

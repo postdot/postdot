@@ -7,6 +7,7 @@ import {
     recurrenceDraftFor,
     recurrenceIsDirty,
     parseRecurrenceDraft,
+    recurrenceRepeatDisabled,
     recurrenceWeekdayName,
     type PublicationRecurrence,
     type RecurrenceDraft,
@@ -43,6 +44,9 @@ export function RecurrencePanel({
     const { t, theme, client, projectId, locale, projectTimeZone, expireSession } = useApp()
     const recurrence = publication.recurrence ?? null
     const editable = editableStates.includes(publication.state)
+    // Saved state, not the draft: the repeat switch stays locked until a
+    // resume is saved, while the pause switch below remains free to use.
+    const repeatDisabled = recurrenceRepeatDisabled(publication.state, recurrence)
     const [draft, setDraft] = useState<RecurrenceDraft>(() => recurrenceDraftFor(recurrence))
     const [pending, setPending] = useState(false)
     const [failed, setFailed] = useState(false)
@@ -106,8 +110,13 @@ export function RecurrencePanel({
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
                 <Switch
                     accessibilityLabel={t('publication_recurrence_title')}
+                    accessibilityHint={
+                        repeatDisabled
+                            ? t('publication_recurrence_paused_scheduled_note')
+                            : undefined
+                    }
                     value={draft.enabled}
-                    disabled={!editable || pending}
+                    disabled={!editable || pending || repeatDisabled}
                     onValueChange={value => setDraft(current => ({ ...current, enabled: value }))}
                     trackColor={{ false: theme.border, true: theme.action }}
                     thumbColor={theme.surface}
@@ -123,6 +132,18 @@ export function RecurrencePanel({
                     {t('publication_recurrence_title')}
                 </Text>
             </View>
+
+            {repeatDisabled && editable ? (
+                <Text
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 13,
+                        ...contentTextStyle(t('publication_recurrence_paused_scheduled_note')),
+                    }}>
+                    {t('publication_recurrence_paused_scheduled_note')}
+                </Text>
+            ) : null}
 
             {recurrence?.active ? (
                 <Text

@@ -3429,6 +3429,7 @@
     "publication_recurrence_ends_hint": "終了日なしで繰り返す場合は空欄のままにしてください",
     "publication_recurrence_paused_label": "一時停止中",
     "publication_recurrence_paused_note": "一時停止中はこの投稿は期日になりません。再開すると次回は今日以降に予定されます。",
+    "publication_recurrence_paused_scheduled_note": "繰り返しをオフにする前に、この投稿を再開してください。今すぐ止めるには、この投稿をキャンセルしてください。",
     "publication_recurrence_variants_label": "テキストのバリエーション",
     "publication_recurrence_variants_hint": "各後継投稿は同じ言葉を繰り返す代わりに次の版を使います。1つのテキストを保つ場合はすべての版を空欄にしてください。",
     "publication_recurrence_rotation_label": "ローテーション",

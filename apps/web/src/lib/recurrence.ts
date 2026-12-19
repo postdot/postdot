@@ -84,6 +84,20 @@ export function recurrencePreviewInstants(input: {
     })
 }
 
+/**
+ * Whether the stored repetition must stay on in the panel: a saved scheduled
+ * occurrence that is paused cannot have its recurrence switched off, because
+ * clearing the pause would release the slot with no resume recompute. The
+ * person resumes first (which recomputes the slot) or cancels the occurrence.
+ * Drafts and terminal states deliver nothing here, so they stay switchable.
+ */
+export function recurrenceRepeatDisabled(
+    state: string,
+    recurrence: Pick<PublicationRecurrence, 'active' | 'paused'> | null | undefined
+): boolean {
+    return state === 'scheduled' && recurrence?.active === true && recurrence.paused === true
+}
+
 /** The yyyy-mm-dd wall date of an instant in the project zone, for date inputs. */
 export function recurrenceEndsDateInput(endsAt: number, timeZone: string): string {
     const parts = new Intl.DateTimeFormat('en-CA', {

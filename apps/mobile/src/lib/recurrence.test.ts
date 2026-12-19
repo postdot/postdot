@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'bun:test'
 
-import { parseRecurrenceDraft, recurrenceDraftFor, recurrenceIsDirty } from './recurrence'
+import {
+    parseRecurrenceDraft,
+    recurrenceDraftFor,
+    recurrenceIsDirty,
+    recurrenceRepeatDisabled,
+    type PublicationRecurrence,
+} from './recurrence'
 
 describe('parseRecurrenceDraft', () => {
     it('accepts a whole interval in range and an empty run cap', () => {
@@ -126,5 +132,37 @@ describe('recurrenceDraftFor and recurrenceIsDirty', () => {
                 paused: false,
             })
         ).toBe(true)
+    })
+})
+
+describe('recurrenceRepeatDisabled', () => {
+    const pausedStored: PublicationRecurrence = {
+        cadence: { kind: 'interval', intervalDays: 14 },
+        maxRuns: null,
+        endsAt: null,
+        paused: true,
+        runCount: 1,
+        active: true,
+    }
+
+    it('locks repetition only for a saved scheduled occurrence that is paused', () => {
+        expect(recurrenceRepeatDisabled('scheduled', pausedStored)).toBe(true)
+    })
+
+    it('leaves drafts, terminal states, missing and unpaused schedules switchable', () => {
+        expect(recurrenceRepeatDisabled('draft', pausedStored)).toBe(false)
+        expect(recurrenceRepeatDisabled('ready', pausedStored)).toBe(false)
+        expect(recurrenceRepeatDisabled('failed', pausedStored)).toBe(false)
+        expect(recurrenceRepeatDisabled('published', pausedStored)).toBe(false)
+        expect(recurrenceRepeatDisabled('cancelled', pausedStored)).toBe(false)
+        expect(recurrenceRepeatDisabled('scheduled', null)).toBe(false)
+        expect(recurrenceRepeatDisabled('scheduled', undefined)).toBe(false)
+        expect(recurrenceRepeatDisabled('scheduled', { ...pausedStored, active: false })).toBe(
+            false
+        )
+        // A saved resume (no longer paused) unlocks the switch again.
+        expect(recurrenceRepeatDisabled('scheduled', { ...pausedStored, paused: false })).toBe(
+            false
+        )
     })
 })

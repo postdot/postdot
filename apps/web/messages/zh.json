@@ -3429,6 +3429,7 @@
     "publication_recurrence_ends_hint": "留空则无限重复，没有结束日期",
     "publication_recurrence_paused_label": "已暂停",
     "publication_recurrence_paused_note": "暂停期间这篇帖子不会到期。恢复后，下一次将安排在今天之后。",
+    "publication_recurrence_paused_scheduled_note": "如需关闭重复，请先恢复这篇帖子。然后取消这篇帖子即可立即停止。",
     "publication_recurrence_variants_label": "文本版本",
     "publication_recurrence_variants_hint": "每一次后续发布都会使用下一个版本，而不是重复相同的文字。留空所有版本可保持单一文本。",
     "publication_recurrence_rotation_label": "轮换方式",

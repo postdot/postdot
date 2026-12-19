@@ -3431,6 +3431,7 @@
     "publication_recurrence_ends_hint": "Bitiş tarihi olmadan yinelemek için boş bırakın",
     "publication_recurrence_paused_label": "Duraklatıldı",
     "publication_recurrence_paused_note": "Duraklatıldığında bu gönderi vadesi gelmez. Sürdürüldüğünde sonraki sefer bugünden sonraya planlanır.",
+    "publication_recurrence_paused_scheduled_note": "Tekrarı kapatmak için bu gönderiyi sürdürün. Şimdi durdurmak için bu gönderiyi iptal edin.",
     "publication_recurrence_variants_label": "Metin sürümleri",
     "publication_recurrence_variants_hint": "Her ardıl aynı sözleri yinelemek yerine sonraki sürümü kullanır. Tek metni korumak için tüm sürümleri boş bırakın.",
     "publication_recurrence_rotation_label": "Döndürme",

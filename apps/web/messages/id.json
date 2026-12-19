@@ -3429,6 +3429,7 @@
     "publication_recurrence_ends_hint": "Kosongkan untuk berulang tanpa tanggal akhir",
     "publication_recurrence_paused_label": "Dijeda",
     "publication_recurrence_paused_note": "Saat dijeda postingan ini tidak jatuh tempo. Saat dilanjutkan, kemunculan berikutnya dijadwalkan setelah hari ini.",
+    "publication_recurrence_paused_scheduled_note": "Lanjutkan postingan ini untuk mematikan pengulangan. Untuk menghentikannya sekarang, batalkan postingan ini.",
     "publication_recurrence_variants_label": "Versi teks",
     "publication_recurrence_variants_hint": "Setiap penerus memakai versi berikutnya alih-alih mengulang kata yang sama. Kosongkan semua versi untuk mempertahankan satu teks.",
     "publication_recurrence_rotation_label": "Rotasi",

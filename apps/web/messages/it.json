@@ -3497,6 +3497,7 @@
     "publication_recurrence_ends_hint": "Lascia vuoto per ripetere senza data di fine",
     "publication_recurrence_paused_label": "In pausa",
     "publication_recurrence_paused_note": "In pausa questo post non è in scadenza. Alla ripresa la prossima occorrenza viene programmata dopo oggi.",
+    "publication_recurrence_paused_scheduled_note": "Riprendi questo post per disattivare la ripetizione. Per fermarlo ora, annulla questo post.",
     "publication_recurrence_variants_label": "Versioni del testo",
     "publication_recurrence_variants_hint": "Ogni successore usa la versione successiva invece di ripetere le stesse parole. Lascia tutte le versioni vuote per mantenere un solo testo.",
     "publication_recurrence_rotation_label": "Rotazione",

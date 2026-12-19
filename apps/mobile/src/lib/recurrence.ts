@@ -75,6 +75,21 @@ export function parseRecurrenceDraft(
     return { ok: true, intervalDays, maxRuns, paused: draft.paused }
 }
 
+/**
+ * Whether the stored repetition must stay on in the panel: a saved scheduled
+ * occurrence that is paused cannot have its recurrence switched off, because
+ * clearing the pause would release the slot with no resume recompute. The
+ * person resumes first (which recomputes the slot) or cancels the occurrence.
+ * Drafts and terminal states deliver nothing here, so they stay switchable.
+ * Mirrors the Studio panel's condition.
+ */
+export function recurrenceRepeatDisabled(
+    state: string,
+    recurrence: PublicationRecurrence | null | undefined
+): boolean {
+    return state === 'scheduled' && recurrence?.active === true && recurrence.paused === true
+}
+
 export function recurrenceIsDirty(
     recurrence: PublicationRecurrence | null | undefined,
     draft: RecurrenceDraft

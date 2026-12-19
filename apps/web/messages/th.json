@@ -3429,6 +3429,7 @@
     "publication_recurrence_ends_hint": "เว้นว่างไว้เพื่อทำซ้ำโดยไม่มีวันสิ้นสุด",
     "publication_recurrence_paused_label": "หยุดชั่วคราว",
     "publication_recurrence_paused_note": "ขณะที่หยุดชั่วคราว โพสต์นี้จะไม่ถึงกำหนด เมื่อกลับมาทำต่อ ครั้งถัดไปจะถูกกำหนดหลังวันนี้",
+    "publication_recurrence_paused_scheduled_note": "กลับมาทำโพสต์นี้ต่อเพื่อปิดการทำซ้ำ หากต้องการหยุดตอนนี้ ให้ยกเลิกโพสต์นี้",
     "publication_recurrence_variants_label": "เวอร์ชันข้อความ",
     "publication_recurrence_variants_hint": "ผู้สืบทอดแต่ละรายใช้เวอร์ชันถัดไปแทนการพูดคำเดิมซ้ำ เว้นทุกเวอร์ชันให้ว่างเพื่อคงข้อความเดียวไว้",
     "publication_recurrence_rotation_label": "การหมุนเวียน",

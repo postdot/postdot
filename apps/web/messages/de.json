@@ -3432,6 +3432,7 @@
     "publication_recurrence_ends_hint": "Leer lassen, um ohne Enddatum zu wiederholen",
     "publication_recurrence_paused_label": "Pausiert",
     "publication_recurrence_paused_note": "Während der Pause ist dieser Beitrag nicht fällig. Nach dem Fortsetzen wird der nächste Durchlauf nach heute geplant.",
+    "publication_recurrence_paused_scheduled_note": "Setzen Sie diesen Beitrag fort, um die Wiederholung auszuschalten. Um ihn jetzt zu beenden, brechen Sie ihn ab.",
     "publication_recurrence_variants_label": "Textvarianten",
     "publication_recurrence_variants_hint": "Jede Nachfolge nutzt die nächste Variante, statt dieselben Worte zu wiederholen. Alle Varianten leer lassen, um bei einem Text zu bleiben.",
     "publication_recurrence_rotation_label": "Reihenfolge",

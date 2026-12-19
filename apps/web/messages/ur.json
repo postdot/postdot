@@ -3431,6 +3431,7 @@
     "publication_recurrence_ends_hint": "اختتامی تاریخ کے بغیر دہرانے کے لیے خالی چھوڑیں",
     "publication_recurrence_paused_label": "عارضی طور پر رکا ہوا",
     "publication_recurrence_paused_note": "عارضی توقف کے دوران یہ پوسٹ واجب الادا نہیں ہوتی۔ دوبارہ شروع کرنے پر اگلی بار آج کے بعد مقرر ہوتی ہے۔",
+    "publication_recurrence_paused_scheduled_note": "تکرار بند کرنے کے لیے اس پوسٹ کو دوبارہ شروع کریں۔ اسے ابھی روکنے کے لیے اس پوسٹ کو منسوخ کریں۔",
     "publication_recurrence_variants_label": "متن کے نسخے",
     "publication_recurrence_variants_hint": "ہر جانشین ایک ہی الفاظ دہرانے کے بجائے اگلا نسخہ استعمال کرتا ہے۔ ایک ہی متن برقرار رکھنے کے لیے تمام نسخے خالی چھوڑیں۔",
     "publication_recurrence_rotation_label": "گردش",
