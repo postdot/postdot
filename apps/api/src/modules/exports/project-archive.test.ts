@@ -200,6 +200,12 @@ describe('project archive', () => {
             expect(manifest.counts.posts).toBe(3)
             expect(manifest.counts.tags).toBe(1)
             expect(manifest.counts.postTags).toBe(3)
+            expect([...manifest.skipped].sort()).toEqual([
+                'categories',
+                'feedItems',
+                'feeds',
+                'mediaAssets',
+            ])
 
             const archive = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0))
             let offset = 0

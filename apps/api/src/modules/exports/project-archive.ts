@@ -63,14 +63,15 @@ export async function writeProjectArchive(
     if (project === null) throw new Error('The project does not exist')
     const zip = createZipWriter(input.write)
     const counts: Record<string, number> = {}
-    const skipped: string[] = []
 
     for (const collection of projectArchiveCollections) {
-        if (collection === 'categories' || collection === 'feeds' || collection === 'feedItems') {
-            skipped.push(collection)
+        if (
+            collection === 'categories' ||
+            collection === 'feeds' ||
+            collection === 'feedItems' ||
+            collection === 'mediaAssets'
+        )
             continue
-        }
-        if (collection === 'mediaAssets') continue
         const sink = await zip.begin(collectionEntryName(collection))
         let after = ''
         let count = 0
@@ -135,7 +136,7 @@ export async function writeProjectArchive(
         },
         counts,
         media: { assets: counts.mediaAssets ?? 0, bytes: mediaBytes, missing: missingMedia },
-        skipped: [...skipped, ...projectArchiveCollections.filter(name => !(name in counts))],
+        skipped: projectArchiveCollections.filter(name => !(name in counts)),
     }
     const sink = await zip.begin('manifest.json')
     await sink.write(encoder.encode(JSON.stringify(manifest, null, 2)))
