@@ -1571,6 +1571,25 @@ export async function getProjectAnalytics(
     )
 }
 
+/**
+ * The engagement read of one project: per-channel totals beside one reading per measured
+ * publication, so the phone totals and buckets without a second request.
+ */
+export async function getProjectEngagement(
+    client: PostdotClient,
+    projectId: string,
+    options: { readonly days: number; readonly signal?: AbortSignal }
+) {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).analytics.engagement.get({
+                query: { days: options.days },
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
 export interface ListMediaPageOptions {
     readonly cursor?: string
     readonly limit?: number

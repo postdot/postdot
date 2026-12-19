@@ -240,6 +240,8 @@ export const queryKeys = {
     inboxCount: (projectId: string) => `${queryKeys.inbox(projectId)}-count`,
     analytics: (projectId: string, days: number) =>
         `${queryKeys.project(projectId)}analytics:${days}`,
+    engagement: (projectId: string, days: number) =>
+        `${queryKeys.project(projectId)}engagement:${days}`,
     recentPublished: (projectId: string) => `${queryKeys.project(projectId)}recent-published`,
     media: (projectId: string) => `${queryKeys.project(projectId)}media`,
     assistantConversations: (projectId: string) =>

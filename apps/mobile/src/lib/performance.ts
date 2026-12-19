@@ -237,3 +237,40 @@ export function previousDeliveryRange(range: ProjectAnalytics['range']): {
 } {
     return { from: Math.max(0, range.from - (range.to - range.from)), to: range.from }
 }
+
+export interface InteractionWeek {
+    readonly start: string
+    readonly interactions: number
+}
+
+/**
+ * Interactions per civil week, from the readings the server already bucketed by civil day.
+ *
+ * Weekly, not daily: engagement is a snapshot of the last collection, so a daily series is
+ * mostly its own sampling noise while a week survives one refresh. The week starts on Monday
+ * in the same civil days the readings carry, so a reading never crosses a zone boundary
+ * twice. Weeks without a reading are absent rather than zero.
+ */
+export function interactionWeeks(engagement: {
+    readonly readings: readonly { readonly day: string; readonly interactions: number }[]
+}): InteractionWeek[] {
+    const weeks = new Map<string, number>()
+    for (const reading of engagement.readings) {
+        const [year, month, day] = reading.day.split('-').map(Number)
+        const civil = Date.UTC(year!, month! - 1, day!)
+        const weekday = new Date(civil).getUTCDay()
+        const start = new Date(civil - ((weekday + 6) % 7) * 86_400_000)
+        const key = start.toISOString().slice(0, 10)
+        weeks.set(key, (weeks.get(key) ?? 0) + reading.interactions)
+    }
+    return [...weeks.entries()]
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([start, interactions]) => ({ start, interactions }))
+}
+
+/** Nothing was measured in the period, so the glance says so instead of drawing a zero. */
+export function engagementIsUnmeasured(engagement: {
+    readonly measuredPublications: number
+}): boolean {
+    return engagement.measuredPublications === 0
+}
