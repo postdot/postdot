@@ -269,3 +269,7 @@ rehosts
 reupload
 reuploaded
 sparkline
+fieldnotes
+Okabe
+recognising
+unscored

@@ -1095,9 +1095,11 @@ export function PublicationCalendar({
             {pendingRecurringMove !== null ? (
                 <PublicationRecurringMoveDialog
                     open
-                    intervalDays={
-                        entryIsRecurring(pendingRecurringMove.members)?.recurrence?.intervalDays ??
-                        0
+                    cadence={
+                        entryIsRecurring(pendingRecurringMove.members)?.recurrence?.cadence ?? {
+                            kind: 'interval',
+                            intervalDays: 0,
+                        }
                     }
                     newTime={formatProjectDateTime(
                         Math.min(...Object.values(pendingRecurringMove.next)),

@@ -162,6 +162,7 @@ const approvalActionKeys: Readonly<Record<string, MessageKey>> = {
     mark_published: 'assistant_action_mark_published',
     retry_failed: 'assistant_action_retry_failed',
     delete_draft: 'assistant_action_delete_draft',
+    set_publication_recurrence: 'publication_recurrence_title',
     create_tag: 'assistant_action_create_tag_label',
     rename_tag: 'assistant_action_rename_tag_label',
     archive_tag: 'assistant_action_archive_tag_label',

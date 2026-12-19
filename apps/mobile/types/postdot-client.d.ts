@@ -163,8 +163,14 @@ export interface PublicationEditorState {
         readonly externalUrl: string | null
         readonly errorMessage: string | null
         readonly recurrence?: {
-            readonly intervalDays: number
+            readonly cadence:
+                | { readonly kind: 'interval'; readonly intervalDays: number }
+                | { readonly kind: 'weekday'; readonly weekday: number; readonly time: string }
             readonly maxRuns: number | null
+            readonly endsAt: number | null
+            readonly paused: boolean
+            readonly variants: readonly string[]
+            readonly rotation: 'ordered' | 'shuffle'
             readonly runCount: number
             readonly active: boolean
         } | null
@@ -285,6 +291,33 @@ export interface ProjectAnalyticsBucketMetrics {
     readonly executionClaimRecoveries: number
     readonly executionAmbiguityRecoveries: number
     readonly executionCancelled: number
+}
+
+/** Engagement of one project: per-channel totals beside one reading per measured publication. */
+export interface ProjectEngagementChannel {
+    readonly channelId: string
+    readonly channelName: string
+    readonly interactions: number | null
+    readonly measuredPublications: number
+    readonly reach: number | null
+    readonly followers: number | null
+    readonly lastCollectedAt: number | null
+}
+
+export interface ProjectEngagement {
+    readonly timeZone: string
+    readonly range: { readonly from: number; readonly to: number }
+    readonly measuredPublications: number
+    readonly interactionTotal: number
+    readonly reachTotal: number | null
+    readonly reachChannels: number
+    readonly lastCollectedAt: number | null
+    readonly channels: readonly ProjectEngagementChannel[]
+    readonly readings: readonly {
+        readonly day: string
+        readonly channelId: string
+        readonly interactions: number
+    }[]
 }
 
 /** The project analytics projection the Performance glance reads. */
@@ -576,7 +609,14 @@ interface ProjectPublicationsRoute {
             put(body: {
                 readonly enabled: boolean
                 readonly intervalDays?: number
+                readonly cadenceKind?: 'interval' | 'weekday'
+                readonly weekday?: number
+                readonly time?: string
                 readonly maxRuns?: number | null
+                readonly endsAt?: number | null
+                readonly paused?: boolean
+                readonly variants?: readonly string[]
+                readonly rotation?: 'ordered' | 'shuffle'
             }): Promise<TreatyResult<unknown>>
         }
         readonly publish: {
@@ -801,6 +841,27 @@ interface ProjectRoute {
         ): Promise<TreatyResult<ProjectInboxPage>>
     }
     readonly analytics: {
+        get(
+            args?: {
+                readonly query?: {
+                    readonly days?: number
+                    readonly channelId?: string
+                    readonly from?: number
+                    readonly to?: number
+                }
+            } & ReadOptions
+        ): Promise<TreatyResult<ProjectAnalytics>>
+        engagement: {
+            get(
+                args?: {
+                    readonly query?: {
+                        readonly days?: number
+                        readonly from?: number
+                        readonly to?: number
+                    }
+                } & ReadOptions
+            ): Promise<TreatyResult<ProjectEngagement>>
+        }
         readonly provider: {
             readonly [provider: string]: {
                 get(

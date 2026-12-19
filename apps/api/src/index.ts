@@ -9,6 +9,7 @@ import {
 } from '@postdot/custom-http'
 import { createResourceLifecycleStore } from '@postdot/db'
 import {
+    createFeedStore,
     createNotificationEmailStore,
     createPersonalNotificationStore,
     createPushDeviceStore,
@@ -97,6 +98,7 @@ import { createWebSearcher, createWebSearchSettingsService } from './modules/ass
 import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
+import { createFeedFetcher, createFeedRuntime } from './modules/feeds/feed-runtime'
 import { createGifSettingsService, klipyAttribution } from './modules/gif'
 import { createGifDownloader, gifDownloadLimits } from './modules/gif/download'
 import type { InstanceTopology } from './modules/health/routes'
@@ -661,6 +663,7 @@ async function startServerWithRuntimeLock(
     const posterExtractor = createVideoPosterExtractor(objectStorage)
     let analyticsCollectionRuntime: AnalyticsCollectionRuntime | undefined
     let connectionHealthRuntime: ConnectionHealthRuntime | undefined
+    let feedPollingRuntime: ReturnType<typeof createFeedRuntime> | undefined
     let posterRuntime: ReturnType<typeof createVideoPosterRuntime> | undefined
     const media = createMediaAssetStore(database, objectStorage, {
         videoPoster: key => posterExtractor.extract(key),
@@ -1081,6 +1084,7 @@ async function startServerWithRuntimeLock(
         await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
         await analyticsCollectionRuntime?.stop()
         await connectionHealthRuntime?.stop()
+        await feedPollingRuntime?.stop()
         await emailRuntime?.stop()
         await personalRuntime?.stop()
         await webhookRuntime?.stop()
@@ -1088,6 +1092,21 @@ async function startServerWithRuntimeLock(
     const assistantCoordination = server.assistantCoordination
     const assistantInternalUrl = () =>
         config.assistant.internalUrl ?? defaultAssistantInternalUrl(config.server.port)
+    // Feeds are polled by the leader like every other runtime, through the same
+    // egress policy as assistant web reads. The store answers the switches, so an
+    // installation or a project that turned feeds off costs one query per tick.
+    feedPollingRuntime = createFeedRuntime({
+        store: createFeedStore(database),
+        fetcher: createFeedFetcher(),
+        onError: (error, context) => {
+            console.error('[postdot-feeds] feed poll failed', context.feedId ?? '', error)
+            problemRecorder.record({
+                source: 'worker',
+                code: 'feed_poll_error',
+                error,
+            })
+        },
+    })
     const baseApp = createApp({
         onAnalyticsCollection: runtime => {
             analyticsCollectionRuntime = runtime
@@ -1291,6 +1310,7 @@ async function startServerWithRuntimeLock(
         webhookRuntime?.start()
         analyticsCollectionRuntime?.start()
         connectionHealthRuntime?.start()
+        feedPollingRuntime?.start()
         usagePulseRuntime.start()
         assistantDueRuntime.start()
         await Promise.all([

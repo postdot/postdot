@@ -4,6 +4,7 @@ import {
     requireSameProject,
     requireTimestamp,
 } from './invariants'
+import type { PublicationRecurrenceCadence } from './recurrence'
 import type { PublicationRemoteRemoval } from './remote-removal'
 import { validateSourceContent, type SourceContent } from './source-content'
 import { requireProjectTimeZone, type ProjectTimeZone } from './time-zone'
@@ -129,16 +130,24 @@ export interface Post extends ProjectEntity {
 }
 
 /**
- * Evergreen recycling: this publication republishes itself every
- * `intervalDays` days after it publishes, until the chain reaches `maxRuns`
- * total occurrences (null means unlimited). `runCount` counts the successors
- * already spawned by this occurrence's chain and `active` is cleared on an
+ * Evergreen recycling: this publication republishes itself on its cadence
+ * after it publishes, until the chain reaches `maxRuns` total occurrences
+ * (null means unlimited) or passes `endsAt`. While `paused`, the occurrence
+ * is not due: automatic jobs and manual due lists skip it, and resuming
+ * recomputes its time from the cadence. `variants` are alternative texts the
+ * successors rotate through (the current text first); empty means every
+ * occurrence repeats the same text. `runCount` counts the successors already
+ * spawned by this occurrence's chain and `active` is cleared on an
  * occurrence once it has spawned its successor, so a completion retry can
  * never spawn a duplicate.
  */
 export interface PublicationRecurrence {
-    readonly intervalDays: number
+    readonly cadence: PublicationRecurrenceCadence
     readonly maxRuns: number | null
+    readonly endsAt: number | null
+    readonly paused: boolean
+    readonly variants: readonly string[]
+    readonly rotation: 'ordered' | 'shuffle'
     readonly runCount: number
     readonly active: boolean
 }

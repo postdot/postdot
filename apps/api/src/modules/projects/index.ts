@@ -6,6 +6,7 @@ import {
     createAnalyticsSettingsStore,
     createBestTimeStore,
     createConnectionHealthStore,
+    createFeedStore,
     createOAuthStore,
     createAssistantConversationStore,
     createAssistantDueStore,
@@ -17,6 +18,7 @@ import type {
     InstallationUsageTelemetryStore,
     NotificationEmailStore,
     ProjectBrowserAccessStore,
+    AssistantComposerStore,
 } from '@postdot/db'
 import type {
     AgentOnboardingStore,
@@ -31,6 +33,7 @@ import type {
     ChannelGifSettingsStore,
     EventJournalStore,
     DatabaseHandle,
+    FeedStore,
     IdentityImageStore,
     InstallationErrorReportingStore,
     InstallationLabsSettingsStore,
@@ -82,6 +85,7 @@ import {
 } from '../analytics/collection-runtime'
 import type { BrowserArchivePurger } from '../assistant/browser-purge'
 import type { BrowserReadiness } from '../assistant/browser-readiness'
+import { registerComposerAssistSettingsRoutes } from '../assistant/composer-assist-routes'
 import type { AssistantMemoryService } from '../assistant/memory'
 import { registerAssistantMemoryRoutes } from '../assistant/memory-routes'
 import { registerAssistantSearchRoutes } from '../assistant/search-routes'
@@ -97,6 +101,7 @@ import { registerDiagnosticsRoutes } from '../diagnostics/routes'
 import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
 import { registerErrorReportingRoutes } from '../error-reporting/routes'
+import { registerFeedRoutes } from '../feeds/feed-routes'
 import { registerChannelGifRoutes } from '../gif/channel-routes'
 import { createKlipyClient, type KlipyClient } from '../gif/klipy'
 import { registerGifRoutes } from '../gif/routes'
@@ -289,6 +294,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly emailSettings?: EmailSettingsService
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
+    readonly composerAssistStore?: AssistantComposerStore
     readonly transcriptionSettings?: TranscriptionSettingsService
     readonly webSearch?: WebSearchAdministration
     readonly guidelines: ProjectGuidelineService
@@ -306,6 +312,9 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly analytics: AnalyticsStore
     readonly analyticsInsights?: AnalyticsInsightsStore
     readonly analyticsSettings?: AnalyticsSettingsStore
+    readonly feedStore?: FeedStore
+    /** Resolution for the feed add-time egress check; real DNS when absent. */
+    readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     /** Hands the leader-only collection runtime to the host that starts it. */
     readonly onAnalyticsCollection?: (runtime: AnalyticsCollectionRuntime) => void
     readonly onConnectionHealth?: (runtime: ConnectionHealthRuntime) => void
@@ -496,44 +505,48 @@ export function createProjectModule(input: ProjectModuleOptions) {
         },
     })
     const securitySettingsRoutes = registerAssistantMemoryRoutes(
-        registerAssistantSettingsRoutes(
-            registerDiagnosticsRoutes(
-                registerOidcSettingsRoutes(
-                    registerUpdateNoticeRoutes(
-                        registerUpdateSettingsRoutes(
-                            registerSecuritySettingsRoutes(
-                                registerEmailSettingsRoutes(
-                                    registerRecoveryRoutes(
-                                        authenticated,
+        registerComposerAssistSettingsRoutes(
+            registerAssistantSettingsRoutes(
+                registerDiagnosticsRoutes(
+                    registerOidcSettingsRoutes(
+                        registerUpdateNoticeRoutes(
+                            registerUpdateSettingsRoutes(
+                                registerSecuritySettingsRoutes(
+                                    registerEmailSettingsRoutes(
+                                        registerRecoveryRoutes(
+                                            authenticated,
+                                            options.access,
+                                            options.recovery
+                                        ),
                                         options.access,
-                                        options.recovery
+                                        options.emailSettings
                                     ),
                                     options.access,
-                                    options.emailSettings
+                                    options.securitySettings
                                 ),
                                 options.access,
-                                options.securitySettings
+                                options.updateSettings,
+                                options.updateStatus
                             ),
-                            options.access,
-                            options.updateSettings,
-                            options.updateStatus
+                            options.updateNotice
                         ),
-                        options.updateNotice
+                        options.access,
+                        options.oidcSettings
                     ),
                     options.access,
-                    options.oidcSettings
+                    {
+                        checks: options.diagnosticsChecks,
+                        installationProblems: options.installationProblems,
+                        report: options.diagnosticsReport,
+                    }
                 ),
                 options.access,
-                {
-                    checks: options.diagnosticsChecks,
-                    installationProblems: options.installationProblems,
-                    report: options.diagnosticsReport,
-                }
+                options.assistantSettings,
+                options.transcriptionSettings,
+                options.webSearch
             ),
             options.access,
-            options.assistantSettings,
-            options.transcriptionSettings,
-            options.webSearch
+            options.composerAssistStore
         ),
         options.access,
         options.assistantMemory,
@@ -864,7 +877,11 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.emailAlerts,
         options.personalNotifications
     )
-    const analyticsRoutes = registerAnalyticsRoutes(notificationRoutes, options.analytics)
+    const analyticsRoutes = registerAnalyticsRoutes(
+        notificationRoutes,
+        options.analytics,
+        options.access
+    )
     const bestTimeRoutes = registerBestTimeRoutes(
         analyticsRoutes,
         options.bestTime ?? createBestTimeStore(options.database)
@@ -882,8 +899,17 @@ export function createProjectModule(input: ProjectModuleOptions) {
         manualStore: options.manualStore,
         now: options.now,
     })
+    const feedStore = options.feedStore ?? createFeedStore(options.database)
+    const feedRoutes = registerFeedRoutes(insightRoutes, {
+        store: feedStore,
+        access: options.access,
+        now: options.now,
+        ...(options.feedResolveHostname === undefined
+            ? {}
+            : { resolveHostname: options.feedResolveHostname }),
+    })
     const providerAnalyticsRoutes = registerProjectProviderAnalytics(
-        insightRoutes,
+        feedRoutes,
         options,
         analyticsServices
     )

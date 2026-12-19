@@ -225,6 +225,7 @@ export function createPublicationOutcomeStore(
           and publications.delivery_mode = 'manual'
           and publications.review_state = 'compatible'
           and publications.scheduled_at <= ?2
+          and publications.recurrence_paused_at is null
         order by publications.scheduled_at, publications.id
     `)
 
