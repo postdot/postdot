@@ -152,7 +152,9 @@ function matchedTexts(pattern: RegExp, text: string): string[] {
 }
 
 function sortedMatches(pattern: RegExp, text: string): string[] {
-    return matchedTexts(pattern, text).map(match => match.toLowerCase()).toSorted()
+    return matchedTexts(pattern, text)
+        .map(match => match.toLowerCase())
+        .toSorted()
 }
 
 /**
@@ -175,8 +177,14 @@ export function composerAssistWarnings(
     const originalLinks = matchedTexts(urlPattern, originalText)
     const proposedLinks = matchedTexts(urlPattern, proposedText)
     if (
-        originalLinks.map(link => link.toLowerCase()).toSorted().join('') !==
-        proposedLinks.map(link => link.toLowerCase()).toSorted().join('')
+        originalLinks
+            .map(link => link.toLowerCase())
+            .toSorted()
+            .join('') !==
+        proposedLinks
+            .map(link => link.toLowerCase())
+            .toSorted()
+            .join('')
     ) {
         // Name the links that changed so the person can check them: pair a removed link
         // with an added one by position, and list any unpaired side on its own.

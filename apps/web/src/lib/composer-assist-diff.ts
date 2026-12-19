@@ -19,7 +19,11 @@ function tokenize(text: string): string[] {
     return text.split(/(\s+)/u).filter(token => token.length > 0)
 }
 
-function pushSegment(segments: ComposerAssistDiffSegment[], type: ComposerAssistDiffSegmentType, text: string) {
+function pushSegment(
+    segments: ComposerAssistDiffSegment[],
+    type: ComposerAssistDiffSegmentType,
+    text: string
+) {
     if (text.length === 0) return
     const last = segments[segments.length - 1]
     if (last !== undefined && last.type === type) {
@@ -33,7 +37,10 @@ function pushSegment(segments: ComposerAssistDiffSegment[], type: ComposerAssist
  * The segments of a word-level diff from original to proposed. Concatenating the 'same'
  * and 'delete' segments gives the original, 'same' and 'insert' gives the proposed text.
  */
-export function composerAssistDiff(original: string, proposed: string): ComposerAssistDiffSegment[] {
+export function composerAssistDiff(
+    original: string,
+    proposed: string
+): ComposerAssistDiffSegment[] {
     if (original === proposed) {
         return original.length > 0 ? [{ type: 'same', text: original }] : []
     }
@@ -49,7 +56,9 @@ export function composerAssistDiff(original: string, proposed: string): Composer
     // Longest common subsequence table over tokens, then walk it back into segments.
     const rows = originalTokens.length
     const cols = proposedTokens.length
-    const table: number[][] = Array.from({ length: rows + 1 }, () => new Array<number>(cols + 1).fill(0))
+    const table: number[][] = Array.from({ length: rows + 1 }, () =>
+        Array.from({ length: cols + 1 }, () => 0)
+    )
     for (let row = rows - 1; row >= 0; row--) {
         for (let col = cols - 1; col >= 0; col--) {
             table[row][col] =

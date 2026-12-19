@@ -12,9 +12,9 @@ import { cn } from '@postdot/ui/lib/utils'
 import { Star2Icon } from '@solar-icons/react/linear/star-2'
 import { useState } from 'react'
 
+import { composerAssistDiff } from '@/lib/composer-assist-diff'
 import { useLanguage } from '@/lib/i18n'
 import { listLanguageOptions } from '@/lib/languages'
-import { composerAssistDiff } from '@/lib/composer-assist-diff'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
@@ -169,7 +169,9 @@ export function ComposerAssistMenu({
                             />
                             {usageCount !== undefined && usageCount > 0 ? (
                                 <p className="px-3 pb-1 text-xs text-muted-foreground">
-                                    {m.composer_assist_usage({ count: formatMessageNumber(usageCount) })}
+                                    {m.composer_assist_usage({
+                                        count: formatMessageNumber(usageCount),
+                                    })}
                                 </p>
                             ) : null}
                         </div>
@@ -267,7 +269,10 @@ function warningText(warning: ComposerAssistWarning): string {
             return m.composer_assist_warning_over_limit({ channel: warning.channelName ?? '' })
         case 'links-changed':
             if (warning.from !== undefined && warning.to !== undefined) {
-                return m.composer_assist_warning_link_changed({ from: warning.from, to: warning.to })
+                return m.composer_assist_warning_link_changed({
+                    from: warning.from,
+                    to: warning.to,
+                })
             }
             if (warning.from !== undefined) {
                 return m.composer_assist_warning_link_removed({ from: warning.from })

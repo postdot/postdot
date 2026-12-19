@@ -22,26 +22,38 @@ describe('composer assist diff', () => {
         const segments = composerAssistDiff('Release today', 'Release today now')
         expect(joinTypes(segments, ['same', 'delete'])).toBe('Release today')
         expect(joinTypes(segments, ['same', 'insert'])).toBe('Release today now')
-        expect(segments.filter(segment => segment.type === 'insert').map(segment => segment.text).join('')).toBe(
-            ' now'
-        )
+        expect(
+            segments
+                .filter(segment => segment.type === 'insert')
+                .map(segment => segment.text)
+                .join('')
+        ).toBe(' now')
     })
 
     test('a deletion marks only the removed words', () => {
         const segments = composerAssistDiff('Release today now', 'Release today')
         expect(joinTypes(segments, ['same', 'delete'])).toBe('Release today now')
         expect(joinTypes(segments, ['same', 'insert'])).toBe('Release today')
-        expect(segments.filter(segment => segment.type === 'delete').map(segment => segment.text).join('')).toBe(
-            ' now'
-        )
+        expect(
+            segments
+                .filter(segment => segment.type === 'delete')
+                .map(segment => segment.text)
+                .join('')
+        ).toBe(' now')
     })
 
     test('a replacement marks the old words deleted and the new words inserted', () => {
         const segments = composerAssistDiff('the quick brown fox', 'the slow brown fox')
         expect(joinTypes(segments, ['same', 'delete'])).toBe('the quick brown fox')
         expect(joinTypes(segments, ['same', 'insert'])).toBe('the slow brown fox')
-        const deleted = segments.filter(segment => segment.type === 'delete').map(segment => segment.text).join('')
-        const inserted = segments.filter(segment => segment.type === 'insert').map(segment => segment.text).join('')
+        const deleted = segments
+            .filter(segment => segment.type === 'delete')
+            .map(segment => segment.text)
+            .join('')
+        const inserted = segments
+            .filter(segment => segment.type === 'insert')
+            .map(segment => segment.text)
+            .join('')
         expect(deleted).toBe('quick')
         expect(inserted).toBe('slow')
     })
