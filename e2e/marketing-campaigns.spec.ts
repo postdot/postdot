@@ -151,7 +151,7 @@ test('opts into marketing tools, creates and edits a campaign, and cancels then 
     // Create a campaign from the form; the API holds the same row.
     const launchName = `Launch ${suffix}`
     await section.getByLabel(en.campaign_name_label, { exact: true }).fill(launchName)
-    await section.getByRole('button', { name: en.campaign_color_blue, exact: true }).click()
+    await section.getByRole('button', { name: en.campaign_color_blue_label, exact: true }).click()
     await Promise.all([
         page.waitForResponse(
             response =>

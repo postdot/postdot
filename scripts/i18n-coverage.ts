@@ -66,7 +66,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'labs_settings_title',
             'auth_board_source_label',
             'media_info_usage_source',
-            'campaign_color_violet', // Violet is the French noun too.
+            'campaign_color_violet_label', // Violet is the French noun too.
             'project_tags_post_count', // Post is the French noun too.
             'search_posts',
             'shared_participants', // Participant is the same French noun.
