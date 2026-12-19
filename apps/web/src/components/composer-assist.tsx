@@ -334,7 +334,7 @@ export function ComposerAssistProposalCard({
             variant="ghost"
             size="sm"
             onClick={() => setView(current => (current === 'diff' ? 'clean' : 'diff'))}>
-            {view === 'diff' ? m.composer_assist_show_clean() : m.composer_assist_show_changes()}
+            {view === 'diff' ? m.composer_assist_show_clean_text() : m.composer_assist_show_changes()}
         </Button>
     )
 
