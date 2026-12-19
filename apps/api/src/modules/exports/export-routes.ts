@@ -190,6 +190,7 @@ export function registerExportRoutes<const Routes extends Record<string, unknown
                 response: {
                     200: Type.Any(),
                     401: errorResponse,
+                    403: errorResponse,
                     404: errorResponse,
                     410: errorResponse,
                 },
