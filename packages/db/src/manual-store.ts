@@ -26,7 +26,9 @@ import { createChannelLifecycleStore } from './manual-store/channel-lifecycle-st
 import { createChannelProfileStore } from './manual-store/channel-profile-store'
 import { parseProfile } from './manual-store/content-codec'
 import { toAuditEvent, toProfileVersion, toPublication, toPublisher } from './manual-store/mappers'
+import { createPostCommentStore } from './manual-store/post-comment-store'
 import { createPostTrashStore } from './manual-store/post-trash-store'
+import { createProjectActivityStore } from './manual-store/project-activity-store'
 import { createProjectMemberApprovalPolicyReader } from './manual-store/project-approval-policy'
 import { createProjectChannelStore } from './manual-store/project-channel-store'
 import { createPublicationAuthoringStore } from './manual-store/publication-authoring-store'
@@ -92,12 +94,31 @@ export type {
     CreatedProject,
     UpdateProjectTimeZoneInput,
 } from './manual-store/project-channel-store'
+export type {
+    CreatePostCommentInput,
+    DeletePostCommentInput,
+    PostCommentAuthorInput,
+    PostCommentWriteResult,
+    SetPostCommentResolvedInput,
+    UnresolvedCommentCount,
+    UpdatePostCommentInput,
+} from './manual-store/post-comment-store'
+export type {
+    ListProjectActivityInput,
+    ProjectActivityEntry,
+    ProjectActivityKind,
+} from './manual-store/project-activity-store'
+export {
+    projectActivityDefaultLimit,
+    projectActivityMaximumLimit,
+} from './manual-store/project-activity-store'
 export type { ProjectMemberApprovalPolicy } from './manual-store/project-approval-policy'
 export type { PendingPublicationApprovalRequest } from './manual-store/publication-approval-store'
 export type {
     CreatePublicationReviewLinkInput,
     DecidePublicationReviewLinkInput,
     PublicationReviewLinkView,
+    ReviewLinkCommentContext,
     ReviewLinkDestination,
     ReviewLinkExpiryDays,
     ReviewLinkMedia,
@@ -515,6 +536,8 @@ export interface PublicationSummary extends Publication {
     readonly draftReviewState: PublicationReviewState
     readonly draftDiffersFromTarget: boolean
     readonly tagIds: readonly string[]
+    /** Unresolved comments on this post: whole-post ones plus this version's. */
+    readonly unresolvedCommentCount: number
     /** Null until a reviewer outside the project decided; the latest decision otherwise. */
     readonly clientReview: PublicationClientReview | null
     /** Null when the post carries no GIF; the channel's decision otherwise. */
@@ -1384,6 +1407,33 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         },
     })
 
+    const postCommentStore = createPostCommentStore(database, {
+        now,
+        createId,
+        loadActor: async (projectId, subjectId) =>
+            await loadActorStatement.get(projectId, subjectId),
+        loadReviewLinkCommentContext: token =>
+            publicationAuthoringStore.loadReviewLinkCommentContext(token),
+        insertAuditEvent: async input => {
+            recordDatabaseCommitProject(database, input.projectId)
+            return await insertAuditEventStatement.run(
+                input.id,
+                input.projectId,
+                input.actorId,
+                input.action,
+                input.entityType,
+                input.entityId,
+                input.metadataJson,
+                input.createdAt
+            )
+        },
+    })
+
+    const projectActivityStore = createProjectActivityStore(database, {
+        loadActor: async (projectId, subjectId) =>
+            await loadActorStatement.get(projectId, subjectId),
+    })
+
     const taxonomyStore = createTaxonomyStore(database, { now, createId })
     const publicationBulkEditStore = createPublicationBulkEditStore(database, {
         now,
@@ -1463,6 +1513,8 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         ...publicationComposerDraftStore,
         ...publicationDraftLifecycleStore,
         ...postTrashStore,
+        ...postCommentStore,
+        ...projectActivityStore,
         ...createPublicationMoveStore(database, {
             now,
             createId,

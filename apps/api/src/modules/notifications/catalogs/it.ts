@@ -28,6 +28,11 @@ export const catalogIt: LocaleText = {
             genericBody: 'Un cliente ha chiesto modifiche su una pubblicazione.',
         },
     },
+    post_comment_mention: {
+        title: 'Menzionato in un commento',
+        body: '{reviewer} ti ha menzionato in un commento su {post}.',
+        genericBody: 'Qualcuno ti ha menzionato in un commento.',
+    },
     actionLabel: 'Apri la pubblicazione',
     test: {
         title: 'Avviso di test Postdot',

@@ -525,6 +525,19 @@ const en = {
     notifications_weekly_digest: 'Weekly digest',
     notifications_client_review: 'Client review decisions',
     compose_edit_load_failed: 'This post could not be loaded.',
+    post_comment_thread_title: 'Discussion',
+    post_comment_empty: 'No comments yet.',
+    post_comment_your_label: 'Your comment',
+    post_comment_submit: 'Add comment',
+    post_comment_external_label: 'External reviewer',
+    post_comment_resolved_label: 'Resolved',
+    post_comment_resolve_action: 'Resolve',
+    post_comment_reopen_action: 'Reopen',
+    post_comment_edit_action: 'Edit',
+    post_comment_delete_action: 'Delete',
+    post_comment_save_action: 'Save',
+    api_request_failed: 'Postdot could not be reached. Check your connection and try again.',
+    personal_notifications_event_post_comment_mention: 'Mentioned in a comment',
 } as const
 
 type Catalog = { readonly [Key in keyof typeof en]: string }
@@ -988,6 +1001,19 @@ const fr: Catalog = {
     notifications_weekly_digest: 'Résumé hebdomadaire',
     notifications_client_review: 'Kundenentscheidungen',
     compose_edit_load_failed: 'Ce post n’a pas pu être chargé.',
+    post_comment_thread_title: 'Discussion',
+    post_comment_empty: 'Aucun commentaire pour le moment.',
+    post_comment_your_label: 'Votre commentaire',
+    post_comment_submit: 'Ajouter un commentaire',
+    post_comment_external_label: 'Relecteur externe',
+    post_comment_resolved_label: 'Résolu',
+    post_comment_resolve_action: 'Résoudre',
+    post_comment_reopen_action: 'Rouvrir',
+    post_comment_edit_action: 'Modifier',
+    post_comment_delete_action: 'Supprimer',
+    post_comment_save_action: 'Enregistrer',
+    api_request_failed: 'Impossible de joindre Postdot. Vérifiez votre connexion et réessayez.',
+    personal_notifications_event_post_comment_mention: 'Mentionné dans un commentaire',
 }
 
 const de: Catalog = {
@@ -1457,6 +1483,20 @@ const de: Catalog = {
     notifications_weekly_digest: 'Wochenübersicht',
     notifications_client_review: 'Décisions client',
     compose_edit_load_failed: 'Dieser Post konnte nicht geladen werden.',
+    post_comment_thread_title: 'Diskussion',
+    post_comment_empty: 'Noch keine Kommentare.',
+    post_comment_your_label: 'Ihr Kommentar',
+    post_comment_submit: 'Kommentar hinzufügen',
+    post_comment_external_label: 'Externer Prüfer',
+    post_comment_resolved_label: 'Erledigt',
+    post_comment_resolve_action: 'Erledigen',
+    post_comment_reopen_action: 'Wieder öffnen',
+    post_comment_edit_action: 'Bearbeiten',
+    post_comment_delete_action: 'Löschen',
+    post_comment_save_action: 'Speichern',
+    api_request_failed:
+        'Postdot ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+    personal_notifications_event_post_comment_mention: 'In einem Kommentar erwähnt',
 }
 
 const es: Catalog = {
@@ -1915,6 +1955,20 @@ const es: Catalog = {
     notifications_weekly_digest: 'Resumen semanal',
     notifications_client_review: 'Decisiones del cliente',
     compose_edit_load_failed: 'No se pudo cargar este post.',
+    post_comment_thread_title: 'Conversación',
+    post_comment_empty: 'Sin comentarios todavía.',
+    post_comment_your_label: 'Tu comentario',
+    post_comment_submit: 'Añadir comentario',
+    post_comment_external_label: 'Revisor externo',
+    post_comment_resolved_label: 'Resuelto',
+    post_comment_resolve_action: 'Resolver',
+    post_comment_reopen_action: 'Reabrir',
+    post_comment_edit_action: 'Editar',
+    post_comment_delete_action: 'Eliminar',
+    post_comment_save_action: 'Guardar',
+    api_request_failed:
+        'No se pudo contactar con Postdot. Revisa tu conexión e inténtalo de nuevo.',
+    personal_notifications_event_post_comment_mention: 'Mencionado en un comentario',
 }
 
 const it: Catalog = {
@@ -2374,6 +2428,19 @@ const it: Catalog = {
     notifications_weekly_digest: 'Riepilogo settimanale',
     notifications_client_review: 'Decisioni del cliente',
     compose_edit_load_failed: 'Impossibile caricare questo post.',
+    post_comment_thread_title: 'Discussione',
+    post_comment_empty: 'Nessun commento ancora.',
+    post_comment_your_label: 'Il tuo commento',
+    post_comment_submit: 'Aggiungi commento',
+    post_comment_external_label: 'Revisore esterno',
+    post_comment_resolved_label: 'Risolto',
+    post_comment_resolve_action: 'Risolvi',
+    post_comment_reopen_action: 'Riapri',
+    post_comment_edit_action: 'Modifica',
+    post_comment_delete_action: 'Elimina',
+    post_comment_save_action: 'Salva',
+    api_request_failed: 'Impossibile raggiungere Postdot. Controlla la connessione e riprova.',
+    personal_notifications_event_post_comment_mention: 'Menzionato in un commento',
 }
 
 const pt: Catalog = {
@@ -2829,6 +2896,20 @@ const pt: Catalog = {
     notifications_weekly_digest: 'Resumo semanal',
     notifications_client_review: 'Decisões do cliente',
     compose_edit_load_failed: 'Não foi possível carregar este post.',
+    post_comment_thread_title: 'Discussão',
+    post_comment_empty: 'Ainda sem comentários.',
+    post_comment_your_label: 'Seu comentário',
+    post_comment_submit: 'Adicionar comentário',
+    post_comment_external_label: 'Revisor externo',
+    post_comment_resolved_label: 'Resolvido',
+    post_comment_resolve_action: 'Resolver',
+    post_comment_reopen_action: 'Reabrir',
+    post_comment_edit_action: 'Editar',
+    post_comment_delete_action: 'Excluir',
+    post_comment_save_action: 'Salvar',
+    api_request_failed:
+        'Não foi possível alcançar o Postdot. Verifique a conexão e tente novamente.',
+    personal_notifications_event_post_comment_mention: 'Mencionado em um comentário',
 }
 
 const ptPt: Catalog = {
@@ -3286,6 +3367,20 @@ const ptPt: Catalog = {
     notifications_weekly_digest: 'Resumo semanal',
     notifications_client_review: 'Decisões do cliente',
     compose_edit_load_failed: 'Não foi possível carregar esta publicação.',
+    post_comment_thread_title: 'Discussão',
+    post_comment_empty: 'Ainda sem comentários.',
+    post_comment_your_label: 'O seu comentário',
+    post_comment_submit: 'Adicionar comentário',
+    post_comment_external_label: 'Revisor externo',
+    post_comment_resolved_label: 'Resolvido',
+    post_comment_resolve_action: 'Resolver',
+    post_comment_reopen_action: 'Reabrir',
+    post_comment_edit_action: 'Editar',
+    post_comment_delete_action: 'Eliminar',
+    post_comment_save_action: 'Guardar',
+    api_request_failed:
+        'Não foi possível contactar o Postdot. Verifique a ligação e tente novamente.',
+    personal_notifications_event_post_comment_mention: 'Mencionado num comentário',
 }
 
 const nl: Catalog = {
@@ -3740,6 +3835,20 @@ const nl: Catalog = {
     notifications_weekly_digest: 'Weekoverzicht',
     notifications_client_review: 'Klantbeslissingen',
     compose_edit_load_failed: 'Dit post kon niet worden geladen.',
+    post_comment_thread_title: 'Discussie',
+    post_comment_empty: 'Nog geen reacties.',
+    post_comment_your_label: 'Je reactie',
+    post_comment_submit: 'Reactie toevoegen',
+    post_comment_external_label: 'Externe reviewer',
+    post_comment_resolved_label: 'Opgelost',
+    post_comment_resolve_action: 'Oplossen',
+    post_comment_reopen_action: 'Heropenen',
+    post_comment_edit_action: 'Bewerken',
+    post_comment_delete_action: 'Verwijderen',
+    post_comment_save_action: 'Opslaan',
+    api_request_failed:
+        'Postdot kon niet worden bereikt. Controleer je verbinding en probeer het opnieuw.',
+    personal_notifications_event_post_comment_mention: 'Vermeld in een reactie',
 }
 
 const pl: Catalog = {
@@ -4194,6 +4303,19 @@ const pl: Catalog = {
     notifications_weekly_digest: 'Cotygodniowe podsumowanie',
     notifications_client_review: 'Decyzje klienta',
     compose_edit_load_failed: 'Nie udało się wczytać tego posta.',
+    post_comment_thread_title: 'Dyskusja',
+    post_comment_empty: 'Brak komentarzy.',
+    post_comment_your_label: 'Twój komentarz',
+    post_comment_submit: 'Dodaj komentarz',
+    post_comment_external_label: 'Zewnętrzny recenzent',
+    post_comment_resolved_label: 'Rozwiązany',
+    post_comment_resolve_action: 'Rozwiąż',
+    post_comment_reopen_action: 'Otwórz ponownie',
+    post_comment_edit_action: 'Edytuj',
+    post_comment_delete_action: 'Usuń',
+    post_comment_save_action: 'Zapisz',
+    api_request_failed: 'Nie można połączyć się z Postdot. Sprawdź połączenie i spróbuj ponownie.',
+    personal_notifications_event_post_comment_mention: 'Wzmianka w komentarzu',
 }
 
 const ja: Catalog = {
@@ -4648,6 +4770,19 @@ const ja: Catalog = {
     notifications_weekly_digest: '週次ダイジェスト',
     notifications_client_review: 'Решения клиента',
     compose_edit_load_failed: 'この投稿を読み込めませんでした。',
+    post_comment_thread_title: 'ディスカッション',
+    post_comment_empty: 'コメントはまだありません。',
+    post_comment_your_label: 'あなたのコメント',
+    post_comment_submit: 'コメントを追加',
+    post_comment_external_label: '外部レビュー担当者',
+    post_comment_resolved_label: '解決済み',
+    post_comment_resolve_action: '解決済みにする',
+    post_comment_reopen_action: '再開',
+    post_comment_edit_action: '編集',
+    post_comment_delete_action: '削除',
+    post_comment_save_action: '保存',
+    api_request_failed: 'Postdotに接続できませんでした。接続を確認して、もう一度お試しください。',
+    personal_notifications_event_post_comment_mention: 'コメントでメンションされました',
 }
 
 const zh: Catalog = {
@@ -5081,6 +5216,19 @@ const zh: Catalog = {
     notifications_weekly_digest: '每周摘要',
     notifications_client_review: 'Müşteri kararları',
     compose_edit_load_failed: '无法加载此帖子。',
+    post_comment_thread_title: '讨论',
+    post_comment_empty: '暂无评论。',
+    post_comment_your_label: '你的评论',
+    post_comment_submit: '添加评论',
+    post_comment_external_label: '外部审阅者',
+    post_comment_resolved_label: '已解决',
+    post_comment_resolve_action: '解决',
+    post_comment_reopen_action: '重新打开',
+    post_comment_edit_action: '编辑',
+    post_comment_delete_action: '删除',
+    post_comment_save_action: '保存',
+    api_request_failed: '无法连接 Postdot。请检查网络后重试。',
+    personal_notifications_event_post_comment_mention: '在评论中被提及',
 }
 
 const ko: Catalog = {
@@ -5530,6 +5678,19 @@ const ko: Catalog = {
     notifications_weekly_digest: '주간 요약',
     notifications_client_review: 'クライアントの判断',
     compose_edit_load_failed: '이 게시물을 불러오지 못했습니다.',
+    post_comment_thread_title: '토론',
+    post_comment_empty: '아직 댓글이 없습니다.',
+    post_comment_your_label: '내 댓글',
+    post_comment_submit: '댓글 추가',
+    post_comment_external_label: '외부 검토자',
+    post_comment_resolved_label: '해결됨',
+    post_comment_resolve_action: '해결',
+    post_comment_reopen_action: '다시 열기',
+    post_comment_edit_action: '편집',
+    post_comment_delete_action: '삭제',
+    post_comment_save_action: '저장',
+    api_request_failed: 'Postdot에 연결하지 못했습니다. 연결 상태를 확인하고 다시 시도하세요.',
+    personal_notifications_event_post_comment_mention: '댓글에서 멘션됨',
 }
 
 const id: Catalog = {
@@ -5984,6 +6145,19 @@ const id: Catalog = {
     notifications_weekly_digest: 'Ringkasan mingguan',
     notifications_client_review: '客户决定',
     compose_edit_load_failed: 'Postingan ini tidak dapat dimuat.',
+    post_comment_thread_title: 'Diskusi',
+    post_comment_empty: 'Belum ada komentar.',
+    post_comment_your_label: 'Komentar Anda',
+    post_comment_submit: 'Tambahkan komentar',
+    post_comment_external_label: 'Peninjau eksternal',
+    post_comment_resolved_label: 'Selesai',
+    post_comment_resolve_action: 'Tandai selesai',
+    post_comment_reopen_action: 'Buka kembali',
+    post_comment_edit_action: 'Edit',
+    post_comment_delete_action: 'Hapus',
+    post_comment_save_action: 'Simpan',
+    api_request_failed: 'Postdot tidak dapat dihubungi. Periksa koneksi lalu coba lagi.',
+    personal_notifications_event_post_comment_mention: 'Disebutkan dalam komentar',
 }
 
 const ru: Catalog = {
@@ -6436,6 +6610,19 @@ const ru: Catalog = {
     notifications_weekly_digest: 'Еженедельная сводка',
     notifications_client_review: '클라이언트 결정',
     compose_edit_load_failed: 'Не удалось загрузить этот пост.',
+    post_comment_thread_title: 'Обсуждение',
+    post_comment_empty: 'Комментариев пока нет.',
+    post_comment_your_label: 'Ваш комментарий',
+    post_comment_submit: 'Добавить комментарий',
+    post_comment_external_label: 'Внешний рецензент',
+    post_comment_resolved_label: 'Решено',
+    post_comment_resolve_action: 'Решить',
+    post_comment_reopen_action: 'Открыть снова',
+    post_comment_edit_action: 'Изменить',
+    post_comment_delete_action: 'Удалить',
+    post_comment_save_action: 'Сохранить',
+    api_request_failed: 'Postdot недоступен. Проверьте соединение и попробуйте снова.',
+    personal_notifications_event_post_comment_mention: 'Упоминание в комментарии',
 }
 
 const tr: Catalog = {
@@ -6888,6 +7075,19 @@ const tr: Catalog = {
     notifications_weekly_digest: 'Haftalık özet',
     notifications_client_review: 'Keputusan klien',
     compose_edit_load_failed: 'Bu gönderi yüklenemedi.',
+    post_comment_thread_title: 'Tartışma',
+    post_comment_empty: 'Henüz yorum yok.',
+    post_comment_your_label: 'Yorumunuz',
+    post_comment_submit: 'Yorum ekle',
+    post_comment_external_label: 'Harici inceleyici',
+    post_comment_resolved_label: 'Çözüldü',
+    post_comment_resolve_action: 'Çöz',
+    post_comment_reopen_action: 'Yeniden aç',
+    post_comment_edit_action: 'Düzenle',
+    post_comment_delete_action: 'Sil',
+    post_comment_save_action: 'Kaydet',
+    api_request_failed: 'Postdot’a ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
+    personal_notifications_event_post_comment_mention: 'Bir yorumda bahsedildiniz',
 }
 
 const vi: Catalog = {
@@ -7338,6 +7538,19 @@ const vi: Catalog = {
     notifications_weekly_digest: 'Bản tin hàng tuần',
     notifications_client_review: 'Quyết định của khách hàng',
     compose_edit_load_failed: 'Không tải được bài viết này.',
+    post_comment_thread_title: 'Thảo luận',
+    post_comment_empty: 'Chưa có bình luận.',
+    post_comment_your_label: 'Bình luận của bạn',
+    post_comment_submit: 'Thêm bình luận',
+    post_comment_external_label: 'Người duyệt bên ngoài',
+    post_comment_resolved_label: 'Đã giải quyết',
+    post_comment_resolve_action: 'Giải quyết',
+    post_comment_reopen_action: 'Mở lại',
+    post_comment_edit_action: 'Chỉnh sửa',
+    post_comment_delete_action: 'Xóa',
+    post_comment_save_action: 'Lưu',
+    api_request_failed: 'Không kết nối được tới Postdot. Kiểm tra kết nối và thử lại.',
+    personal_notifications_event_post_comment_mention: 'Được nhắc trong bình luận',
 }
 
 const th: Catalog = {
@@ -7767,6 +7980,19 @@ const th: Catalog = {
     notifications_weekly_digest: 'สรุปรายสัปดาห์',
     notifications_client_review: 'การตัดสินใจของลูกค้า',
     compose_edit_load_failed: 'โหลดโพสต์นี้ไม่ได้',
+    post_comment_thread_title: 'การพูดคุย',
+    post_comment_empty: 'ยังไม่มีความคิดเห็น',
+    post_comment_your_label: 'ความคิดเห็นของคุณ',
+    post_comment_submit: 'เพิ่มความคิดเห็น',
+    post_comment_external_label: 'ผู้ตรวจทานภายนอก',
+    post_comment_resolved_label: 'แก้ไขแล้ว',
+    post_comment_resolve_action: 'แก้ไข',
+    post_comment_reopen_action: 'เปิดใหม่',
+    post_comment_edit_action: 'แก้ไข',
+    post_comment_delete_action: 'ลบ',
+    post_comment_save_action: 'บันทึก',
+    api_request_failed: 'เชื่อมต่อ Postdot ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
+    personal_notifications_event_post_comment_mention: 'ถูกกล่าวถึงในความคิดเห็น',
 }
 
 const hi: Catalog = {
@@ -8211,6 +8437,19 @@ const hi: Catalog = {
     notifications_weekly_digest: 'साप्ताहिक सारांश',
     notifications_client_review: 'ग्राहक के निर्णय',
     compose_edit_load_failed: 'यह पोस्ट लोड नहीं हो सका।',
+    post_comment_thread_title: 'चर्चा',
+    post_comment_empty: 'अभी कोई टिप्पणी नहीं।',
+    post_comment_your_label: 'आपकी टिप्पणी',
+    post_comment_submit: 'टिप्पणी जोड़ें',
+    post_comment_external_label: 'बाहरी समीक्षक',
+    post_comment_resolved_label: 'हल किया गया',
+    post_comment_resolve_action: 'हल करें',
+    post_comment_reopen_action: 'फिर खोलें',
+    post_comment_edit_action: 'संपादित करें',
+    post_comment_delete_action: 'हटाएँ',
+    post_comment_save_action: 'सहेजें',
+    api_request_failed: 'Postdot से कनेक्ट नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।',
+    personal_notifications_event_post_comment_mention: 'टिप्पणी में उल्लेख किया गया',
 }
 
 const ar: Catalog = {
@@ -8652,6 +8891,19 @@ const ar: Catalog = {
     notifications_weekly_digest: 'الملخص الأسبوعي',
     notifications_client_review: 'قرارات العميل',
     compose_edit_load_failed: 'تعذّر تحميل هذا المنشور.',
+    post_comment_thread_title: 'مناقشة',
+    post_comment_empty: 'لا تعليقات بعد.',
+    post_comment_your_label: 'تعليقك',
+    post_comment_submit: 'إضافة تعليق',
+    post_comment_external_label: 'مراجع خارجي',
+    post_comment_resolved_label: 'تم الحل',
+    post_comment_resolve_action: 'حل',
+    post_comment_reopen_action: 'إعادة فتح',
+    post_comment_edit_action: 'تعديل',
+    post_comment_delete_action: 'حذف',
+    post_comment_save_action: 'حفظ',
+    api_request_failed: 'تعذّر الوصول إلى Postdot. تحقق من اتصالك وحاول مجددًا.',
+    personal_notifications_event_post_comment_mention: 'تم ذكرك في تعليق',
 }
 
 const fa: Catalog = {
@@ -9101,6 +9353,19 @@ const fa: Catalog = {
     notifications_weekly_digest: 'خلاصهٔ هفتگی',
     notifications_client_review: 'تصمیم‌های مشتری',
     compose_edit_load_failed: 'بارگیری این پست ممکن نشد.',
+    post_comment_thread_title: 'گفت‌وگو',
+    post_comment_empty: 'هنوز دیدگاهی نیست.',
+    post_comment_your_label: 'دیدگاه شما',
+    post_comment_submit: 'افزودن دیدگاه',
+    post_comment_external_label: 'بازبین بیرونی',
+    post_comment_resolved_label: 'حل‌شده',
+    post_comment_resolve_action: 'حل کردن',
+    post_comment_reopen_action: 'بازگشایی',
+    post_comment_edit_action: 'ویرایش',
+    post_comment_delete_action: 'حذف',
+    post_comment_save_action: 'ذخیره',
+    api_request_failed: 'Postdot در دسترس نبود. اتصال خود را بررسی کنید و دوباره تلاش کنید.',
+    personal_notifications_event_post_comment_mention: 'در یک دیدگاه به شما اشاره شد',
 }
 
 const ur: Catalog = {
@@ -9552,6 +9817,19 @@ const ur: Catalog = {
     notifications_weekly_digest: 'ہفتہ وار خلاصہ',
     notifications_client_review: 'کلائنٹ کے فیصلے',
     compose_edit_load_failed: 'یہ پوسٹ لوڈ نہیں ہو سکی۔',
+    post_comment_thread_title: 'گفتگو',
+    post_comment_empty: 'ابھی کوئی تبصرہ نہیں۔',
+    post_comment_your_label: 'آپ کا تبصرہ',
+    post_comment_submit: 'تبصرہ شامل کریں',
+    post_comment_external_label: 'بیرونی جائزہ نگار',
+    post_comment_resolved_label: 'حل ہو گیا',
+    post_comment_resolve_action: 'حل کریں',
+    post_comment_reopen_action: 'دوبارہ کھولیں',
+    post_comment_edit_action: 'ترمیم',
+    post_comment_delete_action: 'حذف',
+    post_comment_save_action: 'محفوظ کریں',
+    api_request_failed: 'Postdot تک رسائی نہیں ہو سکی۔ اپنا کنکشن دیکھیں اور دوبارہ کوشش کریں۔',
+    personal_notifications_event_post_comment_mention: 'تبصرے میں ذکر کیا گیا',
 }
 
 /* cspell:enable */

@@ -28,6 +28,11 @@ export const catalogVi: LocaleText = {
             genericBody: 'Khách hàng yêu cầu chỉnh sửa một bài đăng.',
         },
     },
+    post_comment_mention: {
+        title: 'Được nhắc trong bình luận',
+        body: '{reviewer} đã nhắc bạn trong bình luận về {post}.',
+        genericBody: 'Ai đó đã nhắc bạn trong bình luận.',
+    },
     actionLabel: 'Mở bài đăng',
     test: {
         title: 'Cảnh báo thử Postdot',

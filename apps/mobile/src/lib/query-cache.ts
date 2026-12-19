@@ -249,6 +249,9 @@ export const queryKeys = {
     projectChannelSets: (projectId: string) => `${queryKeys.project(projectId)}channel-sets`,
     projectSignatures: (projectId: string) => `${queryKeys.project(projectId)}signatures`,
     trash: (projectId: string) => `${queryKeys.project(projectId)}trash`,
+    postComments: (projectId: string, postId: string) =>
+        `${queryKeys.project(projectId)}post-comments:${postId}`,
+    projectMembership: (projectId: string) => `${queryKeys.project(projectId)}membership`,
     bestTime: (projectId: string, channelId: string) =>
         `${queryKeys.project(projectId)}best-time:${channelId}`,
     assistantBlock: (projectId: string, name: string) =>

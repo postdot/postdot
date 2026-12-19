@@ -28,6 +28,11 @@ export const catalogAr: LocaleText = {
             genericBody: 'طلب أحد العملاء تعديلات على منشور.',
         },
     },
+    post_comment_mention: {
+        title: 'تم ذكرك في تعليق',
+        body: 'ذكرك {reviewer} في تعليق على {post}.',
+        genericBody: 'ذكرك أحدهم في تعليق.',
+    },
     actionLabel: 'افتح المنشور',
     test: {
         title: 'تنبيه اختبار Postdot',

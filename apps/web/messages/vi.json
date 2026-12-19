@@ -5849,5 +5849,53 @@
     "meme_empty_hint": "Thêm văn bản hoặc hình ảnh để bắt đầu",
     "meme_save_png_label": "Lưu dưới dạng PNG",
     "meme_save_jpeg_label": "Lưu dưới dạng JPEG",
-    "meme_font_meme_label": "Meme"
+    "meme_font_meme_label": "Meme",
+    "post_comment_thread_title": "Thảo luận",
+    "post_comment_empty": "Chưa có bình luận.",
+    "post_comment_your_label": "Bình luận của bạn",
+    "post_comment_submit": "Thêm bình luận",
+    "post_comment_scope_post": "Toàn bộ bài",
+    "post_comment_external_label": "Người duyệt bên ngoài",
+    "post_comment_resolved_label": "Đã giải quyết",
+    "post_comment_resolve_action": "Giải quyết",
+    "post_comment_reopen_action": "Mở lại",
+    "post_comment_edit_action": "Chỉnh sửa",
+    "post_comment_delete_action": "Xóa",
+    "post_comment_save_action": "Lưu",
+    "post_comment_mention_action": "Nhắc đến",
+    "activity_feed_title": "Hoạt động của dự án",
+    "activity_feed_filter_person_label": "Thành viên",
+    "activity_feed_filter_kind_label": "Loại",
+    "activity_feed_everyone_label": "Mọi người",
+    "activity_feed_all_kinds_label": "Mọi hoạt động",
+    "activity_kind_post_label": "Bài đăng",
+    "activity_kind_publication_label": "Ấn phẩm",
+    "activity_kind_comment_label": "Bình luận",
+    "activity_kind_approval_label": "Phê duyệt",
+    "activity_kind_channel_label": "Kênh",
+    "activity_feed_empty": "Chưa có hoạt động.",
+    "activity_post_created": "Đã tạo bài đăng",
+    "activity_post_deleted": "Bài đăng đã chuyển vào thùng rác",
+    "activity_post_purged_message": "Bài đăng đã xóa vĩnh viễn",
+    "activity_post_restored": "Bài đăng đã khôi phục",
+    "activity_comment_created": "Đã thêm bình luận",
+    "activity_comment_updated": "Đã chỉnh sửa bình luận",
+    "activity_comment_deleted": "Đã xóa bình luận",
+    "activity_comment_resolved_message": "Bình luận đã giải quyết",
+    "activity_comment_reopened_message": "Bình luận đã mở lại",
+    "personal_notifications_event_post_comment_mention": "Được nhắc trong bình luận",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} bình luận chưa giải quyết",
+                "countPlural=other": "{c} bình luận chưa giải quyết"
+            }
+        }
+    ]
 }

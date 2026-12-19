@@ -1637,6 +1637,7 @@ export const api = {
             | 'publication_failed'
             | 'manual_due'
             | 'client_review_decided'
+            | 'post_comment_mention'
             | 'weekly_digest'
         channel: string
         enabled: boolean
@@ -2731,6 +2732,86 @@ export const api = {
     async listAuditEvents(projectId: string) {
         return unwrap(await client.api.projects({ projectId })['audit-events'].get())
     },
+
+    async listPostComments(projectId: string, postId: string, publicationId?: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                .comments.get({
+                    query: publicationId === undefined ? {} : { publicationId },
+                })
+        )
+    },
+
+    async createPostComment(
+        projectId: string,
+        postId: string,
+        input: { body: string; publicationId?: string | null; mentionUserIds?: string[] }
+    ) {
+        return unwrap(
+            await client.api.projects({ projectId }).posts({ postId }).comments.post(input)
+        )
+    },
+
+    async updatePostComment(
+        projectId: string,
+        postId: string,
+        commentId: string,
+        input: { body: string; mentionUserIds?: string[] }
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                .comments({ commentId })
+                .patch(input)
+        )
+    },
+
+    async deletePostComment(projectId: string, postId: string, commentId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                .comments({ commentId })
+                .delete()
+        )
+    },
+
+    async setPostCommentResolved(
+        projectId: string,
+        postId: string,
+        commentId: string,
+        resolved: boolean
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                .comments({ commentId })
+                .resolution.post({ resolved })
+        )
+    },
+
+    async listProjectActivity(
+        projectId: string,
+        options: {
+            personUserId?: string
+            kind?: 'post' | 'publication' | 'comment' | 'approval' | 'channel'
+            limit?: number
+        } = {}
+    ) {
+        return unwrap(
+            await client.api.projects({ projectId }).activity.get({
+                query: {
+                    personUserId: options.personUserId,
+                    kind: options.kind,
+                    limit: options.limit,
+                },
+            })
+        )
+    },
 }
 
 export type {
@@ -2777,6 +2858,8 @@ export type {
     AccessInvitationState,
     AccessInvitationPreview,
     AuditEvent,
+    PostComment,
+    ProjectActivityEntry,
     Channel,
     ChannelListItem,
     ChannelProfileActivation,

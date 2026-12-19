@@ -65,6 +65,7 @@ function publication(
         mediaAssetIds: [],
         externalUrl: null,
         tagIds: [],
+        unresolvedCommentCount: 0,
         clientReview: null,
     }
     return { ...base, ...overrides }

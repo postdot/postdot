@@ -22,6 +22,7 @@ import { ChatDotsIcon } from '@solar-icons/react/linear/chat-dots'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
+import { HistoryIcon } from '@solar-icons/react/linear/history'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { ListIcon } from '@solar-icons/react/linear/list'
@@ -34,6 +35,7 @@ import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import { Widget5Icon } from '@solar-icons/react/linear/widget-5'
+import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useEffect, useRef, type ReactNode } from 'react'
 
@@ -48,13 +50,14 @@ import {
     DashboardProjectCategory,
     DashboardWorkspaceSelector,
 } from '@/components/dashboard-project-context'
-import type {
-    Channel,
-    Project,
-    ProjectCategory,
-    ProjectMemberRole,
-    PublisherConnection,
-    WorkspaceListItem,
+import {
+    api,
+    type Channel,
+    type Project,
+    type ProjectCategory,
+    type ProjectMemberRole,
+    type PublisherConnection,
+    type WorkspaceListItem,
 } from '@/lib/api'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
@@ -69,6 +72,7 @@ export type DashboardSection =
     | 'overview'
     | 'inbox'
     | 'performance'
+    | 'activity'
     | 'new-publication'
     | 'queue'
     | 'channels'
@@ -146,6 +150,14 @@ export function DashboardSidebar({
     const selectedWorkspace = workspaces.find(workspace => workspace.id === selectedWorkspaceId)
     const canManageWorkspace =
         selectedWorkspace?.role === 'owner' || selectedWorkspace?.role === 'admin'
+    // The activity feed is team machinery: a solo project keeps its history
+    // on the post page and gets no main-navigation entry for it.
+    const membersQuery = useQuery({
+        queryKey: ['project-members', selectedProjectId],
+        enabled: selectedProjectId !== null,
+        queryFn: () => api.listProjectMembers(selectedProjectId as string),
+    })
+    const teamProject = (membersQuery.data?.members.length ?? 0) > 1
 
     return (
         <Sidebar
@@ -510,6 +522,16 @@ export function DashboardSidebar({
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
                                         />
+                                        {teamProject ? (
+                                            <WorkspaceMenuItem
+                                                active={activeSection === 'activity'}
+                                                destination="activity"
+                                                icon={<HistoryIcon aria-hidden="true" />}
+                                                label={m.activity_feed_title()}
+                                                projectId={selectedProjectId}
+                                                workspaceId={selectedWorkspaceId}
+                                            />
+                                        ) : null}
                                     </SidebarMenu>
                                 </nav>
                             </SidebarGroupContent>
@@ -669,6 +691,7 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
     if (pathname.includes('/publications/') || pathname.includes('/posts/')) return 'queue'
     if (pathname.includes('/inbox')) return 'inbox'
     if (pathname.includes('/performance')) return 'performance'
+    if (pathname.includes('/activity')) return 'activity'
     if (pathname.includes('/queue')) return 'queue'
     if (pathname.includes('/channels')) return 'channels'
     if (pathname.includes('/media')) return 'media'
@@ -682,6 +705,7 @@ export function workspaceSectionLabel(section: DashboardSection) {
     if (section === 'new-publication') return m.nav_new_publication()
     if (section === 'inbox') return m.inbox_title()
     if (section === 'performance') return m.nav_performance()
+    if (section === 'activity') return m.activity_feed_title()
     if (section === 'queue') return m.nav_queue()
     if (section === 'channels') return m.nav_channels()
     if (section === 'media') return m.nav_media()
@@ -725,6 +749,7 @@ function WorkspaceMenuItem({
         (destination === 'new-publication' ||
             destination === 'inbox' ||
             destination === 'performance' ||
+            destination === 'activity' ||
             destination === 'queue' ||
             (destination === 'channels' && workspaceId === null) ||
             destination === 'media' ||

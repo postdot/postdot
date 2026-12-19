@@ -5854,5 +5854,53 @@
     "meme_empty_hint": "Başlamak için metin veya resim ekleyin",
     "meme_save_png_label": "PNG olarak kaydet",
     "meme_save_jpeg_label": "JPEG olarak kaydet",
-    "meme_font_meme_label": "Meme"
+    "meme_font_meme_label": "Meme",
+    "post_comment_thread_title": "Tartışma",
+    "post_comment_empty": "Henüz yorum yok.",
+    "post_comment_your_label": "Yorumunuz",
+    "post_comment_submit": "Yorum ekle",
+    "post_comment_scope_post": "Gönderinin tamamı",
+    "post_comment_external_label": "Harici inceleyici",
+    "post_comment_resolved_label": "Çözüldü",
+    "post_comment_resolve_action": "Çöz",
+    "post_comment_reopen_action": "Yeniden aç",
+    "post_comment_edit_action": "Düzenle",
+    "post_comment_delete_action": "Sil",
+    "post_comment_save_action": "Kaydet",
+    "post_comment_mention_action": "Bahset",
+    "activity_feed_title": "Proje etkinliği",
+    "activity_feed_filter_person_label": "Kişi",
+    "activity_feed_filter_kind_label": "Tür",
+    "activity_feed_everyone_label": "Herkes",
+    "activity_feed_all_kinds_label": "Tüm etkinlik",
+    "activity_kind_post_label": "Gönderiler",
+    "activity_kind_publication_label": "Yayınlar",
+    "activity_kind_comment_label": "Yorumlar",
+    "activity_kind_approval_label": "Onaylar",
+    "activity_kind_channel_label": "Kanallar",
+    "activity_feed_empty": "Henüz etkinlik yok.",
+    "activity_post_created": "Gönderi oluşturuldu",
+    "activity_post_deleted": "Gönderi çöpe taşındı",
+    "activity_post_purged_message": "Gönderi kalıcı olarak silindi",
+    "activity_post_restored": "Gönderi geri yüklendi",
+    "activity_comment_created": "Yorum eklendi",
+    "activity_comment_updated": "Yorum düzenlendi",
+    "activity_comment_deleted": "Yorum silindi",
+    "activity_comment_resolved_message": "Yorum çözüldü",
+    "activity_comment_reopened_message": "Yorum yeniden açıldı",
+    "personal_notifications_event_post_comment_mention": "Bir yorumda bahsedildiniz",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} çözülmemiş yorum",
+                "countPlural=other": "{c} çözülmemiş yorum"
+            }
+        }
+    ]
 }

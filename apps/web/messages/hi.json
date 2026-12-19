@@ -5854,5 +5854,53 @@
     "meme_empty_hint": "शुरू करने के लिए पाठ या चित्र जोड़ें",
     "meme_save_png_label": "PNG के रूप में सहेजें",
     "meme_save_jpeg_label": "JPEG के रूप में सहेजें",
-    "meme_font_meme_label": "मीम"
+    "meme_font_meme_label": "मीम",
+    "post_comment_thread_title": "चर्चा",
+    "post_comment_empty": "अभी कोई टिप्पणी नहीं।",
+    "post_comment_your_label": "आपकी टिप्पणी",
+    "post_comment_submit": "टिप्पणी जोड़ें",
+    "post_comment_scope_post": "पूरा पोस्ट",
+    "post_comment_external_label": "बाहरी समीक्षक",
+    "post_comment_resolved_label": "हल किया गया",
+    "post_comment_resolve_action": "हल करें",
+    "post_comment_reopen_action": "फिर खोलें",
+    "post_comment_edit_action": "संपादित करें",
+    "post_comment_delete_action": "हटाएँ",
+    "post_comment_save_action": "सहेजें",
+    "post_comment_mention_action": "उल्लेख करें",
+    "activity_feed_title": "परियोजना गतिविधि",
+    "activity_feed_filter_person_label": "सदस्य",
+    "activity_feed_filter_kind_label": "प्रकार",
+    "activity_feed_everyone_label": "सभी",
+    "activity_feed_all_kinds_label": "सभी गतिविधि",
+    "activity_kind_post_label": "पोस्ट",
+    "activity_kind_publication_label": "प्रकाशन",
+    "activity_kind_comment_label": "टिप्पणियाँ",
+    "activity_kind_approval_label": "अनुमोदन",
+    "activity_kind_channel_label": "चैनल",
+    "activity_feed_empty": "अभी कोई गतिविधि नहीं।",
+    "activity_post_created": "पोस्ट बनाया गया",
+    "activity_post_deleted": "पोस्ट को कचरे में ले जाया गया",
+    "activity_post_purged_message": "पोस्ट स्थायी रूप से हटाया गया",
+    "activity_post_restored": "पोस्ट पुनर्स्थापित किया गया",
+    "activity_comment_created": "टिप्पणी जोड़ी गई",
+    "activity_comment_updated": "टिप्पणी संपादित की गई",
+    "activity_comment_deleted": "टिप्पणी हटाई गई",
+    "activity_comment_resolved_message": "टिप्पणी हल की गई",
+    "activity_comment_reopened_message": "टिप्पणी फिर खोली गई",
+    "personal_notifications_event_post_comment_mention": "टिप्पणी में उल्लेख किया गया",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} अनसुलझी टिप्पणी",
+                "countPlural=other": "{c} अनसुलझी टिप्पणियाँ"
+            }
+        }
+    ]
 }

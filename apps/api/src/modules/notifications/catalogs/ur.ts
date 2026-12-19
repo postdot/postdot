@@ -28,6 +28,11 @@ export const catalogUr: LocaleText = {
             genericBody: 'کلائنٹ نے اشاعت میں تبدیلیوں کی درخواست کی۔',
         },
     },
+    post_comment_mention: {
+        title: 'تبصرے میں ذکر کیا گیا',
+        body: '{reviewer} نے {post} پر تبصرے میں آپ کا ذکر کیا۔',
+        genericBody: 'کسی نے تبصرے میں آپ کا ذکر کیا۔',
+    },
     actionLabel: 'اشاعت کھولیں',
     test: {
         title: 'Postdot ٹیسٹ الرٹ',

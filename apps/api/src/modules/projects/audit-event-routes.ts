@@ -1,6 +1,11 @@
 import { Type } from 'typebox'
 
-import { auditEventSchema, errorResponse, projectParams } from './models'
+import {
+    auditEventSchema,
+    errorResponse,
+    projectActivityEntrySchema,
+    projectParams,
+} from './models'
 import type { AuthenticatedElysia, ManualStore } from './types'
 
 /** The read is bounded so one call cannot pull a whole project history into a reply. */
@@ -11,44 +16,107 @@ export function registerAuditEventRoutes<const Routes extends Record<string, unk
     app: AuthenticatedElysia<Routes>,
     manualStore: ManualStore
 ) {
-    return app.get(
-        '/api/projects/:projectId/audit-events',
-        {
-            auth: true,
-            params: projectParams,
-            query: Type.Object({
-                limit: Type.Optional(
-                    Type.Integer({
-                        minimum: 1,
-                        maximum: auditEventMaximumPageSize,
-                        description: `Events to return, newest first. Defaults to ${auditEventDefaultPageSize}, at most ${auditEventMaximumPageSize}.`,
+    return app
+        .get(
+            '/api/projects/:projectId/audit-events',
+            {
+                auth: true,
+                params: projectParams,
+                query: Type.Object({
+                    limit: Type.Optional(
+                        Type.Integer({
+                            minimum: 1,
+                            maximum: auditEventMaximumPageSize,
+                            description: `Events to return, newest first. Defaults to ${auditEventDefaultPageSize}, at most ${auditEventMaximumPageSize}.`,
+                        })
+                    ),
+                }),
+                response: {
+                    200: Type.Object({ events: Type.Array(auditEventSchema) }),
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'listProjectAuditEvents',
+                    summary: 'List the audit events for a project',
+                    tags: ['Audit'],
+                },
+            },
+            async ({ params, query, status, user }) => {
+                const events = await manualStore.listAuditEvents(
+                    params.projectId,
+                    user.id,
+                    query.limit ?? auditEventDefaultPageSize
+                )
+                if (events === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Project not found' },
                     })
-                ),
-            }),
-            response: {
-                200: Type.Object({ events: Type.Array(auditEventSchema) }),
-                401: errorResponse,
-                403: errorResponse,
-                404: errorResponse,
-            },
-            detail: {
-                operationId: 'listProjectAuditEvents',
-                summary: 'List the audit events for a project',
-                tags: ['Audit'],
-            },
-        },
-        async ({ params, query, status, user }) => {
-            const events = await manualStore.listAuditEvents(
-                params.projectId,
-                user.id,
-                query.limit ?? auditEventDefaultPageSize
-            )
-            if (events === null) {
-                return status(404, {
-                    error: { code: 'not_found', message: 'Project not found' },
-                })
+                }
+                return { events }
             }
-            return { events }
-        }
-    )
+        )
+        .get(
+            '/api/projects/:projectId/activity',
+            {
+                auth: true,
+                params: projectParams,
+                query: Type.Object({
+                    limit: Type.Optional(
+                        Type.Integer({
+                            minimum: 1,
+                            maximum: auditEventMaximumPageSize,
+                            description: `Entries to return, newest first. Defaults to ${auditEventDefaultPageSize}, at most ${auditEventMaximumPageSize}.`,
+                        })
+                    ),
+                    personUserId: Type.Optional(
+                        Type.String({
+                            minLength: 1,
+                            description: 'Only entries by this project member.',
+                        })
+                    ),
+                    kind: Type.Optional(
+                        Type.Union([
+                            Type.Literal('post'),
+                            Type.Literal('publication'),
+                            Type.Literal('comment'),
+                            Type.Literal('approval'),
+                            Type.Literal('channel'),
+                        ])
+                    ),
+                }),
+                response: {
+                    200: Type.Object({ entries: Type.Array(projectActivityEntrySchema) }),
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'listProjectActivity',
+                    summary: 'List named project activity, newest first',
+                    tags: ['Audit'],
+                },
+            },
+            async ({ params, query, status, user }) => {
+                const entries = await manualStore.listProjectActivity({
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    personUserId: query.personUserId ?? null,
+                    kind: query.kind ?? null,
+                    limit: query.limit ?? auditEventDefaultPageSize,
+                })
+                if (entries === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Project not found' },
+                    })
+                }
+                return {
+                    entries: entries.map(entry => ({
+                        ...entry,
+                        metadata: { ...entry.metadata },
+                    })),
+                }
+            }
+        )
 }

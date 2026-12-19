@@ -28,6 +28,11 @@ export const catalogFa: LocaleText = {
             genericBody: 'مشتری درخواست تغییر یک انتشار را داد.',
         },
     },
+    post_comment_mention: {
+        title: 'در یک دیدگاه به شما اشاره شد',
+        body: '{reviewer} در دیدگاهی درباره {post} به شما اشاره کرد.',
+        genericBody: 'کسی در دیدگاهی به شما اشاره کرد.',
+    },
     actionLabel: 'باز کردن پست',
     test: {
         title: 'هشدار آزمایشی Postdot',

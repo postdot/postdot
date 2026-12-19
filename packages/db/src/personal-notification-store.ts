@@ -2,6 +2,7 @@ import {
     DomainInvariantError,
     isPersonalNotificationEventKind,
     personalNotificationEventKinds,
+    postCommentMentionUserIds,
     projectNotificationTemplate,
     requireNonBlank,
     requireTimestamp,
@@ -340,6 +341,11 @@ export function createPersonalNotificationStore(
         inner join project_channel_contexts as channels
             on channels.id = publications.channel_id and channels.project_id = publications.project_id
         where publications.project_id = ?1 and publications.id = ?2
+    `)
+    const loadPostContextStatement = sql.statement<PublicationContextRow, [string, string]>(`
+        select "title" as postTitle, "source_content" as sourceContent, null as channelName
+        from "posts"
+        where "project_id" = ?1 and "id" = ?2
     `)
     const loadPublicationAuthorStatement = sql.statement<
         { readonly actorId: string },
@@ -749,10 +755,33 @@ export function createPersonalNotificationStore(
                     recipients = recipientIds.filter(userId => userIds.has(userId))
                 }
 
-                const context =
+                if (eventKind === 'post_comment_mention') {
+                    // A mention reaches only the members it names, never the author.
+                    const mentioned = new Set(postCommentMentionUserIds(event.payload))
+                    const authorUserId =
+                        (await loadActorUserStatement.get(projectId, event.actorId))?.userId ?? null
+                    recipients = recipientIds.filter(
+                        userId => userId !== authorUserId && mentioned.has(userId)
+                    )
+                }
+                const mentionPostId =
+                    eventKind === 'post_comment_mention' ? payloadText(event.payload.postId) : null
+                let context =
                     event.subject.type === 'publication'
                         ? await loadPublicationContextStatement.get(projectId, event.subject.id)
                         : null
+                if (context === null && eventKind === 'post_comment_mention') {
+                    const contextPublicationId = payloadText(event.payload.publicationId)
+                    context =
+                        contextPublicationId !== null
+                            ? await loadPublicationContextStatement.get(
+                                  projectId,
+                                  contextPublicationId
+                              )
+                            : mentionPostId !== null
+                              ? await loadPostContextStatement.get(projectId, mentionPostId)
+                              : null
+                }
                 const deliveryContext: PersonalNotificationContext = {
                     postTitle: displayPostTitle(context),
                     channelName: context?.channelName?.trim() || null,
@@ -761,10 +790,15 @@ export function createPersonalNotificationStore(
                               reviewer: payloadText(event.payload.reviewerName),
                               decision: payloadDecision(event.payload.decision),
                           }
-                        : {}),
+                        : eventKind === 'post_comment_mention'
+                          ? { reviewer: payloadText(event.payload.authorName) }
+                          : {}),
                 }
                 const contextJson = JSON.stringify(deliveryContext)
-                const urlPath = `/dashboard/projects/${encodeURIComponent(projectId)}/publications/${encodeURIComponent(event.subject.id)}`
+                const urlPath =
+                    mentionPostId !== null
+                        ? `/dashboard/projects/${encodeURIComponent(projectId)}/posts/${encodeURIComponent(mentionPostId)}`
+                        : `/dashboard/projects/${encodeURIComponent(projectId)}/publications/${encodeURIComponent(event.subject.id)}`
 
                 for (const userId of recipients) {
                     const prefs = prefByUser.get(userId)

@@ -23,6 +23,7 @@ export type QueuePublication = Pick<
     | 'mediaAssetIds'
     | 'draftRevision'
     | 'tagIds'
+    | 'unresolvedCommentCount'
     | 'clientReview'
 >
 

@@ -2,6 +2,7 @@ import {
     DomainInvariantError,
     type Actor,
     type Post,
+    type PostComment,
     type Publication,
     type Publisher,
 } from '@postdot/core'
@@ -23,6 +24,7 @@ import {
 import type {
     ActorRow,
     AuditEventRow,
+    PostCommentRow,
     PostRow,
     ProfileRow,
     PublicationChannelRow,
@@ -95,6 +97,25 @@ export function toPublisher(row: PublicationChannelRow): Publisher {
         kind: row.publisherKind,
         createdAt: row.publisherCreatedAt,
         updatedAt: row.publisherUpdatedAt,
+    }
+}
+
+export function toPostComment(row: PostCommentRow): PostComment {
+    return {
+        id: row.id,
+        projectId: row.projectId,
+        postId: row.postId,
+        publicationId: row.publicationId,
+        authorActorId: row.authorActorId,
+        authorUserId: row.authorUserId,
+        reviewLinkId: row.reviewLinkId,
+        authorName: row.authorName,
+        body: row.body,
+        mentionUserIds: parseJsonStringArray(row.mentionUserIds, 'comment mentions'),
+        resolvedAt: row.resolvedAt,
+        resolvedByActorId: row.resolvedByActorId,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
     }
 }
 
@@ -219,6 +240,7 @@ export function toPublicationSummary(row: PublicationSummaryRow): PublicationSum
             row.draftSourceRevision !== row.targetSourceRevision ||
             row.draftContentJson !== row.targetContentJson,
         tagIds: parseJsonStringArray(row.tagIdsJson, 'publication tag IDs'),
+        unresolvedCommentCount: row.unresolvedCommentCount ?? 0,
         // Attached by the read store, which reads the decisions of a whole page
         // in one query; a summary built anywhere else carries none.
         clientReview: null,

@@ -6052,5 +6052,55 @@
     "meme_empty_hint": "Добавьте текст или изображение, чтобы начать",
     "meme_save_png_label": "Сохранить как PNG",
     "meme_save_jpeg_label": "Сохранить как JPEG",
-    "meme_font_meme_label": "Мем"
+    "meme_font_meme_label": "Мем",
+    "post_comment_thread_title": "Обсуждение",
+    "post_comment_empty": "Комментариев пока нет.",
+    "post_comment_your_label": "Ваш комментарий",
+    "post_comment_submit": "Добавить комментарий",
+    "post_comment_scope_post": "Весь пост",
+    "post_comment_external_label": "Внешний рецензент",
+    "post_comment_resolved_label": "Решено",
+    "post_comment_resolve_action": "Решить",
+    "post_comment_reopen_action": "Открыть снова",
+    "post_comment_edit_action": "Изменить",
+    "post_comment_delete_action": "Удалить",
+    "post_comment_save_action": "Сохранить",
+    "post_comment_mention_action": "Упомянуть",
+    "activity_feed_title": "Активность проекта",
+    "activity_feed_filter_person_label": "Участник",
+    "activity_feed_filter_kind_label": "Тип",
+    "activity_feed_everyone_label": "Все",
+    "activity_feed_all_kinds_label": "Вся активность",
+    "activity_kind_post_label": "Посты",
+    "activity_kind_publication_label": "Публикации",
+    "activity_kind_comment_label": "Комментарии",
+    "activity_kind_approval_label": "Согласования",
+    "activity_kind_channel_label": "Каналы",
+    "activity_feed_empty": "Активности пока нет.",
+    "activity_post_created": "Пост создан",
+    "activity_post_deleted": "Пост перемещён в корзину",
+    "activity_post_purged_message": "Пост удалён навсегда",
+    "activity_post_restored": "Пост восстановлен",
+    "activity_comment_created": "Комментарий добавлен",
+    "activity_comment_updated": "Комментарий изменён",
+    "activity_comment_deleted": "Комментарий удалён",
+    "activity_comment_resolved_message": "Комментарий решён",
+    "activity_comment_reopened_message": "Комментарий открыт снова",
+    "personal_notifications_event_post_comment_mention": "Упоминание в комментарии",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} нерешённый комментарий",
+                "countPlural=other": "{c} нерещённых комментария",
+                "countPlural=few": "{c} нерещённых комментария",
+                "countPlural=many": "{c} нерещённых комментариев"
+            }
+        }
+    ]
 }

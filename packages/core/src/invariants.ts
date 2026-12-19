@@ -17,6 +17,12 @@ export const domainInvariantCodes = [
     'approval_not_allowed',
     /** The caller's publications need approval before they can be scheduled. */
     'approval_required',
+    /** A comment must be authored by a member or by a review link. */
+    'invalid_comment_author',
+    /** A comment body is blank or past the length limit. */
+    'invalid_comment_body',
+    /** Comment mentions the author kind cannot carry. */
+    'invalid_comment_mentions',
 ] as const
 
 export type DomainInvariantCode = (typeof domainInvariantCodes)[number]

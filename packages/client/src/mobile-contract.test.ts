@@ -234,6 +234,7 @@ describe('mobile client contract', () => {
             gif: null,
             clientReview: null,
             tagIds: [],
+            unresolvedCommentCount: 0,
         }
         const mobileSummary: MobilePublicationSummary = summary
         expect(mobileSummary.channelName).toBe('Blog')

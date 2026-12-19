@@ -18,6 +18,7 @@ import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { showcaseMediaSource } from '../components/brand/showcase-media'
 import { SolarIcon } from '../components/Icon'
+import { PostComments } from '../components/post-comments'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { TextField } from '../components/primitives/TextField'
@@ -811,6 +812,9 @@ export function PublicationSheet({
                         publication={editor.publication}
                         onSaved={() => void refreshAfterAction(true)}
                     />
+                ) : null}
+                {editor !== null ? (
+                    <PostComments postId={item.postId} publicationId={item.id} />
                 ) : null}
                 {notice !== null ? (
                     <View style={{ gap: 8 }}>

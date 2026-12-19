@@ -2001,6 +2001,9 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/trash/posts',
                 '/api/projects/{projectId}/policy',
                 '/api/settings/trash',
+                '/api/projects/{projectId}/posts/{postId}/comments',
+                '/api/projects/{projectId}/posts/{postId}/comments/{commentId}',
+                '/api/projects/{projectId}/posts/{postId}/comments/{commentId}/resolution',
                 '/api/projects/{projectId}/publications/{publicationId}/move',
                 '/api/projects/{projectId}/publications/{publicationId}/cadence',
                 '/api/projects/{projectId}/publications/{publicationId}/cadence-override',
@@ -2123,6 +2126,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/{publicationId}/first-comment',
                 '/api/projects/{projectId}/publications/{publicationId}/first-comment/cancel',
                 '/api/projects/{projectId}/audit-events',
+                '/api/projects/{projectId}/activity',
                 '/api/projects/{projectId}/webhooks',
                 '/api/projects/{projectId}/webhooks/{webhookId}',
                 '/api/projects/{projectId}/webhooks/{webhookId}/pause',
@@ -2959,8 +2963,8 @@ describe('Postdot API', () => {
                 channels: { channel: string; configured: boolean; secretSet: boolean }[]
                 email: { address: string | null; verified: boolean; available: boolean }
             }
-            // Five events (the weekly digest is the last), one column per channel.
-            expect(initialBody.preferences).toHaveLength(15)
+            // Six events (the weekly digest is the last), one column per channel.
+            expect(initialBody.preferences).toHaveLength(18)
             expect(initialBody.preferences.every(preference => !preference.enabled)).toBe(true)
             expect(initialBody.channels.map(channel => channel.channel)).toEqual([
                 'email',
@@ -3454,7 +3458,7 @@ describe('Postdot API', () => {
             expect(userPreferencesResponse.status).toBe(200)
             expect(
                 ((await userPreferencesResponse.json()) as { preferences: unknown[] }).preferences
-            ).toHaveLength(7)
+            ).toHaveLength(8)
 
             const userPreferenceUpdate = await jsonRequest(
                 app,

@@ -28,6 +28,11 @@ export const catalogJa: LocaleText = {
             genericBody: 'クライアントが投稿の修正を依頼しました。',
         },
     },
+    post_comment_mention: {
+        title: 'コメントでメンションされました',
+        body: '{reviewer} さんが {post} のコメントであなたをメンションしました。',
+        genericBody: 'コメントであなたがメンションされました。',
+    },
     actionLabel: '投稿を開く',
     test: {
         title: 'Postdot テスト通知',

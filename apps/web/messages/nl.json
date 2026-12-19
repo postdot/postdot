@@ -5854,5 +5854,53 @@
     "meme_empty_hint": "Voeg tekst of een afbeelding toe om te beginnen",
     "meme_save_png_label": "Opslaan als PNG",
     "meme_save_jpeg_label": "Opslaan als JPEG",
-    "meme_font_meme_label": "Meme"
+    "meme_font_meme_label": "Meme",
+    "post_comment_thread_title": "Discussie",
+    "post_comment_empty": "Nog geen reacties.",
+    "post_comment_your_label": "Je reactie",
+    "post_comment_submit": "Reactie toevoegen",
+    "post_comment_scope_post": "Hele post",
+    "post_comment_external_label": "Externe reviewer",
+    "post_comment_resolved_label": "Opgelost",
+    "post_comment_resolve_action": "Oplossen",
+    "post_comment_reopen_action": "Heropenen",
+    "post_comment_edit_action": "Bewerken",
+    "post_comment_delete_action": "Verwijderen",
+    "post_comment_save_action": "Opslaan",
+    "post_comment_mention_action": "Vermelden",
+    "activity_feed_title": "Projectactiviteit",
+    "activity_feed_filter_person_label": "Persoon",
+    "activity_feed_filter_kind_label": "Soort",
+    "activity_feed_everyone_label": "Iedereen",
+    "activity_feed_all_kinds_label": "Alle activiteiten",
+    "activity_kind_post_label": "Berichten",
+    "activity_kind_publication_label": "Publicaties",
+    "activity_kind_comment_label": "Reacties",
+    "activity_kind_approval_label": "Goedkeuringen",
+    "activity_kind_channel_label": "Kanalen",
+    "activity_feed_empty": "Nog geen activiteit.",
+    "activity_post_created": "Bericht aangemaakt",
+    "activity_post_deleted": "Bericht verplaatst naar prullenbak",
+    "activity_post_purged_message": "Bericht voorgoed verwijderd",
+    "activity_post_restored": "Bericht hersteld",
+    "activity_comment_created": "Reactie toegevoegd",
+    "activity_comment_updated": "Reactie bewerkt",
+    "activity_comment_deleted": "Reactie verwijderd",
+    "activity_comment_resolved_message": "Reactie opgelost",
+    "activity_comment_reopened_message": "Reactie heropend",
+    "personal_notifications_event_post_comment_mention": "Vermeld in een reactie",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} onopgeloste reactie",
+                "countPlural=other": "{c} onopgeloste reacties"
+            }
+        }
+    ]
 }

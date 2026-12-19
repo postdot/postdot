@@ -203,6 +203,28 @@ export interface PublicationApprovalReviewLink extends ProjectEntity {
     readonly createdByActorId: string
 }
 
+export const postCommentBodyLimit = 2000
+
+/**
+ * One comment in a post's thread. A comment scoped to a publication speaks
+ * about that channel version; a null `publicationId` speaks about the whole
+ * post. Exactly one author kind holds: a project member (`authorUserId`) or
+ * an external reviewer writing through a review link (`reviewLinkId`), whose
+ * name is snapshotted in `authorName` because the link may be revoked later.
+ */
+export interface PostComment extends ProjectEntity {
+    readonly postId: string
+    readonly publicationId: string | null
+    readonly authorActorId: string
+    readonly authorUserId: string | null
+    readonly reviewLinkId: string | null
+    readonly authorName: string
+    readonly body: string
+    readonly mentionUserIds: readonly string[]
+    readonly resolvedAt: Timestamp | null
+    readonly resolvedByActorId: string | null
+}
+
 /** The link's own state, without asking whether its approval request still waits. */
 export function publicationReviewLinkState(
     link: PublicationApprovalReviewLink,
@@ -347,6 +369,68 @@ export function createActor(
                 ? null
                 : requireNonBlank(input.subjectId, 'subjectId'),
         displayName: requireNonBlank(input.displayName, 'displayName'),
+    }
+}
+
+export function createPostComment(
+    input: CreateEntityInput & {
+        readonly projectId: string
+        readonly postId: string
+        readonly publicationId?: string | null
+        readonly authorActorId: string
+        readonly authorUserId?: string | null
+        readonly reviewLinkId?: string | null
+        readonly authorName: string
+        readonly body: string
+        readonly mentionUserIds?: readonly string[]
+    }
+): PostComment {
+    const authorUserId =
+        input.authorUserId === null || input.authorUserId === undefined
+            ? null
+            : requireNonBlank(input.authorUserId, 'authorUserId')
+    const reviewLinkId =
+        input.reviewLinkId === null || input.reviewLinkId === undefined
+            ? null
+            : requireNonBlank(input.reviewLinkId, 'reviewLinkId')
+    if ((authorUserId === null) === (reviewLinkId === null)) {
+        throw new DomainInvariantError(
+            'invalid_comment_author',
+            'A comment is written by a member or by a review link, never both or neither'
+        )
+    }
+    const body = requireNonBlank(input.body, 'body')
+    if (body.length > postCommentBodyLimit) {
+        throw new DomainInvariantError(
+            'invalid_comment_body',
+            `A comment body is at most ${postCommentBodyLimit} characters`
+        )
+    }
+    const mentionUserIds = [...new Set(input.mentionUserIds ?? [])]
+    for (const userId of mentionUserIds) requireNonBlank(userId, 'mentionUserId')
+    if (reviewLinkId !== null && mentionUserIds.length > 0) {
+        throw new DomainInvariantError(
+            'invalid_comment_mentions',
+            'An external reviewer cannot mention project members'
+        )
+    }
+
+    return {
+        ...entityFields(input),
+        projectId: requireNonBlank(input.projectId, 'projectId'),
+        postId: requireNonBlank(input.postId, 'postId'),
+        publicationId:
+            input.publicationId === null || input.publicationId === undefined
+                ? null
+                : requireNonBlank(input.publicationId, 'publicationId'),
+        authorActorId: requireNonBlank(input.authorActorId, 'authorActorId'),
+        authorUserId,
+        reviewLinkId,
+        authorName: requireNonBlank(input.authorName, 'authorName'),
+        body,
+        mentionUserIds,
+        resolvedAt: null,
+        resolvedByActorId: null,
     }
 }
 

@@ -84,6 +84,18 @@ export interface ReviewLinkDestination {
     readonly media: readonly ReviewLinkMedia[]
 }
 
+/** The ids an external comment write needs resolved from a review token. */
+export interface ReviewLinkCommentContext {
+    readonly linkId: string
+    readonly projectId: string
+    readonly publicationId: string
+    readonly postId: string
+    readonly reviewerName: string
+    /** Whether the link is still open (active, unchanged, unpublished). */
+    readonly ready: boolean
+    readonly reviewerActorId: string
+}
+
 export interface ReviewLinkPageIdentity {
     readonly projectName: string
     readonly timeZone: string
@@ -773,6 +785,52 @@ export function createPublicationReviewLinkStore(
                 },
                 scheduledAt: row.requestId !== null ? scheduledAt : editor.publication.scheduledAt,
                 expiresAt: row.expiresAt,
+            }
+        },
+
+        /**
+         * What an external comment write may rely on for one token: the link,
+         * its post and publication, the reviewer, and whether the link is
+         * still open for writing (the same conditions the page shows).
+         */
+        async loadReviewLinkCommentContext(
+            token: string
+        ): Promise<ReviewLinkCommentContext | null> {
+            const row = await loadLinkByToken(token)
+            if (row === null) return null
+            const editor = await options.loadPublicationEditorState(
+                row.projectId,
+                row.publicationId
+            )
+            if (editor === null) return null
+            const now = requireTimestamp(options.now(), 'now')
+            let ready = publicationReviewLinkState(toReviewLink(row), now) === 'active'
+            if (ready) {
+                const draft = await loadDraftRevisionStatement.get(row.projectId, row.publicationId)
+                if (draft === null || draft.revision !== row.draftRevision) ready = false
+            }
+            if (ready && row.requestId !== null) {
+                const request = await loadRequestStatement.get(row.projectId, row.requestId)
+                if (
+                    request === null ||
+                    request.state !== 'pending' ||
+                    request.draftRevision !== row.draftRevision ||
+                    request.proposedScheduledAt <= now
+                ) {
+                    ready = false
+                }
+            }
+            if (ready && row.requestId === null && !isUnpublishedPublication(editor)) {
+                ready = false
+            }
+            return {
+                linkId: row.id,
+                projectId: row.projectId,
+                publicationId: row.publicationId,
+                postId: editor.post.id,
+                reviewerName: row.reviewerName,
+                ready,
+                reviewerActorId: await ensureReviewerActor(row, now),
             }
         },
 

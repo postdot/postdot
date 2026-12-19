@@ -13,6 +13,8 @@ interface PublicationActivityTimelineProps {
     /** One channel version, or every version of a post when `publicationIds` is given. */
     readonly publicationId?: string
     readonly publicationIds?: readonly string[]
+    /** The post itself, so post-level and comment events join its history. */
+    readonly postId?: string
     /** The channel this list belongs to, when it is not already in the event metadata. */
     readonly channelName?: string
     /** Channel name by publication id, for the post-wide list. */
@@ -46,10 +48,18 @@ export interface PublicationActivityContext {
  */
 export function publicationActivityEvents(
     events: readonly AuditEvent[],
-    publicationIds: ReadonlySet<string>
+    publicationIds: ReadonlySet<string>,
+    postId?: string
 ): AuditEvent[] {
     const sorted = events
-        .filter(event => event.entityType === 'publication' && publicationIds.has(event.entityId))
+        .filter(
+            event =>
+                (event.entityType === 'publication' && publicationIds.has(event.entityId)) ||
+                (postId !== undefined &&
+                    ((event.entityType === 'post' && event.entityId === postId) ||
+                        (event.entityType === 'post_comment' &&
+                            parseMetadata(event.metadataJson).postId === postId)))
+        )
         .sort((left, right) => right.createdAt - left.createdAt || right.id.localeCompare(left.id))
     const publishedAt = new Set(
         sorted
@@ -170,6 +180,7 @@ export function PublicationActivityTimeline({
     projectId,
     publicationId,
     publicationIds,
+    postId,
     channelName,
     publicationChannels,
     refreshKey,
@@ -179,7 +190,7 @@ export function PublicationActivityTimeline({
     const { locale } = useLanguage()
     const ids = publicationIds ?? (publicationId === undefined ? [] : [publicationId])
     const idsKey = ids.join(':')
-    const publicationKey = `${projectId}:${idsKey}`
+    const publicationKey = `${projectId}:${idsKey}:${postId ?? ''}`
     const [activity, setActivity] = useState<LoadedActivity | null>(null)
 
     useEffect(() => {
@@ -192,7 +203,8 @@ export function PublicationActivityTimeline({
                     key: publicationKey,
                     events: publicationActivityEvents(
                         response.events,
-                        new Set(idsKey === '' ? [] : idsKey.split(':'))
+                        new Set(idsKey === '' ? [] : idsKey.split(':')),
+                        postId
                     ),
                 })
             })
@@ -445,6 +457,24 @@ function publicationActivityTitle(event: AuditEvent): string | null {
             return m.publication_activity_ambiguity_recovered()
         case 'publication.execution.cancelled':
             return m.publication_activity_execution_cancelled()
+        case 'post.created':
+            return m.activity_post_created()
+        case 'post.deleted':
+            return m.activity_post_deleted()
+        case 'post.purged':
+            return m.activity_post_purged_message()
+        case 'post.restored':
+            return m.activity_post_restored()
+        case 'post_comment.created':
+            return m.activity_comment_created()
+        case 'post_comment.updated':
+            return m.activity_comment_updated()
+        case 'post_comment.deleted':
+            return m.activity_comment_deleted()
+        case 'post_comment.resolved':
+            return m.activity_comment_resolved_message()
+        case 'post_comment.reopened':
+            return m.activity_comment_reopened_message()
         default:
             return null
     }

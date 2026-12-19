@@ -5953,5 +5953,54 @@
     "meme_empty_hint": "Adicione texto ou uma imagem para começar",
     "meme_save_png_label": "Salvar como PNG",
     "meme_save_jpeg_label": "Salvar como JPEG",
-    "meme_font_meme_label": "Meme"
+    "meme_font_meme_label": "Meme",
+    "post_comment_thread_title": "Discussão",
+    "post_comment_empty": "Ainda sem comentários.",
+    "post_comment_your_label": "Seu comentário",
+    "post_comment_submit": "Adicionar comentário",
+    "post_comment_scope_post": "Publicação inteira",
+    "post_comment_external_label": "Revisor externo",
+    "post_comment_resolved_label": "Resolvido",
+    "post_comment_resolve_action": "Resolver",
+    "post_comment_reopen_action": "Reabrir",
+    "post_comment_edit_action": "Editar",
+    "post_comment_delete_action": "Excluir",
+    "post_comment_save_action": "Salvar",
+    "post_comment_mention_action": "Mencionar",
+    "activity_feed_title": "Atividade do projeto",
+    "activity_feed_filter_person_label": "Pessoa",
+    "activity_feed_filter_kind_label": "Tipo",
+    "activity_feed_everyone_label": "Todos",
+    "activity_feed_all_kinds_label": "Toda a atividade",
+    "activity_kind_post_label": "Publicações",
+    "activity_kind_publication_label": "Publicações",
+    "activity_kind_comment_label": "Comentários",
+    "activity_kind_approval_label": "Aprovações",
+    "activity_kind_channel_label": "Canais",
+    "activity_feed_empty": "Ainda sem atividade.",
+    "activity_post_created": "Publicação criada",
+    "activity_post_deleted": "Publicação movida para a lixeira",
+    "activity_post_purged_message": "Publicação excluída para sempre",
+    "activity_post_restored": "Publicação restaurada",
+    "activity_comment_created": "Comentário adicionado",
+    "activity_comment_updated": "Comentário editado",
+    "activity_comment_deleted": "Comentário excluído",
+    "activity_comment_resolved_message": "Comentário resolvido",
+    "activity_comment_reopened_message": "Comentário reaberto",
+    "personal_notifications_event_post_comment_mention": "Mencionado em um comentário",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} comentário não resolvido",
+                "countPlural=other": "{c} comentários não resolvidos",
+                "countPlural=many": "{c} comentários não resolvidos"
+            }
+        }
+    ]
 }

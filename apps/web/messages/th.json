@@ -5849,5 +5849,53 @@
     "meme_empty_hint": "เพิ่มข้อความหรือรูปภาพเพื่อเริ่มต้น",
     "meme_save_png_label": "บันทึกเป็น PNG",
     "meme_save_jpeg_label": "บันทึกเป็น JPEG",
-    "meme_font_meme_label": "มีม"
+    "meme_font_meme_label": "มีม",
+    "post_comment_thread_title": "การพูดคุย",
+    "post_comment_empty": "ยังไม่มีความคิดเห็น",
+    "post_comment_your_label": "ความคิดเห็นของคุณ",
+    "post_comment_submit": "เพิ่มความคิดเห็น",
+    "post_comment_scope_post": "ทั้งโพสต์",
+    "post_comment_external_label": "ผู้ตรวจทานภายนอก",
+    "post_comment_resolved_label": "แก้ไขแล้ว",
+    "post_comment_resolve_action": "แก้ไข",
+    "post_comment_reopen_action": "เปิดใหม่",
+    "post_comment_edit_action": "แก้ไข",
+    "post_comment_delete_action": "ลบ",
+    "post_comment_save_action": "บันทึก",
+    "post_comment_mention_action": "กล่าวถึง",
+    "activity_feed_title": "กิจกรรมของโครงการ",
+    "activity_feed_filter_person_label": "สมาชิก",
+    "activity_feed_filter_kind_label": "ประเภท",
+    "activity_feed_everyone_label": "ทุกคน",
+    "activity_feed_all_kinds_label": "กิจกรรมทั้งหมด",
+    "activity_kind_post_label": "โพสต์",
+    "activity_kind_publication_label": "สิ่งตีพิมพ์",
+    "activity_kind_comment_label": "ความคิดเห็น",
+    "activity_kind_approval_label": "การอนุมัติ",
+    "activity_kind_channel_label": "ช่องทาง",
+    "activity_feed_empty": "ยังไม่มีกิจกรรม",
+    "activity_post_created": "สร้างโพสต์แล้ว",
+    "activity_post_deleted": "ย้ายโพสต์ไปถังขยะแล้ว",
+    "activity_post_purged_message": "ลบโพสต์ถาวรแล้ว",
+    "activity_post_restored": "กู้คืนโพสต์แล้ว",
+    "activity_comment_created": "เพิ่มความคิดเห็นแล้ว",
+    "activity_comment_updated": "แก้ไขความคิดเห็นแล้ว",
+    "activity_comment_deleted": "ลบความคิดเห็นแล้ว",
+    "activity_comment_resolved_message": "แก้ไขความคิดเห็นแล้ว",
+    "activity_comment_reopened_message": "เปิดความคิดเห็นใหม่แล้ว",
+    "personal_notifications_event_post_comment_mention": "ถูกกล่าวถึงในความคิดเห็น",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} ความคิดเห็นที่ยังไม่แก้ไข",
+                "countPlural=other": "{c} ความคิดเห็นที่ยังไม่แก้ไข"
+            }
+        }
+    ]
 }

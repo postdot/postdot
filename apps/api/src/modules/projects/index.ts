@@ -143,6 +143,7 @@ import {
     type PersonalNotificationRoutesOptions,
 } from './notification-routes'
 import { registerOnboardingChecklistRoutes } from './onboarding-checklist-routes'
+import { registerPostCommentRoutes } from './post-comment-routes'
 import { registerPostPendingQuoteRoutes } from './post-pending-quote-routes'
 import { registerPostRoutes } from './post-routes'
 import { registerPostTrashRoutes } from './post-trash-routes'
@@ -760,26 +761,30 @@ export function createProjectModule(input: ProjectModuleOptions) {
         ...options,
         channels: options.manualStore,
     })
-    const postRoutes = registerPostTrashRoutes(
-        registerPostPendingQuoteRoutes(
-            registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
-                now: options.now,
-                quotes: createQuoteValidation(options.manualStore, options.publisher),
-                onWorkScheduled: options.onWorkScheduled,
-                projectChanges: options.projectChanges,
-                firstComments: options.publicationFirstComments,
-            }),
-            {
-                database: options.database,
-                manualStore: options.manualStore,
-                access: options.access,
-                now: options.now,
-            }
+    const postRoutes = registerPostCommentRoutes(
+        registerPostTrashRoutes(
+            registerPostPendingQuoteRoutes(
+                registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
+                    now: options.now,
+                    quotes: createQuoteValidation(options.manualStore, options.publisher),
+                    onWorkScheduled: options.onWorkScheduled,
+                    projectChanges: options.projectChanges,
+                    firstComments: options.publicationFirstComments,
+                }),
+                {
+                    database: options.database,
+                    manualStore: options.manualStore,
+                    access: options.access,
+                    now: options.now,
+                }
+            ),
+            options.manualStore,
+            options.access,
+            options.trashSettings,
+            { onWorkScheduled: options.onWorkScheduled }
         ),
         options.manualStore,
-        options.access,
-        options.trashSettings,
-        { onWorkScheduled: options.onWorkScheduled }
+        options.access
     )
     const publicationRoutes = registerPublicationReviewLinkRoutes(
         registerPublicationRemoteRemovalRoutes(

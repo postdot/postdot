@@ -34,6 +34,7 @@ function publication(overrides: Partial<QueuePublication> = {}): QueuePublicatio
         mediaAssetIds: [],
         externalUrl: null,
         tagIds: [],
+        unresolvedCommentCount: 0,
         clientReview: null,
         ...overrides,
     }

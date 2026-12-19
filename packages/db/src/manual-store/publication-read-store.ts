@@ -489,7 +489,16 @@ export function createPublicationReadStore(
                          and assignments.publication_id = publications.id
                        order by tags.normalized_name, tags.id
                    ) as ordered_tags
-               ), '[]') as tagIdsJson
+               ), '[]') as tagIdsJson,
+               cast((
+                   select count(*)
+                   from post_comments
+                   where post_comments.project_id = publications.project_id
+                     and post_comments.post_id = publications.post_id
+                     and post_comments.resolved_at is null
+                     and (post_comments.publication_id is null
+                          or post_comments.publication_id = publications.id)
+               ) as integer) as unresolvedCommentCount
     `
     const publicationDetailJoins = `
         from publications

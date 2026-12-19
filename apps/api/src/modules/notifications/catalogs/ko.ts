@@ -28,6 +28,11 @@ export const catalogKo: LocaleText = {
             genericBody: '클라이언트가 게시물 수정을 요청했습니다.',
         },
     },
+    post_comment_mention: {
+        title: '댓글에서 멘션됨',
+        body: '{reviewer}님이 {post} 댓글에서 당신을 멘션했습니다.',
+        genericBody: '댓글에서 당신을 멘션했습니다.',
+    },
     actionLabel: '게시물 열기',
     test: {
         title: 'Postdot 테스트 알림',

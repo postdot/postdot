@@ -35,6 +35,15 @@ export interface ReviewPageDestination {
     readonly media: readonly ReviewPageMedia[]
 }
 
+export interface ReviewPageComment {
+    readonly id: string
+    readonly authorName: string
+    readonly body: string
+    readonly resolved: boolean
+    /** Written through this very link, so the reviewer may edit it here. */
+    readonly own: boolean
+}
+
 export interface ReviewPageModel {
     readonly locale: ReviewPageLocale
     readonly text: ReviewPageText
@@ -62,6 +71,12 @@ export interface ReviewPageModel {
     readonly decisionFailed: boolean
     /** Where the decision form posts to. */
     readonly actionPath: string
+    /** The visible thread: whole-post comments plus this version's. */
+    readonly comments: readonly ReviewPageComment[]
+    /** False once the link closed: the thread reads but does not write. */
+    readonly commentsWritable: boolean
+    /** A comment write was refused; the reviewer keeps the page. */
+    readonly commentFailed: boolean
 }
 
 export function escapeHtml(value: string): string {
@@ -170,6 +185,68 @@ function noticeMarkup(body: string): string {
     return `<div class="notice"><p class="muted">${escapeHtml(body)}</p></div>`
 }
 
+/**
+ * The comment thread beside the decision. The reviewer reads the whole-post
+ * conversation and their own channel version's; writing stays open only
+ * while the link is (the ready state). Their own comments carry edit,
+ * delete and resolve forms; everything posts back to this page.
+ */
+function commentsMarkup(model: ReviewPageModel): string {
+    if (model.comments.length === 0 && !model.commentsWritable) return ''
+    const text = model.text
+    const action = escapeHtml(model.actionPath)
+    const error = model.commentFailed
+        ? `<p class="error" role="alert">${escapeHtml(text.formError)}</p>`
+        : ''
+    const items = model.comments
+        .map(comment => {
+            const id = escapeHtml(comment.id)
+            const controls =
+                model.commentsWritable && comment.own
+                    ? `<div class="comment-controls">
+                    <a href="#edit-${id}">${escapeHtml(text.editComment)}</a>
+                    <form method="post" action="${action}/comments/${id}/resolution">
+                        <input type="hidden" name="resolved" value="${comment.resolved ? 'false' : 'true'}">
+                        <button type="submit">${escapeHtml(comment.resolved ? text.reopenComment : text.resolveComment)}</button>
+                    </form>
+                    <form method="post" action="${action}/comments/${id}/delete">
+                        <button type="submit">${escapeHtml(text.deleteComment)}</button>
+                    </form>
+                </div>
+                <section class="panel" id="edit-${id}">
+                    <form method="post" action="${action}/comments/${id}/edit" class="comment-form">
+                        <label for="edit-body-${id}">${escapeHtml(text.yourComment)}</label>
+                        <textarea id="edit-body-${id}" name="body" maxlength="2000" required>${escapeHtml(comment.body)}</textarea>
+                        <div class="submit"><button class="secondary" type="submit">${escapeHtml(text.saveComment)}</button></div>
+                    </form>
+                </section>`
+                    : ''
+            return `<div class="comment-item${comment.resolved ? ' resolved' : ''}">
+                <p class="comment-meta"><span class="comment-author" dir="auto">${escapeHtml(comment.authorName)}</span>${
+                    comment.resolved
+                        ? `<span class="comment-resolved">${escapeHtml(text.commentResolved)}</span>`
+                        : ''
+                }</p>
+                <p class="comment-body" dir="auto">${escapeHtml(comment.body)}</p>
+                ${controls}
+            </div>`
+        })
+        .join('')
+    const form = model.commentsWritable
+        ? `<form method="post" action="${action}/comments" class="comment-form">
+            <label for="new-comment">${escapeHtml(text.yourComment)}</label>
+            <textarea id="new-comment" name="body" maxlength="2000" required></textarea>
+            <div class="submit"><button class="secondary" type="submit">${escapeHtml(text.addComment)}</button></div>
+        </form>`
+        : ''
+    return `<section class="comments" id="comments">
+        <h2>${escapeHtml(text.commentsHeading)}</h2>
+        ${error}
+        ${items}
+        ${form}
+    </section>`
+}
+
 function mainMarkup(model: ReviewPageModel): string {
     const text = model.text
     switch (model.state) {
@@ -193,6 +270,7 @@ function mainMarkup(model: ReviewPageModel): string {
                 ${destinationMarkup(model)}
                 ${schedule}
                 ${actionsMarkup(model)}
+                ${commentsMarkup(model)}
                 ${expires}`
         }
         case 'decided': {
@@ -205,7 +283,8 @@ function mainMarkup(model: ReviewPageModel): string {
                     model.comment === null
                         ? ''
                         : `<div class="notice"><p class="decision">${escapeHtml(text.commentLabel)}</p><p class="comment" dir="auto">${escapeHtml(model.comment)}</p></div>`
-                }`
+                }
+                ${commentsMarkup(model)}`
         }
         case 'changed':
             return `<h1>${escapeHtml(text.changed)}</h1>${noticeMarkup(text.changedHint)}`

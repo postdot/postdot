@@ -5854,5 +5854,53 @@
     "meme_empty_hint": "Add text or an image to begin",
     "meme_save_png_label": "Save as PNG",
     "meme_save_jpeg_label": "Save as JPEG",
-    "meme_font_meme_label": "Meme"
+    "meme_font_meme_label": "Meme",
+    "post_comment_thread_title": "Discussion",
+    "post_comment_empty": "No comments yet.",
+    "post_comment_your_label": "Your comment",
+    "post_comment_submit": "Add comment",
+    "post_comment_scope_post": "Whole post",
+    "post_comment_external_label": "External reviewer",
+    "post_comment_resolved_label": "Resolved",
+    "post_comment_resolve_action": "Resolve",
+    "post_comment_reopen_action": "Reopen",
+    "post_comment_edit_action": "Edit",
+    "post_comment_delete_action": "Delete",
+    "post_comment_save_action": "Save",
+    "post_comment_mention_action": "Mention",
+    "activity_feed_title": "Project activity",
+    "activity_feed_filter_person_label": "Person",
+    "activity_feed_filter_kind_label": "Kind",
+    "activity_feed_everyone_label": "Everyone",
+    "activity_feed_all_kinds_label": "All activity",
+    "activity_kind_post_label": "Posts",
+    "activity_kind_publication_label": "Publications",
+    "activity_kind_comment_label": "Comments",
+    "activity_kind_approval_label": "Approvals",
+    "activity_kind_channel_label": "Channels",
+    "activity_feed_empty": "No activity yet.",
+    "activity_post_created": "Post created",
+    "activity_post_deleted": "Post moved to trash",
+    "activity_post_purged_message": "Post deleted forever",
+    "activity_post_restored": "Post restored",
+    "activity_comment_created": "Comment added",
+    "activity_comment_updated": "Comment edited",
+    "activity_comment_deleted": "Comment deleted",
+    "activity_comment_resolved_message": "Comment resolved",
+    "activity_comment_reopened_message": "Comment reopened",
+    "personal_notifications_event_post_comment_mention": "Mentioned in a comment",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} unresolved comment",
+                "countPlural=other": "{c} unresolved comments"
+            }
+        }
+    ]
 }
