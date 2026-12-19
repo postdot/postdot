@@ -475,8 +475,9 @@ export function PostComposer({
                         targetId: target.id,
                         channelId: channel.id,
                         channelName: channel.name,
-                        ...(constraint?.limit !== null && constraint?.limit !== undefined
-                            ? { maxLength: constraint.limit }
+                        ...(constraint?.maxGraphemes !== null &&
+                        constraint?.maxGraphemes !== undefined
+                            ? { maxLength: constraint.maxGraphemes }
                             : {}),
                     },
                 ]

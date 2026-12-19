@@ -80,7 +80,7 @@ function ComposerAssistFields({
     }
 
     return (
-        <SettingsSection title={m.composer_assist_settings_title()}>
+        <SettingsSection id="composer-assist-settings" title={m.composer_assist_settings_title()}>
             <SettingsCard>
                 <form onSubmit={event => void save(event)}>
                     <Field>

@@ -62,7 +62,7 @@ function ComposerAssistPreferenceFields({ optedOut }: { readonly optedOut: boole
     }
 
     return (
-        <SettingsSection title={m.composer_assist_settings_title()}>
+        <SettingsSection id="composer-assist-preference" title={m.composer_assist_settings_title()}>
             <SettingsCard>
                 <Field>
                     <div className="flex items-center justify-between gap-4">

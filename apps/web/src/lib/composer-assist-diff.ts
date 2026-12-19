@@ -56,15 +56,17 @@ export function composerAssistDiff(
     // Longest common subsequence table over tokens, then walk it back into segments.
     const rows = originalTokens.length
     const cols = proposedTokens.length
-    const table: number[][] = Array.from({ length: rows + 1 }, () =>
-        Array.from({ length: cols + 1 }, () => 0)
-    )
+    // The extra row and column hold the empty suffixes. TOKEN_CAP bounds
+    // every score to 600, so each table entry fits in 16 bits.
+    const stride = cols + 1
+    const table = new Uint16Array((rows + 1) * stride)
+    const score = (row: number, col: number) => table[row * stride + col]!
     for (let row = rows - 1; row >= 0; row--) {
         for (let col = cols - 1; col >= 0; col--) {
-            table[row][col] =
+            table[row * stride + col] =
                 originalTokens[row] === proposedTokens[col]
-                    ? table[row + 1][col + 1] + 1
-                    : Math.max(table[row + 1][col], table[row][col + 1])
+                    ? score(row + 1, col + 1) + 1
+                    : Math.max(score(row + 1, col), score(row, col + 1))
         }
     }
 
@@ -73,23 +75,23 @@ export function composerAssistDiff(
     let col = 0
     while (row < rows && col < cols) {
         if (originalTokens[row] === proposedTokens[col]) {
-            pushSegment(segments, 'same', originalTokens[row])
+            pushSegment(segments, 'same', originalTokens[row]!)
             row++
             col++
-        } else if (table[row + 1][col] >= table[row][col + 1]) {
-            pushSegment(segments, 'delete', originalTokens[row])
+        } else if (score(row + 1, col) >= score(row, col + 1)) {
+            pushSegment(segments, 'delete', originalTokens[row]!)
             row++
         } else {
-            pushSegment(segments, 'insert', proposedTokens[col])
+            pushSegment(segments, 'insert', proposedTokens[col]!)
             col++
         }
     }
     while (row < rows) {
-        pushSegment(segments, 'delete', originalTokens[row])
+        pushSegment(segments, 'delete', originalTokens[row]!)
         row++
     }
     while (col < cols) {
-        pushSegment(segments, 'insert', proposedTokens[col])
+        pushSegment(segments, 'insert', proposedTokens[col]!)
         col++
     }
     return segments

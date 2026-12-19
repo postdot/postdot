@@ -1,3 +1,5 @@
+import { describe, expect, test } from 'bun:test'
+
 import { composerAssistDiff, composerAssistDisplaySegments } from './composer-assist-diff'
 
 function joinTypes(segments: { type: string; text: string }[], types: string[]): string {
@@ -78,7 +80,7 @@ describe('composer assist diff', () => {
     test('adjacent segments of the same type are merged', () => {
         const segments = composerAssistDiff('a b c d e', 'a x y d e')
         for (let index = 1; index < segments.length; index++) {
-            expect(segments[index].type).not.toBe(segments[index - 1].type)
+            expect(segments[index]!.type).not.toBe(segments[index - 1]!.type)
         }
     })
 
