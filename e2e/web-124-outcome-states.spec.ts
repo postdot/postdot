@@ -176,7 +176,7 @@ test('keeps failed and ambiguous publications legible across queue and overview'
     ).toBeVisible()
 
     showUnsupportedPerformance = true
-    await page.goto(`/dashboard/projects/${projectId}/performance`)
+    await page.goto(`/dashboard/projects/${projectId}/report`)
     await expect(page.getByRole('heading', { name: 'Performances', exact: true })).toBeVisible()
     await expect(
         page.getByText(frenchTranslation('performance_empty_title'), { exact: true })
@@ -826,7 +826,7 @@ test('keeps performance refresh failures local and cached metrics truthful', asy
                 : { error: { code: 'provider_unavailable', message: 'Collection failed' } },
         })
     )
-    const visit = () => page.goto(`/dashboard/projects/${projectId}/performance`)
+    const visit = () => page.goto(`/dashboard/projects/${projectId}/report`)
     await visit()
     const first = page.locator('[data-performance-publication="performance-0"]')
     const second = page.locator('[data-performance-publication="performance-1"]')

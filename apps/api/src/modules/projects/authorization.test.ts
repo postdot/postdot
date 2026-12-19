@@ -2,7 +2,11 @@ import { describe, expect, it } from 'bun:test'
 
 import type { AccessStore } from '@postdot/db'
 
-import { capabilitiesWithinProjectRoles } from './authorization'
+import {
+    canAccessProjectRole,
+    canReadProject,
+    capabilitiesWithinProjectRoles,
+} from './authorization'
 
 const roles: Record<string, 'viewer' | 'editor' | 'owner'> = {
     'project-viewer': 'viewer',
@@ -49,5 +53,33 @@ describe('capabilitiesWithinProjectRoles', () => {
             false
         )
         expect(await check(['project-editor', 'project-owner'], ['publication:manage'])).toBe(true)
+    })
+})
+
+describe('scoped API keys', () => {
+    it('a key limited to other projects cannot read even with a live grant', async () => {
+        const read = (apiKeyProjectIds: readonly string[] | null | undefined) =>
+            canReadProject({
+                access,
+                projectId: 'project-editor',
+                userId: 'user-1',
+                apiKeyProjectIds,
+            })
+        expect(await read(['project-owner'])).toBe(false)
+        expect(await read(['project-editor'])).toBe(true)
+        expect(await read(null)).toBe(true)
+        expect(await read(undefined)).toBe(true)
+    })
+
+    it('a scoped-out key cannot pass the editor check a collect route requires', async () => {
+        expect(
+            await canAccessProjectRole({
+                access,
+                apiKeyProjectIds: ['project-owner'],
+                minimumRole: 'editor',
+                projectId: 'project-editor',
+                userId: 'user-1',
+            })
+        ).toBe(false)
     })
 })

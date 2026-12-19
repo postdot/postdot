@@ -8,6 +8,7 @@ import { ErrorBanner, LoadingRow, Screen, Segmented, TitleRow } from '../compone
 import {
     channelImageUrl,
     getProjectAnalytics,
+    getProjectEngagement,
     isAuthenticationError,
     isTimeoutError,
     listChannels,
@@ -23,6 +24,8 @@ import {
     deliveryDays,
     deliveryDestinations,
     deliveryPeriodLabel,
+    engagementIsUnmeasured,
+    interactionWeeks,
     isEmptyDeliveryReport,
     type DeliveryCounters,
 } from '../lib/performance'
@@ -111,6 +114,17 @@ export function PerformanceScreen() {
         },
         [client, projectId]
     )
+    const loadEngagement = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) throw new Error('unavailable')
+            return getProjectEngagement(client, projectId, { days, signal })
+        },
+        [client, projectId, days]
+    )
+    const engagement = useCachedQuery(
+        projectId === null ? null : queryKeys.engagement(projectId, days),
+        loadEngagement
+    )
     const recent = useCachedQuery(
         projectId === null ? null : queryKeys.recentPublished(projectId),
         loadRecent
@@ -144,12 +158,20 @@ export function PerformanceScreen() {
     useEffect(() => {
         if (isAuthenticationError(analytics.error)) void expireSession()
         if (isAuthenticationError(recent.error)) void expireSession()
-    }, [analytics.error, recent.error, expireSession])
+        if (isAuthenticationError(engagement.error)) void expireSession()
+    }, [analytics.error, recent.error, engagement.error, expireSession])
 
     const report = analytics.data ?? null
     const counters: DeliveryCounters | null = report === null ? null : deliveryCounters(report)
     const empty = counters !== null && isEmptyDeliveryReport(counters)
     const daily = useMemo(() => (report === null ? [] : deliveryDays(report)), [report])
+    const interactionReport = engagement.data ?? null
+    const unmeasured = interactionReport !== null && engagementIsUnmeasured(interactionReport)
+    const interactionRows = useMemo(
+        () => (interactionReport === null ? [] : interactionWeeks(interactionReport)),
+        [interactionReport]
+    )
+    const peakInteractions = Math.max(1, ...interactionRows.map(week => week.interactions))
     const destinations = useMemo(
         () => (report === null ? [] : deliveryDestinations(report)),
         [report]
@@ -167,8 +189,9 @@ export function PerformanceScreen() {
 
     const refreshAll = useCallback(() => {
         void analytics.refresh()
+        void engagement.refresh()
         void recent.refresh()
-    }, [analytics, recent])
+    }, [analytics, engagement, recent])
 
     return (
         <Screen>
@@ -256,6 +279,12 @@ export function PerformanceScreen() {
                                         label={t('delivery_published')}
                                         value={counters.published}
                                     />
+                                    {interactionReport === null || unmeasured ? null : (
+                                        <CounterCell
+                                            label={t('performance_interactions')}
+                                            value={interactionReport.interactionTotal}
+                                        />
+                                    )}
                                     {counters.failed > 0 ? (
                                         <CounterCell
                                             label={t('delivery_failed')}
@@ -379,6 +408,64 @@ export function PerformanceScreen() {
                                 </Text>
                             ) : null}
                         </View>
+
+                        {interactionReport === null ? null : (
+                            <View style={{ gap: 8 }}>
+                                <Text
+                                    accessibilityRole="header"
+                                    style={{
+                                        color: theme.muted,
+                                        fontFamily: fontFor(600, locale),
+                                        fontSize: 12,
+                                    }}>
+                                    {t('performance_interactions')}
+                                </Text>
+                                {unmeasured ? (
+                                    <Text
+                                        style={{
+                                            color: theme.muted,
+                                            fontFamily: fontFor(400, locale),
+                                            fontSize: 13,
+                                            lineHeight: 18,
+                                        }}>
+                                        {t('performance_not_collected')}
+                                    </Text>
+                                ) : (
+                                    <View
+                                        accessibilityLabel={t('performance_interactions')}
+                                        style={{
+                                            flexDirection: 'row',
+                                            alignItems: 'flex-end',
+                                            gap: 2,
+                                            height: 64,
+                                        }}>
+                                        {interactionRows.map(week => (
+                                            <View
+                                                key={week.start}
+                                                style={{
+                                                    flex: 1,
+                                                    height: Math.max(
+                                                        3,
+                                                        (week.interactions / peakInteractions) * 64
+                                                    ),
+                                                    backgroundColor: theme.published,
+                                                }}
+                                            />
+                                        ))}
+                                    </View>
+                                )}
+                                <Text
+                                    numberOfLines={2}
+                                    style={{
+                                        color: theme.muted,
+                                        fontFamily: fontFor(400, locale),
+                                        fontSize: 12,
+                                        lineHeight: 17,
+                                    }}>
+                                    {t('performance_collection_note')}
+                                </Text>
+                            </View>
+                        )}
 
                         {destinations.length > 0 ? (
                             <View style={{ gap: 8 }}>

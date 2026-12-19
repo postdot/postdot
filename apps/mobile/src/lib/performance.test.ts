@@ -9,6 +9,8 @@ import {
     deliveryDays,
     deliveryDestinations,
     deliveryPeriodLabel,
+    engagementIsUnmeasured,
+    interactionWeeks,
     isEmptyDeliveryReport,
     previousDeliveryRange,
 } from './performance'
@@ -219,5 +221,31 @@ describe('performance shaping', () => {
         expect(deliveryDayLabel('ar', '', '2026-12-18', 5, 2, 3)).toBe(
             '١٨ ديسمبر: ٥ منشورات، ٢ فاشلان، ٣ غير مؤكدات'
         )
+    })
+})
+
+describe('mobile engagement shaping', () => {
+    it('buckets readings into civil weeks and never invents an empty week', () => {
+        expect(
+            interactionWeeks({
+                readings: [
+                    { day: '2026-03-02', interactions: 10 },
+                    { day: '2026-03-08', interactions: 5 },
+                    { day: '2026-03-09', interactions: 7 },
+                ],
+            })
+        ).toEqual([
+            { start: '2026-03-02', interactions: 15 },
+            { start: '2026-03-09', interactions: 7 },
+        ])
+        expect(interactionWeeks({ readings: [] })).toEqual([])
+        expect(interactionWeeks({ readings: [{ day: '2026-02-28', interactions: 3 }] })).toEqual([
+            { start: '2026-02-23', interactions: 3 },
+        ])
+    })
+
+    it('reports an unmeasured period instead of a zero', () => {
+        expect(engagementIsUnmeasured({ measuredPublications: 0 })).toBe(true)
+        expect(engagementIsUnmeasured({ measuredPublications: 2 })).toBe(false)
     })
 })

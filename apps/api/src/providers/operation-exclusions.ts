@@ -16,6 +16,8 @@ export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
     searchGifs:
         'studio-only: the GIF picker searches while a person types, and the images are shown by the provider.',
     listTrendingGifs: 'studio-only: the GIF picker lists trending images while its panel is open.',
+    getProjectEngagement:
+        'studio-only: the Performance page reads it to draw its engagement charts, and the analytics reads already return the same readings one by one.',
     acceptAccessInvitation:
         'session-only: the invited person accepts in the browser where the link opened.',
     acceptWorkspaceInvitation:

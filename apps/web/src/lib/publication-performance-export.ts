@@ -23,6 +23,21 @@ export interface PerformanceCsvExportOptions {
     readonly projectId: string
     readonly tagIds: readonly string[]
     readonly channels: readonly ChannelListItem[]
+    /**
+     * Narrow the export to one channel's destinations. Absent means every channel, which
+     * is the full report's own scope. The selection is written into the document, so a
+     * narrowed file never reads as the whole project.
+     */
+    readonly channelId?: string
+    /**
+     * The exact publication window, in the same inclusive bounds the engagement read
+     * uses: a destination counts when it was published at or after `from` and at or
+     * before `to`. Absent bounds leave that side open. A published destination with no
+     * publish time cannot be placed inside a window, so a bounded export leaves it out
+     * rather than guessing.
+     */
+    readonly from?: number
+    readonly to?: number
     readonly signal?: AbortSignal
     readonly exportedAt?: number
 }
@@ -37,6 +52,9 @@ export const performanceExportHeaders = [
     'exported_at',
     'project_id',
     'selected_tag_ids',
+    'selected_channel_id',
+    'window_from',
+    'window_to',
     'post_id',
     'post_title',
     'publication_id',
@@ -96,6 +114,9 @@ export async function readPerformanceCsv(
     options: PerformanceCsvExportOptions,
     reader: PerformanceExportReader
 ): Promise<string> {
+    if (options.from !== undefined && options.to !== undefined && options.from > options.to) {
+        throw new Error('The performance export window ends before it starts.')
+    }
     const exportedAt = options.exportedAt ?? Date.now()
     const selectedTagIds = normalizePerformanceTagSelection(options.tagIds)
     const channelsById = new Map(options.channels.map(channel => [channel.id, channel]))
@@ -136,6 +157,9 @@ export async function readPerformanceCsv(
                     exportedAt,
                     projectId: options.projectId,
                     selectedTagIds: selectedTagIds.join(';'),
+                    selectedChannelId: options.channelId ?? '',
+                    windowFrom: options.from,
+                    windowTo: options.to,
                     publication,
                     provider: entry.provider,
                     metricName,
@@ -191,6 +215,12 @@ async function readSelectedPublications(
             if (seenPublicationIds.has(publication.id)) continue
             seenPublicationIds.add(publication.id)
             if (publication.state !== 'published') continue
+            if (options.channelId !== undefined && publication.channelId !== options.channelId) {
+                continue
+            }
+            if (!publishedInsideWindow(publication.publishedAt, options.from, options.to)) {
+                continue
+            }
             const provider = performanceProviderForChannel(channelsById.get(publication.channelId))
             if (provider === null) continue
             selected.push({ publication, provider })
@@ -268,10 +298,30 @@ function belongsToBatch(
     )
 }
 
+/**
+ * Whether a publish time falls inside the export window, with the same inclusive
+ * bounds the engagement read applies. An absent bound leaves that side open; a
+ * destination with no publish time is inside no bounded window.
+ */
+function publishedInsideWindow(
+    publishedAt: number | null,
+    from: number | undefined,
+    to: number | undefined
+): boolean {
+    if (from === undefined && to === undefined) return true
+    if (publishedAt === null) return false
+    if (from !== undefined && publishedAt < from) return false
+    if (to !== undefined && publishedAt > to) return false
+    return true
+}
+
 function buildRow(context: {
     readonly exportedAt: number
     readonly projectId: string
     readonly selectedTagIds: string
+    readonly selectedChannelId: string
+    readonly windowFrom: number | undefined
+    readonly windowTo: number | undefined
     readonly publication: PublicationSummary
     readonly provider: PerformanceProvider
     readonly metricName: string
@@ -284,6 +334,9 @@ function buildRow(context: {
         { text: isoDate(context.exportedAt) },
         { text: context.projectId },
         { text: context.selectedTagIds },
+        { text: context.selectedChannelId },
+        { text: isoDate(context.windowFrom) },
+        { text: isoDate(context.windowTo) },
         { text: publication.postId },
         { text: publication.postTitle ?? '' },
         { text: publication.id },

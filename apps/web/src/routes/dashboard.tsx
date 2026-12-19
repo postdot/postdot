@@ -153,7 +153,8 @@ export const Route = createFileRoute('/dashboard')({
             isSettingsPath(location.pathname) ||
             isPreferencesPath(location.pathname) ||
             location.pathname === '/dashboard/channels' ||
-            location.pathname === '/dashboard/workspace/channels'
+            location.pathname === '/dashboard/workspace/channels' ||
+            isWorkspacePerformancePath(location.pathname)
         if (
             isGlobalContextPath &&
             (deps.workspaceId === undefined || deps.projectId === undefined)
@@ -346,7 +347,11 @@ function DashboardSession() {
             })
             return
         }
-        if (isSettingsPath(pathname) || isPreferencesPath(pathname)) {
+        if (
+            isSettingsPath(pathname) ||
+            isPreferencesPath(pathname) ||
+            isWorkspacePerformancePath(pathname)
+        ) {
             await navigate({
                 to: '.',
                 search: previous => ({ ...previous, workspaceId, projectId: 'none' }),
@@ -429,7 +434,10 @@ function DashboardSession() {
 
     const isPreferences = isPreferencesPath(pathname)
     const isGlobalContextPath =
-        isSettingsPath(pathname) || isPreferences || pathname === '/dashboard/channels'
+        isSettingsPath(pathname) ||
+        isPreferences ||
+        pathname === '/dashboard/channels' ||
+        isWorkspacePerformancePath(pathname)
     const settingsProjectId = isGlobalContextPath ? readProjectContextId(routeSearch) : undefined
     const selectedSettingsProject = isGlobalContextPath
         ? (projects.find(
@@ -448,7 +456,9 @@ function DashboardSession() {
                     {/* Above every shell variant for the same reason: the
                         guide popover's open state survives shell swaps. */}
                     <GettingStartedProvider>
-                        {isSettingsPath(pathname) || pathname === '/dashboard/channels' ? (
+                        {isSettingsPath(pathname) ||
+                        pathname === '/dashboard/channels' ||
+                        isWorkspacePerformancePath(pathname) ? (
                             <GlobalSettingsShell
                                 global={value}
                                 selectedProject={selectedSettingsProject}
@@ -472,6 +482,10 @@ function DashboardSession() {
             </AssistantWorkspaceProvider>
         </DashboardGlobalProvider>
     )
+}
+
+function isWorkspacePerformancePath(pathname: string) {
+    return pathname === '/dashboard/workspace/performance'
 }
 
 function isSettingsPath(pathname: string) {

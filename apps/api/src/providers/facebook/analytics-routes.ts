@@ -2,6 +2,7 @@ import type { AccessStore, ProviderAnalyticsStore } from '@postdot/db'
 
 import {
     canAccessProjectRole,
+    canReadProject,
     forbiddenProjectMutation,
 } from '../../modules/projects/authorization'
 import { errorResponse, projectParams } from '../../modules/projects/models'
@@ -44,7 +45,19 @@ export function registerFacebookAnalyticsRoutes<const Routes extends Record<stri
                     tags: ['Provider Analytics'],
                 },
             },
-            async ({ params, query, status, user }) => {
+            async ({ params, query, status, user, apiKeyProjectIds }) => {
+                if (
+                    !(await canReadProject({
+                        access,
+                        apiKeyProjectIds,
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                ) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Project not found' },
+                    })
+                }
                 const result = await providerAnalytics.listObservations({
                     projectId: params.projectId,
                     subjectId: user.id,
@@ -85,7 +98,19 @@ export function registerFacebookAnalyticsRoutes<const Routes extends Record<stri
                     tags: ['Provider Analytics'],
                 },
             },
-            async ({ params, query, status, user }) => {
+            async ({ params, query, status, user, apiKeyProjectIds }) => {
+                if (
+                    !(await canReadProject({
+                        access,
+                        apiKeyProjectIds,
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                ) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Project not found' },
+                    })
+                }
                 const result = await providerAnalytics.listLatestContentObservations({
                     projectId: params.projectId,
                     subjectId: user.id,
@@ -117,10 +142,11 @@ export function registerFacebookAnalyticsRoutes<const Routes extends Record<stri
                     tags: ['Provider Analytics'],
                 },
             },
-            async ({ authMethod, body, params, status, user }) => {
+            async ({ authMethod, body, params, status, user, apiKeyProjectIds }) => {
                 if (
                     !(await canAccessProjectRole({
                         access,
+                        apiKeyProjectIds,
                         authMethod,
                         minimumRole: 'editor',
                         projectId: params.projectId,

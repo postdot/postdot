@@ -41,7 +41,7 @@ test('exports all filtered stored results and handles cancellation or incomplete
     const { project } = await (
         await page.request.post('/api/projects', { data: { name: 'CSV report', timeZone: 'UTC' } })
     ).json()
-    await page.goto(`/dashboard/projects/${project.id}/performance`)
+    await page.goto(`/dashboard/projects/${project.id}/report`)
     await expect(page.getByRole('status').filter({ hasText: 'No engagement yet' })).toBeVisible()
     // The platforms that report engagement are named once, in the state that needs the answer
     // (audit R3); the section heading says what the numbers are instead (audit R1).
@@ -160,7 +160,7 @@ test('exports all filtered stored results and handles cancellation or incomplete
             },
         })
     })
-    await page.goto(`/dashboard/projects/${project.id}/performance?tagIds=${tag.id}`)
+    await page.goto(`/dashboard/projects/${project.id}/report?tagIds=${tag.id}`)
     await expect(page.locator('[data-performance-publication]')).toHaveCount(1)
     const downloaded = page.waitForEvent('download')
     await clickExportCsv(page)
@@ -356,7 +356,7 @@ test('groups loaded destinations by source and distinguishes zero, missing, and 
             })
         }
     )
-    await page.goto(`/dashboard/projects/${project.id}/performance`)
+    await page.goto(`/dashboard/projects/${project.id}/report`)
     await expect(page.locator('[data-performance-post]')).toHaveCount(1)
     await expect(page.getByText(en.performance_no_reading_yet, { exact: true })).toHaveCount(0)
     releaseReads()
@@ -532,7 +532,7 @@ test('filters real publication cohorts by current tags and retains selection acr
     await page.getByRole('link', { name: 'Go to channel', exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`#publisher-connection-${channel.id}$`))
     await expect(page.locator(`#publisher-connection-${channel.id}`)).toBeVisible()
-    const path = `/dashboard/projects/${project.id}/performance`
+    const path = `/dashboard/projects/${project.id}/report`
     await page.goto(path)
     const rows = page.locator('[data-performance-publication]')
     const trigger = page.locator('[data-filter-menu="true"]')
@@ -797,7 +797,7 @@ test('shows Mastodon account overview and calm reconnect guidance for Meta chann
         }
     )
 
-    await page.goto(`/dashboard/projects/${project.id}/performance`)
+    await page.goto(`/dashboard/projects/${project.id}/report`)
 
     await expect(page.getByRole('heading', { name: 'Account overview' })).toBeVisible()
 
@@ -912,7 +912,7 @@ test('explains the X and LinkedIn application settings that gate account metrics
         )
     }
 
-    await page.goto(`/dashboard/projects/${project.id}/performance`)
+    await page.goto(`/dashboard/projects/${project.id}/report`)
     await expect(page.getByRole('heading', { name: en.performance_accounts_title })).toBeVisible()
     await expect(page.locator(`[data-performance-account="${channels.x.id}"]`)).toContainText(
         en.performance_x_metered_reads_required
