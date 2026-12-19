@@ -803,7 +803,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     const channelNameToId: Readonly<Record<string, string>> = {
                         ...flagMap,
                         ...resolvedMap,
-                        ...(body.channelNameToId ?? {}),
+                        ...body.channelNameToId,
                     }
 
                     const applied = applyCsvMapping(body.csv, {

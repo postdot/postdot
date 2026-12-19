@@ -245,9 +245,12 @@ export function PostCsvImportDialog({
 
     const validCount =
         preview === null ? 0 : preview.rows.filter(row => row.status === 'valid').length
-    const displayRows = [...importedRows, ...(preview?.rows ?? [])].toSorted(
-        (a, b) => a.rowNumber - b.rowNumber
-    )
+    const displayRows = [
+        ...importedRows,
+        ...(preview?.rows ?? []).filter(
+            row => !importedRows.some(imported => imported.rowNumber === row.rowNumber)
+        ),
+    ].toSorted((a, b) => a.rowNumber - b.rowNumber)
     const hasMediaValues =
         csv !== null && mapping !== null ? csvMediaColumnHasValues(csv, mapping.mediaUrl) : false
 
@@ -387,7 +390,7 @@ export function PostCsvImportDialog({
                                     if (value === null) return
                                     setPresetId(value === '__custom__' ? null : value)
                                 }}>
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={m.csv_import_mapping_preset_label()}>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -412,7 +415,9 @@ export function PostCsvImportDialog({
                                             if (value === null) return
                                             updateMappingField(field.key, value)
                                         }}>
-                                        <SelectTrigger className="flex-1">
+                                        <SelectTrigger
+                                            className="flex-1"
+                                            aria-label={field.label()}>
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -438,7 +443,8 @@ export function PostCsvImportDialog({
                                     if (value === null) return
                                     setDateChoice(value as CsvDateFormatChoice)
                                 }}>
-                                <SelectTrigger>
+                                <SelectTrigger
+                                    aria-label={m.csv_import_mapping_date_format_label()}>
                                     <SelectValue
                                         placeholder={m.csv_import_mapping_date_format_choose_label()}
                                     />
@@ -497,7 +503,9 @@ export function PostCsvImportDialog({
                                                         return next
                                                     })
                                                 }}>
-                                                <SelectTrigger className="flex-1">
+                                                <SelectTrigger
+                                                    className="flex-1"
+                                                    aria-label={value}>
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent>

@@ -75,11 +75,7 @@ export class CsvImportMappingError extends Error {
     /** CSV row number (the header is row 1), or null for file-level failures. */
     readonly rowNumber: number | null
 
-    constructor(
-        code: CsvImportMappingErrorCode,
-        message: string,
-        rowNumber: number | null = null
-    ) {
+    constructor(code: CsvImportMappingErrorCode, message: string, rowNumber: number | null = null) {
         super(message)
         this.name = 'CsvImportMappingError'
         this.code = code
@@ -576,7 +572,6 @@ function parseDateCellDetailed(
     return { ok: true, iso: formatUtcIso(zoned.epochMs) }
 }
 
-
 /**
  * Converts a naive wall time in `timeZone` to a UTC epoch. Probes the zone
  * offsets in effect around the wall time (±18h, wider than any real offset
@@ -713,11 +708,9 @@ export function mapCsvRecords(
     assertMappingColumnsUnique(mapping, options.timeColumn ?? null)
     const timeZone = requireProjectTimeZone(options.timeZone)
     if (options.dateFormat !== undefined && !csvDateFormats.includes(options.dateFormat)) {
-        throw new DomainInvariantError(
-            'invalid_input',
-            'dateFormat must be one of iso, us, eu',
-            { field: 'dateFormat' }
-        )
+        throw new DomainInvariantError('invalid_input', 'dateFormat must be one of iso, us, eu', {
+            field: 'dateFormat',
+        })
     }
     const columnIndex = (name: string | null): number =>
         name === null ? -1 : headers.findIndex(h => normalizeHeader(h) === normalizeHeader(name))
@@ -807,9 +800,10 @@ function assertMappingColumnsUnique(mapping: CsvColumnMapping, timeColumn: strin
     }
     const used = new Map<string, string>()
     const entries: readonly (readonly [string, string | null])[] = [
-        ...csvImportTargetFields.map(
-            (field): readonly [string, string | null] => [labels[field], mapping[field]]
-        ),
+        ...csvImportTargetFields.map((field): readonly [string, string | null] => [
+            labels[field],
+            mapping[field],
+        ]),
         ['the separate time column', timeColumn],
     ]
     for (const [label, source] of entries) {
@@ -828,7 +822,7 @@ function assertMappingColumnsUnique(mapping: CsvColumnMapping, timeColumn: strin
 }
 
 function isAmbiguousSlashedOrDashedDate(value: string): boolean {
-    const match = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/.exec(value)
+    const match = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/.exec(value)
     if (!match) return false
     const first = Number(match[1])
     const second = Number(match[2])

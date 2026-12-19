@@ -5752,7 +5752,7 @@
     "csv_import_mapping_continue_button": "Continua",
     "csv_import_mapping_back_button": "Indietro",
     "csv_import_mapping_detected_preset_label": "Rilevato: {name}",
-    "csv_import_media_expired_warning": "L'URL del media è scaduto. Scarica il file e allegalo manualmente.",
+    "csv_import_media_expired_warning": "L’URL del media è scaduto. Scarica il file e allegalo manualmente.",
     "csv_import_mapping_date_format_choose_label": "Scegli un formato",
     "csv_import_mapping_timezone_hint": "Le date senza fuso orario sono lette in {timeZone}.",
     "csv_import_mapping_network_flags_help": "Associa ogni colonna di rete a un canale di questo progetto.",

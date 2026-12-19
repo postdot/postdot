@@ -234,18 +234,18 @@ describe('parseDateCell', () => {
     })
 
     it('reads naive times in the supplied time zone across DST offsets', () => {
-        expect(parseDateCell('25/02/2026 09:30', 'eu', undefined, { timeZone: 'Europe/Paris' })).toBe(
-            '2026-02-25T08:30:00Z'
-        )
-        expect(parseDateCell('15/07/2026 09:30', 'eu', undefined, { timeZone: 'Europe/Paris' })).toBe(
-            '2026-07-15T07:30:00Z'
-        )
+        expect(
+            parseDateCell('25/02/2026 09:30', 'eu', undefined, { timeZone: 'Europe/Paris' })
+        ).toBe('2026-02-25T08:30:00Z')
+        expect(
+            parseDateCell('15/07/2026 09:30', 'eu', undefined, { timeZone: 'Europe/Paris' })
+        ).toBe('2026-07-15T07:30:00Z')
         expect(parseDateCell('2026-01-15', 'iso', '09:30', { timeZone: 'Asia/Kathmandu' })).toBe(
             '2026-01-15T03:45:00Z'
         )
-        expect(parseDateCell('15/01/2026 00:30', 'eu', undefined, { timeZone: 'Europe/Paris' })).toBe(
-            '2026-01-14T23:30:00Z'
-        )
+        expect(
+            parseDateCell('15/01/2026 00:30', 'eu', undefined, { timeZone: 'Europe/Paris' })
+        ).toBe('2026-01-14T23:30:00Z')
     })
 
     it('lets an explicit offset win over the supplied time zone', () => {
@@ -393,12 +393,7 @@ describe('mapCsvRecords', () => {
     it('throws on ambiguous dates when no format is supplied', () => {
         const headers = ['Date', 'Message']
         const error = captureCsvMappingError(() =>
-            mapCsvRecords(
-                headers,
-                [['03/04/2026 09:00', 'Hello']],
-                hootsuitePreset.mapping,
-                {}
-            )
+            mapCsvRecords(headers, [['03/04/2026 09:00', 'Hello']], hootsuitePreset.mapping, {})
         )
         expect(error.code).toBe('ambiguous_date_format')
         expect(error.rowNumber).toBeNull()
