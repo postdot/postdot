@@ -135,7 +135,7 @@ function clip(value: string, limit: number): string {
  * canonical fields: link, title, summary and the source date when present.
  * The poll time is deliberately absent, so replaying the same payload lands
  * on the same guid. The prefix namespaces the value away from publisher
- * guids, which are stored verbatim, so a guid that happens to equal a link
+ * identifiers, which are stored verbatim, so a guid that happens to equal a link
  * or a title can never be conflated with one of these. The feed store keeps
  * this same recipe for callers that hand it an item with no guid at all, and
  * its per-feed unique index is what scopes the identity to one feed.

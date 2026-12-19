@@ -220,9 +220,8 @@ export function createFeedRuntime(options: FeedRuntimeOptions) {
             throw error
         }
         // One transaction per item: the item row, its draft and the post_id
-        // linking them commit together or not at all. A failure halfway
-        // through the batch therefore leaves the earlier items drafted, the
-        // failed one unstored, and the retry after the backoff picks it up.
+        // linking them commit together. A retry skips earlier drafts and
+        // starts again with the item whose transaction failed.
         let drafts = 0
         for (const item of parsed.items) {
             const inserted = await options.store.insertItemWithDraft({

@@ -188,7 +188,7 @@ function toSettings(row: SettingsRow | null, at = 0): FeedSettings {
  * from its canonical fields: link, title, summary and the source date when
  * present. The poll time (`seenAt`) is deliberately absent, so replaying the
  * same payload lands on the same guid in this feed. The prefix namespaces the
- * value away from publisher guids, which are stored verbatim, so a guid that
+ * value away from publisher identifiers, which are stored verbatim, so a guid that
  * happens to equal a link or a title can never be conflated with one of
  * these. The feed parser keeps this same recipe; the per-feed unique index on
  * guid is what scopes the identity to one feed, so the same content arriving
