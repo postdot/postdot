@@ -173,7 +173,6 @@ export function detectColumnMapping(headers: readonly string[]): CsvColumnMappin
 }
 
 const isoDatePattern = /^\d{4}-\d{2}-\d{2}/
-const usDatePattern = /^\d{1,2}\/\d{1,2}\/\d{4}/
 const euDatePattern = /^\d{1,2}\.\d{1,2}\.\d{4}/
 const euDashedPattern = /^\d{1,2}-\d{1,2}-\d{4}/
 
