@@ -76,9 +76,7 @@ function ComposerAssistPreferenceFields({ optedOut }: { readonly optedOut: boole
                             disabled={pending}
                         />
                     </div>
-                    <FieldDescription>
-                        {m.composer_assist_settings_description()}
-                    </FieldDescription>
+                    <FieldDescription>{m.composer_assist_settings_description()}</FieldDescription>
                 </Field>
                 {error !== null ? (
                     <p role="alert" className="text-sm text-destructive">

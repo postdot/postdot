@@ -639,8 +639,7 @@ export function PostComposer({
     // applies nothing at all instead of landing half its versions.
     function adaptVersionRefused(targetId: string): boolean {
         const last = lastAssist.current
-        if (last === null || assistProposal === null || assistProposal.kind !== 'adapt')
-            return true
+        if (last === null || assistProposal === null || assistProposal.kind !== 'adapt') return true
         if (
             last.projectId !== project.id ||
             last.field !== 'body' ||

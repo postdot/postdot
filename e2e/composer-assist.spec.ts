@@ -349,9 +349,7 @@ test('writing help turns off and back on in personal settings, and late answers 
     state.preferenceError = 'Preference save failed in this test'
     await sparkButton.click()
     await page.getByRole('menuitem', { name: en.composer_assist_turn_off }).click()
-    await expect(
-        page.getByRole('alert').filter({ hasText: state.preferenceError })
-    ).toBeVisible()
+    await expect(page.getByRole('alert').filter({ hasText: state.preferenceError })).toBeVisible()
     await expect(sparkButton).toBeVisible()
 
     // A saved opt-out hides every spark, composer included.
@@ -448,9 +446,7 @@ test('adapt writes each channel version, and a stale accept-all writes nothing',
     await openAllChannels(page)
     const domScopeIds = await page
         .locator('[data-editor-scope]')
-        .evaluateAll(elements =>
-            elements.map(element => element.getAttribute('data-editor-scope'))
-        )
+        .evaluateAll(elements => elements.map(element => element.getAttribute('data-editor-scope')))
 
     await replaceComposerText(page, 'Shared announcement')
     const spark = page

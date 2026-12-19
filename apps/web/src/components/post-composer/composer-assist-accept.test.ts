@@ -184,7 +184,11 @@ describe('composer assist adapt guards', () => {
     })
 
     test('a locked, removed or unsnapshotted target refuses', () => {
-        const base = { snapshotText: 'Shared text', currentText: 'Shared text', originText: 'Shared text' }
+        const base = {
+            snapshotText: 'Shared text',
+            currentText: 'Shared text',
+            originText: 'Shared text',
+        }
         expect(composerAssistTargetAcceptRefused({ ...base, writable: false })).toBe(true)
         expect(
             composerAssistTargetAcceptRefused({ ...base, writable: true, currentText: undefined })
