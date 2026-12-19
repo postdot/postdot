@@ -23,8 +23,8 @@ import {
     m as motion,
     MotionLazy,
     SPRINGS,
+    useIsPresent,
     useMotionPrefs,
-    usePresence,
 } from '@postdot/ui/motion'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { ClipboardCheckIcon } from '@solar-icons/react/linear/clipboard-check'
@@ -488,8 +488,11 @@ const AgendaRow = memo(
         const rowMotion = queueRowMotion(reduce)
         // M2 exit surface: the moment a row's exit starts it leaves every
         // query and interaction surface, so the row gliding up beneath is
-        // clickable as soon as it is visible (the M6 chip rule).
-        const [isPresent] = usePresence()
+        // clickable as soon as it is visible (the M6 chip rule). Presence is
+        // read here with useIsPresent: the subscribing usePresence registers
+        // with AnimatePresence and, never calling safeToRemove, would hold
+        // the exiting row mounted after its exit animation finished.
+        const isPresent = useIsPresent()
         if (item.composerDraft !== undefined) {
             return (
                 <ComposerDraftRow
@@ -822,7 +825,7 @@ const ComposerDraftRow = forwardRef<
 ) {
     const { reduce } = useMotionPrefs()
     const rowMotion = queueRowMotion(reduce)
-    const [isPresent] = usePresence()
+    const isPresent = useIsPresent()
     const title = composerDraft.title
     const channels = composerDraft.channelIds
         .map(channelId => channelsById.get(channelId))

@@ -75,7 +75,13 @@ describe('PublicationStatus', () => {
 // The exit surface is a client behavior: presence flips the moment AnimatePresence
 // keeps a removed child for its exit, so the DOM test drives a real word change.
 // requestAnimationFrame is frozen so no exit animation can complete mid-test and
-// the leaving word is always observed mid-exit.
+// the leaving word is always observed mid-exit. The complement — the leaving word
+// is actually unmounted once its exit completes — cannot be asserted in this
+// environment: bun exposes no requestAnimationFrame and no window when motion-dom
+// loads, so the frame loop never runs here and no exit ever completes. That
+// assertion lives in the browser specs (queue-bulk-actions and web-122-home-states
+// count rows and links across view switches, which is exactly what a stranded
+// exiting element breaks).
 beforeAll(() => {
     GlobalRegistrator.register()
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })

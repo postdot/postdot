@@ -4,8 +4,8 @@ import {
     exitSurfaceProps,
     m,
     MotionLazy,
+    useIsPresent,
     useMotionPrefs,
-    usePresence,
 } from '@postdot/ui/motion'
 
 import { statusWordRollMotion, type StatusTone } from './status-text'
@@ -31,21 +31,11 @@ const chipClass: Record<StatusTone, string> = {
 }
 
 /**
- * M3: the status word in its own slot, rolling when the state changes. The old
- * word slides up and out while the new word rises into the same slot from
- * below; the slot keeps the word's own width, and the row's state column
- * absorbs the change, so nothing else reflows. No scale. Reduced motion: an
- * instant swap, the colour ease alone.
- *
- * Loaded lazy by PublicationStatus (Suspense falls back to the plain
- * StatusText), so the Motion runtime and AnimatePresence stay out of every
- * static closure that renders a status mark; until the chunk arrives the word
- * simply swaps without the roll.
- */
-/**
  * One word in the roll slot. While its exit plays the word leaves every
  * query and interaction surface (the M6 chip rule), so a role query or a
- * pointer never meets the word that is sliding out.
+ * pointer never meets the word that is sliding out. Presence is read with
+ * useIsPresent: the subscribing usePresence would hold the exiting word
+ * mounted after its slide-out finished.
  */
 function RollWord({
     word,
@@ -54,7 +44,7 @@ function RollWord({
     readonly word: string
     readonly roll: ReturnType<typeof statusWordRollMotion>
 }) {
-    const [isPresent] = usePresence()
+    const isPresent = useIsPresent()
     return (
         <m.span
             {...exitSurfaceProps(isPresent)}
@@ -68,6 +58,18 @@ function RollWord({
     )
 }
 
+/**
+ * M3: the status word in its own slot, rolling when the state changes. The old
+ * word slides up and out while the new word rises into the same slot from
+ * below; the slot keeps the word's own width, and the row's state column
+ * absorbs the change, so nothing else reflows. No scale. Reduced motion: an
+ * instant swap, the colour ease alone.
+ *
+ * Loaded lazy by PublicationStatus (Suspense falls back to the plain
+ * StatusText), so the Motion runtime and AnimatePresence stay out of every
+ * static closure that renders a status mark; until the chunk arrives the word
+ * simply swaps without the roll.
+ */
 export function StatusWordRoll({
     word,
     tone,

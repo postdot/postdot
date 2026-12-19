@@ -16,9 +16,9 @@ import {
     m as motion,
     MotionLazy,
     SPRINGS,
+    useIsPresent,
     useMotionFeaturesReady,
     useMotionPrefs,
-    usePresence,
 } from '@postdot/ui/motion'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CloseIcon } from '@solar-icons/react/linear/close'
@@ -217,8 +217,11 @@ export function channelChipEnterDelay(index: number, reduce: boolean) {
  * Animations only run once the async domMax chunk is ready (featuresReady):
  * on a cold chunk the chip swaps instantly with no exit prop at all, because
  * an exit animation that cannot run strands the ghost in the DOM after its
- * final frame (ADR-116: a cold chunk degrades to a plain swap). popLayout
- * measures the shell, so the ref forwards to the motion.div.
+ * final frame (ADR-116: a cold chunk degrades to a plain swap). Presence is
+ * read with useIsPresent for the same reason: the subscribing usePresence
+ * registers with AnimatePresence and, never calling safeToRemove, strands
+ * the ghost after its exit slide finishes. popLayout measures the shell, so
+ * the ref forwards to the motion.div.
  */
 const ChannelChip = forwardRef<
     HTMLDivElement,
@@ -247,7 +250,7 @@ const ChannelChip = forwardRef<
     },
     ref
 ) {
-    const [isPresent] = usePresence()
+    const isPresent = useIsPresent()
     return (
         <motion.div
             ref={ref}
