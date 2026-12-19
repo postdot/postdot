@@ -1929,6 +1929,129 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         },
     },
     {
+        name: 'set_publication_recurrence',
+        description:
+            'Set automatic repetition (evergreen) on one publication. Cadence is intervalDays (every N days, 7 to 365) or cadenceKind weekday with weekday 0 to 6 (0 is Sunday) and time HH:MM in the project time zone. maxRuns caps total occurrences; endsAt (epoch milliseconds) stops the chain after that instant. paused true holds the chain without disabling it. variants holds 2 to 5 alternative texts rotated per occurrence, ordered (default) or shuffle without repeating the previous text. Omit a field to keep the stored value, which makes pause-only calls safe. Set enabled false to stop future occurrences; the current occurrence still publishes.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                publication: {
+                    type: 'string',
+                    minLength: 1,
+                    description: 'The publication id.',
+                },
+                enabled: { type: 'boolean', description: 'Turn repetition on, or off with false.' },
+                intervalDays: {
+                    type: 'integer',
+                    minimum: 7,
+                    maximum: 365,
+                    description: 'Every N days, for the interval cadence.',
+                },
+                cadenceKind: {
+                    type: 'string',
+                    enum: ['interval', 'weekday'],
+                    description: 'interval (default) or weekday.',
+                },
+                weekday: {
+                    type: 'integer',
+                    minimum: 0,
+                    maximum: 6,
+                    description: 'Weekday for the weekly cadence, 0 is Sunday.',
+                },
+                time: {
+                    type: 'string',
+                    description: 'Weekly slot time HH:MM in the project time zone.',
+                },
+                maxRuns: {
+                    type: ['integer', 'null'],
+                    description: 'Maximum total occurrences, or null for unlimited.',
+                },
+                endsAt: {
+                    type: ['integer', 'null'],
+                    description: 'Stop after this epoch-millisecond instant, or null to clear.',
+                },
+                paused: {
+                    type: 'boolean',
+                    description: 'Hold repetition without disabling it.',
+                },
+                variants: {
+                    type: 'array',
+                    items: { type: 'string' },
+                    description: 'Two to five alternative texts rotated per occurrence.',
+                },
+                rotation: {
+                    type: 'string',
+                    enum: ['ordered', 'shuffle'],
+                    description:
+                        'ordered (default) or shuffle without repeating the previous text.',
+                },
+            },
+            required: ['project', 'publication', 'enabled'],
+            additionalProperties: false,
+        },
+        approval: false,
+        write: true,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const body = await ok(
+                api,
+                'PUT',
+                `/api/projects/${encode(project.id)}/publications/${encode(String(input.publication))}/recurrence`,
+                {
+                    enabled: input.enabled === true,
+                    ...(input.intervalDays === undefined
+                        ? {}
+                        : { intervalDays: Number(input.intervalDays) }),
+                    ...(input.cadenceKind === undefined
+                        ? {}
+                        : { cadenceKind: String(input.cadenceKind) }),
+                    ...(input.weekday === undefined ? {} : { weekday: Number(input.weekday) }),
+                    ...(input.time === undefined ? {} : { time: String(input.time) }),
+                    ...(input.maxRuns === undefined ? {} : { maxRuns: input.maxRuns }),
+                    ...(input.endsAt === undefined ? {} : { endsAt: input.endsAt }),
+                    ...(input.paused === undefined ? {} : { paused: input.paused === true }),
+                    ...(input.variants === undefined
+                        ? {}
+                        : {
+                              variants: Array.isArray(input.variants)
+                                  ? input.variants.map(String)
+                                  : [],
+                          }),
+                    ...(input.rotation === undefined ? {} : { rotation: String(input.rotation) }),
+                }
+            )
+            const publication = (body.publication ?? {}) as {
+                recurrence?: {
+                    cadence?: {
+                        kind?: unknown
+                        intervalDays?: unknown
+                        weekday?: unknown
+                        time?: unknown
+                    }
+                    maxRuns?: unknown
+                    paused?: unknown
+                } | null
+            }
+            const recurrence = publication.recurrence
+            const cadence = recurrence?.cadence
+            const cadenceText =
+                cadence?.kind === 'weekday'
+                    ? `weekly on weekday ${String(cadence.weekday)} at ${String(cadence.time)}`
+                    : typeof cadence?.intervalDays === 'number'
+                      ? `every ${cadence.intervalDays} days`
+                      : 'on its cadence'
+            return recurrence == null
+                ? `Automatic repetition disabled for publication ${String(input.publication)}. | ${studioProjectPath(project.id)}/posts/${encode(String(input.publication))}`
+                : `Publication ${String(input.publication)} now repeats ${cadenceText}` +
+                      (typeof recurrence.maxRuns === 'number'
+                          ? `, up to ${recurrence.maxRuns} total runs.`
+                          : ' without a maximum.') +
+                      (recurrence.paused === true ? ' It is paused.' : '') +
+                      ` | ${studioProjectPath(project.id)}/posts/${encode(String(input.publication))}`
+        },
+    },
+    {
         name: 'list_ideas',
         description:
             'List the project’s ideas: posts with no channels and no date yet, newest first, with their tag ids. Suggest turning one into a post when the person wants to schedule it.',

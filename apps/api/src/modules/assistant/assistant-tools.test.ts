@@ -119,6 +119,57 @@ describe('assistant tools', () => {
         expect(calls[1]!.path).toContain('sort=scheduled_asc')
     })
 
+    test('set_publication_recurrence sends only the given fields and reports the cadence', async () => {
+        const { api, calls } = fakeApi({
+            'GET /api/projects': projects,
+            'PUT /api/projects/p1/publications/pub1/recurrence': () => ({
+                status: 200,
+                body: {
+                    publication: {
+                        id: 'pub1',
+                        recurrence: {
+                            cadence: { kind: 'weekday', weekday: 1, time: '09:00' },
+                            maxRuns: null,
+                            endsAt: null,
+                            paused: false,
+                            runCount: 0,
+                            active: true,
+                        },
+                    },
+                },
+            }),
+        })
+        const text = await tool('set_publication_recurrence').run(
+            {
+                project: 'p1',
+                publication: 'pub1',
+                enabled: true,
+                cadenceKind: 'weekday',
+                weekday: 1,
+                time: '09:00',
+                variants: ['First version', 'Second version'],
+                rotation: 'shuffle',
+            },
+            api
+        )
+        expect(calls).toEqual([
+            { method: 'GET', path: '/api/projects', body: undefined },
+            {
+                method: 'PUT',
+                path: '/api/projects/p1/publications/pub1/recurrence',
+                body: {
+                    enabled: true,
+                    cadenceKind: 'weekday',
+                    weekday: 1,
+                    time: '09:00',
+                    variants: ['First version', 'Second version'],
+                    rotation: 'shuffle',
+                },
+            },
+        ])
+        expect(text).toContain('now repeats weekly on weekday 1 at 09:00 without a maximum.')
+    })
+
     test('resolves media references and attaches them to drafts', async () => {
         const asset = (id: string, state = 'ready') => ({
             status: 200,
