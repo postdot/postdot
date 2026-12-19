@@ -36,18 +36,23 @@ export function ExistingPostMarketing({
     const { project } = useProjectDashboard()
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const [preview, setPreview] = useState<string | null>(null)
+    const [previewState, setPreviewState] = useState<{
+        readonly context: string
+        readonly url: string
+    } | null>(null)
     const { data, composition } = session
 
     const marketingQuery = useQuery({
         queryKey: [...projectQueryKeys.campaigns(projectId), 'post', postId],
         queryFn: () => api.getPostMarketing(projectId, postId),
+        enabled: project.marketingEnabled,
         staleTime: Number.POSITIVE_INFINITY,
         retry: 1,
     })
     const campaignsQuery = useQuery({
         queryKey: projectQueryKeys.campaigns(projectId),
         queryFn: () => api.listCampaigns(projectId),
+        enabled: project.marketingEnabled,
         staleTime: Number.POSITIVE_INFINITY,
         retry: 1,
     })
@@ -61,6 +66,17 @@ export function ExistingPostMarketing({
     )
     const channelId = active?.channelId
     const firstUrl = firstUrlPattern.exec(data.post.sourceContent.body?.text ?? '')?.[0] ?? null
+    // A preview is only true for the content, channel, campaign and opt-out
+    // state it was composed from; changing any of them retires it.
+    const previewContext = [
+        channelId ?? '',
+        active?.deliveryMode ?? '',
+        firstUrl ?? '',
+        marketing?.campaignId ?? '',
+        marketing?.utmOptOut === true ? 'opt-out' : 'tracked',
+    ].join('\u0000')
+    const preview = previewState?.context === previewContext ? previewState.url : null
+    const currentCampaignId = marketing?.campaignId ?? null
 
     async function save(next: { campaignId: string | null; utmOptOut: boolean }) {
         if (blocked || pending || marketing === undefined) return
@@ -89,7 +105,7 @@ export function ExistingPostMarketing({
                 url: firstUrl,
                 postId,
             })
-            setPreview(result.url)
+            setPreviewState({ context: previewContext, url: result.url })
         } catch (caught) {
             setError(formatApiError(caught))
         } finally {
@@ -118,6 +134,12 @@ export function ExistingPostMarketing({
                                 {campaign.name}
                             </option>
                         ))}
+                        {currentCampaignId !== null &&
+                        !campaigns.some(campaign => campaign.id === currentCampaignId) ? (
+                            <option value={currentCampaignId}>
+                                {marketing?.campaignName ?? m.post_campaign_label()}
+                            </option>
+                        ) : null}
                     </select>
                 </label>
                 <label className="flex items-center gap-2 text-sm">
@@ -134,7 +156,7 @@ export function ExistingPostMarketing({
                     <span>{m.post_utm_opt_out_label()}</span>
                 </label>
             </div>
-            {marketing?.utmOptOut !== true ? (
+            {marketing?.utmOptOut !== true && active?.deliveryMode !== 'manual' ? (
                 <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                     <span>{m.links_tracked_note()}</span>
                     {channelId !== undefined && firstUrl !== null ? (

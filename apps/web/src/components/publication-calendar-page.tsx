@@ -94,6 +94,21 @@ export function PublicationCalendarPage({
         retry: 1,
     })
     const campaigns = campaignsQuery.data?.campaigns ?? []
+    // A campaign filter only applies while marketing tools are on; a stale
+    // one (deleted campaign, mode turned off) is dropped from the address.
+    const selectedCampaignId = project.marketingEnabled ? filterCampaignId : undefined
+    useEffect(() => {
+        if (filterCampaignId === undefined) return
+        const stale =
+            !project.marketingEnabled ||
+            (campaignsQuery.isSuccess &&
+                !campaigns.some(campaign => campaign.id === filterCampaignId))
+        if (!stale) return
+        void navigate({
+            search: previous => ({ ...previous, campaignId: undefined }),
+            replace: true,
+        })
+    }, [campaigns, campaignsQuery.isSuccess, filterCampaignId, navigate, project.marketingEnabled])
     const { onCancelPublications, onReschedulePublications, pending } =
         useProjectPublicationActions()
     const queryClient = useQueryClient()
@@ -116,9 +131,9 @@ export function PublicationCalendarPage({
             ...projectQueryKeys.calendarPublications(project.id),
             calendarRange.from,
             calendarRange.to,
-            filterCampaignId ?? 'all',
+            selectedCampaignId ?? 'all',
         ],
-        queryFn: () => loadCalendarPublications(project.id, calendarRange, filterCampaignId),
+        queryFn: () => loadCalendarPublications(project.id, calendarRange, selectedCampaignId),
         enabled: channels.length > 0,
         staleTime: Number.POSITIVE_INFINITY,
         retry: 1,
@@ -178,7 +193,7 @@ export function PublicationCalendarPage({
                               value: campaign.id,
                           })),
                       ],
-                      selected: [filterCampaignId ?? 'all'],
+                      selected: [selectedCampaignId ?? 'all'],
                   },
               ]
             : []),

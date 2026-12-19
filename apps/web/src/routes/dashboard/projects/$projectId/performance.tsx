@@ -57,8 +57,17 @@ function readTimestamp(value: unknown) {
 }
 
 function PerformanceRoute() {
-    const { tagIds, days, deliveryChannel, deliveryCampaign, publicationId, provider, metric, from, to } =
-        Route.useSearch()
+    const {
+        tagIds,
+        days,
+        deliveryChannel,
+        deliveryCampaign,
+        publicationId,
+        provider,
+        metric,
+        from,
+        to,
+    } = Route.useSearch()
     return publicationId &&
         provider &&
         metric &&

@@ -4,7 +4,7 @@ import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarIcon } from '@solar-icons/react/linear/calendar'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
 import {
@@ -58,6 +58,20 @@ export function DeliveryAnalyticsDashboard({
         retry: 1,
     })
     const campaigns = campaignsQuery.data?.campaigns ?? []
+    // A campaign filter only applies while marketing tools are on; a stale
+    // one (deleted campaign, mode turned off) is dropped from the address.
+    const selectedCampaignId = project.marketingEnabled ? campaignId : undefined
+    useEffect(() => {
+        if (campaignId === undefined) return
+        const stale =
+            !project.marketingEnabled ||
+            (campaignsQuery.isSuccess && !campaigns.some(campaign => campaign.id === campaignId))
+        if (!stale) return
+        void navigate({
+            search: current => ({ ...current, deliveryCampaign: undefined }),
+            replace: true,
+        })
+    }, [campaignId, campaigns, campaignsQuery.isSuccess, navigate, project.marketingEnabled])
     // Hover and focus preview a day in the caption without committing it;
     // leaving the bar reverts the caption to the committed day (PUB-16).
     const [previewDate, setPreviewDate] = useState<string | null>(null)
@@ -67,9 +81,14 @@ export function DeliveryAnalyticsDashboard({
             ...projectQueryKeys.deliveryAnalytics(project.id),
             days,
             channelId ?? 'all',
-            campaignId ?? 'all',
+            selectedCampaignId ?? 'all',
         ],
-        queryFn: () => api.getProjectAnalytics(project.id, { days, channelId, campaignId }),
+        queryFn: () =>
+            api.getProjectAnalytics(project.id, {
+                days,
+                channelId,
+                campaignId: selectedCampaignId,
+            }),
         staleTime: 30_000,
         retry: 1,
         refetchInterval: 30_000,
@@ -81,7 +100,7 @@ export function DeliveryAnalyticsDashboard({
             'comparison',
             days,
             channelId ?? 'all',
-            campaignId ?? 'all',
+            selectedCampaignId ?? 'all',
             report?.range.from,
             report?.range.to,
         ],
@@ -89,7 +108,7 @@ export function DeliveryAnalyticsDashboard({
             api.getProjectAnalytics(project.id, {
                 ...previousDeliveryRange(report!.range),
                 channelId,
-                campaignId,
+                campaignId: selectedCampaignId,
             }),
         enabled: report !== undefined,
         staleTime: 30_000,
@@ -182,7 +201,7 @@ export function DeliveryAnalyticsDashboard({
                               value: campaign.id,
                           })),
                       ],
-                      selected: [campaignId ?? 'all'],
+                      selected: [selectedCampaignId ?? 'all'],
                   },
               ]
             : []),
