@@ -202,11 +202,11 @@ export function registerExportRoutes<const Routes extends Record<string, unknown
                     tags: ['Projects'],
                 },
             },
-            async ctx => {
-                const { params, status } = ctx as unknown as {
-                    params: { token: string }
-                    status: (code: number, body: unknown) => Response
-                }
+            async (ctx: {
+                params: { token: string }
+                status: (code: number, body: unknown) => Response
+            }) => {
+                const { params, status } = ctx
                 const request = await options.store.byToken(params.token)
                 if (request === null)
                     return status(404, {
