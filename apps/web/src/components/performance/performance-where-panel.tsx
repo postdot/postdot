@@ -96,7 +96,9 @@ export function WherePanel({
                     ? ''
                     : `${active.channelName}: ${
                           active.interactions === null
-                              ? m.performance_cannot_report()
+                              ? active.reportsEngagement
+                                  ? m.performance_not_collected()
+                                  : m.performance_cannot_report()
                               : m.performance_interactions_in_view({
                                     count: formatNumber(active.interactions, locale),
                                 })
@@ -154,7 +156,9 @@ export function WherePanel({
                                 <td className="py-1.5 ps-2 text-end tabular-nums">
                                     {channel.interactions === null ? (
                                         <span className="text-muted-foreground">
-                                            {m.performance_cannot_report()}
+                                            {channel.reportsEngagement
+                                                ? m.performance_not_collected()
+                                                : m.performance_cannot_report()}
                                         </span>
                                     ) : (
                                         formatNumber(channel.interactions, locale)

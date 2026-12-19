@@ -7,7 +7,7 @@ import {
     PerformancePanel,
 } from '@/components/performance/performance-panel'
 import { formatNumber } from '@/lib/format'
-import { heatGrid } from '@/lib/performance-dashboard'
+import { heatGrid, weekdayNames } from '@/lib/performance-dashboard'
 import * as m from '@/paraglide/messages.js'
 
 const BestTimeHeatmap = lazy(() =>
@@ -40,15 +40,6 @@ export interface BestTimeMatrix {
 }
 
 const minimumMeasuredPosts = 20
-
-/** Monday first, in the reader's own language: the order an Arabic week also starts on. */
-function weekdayNames(locale: string): string[] {
-    const formatter = new Intl.DateTimeFormat(locale, { weekday: 'short' })
-    // 2024-01-01 was a Monday; seven days from there name the week in order.
-    return Array.from({ length: 7 }, (_, index) =>
-        formatter.format(new Date(Date.UTC(2024, 0, 1 + index)))
-    )
-}
 
 function slotTime(locale: string, hour: number): string {
     return new Intl.DateTimeFormat(locale, {

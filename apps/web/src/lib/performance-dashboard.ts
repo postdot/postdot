@@ -13,8 +13,9 @@ import {
  *
  * - A number that was never measured is `null`, never zero. The components render a dash
  *   and a reason, so "we did not look" cannot pass for "nothing happened".
- * - Weeks are complete civil weeks inside the period, and every weekly panel uses the same
- *   most recent set, so two charts on one page never cover different spans.
+ * - Weeks are the civil weeks the period touches, clipped to the days it covers, and every
+ *   weekly panel uses the same set, so two charts on one page never cover different spans
+ *   and no covered day falls outside the weekly panels.
  */
 
 export const performancePeriods = [7, 30, 90] as const
@@ -87,18 +88,26 @@ export function weekStartKey(date: string): string {
 }
 
 export interface CompleteWeek {
+    /** The Monday opening the week. Weekly grouping keys on it in every consumer. */
     readonly start: string
+    /** The week's last covered day: its Sunday, clipped to the period's last day. */
     readonly end: string
+    /**
+     * The week's first covered day: the period's first day for a week that opened before
+     * the period, otherwise its Monday. Weeks built by hand may omit it; spans then fall
+     * back to `start`.
+     */
+    readonly coveredFrom?: string
 }
 
 /**
- * The weeks the period covers, Monday to Sunday, from the first week that starts inside it.
+ * The weeks the period touches, Monday to Sunday, clipped to the days the period covers.
  *
- * A 30-day window rarely begins on a Monday, so a week that started before the period is
- * skipped: a column summing two days beside columns summing seven reads as a collapse. The
- * week holding the last day is kept even when it has not ended yet, because the alternative
- * is worse: a month whose only readings are from today would draw nothing at all and report
- * "nothing was published" about eleven publications.
+ * A 30-day window rarely begins on a Monday. The week it opens in is kept even though it
+ * sums fewer than seven days, clipped at the period's first day: dropping it would make
+ * the weekly panels lose covered publications and readings that the period totals still
+ * count, so the page would disagree with itself. The week holding the last day is kept
+ * for the same reason, even before it has ended.
  */
 export function completeWeeks(days: readonly Pick<CivilDay, 'date'>[]): CompleteWeek[] {
     const first = days[0]?.date
@@ -108,8 +117,11 @@ export function completeWeeks(days: readonly Pick<CivilDay, 'date'>[]): Complete
     for (let start = weekStartKey(first); ; start = shiftDayKey(start, 7)) {
         const end = shiftDayKey(start, 6)
         if (start > last) break
-        if (start < first) continue
-        weeks.push({ start, end: end > last ? last : end })
+        weeks.push({
+            start,
+            end: end > last ? last : end,
+            coveredFrom: start < first ? first : start,
+        })
     }
     return weeks
 }
@@ -124,14 +136,22 @@ export interface WeeklyEngagement {
     readonly start: string
     /** The week's last covered day: its Sunday, clipped to the period's last day. */
     readonly end: string
-    readonly total: number
+    /** The week's first covered day, when the week was built by `completeWeeks`. */
+    readonly coveredFrom?: string
+    /**
+     * Interactions summed over the week's readings, or `null` when the week holds no
+     * reading at all. A measured zero (readings that sum to zero) stays `0`: "nothing was
+     * measured" and "measured, and nothing came back" are different facts.
+     */
+    readonly total: number | null
     readonly perChannel: ReadonlyMap<string, number>
 }
 
 /**
- * The covered span of the weeks a panel actually draws: the first drawn week's start
- * through the last drawn week's covered end. Naming a range by two week starts collapses
- * to one date repeated when a period holds a single drawn week.
+ * The covered span of the weeks a panel actually draws: the first drawn week's covered
+ * start through its last drawn week's covered end. Naming a range by two week starts
+ * collapses to one date repeated when a period holds a single drawn week, and naming it
+ * by Mondays would claim days before a partial first week.
  */
 export function drawnWeekSpan(
     weeks: readonly WeeklyEngagement[]
@@ -139,7 +159,7 @@ export function drawnWeekSpan(
     const first = weeks[0]
     const last = weeks[weeks.length - 1]
     if (first === undefined || last === undefined) return null
-    return { from: first.start, to: last.end, count: weeks.length }
+    return { from: first.coveredFrom ?? first.start, to: last.end, count: weeks.length }
 }
 
 /** Interaction volume per week, summing the readings a week holds. */
@@ -158,10 +178,25 @@ export function weeklyEngagement(
         byWeek.set(start, channels)
     }
     return weeks.map(week => {
-        const channels = byWeek.get(week.start) ?? new Map<string, number>()
+        const channels = byWeek.get(week.start)
+        if (channels === undefined) {
+            return {
+                start: week.start,
+                end: week.end,
+                coveredFrom: week.coveredFrom,
+                total: null,
+                perChannel: new Map<string, number>(),
+            }
+        }
         let total = 0
         for (const value of channels.values()) total += value
-        return { start: week.start, end: week.end, total, perChannel: channels }
+        return {
+            start: week.start,
+            end: week.end,
+            coveredFrom: week.coveredFrom,
+            total,
+            perChannel: channels,
+        }
     })
 }
 
@@ -278,19 +313,25 @@ export interface ChannelPerformance {
 /**
  * One row per channel. A platform that cannot report engagement reads `null`, which the
  * table states in words: the reader has to know "this platform cannot" apart from
- * "nobody refreshed it" and from a measured zero.
+ * "nobody refreshed it" and from a measured zero. A capable platform with no measured
+ * publication in the period is uncollected (`null`), never an invented zero; only a
+ * channel with measured publications may read `0`.
  */
 export function channelPerformance(input: ChannelPerformanceInput): ChannelPerformance {
     const roles = input.provider === null ? undefined : input.catalog.get(input.provider)
     const reportsEngagement =
         roles !== undefined && [...roles.publication].some(role => engagementRoles.has(role))
+    const engagement = input.engagement
     return {
         channelId: input.channelId,
         channelName: input.channelName,
         published: input.delivery.published,
         failed: input.delivery.failed,
         ambiguous: input.delivery.ambiguous,
-        interactions: reportsEngagement ? (input.engagement?.interactions ?? 0) : null,
+        interactions:
+            reportsEngagement && engagement !== null && engagement.measuredPublications > 0
+                ? engagement.interactions
+                : null,
         reach: reportsEngagement ? (input.engagement?.reach ?? null) : null,
         followers:
             roles?.account.has('followers') === true ? (input.engagement?.followers ?? null) : null,
@@ -529,6 +570,15 @@ export function civilDayLabel(date: string, locale: string): string {
         month: 'short',
         timeZone: 'UTC',
     }).format(new Date(`${date}T12:00:00Z`))
+}
+
+/** Monday first, in the reader's own language, read in UTC so the zone cannot shift a name back a day. */
+export function weekdayNames(locale: string): string[] {
+    const formatter = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
+    // 2024-01-01 was a Monday; seven days from there name the week in order.
+    return Array.from({ length: 7 }, (_, index) =>
+        formatter.format(new Date(Date.UTC(2024, 0, 1 + index)))
+    )
 }
 
 export function weekLabelKey(date: string): number {

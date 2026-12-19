@@ -8,7 +8,7 @@ import {
     PerformancePanel,
 } from '@/components/performance/performance-panel'
 import { formatDate, formatNumber } from '@/lib/format'
-import type { CivilDay } from '@/lib/performance-dashboard'
+import { civilDayLabel, type CivilDay } from '@/lib/performance-dashboard'
 import * as m from '@/paraglide/messages.js'
 
 const DeliveryTrend = lazy(() =>
@@ -78,7 +78,7 @@ export function ResultsPanel({
                         m.delivery_ambiguous(),
                     ]}
                     rows={days.map(day => [
-                        labels.get(day.date) ?? day.date,
+                        civilDayLabel(day.date, locale),
                         formatNumber(day.published, locale),
                         formatNumber(day.failed, locale),
                         formatNumber(day.ambiguous, locale),
@@ -152,7 +152,7 @@ export function ResultsPanel({
                 {active === undefined
                     ? `${m.delivery_published()} ${formatNumber(total, locale)}`
                     : m.delivery_day_label({
-                          date: labels.get(active.date) ?? active.date,
+                          date: civilDayLabel(active.date, locale),
                           published: formatNumber(active.published, locale),
                           failed: formatNumber(active.failed, locale),
                           ambiguous: formatNumber(active.ambiguous, locale),

@@ -222,6 +222,7 @@ export function EngagementByChannel({
     range,
     ariaLabel,
     ariaDescription,
+    weeks,
     reverse = false,
 }: {
     readonly points: readonly ChannelWeekPoint[]
@@ -230,6 +231,8 @@ export function EngagementByChannel({
     readonly range: readonly string[]
     readonly ariaLabel: string
     readonly ariaDescription: string
+    /** Every week slot, including weeks with no measured point, in axis order. */
+    readonly weeks?: readonly string[]
     readonly reverse?: boolean
 }) {
     const definition = defineChart({
@@ -251,8 +254,11 @@ export function EngagementByChannel({
             x: {
                 scale: () => {
                     const scale = scaleBand<string>().padding(0.28)
-                    const weeks = [...new Set(points.map(point => point.week))]
-                    return scale.domain(reverse ? weeks.reverse() : weeks)
+                    const domainWeeks =
+                        weeks === undefined
+                            ? [...new Set(points.map(point => point.week))]
+                            : [...weeks]
+                    return scale.domain(reverse ? domainWeeks.reverse() : domainWeeks)
                 },
                 axis: {
                     ticks: { count: 6, format: value => labels.get(String(value)) ?? '' },
@@ -476,21 +482,31 @@ export function CadenceLine({
     readonly labels: ReadonlyMap<string, string>
     readonly ariaLabel: string
 }) {
-    // A week under the sample gate is a gap, so it leaves the series rather than reading zero.
-    const scored = weeks.filter(
-        (week): week is { key: string; value: number } => week.value !== null
-    )
+    // A week under the sample gate is a gap: it breaks the line into measured segments
+    // instead of leaving the series, which would join the weeks either side into a
+    // segment nobody measured, or reading as zero, which it is not.
+    const segments: { key: string; value: number }[][] = []
+    let segment: { key: string; value: number }[] = []
+    for (const week of weeks) {
+        if (week.value === null) {
+            if (segment.length > 0) segments.push(segment)
+            segment = []
+        } else {
+            segment.push({ key: week.key, value: week.value })
+        }
+    }
+    if (segment.length > 0) segments.push(segment)
     const definition = defineChart({
-        marks: [
-            lineY(scored, {
+        marks: segments.map(part =>
+            lineY(part, {
                 x: 'key',
                 y: 'value',
                 key: row => row.key,
                 stroke: published,
                 strokeWidth: 2,
                 points: true,
-            }),
-        ],
+            })
+        ),
         scales: {
             x: {
                 scale: () =>

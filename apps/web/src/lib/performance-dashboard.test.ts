@@ -14,29 +14,53 @@ import {
     seriesColors,
     shiftDayKey,
     summaryOf,
+    weekdayNames,
     weekStartKey,
     weeklyCadence,
     weeklyEngagement,
 } from './performance-dashboard'
 
 describe('complete weeks', () => {
-    it('starts at the first Monday inside the period and keeps the week still running', () => {
+    it('keeps the first partial week and the week still running, clipped to the period', () => {
         // 2 Nov 2026 is a Monday; the period starts on Wednesday 4 Nov and ends on 3 Dec.
+        // The first week only covers Wednesday to Sunday inside the period, so it stays
+        // in the list with its covered start on the 4th instead of dropping its days.
         const days = Array.from({ length: 30 }, (_, index) => ({
             date: shiftDayKey('2026-11-04', index),
         }))
         const weeks = completeWeeks(days)
 
         expect(weeks.map(week => week.start)).toEqual([
+            '2026-11-02',
             '2026-11-09',
             '2026-11-16',
             '2026-11-23',
             '2026-11-30',
         ])
-        expect(weeks[0]!).toEqual({ start: '2026-11-09', end: '2026-11-15' })
+        expect(weeks[0]!).toEqual({
+            start: '2026-11-02',
+            end: '2026-11-08',
+            coveredFrom: '2026-11-04',
+        })
         // The last week has not ended: it stops at the period's last day rather than
         // inventing four days nobody has lived yet.
-        expect(weeks[3]!).toEqual({ start: '2026-11-30', end: '2026-12-03' })
+        expect(weeks[4]!).toEqual({
+            start: '2026-11-30',
+            end: '2026-12-03',
+            coveredFrom: '2026-11-30',
+        })
+    })
+
+    it('draws the only week of a period that starts and ends inside one partial week', () => {
+        const days = Array.from({ length: 5 }, (_, index) => ({
+            date: shiftDayKey('2026-11-04', index),
+        }))
+        expect(completeWeeks(days)).toEqual([
+            { start: '2026-11-02', end: '2026-11-08', coveredFrom: '2026-11-04' },
+        ])
+        expect(completeWeeks([{ date: '2026-11-08' }])).toEqual([
+            { start: '2026-11-02', end: '2026-11-08', coveredFrom: '2026-11-08' },
+        ])
     })
 
     it('draws nothing when the period holds no full day at all', () => {
@@ -72,24 +96,69 @@ describe('weekly engagement', () => {
         expect(result[1]).toMatchObject({ start: '2026-11-09', end: '2026-11-15', total: 2 })
     })
 
-    it('spans from the first drawn week start to the last drawn week covered end', () => {
-        // The still-running last week stops at the period end (3 Dec), so a span named by
-        // week starts alone would repeat one date when only that week is drawn.
+    it('counts the readings of the first partial week instead of dropping them', () => {
+        const weeks = completeWeeks(
+            Array.from({ length: 30 }, (_, index) => ({ date: shiftDayKey('2026-11-04', index) }))
+        )
+        const result = weeklyEngagement(
+            [
+                { day: '2026-11-04', channelId: 'a', interactions: 6 },
+                { day: '2026-11-05', channelId: 'b', interactions: 4 },
+            ],
+            weeks
+        )
+
+        expect(result).toHaveLength(5)
+        expect(result[0]).toMatchObject({
+            start: '2026-11-02',
+            end: '2026-11-08',
+            coveredFrom: '2026-11-04',
+            total: 10,
+        })
+    })
+
+    it('reads a week with a zero reading as measured zero and a week with none as missing', () => {
+        const weeks = completeWeeks(
+            Array.from({ length: 14 }, (_, index) => ({ date: shiftDayKey('2026-11-02', index) }))
+        )
+        const result = weeklyEngagement(
+            [{ day: '2026-11-03', channelId: 'a', interactions: 0 }],
+            weeks
+        )
+
+        expect(result).toHaveLength(2)
+        expect(result[0]!.total).toBe(0)
+        expect(result[0]!.perChannel.get('a')).toBe(0)
+        expect(result[1]!.total).toBeNull()
+        expect(result[1]!.perChannel.has('a')).toBe(false)
+    })
+
+    it('spans from the first drawn week covered start to the last drawn week covered end', () => {
+        // The still-running last week stops at the period end (3 Dec) and the first partial
+        // week starts at the period start (4 Nov), so a span named by week starts alone
+        // would repeat one date when only that week is drawn and claim days before the
+        // period when the partial week is.
         const weeks = completeWeeks(
             Array.from({ length: 30 }, (_, index) => ({ date: shiftDayKey('2026-11-04', index) }))
         )
         const engagement = weeklyEngagement([], weeks)
 
         expect(drawnWeekSpan(engagement)).toEqual({
-            from: '2026-11-09',
+            from: '2026-11-04',
             to: '2026-12-03',
-            count: 4,
+            count: 5,
         })
-        expect(drawnWeekSpan(engagement.slice(3))).toEqual({
+        expect(drawnWeekSpan(engagement.slice(4))).toEqual({
             from: '2026-11-30',
             to: '2026-12-03',
             count: 1,
         })
+        // A hand-built week without a covered start names its span from its Monday.
+        expect(
+            drawnWeekSpan([
+                { start: '2026-11-02', end: '2026-11-08', total: 0, perChannel: new Map() },
+            ])
+        ).toEqual({ from: '2026-11-02', to: '2026-11-08', count: 1 })
         expect(drawnWeekSpan([])).toBeNull()
     })
 })
@@ -131,6 +200,30 @@ describe('weekly cadence', () => {
         expect(week!.sample).toBe(4)
         expect(week!.published).toBe(4)
     })
+
+    it('keeps a week with nothing published and nothing measured in the list', () => {
+        const twoWeeks = [...weeks, { start: '2026-11-09', end: '2026-11-15' }]
+        const result = weeklyCadence(
+            [
+                { date: '2026-11-03', published: 2, failed: 0, ambiguous: 0 },
+                { date: '2026-11-10', published: 0, failed: 0, ambiguous: 0 },
+            ],
+            [
+                { day: '2026-11-03', channelId: 'a', interactions: 4 },
+                { day: '2026-11-03', channelId: 'b', interactions: 90 },
+                { day: '2026-11-04', channelId: 'c', interactions: 11 },
+            ],
+            twoWeeks
+        )
+
+        expect(result).toHaveLength(2)
+        expect(result[1]).toEqual({
+            start: '2026-11-09',
+            published: 0,
+            medianInteractions: null,
+            sample: 0,
+        })
+    })
 })
 
 describe('channel rows', () => {
@@ -152,8 +245,8 @@ describe('channel rows', () => {
             delivery: { published: 3, failed: 1, ambiguous: 0 },
             engagement: {
                 interactions: 0,
-                measuredPublications: 0,
-                reach: null,
+                measuredPublications: 2,
+                reach: 0,
                 followers: 640,
                 lastCollectedAt: null,
             },
@@ -167,12 +260,53 @@ describe('channel rows', () => {
             engagement: null,
         })
 
-        expect(measured).toMatchObject({ interactions: 0, followers: 640, reportsEngagement: true })
+        expect(measured).toMatchObject({
+            interactions: 0,
+            reach: 0,
+            followers: 640,
+            reportsEngagement: true,
+        })
         expect(unmeasurable).toMatchObject({
             interactions: null,
             followers: null,
             reach: null,
             reportsEngagement: false,
+        })
+    })
+
+    it('reads a capable channel that was never measured as uncollected, not as zero', () => {
+        const base = {
+            channelId: 'one',
+            channelName: 'One',
+            provider: 'bluesky',
+            catalog,
+            delivery: { published: 3, failed: 1, ambiguous: 0 },
+        }
+        const noEngagementRow = channelPerformance({ ...base, engagement: null })
+        const nothingMeasured = channelPerformance({
+            ...base,
+            engagement: {
+                interactions: 0,
+                measuredPublications: 0,
+                reach: null,
+                followers: 640,
+                lastCollectedAt: null,
+            },
+        })
+
+        expect(noEngagementRow).toMatchObject({
+            interactions: null,
+            reach: null,
+            followers: null,
+            lastCollectedAt: null,
+            reportsEngagement: true,
+        })
+        // An account number collected on its own still shows; the publication
+        // interactions stay unknown until a publication was measured.
+        expect(nothingMeasured).toMatchObject({
+            interactions: null,
+            followers: 640,
+            reportsEngagement: true,
         })
     })
 })
@@ -241,6 +375,14 @@ describe('best-time grid', () => {
 
     it('returns nothing to draw when the sample is insufficient', () => {
         expect(heatGrid(null)).toEqual({ columns: [], cells: [] })
+    })
+})
+
+describe('weekday names', () => {
+    it('names the week Monday first in UTC, so the zone cannot shift a name back a day', () => {
+        // 2024-01-01 was a Monday. Read at midnight UTC, a western zone would name
+        // that instant Sunday unless the formatter also reads the day in UTC.
+        expect(weekdayNames('en')).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
     })
 })
 

@@ -21,7 +21,8 @@ const CadenceLine = lazy(() =>
  *
  * Two aligned strips over one week axis, never a dual axis and never a scatter: with a
  * dozen weeks a scatter reads as noise, and a shared axis invites a causal reading the data
- * cannot support. A week under three measured publications is a gap in the lower strip, so a
+ * cannot support. Every week keeps its slot in both strips, including a week with nothing
+ * published. A week under three measured publications is a gap in the lower strip, so a
  * quiet week cannot fake a spike.
  */
 export function CadencePanel({
@@ -33,15 +34,14 @@ export function CadencePanel({
     readonly labels: ReadonlyMap<string, string>
     readonly locale: string
 }) {
-    const drawn = weeks.filter(week => week.published > 0 || week.medianInteractions !== null)
-    if (drawn.length === 0) {
+    if (weeks.length === 0) {
         return (
             <PerformancePanel title={m.performance_cadence_title()}>
                 <p className="text-xs text-muted-foreground">{m.delivery_empty()}</p>
             </PerformancePanel>
         )
     }
-    const scored = drawn.filter(week => week.medianInteractions !== null)
+    const scored = weeks.filter(week => week.medianInteractions !== null)
     return (
         <PerformancePanel
             title={m.performance_cadence_title()}
@@ -53,7 +53,7 @@ export function CadencePanel({
                         m.delivery_published(),
                         m.performance_median_interactions(),
                     ]}
-                    rows={drawn.map(week => [
+                    rows={weeks.map(week => [
                         labels.get(week.start) ?? week.start,
                         formatNumber(week.published, locale),
                         week.medianInteractions === null
@@ -72,7 +72,7 @@ export function CadencePanel({
                             <div className="rounded-sm bg-surface-inset" style={{ height: 92 }} />
                         }>
                         <CadenceBars
-                            weeks={drawn.map(week => ({ key: week.start, value: week.published }))}
+                            weeks={weeks.map(week => ({ key: week.start, value: week.published }))}
                             labels={labels}
                             ariaLabel={m.performance_publications_per_week()}
                         />
@@ -97,7 +97,7 @@ export function CadencePanel({
                                 />
                             }>
                             <CadenceLine
-                                weeks={drawn.map(week => ({
+                                weeks={weeks.map(week => ({
                                     key: week.start,
                                     value: week.medianInteractions,
                                 }))}

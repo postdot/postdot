@@ -25,8 +25,10 @@ export interface EngagementChannel {
  * How much response came back, and from where.
  *
  * Weekly, not daily: engagement is a snapshot of the last collection, so a daily series is
- * mostly its own sampling noise while a week survives one refresh. Only complete weeks are
- * drawn, and the panel says which ones, so the total always equals the sum of the columns.
+ * mostly its own sampling noise while a week survives one refresh. Every week the period
+ * touches keeps its axis slot, measured zero or not: a week with no reading draws no bar
+ * and its table cells stay a dash, while a measured zero draws a zero entry, so the total
+ * below always equals the sum of the measured columns.
  */
 export function EngagementPanel({
     weeks,
@@ -41,20 +43,18 @@ export function EngagementPanel({
     readonly locale: string
     readonly reverse?: boolean
 }) {
-    const drawn = weeks.filter(week =>
-        channels.some(channel => (week.perChannel.get(channel.channelId) ?? 0) > 0)
-    )
-    const total = drawn.reduce((sum, week) => sum + week.total, 0)
-    const points = drawn.flatMap(week =>
+    const measured = weeks.filter(week => week.total !== null)
+    const total = measured.reduce((sum, week) => sum + (week.total ?? 0), 0)
+    const points = measured.flatMap(week =>
         channels
-            .filter(channel => (week.perChannel.get(channel.channelId) ?? 0) > 0)
+            .filter(channel => week.perChannel.has(channel.channelId))
             .map(channel => ({
                 week: week.start,
                 channelId: channel.channelId,
                 value: week.perChannel.get(channel.channelId) ?? 0,
             }))
     )
-    const span = drawnWeekSpan(drawn)
+    const span = drawnWeekSpan(weeks)
 
     // The covered span, never two week starts: with one drawn week those starts coincide
     // and the caption would repeat a single date.
@@ -70,7 +70,7 @@ export function EngagementPanel({
         })
     }
 
-    if (points.length === 0) {
+    if (measured.length === 0 || points.length === 0) {
         return (
             <PerformancePanel
                 title={m.performance_engagement_over_time()}
@@ -88,10 +88,12 @@ export function EngagementPanel({
                 <ChartTable
                     label={m.performance_show_table()}
                     columns={[m.performance_week(), ...channels.map(channel => channel.name)]}
-                    rows={drawn.map(week => [
+                    rows={weeks.map(week => [
                         labels.get(week.start) ?? week.start,
                         ...channels.map(channel =>
-                            formatNumber(week.perChannel.get(channel.channelId) ?? 0, locale)
+                            week.perChannel.has(channel.channelId)
+                                ? formatNumber(week.perChannel.get(channel.channelId) ?? 0, locale)
+                                : '—'
                         ),
                     ])}
                 />
@@ -103,6 +105,7 @@ export function EngagementPanel({
                             <div className="rounded-sm bg-surface-inset" style={{ height: 168 }} />
                         }>
                         <EngagementByChannel
+                            weeks={weeks.map(week => week.start)}
                             points={points}
                             labels={labels}
                             domain={channels.map(channel => channel.channelId)}
