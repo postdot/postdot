@@ -1,6 +1,7 @@
 import { threadsChannelProfile } from '@postdot/threads'
 
 import type { ProviderWorkerContext } from '../worker-context'
+import { threadsAccessTokenRenewal } from './access-token-renewal'
 import { threadsConnectionHealthPolicy } from './connection-health'
 import { threadsPublisherConnectionPolicy } from './connection-policy'
 import { threadsSetup } from './setup'
@@ -12,6 +13,7 @@ export const threadsModule = {
     connection: threadsPublisherConnectionPolicy,
     profile: threadsChannelProfile,
     setup: threadsSetup,
+    accessTokenRenewal: threadsAccessTokenRenewal,
 } as const
 
 export const createThreadsAdapters = ({ fetcher, threadsFetcher }: ProviderWorkerContext) => [

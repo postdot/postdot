@@ -314,7 +314,9 @@ describe('connection health maintainer', () => {
                 userId: '17841400008460056',
             }),
         })
-        const maintainer = createConnectionMaintainer(fake.publisher, { threadsFetcher: fetcher })
+        const maintainer = createConnectionMaintainer(fake.publisher, {
+            accessTokenRenewalFetcher: fetcher,
+        })
         const outcome = await maintainer.maintain({
             record: record('threads'),
             maintenance,

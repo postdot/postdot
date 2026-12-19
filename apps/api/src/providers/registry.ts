@@ -2,8 +2,10 @@ import { staticConnectionPolicy, type ProviderConnectionPolicy } from '@postdot/
 import type { StoredSecretGroup, ThreadReceiptValidationInput } from '@postdot/db'
 import type { OAuthAuthorizationServer, OAuthClientAuthentication } from '@postdot/oauth'
 
+import type { ConnectionMaintenanceOutcome } from '../modules/publishers/connection-health-runtime'
 import type { PublisherRuntime } from '../modules/publishers/runtime'
 import type { PostPublishCheckFactory } from '../modules/workflow/post-publish-checks'
+import type { ProviderAccessTokenRenewalInput } from './access-token-renewal'
 import { blueskyModule, createBlueskyAdapters } from './bluesky/module'
 import { createBlueskyRuntime, type BlueskyRuntimeOptions } from './bluesky/runtime'
 import { devtoModule, createDevtoAdapters } from './devto/module'
@@ -201,6 +203,25 @@ export async function resolveProviderGrantRenewal(
               }
     }
     return null
+}
+
+/**
+ * A provider's self-renewal for an `access_token` grant, as its module declares it. The
+ * shared health job resolves the renewal here and stays neutral ([ADR-091](../../../.autonomos/decisions/ADR-091-static-provider-integration-modules.md)):
+ * issuance-session guards, the refresh call and its error codes stay in
+ * `providers/<provider>/access-token-renewal.ts`. A provider without the capability is
+ * `unsupported` — no provider call is spent on it. Renewals write through the credential
+ * refresh context's revision fence, so committed revision propagation lands in that
+ * context alone and provider modules only report `conflict` when the fence refuses.
+ */
+export async function renewProviderAccessTokenGrant(
+    input: ProviderAccessTokenRenewalInput & { readonly providerId: string }
+): Promise<ConnectionMaintenanceOutcome> {
+    const provider = serverProviders.find(candidate => candidate.id === input.providerId)
+    if (provider === undefined || !('accessTokenRenewal' in provider))
+        return { outcome: 'unsupported' }
+    const { providerId: _providerId, ...renewalInput } = input
+    return provider.accessTokenRenewal.renewAccessTokenGrant(renewalInput)
 }
 export type ProviderRuntimeOptions = LinkedInRuntimeOptions &
     BlueskyRuntimeOptions &
