@@ -480,4 +480,93 @@ export function registerWorkspaceOperations(program: Command) {
                     .delete()
         )
     }
+    {
+        const command = commandAt(
+            program,
+            'workspaces clients share-links list',
+            'List the read-only share links of a workspace client.'
+        )
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--client <value>', 'Client id')
+        runOperation<{ workspace: string; client: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .clients({ clientId: options.client })
+                    ['share-links'].get()
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces clients share-links create',
+            'Share a client group calendar or branded report through a read-only public link. Requires a workspace owner or administrator role. The page never shows other clients or projects.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--client <value>', 'Client id')
+        command.addOption(
+            new Option('--kind <value>', 'calendar or report')
+                .choices(['calendar', 'report'])
+                .makeOptionMandatory()
+        )
+        command.requiredOption('--label <value>', 'Who the link is for, shown next to it in Studio')
+        command.option(
+            '--days <value>',
+            'Days the link stays valid: 7, 30 or 90; omit for no expiry',
+            nonnegativeInteger
+        )
+        command.option(
+            '--period <value>',
+            'Report period in days: 7, 30 or 90; required for a report',
+            nonnegativeInteger
+        )
+        command.option('--include-drafts', 'Let undated drafts appear on a calendar page')
+        runOperation<{
+            workspace: string
+            client: string
+            kind: 'calendar' | 'report'
+            label: string
+            days?: number
+            period?: number
+            includeDrafts?: boolean
+        }>(command, 'instance', ({ client, options }) =>
+            client.api
+                .workspaces({ workspaceId: options.workspace })
+                .clients({ clientId: options.client })
+                ['share-links'].post({
+                    kind: options.kind,
+                    label: options.label,
+                    expiresInDays:
+                        options.days === undefined ? null : (options.days as 7 | 30 | 90),
+                    ...(options.period === undefined
+                        ? {}
+                        : { periodDays: options.period as 7 | 30 | 90 }),
+                    ...(options.includeDrafts === true ? { includeDrafts: true } : {}),
+                })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces clients share-links revoke',
+            'Turn a client share link off so it stops opening the public page.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--client <value>', 'Client id')
+        command.requiredOption('--share-link <value>', 'Share link id')
+        runOperation<{ workspace: string; client: string; shareLink: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .clients({ clientId: options.client })
+                    ['share-links']({ shareLinkId: options.shareLink })
+                    .delete()
+        )
+    }
 }

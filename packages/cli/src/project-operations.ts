@@ -8,7 +8,7 @@ import {
     result,
     type Options,
 } from './context'
-import { textOrNone } from './input'
+import { nonnegativeInteger, textOrNone } from './input'
 import { commandAt, runOperation, useProject, requireConfirmation } from './operation-commands'
 
 export function registerProjectOperations(program: Command) {
@@ -754,5 +754,62 @@ export function registerProjectOperations(program: Command) {
             )
             output(body, lines.join('\n') || 'No activity yet.', options)
         })
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'projects share-links list',
+                'List the read-only share links of a project.'
+            )
+        )
+        runOperation(command, 'project', ({ client, projectId }) =>
+            client.api.projects({ projectId })['share-links'].get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'projects share-links create',
+                'Share a project planning calendar through a read-only public link. The page shows planned and scheduled posts, never other projects, and dies when revoked, when it expires, or when the creator no longer holds the editor right.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--label <value>', 'Who the link is for, shown next to it in Studio')
+        command.option(
+            '--days <value>',
+            'Days the link stays valid: 7, 30 or 90; omit for no expiry',
+            nonnegativeInteger
+        )
+        command.option('--include-drafts', 'Let undated drafts appear on the page')
+        runOperation<{ label: string; days?: number; includeDrafts?: boolean }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api.projects({ projectId })['share-links'].post({
+                    label: options.label,
+                    expiresInDays:
+                        options.days === undefined ? null : (options.days as 7 | 30 | 90),
+                    ...(options.includeDrafts === true ? { includeDrafts: true } : {}),
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'projects share-links revoke',
+                'Turn a project share link off so it stops opening the public calendar.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--share-link <value>', 'Share link id')
+        runOperation<{ shareLink: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                ['share-links']({ shareLinkId: options.shareLink })
+                .delete()
+        )
     }
 }

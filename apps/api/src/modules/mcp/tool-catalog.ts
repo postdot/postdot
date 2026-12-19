@@ -1014,6 +1014,34 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     },
     { operationId: 'listPublicationApprovalRequests' },
     { operationId: 'listPublicationReviewLinks' },
+    { operationId: 'listProjectShareLinks' },
+    {
+        operationId: 'createProjectShareLink',
+        confirm: true,
+        guidance:
+            'Shares a project planning calendar with a person outside the project through a read-only public link. Any member who may edit the project may share it. Ask for the label (who the link is for), how long it should live (7, 30 or 90 days, or null for no expiry) and whether undated drafts may appear, then hand over the returned path. The page shows planned and scheduled posts only, never other projects, and dies when revoked, when it expires, or when the creator no longer holds the editor right.',
+    },
+    {
+        operationId: 'revokeProjectShareLink',
+        destructive: true,
+        confirm: true,
+        guidance:
+            'Turns a project share link off so it stops opening the public calendar. The recipient can no longer open the page.',
+    },
+    { operationId: 'listClientShareLinks' },
+    {
+        operationId: 'createClientShareLink',
+        confirm: true,
+        guidance:
+            'Shares a workspace client group calendar or branded report with a person outside the workspace through a read-only public link. Requires a workspace owner or administrator role. kind is calendar (planned and scheduled posts across the client projects) or report (key numbers, top posts and per-channel counts over periodDays of 7, 30 or 90). Ask for the label, the expiry and the kind, then hand over the returned path. The page never shows other clients or projects.',
+    },
+    {
+        operationId: 'revokeClientShareLink',
+        destructive: true,
+        confirm: true,
+        guidance:
+            'Turns a client share link off so it stops opening the public page. The recipient can no longer open it.',
+    },
     {
         operationId: 'createPublicationReviewLink',
         confirm: true,

@@ -287,6 +287,16 @@ describe('user API-key capability policy', () => {
             'webhook:manage',
         ],
         ['GET', '/api/projects/project-1/publications/approval-requests', 'project:read'],
+        ['GET', '/api/projects/project-1/share-links', 'project:read'],
+        ['POST', '/api/projects/project-1/share-links', 'publication:manage'],
+        ['DELETE', '/api/projects/project-1/share-links/link-1', 'publication:manage'],
+        ['GET', '/api/workspaces/workspace-1/clients/client-1/share-links', 'project:read'],
+        ['POST', '/api/workspaces/workspace-1/clients/client-1/share-links', 'workspace:manage'],
+        [
+            'DELETE',
+            '/api/workspaces/workspace-1/clients/client-1/share-links/link-1',
+            'workspace:manage',
+        ],
         ['GET', '/api/projects/project-1/publications/publication-1/review-links', 'project:read'],
         [
             'POST',

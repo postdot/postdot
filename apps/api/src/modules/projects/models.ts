@@ -1175,6 +1175,74 @@ export const setProjectClientBody = Type.Object({
     clientId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
 })
 
+/**
+ * A read-only public page shared with a person outside the project: a planning
+ * calendar for one project or one client group, or a branded report for a
+ * client group over a chosen period. The token is returned once at creation;
+ * only its hash is stored.
+ */
+export const projectShareLinkSchema = Type.Object({
+    id: Type.String({ minLength: 1 }),
+    kind: Type.Enum(['calendar', 'report']),
+    projectId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    workspaceId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    clientId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    label: Type.String({ minLength: 1 }),
+    expiresAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    includeDrafts: Type.Boolean(),
+    periodDays: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
+    state: Type.Enum(['active', 'revoked', 'expired']),
+    revokedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    createdAt: Type.Integer({ minimum: 0 }),
+})
+
+export const projectShareLinkParams = Type.Object({
+    projectId: Type.String({ minLength: 1 }),
+    shareLinkId: Type.String({ minLength: 1 }),
+})
+
+export const clientShareLinkParams = Type.Object({
+    workspaceId: Type.String({ minLength: 1 }),
+    clientId: Type.String({ minLength: 1 }),
+    shareLinkId: Type.String({ minLength: 1 }),
+})
+
+const shareLinkExpiryBody = Type.Union([
+    Type.Literal(7),
+    Type.Literal(30),
+    Type.Literal(90),
+    Type.Null(),
+])
+
+export const createProjectShareLinkBody = Type.Object({
+    label: Type.String({ minLength: 1, maxLength: 120 }),
+    expiresInDays: shareLinkExpiryBody,
+    includeDrafts: Type.Optional(Type.Boolean()),
+})
+
+export const createClientShareLinkBody = Type.Object({
+    kind: Type.Enum(['calendar', 'report']),
+    label: Type.String({ minLength: 1, maxLength: 120 }),
+    expiresInDays: shareLinkExpiryBody,
+    includeDrafts: Type.Optional(Type.Boolean()),
+    periodDays: Type.Optional(
+        Type.Union([Type.Literal(7), Type.Literal(30), Type.Literal(90), Type.Null()])
+    ),
+})
+
+export const createdProjectShareLinkSchema = Type.Object({
+    link: projectShareLinkSchema,
+    /** Shown once: the recipient's copy of the link, and nothing about it, comes back. */
+    token: Type.String({ minLength: 43, maxLength: 43 }),
+    path: Type.String({ minLength: 1 }),
+    /** The address the recipient opens: this installation's public origin. */
+    url: Type.String({ minLength: 1 }),
+})
+
+export const projectShareLinkListSchema = Type.Object({
+    links: Type.Array(projectShareLinkSchema),
+})
+
 export const updateProjectBody = Type.Object({
     timeZone: Type.String({ minLength: 1 }),
 })
