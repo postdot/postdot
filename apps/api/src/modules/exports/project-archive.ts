@@ -544,8 +544,8 @@ export async function importProjectArchive(
             const deletedAt = row.deleted_at ?? null
             await input.database.sql
                 .statement(
-                    `insert into "posts" ("id", "project_id", "title", "source_content", "source_revision", "created_by_actor_id", "created_at", "updated_at", "deleted_at", "deleted_by_actor_id", "assignee_user_id")
-                    values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`
+                    `insert into "posts" ("id", "project_id", "title", "source_content", "source_revision", "created_by_actor_id", "created_at", "updated_at", "deleted_at", "deleted_by_actor_id")
+                    values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`
                 )
                 .run(
                     id,
@@ -557,8 +557,7 @@ export async function importProjectArchive(
                     createdAt,
                     row.updated_at ?? createdAt,
                     deletedAt,
-                    deletedAt === null ? null : actorId,
-                    row.assignee_user_id ?? null
+                    deletedAt === null ? null : actorId
                 )
             counts.posts = (counts.posts ?? 0) + 1
         }

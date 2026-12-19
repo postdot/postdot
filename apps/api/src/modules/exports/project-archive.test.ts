@@ -526,8 +526,8 @@ describe('project archive', () => {
                 .run(project.id)
             await database.sql
                 .statement(
-                    `insert into "posts" ("id", "project_id", "title", "source_content", "source_revision", "created_by_actor_id", "created_at", "updated_at", "deleted_at", "deleted_by_actor_id")
-                    values ('post-trashed', ?1, 'Trashed', ?3, 3, ?2, 10, 12, 20, ?2)`
+                    `insert into "posts" ("id", "project_id", "title", "source_content", "source_revision", "created_by_actor_id", "created_at", "updated_at", "deleted_at", "deleted_by_actor_id", "assignee_user_id")
+                    values ('post-trashed', ?1, 'Trashed', ?3, 3, ?2, 10, 12, 20, ?2, 'source-only-user')`
                 )
                 .run(project.id, actor.id, validContent('Trashed'))
 
@@ -561,10 +561,17 @@ describe('project archive', () => {
             expect(Number(tag?.archived_at)).toBe(5)
             const post = await database.sql
                 .statement<
-                    { readonly deleted_at: number | null; readonly source_revision: number },
+                    {
+                        readonly assignee_user_id: string | null
+                        readonly deleted_at: number | null
+                        readonly source_revision: number
+                    },
                     [string]
-                >('select "deleted_at", "source_revision" from "posts" where "project_id" = ?1')
+                >(
+                    'select "assignee_user_id", "deleted_at", "source_revision" from "posts" where "project_id" = ?1'
+                )
                 .get(imported.projectId)
+            expect(post?.assignee_user_id).toBeNull()
             expect(Number(post?.deleted_at)).toBe(20)
             expect(Number(post?.source_revision)).toBe(3)
         } finally {
