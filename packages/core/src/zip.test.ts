@@ -40,9 +40,9 @@ describe('project archive zip codec', () => {
     })
 
     it('refuses an archive that is not a zip file or that it cannot read whole', async () => {
-        expect(readZipEntries([new TextEncoder().encode('not a zip')])).rejects.toThrow()
+        await expect(readZipEntries([new TextEncoder().encode('not a zip')])).rejects.toThrow()
         const archive = await writeArchive([{ name: 'big.bin', parts: ['0123456789'] }])
-        expect(readZipEntries([archive], { maxEntryBytes: 4 })).rejects.toThrow()
+        await expect(readZipEntries([archive], { maxEntryBytes: 4 })).rejects.toThrow()
     })
 
     it('checksums the bytes it wrote', () => {
