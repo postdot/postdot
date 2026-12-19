@@ -144,12 +144,10 @@ test('draws the workspace glance across projects and keeps the mirrored time axi
     // The page shows the counts the rollup endpoint reports for the period.
     const rollup = await page.request.get(`/api/workspaces/${workspaceId}/analytics?days=30`)
     expect(rollup.status()).toBe(200)
-    const totals = (
-        (await rollup.json()) as {
-            totals: { published: number }
-            projects: { projectId: string; published: number }[]
-        }
-    )
+    const totals = (await rollup.json()) as {
+        totals: { published: number }
+        projects: { projectId: string; published: number }[]
+    }
     expect(totals.totals.published).toBeGreaterThan(0)
     const publishingProjects = totals.projects.filter(entry => entry.published > 0).length
 
@@ -213,9 +211,7 @@ test('reports a failed workspace read as an error inside the shell, not as an em
     )
     await page.goto(`/dashboard/workspace/performance?workspaceId=${workspaceId}`)
 
-    await expect(
-        page.getByRole('button', { name: en.common_retry, exact: true })
-    ).toBeVisible()
+    await expect(page.getByRole('button', { name: en.common_retry, exact: true })).toBeVisible()
     await expect(page.getByText(en.performance_workspace_empty, { exact: true })).toBeHidden()
     await expect(
         page.getByRole('link', { name: en.nav_performance, exact: true }).first()
@@ -241,9 +237,7 @@ test('keeps the loaded workspace rows when a project series read fails', async (
     await page.goto(`/dashboard/workspace/performance?workspaceId=${workspaceId}`)
 
     // The rollup loaded, so its counts and rows stay; only the trend reports the failure.
-    await expect(
-        page.getByRole('button', { name: en.common_retry, exact: true })
-    ).toBeVisible()
+    await expect(page.getByRole('button', { name: en.common_retry, exact: true })).toBeVisible()
     const row = page
         .getByRole('row')
         .filter({ has: page.getByRole('link', { name: project.name, exact: true }) })
