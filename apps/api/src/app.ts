@@ -993,6 +993,7 @@ function createDomainApp({
         )
         .use(
             createProjectModule({
+                ...(mediaStore === undefined ? {} : { mediaStore }),
                 ...(accountOrigins?.[0] === undefined
                     ? {}
                     : { reviewLinkOrigin: accountOrigins[0] }),

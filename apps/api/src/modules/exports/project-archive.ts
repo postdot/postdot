@@ -11,7 +11,8 @@ import {
     type ProjectArchiveManifest,
 } from '@postdot/core'
 import { createZipWriter, readZipEntries } from '@postdot/core'
-import type { DatabaseHandle, ManualStore, ProjectArchiveStore } from '@postdot/db'
+import type { createManualStore } from '@postdot/db'
+import type { DatabaseHandle, ProjectArchiveStore } from '@postdot/db'
 import type { MediaStore } from '@postdot/media'
 
 /**
@@ -160,7 +161,7 @@ function normalizeTagName(name: string): string {
 export interface ImportArchiveInput {
     readonly source: AsyncIterable<Uint8Array>
     readonly database: DatabaseHandle
-    readonly manualStore: Pick<ManualStore, 'createProject'>
+    readonly manualStore: Pick<ReturnType<typeof createManualStore>, 'createProject'>
     readonly workspaceId: string
     readonly userId: string
     readonly displayName: string

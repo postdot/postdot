@@ -245,6 +245,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly identityImages: IdentityImageStore
     readonly identityImageResolver: IdentityImageResolver
     readonly media?: MediaAssetStore
+    /** The object store an archive is written to, when the installation has one. */
+    readonly mediaStore?: MediaStore
     readonly mediaUrlImporter?: MediaUrlImporter
     readonly logger?: Logger
     readonly onWorkScheduled?: () => void

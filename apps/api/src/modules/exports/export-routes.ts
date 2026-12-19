@@ -202,7 +202,11 @@ export function registerExportRoutes<const Routes extends Record<string, unknown
                     tags: ['Projects'],
                 },
             },
-            async ({ params, status }) => {
+            async ctx => {
+                const { params, status } = ctx as unknown as {
+                    params: { token: string }
+                    status: (code: number, body: unknown) => Response
+                }
                 const request = await options.store.byToken(params.token)
                 if (request === null)
                     return status(404, {
@@ -293,7 +297,11 @@ export function registerExportRoutes<const Routes extends Record<string, unknown
                         now,
                         ...(body.name === undefined ? {} : { name: body.name }),
                     })
-                    return status(201, result)
+                    return status(201, {
+                        projectId: result.projectId,
+                        counts: { ...result.counts },
+                        skipped: [...result.skipped],
+                    })
                 } catch (error) {
                     if (error instanceof ProjectArchiveImportError)
                         return status(422, { error: { code: error.code, message: error.message } })
