@@ -106,7 +106,7 @@ export function createConnectionMaintainer(
                             const credentialRevision = await markReconnectRequired(context)
                             return {
                                 outcome: 'reconnect_required',
-                                detail: reconnectDetail,
+                                detail: providerGrantReconnectDetail,
                                 credentialRevision,
                             }
                         }

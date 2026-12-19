@@ -285,7 +285,7 @@ describe('connection health runtime', () => {
             policyOf: () => rotatingPolicy,
             maintainer: {
                 async maintain() {
-                    return { kind: 'unsupported' }
+                    return { outcome: 'unsupported' }
                 },
             },
             notifier: {
