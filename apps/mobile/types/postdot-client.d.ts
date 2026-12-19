@@ -162,8 +162,14 @@ export interface PublicationEditorState {
         readonly externalUrl: string | null
         readonly errorMessage: string | null
         readonly recurrence?: {
-            readonly intervalDays: number
+            readonly cadence:
+                | { readonly kind: 'interval'; readonly intervalDays: number }
+                | { readonly kind: 'weekday'; readonly weekday: number; readonly time: string }
             readonly maxRuns: number | null
+            readonly endsAt: number | null
+            readonly paused: boolean
+            readonly variants: readonly string[]
+            readonly rotation: 'ordered' | 'shuffle'
             readonly runCount: number
             readonly active: boolean
         } | null
@@ -575,7 +581,14 @@ interface ProjectPublicationsRoute {
             put(body: {
                 readonly enabled: boolean
                 readonly intervalDays?: number
+                readonly cadenceKind?: 'interval' | 'weekday'
+                readonly weekday?: number
+                readonly time?: string
                 readonly maxRuns?: number | null
+                readonly endsAt?: number | null
+                readonly paused?: boolean
+                readonly variants?: readonly string[]
+                readonly rotation?: 'ordered' | 'shuffle'
             }): Promise<TreatyResult<unknown>>
         }
         readonly publish: {

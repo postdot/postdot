@@ -39,6 +39,7 @@ import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
+import { recurrenceCadenceSummary } from '@/lib/recurrence'
 import * as m from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { providerMeta } from '@/providers/meta'
@@ -514,17 +515,13 @@ export function PublicationRecurrenceMark({
     readonly publication: Pick<PublicationSummary, 'recurrence'>
     readonly className?: string
 }) {
+    const { locale } = useLanguage()
     const recurrence = publication.recurrence ?? null
     if (recurrence === null || !recurrence.active) return null
-    const label =
-        recurrence.maxRuns === null
-            ? m.publication_recurrence_summary({
-                  days: formatMessageNumber(recurrence.intervalDays),
-              })
-            : m.publication_recurrence_summary_max({
-                  days: formatMessageNumber(recurrence.intervalDays),
-                  maxRuns: formatMessageNumber(recurrence.maxRuns),
-              })
+    const summary = recurrenceCadenceSummary(recurrence, locale, 'UTC')
+    const label = recurrence.paused
+        ? `${summary}. ${m.publication_recurrence_paused_label()}`
+        : summary
     return (
         <Tooltip>
             <TooltipTrigger
@@ -536,7 +533,13 @@ export function PublicationRecurrenceMark({
                         )}
                         data-publication-recurrence-mark>
                         <RepeatIcon aria-hidden="true" className="size-3.5" />
-                        <span className="sr-only">{label}</span>
+                        {recurrence.paused ? (
+                            <span className="ms-1 text-xs">
+                                {m.publication_recurrence_paused_label()}
+                            </span>
+                        ) : (
+                            <span className="sr-only">{label}</span>
+                        )}
                     </span>
                 }
             />

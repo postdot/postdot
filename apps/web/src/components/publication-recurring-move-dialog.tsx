@@ -1,3 +1,4 @@
+import type { PublicationRecurrenceCadence } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -9,7 +10,9 @@ import {
 } from '@postdot/ui/components/dialog'
 
 import type { PublicationSummary } from '@/lib/api'
+import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
+import { recurrenceTimeLabel, weekdayLongName } from '@/lib/recurrence'
 import * as m from '@/paraglide/messages.js'
 
 export type CalendarMoveScope = 'occurrence' | 'following'
@@ -41,28 +44,35 @@ export function entryIsMovable(members: readonly PublicationSummary[]): boolean 
  * saved: does the rest of the chain follow the new time, or keep its dates?
  */
 export function PublicationRecurringMoveDialog({
-    intervalDays,
+    cadence,
     newTime,
     onChoose,
     onOpenChange,
     open,
 }: {
-    readonly intervalDays: number
+    readonly cadence: PublicationRecurrenceCadence
     readonly newTime: string
     readonly onChoose: (scope: CalendarMoveScope) => void
     readonly onOpenChange: (open: boolean) => void
     readonly open: boolean
 }) {
+    const { locale } = useLanguage()
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{m.calendar_recur_move_title()}</DialogTitle>
                     <DialogDescription>
-                        {m.calendar_recur_move_description({
-                            days: formatMessageNumber(intervalDays),
-                            time: newTime,
-                        })}
+                        {cadence.kind === 'weekday'
+                            ? m.calendar_recur_move_description_weekday({
+                                  weekday: weekdayLongName(cadence.weekday, locale),
+                                  time: recurrenceTimeLabel(cadence.time, locale, 'UTC'),
+                                  newTime,
+                              })
+                            : m.calendar_recur_move_description({
+                                  days: formatMessageNumber(cadence.intervalDays),
+                                  time: newTime,
+                              })}
                     </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-2" data-recurring-move-options="true">
