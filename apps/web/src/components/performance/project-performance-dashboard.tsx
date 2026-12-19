@@ -114,8 +114,17 @@ export function ProjectPerformanceDashboard({
     })
 
     const engagementQuery = useQuery({
-        queryKey: [...projectQueryKeys.deliveryAnalytics(project.id), 'engagement', days],
-        queryFn: () => api.getProjectEngagement(project.id, { days }),
+        queryKey: [
+            ...projectQueryKeys.deliveryAnalytics(project.id),
+            'engagement',
+            days,
+            channelId ?? 'all',
+        ],
+        queryFn: () =>
+            api.getProjectEngagement(project.id, {
+                days,
+                ...(channelId === null ? {} : { channelId }),
+            }),
         staleTime: 30_000,
     })
     const previousEngagementQuery = useQuery({
@@ -124,11 +133,13 @@ export function ProjectPerformanceDashboard({
             'engagement-previous',
             previousWindow?.from ?? 0,
             previousWindow?.to ?? 0,
+            channelId ?? 'all',
         ],
         queryFn: () =>
             api.getProjectEngagement(project.id, {
                 from: previousWindow!.from,
                 to: previousWindow!.to,
+                ...(channelId === null ? {} : { channelId }),
             }),
         enabled: previousWindow !== null && compare,
         staleTime: 60_000,
@@ -200,16 +211,23 @@ export function ProjectPerformanceDashboard({
     const bestTimeChannels = useMemo(
         () =>
             rows
-                .filter(row => row.reportsEngagement)
+                .filter(
+                    row =>
+                        row.reportsEngagement && (channelId === null || row.channelId === channelId)
+                )
                 .map(row => ({
                     channelId: row.channelId,
                     name: row.channelName,
                     measuredPublications: measuredByChannel.get(row.channelId) ?? 0,
                 }))
                 .sort((left, right) => right.measuredPublications - left.measuredPublications),
-        [rows, measuredByChannel]
+        [rows, measuredByChannel, channelId]
     )
-    const bestTimeChannelId = chosenBestTimeChannel ?? bestTimeChannels[0]?.channelId ?? null
+    const bestTimeChannelId = bestTimeChannels.some(
+        channel => channel.channelId === chosenBestTimeChannel
+    )
+        ? chosenBestTimeChannel
+        : (bestTimeChannels[0]?.channelId ?? null)
     const matrixQuery = useQuery({
         queryKey: [
             ...projectQueryKeys.deliveryAnalytics(project.id),
@@ -225,11 +243,28 @@ export function ProjectPerformanceDashboard({
         return <QueryErrorState onRetry={() => void analyticsQuery.refetch()} />
     }
     if (current === undefined) return <PerformanceSkeleton />
+    // A failed engagement or catalog read must not pose as measured zeros or as a
+    // platform that cannot report: say the read failed and offer the retry.
+    if (engagementQuery.isError || catalogQuery.isError) {
+        return (
+            <QueryErrorState
+                onRetry={() => {
+                    if (engagementQuery.isError) void engagementQuery.refetch()
+                    if (catalogQuery.isError) void catalogQuery.refetch()
+                }}
+            />
+        )
+    }
 
     const deliveryDays = periodDays(current)
     const previousDays =
         compare && previousQuery.data !== undefined ? periodDays(previousQuery.data) : []
-    const reportingChannels = rows.filter(row => row.reportsEngagement).length
+    const reportingChannels =
+        channelId === null
+            ? rows.filter(row => row.reportsEngagement).length
+            : rows.find(row => row.channelId === channelId)?.reportsEngagement === true
+              ? 1
+              : 0
     const summary = summaryOf(deliveryDays, engagementQuery.data ?? null, reportingChannels)
     const previousSummary = summaryOf(
         previousDays,
@@ -258,7 +293,10 @@ export function ProjectPerformanceDashboard({
               })
     const coverage = m.performance_channels_label({
         count: formatNumber(summary.reportingChannels, locale),
-        total: formatNumber(Math.max(rows.length, summary.reportingChannels), locale),
+        total: formatNumber(
+            channelId === null ? Math.max(rows.length, summary.reportingChannels) : 1,
+            locale
+        ),
     })
 
     const kpis: KpiCell[] = [
@@ -287,11 +325,17 @@ export function ProjectPerformanceDashboard({
         {
             key: 'replies',
             label: kpiLabels.replies(),
-            value: inboxQuery.data?.total ?? null,
+            // Replies are not measured per period, so the cell draws a dash; the
+            // detail carries the live open count for what it is, never dressed as
+            // the period's replies, and never a zero while the read is outstanding.
+            value: null,
             delta: null,
-            detail: m.performance_open_replies({
-                count: formatNumber(inboxQuery.data?.unrepliedCount ?? 0, locale),
-            }),
+            detail:
+                inboxQuery.data === undefined
+                    ? m.performance_not_collected()
+                    : m.performance_open_replies({
+                          count: formatNumber(inboxQuery.data.unrepliedCount, locale),
+                      }),
         },
         {
             key: 'reach',
@@ -358,6 +402,8 @@ export function ProjectPerformanceDashboard({
         options: projectChannels.map(channel => ({ value: channel.id, label: channel.name })),
     }
 
+    const exportWindow = { from: current.range.from, to: current.range.to }
+
     async function exportCsv() {
         if (exporting) return
         exportAbort.current?.abort()
@@ -373,6 +419,9 @@ export function ProjectPerformanceDashboard({
                     channels: projectChannels,
                     signal: controller.signal,
                     exportedAt,
+                    ...(channelId === null ? {} : { channelId }),
+                    from: exportWindow.from,
+                    to: exportWindow.to,
                 },
                 api
             )
@@ -425,7 +474,11 @@ export function ProjectPerformanceDashboard({
                         className={buttonVariants({ size: 'sm', variant: 'ghost' })}
                         to="/dashboard/projects/$projectId/report"
                         params={{ projectId: project.id }}
-                        search={{ tagIds: undefined, days, deliveryChannel: undefined }}>
+                        search={{
+                            tagIds: undefined,
+                            days,
+                            deliveryChannel: channelId ?? undefined,
+                        }}>
                         {m.performance_full_report()}
                     </Link>
                     <Button

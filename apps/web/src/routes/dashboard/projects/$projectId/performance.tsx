@@ -1,6 +1,6 @@
 import { buttonVariants } from '@postdot/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { lazy, Suspense } from 'react'
 
 import { PageFrame } from '@/components/page-frame'
@@ -24,6 +24,24 @@ const PublicationEngagementHistory = lazy(() =>
 )
 
 export const Route = createFileRoute('/dashboard/projects/$projectId/performance')({
+    // The summary carries no tag filter; tags live on the full report. A bookmark
+    // written against the older Performance page keeps working by landing there,
+    // with its tags, period and channel intact. A reading-history deep link keeps
+    // its own precedence, as it does in the component below.
+    beforeLoad: ({ params, search }) => {
+        if (search.tagIds !== undefined && search.publicationId === undefined) {
+            throw redirect({
+                to: '/dashboard/projects/$projectId/report',
+                params,
+                search: {
+                    tagIds: search.tagIds,
+                    days: search.days,
+                    deliveryChannel: search.deliveryChannel,
+                },
+                replace: true,
+            })
+        }
+    },
     validateSearch: (search: Record<string, unknown>) => {
         const { publicationId, provider, metric } = search
         const from = readTimestamp(search.from)

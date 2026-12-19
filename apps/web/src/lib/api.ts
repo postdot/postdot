@@ -247,11 +247,14 @@ export const api = {
     /**
      * Engagement of one project for a period, split by channel with one reading per
      * measured publication, so the page can total it, split it and bucket it into weeks
-     * without a second read.
+     * without a second read. `channelId` narrows every number in the answer to that
+     * one channel, the way the delivery and top reads already narrow theirs.
      */
     async getProjectEngagement(
         projectId: string,
-        query: WebApiRequests['getProjectEngagement'] = {}
+        query: WebApiRequests['getProjectEngagement'] & {
+            readonly channelId?: string
+        } = {}
     ) {
         return unwrap(
             await deliveryAnalyticsClient.api.projects({ projectId }).analytics.engagement.get({
