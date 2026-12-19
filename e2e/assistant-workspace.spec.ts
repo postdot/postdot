@@ -1259,11 +1259,14 @@ test('keeps queue checkbox focus when the motion features land after navigation'
         releaseFeatures = resolve
     })
     let heldFeaturesChunks = 0
-    await page.route('**/features-*.js*', async route => {
-        heldFeaturesChunks++
-        await gate
-        await route.continue()
-    })
+    await page.route(
+        url => /\/features(?:-[^/]+\.js|\.ts)$/.test(url.pathname),
+        async route => {
+            heldFeaturesChunks++
+            await gate
+            await route.continue()
+        }
+    )
     await page.goto(`${base}/queue`)
     const checkbox = page.locator('[data-publication-selection-card]').first().getByRole('checkbox')
     await expect(checkbox).toBeVisible()

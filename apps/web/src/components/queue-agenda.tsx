@@ -208,31 +208,31 @@ export function QueueAgenda({
     // matching control when the flip lands. Focus that moved outside the
     // list in the meantime is never overridden.
     const agendaRef = useRef<HTMLDivElement>(null)
+    const focusableControl = 'a[href], button, input, select, textarea, [tabindex]'
     const restoreFocusRef = useRef<{
-        readonly rowKey: string | null
+        readonly rowKey: string
         readonly label: string | null
+        readonly tagName: string
         readonly index: number
     } | null>(null)
     useEffect(() => {
         if (featuresReady) return
         const container = agendaRef.current
         if (container === null) return
-        const focusables = () =>
-            Array.from(
-                container.querySelectorAll<HTMLElement>(
-                    'a[href], button, input, select, textarea, [tabindex]'
-                )
-            )
         const capture = (event: FocusEvent) => {
             const target = event.target
             if (!(target instanceof HTMLElement) || !container.contains(target)) return
-            restoreFocusRef.current = {
-                rowKey:
-                    target.closest('[data-queue-row-key]')?.getAttribute('data-queue-row-key') ??
-                    null,
-                label: target.getAttribute('aria-label'),
-                index: focusables().indexOf(target),
-            }
+            const row = target.closest('[data-queue-row-key]')
+            const rowKey = row?.getAttribute('data-queue-row-key')
+            restoreFocusRef.current =
+                row == null || rowKey == null
+                    ? null
+                    : {
+                          rowKey,
+                          label: target.getAttribute('aria-label'),
+                          tagName: target.tagName,
+                          index: Array.from(row.querySelectorAll(focusableControl)).indexOf(target),
+                      }
         }
         const release = (event: FocusEvent) => {
             // Only a real move to another element outside the list clears the
@@ -251,7 +251,7 @@ export function QueueAgenda({
             container.removeEventListener('focusin', capture)
             container.removeEventListener('focusout', release)
         }
-    }, [featuresReady])
+    }, [featuresReady, focusableControl])
     useEffect(() => {
         if (!featuresReady) return
         const saved = restoreFocusRef.current
@@ -260,24 +260,15 @@ export function QueueAgenda({
         if (saved === null || (active !== null && active !== document.body)) return
         const container = agendaRef.current
         if (container === null) return
-        let target: HTMLElement | null = null
-        if (saved.rowKey !== null) {
-            const row = Array.from(container.querySelectorAll('[data-queue-row-key]')).find(
-                element => element.getAttribute('data-queue-row-key') === saved.rowKey
-            )
-            target =
-                Array.from(
-                    row?.querySelectorAll<HTMLElement>(
-                        'a[href], button, input, select, textarea, [tabindex]'
-                    ) ?? []
-                ).find(element => element.getAttribute('aria-label') === saved.label) ?? null
-        }
-        target ??=
-            container.querySelectorAll<HTMLElement>(
-                'a[href], button, input, select, textarea, [tabindex]'
-            )[saved.index] ?? null
-        target?.focus()
-    }, [featuresReady])
+        const row = Array.from(container.querySelectorAll('[data-queue-row-key]')).find(
+            element => element.getAttribute('data-queue-row-key') === saved.rowKey
+        )
+        const target = row?.querySelectorAll<HTMLElement>(focusableControl)[saved.index]
+        // The row may have disappeared or changed while the chunk was loading.
+        // Leave focus alone if the same control is gone.
+        if (target?.tagName === saved.tagName && target.getAttribute('aria-label') === saved.label)
+            target.focus()
+    }, [featuresReady, focusableControl])
     const sections = useMemo(
         () =>
             agendaSections(
