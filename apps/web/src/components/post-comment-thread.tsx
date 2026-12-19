@@ -1,3 +1,5 @@
+import { Avatar, AvatarFallback } from '@postdot/ui/components/avatar'
+import { Button } from '@postdot/ui/components/button'
 import {
     Select,
     SelectContent,
@@ -8,6 +10,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
 
+import { ActionTooltip } from '@/components/action-tooltip'
 import { api, type PostComment } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
@@ -307,7 +310,8 @@ export function PostCommentThread({
                         <Select value={scope} onValueChange={value => setScopeOverride(value)}>
                             <SelectTrigger
                                 aria-label={m.post_comment_scope_post()}
-                                className="w-44">
+                                className="w-44"
+                                size="sm">
                                 <SelectValue>
                                     {(value: string | null) =>
                                         value === null || value === 'post'
@@ -326,15 +330,21 @@ export function PostCommentThread({
                             </SelectContent>
                         </Select>
                         {teamProject ? (
-                            <button
-                                type="button"
-                                className="rounded-md border px-3 py-1.5 text-sm"
-                                onClick={() => {
-                                    setMentionQuery('')
-                                    draftRef.current?.focus()
-                                }}>
-                                {m.post_comment_mention_action()}
-                            </button>
+                            <ActionTooltip label={m.post_comment_mention_action()}>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    aria-label={m.post_comment_mention_action()}
+                                    onClick={() => {
+                                        setMentionQuery('')
+                                        draftRef.current?.focus()
+                                    }}>
+                                    <span aria-hidden="true" className="text-sm font-semibold">
+                                        @
+                                    </span>
+                                </Button>
+                            </ActionTooltip>
                         ) : null}
                         <button
                             type="button"
@@ -387,94 +397,107 @@ function CommentRow({
     readonly locale: string
 }) {
     const resolved = comment.resolvedAt !== null
-    const controlClass = 'text-xs text-muted-foreground underline underline-offset-2'
+    const controlClass =
+        'text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline'
+    const initials =
+        comment.authorName
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map(part => Array.from(part)[0] ?? '')
+            .join('') || '?'
     return (
-        <li>
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <span className="text-sm font-semibold" dir="auto">
-                    {comment.authorName}
-                </span>
-                {comment.authorKind === 'external' ? (
-                    <span className="text-xs text-muted-foreground">
-                        {m.post_comment_external_label()}
+        <li className="group flex gap-2.5">
+            <Avatar aria-hidden="true" className="mt-0.5" size="sm">
+                <AvatarFallback>{initials}</AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="text-sm font-semibold" dir="auto">
+                        {comment.authorName}
                     </span>
-                ) : null}
-                {channelLabel !== null ? (
-                    <span className="text-xs text-muted-foreground" dir="auto">
-                        {channelLabel}
-                    </span>
-                ) : null}
-                {resolved ? (
-                    <span className="text-xs text-muted-foreground">
-                        {m.post_comment_resolved_label()}
-                    </span>
-                ) : null}
-                <time
-                    className="text-xs text-muted-foreground"
-                    dateTime={new Date(comment.createdAt).toISOString()}>
-                    {formatProjectDateTime(comment.createdAt, timeZone, locale)}
-                </time>
-            </div>
-            {editing ? (
-                <div className="mt-1.5">
-                    <textarea
-                        aria-label={m.post_comment_your_label()}
-                        dir="auto"
-                        rows={3}
-                        value={editDraft}
-                        onChange={event => onEditDraftChange(event.target.value)}
-                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                    />
-                    <div className="mt-1.5 flex gap-2">
-                        <button
-                            type="button"
-                            className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-50"
-                            disabled={editDraft.trim() === ''}
-                            onClick={onSaveEdit}>
-                            {m.post_comment_save_action()}
-                        </button>
-                        <button type="button" className={controlClass} onClick={onCancelEdit}>
-                            {m.common_cancel()}
-                        </button>
-                    </div>
+                    {comment.authorKind === 'external' ? (
+                        <span className="text-xs text-muted-foreground">
+                            {m.post_comment_external_label()}
+                        </span>
+                    ) : null}
+                    {channelLabel !== null ? (
+                        <span className="text-xs text-muted-foreground" dir="auto">
+                            {channelLabel}
+                        </span>
+                    ) : null}
+                    {resolved ? (
+                        <span className="text-xs text-muted-foreground">
+                            {m.post_comment_resolved_label()}
+                        </span>
+                    ) : null}
+                    <time
+                        className="text-xs text-muted-foreground"
+                        dateTime={new Date(comment.createdAt).toISOString()}>
+                        {formatProjectDateTime(comment.createdAt, timeZone, locale)}
+                    </time>
                 </div>
-            ) : (
-                <>
-                    <p
-                        dir="auto"
-                        className={`mt-1 text-sm whitespace-pre-wrap ${resolved ? 'text-muted-foreground' : ''}`}>
-                        {comment.body}
-                    </p>
-                    {canWrite ? (
-                        <div className="mt-1 flex gap-3">
-                            {own ? (
-                                <>
-                                    <button
-                                        type="button"
-                                        className={controlClass}
-                                        onClick={onStartEdit}>
-                                        {m.post_comment_edit_action()}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className={controlClass}
-                                        onClick={onDelete}>
-                                        {m.post_comment_delete_action()}
-                                    </button>
-                                </>
-                            ) : null}
+                {editing ? (
+                    <div className="mt-1.5">
+                        <textarea
+                            aria-label={m.post_comment_your_label()}
+                            dir="auto"
+                            rows={3}
+                            value={editDraft}
+                            onChange={event => onEditDraftChange(event.target.value)}
+                            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        />
+                        <div className="mt-1.5 flex gap-2">
                             <button
                                 type="button"
-                                className={controlClass}
-                                onClick={onToggleResolved}>
-                                {resolved
-                                    ? m.post_comment_reopen_action()
-                                    : m.post_comment_resolve_action()}
+                                className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-50"
+                                disabled={editDraft.trim() === ''}
+                                onClick={onSaveEdit}>
+                                {m.post_comment_save_action()}
+                            </button>
+                            <button type="button" className={controlClass} onClick={onCancelEdit}>
+                                {m.common_cancel()}
                             </button>
                         </div>
-                    ) : null}
-                </>
-            )}
+                    </div>
+                ) : (
+                    <>
+                        <p
+                            dir="auto"
+                            className={`mt-1 text-sm whitespace-pre-wrap ${resolved ? 'text-muted-foreground' : ''}`}>
+                            {comment.body}
+                        </p>
+                        {canWrite ? (
+                            <div className="mt-1 flex gap-3 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
+                                {own ? (
+                                    <>
+                                        <button
+                                            type="button"
+                                            className={controlClass}
+                                            onClick={onStartEdit}>
+                                            {m.post_comment_edit_action()}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className={controlClass}
+                                            onClick={onDelete}>
+                                            {m.post_comment_delete_action()}
+                                        </button>
+                                    </>
+                                ) : null}
+                                <button
+                                    type="button"
+                                    className={controlClass}
+                                    onClick={onToggleResolved}>
+                                    {resolved
+                                        ? m.post_comment_reopen_action()
+                                        : m.post_comment_resolve_action()}
+                                </button>
+                            </div>
+                        ) : null}
+                    </>
+                )}
+            </div>
         </li>
     )
 }

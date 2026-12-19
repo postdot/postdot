@@ -1,6 +1,7 @@
 import { Button } from '@postdot/ui/components/button'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
+import { HistoryIcon } from '@solar-icons/react/linear/history'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -458,6 +459,17 @@ export function PublicationCalendarPage({
                     timeZone={project.timeZone}
                 />
             </Suspense>
+            {teamProject ? (
+                <section className="mt-7 border-t border-border pt-4">
+                    <Link
+                        className="inline-flex items-center gap-2 text-sm font-medium underline-offset-2 hover:underline"
+                        params={{ projectId: project.id }}
+                        to="/dashboard/projects/$projectId/activity">
+                        <HistoryIcon aria-hidden="true" className="size-4" />
+                        {m.activity_feed_title()}
+                    </Link>
+                </section>
+            ) : null}
             <PublicationBulkCancellationDialog
                 open={cancelDialogOpen}
                 onCancel={cancelSelection}

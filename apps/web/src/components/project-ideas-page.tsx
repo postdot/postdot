@@ -104,9 +104,13 @@ export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps)
                         return (
                             <li key={idea.post.id} className="flex items-start gap-4 py-4">
                                 <div className="min-w-0 flex-1">
-                                    <p className="font-medium">{heading || m.ideas_title()}</p>
+                                    <p className="font-medium" dir="auto">
+                                        {heading || m.ideas_title()}
+                                    </p>
                                     {idea.post.title !== null && excerpt.length > 0 ? (
-                                        <p className="mt-1 text-sm text-muted-foreground">
+                                        <p
+                                            className="mt-1 text-sm text-muted-foreground"
+                                            dir="auto">
                                             {excerpt.length > 200
                                                 ? `${excerpt.slice(0, 200)}…`
                                                 : excerpt}
@@ -121,14 +125,15 @@ export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps)
                                             )}
                                         </span>
                                         {assigneeName !== null ? (
-                                            <span>
+                                            <span dir="auto">
                                                 {m.post_assignee_label()}: {assigneeName}
                                             </span>
                                         ) : null}
                                         {idea.tagIds.map(tagId => (
                                             <span
                                                 key={tagId}
-                                                className="rounded-full bg-muted px-2 py-0.5">
+                                                className="rounded-full bg-muted px-2 py-0.5"
+                                                dir="auto">
                                                 {tagNameById.get(tagId) ?? tagId}
                                             </span>
                                         ))}
