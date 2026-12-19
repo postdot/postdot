@@ -18,72 +18,329 @@ interface CollectionPlan {
     readonly sql: string
 }
 
+/**
+ * The exported columns of one collection, written out in full. An archive is a
+ * portable, long-lived file: it names the record columns and leaves out the
+ * operational ones — every claim token (`*_claim_token`, `claim_token`) and
+ * the lease/effect timestamps that fence a running claim. New columns join an
+ * archive only by being added here on purpose, never by `select *`.
+ */
+const quoted = (columns: readonly string[]): string => columns.map(name => `"${name}"`).join(', ')
+
+function pagePlan(
+    key: string,
+    columns: readonly string[],
+    from: string,
+    scope: string,
+    cursor: string,
+    order: string
+): CollectionPlan {
+    return {
+        key,
+        sql: `select ${quoted(columns)} from ${from} where ${scope} and ${cursor} > ?2 order by ${order} limit ?3`,
+    }
+}
+
 const collections: Readonly<Record<ProjectArchiveCollection, CollectionPlan | null>> = {
     // The project's own categories are shared with the workspace, so the project
     // document names its primary category and the collection stays out.
     categories: null,
-    tags: {
-        key: 'id',
-        sql: 'select * from "project_tags" where "project_id" = ?1 and "id" > ?2 order by "id" limit ?3',
-    },
-    channelSets: {
-        key: 'id',
-        sql: 'select * from "project_channel_sets" where "project_id" = ?1 and "id" > ?2 order by "id" limit ?3',
-    },
-    signatures: {
-        key: 'id',
-        sql: 'select * from "project_signatures" where "project_id" = ?1 and "id" > ?2 order by "id" limit ?3',
-    },
+    tags: pagePlan(
+        'id',
+        [
+            'id',
+            'project_id',
+            'name',
+            'normalized_name',
+            'state',
+            'archived_at',
+            'created_at',
+            'updated_at',
+        ],
+        '"project_tags"',
+        '"project_id" = ?1',
+        '"id"',
+        '"id"'
+    ),
+    channelSets: pagePlan(
+        'id',
+        [
+            'id',
+            'project_id',
+            'name',
+            'channel_ids',
+            'revision',
+            'created_by',
+            'updated_by',
+            'created_at',
+            'updated_at',
+        ],
+        '"project_channel_sets"',
+        '"project_id" = ?1',
+        '"id"',
+        '"id"'
+    ),
+    signatures: pagePlan(
+        'id',
+        [
+            'id',
+            'project_id',
+            'text',
+            'is_default',
+            'revision',
+            'created_by',
+            'updated_by',
+            'created_at',
+            'updated_at',
+        ],
+        '"project_signatures"',
+        '"project_id" = ?1',
+        '"id"',
+        '"id"'
+    ),
     // Channels are workspace-scoped and reachable only through what this project
     // published on, which is exactly the set an archive should carry.
-    channels: {
-        key: 'id',
-        sql: `select * from "channels" where "id" in (select "channel_id" from "publications" where "project_id" = ?1)
-            and "id" > ?2 order by "id" limit ?3`,
-    },
-    posts: {
-        key: 'id',
-        sql: 'select * from "posts" where "project_id" = ?1 and "id" > ?2 order by "id" limit ?3',
-    },
-    postTags: {
-        key: 'post_id',
-        sql: `select * from "post_tags" where "project_id" = ?1 and "post_id" > ?2
-            order by "post_id", "tag_id" limit ?3`,
-    },
-    publications: {
-        key: 'id',
-        sql: 'select * from "publications" where "project_id" = ?1 and "id" > ?2 order by "id" limit ?3',
-    },
-    publicationTargets: {
-        key: 'publication_id||id',
-        sql: `select * from "publication_target_revisions" where "project_id" = ?1
-            and "publication_id" || ':' || "id" > ?2
-            order by "publication_id", "id" limit ?3`,
-    },
-    publicationTags: {
-        key: 'publication_id||tag_id',
-        sql: `select * from "publication_tags" where "project_id" = ?1
-            and "publication_id" || ':' || "tag_id" > ?2
-            order by "publication_id", "tag_id" limit ?3`,
-    },
-    publicationComments: {
-        key: 'id',
-        sql: 'select * from "publication_comment_replies" where "project_id" = ?1 and "id" > ?2 order by "id" limit ?3',
-    },
-    analytics: {
-        key: 'id',
-        sql: 'select * from "provider_analytics_observations" where "project_id" = ?1 and "id" > ?2 order by "id" limit ?3',
-    },
-    cadences: {
-        key: 'channel_id',
-        sql: `select * from "channel_cadence" where "channel_id" in (
-                select "channel_id" from "publications" where "project_id" = ?1
-            ) and "channel_id" > ?2 order by "channel_id" limit ?3`,
-    },
-    mediaAssets: {
-        key: 'id',
-        sql: 'select * from "media_assets" where "project_id" = ?1 and "id" > ?2 order by "id" limit ?3',
-    },
+    channels: pagePlan(
+        'id',
+        [
+            'id',
+            'workspace_id',
+            'name',
+            'profile_version_id',
+            'state',
+            'archived_at',
+            'revision',
+            'created_at',
+            'updated_at',
+            'destination_revision',
+            'destination_identity_json',
+            'website_url',
+            'image_url',
+            'image_source',
+            'execution_mode',
+        ],
+        '"channels"',
+        '"id" in (select "channel_id" from "publications" where "project_id" = ?1)',
+        '"id"',
+        '"id"'
+    ),
+    posts: pagePlan(
+        'id',
+        [
+            'id',
+            'project_id',
+            'title',
+            'source_content',
+            'source_revision',
+            'created_by_actor_id',
+            'created_at',
+            'updated_at',
+            'deleted_at',
+            'deleted_by_actor_id',
+            'assignee_user_id',
+        ],
+        '"posts"',
+        '"project_id" = ?1',
+        '"id"',
+        '"id"'
+    ),
+    // The cursor is the (post_id, tag_id) pair: a page boundary can fall inside
+    // one post's tag list, and a post_id-only cursor would skip the rest of it.
+    postTags: pagePlan(
+        'post_id||tag_id',
+        ['project_id', 'post_id', 'tag_id', 'created_at'],
+        '"post_tags"',
+        '"project_id" = ?1',
+        `"post_id" || ':' || "tag_id"`,
+        '"post_id", "tag_id"'
+    ),
+    publications: pagePlan(
+        'id',
+        [
+            'id',
+            'project_id',
+            'post_id',
+            'channel_id',
+            'target_revision_id',
+            'delivery_mode',
+            'review_state',
+            'state',
+            'scheduled_at',
+            'published_at',
+            'external_id',
+            'external_url',
+            'error_message',
+            'created_by_actor_id',
+            'scheduled_by_actor_id',
+            'state_changed_by_actor_id',
+            'published_by_actor_id',
+            'last_assessed_profile_version_id',
+            'profile_assessment_issues_json',
+            'created_at',
+            'updated_at',
+            'confirmed_destination_revision',
+            'remote_removal_state',
+            'remote_removed_at',
+            'remote_removed_by_actor_id',
+            'remote_removal_error',
+            'remote_removal_requires_reconnect',
+            'remote_removal_requested_at',
+            'remote_removal_requested_by_actor_id',
+            'remote_removal_error_code',
+            'remote_edit_revision',
+            'remote_edit_content_json',
+            'remote_pin_revision',
+            'remote_pinned',
+            'remote_like_revision',
+            'remote_liked',
+            'remote_repost_revision',
+            'remote_reposted',
+            'remote_repost_reference',
+            'recurrence_interval_days',
+            'recurrence_max_runs',
+            'recurrence_run_count',
+            'recurrence_active',
+            'recurrence_anchor_at',
+        ],
+        '"publications"',
+        '"project_id" = ?1',
+        '"id"',
+        '"id"'
+    ),
+    publicationTargets: pagePlan(
+        'publication_id||id',
+        [
+            'id',
+            'project_id',
+            'publication_id',
+            'sequence',
+            'profile_version_id',
+            'source_revision',
+            'delivery_mode',
+            'media_reference_count',
+            'content_json',
+            'content_hash',
+            'profile_hash',
+            'schema_hash',
+            'validation_issues_json',
+            'created_by_actor_id',
+            'created_at',
+        ],
+        '"publication_target_revisions"',
+        '"project_id" = ?1',
+        `"publication_id" || ':' || "id"`,
+        '"publication_id", "id"'
+    ),
+    publicationTags: pagePlan(
+        'publication_id||tag_id',
+        ['project_id', 'publication_id', 'tag_id', 'created_at'],
+        '"publication_tags"',
+        '"project_id" = ?1',
+        `"publication_id" || ':' || "tag_id"`,
+        '"publication_id", "tag_id"'
+    ),
+    publicationComments: pagePlan(
+        'id',
+        [
+            'id',
+            'project_id',
+            'publication_id',
+            'actor_id',
+            'root_uri',
+            'parent_uri',
+            'text',
+            'connection_id',
+            'credential_id',
+            'account_id',
+            'record_key',
+            'state',
+            'attempts',
+            'external_id',
+            'external_url',
+            'last_error',
+            'created_at',
+            'updated_at',
+            'provider_id',
+            'instance_origin',
+        ],
+        '"publication_comment_replies"',
+        '"project_id" = ?1',
+        '"id"',
+        '"id"'
+    ),
+    analytics: pagePlan(
+        'id',
+        [
+            'id',
+            'project_id',
+            'provider',
+            'subject_type',
+            'provider_subject_id',
+            'provider_subject_label',
+            'provider_content_revision_id',
+            'postdot_entity_type',
+            'postdot_entity_id',
+            'metric_name',
+            'value',
+            'unit',
+            'aggregation',
+            'reporting_period_start',
+            'reporting_period_end',
+            'observed_at',
+            'fetched_at',
+            'availability',
+            'freshness',
+            'provenance',
+        ],
+        '"provider_analytics_observations"',
+        '"project_id" = ?1',
+        '"id"',
+        '"id"'
+    ),
+    cadences: pagePlan(
+        'channel_id',
+        [
+            'channel_id',
+            'revision',
+            'time_zone',
+            'daily_max',
+            'weekly_max',
+            'minimum_interval_ms',
+            'last_effect_at',
+            'updated_by_actor_id',
+            'updated_at',
+        ],
+        '"channel_cadence"',
+        `"channel_id" in (select "channel_id" from "publications" where "project_id" = ?1)`,
+        '"channel_id"',
+        '"channel_id"'
+    ),
+    mediaAssets: pagePlan(
+        'id',
+        [
+            'id',
+            'project_id',
+            'original_filename',
+            'default_accessibility_text',
+            'state',
+            'archived_at',
+            'deletion_requested_at',
+            'deleted_at',
+            'failure_code',
+            'failure_message',
+            'created_by_actor_id',
+            'created_at',
+            'updated_at',
+            'deletion_restore_state',
+            'deletion_restore_failure_code',
+            'deletion_restore_failure_message',
+            'editor_state',
+        ],
+        '"media_assets"',
+        '"project_id" = ?1',
+        '"id"',
+        '"id"'
+    ),
     // Feeds arrive with their own lot; an installation without them writes no file.
     feeds: null,
     feedItems: null,
@@ -99,7 +356,7 @@ function cursorOf(collection: ProjectArchiveCollection, row: Record<string, unkn
         case 'cadences':
             return String(row.channel_id)
         case 'postTags':
-            return String(row.post_id)
+            return `${String(row.post_id)}:${String(row.tag_id)}`
         default:
             return String(row.id)
     }
@@ -171,7 +428,11 @@ export function createProjectArchiveStore(database: DatabaseHandle) {
         async projectDocument(projectId: string): Promise<Record<string, unknown> | null> {
             return database.sql
                 .statement<Record<string, unknown>>(
-                    `select p.*, c."name" as "category_name" from "projects" p
+                    `select p."id", p."name", p."time_zone", p."workspace_id", p."primary_category_id",
+                        p."created_at", p."updated_at", p."editors_remove_published_posts",
+                        p."video_retention_days", p."client_id", p."website_url", p."image_url", p."image_source",
+                        c."name" as "category_name"
+                    from "projects" p
                     left join "project_categories" c on c."id" = p."primary_category_id"
                     where p."id" = ?1`
                 )

@@ -174,6 +174,12 @@ export const projectArchivePostRowSchema = Type.Object({
     created_at: optionalTimestamp,
     updated_at: optionalTimestamp,
     deleted_at: nullableTimestamp,
+    deleted_by_actor_id: Type.Optional(
+        Type.Union([Type.String({ minLength: 1, maxLength: 255 }), Type.Null()])
+    ),
+    assignee_user_id: Type.Optional(
+        Type.Union([Type.String({ minLength: 1, maxLength: 255 }), Type.Null()])
+    ),
 })
 
 export const projectArchivePostTagRowSchema = Type.Object({

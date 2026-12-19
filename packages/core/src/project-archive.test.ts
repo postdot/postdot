@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test'
 import {
     projectArchiveImportedCollections,
     validateProjectArchiveManifest,
+    validateProjectArchivePostRows,
     validateProjectArchivePostTagRows,
     validateProjectArchiveTagRows,
 } from './project-archive'
@@ -45,5 +46,24 @@ describe('project archive contracts', () => {
         expect(validateProjectArchiveTagRows([{ id: 'tag-1', name: 'Launch' }]).ok).toBe(true)
         expect(validateProjectArchivePostTagRows([{ post_id: 'post-1' }]).ok).toBe(false)
         expect(validateProjectArchiveTagRows('not a list').ok).toBe(false)
+    })
+
+    it('carries a trashed post attribution and an assignee', () => {
+        expect(
+            validateProjectArchivePostRows([
+                {
+                    id: 'post-1',
+                    source_content: '{}',
+                    deleted_at: 20,
+                    deleted_by_actor_id: 'actor-1',
+                    assignee_user_id: 'user-1',
+                },
+            ]).ok
+        ).toBe(true)
+        expect(
+            validateProjectArchivePostRows([
+                { id: 'post-1', source_content: '{}', deleted_at: 'soon' },
+            ]).ok
+        ).toBe(false)
     })
 })
