@@ -243,11 +243,21 @@ export interface ImportArchiveInput {
 export async function importProjectArchive(
     input: ImportArchiveInput
 ): Promise<ProjectArchiveImportResult> {
-    const entries = await readZipEntries(input.source, {
-        maxTotalBytes: projectArchiveLimits.maxBytes,
-        maxEntryBytes: projectArchiveLimits.maxEntryBytes,
-        maxEntries: projectArchiveLimits.maxEntries,
-    })
+    // A damaged zip is an invalid archive, never a server failure: the reader's
+    // errors become the import error the route answers with 422.
+    let entries
+    try {
+        entries = await readZipEntries(input.source, {
+            maxEntryBytes: projectArchiveLimits.maxEntryBytes,
+            maxTotalBytes: projectArchiveLimits.maxBytes,
+            maxEntries: projectArchiveLimits.maxEntries,
+        })
+    } catch (error) {
+        throw new ProjectArchiveImportError(
+            'not_a_postdot_archive',
+            error instanceof Error ? error.message : 'The archive is damaged'
+        )
+    }
     if (entries.length === 0)
         throw new ProjectArchiveImportError('empty_archive', 'The archive is empty')
     const byName = new Map(entries.map(entry => [entry.name, entry.bytes]))

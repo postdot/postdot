@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'bun:test'
 
-import { createZipWriter, readZipEntries } from '@postdot/core'
+import { createZipWriter, ProjectArchiveVersionError, readZipEntries } from '@postdot/core'
 import { createManualStore, createProjectArchiveStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '@postdot/db/testing'
 import type { MediaStore } from '@postdot/media'
 
 import { createProjectExportRuntime } from './export-runtime'
-import { importProjectArchive, writeProjectArchive } from './project-archive'
+import {
+    importProjectArchive,
+    ProjectArchiveImportError,
+    writeProjectArchive,
+} from './project-archive'
 
 /** An in-memory media store, enough for the archive round trip. */
 function memoryMediaStore(): MediaStore & { readonly objects: Map<string, Uint8Array> } {
@@ -703,6 +707,125 @@ describe('project archive', () => {
                 )
                 .get()
             expect(Number(orphan?.count ?? 0)).toBe(0)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    async function zipWith(entries: Readonly<Record<string, string>>): Promise<Uint8Array> {
+        const chunks: Uint8Array[] = []
+        const zip = createZipWriter(async chunk => {
+            chunks.push(chunk)
+        })
+        for (const [name, body] of Object.entries(entries)) {
+            const sink = await zip.begin(name)
+            await sink.write(new TextEncoder().encode(body))
+            await sink.close()
+        }
+        await zip.finish()
+        const merged = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0))
+        let offset = 0
+        for (const chunk of chunks) {
+            merged.set(chunk, offset)
+            offset += chunk.byteLength
+        }
+        return merged
+    }
+
+    function manifestWith(overrides: Readonly<Record<string, unknown>>): string {
+        return JSON.stringify({
+            format: 'postdot-project-archive',
+            schemaVersion: 1,
+            exportedAt: 1,
+            generator: 'test',
+            project: { id: 'p1', name: 'P', timeZone: 'UTC' },
+            counts: {},
+            media: { assets: 0, bytes: 0, missing: 0 },
+            skipped: [],
+            ...overrides,
+        })
+    }
+
+    it('answers a damaged archive with the import error, not a server error', async () => {
+        const { database, manualStore, workspaceId, clock } = await setup()
+        try {
+            let caught: unknown
+            try {
+                await importProjectArchive({
+                    source: (async function* () {
+                        yield new TextEncoder().encode('not a zip at all')
+                    })(),
+                    database,
+                    manualStore,
+                    workspaceId,
+                    userId: 'archivist',
+                    displayName: 'Archivist',
+                    newId: () => 'imported-1',
+                    now: clock,
+                })
+            } catch (error) {
+                caught = error
+            }
+            expect(caught).toBeInstanceOf(ProjectArchiveImportError)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('refuses an archive from a newer format version', async () => {
+        const { database, manualStore, workspaceId, clock } = await setup()
+        try {
+            const archive = await zipWith({ 'manifest.json': manifestWith({ schemaVersion: 2 }) })
+            let caught: unknown
+            try {
+                await importProjectArchive({
+                    source: (async function* () {
+                        yield archive
+                    })(),
+                    database,
+                    manualStore,
+                    workspaceId,
+                    userId: 'archivist',
+                    displayName: 'Archivist',
+                    newId: () => 'imported-1',
+                    now: clock,
+                })
+            } catch (error) {
+                caught = error
+            }
+            expect(caught).toBeInstanceOf(ProjectArchiveVersionError)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('refuses a manifest that breaks the archive contract', async () => {
+        const { database, manualStore, workspaceId, clock } = await setup()
+        try {
+            const archive = await zipWith({
+                'manifest.json': JSON.stringify({
+                    format: 'postdot-project-archive',
+                    schemaVersion: 1,
+                }),
+            })
+            let caught: unknown
+            try {
+                await importProjectArchive({
+                    source: (async function* () {
+                        yield archive
+                    })(),
+                    database,
+                    manualStore,
+                    workspaceId,
+                    userId: 'archivist',
+                    displayName: 'Archivist',
+                    newId: () => 'imported-1',
+                    now: clock,
+                })
+            } catch (error) {
+                caught = error
+            }
+            expect(caught).toBeInstanceOf(ProjectArchiveImportError)
         } finally {
             await closeTestDatabase(database)
         }
