@@ -178,6 +178,17 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Stores the installation own Klipy API key, encrypted like other secrets, and the picker switch. Omit apiKey to keep the stored key; pass null to remove it. Turning the picker on needs a key. Whoever registers the key accepts the Klipy terms, and Postdot ships no key: never paste a key belonging to another installation.',
     },
+    {
+        operationId: 'getComposerAssistSettings',
+        guidance:
+            'Returns whether the composer offers writing suggestions and the per-action usage counters. No proposal texts are stored or returned.',
+    },
+    {
+        operationId: 'saveComposerAssistSettings',
+        confirm: true,
+        guidance:
+            'Turns composer writing help on or off for the installation. The switch starts off; turning it on shows the spark actions in the composer for every person who has not opted out, when a model is configured.',
+    },
     { operationId: 'getAssistantSettings' },
     {
         operationId: 'saveAssistantSettings',

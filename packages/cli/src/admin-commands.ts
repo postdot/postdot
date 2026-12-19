@@ -896,6 +896,37 @@ export function registerAdminCommands(program: Command) {
             output(body, 'Error reporting settings saved.', options)
         })
 
+    const composerAssist = settings
+        .command('composer-assist')
+        .description('Inspect and configure composer writing help.')
+
+    composerAssist
+        .command('get')
+        .description('Show the writing help switch and the per-action usage counters.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(
+                connection(options).api.settings['composer-assist'].get()
+            )
+            output(body, JSON.stringify(body, null, 2), options)
+        })
+
+    composerAssist
+        .command('save')
+        .description('Turn composer writing help on or off for this installation.')
+        .requiredOption('--enabled <true|false>', 'Whether the composer offers writing suggestions')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { enabled: string }>()
+            if (options.enabled !== 'true' && options.enabled !== 'false')
+                throw new Error('--enabled must be true or false.')
+            const body = await result(
+                connection(options).api.settings['composer-assist'].put({
+                    enabled: options.enabled === 'true',
+                })
+            )
+            output(body, 'Composer writing help settings saved.', options)
+        })
+
     const email = settings
         .command('email')
         .description('Inspect and configure SMTP email settings.')

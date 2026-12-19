@@ -15,7 +15,7 @@ import {
 import type {
     InstallationUsageTelemetryStore,
     NotificationEmailStore,
-    ProjectBrowserAccessStore,
+    ProjectBrowserAccessStore, AssistantComposerStore,
 } from '@postdot/db'
 import type {
     AgentOnboardingStore,
@@ -84,6 +84,7 @@ import type { AssistantMemoryService } from '../assistant/memory'
 import { registerAssistantMemoryRoutes } from '../assistant/memory-routes'
 import { registerAssistantSearchRoutes } from '../assistant/search-routes'
 import type { AssistantSettingsService } from '../assistant/settings'
+import { registerComposerAssistSettingsRoutes } from '../assistant/composer-assist-routes'
 import { registerAssistantSettingsRoutes } from '../assistant/settings-routes'
 import type { WebSearchAdministration } from '../assistant/settings-routes'
 import { registerSharedAssistantDiscoveryRoutes } from '../assistant/shared-discovery-routes'
@@ -277,6 +278,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly emailSettings?: EmailSettingsService
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
+    readonly composerAssistStore?: AssistantComposerStore
     readonly transcriptionSettings?: TranscriptionSettingsService
     readonly webSearch?: WebSearchAdministration
     readonly guidelines: ProjectGuidelineService
@@ -483,7 +485,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
         },
     })
     const securitySettingsRoutes = registerAssistantMemoryRoutes(
-        registerAssistantSettingsRoutes(
+        registerComposerAssistSettingsRoutes(
+            registerAssistantSettingsRoutes(
             registerDiagnosticsRoutes(
                 registerOidcSettingsRoutes(
                     registerUpdateNoticeRoutes(
@@ -521,6 +524,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
             options.assistantSettings,
             options.transcriptionSettings,
             options.webSearch
+            ),
+            options.access,
+            options.composerAssistStore
         ),
         options.access,
         options.assistantMemory,
