@@ -10,12 +10,12 @@ with you, how to export from each tool, and what stays behind.
 
 Postdot imports posts from a CSV file. The import reads four columns:
 
-| Column | Value |
-| --- | --- |
-| `text` | The post text. Required. |
-| `channels` | Channel names or IDs, separated by commas or semicolons. |
+| Column         | Value                                                      |
+| -------------- | ---------------------------------------------------------- |
+| `text`         | The post text. Required.                                   |
+| `channels`     | Channel names or IDs, separated by commas or semicolons.   |
 | `scheduled_at` | ISO 8601 date and time. A row without one becomes a draft. |
-| `title` | The internal post title. Optional. |
+| `title`        | The internal post title. Optional.                         |
 
 When your file uses different column names, the import dialog detects them
 and lets you map each column to a Postdot field. It also detects the date
