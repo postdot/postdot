@@ -126,6 +126,8 @@ export interface Post extends ProjectEntity {
     readonly sourceContent: SourceContent
     readonly sourceRevision: number
     readonly createdByActorId: string
+    /** Project member user id the post is assigned to, or null. */
+    readonly assigneeUserId: string | null
 }
 
 /**
@@ -600,6 +602,7 @@ export function createPost(
         sourceContent: sourceContent.value,
         sourceRevision: 1,
         createdByActorId: input.createdBy.id,
+        assigneeUserId: null,
     }
 }
 

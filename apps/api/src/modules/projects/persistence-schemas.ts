@@ -63,6 +63,7 @@ export const postRowSchema = Type.Object({
     sourceContent: jsonValue,
     sourceRevision: safeInteger,
     createdByActorId: Type.String(),
+    assigneeUserId: Type.Union([Type.String(), Type.Null()]),
     createdAt: safeInteger,
     updatedAt: safeInteger,
 })

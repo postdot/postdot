@@ -1,6 +1,7 @@
 import { Button } from '@postdot/ui/components/button'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
+import { HistoryIcon } from '@solar-icons/react/linear/history'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -17,7 +18,7 @@ import { calendarFilterGroups, calendarFilterState } from '@/components/publicat
 import { PublicationSummaryBar } from '@/components/publication-summary-bar'
 import { QueryErrorState } from '@/components/query-error-state'
 import { api } from '@/lib/api'
-import { useProjectDashboard } from '@/lib/dashboard-context'
+import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { projectQueryKeys } from '@/lib/project-realtime'
@@ -59,13 +60,16 @@ export function PublicationCalendarPage({
     const filterChannels = search.channelIds?.split(',').filter(Boolean) ?? []
     const filterStates = search.states?.split(',').filter(Boolean) ?? []
     const filterCampaignId = typeof search.campaignId === 'string' ? search.campaignId : undefined
-    function changeFilters(channelIds: string[], states: string[]) {
+    const assignedToMe = search.assignee === 'me'
+    const currentUserId = useDashboardGlobal().session.user.id
+    function changeFilters(channelIds: string[], states: string[], nextAssignedToMe: boolean) {
         setSelectedPublicationIds(new Set())
         void navigate({
             search: previous => ({
                 ...previous,
                 channelIds: channelIds.join(',') || undefined,
                 states: states.join(',') || undefined,
+                assignee: nextAssignedToMe ? ('me' as const) : undefined,
             }),
             replace: true,
         })
@@ -135,11 +139,18 @@ export function PublicationCalendarPage({
         retry: 1,
     })
     const occupancy = hasSharedChannel ? (occupancyQuery.data ?? []) : []
+    // The Assigned-to-me filter is team machinery: solo projects never see it.
+    const membersQuery = useQuery({
+        queryKey: ['project-members', project.id],
+        queryFn: () => api.listProjectMembers(project.id),
+    })
+    const teamProject = (membersQuery.data?.members.length ?? 0) > 1
     const dueIds = useMemo(() => new Set(due.map(publication => publication.id)), [due])
     const filteredPublications = calendarPublications.filter(
         p =>
             (filterChannels.length === 0 || filterChannels.includes(p.channelId)) &&
-            (filterStates.length === 0 || filterStates.includes(calendarFilterState(p, dueIds)))
+            (filterStates.length === 0 || filterStates.includes(calendarFilterState(p, dueIds))) &&
+            (!assignedToMe || p.assigneeUserId === currentUserId)
     )
     const filterGroups = [
         ...calendarFilterGroups({
@@ -147,7 +158,10 @@ export function PublicationCalendarPage({
             states: [...new Set(calendarPublications.map(p => calendarFilterState(p, dueIds)))],
             channelIds: filterChannels,
             selectedStates: filterStates,
-            onChange: (nextChannels, nextStates) => changeFilters(nextChannels, nextStates),
+            assignedToMe,
+            teamProject,
+            onChange: (nextChannels, nextStates, nextAssignedToMe) =>
+                changeFilters(nextChannels, nextStates, nextAssignedToMe),
         }),
         ...(project.marketingEnabled && campaigns.length > 0
             ? [
@@ -486,6 +500,17 @@ export function PublicationCalendarPage({
                     timeZone={project.timeZone}
                 />
             </Suspense>
+            {teamProject ? (
+                <section className="mt-7 border-t border-border pt-4">
+                    <Link
+                        className="inline-flex items-center gap-2 text-sm font-medium underline-offset-2 hover:underline"
+                        params={{ projectId: project.id }}
+                        to="/dashboard/projects/$projectId/activity">
+                        <HistoryIcon aria-hidden="true" className="size-4" />
+                        {m.activity_feed_title()}
+                    </Link>
+                </section>
+            ) : null}
             <PublicationBulkCancellationDialog
                 open={cancelDialogOpen}
                 onCancel={cancelSelection}

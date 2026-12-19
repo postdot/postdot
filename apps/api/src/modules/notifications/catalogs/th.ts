@@ -33,6 +33,11 @@ export const catalogTh: LocaleText = {
         body: '{reviewer} กล่าวถึงคุณในความคิดเห็นเกี่ยวกับ {post}',
         genericBody: 'มีผู้กล่าวถึงคุณในความคิดเห็น',
     },
+    post_assigned: {
+        title: 'โพสต์ถูกมอบหมายให้คุณ',
+        body: '{post} ถูกมอบหมายให้คุณ',
+        genericBody: 'โพสต์ถูกมอบหมายให้คุณ',
+    },
     actionLabel: 'เปิดโพสต์',
     test: {
         title: 'การแจ้งเตือนทดสอบ Postdot',

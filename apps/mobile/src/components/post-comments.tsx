@@ -7,6 +7,7 @@ import {
     deletePostComment,
     getProjectMembership,
     listPostComments,
+    listProjectMembers,
     setPostCommentResolved,
     updatePostComment,
 } from '../lib/api'
@@ -64,7 +65,21 @@ export function PostComments({
     const membership = membershipQuery.data
     const currentUserId = membership?.userId
     const canWrite = membership?.role === 'owner' || membership?.role === 'editor'
+    const loadMembers = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return await listProjectMembers(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const membersQuery = useCachedQuery(
+        client === null || projectId === null ? null : `project-members:${projectId}`,
+        loadMembers
+    )
     const comments = commentsQuery.data ?? []
+    // A solo project shows the thread only once there is something to read,
+    // such as an external reviewer's comment.
+    if ((membersQuery.data?.length ?? 0) <= 1 && comments.length === 0) return null
 
     async function run(write: () => Promise<unknown>, after?: () => void) {
         if (client === null || projectId === null || busy) return

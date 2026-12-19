@@ -782,6 +782,7 @@ export const publicationSummarySchema = Type.Unsafe<PublicationSummary>(
             draftDiffersFromTarget: Type.Boolean(),
             tagIds: Type.Array(Type.String({ minLength: 1 })),
             unresolvedCommentCount: Type.Integer({ minimum: 0 }),
+            assigneeUserId: Type.Union([Type.String(), Type.Null()]),
             /**
              * How this publication's channel received the post's GIF, or why it got none.
              * Null when the post carries no GIF.
@@ -1023,6 +1024,8 @@ export const taxonomyListQuery = Type.Object({
 export const publicationListQuery = Type.Object({
     channelId: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
     postId: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
+    /** A member user id, or `me` for the caller, to list only their assigned posts. */
+    assignee: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
     /** Marketing tools only: restrict to the posts of one campaign. */
     campaignId: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
     /** Accepts both ?tagIds=a&tagIds=b and ?tagIds=a,b. */
@@ -1269,10 +1272,7 @@ export const postMarketingParams = Type.Object({
     postId: Type.String({ minLength: 1 }),
 })
 
-const campaignColorBody = Type.Union([
-    Type.String({ pattern: '^#[0-9a-fA-F]{6}$' }),
-    Type.Null(),
-])
+const campaignColorBody = Type.Union([Type.String({ pattern: '^#[0-9a-fA-F]{6}$' }), Type.Null()])
 
 const campaignTimestampBody = Type.Union([Type.Integer({ minimum: 0 }), Type.Null()])
 

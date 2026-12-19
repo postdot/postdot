@@ -33,6 +33,11 @@ export const catalogUr: LocaleText = {
         body: '{reviewer} نے {post} پر تبصرے میں آپ کا ذکر کیا۔',
         genericBody: 'کسی نے تبصرے میں آپ کا ذکر کیا۔',
     },
+    post_assigned: {
+        title: 'ایک پوسٹ آپ کو تفویض کی گئی',
+        body: '«{post}» آپ کو تفویض کی گئی۔',
+        genericBody: 'ایک پوسٹ آپ کو تفویض کی گئی۔',
+    },
     actionLabel: 'اشاعت کھولیں',
     test: {
         title: 'Postdot ٹیسٹ الرٹ',

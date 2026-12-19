@@ -124,6 +124,40 @@ test('an external reviewer comment joins the thread and the activity feed names 
     await expect(page.getByText('Camille Roux')).toBeVisible()
 })
 
+test('assigning a post narrows the queue to mine, and an idea becomes a post', async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const { projectId, postId } = await createDraftPost(page)
+    const session = await page.request.get('/api/auth/get-session')
+    const { user } = (await session.json()) as { user: { name: string } }
+
+    // Before assignment the Assigned-to-me queue is empty.
+    await page.goto(`/dashboard/projects/${projectId}/queue?assignee=me`)
+    await expect(page.getByText('Thread draft', { exact: false }).first()).toHaveCount(0)
+
+    // Assign the post to myself from the post page picker.
+    await page.goto(`/dashboard/projects/${projectId}/posts/${postId}`)
+    await page.getByRole('combobox', { name: 'Assignee' }).click()
+    await page.getByRole('option', { name: user.name }).click()
+    await expect(page.getByRole('combobox', { name: 'Assignee' })).toContainText(user.name)
+
+    // The filtered queue now shows it; the activity feed names the assignment.
+    await page.goto(`/dashboard/projects/${projectId}/queue?assignee=me`)
+    await expect(page.getByText('Thread draft', { exact: false }).first()).toBeVisible()
+    await page.goto(`/dashboard/projects/${projectId}/activity`)
+    await expect(page.getByText('Assigned to ')).toBeVisible()
+
+    // Capture an idea, then open it as a post in the composer.
+    await page.goto(`/dashboard/projects/${projectId}/ideas`)
+    await expect(page.getByRole('heading', { name: 'Ideas' })).toBeVisible()
+    await page.getByLabel('New idea').fill('Ask the pilot about the last crossing.')
+    await page.getByRole('button', { name: 'New idea' }).click()
+    await expect(page.getByText('Ask the pilot about the last crossing.')).toBeVisible()
+    await page.getByRole('link', { name: 'Turn into a post' }).click()
+    await expect(page).toHaveURL(new RegExp(`/posts/[A-Za-z0-9-]+$`))
+    await expect(page.getByText('Ask the pilot about the last crossing.').first()).toBeVisible()
+})
+
 test('a solo project shows no team machinery until an external reviewer comments', async ({
     browser,
     page,
@@ -136,7 +170,14 @@ test('a solo project shows no team machinery until an external reviewer comments
     await expect(page.getByRole('heading', { name: 'Discussion' })).toHaveCount(0)
     await expect(page.getByLabel('Your comment')).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Project activity' })).toHaveCount(0)
+    await expect(page.getByRole('combobox', { name: 'Assignee' })).toHaveCount(0)
 
+    await page.goto(`/dashboard/projects/${projectId}/queue`)
+    await page.getByRole('button', { name: 'Filter' }).click()
+    await expect(page.getByText('Assigned to me', { exact: true })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+
+    await page.goto(`/dashboard/projects/${projectId}/posts/${postId}`)
     await page.getByRole('button', { name: 'Post actions' }).click()
     await page.getByRole('menuitem', { name: 'Share for review' }).click()
     const dialog = page.getByRole('dialog')

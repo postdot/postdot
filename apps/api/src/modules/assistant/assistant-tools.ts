@@ -1881,6 +1881,110 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         },
     },
     {
+        name: 'assign_post',
+        description:
+            'Assign a post to a project member by user id, or unassign it with assignee null. The person gets a notification when someone else assigns them. The API refuses user ids that are not project members.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                post: { type: 'string', minLength: 1, description: 'The post id.' },
+                assignee: {
+                    type: ['string', 'null'],
+                    description: 'Project member user id, or null to unassign.',
+                },
+            },
+            required: ['project', 'post', 'assignee'],
+            additionalProperties: false,
+        },
+        approval: false,
+        write: true,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const body = await ok(
+                api,
+                'PUT',
+                `/api/projects/${encode(project.id)}/posts/${encode(String(input.post))}/assignee`,
+                { assigneeUserId: input.assignee === null ? null : String(input.assignee) }
+            )
+            const post = (body.post ?? {}) as { assigneeUserId?: unknown }
+            return post.assigneeUserId === null || post.assigneeUserId === undefined
+                ? `Post ${String(input.post)} unassigned. | ${studioProjectPath(project.id)}/posts/${encode(String(input.post))}`
+                : `Post ${String(input.post)} assigned to ${String(post.assigneeUserId)}. | ${studioProjectPath(project.id)}/posts/${encode(String(input.post))}`
+        },
+    },
+    {
+        name: 'capture_idea',
+        description:
+            'Capture an idea in the project: a post with text, no channels and no date. It waits in the Ideas view until someone turns it into a post in the composer. Tags are project tag ids.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                text: { type: 'string', minLength: 1, description: 'The idea text.' },
+                title: { type: 'string', description: 'Optional idea title.' },
+                tags: {
+                    type: 'array',
+                    items: { type: 'string' },
+                    description: 'Optional project tag ids.',
+                },
+            },
+            required: ['project', 'text'],
+            additionalProperties: false,
+        },
+        approval: false,
+        write: true,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const body = await ok(api, 'POST', `/api/projects/${encode(project.id)}/ideas`, {
+                title: typeof input.title === 'string' ? input.title : null,
+                sourceContent: {
+                    body: { text: String(input.text), format: 'plain_text' },
+                    media: [],
+                },
+                tagIds: Array.isArray(input.tags) ? input.tags.map(String) : undefined,
+            })
+            const post = (body.post ?? {}) as { id?: unknown; title?: unknown }
+            return `Idea captured (${String(post.id ?? '')}). | ${studioProjectPath(project.id)}/ideas`
+        },
+    },
+    {
+        name: 'list_ideas',
+        description:
+            'List the project’s ideas: posts with no channels and no date yet, newest first, with their tag ids. Suggest turning one into a post when the person wants to schedule it.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+            },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const body = await ok(api, 'GET', `/api/projects/${encode(project.id)}/ideas`)
+            const ideas = Array.isArray(body.ideas) ? body.ideas : []
+            if (ideas.length === 0) return 'No ideas captured yet.'
+            return [
+                `Ideas in ${project.name ?? 'this project'}:`,
+                ...ideas.map(idea => {
+                    const post = (idea.post ?? {}) as {
+                        id?: unknown
+                        title?: unknown
+                        sourceContent?: { body?: { text?: unknown } }
+                    }
+                    const heading =
+                        typeof post.title === 'string' && post.title.trim().length > 0
+                            ? post.title
+                            : String(post.sourceContent?.body?.text ?? '').slice(0, 80)
+                    const tags = Array.isArray(idea.tagIds) ? idea.tagIds.map(String) : []
+                    return `- ${heading}${tags.length > 0 ? ` [tags: ${tags.join(', ')}]` : ''} (${String(post.id ?? '')})`
+                }),
+            ].join('\n')
+        },
+    },
+    {
         name: 'list_manual_due',
         description:
             'List what the person must post themselves on channels published by hand: due now, and coming up in the next 7 days.',
@@ -3609,7 +3713,8 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 post: { type: 'string', description: 'A post id from list_publications.' },
                 campaign: {
                     type: 'string',
-                    description: 'A campaign name or id from list_campaigns, or "none" to unassign.',
+                    description:
+                        'A campaign name or id from list_campaigns, or "none" to unassign.',
                 },
             },
             required: ['project', 'post', 'campaign'],
@@ -3692,9 +3797,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const total = typeof publications.total === 'number' ? publications.total : 0
             const byState = Array.isArray(publications.byState) ? publications.byState : []
             const published =
-                byState
-                    .filter(isRecord)
-                    .find(row => row.state === 'published')?.count ?? 0
+                byState.filter(isRecord).find(row => row.state === 'published')?.count ?? 0
             const byDimension = Array.isArray(publications.byDimension)
                 ? publications.byDimension
                 : []

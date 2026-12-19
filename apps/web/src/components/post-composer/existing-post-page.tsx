@@ -30,6 +30,7 @@ import { ChannelAvatar } from '@/components/identity-visuals'
 import { LanguageCombobox } from '@/components/language-combobox'
 import { PageFrame } from '@/components/page-frame'
 import { PageLoadingSkeleton } from '@/components/page-loading-skeleton'
+import { PostAssigneePicker } from '@/components/post-assignee-picker'
 import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
 import { PostCommentThread } from '@/components/post-comment-thread'
 import { PostDeletionDialog } from '@/components/post-deletion-dialog'
@@ -1252,6 +1253,12 @@ function ExistingPostEditor({
                     />
                 </Disclosure>
             ) : null}
+            <PostAssigneePicker
+                projectId={project.id}
+                postId={data.post.id}
+                assigneeUserId={data.post.assigneeUserId ?? null}
+                readOnly={readOnly}
+            />
             <PostCommentThread
                 projectId={project.id}
                 postId={data.post.id}

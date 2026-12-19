@@ -33,6 +33,11 @@ export const catalogKo: LocaleText = {
         body: '{reviewer}님이 {post} 댓글에서 당신을 멘션했습니다.',
         genericBody: '댓글에서 당신을 멘션했습니다.',
     },
+    post_assigned: {
+        title: '게시물이 할당되었습니다',
+        body: '{post}이(가) 회원님에게 할당되었습니다.',
+        genericBody: '게시물이 회원님에게 할당되었습니다.',
+    },
     actionLabel: '게시물 열기',
     test: {
         title: 'Postdot 테스트 알림',

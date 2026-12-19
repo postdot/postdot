@@ -33,6 +33,11 @@ export const catalogEs: LocaleText = {
         body: '{reviewer} te mencionó en un comentario en {post}.',
         genericBody: 'Alguien te mencionó en un comentario.',
     },
+    post_assigned: {
+        title: 'Publicación asignada a ti',
+        body: '{post} se te asignó.',
+        genericBody: 'Se te asignó una publicación.',
+    },
     actionLabel: 'Abrir la publicación',
     test: {
         title: 'Alerta de prueba de Postdot',

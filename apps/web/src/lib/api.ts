@@ -850,7 +850,12 @@ export const api = {
 
     async createCampaign(
         projectId: string,
-        body: { name: string; color?: string | null; startsAt?: number | null; endsAt?: number | null }
+        body: {
+            name: string
+            color?: string | null
+            startsAt?: number | null
+            endsAt?: number | null
+        }
     ) {
         return unwrap(await client.api.projects({ projectId }).campaigns.post(body))
     },
@@ -858,7 +863,12 @@ export const api = {
     async updateCampaign(
         projectId: string,
         campaignId: string,
-        body: { name?: string; color?: string | null; startsAt?: number | null; endsAt?: number | null }
+        body: {
+            name?: string
+            color?: string | null
+            startsAt?: number | null
+            endsAt?: number | null
+        }
     ) {
         return unwrap(
             await client.api.projects({ projectId }).campaigns({ campaignId }).patch(body)
@@ -866,15 +876,11 @@ export const api = {
     },
 
     async deleteCampaign(projectId: string, campaignId: string) {
-        return unwrap(
-            await client.api.projects({ projectId }).campaigns({ campaignId }).delete()
-        )
+        return unwrap(await client.api.projects({ projectId }).campaigns({ campaignId }).delete())
     },
 
     async getPostMarketing(projectId: string, postId: string) {
-        return unwrap(
-            await client.api.projects({ projectId }).posts({ postId }).marketing.get()
-        )
+        return unwrap(await client.api.projects({ projectId }).posts({ postId }).marketing.get())
     },
 
     async setPostMarketing(
@@ -1696,6 +1702,7 @@ export const api = {
             | 'manual_due'
             | 'client_review_decided'
             | 'post_comment_mention'
+            | 'post_assigned'
             | 'weekly_digest'
         channel: string
         enabled: boolean
@@ -2099,6 +2106,7 @@ export const api = {
             ...(options.sort === undefined ? {} : { sort: options.sort }),
             ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
             ...(options.postId === undefined ? {} : { postId: options.postId }),
+            ...(options.assignee === undefined ? {} : { assignee: options.assignee }),
             ...(options.campaignId === undefined ? {} : { campaignId: options.campaignId }),
             ...(options.state === undefined ? {} : { state: options.state }),
             ...(options.from === undefined ? {} : { from: options.from }),
@@ -2851,6 +2859,23 @@ export const api = {
                 .comments({ commentId })
                 .resolution.post({ resolved })
         )
+    },
+
+    async setPostAssignee(projectId: string, postId: string, assigneeUserId: string | null) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                .assignee.put({ assigneeUserId })
+        )
+    },
+
+    async createIdea(projectId: string, input: WebApiRequests['createIdea']) {
+        return unwrap(await client.api.projects({ projectId }).ideas.post(input))
+    },
+
+    async listIdeas(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).ideas.get())
     },
 
     async listProjectActivity(

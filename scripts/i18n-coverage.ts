@@ -179,6 +179,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'es',
         new Set([
+            'ideas_title', // Ideas is the Spanish noun too.
             'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.

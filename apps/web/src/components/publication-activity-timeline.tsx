@@ -247,7 +247,9 @@ export function PublicationActivityTimeline({
                             />
                             <div className="min-w-0 flex-1">
                                 <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                                    <p className="text-sm font-medium">{entry.title}</p>
+                                    <p className="text-sm font-medium" dir="auto">
+                                        {entry.title}
+                                    </p>
                                     <time
                                         className="shrink-0 text-xs text-muted-foreground"
                                         dateTime={new Date(event.createdAt).toISOString()}>
@@ -278,10 +280,12 @@ function PublicationActivityDetails({
     return (
         <>
             {details.length > 0 ? (
-                <p className="mt-0.5 text-xs text-muted-foreground">{details.join(', ')}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground" dir="auto">
+                    {details.join(', ')}
+                </p>
             ) : null}
             {errorMessage !== null ? (
-                <p className="mt-1 break-words text-xs text-state-failed">
+                <p className="mt-1 break-words text-xs text-state-failed" dir="auto">
                     {m.publication_activity_error({ message: errorMessage })}
                 </p>
             ) : null}
@@ -475,6 +479,16 @@ function publicationActivityTitle(event: AuditEvent): string | null {
             return m.activity_comment_resolved_message()
         case 'post_comment.reopened':
             return m.activity_comment_reopened_message()
+        case 'post.assigned': {
+            const name = readText(parseMetadata(event.metadataJson).assigneeName)
+            return name === null
+                ? m.activity_post_assigned_message()
+                : m.activity_post_assigned_to_message({ name })
+        }
+        case 'post.unassigned':
+            return m.activity_post_unassigned_message()
+        case 'idea.created':
+            return m.activity_idea_created()
         default:
             return null
     }

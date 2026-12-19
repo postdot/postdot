@@ -22,12 +22,12 @@
     "devDependencies": {
         "@cloudflare/workers-types": "5.20261217.1",
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "rimraf": "^6.1.5",
         "typescript": "7.0.2",
         "wrangler": "4.176.0"
     },
     "engines": {
-        "bun": ">=1.4.5"
+        "bun": ">=1.5.0"
     }
 }

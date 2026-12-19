@@ -19,9 +19,13 @@ import {
 import { cn } from '@postdot/ui/lib/utils'
 import {
     AnimatePresence,
+    exitSurfaceProps,
     m as motion,
     MotionLazy,
     SPRINGS,
+    useExitWatchdog,
+    useIsPresent,
+    useMotionFeaturesReady,
     useMotionPrefs,
 } from '@postdot/ui/motion'
 import { ChatDotsIcon } from '@solar-icons/react/linear/chat-dots'
@@ -183,6 +187,10 @@ export function QueueAgenda({
     readonly view: 'posts' | 'queue'
 }) {
     const { locale } = useLanguage()
+    // No exit machinery until the async domMax features arrive (see the list
+    // render below): a cold chunk swaps rows instantly, and the switch
+    // remounts the rows once so none is born mid-exit when the features land.
+    const featuresReady = useMotionFeaturesReady()
     const sections = useMemo(
         () =>
             agendaSections(
@@ -279,10 +287,18 @@ export function QueueAgenda({
                                 {/* M2: a row leaves toward the row menu at its right end and
                                     the list closes the gap under a spring; a row that returns
                                     enters from the right the way it left. initial={false}
-                                    keeps a cold load still. */}
-                                <AnimatePresence initial={false} mode="popLayout">
-                                    {section.items.map(item => renderItem(section, item))}
-                                </AnimatePresence>
+                                    keeps a cold load still. No AnimatePresence until the
+                                    async domMax features arrive: a cold chunk swaps rows
+                                    instantly (the M6 chip rule), and the switch remounts
+                                    the rows once, so no row is ever born mid-exit when the
+                                    features land (motion 12.x upstream #4049). */}
+                                {featuresReady ? (
+                                    <AnimatePresence initial={false} mode="popLayout">
+                                        {section.items.map(item => renderItem(section, item))}
+                                    </AnimatePresence>
+                                ) : (
+                                    section.items.map(item => renderItem(section, item))
+                                )}
                             </ul>
                         </section>
                     ))}
@@ -439,6 +455,9 @@ function agendaRowPropsEqual(previous: AgendaRowProps, next: AgendaRowProps): bo
     )
 }
 
+/** Margin on top of the row exit duration before the stall watchdog fires. */
+const EXIT_STALL_MARGIN_MS = 1000
+
 /**
  * The M2 row motion, as data so a test can pin the contract: a removed row
  * leaves toward the row menu at its right end (x 32 with a fade over 180ms)
@@ -486,6 +505,25 @@ const AgendaRow = memo(
     ) {
         const { reduce } = useMotionPrefs()
         const rowMotion = queueRowMotion(reduce)
+        // M2 exit surface: the moment a row's exit starts it leaves every
+        // query and interaction surface, so the row gliding up beneath is
+        // clickable as soon as it is visible (the M6 chip rule). Presence is
+        // read here with useIsPresent: the subscribing usePresence registers
+        // with AnimatePresence and, never calling safeToRemove, would hold
+        // the exiting row mounted after its exit animation finished.
+        const isPresent = useIsPresent()
+        // Exit stall safety net: motion 12.x can leave an exiting row mounted
+        // forever when its exit never completes (upstream #4049 and friends,
+        // fixed only in 15.x). If the row is still mounted this long after its
+        // exit started, the exit stalled: render nothing so the motion
+        // consumers unmount, unregister, and AnimatePresence evicts the row.
+        // Logged outside production so the net cannot hide a real bug.
+        const stalled = useExitWatchdog(
+            isPresent,
+            rowMotion.exit.transition.duration * 1000 + EXIT_STALL_MARGIN_MS,
+            item.key
+        )
+        if (stalled) return null
         if (item.composerDraft !== undefined) {
             return (
                 <ComposerDraftRow
@@ -542,6 +580,7 @@ const AgendaRow = memo(
             <motion.li
                 ref={ref}
                 layout
+                {...exitSurfaceProps(isPresent)}
                 data-publication-selection-card="true"
                 data-publication-selection-active={selected || undefined}
                 data-queue-post-group={view === 'posts' ? item.postId : undefined}
@@ -829,6 +868,7 @@ const ComposerDraftRow = forwardRef<
 ) {
     const { reduce } = useMotionPrefs()
     const rowMotion = queueRowMotion(reduce)
+    const isPresent = useIsPresent()
     const title = composerDraft.title
     const channels = composerDraft.channelIds
         .map(channelId => channelsById.get(channelId))
@@ -837,6 +877,7 @@ const ComposerDraftRow = forwardRef<
         <motion.li
             ref={ref}
             layout
+            {...exitSurfaceProps(isPresent)}
             initial={rowMotion.initial}
             animate={rowMotion.animate}
             exit={rowMotion.exit}

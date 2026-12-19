@@ -434,4 +434,76 @@ describe('marketing tools', () => {
             await closeTestDatabase(database)
         }
     })
+
+    it('combines the campaign and assignee filters as an intersection', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            const { store, projectId, post, publication } = await seed(database)
+            await store.setProjectMarketing({ projectId, subjectId: 'user-1', enabled: true })
+            // A second teammate to assign the post to, as the access layer would have one.
+            await database.sql
+                .statement(
+                    `insert into actors (id, project_id, kind, subject_id, display_name, created_at, updated_at)
+                     values ('actor-user-2', ?1, 'human', 'user-2', 'Bo Mercer', ?2, ?2)`
+                )
+                .run(projectId, now)
+            const campaign = await store.createCampaign({
+                projectId,
+                subjectId: 'user-1',
+                name: 'Autumn launch',
+            })
+            if (campaign.kind !== 'written') throw new Error(`Unexpected ${campaign.kind}`)
+            const otherCampaign = await store.createCampaign({
+                projectId,
+                subjectId: 'user-1',
+                name: 'Winter launch',
+            })
+            if (otherCampaign.kind !== 'written')
+                throw new Error(`Unexpected ${otherCampaign.kind}`)
+            await store.setPostMarketing({
+                projectId,
+                subjectId: 'user-1',
+                postId: post.id,
+                campaignId: campaign.campaign.id,
+                utmOptOut: false,
+            })
+            const assigned = await store.setPostAssignee({
+                projectId,
+                postId: post.id,
+                subjectId: 'user-1',
+                assigneeUserId: 'user-2',
+            })
+            if (assigned.kind !== 'assigned') throw new Error(`Unexpected ${assigned.kind}`)
+
+            // The queue sort and the updated sort number their parameters
+            // differently, so both filter positions are exercised.
+            for (const sort of ['queue', 'updated_desc'] as const) {
+                const both = await store.listPublicationSummaryPage(projectId, 'user-1', {
+                    campaignId: campaign.campaign.id,
+                    assigneeUserId: 'user-2',
+                    sort,
+                })
+                expect(both?.publications.map(item => item.id)).toEqual([publication.id])
+                expect(both?.summary?.total).toBe(1)
+
+                // One leg matching is not enough: the filters intersect.
+                const wrongAssignee = await store.listPublicationSummaryPage(projectId, 'user-1', {
+                    campaignId: campaign.campaign.id,
+                    assigneeUserId: 'user-1',
+                    sort,
+                })
+                expect(wrongAssignee?.publications).toHaveLength(0)
+                expect(wrongAssignee?.summary?.total).toBe(0)
+                const wrongCampaign = await store.listPublicationSummaryPage(projectId, 'user-1', {
+                    campaignId: otherCampaign.campaign.id,
+                    assigneeUserId: 'user-2',
+                    sort,
+                })
+                expect(wrongCampaign?.publications).toHaveLength(0)
+                expect(wrongCampaign?.summary?.total).toBe(0)
+            }
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
 })

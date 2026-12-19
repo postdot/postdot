@@ -305,6 +305,7 @@ export type WebApiRequests = {
         RequestBody<ReturnType<PostdotClient['api']['api-keys']>['patch']>
     >
     reserveMediaUpload: RequestBody<ProjectRoute['media']['uploads']['post']>
+    createIdea: RequestBody<ProjectRoute['ideas']['post']>
     selectFacebookPage: RequestBody<ChannelRoute['publisher']['facebook']['select']['post']>
     connectDiscordPublisher: RequestBody<ChannelRoute['publisher']['discord']['connect']['post']>
     connectSlackPublisher: RequestBody<ChannelRoute['publisher']['slack']['connect']['post']>
@@ -404,6 +405,7 @@ export type WebApiRequests = {
             | 'channelId'
             | 'postId'
             | 'campaignId'
+            | 'assignee'
             | 'cursor'
             | 'limit'
             | 'sort'

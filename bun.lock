@@ -17,7 +17,7 @@
         "@tala-tools/oxfmt": "0.1.1",
         "@tala-tools/oxlint": "0.1.0",
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "@types/node": "26.6.12",
         "@types/ws": "8.18.2",
         "cspell": "^10.7.0",
@@ -106,7 +106,7 @@
       "devDependencies": {
         "@modelcontextprotocol/sdk": "^1.32.3",
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "@types/nodemailer": "^8.0.2",
         "@types/ws": "8.18.2",
         "typescript": "7.0.2",
@@ -198,7 +198,7 @@
       },
       "devDependencies": {
         "@expo/config-plugins": "54.0.6",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "@types/react": "19.1.14",
         "babel-preset-expo": "~54.0.0",
         "typescript": "5.9.3",
@@ -293,7 +293,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -311,7 +311,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -320,7 +320,7 @@
       "version": "0.0.0",
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -330,7 +330,7 @@
       "devDependencies": {
         "@postdot/client": "workspace:*",
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "commander": "15.1.0",
         "typescript": "7.0.2",
       },
@@ -346,7 +346,7 @@
         "@postdot/auth": "workspace:*",
         "@postdot/db": "workspace:*",
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -358,7 +358,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -371,7 +371,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -385,7 +385,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "@types/node": "26.6.12",
         "typescript": "7.0.2",
       },
@@ -398,7 +398,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -410,7 +410,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -422,7 +422,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -449,7 +449,7 @@
       "devDependencies": {
         "@react-email/ui": "6.11.21",
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "@types/react": "19.3.4",
         "@types/react-dom": "19.3.0",
         "react-email": "6.11.21",
@@ -465,7 +465,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -477,7 +477,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -489,7 +489,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -502,7 +502,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -514,7 +514,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -526,7 +526,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -539,7 +539,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -551,7 +551,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -560,7 +560,7 @@
       "version": "0.0.0",
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -572,7 +572,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -584,7 +584,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -596,7 +596,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -613,7 +613,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "@types/ws": "8.18.2",
         "typescript": "7.0.2",
       },
@@ -626,7 +626,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -638,7 +638,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -650,7 +650,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -662,7 +662,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -674,7 +674,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -686,7 +686,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -698,7 +698,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -710,7 +710,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -735,7 +735,7 @@
         "@storybook/react-vite": "10.6.10",
         "@tailwindcss/vite": "4.3.5",
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "@types/react": "19.3.4",
         "@types/react-dom": "19.3.0",
         "react": "19.3.1",
@@ -759,7 +759,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -772,7 +772,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "@types/twitter-text": "3.1.10",
         "typescript": "7.0.2",
       },
@@ -786,7 +786,7 @@
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "typescript": "7.0.2",
       },
     },
@@ -796,7 +796,7 @@
       "devDependencies": {
         "@cloudflare/workers-types": "5.20261217.1",
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "rimraf": "^6.1.5",
         "typescript": "7.0.2",
         "wrangler": "4.176.0",
@@ -811,7 +811,7 @@
       "devDependencies": {
         "@cloudflare/workers-types": "5.20261217.1",
         "@tala-tools/tsconfig": "0.2.0",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "rimraf": "^6.1.5",
         "typescript": "7.0.2",
         "wrangler": "4.176.0",
@@ -2626,7 +2626,7 @@
 
     "@types/babel__traverse": ["@types/babel__traverse@7.28.0", "", { "dependencies": { "@babel/types": "^7.28.2" } }, "sha512-8PvcXf70gTDZBgt9ptxJ8elBeBjcLOAcOtoO/mPJjtji1+CdGbHgm77om1GrsPxsiE+uXIpNSK64UYaIwQXd4Q=="],
 
-    "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
+    "@types/bun": ["@types/bun@1.5.0", "", { "dependencies": { "bun-types": "1.5.0" } }, "sha512-0M9ZFP/obsQnRCvch2JAtu4i4NOCs3Joij6C/vIeAnAql2Af90NZbgrFIOY/5KCZPQ0ModYyEfF6iCD95zsawQ=="],
 
     "@types/chai": ["@types/chai@5.2.3", "", { "dependencies": { "@types/deep-eql": "*", "assertion-error": "^2.0.1" } }, "sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA=="],
 
@@ -2914,7 +2914,7 @@
 
     "buffer-image-size": ["buffer-image-size@0.6.4", "", { "dependencies": { "@types/node": "*" } }, "sha512-nEh+kZOPY1w+gcCMobZ6ETUp9WfibndnosbpwB1iJk/8Gt5ZF2bhS6+B6bPYz424KtwsR6Rflc3tCz1/ghX2dQ=="],
 
-    "bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
+    "bun-types": ["bun-types@1.5.0", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-HRxf3tNMrtEtkN0nxmBQYyMGxXufB67mFDxuDqxjvBsPsl7w1sdegPZbB7m8I57YhK+wMCNQt3yaKI4NFATr6w=="],
 
     "bundle-name": ["bundle-name@4.1.1", "", { "dependencies": { "run-applescript": "^7.0.0" } }, "sha512-DdH81/zPLVS11EUgWq3tEu/xn+EzljlMYooDNdzWEnFha3R3NBMpMV1UqYIpjYHV/SgpFKMIX1Oh7o06SjM/oA=="],
 

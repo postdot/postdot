@@ -143,6 +143,7 @@ export interface PostSourceRow {
 export interface PostRow extends PostSourceRow {
     readonly title: string | null
     readonly createdByActorId: string
+    readonly assigneeUserId: string | null
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -225,6 +226,7 @@ export interface DuePublicationRow extends PublicationRow {
 
 export interface PublicationSummaryRow extends PublicationRow {
     readonly unresolvedCommentCount: number
+    readonly assigneeUserId: string | null
     readonly postTitle: string | null
     readonly sourceContentJson: string
     readonly postUpdatedAt: number

@@ -33,6 +33,11 @@ export const catalogFa: LocaleText = {
         body: '{reviewer} در دیدگاهی درباره {post} به شما اشاره کرد.',
         genericBody: 'کسی در دیدگاهی به شما اشاره کرد.',
     },
+    post_assigned: {
+        title: 'یک نوشته به شما محول شد',
+        body: '«{post}» به شما محول شد.',
+        genericBody: 'یک نوشته به شما محول شد.',
+    },
     actionLabel: 'باز کردن پست',
     test: {
         title: 'هشدار آزمایشی Postdot',

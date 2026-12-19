@@ -10,6 +10,7 @@ export const notificationKinds = [
     'manual_due',
     'client_review_decided',
     'post_comment_mention',
+    'post_assigned',
 ] as const
 export type NotificationKind = (typeof notificationKinds)[number]
 
@@ -31,6 +32,7 @@ export const personalNotificationEventKinds = [
     'manual_due',
     'client_review_decided',
     'post_comment_mention',
+    'post_assigned',
     'weekly_digest',
 ] as const
 export type PersonalNotificationEventKind = (typeof personalNotificationEventKinds)[number]
@@ -206,10 +208,28 @@ export function postCommentMentionUserIds(payload: Readonly<Record<string, unkno
     )
 }
 
+export const POST_ASSIGNED_NOTIFICATION_TITLE = 'Post assigned to you'
+export const postAssignedNotificationBody = 'Someone assigned a post to you.'
+
+/** The user a post assignment named; null outside that event shape. */
+export function postAssignedUserId(payload: Readonly<Record<string, unknown>>): string | null {
+    const value = payload.assigneeUserId
+    return typeof value === 'string' && value.trim().length > 0 ? value : null
+}
+
 export function projectNotificationTemplate(
     event: DomainEvent
 ): ProjectNotificationTemplate | null {
     if (event.version !== 1) return null
+    if (event.subject.type === 'post' && event.name === 'post.assigned') {
+        if (postAssignedUserId(event.payload) === null) return null
+        return {
+            kind: 'post_assigned',
+            severity: 'warning',
+            title: POST_ASSIGNED_NOTIFICATION_TITLE,
+            body: postAssignedNotificationBody,
+        }
+    }
     if (event.subject.type === 'post_comment') {
         // Only a creation that actually mentions someone notifies; resolving
         // or editing a comment never does.
