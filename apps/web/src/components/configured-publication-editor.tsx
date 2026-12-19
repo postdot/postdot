@@ -75,7 +75,9 @@ export function ConfiguredPublicationEditor({
     /** The channel whose connection suggests mention accounts, when it supports them. */
     readonly mentionTarget?: { readonly projectId: string; readonly channelId: string } | null
     /** Reports the selected range in source mode; the rich document keeps its own selection. */
-    readonly onSelectionChange?: (selection: { readonly start: number; readonly end: number } | null) => void
+    readonly onSelectionChange?: (
+        selection: { readonly start: number; readonly end: number } | null
+    ) => void
 }) {
     const codec = useMemo(
         () => (profile === 'plain' ? undefined : markdownCodec(profile)),

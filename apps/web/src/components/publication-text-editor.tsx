@@ -48,7 +48,9 @@ type Props = Omit<ComponentProps<typeof Textarea>, 'value' | 'onChange' | 'ref'>
     /** The channel whose connection suggests mention accounts, when it supports them. */
     readonly mentionTarget?: { readonly projectId: string; readonly channelId: string } | null
     /** Reports the selected range while the person selects text; null when collapsed. */
-    readonly onSelectionChange?: (selection: { readonly start: number; readonly end: number } | null) => void
+    readonly onSelectionChange?: (
+        selection: { readonly start: number; readonly end: number } | null
+    ) => void
 }
 
 /** Text commands remain separate from the publication payload and preview. */
@@ -105,9 +107,7 @@ export function PublicationTextEditor({
             setCaret(textarea.current.selectionStart)
             const { selectionStart, selectionEnd } = textarea.current
             onSelectionChange?.(
-                selectionEnd > selectionStart
-                    ? { start: selectionStart, end: selectionEnd }
-                    : null
+                selectionEnd > selectionStart ? { start: selectionStart, end: selectionEnd } : null
             )
         }
     }

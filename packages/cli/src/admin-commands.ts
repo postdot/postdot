@@ -905,9 +905,7 @@ export function registerAdminCommands(program: Command) {
         .description('Show the writing help switch and the per-action usage counters.')
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options>()
-            const body = await result(
-                connection(options).api.settings['composer-assist'].get()
-            )
+            const body = await result(connection(options).api.settings['composer-assist'].get())
             output(body, JSON.stringify(body, null, 2), options)
         })
 

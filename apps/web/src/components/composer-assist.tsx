@@ -1,19 +1,19 @@
-import { Button } from '@postdot/ui/components/button'
-import { IconButton } from '@postdot/ui/components/icon-button'
-import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
-import { Textarea } from '@postdot/ui/components/textarea'
-import { cn } from '@postdot/ui/lib/utils'
-import { Star2Icon } from '@solar-icons/react/linear/star-2'
 import type {
     ComposerAssistAction,
     ComposerAssistProposal,
     ComposerAssistTone,
     ComposerAssistWarning,
 } from '@postdot/core'
+import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
+import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
+import { Textarea } from '@postdot/ui/components/textarea'
+import { cn } from '@postdot/ui/lib/utils'
+import { Star2Icon } from '@solar-icons/react/linear/star-2'
 import { useState } from 'react'
 
-import { listLanguageOptions } from '@/lib/languages'
 import { useLanguage } from '@/lib/i18n'
+import { listLanguageOptions } from '@/lib/languages'
 import * as m from '@/paraglide/messages.js'
 
 /**
@@ -175,7 +175,10 @@ export function ComposerAssistMenu({
                 ) : null}
                 {view === 'tone' ? (
                     <div role="menu" aria-label={m.composer_assist_change_tone()}>
-                        <MenuItem label={m.composer_assist_back()} onClick={() => setView('main')} />
+                        <MenuItem
+                            label={m.composer_assist_back()}
+                            onClick={() => setView('main')}
+                        />
                         {toneOptions.map(tone => (
                             <MenuItem
                                 key={tone}
@@ -188,7 +191,10 @@ export function ComposerAssistMenu({
                 ) : null}
                 {view === 'translate' ? (
                     <div role="menu" aria-label={m.composer_assist_translate()}>
-                        <MenuItem label={m.composer_assist_back()} onClick={() => setView('main')} />
+                        <MenuItem
+                            label={m.composer_assist_back()}
+                            onClick={() => setView('main')}
+                        />
                         <div className="max-h-64 overflow-y-auto">
                             {languages.map(option => (
                                 <MenuItem
@@ -264,7 +270,9 @@ export function ComposerAssistProposalCard({
                     {proposal.versions.map(version => (
                         <li key={version.targetId}>
                             <div className="flex items-center justify-between gap-2">
-                                <p className="text-xs text-muted-foreground">{version.channelName}</p>
+                                <p className="text-xs text-muted-foreground">
+                                    {version.channelName}
+                                </p>
                                 {onAcceptVersion ? (
                                     <Button
                                         type="button"
@@ -326,7 +334,9 @@ export function ComposerAssistProposalCard({
                     </p>
                 </div>
                 <div>
-                    <p className="text-xs text-muted-foreground">{m.composer_assist_suggestion()}</p>
+                    <p className="text-xs text-muted-foreground">
+                        {m.composer_assist_suggestion()}
+                    </p>
                     {editing ? (
                         <Textarea
                             aria-label={m.composer_assist_suggestion()}
@@ -349,11 +359,7 @@ export function ComposerAssistProposalCard({
                 </p>
             ) : null}
             <div className="mt-3 flex flex-wrap gap-2">
-                <Button
-                    type="button"
-                    size="sm"
-                    disabled={pending}
-                    onClick={() => onAccept(shown)}>
+                <Button type="button" size="sm" disabled={pending} onClick={() => onAccept(shown)}>
                     {m.composer_assist_accept()}
                 </Button>
                 <Button

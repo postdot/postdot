@@ -108,10 +108,7 @@ export function createComposerAssistRoutes(options: ComposerAssistRoutesOptions)
             async ({ request, body }) =>
                 await guarded(request, async (userId, service) => {
                     try {
-                        const proposal: ComposerAssistProposal = await service.propose(
-                            userId,
-                            body
-                        )
+                        const proposal: ComposerAssistProposal = await service.propose(userId, body)
                         return Response.json(proposal)
                     } catch (error) {
                         return proposalError(error)
@@ -143,7 +140,8 @@ export function createComposerAssistRoutes(options: ComposerAssistRoutesOptions)
                 detail: {
                     operationId: 'saveComposerAssistPreference',
                     summary: 'Turn writing help off or on for the signed-in person',
-                    description: 'Per-person opt-out for the composer spark actions. Session sign-in only.',
+                    description:
+                        'Per-person opt-out for the composer spark actions. Session sign-in only.',
                     tags: ['Assistant'],
                 },
             },
@@ -185,7 +183,13 @@ export function registerComposerAssistSettingsRoutes<const Routes extends Record
             },
             async ({ user, status }) => {
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
-                if (!store) return status(503, { error: { code: 'unavailable', message: 'Composer writing help is unavailable' } })
+                if (!store)
+                    return status(503, {
+                        error: {
+                            code: 'unavailable',
+                            message: 'Composer writing help is unavailable',
+                        },
+                    })
                 return {
                     enabled: await store.readEnabled(),
                     usage: await store.readUsage(),
@@ -213,7 +217,13 @@ export function registerComposerAssistSettingsRoutes<const Routes extends Record
             },
             async ({ user, status, body }) => {
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
-                if (!store) return status(503, { error: { code: 'unavailable', message: 'Composer writing help is unavailable' } })
+                if (!store)
+                    return status(503, {
+                        error: {
+                            code: 'unavailable',
+                            message: 'Composer writing help is unavailable',
+                        },
+                    })
                 await store.writeEnabled(body.enabled)
                 return {
                     enabled: await store.readEnabled(),

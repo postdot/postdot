@@ -15,7 +15,8 @@ import {
 import type {
     InstallationUsageTelemetryStore,
     NotificationEmailStore,
-    ProjectBrowserAccessStore, AssistantComposerStore,
+    ProjectBrowserAccessStore,
+    AssistantComposerStore,
 } from '@postdot/db'
 import type {
     AgentOnboardingStore,
@@ -80,11 +81,11 @@ import {
 } from '../analytics/collection-runtime'
 import type { BrowserArchivePurger } from '../assistant/browser-purge'
 import type { BrowserReadiness } from '../assistant/browser-readiness'
+import { registerComposerAssistSettingsRoutes } from '../assistant/composer-assist-routes'
 import type { AssistantMemoryService } from '../assistant/memory'
 import { registerAssistantMemoryRoutes } from '../assistant/memory-routes'
 import { registerAssistantSearchRoutes } from '../assistant/search-routes'
 import type { AssistantSettingsService } from '../assistant/settings'
-import { registerComposerAssistSettingsRoutes } from '../assistant/composer-assist-routes'
 import { registerAssistantSettingsRoutes } from '../assistant/settings-routes'
 import type { WebSearchAdministration } from '../assistant/settings-routes'
 import { registerSharedAssistantDiscoveryRoutes } from '../assistant/shared-discovery-routes'
@@ -487,43 +488,43 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const securitySettingsRoutes = registerAssistantMemoryRoutes(
         registerComposerAssistSettingsRoutes(
             registerAssistantSettingsRoutes(
-            registerDiagnosticsRoutes(
-                registerOidcSettingsRoutes(
-                    registerUpdateNoticeRoutes(
-                        registerUpdateSettingsRoutes(
-                            registerSecuritySettingsRoutes(
-                                registerEmailSettingsRoutes(
-                                    registerRecoveryRoutes(
-                                        authenticated,
+                registerDiagnosticsRoutes(
+                    registerOidcSettingsRoutes(
+                        registerUpdateNoticeRoutes(
+                            registerUpdateSettingsRoutes(
+                                registerSecuritySettingsRoutes(
+                                    registerEmailSettingsRoutes(
+                                        registerRecoveryRoutes(
+                                            authenticated,
+                                            options.access,
+                                            options.recovery
+                                        ),
                                         options.access,
-                                        options.recovery
+                                        options.emailSettings
                                     ),
                                     options.access,
-                                    options.emailSettings
+                                    options.securitySettings
                                 ),
                                 options.access,
-                                options.securitySettings
+                                options.updateSettings,
+                                options.updateStatus
                             ),
-                            options.access,
-                            options.updateSettings,
-                            options.updateStatus
+                            options.updateNotice
                         ),
-                        options.updateNotice
+                        options.access,
+                        options.oidcSettings
                     ),
                     options.access,
-                    options.oidcSettings
+                    {
+                        checks: options.diagnosticsChecks,
+                        installationProblems: options.installationProblems,
+                        report: options.diagnosticsReport,
+                    }
                 ),
                 options.access,
-                {
-                    checks: options.diagnosticsChecks,
-                    installationProblems: options.installationProblems,
-                    report: options.diagnosticsReport,
-                }
-            ),
-            options.access,
-            options.assistantSettings,
-            options.transcriptionSettings,
-            options.webSearch
+                options.assistantSettings,
+                options.transcriptionSettings,
+                options.webSearch
             ),
             options.access,
             options.composerAssistStore

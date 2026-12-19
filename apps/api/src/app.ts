@@ -1002,7 +1002,8 @@ function createDomainApp({
             })
         )
         .use(
-            createProjectModule({                ...(accountOrigins?.[0] === undefined
+            createProjectModule({
+                ...(accountOrigins?.[0] === undefined
                     ? {}
                     : { reviewLinkOrigin: accountOrigins[0] }),
                 // Consent reads the client through the same resolver the authorize

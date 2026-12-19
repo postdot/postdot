@@ -70,9 +70,7 @@ function actionPrompt(request: ComposerAssistRequest): string {
         case 'fit-channel': {
             const channel = request.channels?.[0]
             const limit =
-                channel?.maxLength !== undefined
-                    ? ` at most ${channel.maxLength} characters`
-                    : ''
+                channel?.maxLength !== undefined ? ` at most ${channel.maxLength} characters` : ''
             return `Rewrite the text to fit ${channel?.channelName ?? 'the channel'}${limit}, keeping the key message and the language.`
         }
         case 'change-tone':
@@ -82,9 +80,7 @@ function actionPrompt(request: ComposerAssistRequest): string {
         case 'adapt-channel': {
             const channel = request.channels?.[0]
             const limit =
-                channel?.maxLength !== undefined
-                    ? ` at most ${channel.maxLength} characters`
-                    : ''
+                channel?.maxLength !== undefined ? ` at most ${channel.maxLength} characters` : ''
             return `Adapt the text for ${channel?.channelName ?? 'this channel'}${limit}: the tone and format that channel expects, keeping the key message and the language.`
         }
     }
@@ -190,7 +186,10 @@ export function createComposerAssistService(options: {
             await options.store.writeOptOut(userId, optedOut)
         },
 
-        async propose(userId: string, request: ComposerAssistRequest): Promise<ComposerAssistProposal> {
+        async propose(
+            userId: string,
+            request: ComposerAssistRequest
+        ): Promise<ComposerAssistProposal> {
             const config = await assertAvailable(userId)
             const target = composerAssistTargetText(request.text, request.selection)
             const channels = request.channels ?? []
@@ -201,7 +200,12 @@ export function createComposerAssistService(options: {
                 }
                 const versions = await Promise.all(
                     channels.map(async (channel, index) => {
-                        const proposedText = await runOne(config, request, target.originalText, index)
+                        const proposedText = await runOne(
+                            config,
+                            request,
+                            target.originalText,
+                            index
+                        )
                         return {
                             targetId: channel.targetId,
                             channelId: channel.channelId,

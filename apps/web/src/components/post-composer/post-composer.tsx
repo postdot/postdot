@@ -69,7 +69,11 @@ import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
 
 import { useThreadPreviewMedia } from './thread-preview-media'
-import { postSharedScopeId, type PostComposition, type PostCompositionTarget } from './use-post-composition'
+import {
+    postSharedScopeId,
+    type PostComposition,
+    type PostCompositionTarget,
+} from './use-post-composition'
 
 /**
  * The GIF surfaces load only when the composer shows them.
@@ -460,7 +464,9 @@ export function PostComposer({
         const text = field === 'title' ? postTitle : activeText
         if (text.trim() === '') return
         const scope =
-            field === 'body' && activeContentTarget !== undefined && activePreviewChannel !== undefined
+            field === 'body' &&
+            activeContentTarget !== undefined &&
+            activePreviewChannel !== undefined
                 ? {
                       kind: 'channel' as const,
                       targetId: activeContentTarget.id,
@@ -523,8 +529,13 @@ export function PostComposer({
         const last = lastAssist.current
         if (last === null || assistProposal === null || assistProposal.kind !== 'single') return
         const range = composerAssistTargetText(last.text, last.selection)
-        if (last.field === 'title') onPostTitleChange(composerAssistApplyProposal(postTitle, range, text))
-        else editScopeText(last.scopeId, composerAssistApplyProposal(currentScopeText(last.scopeId), range, text))
+        if (last.field === 'title')
+            onPostTitleChange(composerAssistApplyProposal(postTitle, range, text))
+        else
+            editScopeText(
+                last.scopeId,
+                composerAssistApplyProposal(currentScopeText(last.scopeId), range, text)
+            )
         setAssistProposal(null)
         setAssistError(null)
         setBodySelection(null)
@@ -544,7 +555,8 @@ export function PostComposer({
 
     function acceptAllAssistVersions() {
         if (assistProposal === null || assistProposal.kind !== 'adapt') return
-        for (const version of assistProposal.versions) editScopeText(version.targetId, version.proposedText)
+        for (const version of assistProposal.versions)
+            editScopeText(version.targetId, version.proposedText)
         setAssistProposal(null)
         setAssistError(null)
     }
@@ -657,10 +669,14 @@ export function PostComposer({
                                         placeholder={m.publication_new_post_title()}
                                     />
                                     {assistAvailable && !contentReadOnly ? (
-                                        <div className="mt-1 flex justify-end">
+                                        <div
+                                            className="mt-1 flex justify-end"
+                                            data-testid="composer-assist-title">
                                             <ComposerAssistMenu
                                                 {...assistMenuProps}
-                                                onAction={request => void runAssist(request, 'title')}
+                                                onAction={request =>
+                                                    void runAssist(request, 'title')
+                                                }
                                             />
                                         </div>
                                     ) : null}
@@ -715,7 +731,9 @@ export function PostComposer({
                             ) : null}
 
                             {assistAvailable && !contentReadOnly ? (
-                                <div className="mb-2 flex items-center gap-2">
+                                <div
+                                    className="mb-2 flex items-center gap-2"
+                                    data-testid="composer-assist-body">
                                     <ComposerAssistMenu
                                         {...assistMenuProps}
                                         onAction={request => void runAssist(request, 'body')}

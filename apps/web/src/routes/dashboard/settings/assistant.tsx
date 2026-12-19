@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { AssistantMemorySettingsForm } from '@/components/assistant-memory-settings-form'
-import { ComposerAssistSettingsForm } from '@/components/composer-assist-settings-form'
 import { AssistantSettingsForm } from '@/components/assistant-settings-form'
+import { ComposerAssistSettingsForm } from '@/components/composer-assist-settings-form'
 import { InstallationSettingsPage } from '@/components/installation-settings-page'
 import { ProjectGuidelineLimitsForm } from '@/components/project-guideline-limits-form'
 import { TranscriptionSettingsForm } from '@/components/transcription-settings-form'

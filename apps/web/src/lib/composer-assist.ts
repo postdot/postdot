@@ -1,7 +1,4 @@
-import type {
-    ComposerAssistProposal,
-    ComposerAssistRequest,
-} from '@postdot/core'
+import type { ComposerAssistProposal, ComposerAssistRequest } from '@postdot/core'
 import { useQuery } from '@tanstack/react-query'
 
 /**

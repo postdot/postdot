@@ -39,10 +39,7 @@ export const composerAssistToneSchema = Type.Union([
 ])
 
 /** The text field a proposal targets. */
-export const composerAssistFieldSchema = Type.Union([
-    Type.Literal('title'),
-    Type.Literal('body'),
-])
+export const composerAssistFieldSchema = Type.Union([Type.Literal('title'), Type.Literal('body')])
 export type ComposerAssistField = Static<typeof composerAssistFieldSchema>
 
 /** Where the text lives: the shared post text or one channel's own version. */
@@ -167,7 +164,10 @@ export function composerAssistWarnings(
             warnings.push({ code: 'over-limit', channelName: channel.channelName })
         }
     }
-    if (sortedMatches(urlPattern, originalText).join('') !== sortedMatches(urlPattern, proposedText).join('')) {
+    if (
+        sortedMatches(urlPattern, originalText).join('') !==
+        sortedMatches(urlPattern, proposedText).join('')
+    ) {
         warnings.push({ code: 'links-changed' })
     }
     if (
@@ -190,7 +190,11 @@ export function composerAssistTargetText(
         selection.end > selection.start &&
         selection.end <= text.length
     ) {
-        return { originalText: text.slice(selection.start, selection.end), start: selection.start, end: selection.end }
+        return {
+            originalText: text.slice(selection.start, selection.end),
+            start: selection.start,
+            end: selection.end,
+        }
     }
     return { originalText: text, start: 0, end: text.length }
 }

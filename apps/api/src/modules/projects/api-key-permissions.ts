@@ -373,6 +373,11 @@ export function requiredApiKeyCapability(
     }
 
     if (segments[1] === 'settings') {
+        if (segments[2] === 'composer-assist') {
+            if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
+                return 'instance:admin'
+            return null
+        }
         if (segments[2] === 'email') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
