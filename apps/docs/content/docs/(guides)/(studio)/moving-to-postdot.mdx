@@ -1,0 +1,42 @@
+---
+title: Moving to Postdot
+description: Import drafts and scheduled posts from a CSV file into a Postdot project.
+---
+
+Open the publishing queue for your project and choose **Import CSV**. Upload one
+file, match its columns to Postdot fields, then preview the rows before importing.
+
+## Check channels and times
+
+Match the accounts in the file to channels in this project. For a file without
+accounts, choose the default channels. Each row needs at least one channel.
+
+Choose the date format your file uses if Postdot asks. Dates without an offset
+use the project time zone in the mapping step. Check the preview for the channel
+and time of each scheduled post. Leave the date empty to create a draft. Use a
+future date to schedule a publication.
+
+## Map a file from another scheduler
+
+- **Hootsuite** maps `Message` and `Date`. Choose the default channels for the
+  file. If it contains a `Link` column, move the links into the message text and
+  ignore the separate column.
+- **Metricool** maps `Text`, `Date`, and `Time`. Match the network columns to your
+  project channels. The preset reads the first picture URL.
+- **Custom file** lets you map your own headers. At minimum, choose a text column.
+  To bring tags across, create the tags in the project and map a column with their
+  names.
+
+A CSV import creates new drafts and scheduled posts. It carries no publication
+history or analytics.
+
+## Review media and retry failed rows
+
+The preview checks rows without downloading media. During import, Postdot fetches
+the mapped media URL. If the fetch fails, that row reports an error and creates
+no post. Fix the URL and retry the failed row, or clear the URL and attach a
+downloaded copy to the post after import.
+
+The dialog keeps track of rows it imported successfully. Keep it open while you
+retry the remaining rows. After a lost connection, check the queue and drafts
+before running the file again, since some rows may already have been created.

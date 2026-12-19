@@ -19,6 +19,10 @@ export interface PreparedCsvImportRow {
     readonly title?: string
     readonly channels: readonly CsvImportChannel[]
     readonly scheduledAt: number | null
+    /** Tag names from the optional tags column, resolved by the caller. */
+    readonly tagNames?: readonly string[]
+    /** Media URL from the optional media_url column (mapped imports). */
+    readonly mediaUrl?: string
 }
 
 export interface CsvImportRowError {
@@ -38,6 +42,14 @@ export type ValidatedCsvImport =
     | { readonly ok: false; readonly error: string }
 
 const supportedColumns = ['text', 'channels', 'scheduled_at', 'title'] as const
+
+/**
+ * Optional columns a mapped import rewrites into the canonical CSV. They are
+ * read here so their values are never dropped unseen: a link is a row error
+ * (posts have no link field), tags travel as names for the caller to resolve,
+ * and a media URL travels to the caller's media importer.
+ */
+const optionalImportColumns = ['media_url', 'link', 'tags'] as const
 
 function textPreview(text: string): string {
     const collapsed = text.replace(/\s+/g, ' ').trim()
@@ -134,7 +146,10 @@ export function validateCsvImport(input: {
     const headers = records[0]!.map(normalizeCsvHeader)
     const seen = new Set<string>()
     for (const header of headers) {
-        if (supportedColumns.includes(header as (typeof supportedColumns)[number])) {
+        if (
+            supportedColumns.includes(header as (typeof supportedColumns)[number]) ||
+            optionalImportColumns.includes(header as (typeof optionalImportColumns)[number])
+        ) {
             if (seen.has(header))
                 return { ok: false, error: `The CSV has the ${header} column more than once.` }
             seen.add(header)
@@ -235,6 +250,26 @@ export function validateCsvImport(input: {
             if (!resolved.some(item => item.id === channel.id)) resolved.push(channel)
         }
 
+        const link = cell('link').trim()
+        if (link !== '') {
+            fail(
+                `The link "${link}" cannot be imported because posts have no link field. Add the link to the post text instead.`,
+                resolved,
+                scheduledAt
+            )
+            return
+        }
+
+        const tagNames = [
+            ...new Set(
+                cell('tags')
+                    .split(/[,;]/)
+                    .map(name => name.trim())
+                    .filter(name => name !== '')
+            ),
+        ]
+        const mediaUrl = cell('media_url').trim()
+
         const title = cell('title').trim()
         rows.push({
             rowNumber,
@@ -244,6 +279,8 @@ export function validateCsvImport(input: {
                 ...(title === '' ? {} : { title }),
                 channels: resolved,
                 scheduledAt,
+                ...(tagNames.length === 0 ? {} : { tagNames }),
+                ...(mediaUrl === '' ? {} : { mediaUrl }),
             },
         })
     })

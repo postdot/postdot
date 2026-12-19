@@ -2042,17 +2042,46 @@ export const api = {
 
     async importPostsCsv(
         projectId: string,
-        input: { csv: string; dryRun: boolean; defaultChannelIds?: readonly string[] }
+        input: {
+            csv: string
+            dryRun: boolean
+            defaultChannelIds?: readonly string[]
+            preset?: string
+            mapping?: {
+                text: string | null
+                scheduledAt: string | null
+                title: string | null
+                channels: string | null
+                mediaUrl: string | null
+                link: string | null
+                tags: string | null
+            }
+            dateFormat?: 'iso' | 'us' | 'eu'
+            timeColumn?: string | null
+            channelNameToId?: Record<string, string>
+            timeZone?: string
+        }
     ) {
+        const requestBody = {
+            csv: input.csv,
+            dryRun: input.dryRun,
+            defaultChannelIds:
+                input.defaultChannelIds === undefined ? undefined : [...input.defaultChannelIds],
+            preset: input.preset,
+            mapping: input.mapping,
+            dateFormat: input.dateFormat,
+            timeColumn: input.timeColumn,
+            channelNameToId: input.channelNameToId,
+            ...(input.timeZone === undefined ? {} : { timeZone: input.timeZone }),
+        }
         return unwrap(
-            await client.api.projects({ projectId }).posts['import-csv'].post({
-                csv: input.csv,
-                dryRun: input.dryRun,
-                defaultChannelIds:
-                    input.defaultChannelIds === undefined
-                        ? undefined
-                        : [...input.defaultChannelIds],
-            })
+            await client.api.projects({ projectId }).posts['import-csv'].post(requestBody)
+        )
+    },
+
+    async detectCsvMapping(projectId: string, csv: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).posts['import-csv'].detect.post({ csv })
         )
     },
 
