@@ -6,8 +6,9 @@ import { parseDocument } from 'htmlparser2'
  * The parser is deliberately small: it walks the tree htmlparser2 built, keeps
  * text and drops markup, and refuses anything that is not one of the two shapes
  * it names. Every bound here exists because the document comes from the open
- * internet: an item count, a title and summary length, and a whole-document byte
- * cap enforced by the caller.
+ * internet: an item count, field lengths, a whole-document size cap, and a
+ * node-and-depth cap checked before any recursive walk, so a hostile shape
+ * costs one refused poll instead of the process stack.
  *
  * Nothing from the document is interpreted as HTML or as a URL to fetch. A
  * summary becomes plain text, so a feed cannot inject markup into the composer.
@@ -17,6 +18,15 @@ export const feedParseLimits = {
     maxItems: 200,
     maxTitleLength: 1_000,
     maxSummaryLength: 20_000,
+    maxLinkLength: 2_000,
+    maxGuidLength: 2_000,
+    /** The caller caps the response at about one megabyte; the parser refuses more itself. */
+    maxDocumentLength: 1_048_576,
+    /** Markup inside a field can nest far past anything a real feed writes. */
+    maxDepth: 64,
+    maxNodes: 100_000,
+    /** Text handed to the tag stripping below, before it shrinks to a field limit. */
+    maxFieldLength: 100_000,
 } as const
 
 export interface ParsedFeedItem {
@@ -32,7 +42,7 @@ export interface ParsedFeed {
     readonly items: readonly ParsedFeedItem[]
 }
 
-export type FeedParseErrorCode = 'malformed' | 'not_a_feed'
+export type FeedParseErrorCode = 'malformed' | 'not_a_feed' | 'too_large' | 'too_deep'
 
 export class FeedParseError extends Error {
     constructor(
@@ -90,6 +100,7 @@ function normalize(value: string): string {
 function plainText(value: string): string {
     return normalize(
         value
+            .slice(0, feedParseLimits.maxFieldLength)
             .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
             .replace(/<[^>]*>/g, ' ')
             .replace(/&amp;/g, '&')
@@ -102,6 +113,26 @@ function plainText(value: string): string {
 
 function clip(value: string, limit: number): string {
     return value.length <= limit ? value : value.slice(0, limit)
+}
+
+/**
+ * Walks the parsed tree once, iteratively, so a document nested a hundred
+ * thousand tags deep is refused instead of overflowing the recursive text
+ * walk below. The byte cap at the fetch bounds the input; this bounds the
+ * shape the caller's stack and item work have to survive.
+ */
+function checkDocumentBounds(root: Node): void {
+    let nodes = 0
+    const stack: { readonly node: Node; readonly depth: number }[] = [{ node: root, depth: 0 }]
+    while (stack.length > 0) {
+        const { node, depth } = stack.pop()!
+        nodes += 1
+        if (nodes > feedParseLimits.maxNodes)
+            throw new FeedParseError('too_large', 'The feed document has too many elements')
+        if (depth > feedParseLimits.maxDepth)
+            throw new FeedParseError('too_deep', 'The feed document is nested too deeply')
+        for (const child of node.children ?? []) stack.push({ node: child, depth: depth + 1 })
+    }
 }
 
 function timestampOf(value: string): number | null {
@@ -129,8 +160,8 @@ function atomLink(entry: Node): string {
 
 function rssItem(item: Node): ParsedFeedItem | null {
     const title = clip(plainText(textOf(childNamed(item, 'title'))), feedParseLimits.maxTitleLength)
-    const link = normalize(textOf(childNamed(item, 'link')))
-    const guid = normalize(textOf(childNamed(item, 'guid')))
+    const link = clip(normalize(textOf(childNamed(item, 'link'))), feedParseLimits.maxLinkLength)
+    const guid = clip(normalize(textOf(childNamed(item, 'guid'))), feedParseLimits.maxGuidLength)
     const summary = plainText(
         textOf(childNamed(item, 'description')) || textOf(childNamed(item, 'summary'))
     )
@@ -151,8 +182,8 @@ function atomEntry(entry: Node): ParsedFeedItem | null {
         plainText(textOf(childNamed(entry, 'title'))),
         feedParseLimits.maxTitleLength
     )
-    const link = atomLink(entry)
-    const guid = normalize(textOf(childNamed(entry, 'id')))
+    const link = clip(atomLink(entry), feedParseLimits.maxLinkLength)
+    const guid = clip(normalize(textOf(childNamed(entry, 'id'))), feedParseLimits.maxGuidLength)
     const summary = plainText(
         textOf(childNamed(entry, 'summary')) || textOf(childNamed(entry, 'content'))
     )
@@ -174,12 +205,15 @@ export function parseFeed(document: string): ParsedFeed {
     // instead of being reported as a feed of the wrong shape.
     if (!document.trimStart().startsWith('<'))
         throw new FeedParseError('malformed', 'The feed document is not XML')
+    if (document.length > feedParseLimits.maxDocumentLength)
+        throw new FeedParseError('too_large', 'The feed document is too large')
     let root: Node
     try {
         root = parseDocument(document, { xmlMode: true }) as unknown as Node
     } catch {
         throw new FeedParseError('malformed', 'The feed document is not readable XML')
     }
+    checkDocumentBounds(root)
     const elements = (root.children ?? []).filter(child => tagOf(child) !== '')
     const top = elements[0]
     if (top === undefined)
@@ -191,9 +225,9 @@ export function parseFeed(document: string): ParsedFeed {
         if (channel === null)
             throw new FeedParseError('not_a_feed', 'The RSS document has no channel')
         const items = childrenNamed(channel, 'item')
+            .slice(0, feedParseLimits.maxItems)
             .map(rssItem)
             .filter((item): item is ParsedFeedItem => item !== null)
-            .slice(0, feedParseLimits.maxItems)
         return {
             title: plainText(textOf(childNamed(channel, 'title'))) || null,
             items,
@@ -201,9 +235,9 @@ export function parseFeed(document: string): ParsedFeed {
     }
     if (name === 'feed') {
         const entries = childrenNamed(top, 'entry')
+            .slice(0, feedParseLimits.maxItems)
             .map(atomEntry)
             .filter((item): item is ParsedFeedItem => item !== null)
-            .slice(0, feedParseLimits.maxItems)
         return {
             title: plainText(textOf(childNamed(top, 'title'))) || null,
             items: entries,
