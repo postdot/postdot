@@ -825,6 +825,11 @@ export {
 } from './assistant-connections-store'
 
 export {
+    createAssistantComposerStore,
+    type AssistantComposerStore,
+} from './assistant-composer-store'
+
+export {
     createResumableUploadCheckpointReader,
     resumableUploadCheckpointExistsSql,
     type ResumableUploadCheckpointReader,

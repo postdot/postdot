@@ -47,6 +47,14 @@ type Props = Omit<ComponentProps<typeof Textarea>, 'value' | 'onChange' | 'ref'>
     readonly customEmojiSets?: readonly ChannelCustomEmojiSet[]
     /** The channel whose connection suggests mention accounts, when it supports them. */
     readonly mentionTarget?: { readonly projectId: string; readonly channelId: string } | null
+    /**
+     * Reports the selected range while the person selects text; null when collapsed in
+     * the field. Blurring to a toolbar control (the writing-help spark) keeps the last
+     * range, so a spark action can still target the selection it was opened from.
+     */
+    readonly onSelectionChange?: (
+        selection: { readonly start: number; readonly end: number } | null
+    ) => void
 }
 
 /** Text commands remain separate from the publication payload and preview. */
@@ -61,6 +69,7 @@ export function PublicationTextEditor({
     defaultSignature,
     customEmojiSets,
     mentionTarget = null,
+    onSelectionChange,
     ...props
 }: Props) {
     const textarea = useRef<HTMLTextAreaElement>(null)
@@ -98,7 +107,13 @@ export function PublicationTextEditor({
     }
 
     function trackCaret() {
-        if (textarea.current) setCaret(textarea.current.selectionStart)
+        if (textarea.current) {
+            setCaret(textarea.current.selectionStart)
+            const { selectionStart, selectionEnd } = textarea.current
+            onSelectionChange?.(
+                selectionEnd > selectionStart ? { start: selectionStart, end: selectionEnd } : null
+            )
+        }
     }
 
     function pickMention(suggestion: ComposerMentionSuggestion) {
