@@ -55,13 +55,13 @@ interface DetectResult {
 type Step = 'upload' | 'mapping' | 'preview'
 
 const targetFields = [
-    { key: 'text', label: () => m.csv_import_mapping_field_text() },
-    { key: 'scheduledAt', label: () => m.csv_import_mapping_field_date() },
+    { key: 'text', label: () => m.csv_import_mapping_field_text_label() },
+    { key: 'scheduledAt', label: () => m.csv_import_mapping_field_date_label() },
     { key: 'title', label: () => m.csv_import_mapping_field_title() },
-    { key: 'channels', label: () => m.csv_import_mapping_field_channel() },
-    { key: 'mediaUrl', label: () => m.csv_import_mapping_field_media() },
-    { key: 'link', label: () => m.csv_import_mapping_field_link() },
-    { key: 'tags', label: () => m.csv_import_mapping_field_tags() },
+    { key: 'channels', label: () => m.csv_import_mapping_field_channel_label() },
+    { key: 'mediaUrl', label: () => m.csv_import_mapping_field_media_label() },
+    { key: 'link', label: () => m.csv_import_mapping_field_link_label() },
+    { key: 'tags', label: () => m.csv_import_mapping_field_tags_label() },
 ] as const
 
 type TargetFieldKey = (typeof targetFields)[number]['key']
@@ -330,7 +330,7 @@ export function PostCsvImportDialog({
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="__ignore__">
-                                                {m.csv_import_mapping_field_ignore()}
+                                                {m.csv_import_mapping_field_ignore_label()}
                                             </SelectItem>
                                             {detection.headers.map(header => (
                                                 <SelectItem key={header} value={header}>
@@ -344,7 +344,7 @@ export function PostCsvImportDialog({
                         </div>
 
                         <Field className="gap-1.5">
-                            <FieldLabel>{m.csv_import_mapping_date_format()}</FieldLabel>
+                            <FieldLabel>{m.csv_import_mapping_date_format_label()}</FieldLabel>
                             <Select
                                 value={dateFormat}
                                 onValueChange={value =>
@@ -355,26 +355,28 @@ export function PostCsvImportDialog({
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="iso">
-                                        {m.csv_import_mapping_date_format_iso()}
+                                        {m.csv_import_mapping_date_format_iso_label()}
                                     </SelectItem>
                                     <SelectItem value="us">
-                                        {m.csv_import_mapping_date_format_us()}
+                                        {m.csv_import_mapping_date_format_us_label()}
                                     </SelectItem>
                                     <SelectItem value="eu">
-                                        {m.csv_import_mapping_date_format_eu()}
+                                        {m.csv_import_mapping_date_format_eu_label()}
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
                             {detection.dateFormatAmbiguous ? (
                                 <p className="text-xs text-muted-foreground">
-                                    {m.csv_import_mapping_date_ambiguous()}
+                                    {m.csv_import_mapping_date_ambiguous_hint()}
                                 </p>
                             ) : null}
                         </Field>
 
                         {detection.channelValues.length > 0 ? (
                             <Field className="gap-1.5">
-                                <FieldLabel>{m.csv_import_mapping_channel_mapping()}</FieldLabel>
+                                <FieldLabel>
+                                    {m.csv_import_mapping_channel_mapping_title()}
+                                </FieldLabel>
                                 <p className="text-xs text-muted-foreground">
                                     {m.csv_import_mapping_channel_mapping_help()}
                                 </p>
@@ -402,7 +404,7 @@ export function PostCsvImportDialog({
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     <SelectItem value="__none__">
-                                                        {m.csv_import_mapping_no_channel_match()}
+                                                        {m.csv_import_mapping_no_channel_match_label()}
                                                     </SelectItem>
                                                     {channels.map(channel => (
                                                         <SelectItem
@@ -551,13 +553,13 @@ export function PostCsvImportDialog({
                     {step === 'mapping' ? (
                         <>
                             <Button type="button" variant="ghost" onClick={() => setStep('upload')}>
-                                {m.csv_import_mapping_back()}
+                                {m.csv_import_mapping_back_button()}
                             </Button>
                             <Button
                                 type="button"
                                 disabled={mapping?.text === null}
                                 onClick={() => setStep('preview')}>
-                                {m.csv_import_mapping_continue()}
+                                {m.csv_import_mapping_continue_button()}
                             </Button>
                         </>
                     ) : null}
@@ -568,7 +570,7 @@ export function PostCsvImportDialog({
                                 variant="ghost"
                                 disabled={importing}
                                 onClick={() => setStep('mapping')}>
-                                {m.csv_import_mapping_back()}
+                                {m.csv_import_mapping_back_button()}
                             </Button>
                             <Button
                                 type="button"
