@@ -1244,6 +1244,54 @@ test('gives Studio bottom actions priority over the launcher and keeps toasts ab
     await expect(launcher).toBeHidden()
 })
 
+// The queue renders its rows before the async motion features arrive, then
+// remounts them once when the features land (no exit machinery before that,
+// #569). A keyboard user who is already tabbing through the rows must keep
+// focus across that remount: hold the features chunk, focus a row's
+// checkbox, then let the chunk land and press Space from the keyboard.
+test('keeps queue checkbox focus when the motion features land after navigation', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const base = await prepare(page)
+    let releaseFeatures!: () => void
+    const gate = new Promise<void>(resolve => {
+        releaseFeatures = resolve
+    })
+    let heldFeaturesChunks = 0
+    await page.route('**/features-*.js*', async route => {
+        heldFeaturesChunks++
+        await gate
+        await route.continue()
+    })
+    await page.goto(`${base}/queue`)
+    const checkbox = page.locator('[data-publication-selection-card]').first().getByRole('checkbox')
+    await expect(checkbox).toBeVisible()
+    await checkbox.focus()
+    await expect(checkbox).toBeFocused()
+    expect(heldFeaturesChunks).toBeGreaterThan(0)
+    // The remount replaces the focused node; wait for that replacement, then
+    // focus must be back on the new checkbox for the keyboard to work.
+    await checkbox.evaluate(element => {
+        ;(window as unknown as { __focusedQueueNode?: unknown }).__focusedQueueNode = element
+    })
+    releaseFeatures()
+    await expect
+        .poll(
+            () =>
+                page.evaluate(
+                    () =>
+                        (window as unknown as { __focusedQueueNode?: HTMLElement })
+                            .__focusedQueueNode?.isConnected ?? null
+                ),
+            { timeout: 10_000 }
+        )
+        .toBe(false)
+    await expect(checkbox).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(page.locator('[data-queue-selection-bar]')).toBeVisible()
+})
+
 test('opens the page on a phone and returns to the conversation with its draft', async ({
     page,
 }) => {

@@ -44,7 +44,17 @@ import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
 import { Link } from '@tanstack/react-router'
-import { forwardRef, lazy, memo, Suspense, useMemo, useState, type ReactNode } from 'react'
+import {
+    forwardRef,
+    lazy,
+    memo,
+    Suspense,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react'
 
 import {
     PublicationStatus,
@@ -191,6 +201,83 @@ export function QueueAgenda({
     // render below): a cold chunk swaps rows instantly, and the switch
     // remounts the rows once so none is born mid-exit when the features land.
     const featuresReady = useMotionFeaturesReady()
+    // The ready flip swaps the rows' parent for AnimatePresence (see the list
+    // render), which remounts every row once. A keyboard user already
+    // tabbing through the rows would lose focus to <body> in that remount, so
+    // remember where focus was inside the list and put it back on the
+    // matching control when the flip lands. Focus that moved outside the
+    // list in the meantime is never overridden.
+    const agendaRef = useRef<HTMLDivElement>(null)
+    const restoreFocusRef = useRef<{
+        readonly rowKey: string | null
+        readonly label: string | null
+        readonly index: number
+    } | null>(null)
+    useEffect(() => {
+        if (featuresReady) return
+        const container = agendaRef.current
+        if (container === null) return
+        const focusables = () =>
+            Array.from(
+                container.querySelectorAll<HTMLElement>(
+                    'a[href], button, input, select, textarea, [tabindex]'
+                )
+            )
+        const capture = (event: FocusEvent) => {
+            const target = event.target
+            if (!(target instanceof HTMLElement) || !container.contains(target)) return
+            restoreFocusRef.current = {
+                rowKey:
+                    target.closest('[data-queue-row-key]')?.getAttribute('data-queue-row-key') ??
+                    null,
+                label: target.getAttribute('aria-label'),
+                index: focusables().indexOf(target),
+            }
+        }
+        const release = (event: FocusEvent) => {
+            // Only a real move to another element outside the list clears the
+            // saved focus. The ready-flip remount also fires focusout (target
+            // still connected, relatedTarget null, focus falling to <body>);
+            // that loss is what the restore below repairs, and a blur to
+            // <body> makes no focus claim worth overriding it for.
+            const next = event.relatedTarget
+            if (next instanceof Node && next.isConnected && !container.contains(next)) {
+                restoreFocusRef.current = null
+            }
+        }
+        container.addEventListener('focusin', capture)
+        container.addEventListener('focusout', release)
+        return () => {
+            container.removeEventListener('focusin', capture)
+            container.removeEventListener('focusout', release)
+        }
+    }, [featuresReady])
+    useEffect(() => {
+        if (!featuresReady) return
+        const saved = restoreFocusRef.current
+        restoreFocusRef.current = null
+        const active = document.activeElement
+        if (saved === null || (active !== null && active !== document.body)) return
+        const container = agendaRef.current
+        if (container === null) return
+        let target: HTMLElement | null = null
+        if (saved.rowKey !== null) {
+            const row = Array.from(container.querySelectorAll('[data-queue-row-key]')).find(
+                element => element.getAttribute('data-queue-row-key') === saved.rowKey
+            )
+            target =
+                Array.from(
+                    row?.querySelectorAll<HTMLElement>(
+                        'a[href], button, input, select, textarea, [tabindex]'
+                    ) ?? []
+                ).find(element => element.getAttribute('aria-label') === saved.label) ?? null
+        }
+        target ??=
+            container.querySelectorAll<HTMLElement>(
+                'a[href], button, input, select, textarea, [tabindex]'
+            )[saved.index] ?? null
+        target?.focus()
+    }, [featuresReady])
     const sections = useMemo(
         () =>
             agendaSections(
@@ -257,6 +344,7 @@ export function QueueAgenda({
                 {/* Selection visibility rides a data attribute + group-data CSS, not a
                     per-row prop: flipping `selecting` must not re-render every row. */}
                 <div
+                    ref={agendaRef}
                     className="group mt-4 space-y-6"
                     data-publication-list="true"
                     data-queue-agenda
