@@ -28,12 +28,12 @@ import * as m from '@/paraglide/messages.js'
 
 /** The swatches a campaign color offers, each under its own name; the API validates #rrggbb either way. */
 const campaignColorChoices = [
-    { value: '#3b82f6', label: m.campaign_color_blue },
-    { value: '#8b5cf6', label: m.campaign_color_violet },
-    { value: '#ec4899', label: m.campaign_color_pink },
-    { value: '#f59e0b', label: m.campaign_color_amber },
-    { value: '#10b981', label: m.campaign_color_green },
-    { value: '#64748b', label: m.campaign_color_slate },
+    { value: '#3b82f6', label: m.campaign_color_blue_label },
+    { value: '#8b5cf6', label: m.campaign_color_violet_label },
+    { value: '#ec4899', label: m.campaign_color_pink_label },
+    { value: '#f59e0b', label: m.campaign_color_amber_label },
+    { value: '#10b981', label: m.campaign_color_green_label },
+    { value: '#64748b', label: m.campaign_color_slate_label },
 ] as const
 
 const swatchClassName =
