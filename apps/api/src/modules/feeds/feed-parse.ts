@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import { parseDocument } from 'htmlparser2'
 
 /**
@@ -30,6 +32,7 @@ export const feedParseLimits = {
 } as const
 
 export interface ParsedFeedItem {
+    /** The publisher guid verbatim, or a namespaced fallback when the item carries none. */
     readonly guid: string
     readonly link: string
     readonly title: string
@@ -67,14 +70,21 @@ function tagOf(node: Node): string {
         : ''
 }
 
+function matches(node: Node, wanted: string): boolean {
+    const tag = tagOf(node)
+    // Namespace prefixes are part of the tag as written (`dc:date`); the local
+    // name is what a feed consumer is looking for.
+    return tag === wanted || tag.endsWith(`:${wanted}`)
+}
+
 function childrenNamed(node: Node, name: string): Node[] {
     const wanted = name.toLowerCase()
-    return (node.children ?? []).filter(child => tagOf(child) === wanted)
+    return (node.children ?? []).filter(child => matches(child, wanted))
 }
 
 function childNamed(node: Node, name: string): Node | null {
     const wanted = name.toLowerCase()
-    return (node.children ?? []).find(child => tagOf(child) === wanted) ?? null
+    return (node.children ?? []).find(child => matches(child, wanted)) ?? null
 }
 
 /** Text content, with markup dropped and whitespace collapsed. */
@@ -112,7 +122,42 @@ function plainText(value: string): string {
 }
 
 function clip(value: string, limit: number): string {
-    return value.length <= limit ? value : value.slice(0, limit)
+    if (value.length <= limit) return value
+    // Do not split a surrogate pair at the boundary: a lone surrogate is not
+    // writable text on every engine the store writes to.
+    const last = value.charCodeAt(limit - 1)
+    const end = last >= 0xd800 && last <= 0xdbff ? limit - 1 : limit
+    return value.slice(0, end)
+}
+
+/**
+ * Stable identity for an item that carries no publisher guid, hashed from its
+ * canonical fields: link, title, summary and the source date when present.
+ * The poll time is deliberately absent, so replaying the same payload lands
+ * on the same guid. The prefix namespaces the value away from publisher
+ * guids, which are stored verbatim, so a guid that happens to equal a link
+ * or a title can never be conflated with one of these. The feed store keeps
+ * this same recipe for callers that hand it an item with no guid at all, and
+ * its per-feed unique index is what scopes the identity to one feed.
+ */
+function fallbackGuid(item: {
+    readonly link: string
+    readonly title: string
+    readonly summary: string | null
+    readonly publishedAt: number | null
+}): string {
+    const canonical = (value: string) => value.replace(/\s+/g, ' ').trim()
+    const digest = createHash('sha256')
+        .update(
+            JSON.stringify([
+                canonical(item.link),
+                canonical(item.title),
+                canonical(item.summary ?? ''),
+                item.publishedAt,
+            ])
+        )
+        .digest('hex')
+    return `postdot-feed-fallback:v1:${digest}`
 }
 
 /**
@@ -161,19 +206,28 @@ function atomLink(entry: Node): string {
 function rssItem(item: Node): ParsedFeedItem | null {
     const title = clip(plainText(textOf(childNamed(item, 'title'))), feedParseLimits.maxTitleLength)
     const link = clip(normalize(textOf(childNamed(item, 'link'))), feedParseLimits.maxLinkLength)
-    const guid = clip(normalize(textOf(childNamed(item, 'guid'))), feedParseLimits.maxGuidLength)
-    const summary = plainText(
-        textOf(childNamed(item, 'description')) || textOf(childNamed(item, 'summary'))
+    const publisherGuid = clip(
+        normalize(textOf(childNamed(item, 'guid'))),
+        feedParseLimits.maxGuidLength
     )
+    const summaryText =
+        plainText(textOf(childNamed(item, 'description'))) ||
+        plainText(textOf(childNamed(item, 'summary')))
     if (title === '' && link === '') return null
+    const finalTitle = title === '' ? clip(link, feedParseLimits.maxTitleLength) : title
+    const summary = summaryText === '' ? null : clip(summaryText, feedParseLimits.maxSummaryLength)
+    const publishedAt =
+        timestampOf(textOf(childNamed(item, 'pubDate'))) ??
+        timestampOf(textOf(childNamed(item, 'date')))
     return {
-        guid: guid === '' ? link : guid,
+        guid:
+            publisherGuid === ''
+                ? fallbackGuid({ link, title: finalTitle, summary, publishedAt })
+                : publisherGuid,
         link,
-        title: title === '' ? clip(link, feedParseLimits.maxTitleLength) : title,
-        summary: summary === '' ? null : clip(summary, feedParseLimits.maxSummaryLength) || null,
-        publishedAt: timestampOf(
-            textOf(childNamed(item, 'pubDate')) || textOf(childNamed(item, 'date'))
-        ),
+        title: finalTitle,
+        summary,
+        publishedAt,
     }
 }
 
@@ -183,19 +237,28 @@ function atomEntry(entry: Node): ParsedFeedItem | null {
         feedParseLimits.maxTitleLength
     )
     const link = clip(atomLink(entry), feedParseLimits.maxLinkLength)
-    const guid = clip(normalize(textOf(childNamed(entry, 'id'))), feedParseLimits.maxGuidLength)
-    const summary = plainText(
-        textOf(childNamed(entry, 'summary')) || textOf(childNamed(entry, 'content'))
+    const publisherGuid = clip(
+        normalize(textOf(childNamed(entry, 'id'))),
+        feedParseLimits.maxGuidLength
     )
+    const summaryText =
+        plainText(textOf(childNamed(entry, 'summary'))) ||
+        plainText(textOf(childNamed(entry, 'content')))
     if (title === '' && link === '') return null
+    const finalTitle = title === '' ? clip(link, feedParseLimits.maxTitleLength) : title
+    const summary = summaryText === '' ? null : clip(summaryText, feedParseLimits.maxSummaryLength)
+    const publishedAt =
+        timestampOf(textOf(childNamed(entry, 'published'))) ??
+        timestampOf(textOf(childNamed(entry, 'updated')))
     return {
-        guid: guid === '' ? link : guid,
+        guid:
+            publisherGuid === ''
+                ? fallbackGuid({ link, title: finalTitle, summary, publishedAt })
+                : publisherGuid,
         link,
-        title: title === '' ? clip(link, feedParseLimits.maxTitleLength) : title,
-        summary: summary === '' ? null : clip(summary, feedParseLimits.maxSummaryLength) || null,
-        publishedAt:
-            timestampOf(textOf(childNamed(entry, 'published'))) ??
-            timestampOf(textOf(childNamed(entry, 'updated'))),
+        title: finalTitle,
+        summary,
+        publishedAt,
     }
 }
 
@@ -224,10 +287,12 @@ export function parseFeed(document: string): ParsedFeed {
         const channel = childNamed(top, 'channel')
         if (channel === null)
             throw new FeedParseError('not_a_feed', 'The RSS document has no channel')
+        // The limit counts items kept, so empty shells cannot crowd out the
+        // valid items past it; the document bounds above cap the walk itself.
         const items = childrenNamed(channel, 'item')
-            .slice(0, feedParseLimits.maxItems)
             .map(rssItem)
             .filter((item): item is ParsedFeedItem => item !== null)
+            .slice(0, feedParseLimits.maxItems)
         return {
             title: plainText(textOf(childNamed(channel, 'title'))) || null,
             items,
@@ -235,9 +300,9 @@ export function parseFeed(document: string): ParsedFeed {
     }
     if (name === 'feed') {
         const entries = childrenNamed(top, 'entry')
-            .slice(0, feedParseLimits.maxItems)
             .map(atomEntry)
             .filter((item): item is ParsedFeedItem => item !== null)
+            .slice(0, feedParseLimits.maxItems)
         return {
             title: plainText(textOf(childNamed(top, 'title'))) || null,
             items: entries,

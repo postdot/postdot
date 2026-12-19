@@ -380,6 +380,91 @@ describe('feed store', () => {
         }
     })
 
+    it('deduplicates an item with neither guid nor link by its canonical content', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            await seed(database)
+            const store = createFeedStore(database)
+            for (const [id, url] of [
+                ['feed-1', 'https://example.com/feed.xml'],
+                ['feed-2', 'https://example.com/other.xml'],
+            ] as const) {
+                await store.create({
+                    id,
+                    projectId,
+                    url,
+                    title: null,
+                    createdByActorId: actorId,
+                    at: 10,
+                })
+            }
+            let counter = 0
+            const insert = (
+                feedId: string,
+                item: Parameters<typeof store.insertItemWithDraft>[0]['item'],
+                seenAt: number
+            ) => {
+                counter += 1
+                return store.insertItemWithDraft({
+                    projectId,
+                    feedId,
+                    itemId: `item-${counter}`,
+                    postId: `post-${counter}`,
+                    actorId,
+                    item,
+                    draftTitle: item.title,
+                    draftText: item.title,
+                    seenAt,
+                })
+            }
+            const base = {
+                guid: '',
+                link: '',
+                title: 'Digest',
+                summary: 'One',
+                publishedAt: 90,
+            }
+
+            const first = await insert('feed-1', base, 100)
+            expect(first).toMatchObject({ id: 'item-1', title: 'Digest', postId: 'post-1' })
+            expect(first?.guid).toMatch(/^postdot-feed-fallback:v1:/)
+
+            // A replay at a later poll time is the same item: seenAt, the poll
+            // clock, is never part of the fallback identity.
+            expect(await insert('feed-1', base, 200)).toBeNull()
+
+            // Changed text under the same title is distinct content.
+            expect(await insert('feed-1', { ...base, summary: 'Two' }, 300)).toMatchObject({
+                id: 'item-3',
+                postId: 'post-3',
+            })
+            // The same content under a different source date is distinct too.
+            expect(await insert('feed-1', { ...base, publishedAt: 91 }, 400)).toMatchObject({
+                id: 'item-4',
+                postId: 'post-4',
+            })
+            // The same content in another feed is that feed's own item: the
+            // fallback identity is scoped per feed, not shared across feeds.
+            expect(await insert('feed-2', base, 500)).toMatchObject({
+                id: 'item-5',
+                postId: 'post-5',
+            })
+
+            expect(await store.listItems({ projectId, feedId: 'feed-1', limit: 10 })).toHaveLength(
+                3
+            )
+            expect(await store.listItems({ projectId, feedId: 'feed-2', limit: 10 })).toHaveLength(
+                1
+            )
+            const drafts = await database.sql
+                .statement<{ readonly id: string }>('select "id" from "posts" order by "id" asc')
+                .all()
+            expect(drafts.map(draft => draft.id)).toEqual(['post-1', 'post-3', 'post-4', 'post-5'])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('finds the project actor of a person, which a feed records as its author', async () => {
         const database = (await openTestDatabase()).database
         try {

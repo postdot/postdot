@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import { DomainInvariantError, validateSourceContent, type SourceContent } from '@postdot/core'
 
 import type { DatabaseHandle } from './client'
@@ -16,7 +18,10 @@ import type { DatabaseHandle } from './client'
  * in one transaction (`insertItemWithDraft`), so a failed draft can never leave
  * an item stored without one — the next poll retries the same item instead of
  * deduplicating past a lost draft. The inserted row is read back by its exact
- * id, which stays right when an item carries no guid at all.
+ * id, which stays right when an item carries no guid at all. An item handed in
+ * with no guid gets the fallback identity in `fallbackGuid` stored in that
+ * column instead of `''`, so an item with neither guid nor link still
+ * deduplicates on replay instead of slipping past both partial indexes.
  */
 
 export interface FeedSettings {
@@ -178,6 +183,34 @@ function toSettings(row: SettingsRow | null, at = 0): FeedSettings {
     return { enabled: row.enabled === 1, updatedAt: row.updated_at }
 }
 
+/**
+ * Stable fallback identity for an item that carries no publisher guid, hashed
+ * from its canonical fields: link, title, summary and the source date when
+ * present. The poll time (`seenAt`) is deliberately absent, so replaying the
+ * same payload lands on the same guid in this feed. The prefix namespaces the
+ * value away from publisher guids, which are stored verbatim, so a guid that
+ * happens to equal a link or a title can never be conflated with one of
+ * these. The feed parser keeps this same recipe; the per-feed unique index on
+ * guid is what scopes the identity to one feed, so the same content arriving
+ * through another feed is stored there as its own item.
+ */
+function fallbackGuid(
+    item: Pick<NewFeedItem, 'link' | 'title' | 'summary' | 'publishedAt'>
+): string {
+    const canonical = (value: string) => value.replace(/\s+/g, ' ').trim()
+    const digest = createHash('sha256')
+        .update(
+            JSON.stringify([
+                canonical(item.link),
+                canonical(item.title),
+                canonical(item.summary ?? ''),
+                item.publishedAt,
+            ])
+        )
+        .digest('hex')
+    return `postdot-feed-fallback:v1:${digest}`
+}
+
 const feedColumns = `"id", "project_id", "url", "title", "created_by_actor_id",
     "enabled", "etag", "last_modified", "last_polled_at", "next_poll_at", "consecutive_failures",
     "last_error", "created_at", "updated_at"`
@@ -331,7 +364,10 @@ export function createFeedStore(database: DatabaseHandle) {
          * single transaction. The unique indexes on guid and link decide
          * whether the item is new, so replaying a feed is free and an item
          * that changed its guid but kept its link still lands once; a known
-         * item returns `null` and writes no second draft. When the draft
+         * item returns `null` and writes no second draft. An item with no
+         * publisher guid is stored under the fallback identity instead, which
+         * is what makes an item with neither guid nor link deduplicate too.
+         * When the draft
          * insert fails, the item insert rolls back with it, so the next poll
          * retries the item instead of deduplicating past a lost draft. The
          * draft is the canonical source content the composer validates, built
@@ -351,13 +387,18 @@ export function createFeedStore(database: DatabaseHandle) {
                 )
             }
             const item = input.item
+            // A publisher guid is stored verbatim. With none, the fallback
+            // identity takes its place in the guid column, while the caller's
+            // item and post ids stay exactly as given.
+            const publisherGuid = item.guid.trim()
+            const guid = publisherGuid === '' ? fallbackGuid(item) : publisherGuid
             try {
                 return await database.sql.transaction(async () => {
                     const result = await insertItem.run(
                         input.itemId,
                         input.projectId,
                         input.feedId,
-                        item.guid,
+                        guid,
                         item.link,
                         item.title,
                         item.summary,

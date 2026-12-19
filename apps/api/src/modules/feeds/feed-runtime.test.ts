@@ -170,6 +170,56 @@ describe('feed polling runtime', () => {
         }
     })
 
+    it('does not redraft an item with neither guid nor link when a feed replays it', async () => {
+        const { database, store } = await seed()
+        try {
+            const anonymous = (summary: string) =>
+                `<item><title>Digest</title><description>${summary}</description><pubDate>Tue, 01 Apr 2025 10:00:00 GMT</pubDate></item>`
+            let body = rss([anonymous('One')])
+            const clock = { now: 1_000 }
+            const runtime = runtimeFor(store, async () => response(200, body), clock)
+
+            expect(await runtime.pollOnce()).toMatchObject({ newItems: 1, drafts: 1, failed: 0 })
+
+            // The same payload at the next due poll is the same item, even
+            // though it carries no guid and no link to deduplicate on.
+            clock.now += 120_000
+            expect(await runtime.pollOnce()).toMatchObject({ newItems: 0, drafts: 0, failed: 0 })
+            expect(await store.listItems({ projectId, limit: 10 })).toHaveLength(1)
+
+            // Changed text under the same title is distinct content, so it
+            // becomes a draft of its own instead of being conflated.
+            body = rss([anonymous('Two')])
+            clock.now += 120_000
+            expect(await runtime.pollOnce()).toMatchObject({ newItems: 1, drafts: 1, failed: 0 })
+            expect(await store.listItems({ projectId, limit: 10 })).toHaveLength(2)
+
+            // The same item in a second feed is that feed's own draft: the
+            // fallback identity is scoped per feed.
+            await store.create({
+                id: 'feed-2',
+                projectId,
+                url: 'https://example.com/second.xml',
+                title: null,
+                createdByActorId: actorId,
+                at: 2,
+            })
+            body = rss([anonymous('One')])
+            clock.now += 120_000
+            expect(await runtime.pollOnce()).toMatchObject({ newItems: 1, drafts: 1, failed: 0 })
+            const items = await store.listItems({ projectId, limit: 10 })
+            expect(items).toHaveLength(3)
+            expect(new Set(items.map(entry => entry.postId)).size).toBe(3)
+            expect(
+                (await store.listItems({ projectId, feedId: 'feed-2', limit: 10 })).map(
+                    entry => entry.title
+                )
+            ).toEqual(['Digest'])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('backs off from a failing feed without stopping the other feeds', async () => {
         const { database, store } = await seed()
         try {

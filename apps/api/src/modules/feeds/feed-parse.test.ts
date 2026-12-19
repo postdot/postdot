@@ -56,8 +56,11 @@ describe('feed parsing', () => {
             publishedAt: Date.UTC(2025, 3, 1, 10, 0, 0),
         })
         // No date means no date: the item is never dated with the poll time.
+        // No guid either: the fallback identity is namespaced, never the link
+        // itself, so it cannot collide with a publisher guid equal to the link.
+        expect(feed.items[1]?.guid).toMatch(/^postdot-feed-fallback:v1:/)
+        expect(feed.items[1]?.guid).not.toBe('https://example.com/second')
         expect(feed.items[1]).toMatchObject({
-            guid: 'https://example.com/second',
             summary: 'Plain summary',
             publishedAt: null,
         })
@@ -74,6 +77,57 @@ describe('feed parsing', () => {
             summary: 'An atom summary',
             publishedAt: Date.UTC(2025, 3, 2, 9, 30, 0),
         })
+    })
+
+    it('derives a stable fallback guid for an item with neither guid nor link', () => {
+        const document = (summary: string, date: string) =>
+            `<rss version="2.0"><channel><item><title>Digest</title><description>${summary}</description><pubDate>${date}</pubDate></item></channel></rss>`
+        const first = parseFeed(document('One', 'Tue, 01 Apr 2025 10:00:00 GMT')).items[0]
+        // The same canonical fields parsed again carry the source date in the
+        // identity, never a poll time, so the replay is the same item.
+        expect(parseFeed(document('One', 'Tue, 01 Apr 2025 10:00:00 GMT')).items[0]?.guid).toBe(
+            first?.guid
+        )
+        expect(first?.guid).toMatch(/^postdot-feed-fallback:v1:/)
+        expect(first?.publishedAt).toBe(Date.UTC(2025, 3, 1, 10, 0, 0))
+        // Changed text under the same title is different content.
+        expect(parseFeed(document('Two', 'Tue, 01 Apr 2025 10:00:00 GMT')).items[0]?.guid).not.toBe(
+            first?.guid
+        )
+        // The same text under a different source date is different content too.
+        expect(parseFeed(document('One', 'Wed, 02 Apr 2025 10:00:00 GMT')).items[0]?.guid).not.toBe(
+            first?.guid
+        )
+    })
+
+    it('derives the same fallback for an Atom entry with no id or link', () => {
+        const document = `<feed xmlns="http://www.w3.org/2005/Atom"><title>Log</title><entry><title>Entry</title><summary>Text</summary><published>2025-04-02T09:30:00Z</published></entry></feed>`
+        const first = parseFeed(document).items[0]
+        expect(parseFeed(document).items[0]?.guid).toBe(first?.guid)
+        expect(first?.guid).toMatch(/^postdot-feed-fallback:v1:/)
+        expect(first?.publishedAt).toBe(Date.UTC(2025, 3, 2, 9, 30, 0))
+    })
+
+    it('does not let a publisher guid collide with the fallback of a guid-less item', () => {
+        const feed = parseFeed(
+            `<rss version="2.0"><channel>` +
+                `<item><title>Linked</title><link>https://example.com/shared</link><description>One</description></item>` +
+                `<item><title>Other</title><link>https://example.com/other</link><guid>https://example.com/shared</guid><description>Two</description></item>` +
+                `</channel></rss>`
+        )
+        expect(feed.items).toHaveLength(2)
+        expect(feed.items[1]?.guid).toBe('https://example.com/shared')
+        expect(feed.items[0]?.guid).not.toBe(feed.items[1]?.guid)
+    })
+
+    it('reads dc:date as the source date when pubDate is absent or unreadable', () => {
+        const feed = parseFeed(
+            `<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><item><title>Dated</title><dc:date>2025-04-03T08:00:00Z</dc:date></item><item><title>Bad pubDate</title><pubDate>not-a-date</pubDate><dc:date>2025-04-04T08:00:00Z</dc:date></item></channel></rss>`
+        )
+        expect(feed.items.map(item => item.publishedAt)).toEqual([
+            Date.UTC(2025, 3, 3, 8, 0, 0),
+            Date.UTC(2025, 3, 4, 8, 0, 0),
+        ])
     })
 
     it('refuses a document that is not XML at all', () => {
@@ -120,6 +174,25 @@ describe('feed parsing', () => {
         const padding = '<x/>'.repeat(feedParseLimits.maxNodes)
         const document = `<rss version="2.0"><channel>${padding}</channel></rss>`
         expect(parseError(document).code).toBe('too_large')
+    })
+
+    it('keeps valid items past the limit when earlier items carry nothing', () => {
+        const empty = '<item><description>Nothing</description></item>'.repeat(
+            feedParseLimits.maxItems + 5
+        )
+        const feed = parseFeed(
+            `<rss version="2.0"><channel>${empty}<item><title>Last</title><link>https://example.com/last</link></item></channel></rss>`
+        )
+        expect(feed.items.map(item => item.title)).toEqual(['Last'])
+    })
+
+    it('clips without splitting a surrogate pair at the limit', () => {
+        const title = `${'a'.repeat(feedParseLimits.maxTitleLength - 1)}😀${'b'.repeat(10)}`
+        const feed = parseFeed(
+            `<rss version="2.0"><channel><item><title>${title}</title><link>https://example.com/x</link></item></channel></rss>`
+        )
+        expect(feed.items[0]?.title).toHaveLength(feedParseLimits.maxTitleLength - 1)
+        expect(feed.items[0]?.title.isWellFormed()).toBe(true)
     })
 
     it('clips an overlong link and guid instead of storing the whole field', () => {
