@@ -142,8 +142,13 @@ export function PostCommentThread({
     const [editingId, setEditingId] = useState<string | null>(null)
     const [editDraft, setEditDraft] = useState('')
 
+    // A solo project has no team machinery: the thread appears only once
+    // there is something to read, such as an external reviewer's comment.
+    const teamProject = (membersQuery.data?.members.length ?? 0) > 1
+
     const comments = commentsQuery.data?.comments ?? []
     if (commentsQuery.isPending) return null
+    if (!teamProject && comments.length === 0) return null
 
     function recordMention(candidate: MentionCandidate) {
         setKnownMentions(previous => new Map(previous).set(candidate.name, candidate.userId))
@@ -320,15 +325,17 @@ export function PostCommentThread({
                                 ))}
                             </SelectContent>
                         </Select>
-                        <button
-                            type="button"
-                            className="rounded-md border px-3 py-1.5 text-sm"
-                            onClick={() => {
-                                setMentionQuery('')
-                                draftRef.current?.focus()
-                            }}>
-                            {m.post_comment_mention_action()}
-                        </button>
+                        {teamProject ? (
+                            <button
+                                type="button"
+                                className="rounded-md border px-3 py-1.5 text-sm"
+                                onClick={() => {
+                                    setMentionQuery('')
+                                    draftRef.current?.focus()
+                                }}>
+                                {m.post_comment_mention_action()}
+                            </button>
+                        ) : null}
                         <button
                             type="button"
                             className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-50"

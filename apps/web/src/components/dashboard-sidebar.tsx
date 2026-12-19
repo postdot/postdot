@@ -35,6 +35,7 @@ import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import { Widget5Icon } from '@solar-icons/react/linear/widget-5'
+import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useEffect, useRef, type ReactNode } from 'react'
 
@@ -49,13 +50,14 @@ import {
     DashboardProjectCategory,
     DashboardWorkspaceSelector,
 } from '@/components/dashboard-project-context'
-import type {
-    Channel,
-    Project,
-    ProjectCategory,
-    ProjectMemberRole,
-    PublisherConnection,
-    WorkspaceListItem,
+import {
+    api,
+    type Channel,
+    type Project,
+    type ProjectCategory,
+    type ProjectMemberRole,
+    type PublisherConnection,
+    type WorkspaceListItem,
 } from '@/lib/api'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
@@ -148,6 +150,14 @@ export function DashboardSidebar({
     const selectedWorkspace = workspaces.find(workspace => workspace.id === selectedWorkspaceId)
     const canManageWorkspace =
         selectedWorkspace?.role === 'owner' || selectedWorkspace?.role === 'admin'
+    // The activity feed is team machinery: a solo project keeps its history
+    // on the post page and gets no main-navigation entry for it.
+    const membersQuery = useQuery({
+        queryKey: ['project-members', selectedProjectId],
+        enabled: selectedProjectId !== null,
+        queryFn: () => api.listProjectMembers(selectedProjectId as string),
+    })
+    const teamProject = (membersQuery.data?.members.length ?? 0) > 1
 
     return (
         <Sidebar
@@ -512,14 +522,16 @@ export function DashboardSidebar({
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
                                         />
-                                        <WorkspaceMenuItem
-                                            active={activeSection === 'activity'}
-                                            destination="activity"
-                                            icon={<HistoryIcon aria-hidden="true" />}
-                                            label={m.activity_feed_title()}
-                                            projectId={selectedProjectId}
-                                            workspaceId={selectedWorkspaceId}
-                                        />
+                                        {teamProject ? (
+                                            <WorkspaceMenuItem
+                                                active={activeSection === 'activity'}
+                                                destination="activity"
+                                                icon={<HistoryIcon aria-hidden="true" />}
+                                                label={m.activity_feed_title()}
+                                                projectId={selectedProjectId}
+                                                workspaceId={selectedWorkspaceId}
+                                            />
+                                        ) : null}
                                     </SidebarMenu>
                                 </nav>
                             </SidebarGroupContent>
