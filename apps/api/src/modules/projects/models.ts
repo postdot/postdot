@@ -1380,6 +1380,16 @@ export const createPostBody = Type.Object(
     }
 )
 
+export const csvColumnMappingSchema = Type.Object({
+    text: Type.Union([Type.String(), Type.Null()]),
+    scheduledAt: Type.Union([Type.String(), Type.Null()]),
+    title: Type.Union([Type.String(), Type.Null()]),
+    channels: Type.Union([Type.String(), Type.Null()]),
+    mediaUrl: Type.Union([Type.String(), Type.Null()]),
+    link: Type.Union([Type.String(), Type.Null()]),
+    tags: Type.Union([Type.String(), Type.Null()]),
+})
+
 export const importPostsCsvBody = Type.Object(
     {
         csv: Type.String({
@@ -1399,6 +1409,39 @@ export const importPostsCsvBody = Type.Object(
                 maxItems: 100,
                 description:
                     'Channels used for rows whose channels cell is empty. Each ID must belong to the project.',
+            })
+        ),
+        preset: Type.Optional(
+            Type.String({
+                description:
+                    'A known export preset id (for example hootsuite or metricool) that pre-fills the column mapping. When set, mapping and dateFormat are read from the preset unless overridden.',
+            })
+        ),
+        mapping: Type.Optional(
+            Type.Intersect([
+                csvColumnMappingSchema,
+                Type.Object({}),
+            ], {
+                description:
+                    'Column mapping from source CSV headers to Postdot import fields. When set, the CSV is rewritten through this mapping before validation.',
+            })
+        ),
+        dateFormat: Type.Optional(
+            Type.Union([Type.Literal('iso'), Type.Literal('us'), Type.Literal('eu')], {
+                description:
+                    'Date format used by the scheduledAt source column: iso (YYYY-MM-DD), us (MM/DD/YYYY) or eu (DD/MM/YYYY). Defaults to iso.',
+            })
+        ),
+        timeColumn: Type.Optional(
+            Type.Union([Type.String(), Type.Null()], {
+                description:
+                    'Header of a separate time column combined with the date column, for exports that split date and time.',
+            })
+        ),
+        channelNameToId: Type.Optional(
+            Type.Record(Type.String(), Type.String(), {
+                description:
+                    'Maps source account or channel names in the CSV to Postdot channel IDs. Unmapped names pass through unchanged.',
             })
         ),
         expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
@@ -1426,6 +1469,31 @@ export const importPostsCsvResponseSchema = Type.Object({
     createdCount: Type.Integer({ minimum: 0 }),
     failedCount: Type.Integer({ minimum: 0 }),
     rows: Type.Array(importPostsCsvRowSchema),
+})
+
+export const importPostsCsvDetectBody = Type.Object({
+    csv: Type.String({
+        minLength: 1,
+        maxLength: 524288,
+        description: 'The CSV file content to inspect for column detection.',
+    }),
+})
+
+export const importPostsCsvDetectResponseSchema = Type.Object({
+    headers: Type.Array(Type.String()),
+    detected: csvColumnMappingSchema,
+    preset: Type.Union([
+        Type.Object({
+            id: Type.String(),
+            label: Type.String(),
+            verified: Type.Boolean(),
+        }),
+        Type.Null(),
+    ]),
+    dateFormat: Type.Union([Type.Literal('iso'), Type.Literal('us'), Type.Literal('eu')]),
+    dateFormatAmbiguous: Type.Boolean(),
+    channelValues: Type.Array(Type.String()),
+    rowCount: Type.Integer({ minimum: 0 }),
 })
 
 export const savePublicationComposerDraftBody = Type.Object({

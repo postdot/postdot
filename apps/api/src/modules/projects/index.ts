@@ -772,6 +772,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                         onWorkScheduled: options.onWorkScheduled,
                         projectChanges: options.projectChanges,
                         firstComments: options.publicationFirstComments,
+                        mediaUrlImporter: options.mediaUrlImporter,
                     }),
                     {
                         database: options.database,

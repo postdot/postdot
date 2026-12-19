@@ -1,7 +1,9 @@
-import { sourceContentSchema } from '@postdot/core'
+import { sourceContentSchema, findPreset } from '@postdot/core'
 import { PostCompositionConflictError, type AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
+import type { MediaUrlImporter } from '../media/url-import'
+import { MediaUrlImportError } from '../media/url-import'
 import type { createQuoteValidation } from '../../providers/quote-validation'
 import { apiKeyHasCapability } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
@@ -13,10 +15,13 @@ import {
     validateCsvImport,
     type ValidatedCsvImportRow,
 } from './csv-import'
+import { applyCsvMapping, detectCsvMapping, resolveCsvChannelNames } from './csv-mapping'
 import { copyFirstComments } from './duplicate-first-comments'
 import {
     createPostBody,
     importPostsCsvBody,
+    importPostsCsvDetectBody,
+    importPostsCsvDetectResponseSchema,
     importPostsCsvResponseSchema,
     contentErrorResponse,
     errorResponse,
@@ -42,6 +47,7 @@ export interface PostRouteOptions {
     readonly now?: () => number
     readonly quotes?: ReturnType<typeof createQuoteValidation>
     readonly firstComments?: Pick<PublicationFirstCommentService, 'get' | 'save'>
+    readonly mediaUrlImporter?: MediaUrlImporter
 }
 
 export function registerPostRoutes<const Routes extends Record<string, unknown>>(
@@ -530,6 +536,67 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
             }
         )
         .post(
+            '/api/projects/:projectId/posts/import-csv/detect',
+            {
+                auth: true,
+                body: importPostsCsvDetectBody,
+                params: projectParams,
+                response: {
+                    200: importPostsCsvDetectResponseSchema,
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    413: errorResponse,
+                },
+                detail: {
+                    operationId: 'detectProjectPostsCsvMapping',
+                    summary: 'Detect column mapping and date format of a CSV before import',
+                    tags: ['Posts'],
+                    description:
+                        'Reads the CSV headers and sample rows, then returns the detected column mapping (which header holds text, date, channels, media URL, link, tags), any matching known preset (hootsuite, metricool), the detected date format (iso, us, eu) and whether it is ambiguous, the distinct channel values found, and the data row count. Use this to build a mapping UI before calling the import endpoint. Requires project read access.',
+                },
+            },
+            async ({ body, params, status, user }) => {
+                const channels = await manualStore.listChannels(params.projectId, user.id)
+                if (channels === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Project not found' },
+                    })
+                }
+                if (new TextEncoder().encode(body.csv).length > MAX_CSV_BYTES) {
+                    return status(413, {
+                        error: {
+                            code: 'payload_too_large',
+                            message: 'The CSV exceeds the 512 KiB limit for one import.',
+                        },
+                    })
+                }
+                const detection = detectCsvMapping(body.csv)
+                if ('error' in detection) {
+                    return status(400, {
+                        error: { code: 'invalid_input', message: detection.error },
+                    })
+                }
+                return {
+                    headers: [...detection.headers],
+                    detected: detection.detected,
+                    preset:
+                        detection.preset === null
+                            ? null
+                            : {
+                                  id: detection.preset.id,
+                                  label: detection.preset.label,
+                                  verified: detection.preset.verified,
+                              },
+                    dateFormat: detection.dateFormat,
+                    dateFormatAmbiguous: detection.dateFormatAmbiguous,
+                    channelValues: [...detection.channelValues],
+                    rowCount: detection.rowCount,
+                }
+            }
+        )
+        .post(
             '/api/projects/:projectId/posts/import-csv',
             {
                 auth: true,
@@ -581,8 +648,91 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                         error: { code: 'not_found', message: 'Project not found' },
                     })
                 }
+
+                // When a preset or explicit mapping is provided, rewrite the
+                // source CSV into Postdot's canonical column layout first.
+                let effectiveCsv = body.csv
+                let mediaUrls: readonly { rowNumber: number; url: string }[] = []
+                const preset = body.preset !== undefined ? findPreset(body.preset) : undefined
+                if (body.preset !== undefined && preset === undefined) {
+                    return status(400, {
+                        error: { code: 'invalid_input', message: `Unknown preset "${body.preset}".` },
+                    })
+                }
+                if (preset !== undefined || body.mapping !== undefined) {
+                    const activePreset = preset
+                    const mapping = body.mapping ?? activePreset?.mapping
+                    if (mapping === undefined) {
+                        return status(400, {
+                            error: {
+                                code: 'invalid_input',
+                                message: 'A mapping or a known preset is required.',
+                            },
+                        })
+                    }
+                    const dateFormat = body.dateFormat ?? activePreset?.dateFormat ?? 'iso'
+                    const timeColumn = body.timeColumn ?? activePreset?.timeColumn ?? null
+                    const channelMode = activePreset?.channelMode ?? 'column'
+                    const networkFlagColumns = activePreset?.networkFlagColumns ?? []
+
+                    // Resolve source channel names to project channel IDs.
+                    let channelNameToId: Readonly<Record<string, string>> | undefined
+                    if (mapping.channels !== null || channelMode === 'network-flags') {
+                        const channelColumn =
+                            channelMode === 'network-flags'
+                                ? null
+                                : mapping.channels
+                        const resolved = resolveCsvChannelNames(
+                            body.csv,
+                            channelColumn,
+                            channels.map(c => ({ id: c.id, name: c.name }))
+                        )
+                        channelNameToId = resolved.resolved
+                    }
+
+                    // For network-flag presets, map network names to channels.
+                    let defaultChannelName: string | undefined
+                    if (channelMode === 'network-flags' && networkFlagColumns.length > 0) {
+                        const flagResolved = resolveCsvChannelNames(
+                            body.csv,
+                            null,
+                            channels.map(c => ({ id: c.id, name: c.name }))
+                        )
+                        void flagResolved
+                        // Build a name-to-id map from network flag columns.
+                        const flagMap: Record<string, string> = {}
+                        for (const flagCol of networkFlagColumns) {
+                            const match = channels.find(
+                                c => c.name.trim().toLowerCase() === flagCol.trim().toLowerCase()
+                            )
+                            if (match) flagMap[flagCol] = match.id
+                        }
+                        channelNameToId = { ...channelNameToId, ...flagMap }
+                    }
+
+                    const applied = applyCsvMapping(body.csv, {
+                        mapping,
+                        dateFormat,
+                        timeColumn,
+                        channelMode,
+                        networkFlagColumns,
+                        channelNameToId,
+                        defaultChannelName,
+                    })
+                    if (!applied.ok) {
+                        return status(400, {
+                            error: {
+                                code: 'invalid_input',
+                                message: applied.error ?? 'The CSV mapping failed.',
+                            },
+                        })
+                    }
+                    effectiveCsv = applied.csv!
+                    mediaUrls = applied.mediaUrls
+                }
+
                 const validated = validateCsvImport({
-                    csv: body.csv,
+                    csv: effectiveCsv,
                     channels,
                     defaultChannelIds: body.defaultChannelIds,
                     now: (options.now ?? Date.now)(),
@@ -625,6 +775,8 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 let createdCount = 0
                 let failedCount = 0
 
+                const mediaUrlByRow = new Map(mediaUrls.map(m => [m.rowNumber, m.url]))
+
                 for (const row of validated.rows as readonly ValidatedCsvImportRow[]) {
                     if (!('prepared' in row)) {
                         failedCount++
@@ -648,6 +800,42 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                         rows.push({ ...base, status: 'valid' })
                         continue
                     }
+
+                    // Import any media URL mapped for this row before creating
+                    // the post. A failed import (for example an expired URL)
+                    // fails the row with a clear reason.
+                    const mediaAssetIds: string[] = []
+                    const mediaUrl = mediaUrlByRow.get(prepared.rowNumber)
+                    if (mediaUrl !== undefined && options.mediaUrlImporter !== undefined) {
+                        try {
+                            const imported = await options.mediaUrlImporter.importUrl({
+                                projectId: params.projectId,
+                                subjectId: user.id,
+                                url: mediaUrl,
+                            })
+                            if (imported.kind === 'failed') {
+                                throw new MediaUrlImportError(
+                                    'media_url_upload_failed',
+                                    422,
+                                    imported.reservation.asset.failureMessage ??
+                                        'The media URL could not be imported'
+                                )
+                            }
+                            mediaAssetIds.push(imported.reservation.asset.id)
+                        } catch (error) {
+                            failedCount++
+                            const message =
+                                error instanceof MediaUrlImportError
+                                    ? error.code === 'media_url_unavailable' ||
+                                      error.code === 'media_url_http_error'
+                                        ? 'The media URL has expired or is no longer reachable. Download the file from the source tool and attach it manually.'
+                                        : error.message
+                                    : importRowErrorMessage(error)
+                            rows.push({ ...base, status: 'error', error: message })
+                            continue
+                        }
+                    }
+
                     try {
                         const created = await manualStore.createPost({
                             projectId: params.projectId,
@@ -655,7 +843,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                             title: prepared.title,
                             sourceContent: {
                                 body: { text: prepared.text, format: 'plain_text' },
-                                media: [],
+                                media: mediaAssetIds.map(assetId => ({ assetId })),
                             },
                             publications: prepared.channels.map(channel => ({
                                 channelId: channel.id,
