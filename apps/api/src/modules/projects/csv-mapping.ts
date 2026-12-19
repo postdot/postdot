@@ -1,4 +1,7 @@
 import {
+    CsvImportMappingError,
+    DomainInvariantError,
+    findDuplicateCsvHeaders,
     detectColumnMapping,
     detectDateFormat,
     detectPreset,
@@ -25,7 +28,7 @@ export interface CsvMappingDetectionResult {
 
 export interface CsvMappingApplyOptions {
     readonly mapping: CsvColumnMapping
-    readonly dateFormat: CsvDateFormat
+    readonly dateFormat?: CsvDateFormat
     readonly timeColumn?: string | null
     readonly channelMode?: 'column' | 'network-flags' | 'default'
     readonly networkFlagColumns?: readonly string[]
@@ -62,6 +65,8 @@ export function detectCsvMapping(csv: string): CsvMappingDetectionResult | { err
 
     const headers = records[0]!.map(h => h.trim())
     const dataRecords = records.slice(1)
+    if (findDuplicateCsvHeaders(headers).length > 0)
+        return { error: 'Rename duplicate column headers before importing.' }
     const detected = detectColumnMapping(headers)
     const preset = detectPreset(headers) ?? null
 
@@ -72,7 +77,7 @@ export function detectCsvMapping(csv: string): CsvMappingDetectionResult | { err
             h => normalizeCsvHeader(h) === normalizeCsvHeader(dateColumnName)
         )
         if (dateIdx >= 0) {
-            for (const record of dataRecords.slice(0, 20)) {
+            for (const record of dataRecords) {
                 const value = (record[dateIdx] ?? '').trim()
                 if (value !== '') dateSamples.push(value)
             }
@@ -130,18 +135,21 @@ export function applyCsvMapping(
     const headers = records[0]!.map(h => h.trim())
     const dataRecords = records.slice(1)
 
-    // The core mapper gains its `timeZone` option with the core CSV work;
-    // forward it through this structural cast so mapped imports pass the
-    // zone today and the core reads it as soon as the option lands.
-    type MapRecordsOptions = Parameters<typeof mapCsvRecords>[3] & { readonly timeZone?: string }
-    const mapped = mapCsvRecords(headers, dataRecords, options.mapping, {
-        dateFormat: options.dateFormat,
-        timeColumn: options.timeColumn,
-        channelMode: options.channelMode,
-        networkFlagColumns: options.networkFlagColumns,
-        defaultChannel: options.defaultChannelName,
-        timeZone: options.timeZone,
-    } as MapRecordsOptions)
+    let mapped
+    try {
+        mapped = mapCsvRecords(headers, dataRecords, options.mapping, {
+            dateFormat: options.dateFormat,
+            timeColumn: options.timeColumn,
+            channelMode: options.channelMode,
+            networkFlagColumns: options.networkFlagColumns,
+            defaultChannel: options.defaultChannelName,
+            timeZone: options.timeZone,
+        })
+    } catch (error) {
+        if (error instanceof CsvImportMappingError || error instanceof DomainInvariantError)
+            return { ok: false, error: error.message, mediaUrls: [] }
+        throw error
+    }
 
     const mediaUrls: { rowNumber: number; url: string }[] = []
     const canonicalHeaders = ['text', 'channels', 'scheduled_at', 'title']

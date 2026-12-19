@@ -719,3 +719,23 @@ test('timeZone is validated and mapped imports accept a valid zone', async () =>
         expect(validBody.rows[1]?.scheduledAt).toBe(Date.UTC(2027, 1, 25, 8, 30))
     })
 })
+
+test('mapped dates require a clear order and use the selected zone before preview', async () => {
+    await fixture(async f => {
+        const preview = (date: string) =>
+            f.importCsv({
+                csv: 'Date,Message,Link\n' + date + ',Paris post,',
+                preset: 'hootsuite',
+                timeZone: 'Europe/Paris',
+                dryRun: true,
+                defaultChannelIds: [f.channels[0]!.id],
+            })
+        expect((await preview('03/04/2027 09:30')).status).toBe(400)
+        expect((await preview('31/02/2027 09:30')).status).toBe(400)
+        const valid = await preview('25/02/2027 09:30')
+        expect(valid.status).toBe(200)
+        expect(await valid.json()).toMatchObject({
+            rows: [{ scheduledAt: Date.UTC(2027, 1, 25, 8, 30) }],
+        })
+    })
+})

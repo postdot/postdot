@@ -726,7 +726,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     // alone rewrite the canonical layout onto itself.
                     const mapping: CsvColumnMapping =
                         body.mapping ?? preset?.mapping ?? canonicalCsvMapping
-                    const dateFormat = body.dateFormat ?? preset?.dateFormat ?? 'iso'
+                    const dateFormat = body.dateFormat
                     const timeColumn =
                         body.timeColumn !== undefined
                             ? body.timeColumn
