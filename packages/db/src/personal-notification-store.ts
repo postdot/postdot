@@ -2,6 +2,7 @@ import {
     DomainInvariantError,
     isPersonalNotificationEventKind,
     personalNotificationEventKinds,
+    postAssignedUserId,
     postCommentMentionUserIds,
     projectNotificationTemplate,
     requireNonBlank,
@@ -767,13 +768,27 @@ export function createPersonalNotificationStore(
                         userId => userId !== authorUserId && mentioned.has(userId)
                     )
                 }
+                if (eventKind === 'post_assigned') {
+                    // An assignment reaches only the member it names, never the author.
+                    const assigned = postAssignedUserId(event.payload)
+                    const authorUserId =
+                        (await loadActorUserStatement.get(projectId, event.actorId))?.userId ?? null
+                    recipients = recipientIds.filter(
+                        userId => userId !== authorUserId && userId === assigned
+                    )
+                }
                 const mentionPostId =
-                    eventKind === 'post_comment_mention' ? payloadText(event.payload.postId) : null
+                    eventKind === 'post_comment_mention' || eventKind === 'post_assigned'
+                        ? payloadText(event.payload.postId)
+                        : null
                 let context =
                     event.subject.type === 'publication'
                         ? await loadPublicationContextStatement.get(projectId, event.subject.id)
                         : null
-                if (context === null && eventKind === 'post_comment_mention') {
+                if (
+                    context === null &&
+                    (eventKind === 'post_comment_mention' || eventKind === 'post_assigned')
+                ) {
                     const contextPublicationId = payloadText(event.payload.publicationId)
                     context =
                         contextPublicationId !== null

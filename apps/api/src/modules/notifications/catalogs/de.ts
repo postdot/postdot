@@ -46,6 +46,11 @@ export const catalogDe: LocaleText = {
             genericBody: 'Aufrufe an einen Kanal schlagen fehl.',
         },
     },
+    post_assigned: {
+        title: 'Beitrag Ihnen zugewiesen',
+        body: '{post} wurde Ihnen zugewiesen.',
+        genericBody: 'Ein Beitrag wurde Ihnen zugewiesen.',
+    },
     actionLabel: 'Veröffentlichung öffnen',
     test: {
         title: 'Postdot Testhinweis',

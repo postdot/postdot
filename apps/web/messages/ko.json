@@ -5901,5 +5901,21 @@
                 "countPlural=other": "미해결 댓글 {c}개"
             }
         }
-    ]
+    ],
+    "post_assignee_label": "담당자",
+    "post_assignee_unassigned_label": "미할당",
+    "activity_post_assigned_message": "게시물 할당됨",
+    "activity_post_assigned_to_message": "담당: {name}",
+    "activity_post_unassigned_message": "담당자 해제됨",
+    "activity_idea_created": "아이디어 저장됨",
+    "personal_notifications_event_post_assigned_label": "게시물이 할당되었습니다",
+    "queue_assignee_filter_label": "담당자",
+    "queue_assignee_everyone_label": "모든 사람",
+    "queue_assigned_to_me_label": "내게 할당됨",
+    "ideas_title": "아이디어",
+    "ideas_empty": "아직 아이디어가 없습니다. 위에서 다음 아이디어를 기록하세요.",
+    "ideas_capture_label": "새 아이디어",
+    "ideas_capture_placeholder": "아이디어 적기",
+    "ideas_turn_into_post_label": "게시물로 전환",
+    "composer_save_as_idea_label": "아이디어로 저장"
 }

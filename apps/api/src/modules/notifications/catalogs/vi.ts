@@ -45,6 +45,11 @@ export const catalogVi: LocaleText = {
             genericBody: 'Các lệnh gọi tới một kênh đang thất bại.',
         },
     },
+    post_assigned: {
+        title: 'Bài đăng đã được giao cho bạn',
+        body: '{post} đã được giao cho bạn.',
+        genericBody: 'Một bài đăng đã được giao cho bạn.',
+    },
     actionLabel: 'Mở bài đăng',
     test: {
         title: 'Cảnh báo thử Postdot',

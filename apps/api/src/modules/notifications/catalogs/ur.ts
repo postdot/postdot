@@ -45,6 +45,11 @@ export const catalogUr: LocaleText = {
             genericBody: 'کسی چینل کی درخواستیں ناکام ہو رہی ہیں۔',
         },
     },
+    post_assigned: {
+        title: 'ایک پوسٹ آپ کو تفویض کی گئی',
+        body: '«{post}» آپ کو تفویض کی گئی۔',
+        genericBody: 'ایک پوسٹ آپ کو تفویض کی گئی۔',
+    },
     actionLabel: 'اشاعت کھولیں',
     test: {
         title: 'Postdot ٹیسٹ الرٹ',

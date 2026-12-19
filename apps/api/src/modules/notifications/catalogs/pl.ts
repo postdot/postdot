@@ -45,6 +45,11 @@ export const catalogPl: LocaleText = {
             genericBody: 'Wywołania do kanału kończą się błędem.',
         },
     },
+    post_assigned: {
+        title: 'Przypisano ci post',
+        body: '{post} został ci przypisany.',
+        genericBody: 'Przypisano ci post.',
+    },
     actionLabel: 'Otwórz publikację',
     test: {
         title: 'Testowy alert Postdot',

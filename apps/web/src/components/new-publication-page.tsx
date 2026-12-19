@@ -15,6 +15,7 @@ import { cn } from '@postdot/ui/lib/utils'
 import { CalendarIcon } from '@solar-icons/react/linear/calendar'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { FileTextIcon } from '@solar-icons/react/linear/file-text'
+import { LightbulbIcon } from '@solar-icons/react/linear/lightbulb'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -356,6 +357,38 @@ export function NewPublicationPage({
         if (autosaveTimer.current !== undefined) clearTimeout(autosaveTimer.current)
         await autosaveQueue.current.catch(() => undefined)
         if (!access.isCurrent(accessEpoch) || !access.canWrite()) return
+
+        // Saving as an idea captures the same source content without channels or a
+        // date; the autosave draft is discarded because the idea now holds the text.
+        const ideaSubmitter = (event.nativeEvent as SubmitEvent).submitter
+        if (ideaSubmitter instanceof HTMLButtonElement && ideaSubmitter.value === 'idea') {
+            try {
+                await api.createIdea(project.id, {
+                    title: postTitle.trim() === '' ? undefined : postTitle,
+                    sourceContent: {
+                        ...(postTitle.trim() === '' ? {} : { headline: postTitle.trim() }),
+                        ...(postContent.trim() === ''
+                            ? {}
+                            : { body: { text: postContent, format: 'plain_text' as const } }),
+                        media: sourceMedia,
+                    },
+                    tagIds: publicationTagIds.length > 0 ? [...publicationTagIds] : undefined,
+                })
+            } catch (caught) {
+                if (access.isCurrent(accessEpoch) && !pauseForSessionError(caught)) {
+                    setAutosaveError(formatApiError(caught))
+                }
+                return
+            }
+            if (!access.isCurrent(accessEpoch)) return
+            clearPublicationRecovery(project.id, userId)
+            await discardServerDraft()
+            await navigate({
+                to: '/dashboard/projects/$projectId/ideas',
+                params: { projectId: project.id },
+            })
+            return
+        }
 
         const submitter = (event.nativeEvent as SubmitEvent).submitter
         const mode: PublicationCreationMode =
@@ -1439,6 +1472,22 @@ export function NewPublicationPage({
                                         </p>
                                     ) : null}
                                     <div className="flex flex-wrap justify-end gap-2">
+                                        <Button
+                                            name="publication-action"
+                                            type="submit"
+                                            value="idea"
+                                            variant="ghost"
+                                            aria-describedby={
+                                                actionsReason !== null
+                                                    ? 'new-publication-actions-reason'
+                                                    : mediaPreparationPending
+                                                      ? 'new-publication-media-preparation'
+                                                      : undefined
+                                            }
+                                            disabled={draftDisabled}>
+                                            <LightbulbIcon aria-hidden="true" />
+                                            {m.composer_save_as_idea_label()}
+                                        </Button>
                                         <Button
                                             name="publication-action"
                                             type="submit"

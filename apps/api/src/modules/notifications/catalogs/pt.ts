@@ -45,6 +45,11 @@ export const catalogPt: LocaleText = {
             genericBody: 'As chamadas para um canal estão falhando.',
         },
     },
+    post_assigned: {
+        title: 'Publicação atribuída a si',
+        body: '{post} foi atribuída a si.',
+        genericBody: 'Uma publicação foi atribuída a si.',
+    },
     actionLabel: 'Abrir a publicação',
     test: {
         title: 'Alerta de teste do Postdot',

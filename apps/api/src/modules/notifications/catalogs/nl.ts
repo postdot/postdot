@@ -45,6 +45,11 @@ export const catalogNl: LocaleText = {
             genericBody: 'Oproepen naar een kanaal mislukken.',
         },
     },
+    post_assigned: {
+        title: 'Post aan jou toegewezen',
+        body: '{post} is aan jou toegewezen.',
+        genericBody: 'Een post is aan jou toegewezen.',
+    },
     actionLabel: 'Publicatie openen',
     test: {
         title: 'Postdot testmelding',

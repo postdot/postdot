@@ -33,6 +33,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useAgentConnect } from '@/components/agent-connect'
 import { EmptyIllustration } from '@/components/empty-state'
 import { reopenFirstRunChecklist } from '@/components/first-run-checklist'
+import { IdeaCaptureDialog } from '@/components/idea-capture-dialog'
 import { ResourceAvatar } from '@/components/identity-visuals'
 import { api, type ProjectMemberRole } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
@@ -941,6 +942,10 @@ export function DashboardSearch({
                     </div>
                 </Command>
             </CommandDialog>
+            <IdeaCaptureDialog
+                projectId={projectId}
+                canEdit={projectRole === 'owner' || projectRole === 'editor'}
+            />
         </>
     )
 }

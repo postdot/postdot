@@ -41,6 +41,7 @@ describe('mobilePreferences', () => {
             { eventKind: 'client_review_decided', enabled: false },
             { eventKind: 'post_comment_mention', enabled: false },
             { eventKind: 'connection_needs_attention', enabled: false },
+            { eventKind: 'post_assigned', enabled: false },
             { eventKind: 'weekly_digest', enabled: false },
         ])
     })

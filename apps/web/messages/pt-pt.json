@@ -6006,5 +6006,21 @@
                 "countPlural=many": "{c} comentários não resolvidos"
             }
         }
-    ]
+    ],
+    "post_assignee_label": "Responsável",
+    "post_assignee_unassigned_label": "Não atribuído",
+    "activity_post_assigned_message": "Publicação atribuída",
+    "activity_post_assigned_to_message": "Atribuída a {name}",
+    "activity_post_unassigned_message": "Responsável removido",
+    "activity_idea_created": "Ideia guardada",
+    "personal_notifications_event_post_assigned_label": "Uma publicação foi-lhe atribuída",
+    "queue_assignee_filter_label": "Responsável",
+    "queue_assignee_everyone_label": "Todos",
+    "queue_assigned_to_me_label": "Atribuída a mim",
+    "ideas_title": "Ideias",
+    "ideas_empty": "Ainda sem ideias. Guarde a próxima acima.",
+    "ideas_capture_label": "Nova ideia",
+    "ideas_capture_placeholder": "Escreva a ideia",
+    "ideas_turn_into_post_label": "Transformar em publicação",
+    "composer_save_as_idea_label": "Guardar como ideia"
 }

@@ -10,6 +10,7 @@ export const notificationKindSchema = Type.Union([
     Type.Literal('connection_needs_attention'),
     Type.Literal('client_review_decided'),
     Type.Literal('post_comment_mention'),
+    Type.Literal('post_assigned'),
 ])
 
 export const notificationContextSchema = Type.Object({

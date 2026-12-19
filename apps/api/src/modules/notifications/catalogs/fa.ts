@@ -45,6 +45,11 @@ export const catalogFa: LocaleText = {
             genericBody: 'درخواست\u200cها به یک کانال ناموفق است.',
         },
     },
+    post_assigned: {
+        title: 'یک نوشته به شما محول شد',
+        body: '«{post}» به شما محول شد.',
+        genericBody: 'یک نوشته به شما محول شد.',
+    },
     actionLabel: 'باز کردن پست',
     test: {
         title: 'هشدار آزمایشی Postdot',

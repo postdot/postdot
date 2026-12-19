@@ -45,6 +45,11 @@ export const catalogRu: LocaleText = {
             genericBody: 'Запросы к каналу завершаются ошибкой.',
         },
     },
+    post_assigned: {
+        title: 'Вам назначили публикацию',
+        body: '{post} назначили вам.',
+        genericBody: 'Вам назначили публикацию.',
+    },
     actionLabel: 'Открыть публикацию',
     test: {
         title: 'Тестовый алерт Postdot',

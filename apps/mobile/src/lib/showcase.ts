@@ -66,6 +66,7 @@ function publication(
         externalUrl: null,
         tagIds: [],
         unresolvedCommentCount: 0,
+        assigneeUserId: null,
         clientReview: null,
     }
     return { ...base, ...overrides }

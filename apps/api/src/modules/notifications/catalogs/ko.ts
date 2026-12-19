@@ -45,6 +45,11 @@ export const catalogKo: LocaleText = {
             genericBody: '채널 호출이 실패하고 있습니다.',
         },
     },
+    post_assigned: {
+        title: '게시물이 할당되었습니다',
+        body: '{post}이(가) 회원님에게 할당되었습니다.',
+        genericBody: '게시물이 회원님에게 할당되었습니다.',
+    },
     actionLabel: '게시물 열기',
     test: {
         title: 'Postdot 테스트 알림',

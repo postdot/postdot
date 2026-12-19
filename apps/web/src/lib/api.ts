@@ -1638,6 +1638,7 @@ export const api = {
             | 'manual_due'
             | 'client_review_decided'
             | 'post_comment_mention'
+            | 'post_assigned'
             | 'weekly_digest'
         channel: string
         enabled: boolean
@@ -2048,6 +2049,7 @@ export const api = {
             ...(options.sort === undefined ? {} : { sort: options.sort }),
             ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
             ...(options.postId === undefined ? {} : { postId: options.postId }),
+            ...(options.assignee === undefined ? {} : { assignee: options.assignee }),
             ...(options.state === undefined ? {} : { state: options.state }),
             ...(options.from === undefined ? {} : { from: options.from }),
             ...(options.to === undefined ? {} : { to: options.to }),
@@ -2799,6 +2801,23 @@ export const api = {
                 .comments({ commentId })
                 .resolution.post({ resolved })
         )
+    },
+
+    async setPostAssignee(projectId: string, postId: string, assigneeUserId: string | null) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                .assignee.put({ assigneeUserId })
+        )
+    },
+
+    async createIdea(projectId: string, input: WebApiRequests['createIdea']) {
+        return unwrap(await client.api.projects({ projectId }).ideas.post(input))
+    },
+
+    async listIdeas(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).ideas.get())
     },
 
     async listProjectActivity(

@@ -45,6 +45,11 @@ export const catalogTh: LocaleText = {
             genericBody: 'การเรียกไปยังช่องทางล้มเหลว',
         },
     },
+    post_assigned: {
+        title: 'โพสต์ถูกมอบหมายให้คุณ',
+        body: '{post} ถูกมอบหมายให้คุณ',
+        genericBody: 'โพสต์ถูกมอบหมายให้คุณ',
+    },
     actionLabel: 'เปิดโพสต์',
     test: {
         title: 'การแจ้งเตือนทดสอบ Postdot',

@@ -45,6 +45,11 @@ export const catalogTr: LocaleText = {
             genericBody: 'Bir kanal çağrıları başarısız oluyor.',
         },
     },
+    post_assigned: {
+        title: 'Size bir gönderi atandı',
+        body: '{post} size atandı.',
+        genericBody: 'Size bir gönderi atandı.',
+    },
     actionLabel: 'Yayını aç',
     test: {
         title: 'Postdot test uyarısı',

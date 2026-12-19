@@ -6106,5 +6106,21 @@
                 "countPlural=many": "{c} nierozwiązanych komentarzy"
             }
         }
-    ]
+    ],
+    "post_assignee_label": "Osoba odpowiedzialna",
+    "post_assignee_unassigned_label": "Nieprzypisane",
+    "activity_post_assigned_message": "Przypisano post",
+    "activity_post_assigned_to_message": "Przypisano: {name}",
+    "activity_post_unassigned_message": "Usunięto osobę odpowiedzialną",
+    "activity_idea_created": "Zapisano pomysł",
+    "personal_notifications_event_post_assigned_label": "Przypisano ci post",
+    "queue_assignee_filter_label": "Osoba odpowiedzialna",
+    "queue_assignee_everyone_label": "Wszyscy",
+    "queue_assigned_to_me_label": "Przypisane do mnie",
+    "ideas_title": "Pomysły",
+    "ideas_empty": "Brak pomysłów. Zapisz następny powyżej.",
+    "ideas_capture_label": "Nowy pomysł",
+    "ideas_capture_placeholder": "Zapisz pomysł",
+    "ideas_turn_into_post_label": "Zamień w post",
+    "composer_save_as_idea_label": "Zapisz jako pomysł"
 }

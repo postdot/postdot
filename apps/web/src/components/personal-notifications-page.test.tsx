@@ -30,6 +30,7 @@ const eventKinds = [
     'manual_due',
     'client_review_decided',
     'post_comment_mention',
+    'post_assigned',
     'weekly_digest',
 ] as const
 

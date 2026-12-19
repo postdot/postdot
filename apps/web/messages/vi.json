@@ -771,6 +771,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
+                "countPlural=one": "và {c} mục khác",
                 "countPlural=other": "và {c} mục khác"
             }
         }
@@ -3411,6 +3412,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
+                "countPlural=one": "từ {c} bài đăng",
                 "countPlural=other": "từ {c} bài đăng"
             }
         }
@@ -3846,6 +3848,7 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
+                "countPlural=one": "Đã lên lịch",
                 "countPlural=other": "Đã lên lịch"
             }
         }
@@ -3855,6 +3858,7 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
+                "countPlural=one": "Thất bại",
                 "countPlural=other": "Thất bại"
             }
         }
@@ -3864,6 +3868,7 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
+                "countPlural=one": "Chưa có thời gian",
                 "countPlural=other": "Chưa có thời gian"
             }
         }
@@ -5901,5 +5906,21 @@
                 "countPlural=other": "{c} bình luận chưa giải quyết"
             }
         }
-    ]
+    ],
+    "post_assignee_label": "Người phụ trách",
+    "post_assignee_unassigned_label": "Chưa chỉ định",
+    "activity_post_assigned_message": "Đã chỉ định bài đăng",
+    "activity_post_assigned_to_message": "Đã chỉ định cho {name}",
+    "activity_post_unassigned_message": "Đã gỡ người phụ trách",
+    "activity_idea_created": "Đã lưu ý tưởng",
+    "personal_notifications_event_post_assigned_label": "Một bài đăng đã được giao cho bạn",
+    "queue_assignee_filter_label": "Người phụ trách",
+    "queue_assignee_everyone_label": "Mọi người",
+    "queue_assigned_to_me_label": "Đã giao cho tôi",
+    "ideas_title": "Ý tưởng",
+    "ideas_empty": "Chưa có ý tưởng nào. Ghi lại ý tưởng tiếp theo ở trên.",
+    "ideas_capture_label": "Ý tưởng mới",
+    "ideas_capture_placeholder": "Viết ý tưởng",
+    "ideas_turn_into_post_label": "Chuyển thành bài đăng",
+    "composer_save_as_idea_label": "Lưu làm ý tưởng"
 }

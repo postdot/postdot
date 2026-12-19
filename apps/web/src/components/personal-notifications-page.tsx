@@ -54,6 +54,7 @@ const events: readonly { readonly kind: EventKind; readonly label: () => string 
         kind: 'connection_needs_attention',
         label: m.personal_notifications_event_connection,
     },
+    { kind: 'post_assigned', label: m.personal_notifications_event_post_assigned_label },
     { kind: 'weekly_digest', label: m.personal_notifications_digest_label },
 ]
 

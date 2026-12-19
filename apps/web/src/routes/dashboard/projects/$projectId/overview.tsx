@@ -10,6 +10,7 @@ import {
 export interface OverviewSearch {
     channelIds?: string
     states?: string
+    assignee?: 'me'
     date?: string
     view?: PublicationCalendarView
 }
@@ -19,6 +20,7 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/overview')(
         const validated: OverviewSearch = {}
         if (typeof search.channelIds === 'string') validated.channelIds = search.channelIds
         if (typeof search.states === 'string') validated.states = search.states
+        if (search.assignee === 'me') validated.assignee = 'me'
         if (isCalendarDateKey(search.date)) {
             validated.date = search.date
         }

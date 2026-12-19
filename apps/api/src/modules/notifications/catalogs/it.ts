@@ -45,6 +45,11 @@ export const catalogIt: LocaleText = {
             genericBody: 'Le chiamate a un canale falliscono.',
         },
     },
+    post_assigned: {
+        title: 'Post assegnato a te',
+        body: '{post} ti è stato assegnato.',
+        genericBody: 'Ti è stato assegnato un post.',
+    },
     actionLabel: 'Apri la pubblicazione',
     test: {
         title: 'Avviso di test Postdot',

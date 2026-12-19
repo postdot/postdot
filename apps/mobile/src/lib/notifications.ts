@@ -17,6 +17,7 @@ export type PersonalEventKind =
     | 'client_review_decided'
     | 'post_comment_mention'
     | 'connection_needs_attention'
+    | 'post_assigned'
     | 'weekly_digest'
 
 export const personalEventKinds: readonly PersonalEventKind[] = [
@@ -26,6 +27,7 @@ export const personalEventKinds: readonly PersonalEventKind[] = [
     'client_review_decided',
     'post_comment_mention',
     'connection_needs_attention',
+    'post_assigned',
     'weekly_digest',
 ]
 
@@ -79,6 +81,8 @@ export function notificationKindLabelKey(kind: PersonalEventKind): MessageKey {
             return 'personal_notifications_event_post_comment_mention'
         case 'connection_needs_attention':
             return 'personal_notifications_event_connection'
+        case 'post_assigned':
+            return 'personal_notifications_event_post_assigned'
         case 'weekly_digest':
             return 'notifications_weekly_digest'
     }

@@ -83,6 +83,8 @@ export function PerformanceScreen() {
     const [days, setDays] = useState<7 | 30>(30)
     const [selectedDate, setSelectedDate] = useState<string | null>(null)
     const [selectedPublication, setSelectedPublication] = useState<string | null>(null)
+    // M11: the summoning card's top edge, so the sheet opens from it.
+    const [sheetOriginY, setSheetOriginY] = useState<number | null>(null)
 
     const loadAnalytics = useCallback(
         async (signal: AbortSignal): Promise<ProjectAnalytics> => {
@@ -473,7 +475,10 @@ export function PerformanceScreen() {
                                 <PublicationCard
                                     key={item.id}
                                     item={item}
-                                    onPress={() => setSelectedPublication(item.id)}
+                                    onPress={(_pressed, originY) => {
+                                        setSelectedPublication(item.id)
+                                        setSheetOriginY(originY)
+                                    }}
                                     channelImageSource={
                                         avatarByChannelId.get(item.channelId) ?? null
                                     }
@@ -490,12 +495,14 @@ export function PerformanceScreen() {
                     item={selectedItem}
                     onClose={() => {
                         setSelectedPublication(null)
+                        setSheetOriginY(null)
                         if (projectId !== null) invalidateProjectQueries(projectId)
                     }}
                     onChanged={async () => {
                         if (projectId !== null) invalidateProjectQueries(projectId)
                         return true
                     }}
+                    originY={sheetOriginY}
                 />
             ) : null}
         </Screen>

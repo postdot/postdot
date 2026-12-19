@@ -45,6 +45,11 @@ export const catalogId: LocaleText = {
             genericBody: 'Panggilan ke sebuah kanal gagal.',
         },
     },
+    post_assigned: {
+        title: 'Post ditugaskan kepada Anda',
+        body: '{post} ditugaskan kepada Anda.',
+        genericBody: 'Sebuah post ditugaskan kepada Anda.',
+    },
     actionLabel: 'Buka publikasi',
     test: {
         title: 'Peringatan uji Postdot',

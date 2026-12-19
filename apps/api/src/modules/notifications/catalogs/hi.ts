@@ -45,6 +45,11 @@ export const catalogHi: LocaleText = {
             genericBody: 'एक चैनल के कॉल विफल हो रहे हैं।',
         },
     },
+    post_assigned: {
+        title: 'आपको एक पोस्ट सौंपी गई',
+        body: '{post} आपको सौंपी गई।',
+        genericBody: 'आपको एक पोस्ट सौंपी गई।',
+    },
     actionLabel: 'पोस्ट खोलें',
     test: {
         title: 'Postdot परीक्षण अलर्ट',

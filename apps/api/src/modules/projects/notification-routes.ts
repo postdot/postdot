@@ -100,6 +100,7 @@ const personalEventKindSchema = Type.Union([
     Type.Literal('connection_needs_attention'),
     Type.Literal('client_review_decided'),
     Type.Literal('post_comment_mention'),
+    Type.Literal('post_assigned'),
     Type.Literal('weekly_digest'),
 ])
 const personalPreferenceSchema = Type.Object({

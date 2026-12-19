@@ -45,6 +45,11 @@ export const catalogAr: LocaleText = {
             genericBody: 'تفشل الطلبات إلى إحدى القنوات.',
         },
     },
+    post_assigned: {
+        title: 'تم تعيين منشور لك',
+        body: 'تم تعيين «{post}» لك.',
+        genericBody: 'تم تعيين منشور لك.',
+    },
     actionLabel: 'افتح المنشور',
     test: {
         title: 'تنبيه اختبار Postdot',

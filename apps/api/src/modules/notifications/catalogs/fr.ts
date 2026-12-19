@@ -45,6 +45,11 @@ export const catalogFr: LocaleText = {
             genericBody: 'Les appels vers un canal échouent.',
         },
     },
+    post_assigned: {
+        title: 'Publication assignée',
+        body: '{post} vous a été assignée.',
+        genericBody: 'Une publication vous a été assignée.',
+    },
     actionLabel: 'Ouvrir la publication',
     test: {
         title: 'Alerte test Postdot',
