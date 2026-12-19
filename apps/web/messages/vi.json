@@ -771,6 +771,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
+                "countPlural=one": "và {c} mục khác",
                 "countPlural=other": "và {c} mục khác"
             }
         }
@@ -3408,6 +3409,7 @@
             ],
             "selectors": ["countPlural"],
             "match": {
+                "countPlural=one": "từ {c} bài đăng",
                 "countPlural=other": "từ {c} bài đăng"
             }
         }
@@ -3865,6 +3867,7 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
+                "countPlural=one": "Đã lên lịch",
                 "countPlural=other": "Đã lên lịch"
             }
         }
@@ -3874,6 +3877,7 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
+                "countPlural=one": "Thất bại",
                 "countPlural=other": "Thất bại"
             }
         }
@@ -3883,6 +3887,7 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
+                "countPlural=one": "Chưa có thời gian",
                 "countPlural=other": "Chưa có thời gian"
             }
         }
