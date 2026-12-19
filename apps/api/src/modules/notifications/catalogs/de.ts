@@ -35,9 +35,9 @@ export const catalogDe: LocaleText = {
         genericBody: 'Jemand hat Sie in einem Kommentar erwähnt.',
     },
     post_assigned: {
-        title: 'Beitrag dir zugewiesen',
-        body: '{post} wurde dir zugewiesen.',
-        genericBody: 'Ein Beitrag wurde dir zugewiesen.',
+        title: 'Beitrag Ihnen zugewiesen',
+        body: '{post} wurde Ihnen zugewiesen.',
+        genericBody: 'Ein Beitrag wurde Ihnen zugewiesen.',
     },
     actionLabel: 'Veröffentlichung öffnen',
     test: {

@@ -1509,7 +1509,7 @@ const de: Catalog = {
     api_request_failed:
         'Postdot ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
     personal_notifications_event_post_comment_mention: 'In einem Kommentar erwähnt',
-    personal_notifications_event_post_assigned: 'Ein Beitrag wurde dir zugewiesen',
+    personal_notifications_event_post_assigned: 'Ein Beitrag wurde Ihnen zugewiesen',
     post_assignee_label: 'Bearbeiter',
     post_assignee_unassigned_label: 'Nicht zugewiesen',
     ideas_capture_label: 'Neue Idee',
