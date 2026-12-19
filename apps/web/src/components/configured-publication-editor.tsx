@@ -7,7 +7,8 @@ import { PenIcon } from '@solar-icons/react/linear/pen'
 import { SmileCircleIcon } from '@solar-icons/react/linear/smile-circle'
 import { Extension } from '@tiptap/core'
 import { closeHistory } from '@tiptap/pm/history'
-import { Plugin } from '@tiptap/pm/state'
+import { Plugin, Selection, TextSelection } from '@tiptap/pm/state'
+import type { EditorView } from '@tiptap/pm/view'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 
@@ -39,6 +40,29 @@ import { PublicationTextEditor } from './publication-text-editor'
 
 const loadEmojiPicker = () => import('./publication-emoji-picker')
 const EmojiPicker = lazy(loadEmojiPicker)
+
+/**
+ * Mod+Home as a state selection, moved before the browser acts on the key. Left to
+ * the browser, the caret lands at the document start in the DOM only, and
+ * ProseMirror discards a collapsed start selection within 200ms of focus as a
+ * presumed browser focus reset, writing the old caret back over it.
+ */
+function modHomeSelection(view: EditorView, event: KeyboardEvent): boolean {
+    if (
+        event.key !== 'Home' ||
+        (!event.ctrlKey && !event.metaKey) ||
+        event.isComposing ||
+        !view.editable
+    )
+        return false
+    const { doc, selection } = view.state
+    const start = Selection.atStart(doc).from
+    const next = event.shiftKey
+        ? TextSelection.create(doc, selection.anchor, start)
+        : TextSelection.create(doc, start)
+    view.dispatch(view.state.tr.setSelection(next).scrollIntoView())
+    return true
+}
 
 /** Controlled string boundary; engine documents never enter publishing or recovery payloads. */
 export function ConfiguredPublicationEditor({
@@ -174,7 +198,8 @@ export function ConfiguredPublicationEditor({
                 class: `${compact ? 'min-h-32' : 'min-h-64'} whitespace-pre-wrap p-4 outline-none rounded-md [&_p]:min-h-6 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:ps-6 [&_ol]:ps-6 [&_h2]:text-xl [&_h3]:text-lg [&_blockquote]:ps-4 [&_blockquote]:text-muted-foreground [&_pre]:bg-surface-inset [&_pre]:p-3 [&_a]:text-primary [&_a]:underline [&_mark]:bg-primary/20 [&_mark]:text-inherit`,
             },
             transformPastedText: text => text,
-            handleKeyDown: (_view, event) => mentionKeyHandler.current?.(event) ?? false,
+            handleKeyDown: (view, event) =>
+                mentionKeyHandler.current?.(event) || modHomeSelection(view, event),
         },
         onUpdate: ({ editor: updated }) => {
             const text = codec ? codec.serialize(updated.getJSON()) : plainText(updated.getJSON())
