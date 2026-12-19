@@ -65,3 +65,35 @@ test('no command reuses a global option name, which the root command would captu
     for (const command of program.commands) inspect(command, ['postdot'])
     expect(collisions).toEqual([])
 })
+
+test('analytics reads and the collection setting are reachable without a remote call', async () => {
+    const help: string[] = []
+    const program = createProgram({
+        writeOut: value => {
+            help.push(value)
+        },
+    })
+    for (const args of [
+        ['analytics', 'top-publications', '--help'],
+        ['analytics', 'best-time-matrix', '--help'],
+        ['analytics', 'workspace', '--help'],
+        ['analytics', 'provider-metrics', '--help'],
+        ['analytics', 'settings', 'get', '--help'],
+        ['analytics', 'settings', 'set', '--help'],
+    ]) {
+        await expect(program.parseAsync(args, { from: 'user' })).rejects.toMatchObject({
+            code: 'commander.helpDisplayed',
+            exitCode: 0,
+        })
+    }
+    const text = help.join('')
+    expect(text).toContain('--bucket-hours <count>')
+    expect(text).toContain('--steps <hours>')
+})
+
+test('a bad day count fails before the analytics command reaches the server', async () => {
+    const program = createProgram({ jsonErrors: true })
+    await expect(
+        program.parseAsync(['analytics', 'top-publications', '--days', '0'], { from: 'user' })
+    ).rejects.toMatchObject({ code: 'commander.invalidArgument' })
+})

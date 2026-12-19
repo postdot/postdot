@@ -31,6 +31,8 @@ export * from './thread-split'
 export * from './text-fold'
 export * from './content-exclusions'
 
+export * from './analytics-collection'
+export * from './analytics-insights'
 export * from './best-time'
 export * from './content-excerpt'
 export * from './published-link'

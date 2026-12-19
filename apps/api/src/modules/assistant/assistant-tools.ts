@@ -1491,6 +1491,156 @@ function reviewLinkLine(link: Json, project: Project): string {
 
 export const assistantTools: readonly AssistantToolSpec[] = [
     {
+        name: 'list_top_publications',
+        description:
+            'Rank a period of a project by what worked: the published posts with the strongest engagement, one shared signal per post. Answers questions like "what worked this month".',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                days: {
+                    type: 'integer',
+                    description: 'Period length in days. Defaults to 30 and accepts at most 366.',
+                },
+                channel: {
+                    type: 'string',
+                    description: 'Only posts on this channel, by id.',
+                },
+                limit: {
+                    type: 'integer',
+                    description: 'Rows to return. Defaults to 8 and accepts at most 50.',
+                },
+            },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const query = new URLSearchParams()
+            if (typeof input.days === 'number') query.set('days', String(input.days))
+            if (typeof input.channel === 'string') query.set('channelId', input.channel)
+            if (typeof input.limit === 'number') query.set('limit', String(input.limit))
+            const body = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/analytics/top-publications?${query}`
+            )
+            const rows = Array.isArray(body.publications) ? body.publications : []
+            const collected =
+                typeof body.lastCollectedAt === 'number'
+                    ? new Date(body.lastCollectedAt).toISOString().slice(0, 10)
+                    : null
+            const lines = rows.map((row, index) => {
+                const entry = isRecord(row) ? row : {}
+                const signal = isRecord(entry.signal) ? entry.signal : {}
+                const title = typeof entry.title === 'string' ? entry.title : '(untitled)'
+                const day =
+                    typeof entry.publishedAt === 'number'
+                        ? new Date(entry.publishedAt).toISOString().slice(0, 10)
+                        : ''
+                return `${index + 1}. ${title} - ${String(signal.value)} ${String(signal.label)} on ${String(entry.channelName)}, ${day}`
+            })
+            return [
+                `${String(body.measured)} posts measured, ${String(body.unmeasured)} published without a collected signal.`,
+                collected === null
+                    ? 'Engagement has not been collected yet; a manual refresh or the scheduled collection brings it in.'
+                    : `Engagement collected ${collected}.`,
+                ...(lines.length === 0 ? ['Nothing ranked in this period.'] : lines),
+            ].join('\n')
+        },
+    },
+    {
+        name: 'read_best_time_matrix',
+        description:
+            'Read the weekday x hour response matrix of one channel: which slots did better than the channel usually does, and how many posts each cell rests on.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                channel: {
+                    type: 'string',
+                    description: 'Channel to score, by name or id. Use list_channels when unknown.',
+                },
+            },
+            required: ['project', 'channel'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const channels = await listChannels(api, project)
+            const wanted = String(input.channel)
+            const channel = channels.find(item => item.id === wanted || item.name === wanted)
+            if (!channel) throw new AssistantToolError('Channel is unavailable in this project.')
+            const body = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/channels/${encode(channel.id)}/best-time/matrix`
+            )
+            if (body.status === 'insufficient') {
+                return `Not enough measured posts yet on ${channel.name}: ${String(body.sampleSize)}. Refresh publications to collect engagement.`
+            }
+            const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+            const slots = Array.isArray(body.bestSlots) ? body.bestSlots : []
+            const lines = slots.map(slot => {
+                const entry = isRecord(slot) ? slot : {}
+                const hour = typeof entry.hour === 'number' ? entry.hour : 0
+                const wheel = Number(entry.score)
+                return `${names[Number(entry.weekday)] ?? ''} ${String(hour).padStart(2, '0')}:00 - ${wheel.toFixed(1)}x typical, ${String(entry.sampleSize)} posts`
+            })
+            return [
+                `${String(body.sampleSize)} measured posts on ${channel.name}, ${String(body.bucketHours)}-hour bands.`,
+                'Best slots:',
+                ...lines,
+            ].join('\n')
+        },
+    },
+    {
+        name: 'read_workspace_analytics',
+        description:
+            'Roll the workspace that owns a project up per project for a period: publications, failures, collected interactions and when each project was last read.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                days: {
+                    type: 'integer',
+                    description: 'Period length in days. Defaults to 30 and accepts at most 366.',
+                },
+            },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const workspaceId = await resolveProjectWorkspace(api, project)
+            const query = new URLSearchParams()
+            if (typeof input.days === 'number') query.set('days', String(input.days))
+            const body = await ok(
+                api,
+                'GET',
+                `/api/workspaces/${encode(workspaceId)}/analytics?${query}`
+            )
+            const rows = Array.isArray(body.projects) ? body.projects : []
+            const lines = rows.map(row => {
+                const entry = isRecord(row) ? row : {}
+                const collected =
+                    typeof entry.lastCollectedAt === 'number'
+                        ? new Date(entry.lastCollectedAt).toISOString().slice(0, 10)
+                        : 'never'
+                return `${String(entry.projectName)} - published ${String(entry.published)}, failed ${String(entry.failed)}, interactions ${String(entry.interactions)}, collected ${collected}`
+            })
+            const totals = isRecord(body.totals) ? body.totals : {}
+            return [
+                'Only counts that add are totalled; interactions add across posts, never across platforms into one audience.',
+                `Total published ${String(totals.published)}, failed ${String(totals.failed)}, interactions ${String(totals.interactions)}.`,
+                ...(lines.length === 0 ? ['No projects in this workspace.'] : lines),
+            ].join('\n')
+        },
+    },
+    {
         name: 'read_reference',
         description:
             'Resolve a Postdot reference token from a user message by its exact project and object ids.',

@@ -83,6 +83,7 @@ import {
     type PostdotConfig,
 } from './config'
 import { printMaintenanceHelp, runMaintenanceCommand } from './maintenance'
+import type { AnalyticsCollectionRuntime } from './modules/analytics/collection-runtime'
 import { createAssistantBrowser } from './modules/assistant/browser'
 import { createBrowserArchivePurger } from './modules/assistant/browser-purge'
 import { createAssistantDueRuntime } from './modules/assistant/due-runtime'
@@ -657,6 +658,7 @@ async function startServerWithRuntimeLock(
         privateDestinations: config.network.privateDestinations,
     })
     const posterExtractor = createVideoPosterExtractor(objectStorage)
+    let analyticsCollectionRuntime: AnalyticsCollectionRuntime | undefined
     let posterRuntime: ReturnType<typeof createVideoPosterRuntime> | undefined
     const media = createMediaAssetStore(database, objectStorage, {
         videoPoster: key => posterExtractor.extract(key),
@@ -1075,6 +1077,7 @@ async function startServerWithRuntimeLock(
         await assistantLeadership?.stop()
         await assistantRuntime?.close()
         await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
+        await analyticsCollectionRuntime?.stop()
         await emailRuntime?.stop()
         await personalRuntime?.stop()
         await webhookRuntime?.stop()
@@ -1083,6 +1086,9 @@ async function startServerWithRuntimeLock(
     const assistantInternalUrl = () =>
         config.assistant.internalUrl ?? defaultAssistantInternalUrl(config.server.port)
     const baseApp = createApp({
+        onAnalyticsCollection: runtime => {
+            analyticsCollectionRuntime = runtime
+        },
         browserAccessSettings,
         browserQueue,
         trustedProxies: config.network.trustedProxies,
@@ -1277,6 +1283,7 @@ async function startServerWithRuntimeLock(
     // Start runtimes together, then recheck shutdown after their async setup.
     resumeRuntimes = async () => {
         webhookRuntime?.start()
+        analyticsCollectionRuntime?.start()
         usagePulseRuntime.start()
         assistantDueRuntime.start()
         await Promise.all([

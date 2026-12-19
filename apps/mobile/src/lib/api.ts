@@ -1343,6 +1343,155 @@ export async function stopSharedTurn(
     )
 }
 
+/** The session of one installation, for the routes Eden cannot type here. */
+export interface SharedConnection {
+    readonly serverUrl: string
+    readonly credentials: MobileCredentials
+}
+
+async function sharedJson(
+    connection: SharedConnection,
+    path: string,
+    init: { readonly method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; readonly body?: unknown }
+): Promise<unknown> {
+    const response = await fetchWithTimeout(
+        fetch,
+        `${connection.serverUrl}${path}`,
+        {
+            method: init.method,
+            credentials: 'omit',
+            redirect: 'error',
+            headers: {
+                ...authHeaders(connection.credentials),
+                ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
+            },
+            ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+        },
+        REQUEST_TIMEOUT_MS
+    )
+    const body = await readJsonBody(response)
+    if (!response.ok) {
+        releaseBodyDeadline(response)
+        throw parseApiError(response.status, body)
+    }
+    return body
+}
+
+function sharedConversationPath(conversationId: string): string {
+    return `/api/assistant/shared/conversations/${encodeURIComponent(conversationId)}`
+}
+
+/**
+ * Decide one parked effect of the caller's own turn. The server rechecks the
+ * pinned target and its revision when the effect runs, so a stale card is
+ * refused instead of applied.
+ */
+export async function decideSharedApproval(
+    connection: SharedConnection,
+    conversationId: string,
+    position: number,
+    callId: string,
+    decision: 'approve' | 'decline'
+): Promise<{ readonly state: 'allowed' | 'declined' }> {
+    return (await sharedJson(
+        connection,
+        `${sharedConversationPath(conversationId)}/approvals/${encodeURIComponent(callId)}/${decision}`,
+        { method: 'POST', body: { position } }
+    )) as { readonly state: 'allowed' | 'declined' }
+}
+
+/** Rename, re-model or archive one shared conversation. */
+export async function updateSharedConversation(
+    connection: SharedConnection,
+    conversationId: string,
+    body: {
+        readonly revision: number
+        readonly title?: string
+        readonly connectionId?: string
+        readonly model?: string
+        readonly reasoningLevel?: string | null
+    }
+): Promise<SharedConversation> {
+    const result = (await sharedJson(connection, sharedConversationPath(conversationId), {
+        method: 'PATCH',
+        body,
+    })) as { readonly conversation: SharedConversation }
+    return result.conversation
+}
+
+export async function setSharedConversationState(
+    connection: SharedConnection,
+    conversationId: string,
+    revision: number,
+    state: 'active' | 'archived'
+): Promise<SharedConversation> {
+    const result = (await sharedJson(
+        connection,
+        `${sharedConversationPath(conversationId)}/lifecycle`,
+        {
+            method: 'POST',
+            body: { revision, state },
+        }
+    )) as { readonly conversation: SharedConversation }
+    return result.conversation
+}
+
+export async function deleteSharedConversation(
+    connection: SharedConnection,
+    conversationId: string,
+    revision: number
+): Promise<unknown> {
+    return sharedJson(
+        connection,
+        `/api/assistant/shared/conversations/${encodeURIComponent(conversationId)}?revision=${revision}`,
+        { method: 'DELETE' }
+    )
+}
+
+/** People the caller may mention in one shared conversation. */
+export async function listSharedMentionCandidates(
+    connection: SharedConnection,
+    conversationId: string,
+    signal?: AbortSignal
+): Promise<readonly { readonly id: string; readonly name: string }[]> {
+    const body = (await withReadSignal(signal, () =>
+        sharedJson(
+            connection,
+            `/api/assistant/shared/mention-candidates?conversationId=${encodeURIComponent(
+                conversationId
+            )}`,
+            { method: 'GET' }
+        )
+    )) as { readonly people: readonly { readonly id: string; readonly name: string }[] }
+    return body.people
+}
+
+/** Enabled assistant connections and their models, for the model sheet. */
+export async function listAssistantModelChoices(
+    connection: SharedConnection,
+    signal?: AbortSignal
+): Promise<{
+    readonly connections: readonly {
+        readonly id: string
+        readonly label: string
+        readonly models: readonly { readonly id: string; readonly name?: string }[]
+    }[]
+    readonly model: string | null
+}> {
+    const body = (await withReadSignal(signal, () =>
+        sharedJson(connection, '/api/assistant', { method: 'GET' })
+    )) as {
+        readonly enabled?: boolean
+        readonly model?: string
+        readonly connections?: readonly {
+            readonly id: string
+            readonly label: string
+            readonly models: readonly { readonly id: string; readonly name?: string }[]
+        }[]
+    }
+    return { connections: body.connections ?? [], model: body.model ?? null }
+}
+
 /**
  * Content search across the caller's projects, publications included
  * (`references`), the same endpoint the Studio palette searches. People

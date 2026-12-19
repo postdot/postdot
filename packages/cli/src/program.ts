@@ -2,6 +2,7 @@ import { Command } from 'commander'
 
 import manifest from '../../../integrations/cli/package.json'
 import { registerAdminCommands } from './admin-commands'
+import { registerAnalyticsCommands } from './analytics-commands'
 import { registerAssistantConversationCommands } from './assistant-conversation-commands'
 import { registerAssistantMemoryCommands } from './assistant-memory-commands'
 import { registerBrowserCommands } from './browser-commands'
@@ -74,6 +75,7 @@ export function createProgram({
         await refreshProfileCredentialIfExpired(actionCommand.optsWithGlobals())
     })
 
+    registerAnalyticsCommands(program)
     registerDiscoveryCommands(program)
     registerPublicationCommands(program)
     registerInboxCommands(program)

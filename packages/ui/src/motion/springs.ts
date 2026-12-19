@@ -1,5 +1,4 @@
-import { useReducedMotion } from 'motion/react'
-import { useMemo } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 
 /**
  * Spring configs for the Studio motion surfaces, tuned once here so reviews
@@ -18,12 +17,44 @@ export const SPRINGS = {
 
 export type SpringName = keyof typeof SPRINGS
 
+const reducedMotionQuery = '(prefers-reduced-motion: reduce)'
+
+function subscribeReducedMotion(onChange: () => void): () => void {
+    if (typeof window === 'undefined') return () => {}
+    const media = window.matchMedia(reducedMotionQuery)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+}
+
+function reducedMotionSnapshot(): boolean {
+    return typeof window !== 'undefined' && window.matchMedia(reducedMotionQuery).matches
+}
+
+function reducedMotionServerSnapshot(): boolean {
+    return false
+}
+
+/**
+ * Whether the visitor asked the operating system for reduced motion. Read
+ * straight from the media query instead of through Motion's hook so this
+ * module stays free of any 'motion/react' import: a surface that only needs
+ * the spring configs or the reduced-motion preference must not pull the
+ * runtime into its own bundle.
+ */
+export function useReducedMotionPref(): boolean {
+    return useSyncExternalStore(
+        subscribeReducedMotion,
+        reducedMotionSnapshot,
+        reducedMotionServerSnapshot
+    )
+}
+
 /**
  * Reduced motion collapses every spring to an instant step; opacity fades
  * keep a short tween so state changes stay perceivable.
  */
 export function useMotionPrefs() {
-    const reduced = useReducedMotion()
+    const reduced = useReducedMotionPref()
     return useMemo(() => {
         const reduce = reduced ?? false
         const spring = (name: SpringName) =>

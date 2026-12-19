@@ -1,0 +1,703 @@
+import {
+    analyticsTopPublicationsDefaultLimit,
+    analyticsTopPublicationsMaximumLimit,
+    rankAnalyticsPublications,
+    requireNonBlank,
+    requireTimestamp,
+    weeklyDigestMetricLabels,
+    type AnalyticsTopPublicationCandidate,
+    type RankedAnalyticsPublications,
+    type WeeklyDigestCandidateMetric,
+} from '@postdot/core'
+
+import type { DatabaseHandle } from './client'
+import { chunksOf } from './sql/sequential'
+
+/**
+ * The reads behind the Performance dashboard: the ranked publications of a period, the
+ * workspace roll-up, and the work list the scheduled collection runs from.
+ *
+ * Every read is bounded and indexed: the period narrows publications through
+ * `publications_project_state_published_at_idx`, the latest observation per metric through
+ * `provider_analytics_observations_project_entity_idx`, and no read walks the whole
+ * observation history.
+ */
+
+export interface AnalyticsInsightsStoreOptions {
+    readonly now?: () => number
+}
+
+export interface AnalyticsRange {
+    readonly from: number
+    readonly to: number
+}
+
+export interface TopPublicationsInput extends AnalyticsRange {
+    readonly projectId: string
+    readonly subjectId: string
+    readonly channelId?: string | null
+    readonly tagId?: string | null
+    readonly limit?: number
+}
+
+export interface TopPublicationsResult extends RankedAnalyticsPublications {
+    readonly projectId: string
+    readonly range: AnalyticsRange
+    /** Newest collection behind any ranked row, so a panel can state when it was read. */
+    readonly lastCollectedAt: number | null
+}
+
+export interface WorkspaceAnalyticsInput extends AnalyticsRange {
+    readonly workspaceId: string
+    /** Projects of the workspace the caller may see, resolved by the API's visibility rules. */
+    readonly projectIds: readonly string[]
+    readonly clientId?: string | null
+}
+
+export interface WorkspaceProjectAnalytics {
+    readonly projectId: string
+    readonly projectName: string
+    readonly clientId: string | null
+    readonly clientName: string | null
+    readonly published: number
+    readonly failed: number
+    readonly ambiguous: number
+    readonly interactions: number
+    readonly measuredPublications: number
+    readonly lastCollectedAt: number | null
+}
+
+export interface WorkspaceAnalyticsResult {
+    readonly workspaceId: string
+    readonly range: AnalyticsRange
+    readonly projects: readonly WorkspaceProjectAnalytics[]
+    readonly totals: {
+        readonly published: number
+        readonly failed: number
+        readonly ambiguous: number
+        readonly interactions: number
+        readonly measuredPublications: number
+    }
+    readonly lastCollectedAt: number | null
+}
+
+export interface AnalyticsCollectionCandidate {
+    readonly projectId: string
+    readonly projectName: string
+    readonly channelId: string
+    readonly channelName: string
+    readonly provider: string | null
+    readonly publicationId: string
+    readonly publishedAt: number
+    readonly lastCollectedAt: number | null
+}
+
+/** One project member who may act for the installation, whether granted directly or by a team. */
+export interface AnalyticsCollectionProject {
+    readonly projectId: string
+    readonly projectName: string
+    readonly subjectId: string
+}
+
+interface ProjectAccessRow {
+    readonly id: string
+}
+
+interface TopPublicationRow {
+    readonly publicationId: string
+    readonly postId: string
+    readonly title: string | null
+    readonly channelId: string
+    readonly channelName: string
+    readonly publishedAt: number
+}
+
+interface ObservationRow {
+    readonly publicationId: string
+    readonly metricName: string
+    readonly value: number | null
+    readonly availability: string
+    readonly fetchedAt: number
+}
+
+interface DeliveryRow {
+    readonly projectId: string
+    readonly published: number
+    readonly failed: number
+    readonly ambiguous: number
+}
+
+interface InteractionRow {
+    readonly projectId: string
+    readonly interactions: number | null
+    readonly measuredPublications: number
+}
+
+interface CollectionRow {
+    readonly projectId: string
+    readonly lastCollectedAt: number | null
+}
+
+interface CandidateRow {
+    readonly projectId: string
+    readonly projectName: string
+    readonly channelId: string
+    readonly channelName: string
+    readonly provider: string | null
+    readonly publicationId: string
+    readonly publishedAt: number
+    readonly lastCollectedAt: number | null
+}
+
+interface ProjectRow {
+    readonly id: string
+    readonly name: string
+    readonly clientId: string | null
+    readonly clientName: string | null
+}
+
+interface MemberRow {
+    readonly projectId: string
+    readonly subjectId: string
+}
+
+/** Publications one ranked read looks at before ranking; the API never ranks beyond this. */
+const maximumCandidatePublications = 500
+const maximumWorkspaceProjects = 200
+
+/**
+ * The metric to group rank, as a SQL `case`, built from the same table core ranks with. A
+ * metric added to the digest therefore participates in the workspace roll-up without a
+ * second edit here.
+ */
+function metricGroupCase(): string {
+    const groups = ['interactions', 'likes', 'comments', 'shares', 'saved', 'clicks', 'views']
+    const branches = Object.entries(weeklyDigestMetricLabels)
+        .map(([name, label]) => {
+            const rank = groups.indexOf(label) + 1
+            return `when '${name.replaceAll("'", "''")}' then ${rank}`
+        })
+        .join(' ')
+    return `case observations.metric_name ${branches} else 99 end`
+}
+
+export function createAnalyticsInsightsStore(
+    database: DatabaseHandle,
+    options: AnalyticsInsightsStoreOptions = {}
+) {
+    const sql = database.sql
+    const now = options.now ?? Date.now
+    const groupRank = metricGroupCase()
+
+    const projectAccessStatement = sql.statement<
+        ProjectAccessRow,
+        [projectId: string, subjectId: string]
+    >(String.raw`
+        select projects.id as id
+        from projects
+        inner join actors
+            on actors.project_id = projects.id
+           and actors.subject_id = ?2
+           and actors.kind in ('human', 'agent', 'api_token')
+        where projects.id = ?1
+        limit 1
+    `)
+
+    const channelExistsStatement = sql.statement<{ readonly id: string }, [string, string]>(
+        String.raw`
+        select channels.id
+        from project_channel_contexts as channels
+        where channels.project_id = ?1
+          and channels.id = ?2
+        limit 1
+    `
+    )
+
+    const tagExistsStatement = sql.statement<{ readonly id: string }, [string, string]>(String.raw`
+        select tags.id
+        from project_tags as tags
+        where tags.project_id = ?1
+          and tags.id = ?2
+        limit 1
+    `)
+
+    /**
+     * Published posts of the period, newest first, bounded before any observation is read.
+     * Both filters are nullable columns of the same statement, so a filtered read costs one
+     * plan, not three.
+     */
+    const topPublicationRowsStatement = sql.statement<
+        TopPublicationRow,
+        [string, number, number, string | null, string | null, number]
+    >(String.raw`
+        select publications.id as publicationId,
+               publications.post_id as postId,
+               posts.title as title,
+               publications.channel_id as channelId,
+               channels.name as channelName,
+               publications.published_at as publishedAt
+        from publications
+        inner join posts
+            on posts.project_id = publications.project_id
+           and posts.id = publications.post_id
+        inner join channels
+            on channels.id = publications.channel_id
+        where publications.project_id = ?1
+          and publications.state = 'published'
+          and publications.published_at >= ?2
+          and publications.published_at <= ?3
+          and (cast(?4 as text) is null or publications.channel_id = ?4)
+          and (
+              cast(?5 as text) is null
+              or exists (
+                  select 1
+                  from publication_tags
+                  where publication_tags.project_id = publications.project_id
+                    and publication_tags.publication_id = publications.id
+                    and publication_tags.tag_id = ?5
+              )
+          )
+          and posts.deleted_at is null
+        order by publications.published_at desc, publications.id desc
+        limit ?6
+    `)
+
+    const latestObservationsStatement = (ids: readonly string[]) =>
+        sql.statement<ObservationRow, [string, ...string[]]>(String.raw`
+            with ranked as (
+                select postdot_entity_id as publicationId,
+                       metric_name as metricName,
+                       value,
+                       availability,
+                       fetched_at as fetchedAt,
+                       row_number() over (
+                           partition by postdot_entity_id, metric_name
+                           order by fetched_at desc, id desc
+                       ) as rowRank
+                from provider_analytics_observations
+                where project_id = ?1
+                  and subject_type = 'content'
+                  and postdot_entity_type = 'publication'
+                  and postdot_entity_id in (${ids.map((_, index) => `?${index + 2}`).join(', ')})
+            )
+            select publicationId, metricName, value, availability, fetchedAt
+            from ranked
+            where rowRank = 1
+        `)
+
+    const projectRowsStatement = (ids: readonly string[]) =>
+        sql.statement<ProjectRow, [...string[], string | null]>(
+            String.raw`
+            select projects.id as id,
+                   projects.name as name,
+                   projects.client_id as clientId,
+                   clients.name as clientName
+            from projects
+            left join workspace_clients as clients
+                on clients.id = projects.client_id
+            where projects.id in (${ids.map((_, index) => `?${index + 1}`).join(', ')})
+              and (cast(?${ids.length + 1} as text) is null or projects.client_id = ?${ids.length + 1})
+            order by projects.name, projects.id
+        `
+        )
+
+    const deliveryRowsStatement = (ids: readonly string[]) =>
+        sql.statement<DeliveryRow, [number, number, ...string[]]>(String.raw`
+            select publications.project_id as projectId,
+                   coalesce(sum(case when publications.state = 'published' then 1 else 0 end), 0) as published,
+                   coalesce(sum(case when publications.state = 'failed' then 1 else 0 end), 0) as failed,
+                   coalesce(sum(case when publications.state = 'ambiguous' then 1 else 0 end), 0) as ambiguous
+            from publications
+            where publications.project_id in (${ids.map((_, index) => `?${index + 3}`).join(', ')})
+              and (
+                  (publications.state = 'published'
+                      and publications.published_at >= ?1
+                      and publications.published_at <= ?2)
+                  or (publications.state in ('failed', 'ambiguous')
+                      and publications.updated_at >= ?1
+                      and publications.updated_at <= ?2)
+              )
+            group by publications.project_id
+        `)
+
+    /**
+     * The shared engagement sum a workspace can publish honestly: each publication counts
+     * once, by its strongest measured group and the largest value in that group, then the
+     * per-publication numbers add. Never a sum across platforms into an audience.
+     */
+    const interactionRowsStatement = (ids: readonly string[]) =>
+        sql.statement<InteractionRow, [number, number, ...string[]]>(String.raw`
+            with measured as (
+                select observations.project_id as projectId,
+                       observations.postdot_entity_id as publicationId,
+                       observations.metric_name as metricName,
+                       observations.value as value,
+                       ${groupRank} as groupRank,
+                       row_number() over (
+                           partition by observations.project_id, observations.postdot_entity_id,
+                                        observations.metric_name
+                           order by observations.fetched_at desc, observations.id desc
+                       ) as rowRank
+                from provider_analytics_observations as observations
+                inner join publications
+                    on publications.project_id = observations.project_id
+                   and publications.id = observations.postdot_entity_id
+                   and publications.state = 'published'
+                   and publications.published_at >= ?1
+                   and publications.published_at <= ?2
+                where observations.project_id in (${ids.map((_, index) => `?${index + 3}`).join(', ')})
+                  and observations.postdot_entity_type = 'publication'
+                  and observations.availability = 'measured'
+                  and observations.value is not null
+            ),
+            latest as (
+                select projectId, publicationId, metricName, value, groupRank
+                from measured
+                where rowRank = 1 and groupRank < 99
+            ),
+            cells as (
+                select projectId, publicationId, groupRank, max(value) as value
+                from latest
+                group by projectId, publicationId, groupRank
+            ),
+            strongest as (
+                select projectId, publicationId, min(groupRank) as groupRank
+                from cells
+                group by projectId, publicationId
+            )
+            select cells.projectId as projectId,
+                   sum(cells.value) as interactions,
+                   count(*) as measuredPublications
+            from cells
+            inner join strongest
+                on strongest.projectId = cells.projectId
+               and strongest.publicationId = cells.publicationId
+               and strongest.groupRank = cells.groupRank
+            group by cells.projectId
+        `)
+
+    const collectionRowsStatement = (ids: readonly string[]) =>
+        sql.statement<CollectionRow, [...string[]]>(String.raw`
+            select observations.project_id as projectId,
+                   max(observations.fetched_at) as lastCollectedAt
+            from provider_analytics_observations as observations
+            where observations.project_id in (${ids.map((_, index) => `?${index + 1}`).join(', ')})
+              and observations.postdot_entity_type = 'publication'
+            group by observations.project_id
+        `)
+
+    const candidateRowsStatement = sql.statement<CandidateRow, [number, number, number]>(String.raw`
+        select publications.project_id as projectId,
+               projects.name as projectName,
+               publications.channel_id as channelId,
+               channels.name as channelName,
+               (
+                   select publishers.kind
+                   from project_publisher_contexts as publishers
+                   where publishers.project_id = publications.project_id
+                     and publishers.channel_id = publications.channel_id
+                   limit 1
+               ) as provider,
+               publications.id as publicationId,
+               publications.published_at as publishedAt,
+               (
+                   select max(observations.fetched_at)
+                   from provider_analytics_observations as observations
+                   where observations.project_id = publications.project_id
+                     and observations.postdot_entity_type = 'publication'
+                     and observations.postdot_entity_id = publications.id
+               ) as lastCollectedAt
+        from publications
+        inner join projects
+            on projects.id = publications.project_id
+        inner join channels
+            on channels.id = publications.channel_id
+        where publications.state = 'published'
+          and publications.published_at >= ?1
+          and publications.published_at <= ?2
+        order by publications.published_at desc, publications.id desc
+        limit ?3
+    `)
+
+    const memberGrantStatement = sql.statement<MemberRow, []>(String.raw`
+        select grants.project_id as projectId,
+               grants.user_id as subjectId
+        from project_user_grants as grants
+        where grants.role in ('owner', 'editor')
+        order by grants.project_id,
+                 case grants.role when 'owner' then 0 else 1 end,
+                 grants.created_at,
+                 grants.id
+    `)
+
+    const memberActorStatement = sql.statement<MemberRow, []>(String.raw`
+        select actors.project_id as projectId,
+               actors.subject_id as subjectId
+        from actors
+        where actors.project_id is not null
+          and actors.subject_id is not null
+          and actors.kind in ('human', 'agent', 'api_token')
+        order by actors.project_id, actors.created_at, actors.id
+    `)
+
+    function emptyWorkspace(
+        input: WorkspaceAnalyticsInput,
+        rows: ProjectRow[]
+    ): WorkspaceAnalyticsResult {
+        return {
+            workspaceId: input.workspaceId,
+            range: { from: input.from, to: input.to },
+            projects: rows.map(row => ({
+                projectId: row.id,
+                projectName: row.name,
+                clientId: row.clientId,
+                clientName: row.clientName,
+                published: 0,
+                failed: 0,
+                ambiguous: 0,
+                interactions: 0,
+                measuredPublications: 0,
+                lastCollectedAt: null,
+            })),
+            totals: {
+                published: 0,
+                failed: 0,
+                ambiguous: 0,
+                interactions: 0,
+                measuredPublications: 0,
+            },
+            lastCollectedAt: null,
+        }
+    }
+
+    return {
+        /**
+         * The ranked publications of one period, or null when the project is not visible to
+         * the subject. Ranking happens in core so the digest, the matrix and this read cannot
+         * drift apart.
+         */
+        async listTopPublications(
+            input: TopPublicationsInput
+        ): Promise<TopPublicationsResult | null> {
+            const projectId = requireNonBlank(input.projectId, 'projectId')
+            const subjectId = requireNonBlank(input.subjectId, 'subjectId')
+            const from = requireTimestamp(input.from, 'from')
+            const to = requireTimestamp(input.to, 'to')
+            const limit = Math.max(
+                1,
+                Math.min(
+                    analyticsTopPublicationsMaximumLimit,
+                    Math.trunc(input.limit ?? analyticsTopPublicationsDefaultLimit)
+                )
+            )
+
+            return database.sql.transaction(async () => {
+                const project = await projectAccessStatement.get(projectId, subjectId)
+                if (project === null) return null
+                if (input.channelId != null) {
+                    const channel = await channelExistsStatement.get(projectId, input.channelId)
+                    if (channel === null) return null
+                }
+                if (input.tagId != null) {
+                    const tag = await tagExistsStatement.get(projectId, input.tagId)
+                    if (tag === null) return null
+                }
+
+                const rows = await topPublicationRowsStatement.all(
+                    projectId,
+                    from,
+                    to,
+                    input.channelId ?? null,
+                    input.tagId ?? null,
+                    maximumCandidatePublications
+                )
+                const metrics = new Map<string, WeeklyDigestCandidateMetric[]>()
+                let lastCollectedAt: number | null = null
+                for (const chunk of chunksOf(rows.map(row => row.publicationId))) {
+                    const observations = await latestObservationsStatement(chunk).all(
+                        projectId,
+                        ...chunk
+                    )
+                    for (const observation of observations) {
+                        const list = metrics.get(observation.publicationId) ?? []
+                        list.push({
+                            metricName: observation.metricName,
+                            value:
+                                observation.availability === 'measured' ? observation.value : null,
+                        })
+                        metrics.set(observation.publicationId, list)
+                        if (observation.availability === 'measured') {
+                            lastCollectedAt =
+                                lastCollectedAt === null
+                                    ? observation.fetchedAt
+                                    : Math.max(lastCollectedAt, observation.fetchedAt)
+                        }
+                    }
+                }
+
+                const candidates: AnalyticsTopPublicationCandidate[] = rows.map(row => ({
+                    publicationId: row.publicationId,
+                    postId: row.postId,
+                    title: row.title,
+                    channelId: row.channelId,
+                    channelName: row.channelName,
+                    publishedAt: row.publishedAt,
+                    metrics: metrics.get(row.publicationId) ?? [],
+                }))
+                return {
+                    projectId,
+                    range: { from, to },
+                    lastCollectedAt,
+                    ...rankAnalyticsPublications(candidates, { limit }),
+                }
+            })
+        },
+
+        /**
+         * The workspace roll-up. Visibility is resolved before the read, so a project the
+         * caller cannot open is absent rather than zeroed.
+         */
+        async getWorkspaceAnalytics(
+            input: WorkspaceAnalyticsInput
+        ): Promise<WorkspaceAnalyticsResult> {
+            const workspaceId = requireNonBlank(input.workspaceId, 'workspaceId')
+            const from = requireTimestamp(input.from, 'from')
+            const to = requireTimestamp(input.to, 'to')
+            const projectIds = [...new Set(input.projectIds)].slice(0, maximumWorkspaceProjects)
+            if (projectIds.length === 0) {
+                return emptyWorkspace({ ...input, workspaceId, from, to }, [])
+            }
+
+            return database.sql.transaction(async () => {
+                const rows: ProjectRow[] = []
+                const delivery = new Map<string, DeliveryRow>()
+                const interactions = new Map<string, InteractionRow>()
+                const collection = new Map<string, number>()
+                for (const chunk of chunksOf(projectIds, 100)) {
+                    rows.push(
+                        ...(await projectRowsStatement(chunk).all(...chunk, input.clientId ?? null))
+                    )
+                    for (const row of await deliveryRowsStatement(chunk).all(from, to, ...chunk)) {
+                        delivery.set(row.projectId, row)
+                    }
+                    for (const row of await interactionRowsStatement(chunk).all(
+                        from,
+                        to,
+                        ...chunk
+                    )) {
+                        interactions.set(row.projectId, row)
+                    }
+                    for (const row of await collectionRowsStatement(chunk).all(...chunk)) {
+                        if (row.lastCollectedAt !== null)
+                            collection.set(row.projectId, row.lastCollectedAt)
+                    }
+                }
+
+                const projects: WorkspaceProjectAnalytics[] = rows.map(row => {
+                    const counts = delivery.get(row.id)
+                    const engagement = interactions.get(row.id)
+                    return {
+                        projectId: row.id,
+                        projectName: row.name,
+                        clientId: row.clientId,
+                        clientName: row.clientName,
+                        published: counts?.published ?? 0,
+                        failed: counts?.failed ?? 0,
+                        ambiguous: counts?.ambiguous ?? 0,
+                        interactions: engagement?.interactions ?? 0,
+                        measuredPublications: engagement?.measuredPublications ?? 0,
+                        lastCollectedAt: collection.get(row.id) ?? null,
+                    }
+                })
+                const collectedTimes = projects
+                    .map(project => project.lastCollectedAt)
+                    .filter((value): value is number => value !== null)
+                return {
+                    workspaceId,
+                    range: { from, to },
+                    projects,
+                    totals: {
+                        published: projects.reduce((sum, project) => sum + project.published, 0),
+                        failed: projects.reduce((sum, project) => sum + project.failed, 0),
+                        ambiguous: projects.reduce((sum, project) => sum + project.ambiguous, 0),
+                        interactions: projects.reduce(
+                            (sum, project) => sum + project.interactions,
+                            0
+                        ),
+                        measuredPublications: projects.reduce(
+                            (sum, project) => sum + project.measuredPublications,
+                            0
+                        ),
+                    },
+                    lastCollectedAt:
+                        collectedTimes.length === 0 ? null : Math.max(...collectedTimes),
+                }
+            })
+        },
+
+        /**
+         * Published posts worth reading again, newest first, with the time they were last
+         * read. The runtime applies the ladder and the rate limits; this read only bounds
+         * the work.
+         */
+        async listCollectionCandidates(input: {
+            readonly from: number
+            readonly to: number
+            readonly limit?: number
+        }): Promise<readonly AnalyticsCollectionCandidate[]> {
+            const from = requireTimestamp(input.from, 'from')
+            const to = requireTimestamp(input.to, 'to')
+            const limit = Math.max(1, Math.min(5_000, Math.trunc(input.limit ?? 2_000)))
+            const rows = await candidateRowsStatement.all(from, to, limit)
+            return rows.map(row => ({
+                projectId: row.projectId,
+                projectName: row.projectName,
+                channelId: row.channelId,
+                channelName: row.channelName,
+                provider: row.provider,
+                publicationId: row.publicationId,
+                publishedAt: row.publishedAt,
+                lastCollectedAt: row.lastCollectedAt,
+            }))
+        },
+
+        /**
+         * One member per project the installation may collect for. A direct owner or editor
+         * grant wins; a project whose members exist only as actors still qualifies, so an
+         * installation seeded before grants existed keeps collecting.
+         */
+        async listCollectionProjects(): Promise<readonly AnalyticsCollectionProject[]> {
+            const projects = new Map<string, string>()
+            const names = new Map<string, string>()
+            const grantRows = await memberGrantStatement.all()
+            for (const row of grantRows) {
+                if (!projects.has(row.projectId)) projects.set(row.projectId, row.subjectId)
+            }
+            // A project whose members exist only as actors still qualifies, so an
+            // installation seeded before grants existed keeps collecting.
+            const actorRows = await memberActorStatement.all()
+            for (const row of actorRows) {
+                if (!projects.has(row.projectId)) projects.set(row.projectId, row.subjectId)
+            }
+            if (projects.size === 0) return []
+            for (const chunk of chunksOf([...projects.keys()], 100)) {
+                const statement = projectRowsStatement(chunk)
+                for (const row of await statement.all(...chunk, null)) {
+                    names.set(row.id, row.name)
+                }
+            }
+            return [...projects.entries()]
+                .map(([projectId, subjectId]) => ({
+                    projectId,
+                    projectName: names.get(projectId) ?? projectId,
+                    subjectId,
+                }))
+                .sort((left, right) => left.projectName.localeCompare(right.projectName))
+        },
+
+        /** The clock a caller should use for the ladder checks, injectable in tests. */
+        now,
+    }
+}
+
+export type AnalyticsInsightsStore = ReturnType<typeof createAnalyticsInsightsStore>
