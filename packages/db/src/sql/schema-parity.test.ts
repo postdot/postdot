@@ -100,6 +100,7 @@ describe('portable schema parity (ADR-097 §6)', () => {
                     '0083_post_comments',
                     '0084_post_assignee_and_tags',
                     '0085_marketing_tools',
+                    '0086_frozen_utm_params',
                 ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {
