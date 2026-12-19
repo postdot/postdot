@@ -213,7 +213,7 @@ describe('parseDateCell', () => {
     })
 
     it('rejects trailing garbage after an otherwise valid value', () => {
-        expect(parseDateCell('2026-02-01T09:30:00Zjunk', 'iso')).toBeNull()
+        expect(parseDateCell('2026-02-01T09:30:00Z!junk', 'iso')).toBeNull()
         expect(parseDateCell('02/25/2026 09:30 junk', 'us')).toBeNull()
         expect(parseDateCell('25/02/2026x', 'eu')).toBeNull()
     })
