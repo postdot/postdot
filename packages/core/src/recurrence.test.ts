@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import {
-    nextRecurrenceInstants,
-    pickRecurrenceVariantIndex,
-    zonedTimeToUtc,
-} from './recurrence'
+import { nextRecurrenceInstants, pickRecurrenceVariantIndex, zonedTimeToUtc } from './recurrence'
 
 const dayMs = 86_400_000
 
@@ -135,7 +131,11 @@ describe('nextRecurrenceInstants', () => {
 describe('pickRecurrenceVariantIndex', () => {
     it('rotates in order from the current variant', () => {
         const pick = (last: number | null) =>
-            pickRecurrenceVariantIndex({ variantCount: 3, rotation: 'ordered', lastVariantIndex: last })
+            pickRecurrenceVariantIndex({
+                variantCount: 3,
+                rotation: 'ordered',
+                lastVariantIndex: last,
+            })
         expect(pick(null)).toBe(1)
         expect(pick(1)).toBe(2)
         expect(pick(2)).toBe(0)
