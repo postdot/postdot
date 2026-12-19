@@ -308,7 +308,7 @@ export function PostCsvImportDialog({
 
                         {detection.preset !== null ? (
                             <p className="text-sm text-muted-foreground">
-                                {m.csv_import_mapping_detected_preset({
+                                {m.csv_import_mapping_detected_preset_label({
                                     name: detection.preset.label,
                                 })}
                             </p>
@@ -322,9 +322,10 @@ export function PostCsvImportDialog({
                                     </span>
                                     <Select
                                         value={mappingValueFor(field.key)}
-                                        onValueChange={value =>
+                                        onValueChange={value => {
+                                            if (value === null) return
                                             updateMappingField(field.key, value)
-                                        }>
+                                        }}>
                                         <SelectTrigger className="flex-1">
                                             <SelectValue />
                                         </SelectTrigger>
@@ -347,9 +348,10 @@ export function PostCsvImportDialog({
                             <FieldLabel>{m.csv_import_mapping_date_format_label()}</FieldLabel>
                             <Select
                                 value={dateFormat}
-                                onValueChange={value =>
+                                onValueChange={value => {
+                                    if (value === null) return
                                     setDateFormat(value as 'iso' | 'us' | 'eu')
-                                }>
+                                }}>
                                 <SelectTrigger>
                                     <SelectValue />
                                 </SelectTrigger>
@@ -388,7 +390,8 @@ export function PostCsvImportDialog({
                                             </span>
                                             <Select
                                                 value={channelNameToId[value] ?? '__none__'}
-                                                onValueChange={channelId =>
+                                                onValueChange={channelId => {
+                                                    if (channelId === null) return
                                                     setChannelNameToId(current => {
                                                         const next = { ...current }
                                                         if (channelId === '__none__') {
@@ -398,7 +401,7 @@ export function PostCsvImportDialog({
                                                         }
                                                         return next
                                                     })
-                                                }>
+                                                }}>
                                                 <SelectTrigger className="flex-1">
                                                     <SelectValue />
                                                 </SelectTrigger>
