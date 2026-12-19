@@ -821,11 +821,11 @@ describe('publication recurrence', () => {
 
     it('resumes a weekly automatic delivery in the project zone across the spring gap', async () => {
         const { database, store, claim, setTime, projectId, publication } = await setupAutomatic(
-            Date.UTC(2027, 2, 21, 1, 30)
+            Date.UTC(2027, 2, 7, 7, 30)
         )
         try {
             await database.sql
-                .statement("update projects set time_zone = 'Europe/Paris' where id = ?1")
+                .statement("update projects set time_zone = 'America/New_York' where id = ?1")
                 .run(projectId)
             const target = {
                 projectId,
@@ -838,10 +838,10 @@ describe('publication recurrence', () => {
                 cadence: { kind: 'weekday', weekday: 0, time: '02:30' },
                 paused: true,
             })
-            setTime(Date.UTC(2027, 2, 27, 12))
+            setTime(Date.UTC(2027, 2, 13, 12))
             const resumed = await store.setPublicationRecurrence({ ...target, paused: false })
-            // Paris skips 02:30 on March 28. The worker must wait until 03:30 local.
-            const slot = Date.UTC(2027, 2, 28, 1, 30)
+            // New York skips 02:30 on March 14. The worker must wait until 03:30 local.
+            const slot = Date.UTC(2027, 2, 14, 7, 30)
             expect(resumed?.scheduledAt).toBe(slot)
             expect(await claim('early', slot - 1)).toBeNull()
             expect(await claim('on-time', slot)).toMatchObject({
