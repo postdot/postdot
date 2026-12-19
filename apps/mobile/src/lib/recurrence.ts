@@ -1,12 +1,11 @@
-/**
- * Evergreen repetition inputs for one publication, parsed and compared the
- * way the Studio panel does: a whole interval between 7 and 365 days, and an
- * optional whole run cap of at least 1 (empty means no maximum).
- */
-
+/** The recurrence block of an editor publication, as the sheet reads it. */
 export interface PublicationRecurrence {
-    readonly intervalDays: number
+    readonly cadence:
+        | { readonly kind: 'interval'; readonly intervalDays: number }
+        | { readonly kind: 'weekday'; readonly weekday: number; readonly time: string }
     readonly maxRuns: number | null
+    readonly endsAt: number | null
+    readonly paused: boolean
     readonly runCount: number
     readonly active: boolean
 }
@@ -15,56 +14,93 @@ export interface RecurrenceDraft {
     readonly enabled: boolean
     readonly intervalDays: string
     readonly maxRuns: string
+    readonly paused: boolean
 }
 
-export type RecurrenceParse =
+export type ParsedRecurrenceDraft =
     | {
           readonly ok: true
-          readonly intervalDays: number | undefined
-          readonly maxRuns: number | null | undefined
+          readonly intervalDays?: number
+          readonly maxRuns?: number | null
+          readonly paused: boolean
       }
     | { readonly ok: false; readonly error: 'interval' | 'maxRuns' }
 
-function wholeNumber(value: string): number | null {
+function recurrenceDraftForImplementation(
+    recurrence: PublicationRecurrence | null | undefined
+): RecurrenceDraft {
+    return {
+        enabled: recurrence?.active ?? false,
+        intervalDays:
+            recurrence?.cadence.kind === 'interval'
+                ? String(recurrence.cadence.intervalDays)
+                : '30',
+        maxRuns: recurrence?.maxRuns == null ? '' : String(recurrence.maxRuns),
+        paused: recurrence?.paused ?? false,
+    }
+}
+
+export function recurrenceDraftFor(
+    recurrence: PublicationRecurrence | null | undefined
+): RecurrenceDraft {
+    return recurrenceDraftForImplementation(recurrence)
+}
+
+function parseWholeNumber(value: string): number | null {
     if (!/^\d+$/.test(value.trim())) return null
     const parsed = Number(value)
     return Number.isSafeInteger(parsed) ? parsed : null
 }
 
-export function parseRecurrenceDraft(draft: RecurrenceDraft): RecurrenceParse {
-    if (!draft.enabled) return { ok: true, intervalDays: undefined, maxRuns: undefined }
-    const intervalDays = wholeNumber(draft.intervalDays)
+export function parseRecurrenceDraft(
+    draft: RecurrenceDraft,
+    cadenceKind: 'interval' | 'weekday' = 'interval'
+): ParsedRecurrenceDraft {
+    if (!draft.enabled) return { ok: true, paused: draft.paused }
+    const maxRuns = draft.maxRuns.trim() === '' ? null : parseWholeNumber(draft.maxRuns)
+    if (cadenceKind === 'weekday') {
+        // The phone does not edit the weekly slot; pause and the run cap still apply.
+        if (draft.maxRuns.trim() !== '' && (maxRuns === null || maxRuns < 1)) {
+            return { ok: false, error: 'maxRuns' }
+        }
+        return { ok: true, maxRuns, paused: draft.paused }
+    }
+    const intervalDays = parseWholeNumber(draft.intervalDays)
     if (intervalDays === null || intervalDays < 7 || intervalDays > 365) {
         return { ok: false, error: 'interval' }
     }
-    if (draft.maxRuns.trim() === '') return { ok: true, intervalDays, maxRuns: null }
-    const maxRuns = wholeNumber(draft.maxRuns)
-    if (maxRuns === null || maxRuns < 1) return { ok: false, error: 'maxRuns' }
-    return { ok: true, intervalDays, maxRuns }
-}
-
-/** The panel's starting fields for a publication, recurrence or not. */
-export function recurrenceDraftFor(
-    recurrence: PublicationRecurrence | null | undefined
-): RecurrenceDraft {
-    return {
-        enabled: recurrence?.active ?? false,
-        intervalDays: String(recurrence?.intervalDays ?? 30),
-        maxRuns: recurrence?.maxRuns == null ? '' : String(recurrence.maxRuns),
+    if (draft.maxRuns.trim() !== '' && (maxRuns === null || maxRuns < 1)) {
+        return { ok: false, error: 'maxRuns' }
     }
+    return { ok: true, intervalDays, maxRuns, paused: draft.paused }
 }
 
-/** Whether the edited fields differ from what the server already holds. */
 export function recurrenceIsDirty(
     recurrence: PublicationRecurrence | null | undefined,
     draft: RecurrenceDraft
 ): boolean {
-    const parsed = parseRecurrenceDraft(draft)
-    if (!parsed.ok) return false
     if (draft.enabled !== (recurrence?.active ?? false)) return true
     if (!draft.enabled) return false
+    if (draft.paused !== (recurrence?.paused ?? false)) return true
+    if (recurrence?.cadence.kind === 'weekday') {
+        // Only pause (and the cap) can change here; the slot itself is kept.
+        const parsedMaxRuns = draft.maxRuns.trim() === '' ? null : parseWholeNumber(draft.maxRuns)
+        return parsedMaxRuns !== (recurrence.maxRuns ?? null)
+    }
+    const parsed = parseRecurrenceDraft(draft)
+    if (!parsed.ok) return true
     return (
-        parsed.intervalDays !== recurrence?.intervalDays ||
-        (parsed.maxRuns ?? null) !== (recurrence?.maxRuns ?? null)
+        parsed.intervalDays !==
+            (recurrence?.cadence.kind === 'interval' ? recurrence.cadence.intervalDays : null) ||
+        parsed.maxRuns !== (recurrence?.maxRuns ?? null)
+    )
+}
+
+/** The localized long name of a JavaScript weekday (0 Sunday to 6 Saturday). */
+export function recurrenceWeekdayName(weekday: number, locale: string): string {
+    const monday = Date.UTC(2024, 0, 1)
+    const offset = (weekday + 6) % 7
+    return new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(
+        monday + offset * 86_400_000
     )
 }

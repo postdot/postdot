@@ -238,6 +238,11 @@ const en = {
     publication_recurrence_save: 'Save repetition',
     publication_recurrence_summary: 'Repeats every {days} days',
     publication_recurrence_summary_max: 'Repeats every {days} days, up to {maxRuns} runs total',
+    publication_recurrence_paused_label: 'Paused',
+    publication_recurrence_next_label: 'Next repeats',
+    publication_recurrence_summary_weekday: 'Repeats weekly on {weekday} at {time}',
+    publication_recurrence_summary_weekday_max:
+        'Repeats weekly on {weekday} at {time}, up to {maxRuns} runs total',
     composer_best_time_label: 'Often does well:',
     composer_best_time_empty: 'Not enough data yet to suggest a time.',
     composer_best_time_pick_hint: 'Select one channel to see its usual best times',
@@ -714,6 +719,11 @@ const fr: Catalog = {
     publication_recurrence_summary: 'Se répète tous les {days} jours',
     publication_recurrence_summary_max:
         'Se répète tous les {days} jours, jusqu’à {maxRuns} publications au total',
+    publication_recurrence_paused_label: 'En pause',
+    publication_recurrence_next_label: 'Prochaines répétitions',
+    publication_recurrence_summary_weekday: 'Se répète chaque semaine le {weekday} à {time}',
+    publication_recurrence_summary_weekday_max:
+        'Se répète chaque semaine le {weekday} à {time}, jusqu’à {maxRuns} occurrences au total',
     composer_best_time_label: 'Fonctionne souvent bien :',
     composer_best_time_empty: 'Pas encore assez de données pour suggérer une heure.',
     composer_best_time_pick_hint: 'Sélectionnez un canal pour voir ses meilleurs horaires',
@@ -1194,6 +1204,11 @@ const de: Catalog = {
     publication_recurrence_summary: 'Wiederholt sich alle {days} Tage',
     publication_recurrence_summary_max:
         'Wiederholt sich alle {days} Tage, bis zu {maxRuns} Mal insgesamt',
+    publication_recurrence_paused_label: 'Pausiert',
+    publication_recurrence_next_label: 'Nächste Wiederholungen',
+    publication_recurrence_summary_weekday: 'Wöchentlich jeden {weekday} um {time} wiederholt',
+    publication_recurrence_summary_weekday_max:
+        'Wöchentlich jeden {weekday} um {time} wiederholt, insgesamt bis zu {maxRuns} Durchläufe',
     composer_best_time_label: 'Läuft oft gut:',
     composer_best_time_empty: 'Noch nicht genug Daten für einen Zeitvorschlag.',
     composer_best_time_pick_hint: 'Wählen Sie einen Kanal, um dessen beste Zeiten zu sehen',
@@ -1680,6 +1695,11 @@ const es: Catalog = {
     publication_recurrence_summary: 'Se repite cada {days} días',
     publication_recurrence_summary_max:
         'Se repite cada {days} días, hasta {maxRuns} envíos en total',
+    publication_recurrence_paused_label: 'Pausado',
+    publication_recurrence_next_label: 'Próximas repeticiones',
+    publication_recurrence_summary_weekday: 'Se repite semanalmente cada {weekday} a las {time}',
+    publication_recurrence_summary_weekday_max:
+        'Se repite semanalmente cada {weekday} a las {time}, hasta {maxRuns} veces en total',
     composer_best_time_label: 'Suele funcionar bien:',
     composer_best_time_empty: 'Aún no hay suficientes datos para sugerir una hora.',
     composer_best_time_pick_hint: 'Selecciona un canal para ver sus mejores horas',
@@ -2159,6 +2179,11 @@ const it: Catalog = {
     publication_recurrence_summary: 'Si ripete ogni {days} giorni',
     publication_recurrence_summary_max:
         'Si ripete ogni {days} giorni, fino a {maxRuns} volte in totale',
+    publication_recurrence_paused_label: 'In pausa',
+    publication_recurrence_next_label: 'Prossime ripetizioni',
+    publication_recurrence_summary_weekday: 'Si ripete ogni settimana di {weekday} alle {time}',
+    publication_recurrence_summary_weekday_max:
+        'Si ripete ogni settimana di {weekday} alle {time}, fino a {maxRuns} occorrenze totali',
     composer_best_time_label: 'Va spesso bene:',
     composer_best_time_empty: 'Non ci sono ancora dati sufficienti per suggerire un orario.',
     composer_best_time_pick_hint: 'Seleziona un canale per vedere i suoi orari migliori',
@@ -2635,6 +2660,11 @@ const pt: Catalog = {
     publication_recurrence_summary: 'Repete a cada {days} dias',
     publication_recurrence_summary_max:
         'Repete a cada {days} dias, até {maxRuns} publicações no total',
+    publication_recurrence_paused_label: 'Pausado',
+    publication_recurrence_next_label: 'Próximas repetições',
+    publication_recurrence_summary_weekday: 'Repete-se semanalmente toda {weekday} às {time}',
+    publication_recurrence_summary_weekday_max:
+        'Repete-se semanalmente toda {weekday} às {time}, até {maxRuns} ocorrências no total',
     composer_best_time_label: 'Costuma ir bem:',
     composer_best_time_empty: 'Ainda não há dados suficientes para sugerir um horário.',
     composer_best_time_pick_hint: 'Selecione um canal para ver os seus melhores horários',
@@ -3112,6 +3142,11 @@ const ptPt: Catalog = {
     publication_recurrence_summary: 'Repete a cada {days} dias',
     publication_recurrence_summary_max:
         'Repete a cada {days} dias, até {maxRuns} execuções no total',
+    publication_recurrence_paused_label: 'Pausado',
+    publication_recurrence_next_label: 'Próximas repetições',
+    publication_recurrence_summary_weekday: 'Repete-se semanalmente à {weekday} às {time}',
+    publication_recurrence_summary_weekday_max:
+        'Repete-se semanalmente à {weekday} às {time}, até {maxRuns} ocorrências no total',
     composer_best_time_label: 'Costuma correr bem:',
     composer_best_time_empty: 'Ainda não há dados suficientes para sugerir uma hora.',
     composer_best_time_pick_hint: 'Selecione um canal para ver os seus melhores horários',
@@ -3586,6 +3621,11 @@ const nl: Catalog = {
     publication_recurrence_save: 'Herhaling opslaan',
     publication_recurrence_summary: 'Herhaalt elke {days} dagen',
     publication_recurrence_summary_max: 'Herhaalt elke {days} dagen, tot {maxRuns} keer in totaal',
+    publication_recurrence_paused_label: 'Gepauzeerd',
+    publication_recurrence_next_label: 'Volgende herhalingen',
+    publication_recurrence_summary_weekday: 'Wordt wekelijks herhaald elke {weekday} om {time}',
+    publication_recurrence_summary_weekday_max:
+        'Wordt wekelijks herhaald elke {weekday} om {time}, tot {maxRuns} keer in totaal',
     composer_best_time_label: 'Doet het vaak goed:',
     composer_best_time_empty: 'Nog niet genoeg gegevens om een tijd voor te stellen.',
     composer_best_time_pick_hint: 'Selecteer één kanaal om de beste tijden te zien',
@@ -4060,6 +4100,11 @@ const pl: Catalog = {
     publication_recurrence_summary: 'Powtarza się co {days} dni',
     publication_recurrence_summary_max:
         'Powtarza się co {days} dni, maksymalnie {maxRuns} publikacji łącznie',
+    publication_recurrence_paused_label: 'Wstrzymano',
+    publication_recurrence_next_label: 'Następne powtórzenia',
+    publication_recurrence_summary_weekday: 'Powtarza się co tydzień w {weekday} o {time}',
+    publication_recurrence_summary_weekday_max:
+        'Powtarza się co tydzień w {weekday} o {time}, łącznie do {maxRuns} wystąpień',
     composer_best_time_label: 'Często działa dobrze:',
     composer_best_time_empty: 'Za mało danych, aby zasugerować godzinę.',
     composer_best_time_pick_hint: 'Wybierz jeden kanał, aby zobaczyć jego najlepsze godziny',
@@ -4533,6 +4578,11 @@ const ja: Catalog = {
     publication_recurrence_save: '繰り返しを保存',
     publication_recurrence_summary: '{days}日ごとに繰り返し',
     publication_recurrence_summary_max: '{days}日ごとに繰り返し、合計{maxRuns}回まで',
+    publication_recurrence_paused_label: '一時停止中',
+    publication_recurrence_next_label: '次回の繰り返し',
+    publication_recurrence_summary_weekday: '毎週{weekday}の{time}に繰り返されます',
+    publication_recurrence_summary_weekday_max:
+        '毎週{weekday}の{time}に繰り返されます。合計{maxRuns}回まで',
     composer_best_time_label: 'よく反応がある時間:',
     composer_best_time_empty: '時間を提案するだけのデータがまだありません。',
     composer_best_time_pick_hint: 'チャンネルを1つ選ぶと、よく反応がある時間を確認できます',
@@ -5000,6 +5050,10 @@ const zh: Catalog = {
     publication_recurrence_save: '保存重复设置',
     publication_recurrence_summary: '每 {days} 天重复',
     publication_recurrence_summary_max: '每 {days} 天重复一次，总计最多 {maxRuns} 次',
+    publication_recurrence_paused_label: '已暂停',
+    publication_recurrence_next_label: '接下来重复',
+    publication_recurrence_summary_weekday: '每周{weekday} {time}重复',
+    publication_recurrence_summary_weekday_max: '每周{weekday} {time}重复，最多共{maxRuns}次',
     composer_best_time_label: '效果较好的时间:',
     composer_best_time_empty: '数据尚不足以建议发布时间。',
     composer_best_time_pick_hint: '选择一个频道以查看其最佳时间',
@@ -5457,6 +5511,11 @@ const ko: Catalog = {
     publication_recurrence_save: '반복 저장',
     publication_recurrence_summary: '{days}일마다 반복',
     publication_recurrence_summary_max: '{days}일마다 반복, 최대 {maxRuns}회',
+    publication_recurrence_paused_label: '일시 중지됨',
+    publication_recurrence_next_label: '다음 반복',
+    publication_recurrence_summary_weekday: '매주 {weekday} {time}에 반복됩니다',
+    publication_recurrence_summary_weekday_max:
+        '매주 {weekday} {time}에 반복됩니다. 총 {maxRuns}회까지',
     composer_best_time_label: '반응이 좋은 시간:',
     composer_best_time_empty: '시간을 제안할 데이터가 아직 충분하지 않습니다.',
     composer_best_time_pick_hint: '채널 하나를 선택하면 가장 반응이 좋은 시간을 볼 수 있습니다',
@@ -5928,6 +5987,11 @@ const id: Catalog = {
     publication_recurrence_save: 'Simpan pengulangan',
     publication_recurrence_summary: 'Berulang setiap {days} hari',
     publication_recurrence_summary_max: 'Berulang setiap {days} hari, maksimal {maxRuns} kali',
+    publication_recurrence_paused_label: 'Dijeda',
+    publication_recurrence_next_label: 'Pengulangan berikutnya',
+    publication_recurrence_summary_weekday: 'Berulang setiap minggu pada {weekday} pukul {time}',
+    publication_recurrence_summary_weekday_max:
+        'Berulang setiap minggu pada {weekday} pukul {time}, hingga {maxRuns} kali total',
     composer_best_time_label: 'Sering berkinerja baik:',
     composer_best_time_empty: 'Belum cukup data untuk menyarankan waktu.',
     composer_best_time_pick_hint: 'Pilih satu kanal untuk melihat waktu terbaiknya',
@@ -6398,6 +6462,11 @@ const ru: Catalog = {
     publication_recurrence_summary: 'Повторяется каждые {days} дней',
     publication_recurrence_summary_max:
         'Повторяется каждые {days} дней, всего до {maxRuns} запусков',
+    publication_recurrence_paused_label: 'Приостановлено',
+    publication_recurrence_next_label: 'Следующие повторы',
+    publication_recurrence_summary_weekday: 'Повторяется еженедельно по {weekday} в {time}',
+    publication_recurrence_summary_weekday_max:
+        'Повторяется еженедельно по {weekday} в {time}, всего до {maxRuns} появлений',
     composer_best_time_label: 'Часто показывает хорошие результаты:',
     composer_best_time_empty: 'Пока недостаточно данных, чтобы предложить время.',
     composer_best_time_pick_hint: 'Выберите один канал, чтобы увидеть его лучшее время',
@@ -6869,6 +6938,11 @@ const tr: Catalog = {
     publication_recurrence_summary: 'Her {days} günde bir tekrarlar',
     publication_recurrence_summary_max:
         'Her {days} günde bir tekrarlar, toplam en fazla {maxRuns} çalıştırma',
+    publication_recurrence_paused_label: 'Duraklatıldı',
+    publication_recurrence_next_label: 'Sonraki yinelemeler',
+    publication_recurrence_summary_weekday: 'Her hafta {weekday} günü {time} saatinde yinelenir',
+    publication_recurrence_summary_weekday_max:
+        'Her hafta {weekday} günü {time} saatinde yinelenir, toplam {maxRuns} sefere kadar',
     composer_best_time_label: 'Sıklıkla iyi sonuç verir:',
     composer_best_time_empty: 'Saat önermek için henüz yeterli veri yok.',
     composer_best_time_pick_hint: 'En iyi saatlerini görmek için bir kanal seçin',
@@ -7341,6 +7415,11 @@ const vi: Catalog = {
     publication_recurrence_summary: 'Lặp lại mỗi {days} ngày',
     publication_recurrence_summary_max:
         'Lặp lại mỗi {days} ngày, tổng cộng tối đa {maxRuns} lần chạy',
+    publication_recurrence_paused_label: 'Tạm dừng',
+    publication_recurrence_next_label: 'Các lần lặp tiếp theo',
+    publication_recurrence_summary_weekday: 'Lặp lại hàng tuần vào {weekday} lúc {time}',
+    publication_recurrence_summary_weekday_max:
+        'Lặp lại hàng tuần vào {weekday} lúc {time}, tối đa {maxRuns} lần tổng cộng',
     composer_best_time_label: 'Thường hoạt động tốt:',
     composer_best_time_empty: 'Chưa đủ dữ liệu để đề xuất thời gian.',
     composer_best_time_pick_hint: 'Chọn một kênh để xem thời gian tốt nhất',
@@ -7803,6 +7882,11 @@ const th: Catalog = {
     publication_recurrence_save: 'บันทึกการทำซ้ำ',
     publication_recurrence_summary: 'ทำซ้ำทุก {days} วัน',
     publication_recurrence_summary_max: 'ทำซ้ำทุก {days} วัน รวมสูงสุด {maxRuns} ครั้ง',
+    publication_recurrence_paused_label: 'หยุดชั่วคราว',
+    publication_recurrence_next_label: 'การทำซ้ำถัดไป',
+    publication_recurrence_summary_weekday: 'ทำซ้ำทุกสัปดาห์ในวัน{weekday} เวลา {time}',
+    publication_recurrence_summary_weekday_max:
+        'ทำซ้ำทุกสัปดาห์ในวัน{weekday} เวลา {time} สูงสุด {maxRuns} ครั้งทั้งหมด',
     composer_best_time_label: 'มักได้ผลดี:',
     composer_best_time_empty: 'ยังมีข้อมูลไม่เพียงพอที่จะแนะนำเวลา',
     composer_best_time_pick_hint: 'เลือกหนึ่งช่องเพื่อดูเวลาที่ดีที่สุด',
@@ -8255,6 +8339,11 @@ const hi: Catalog = {
     publication_recurrence_save: 'दोहराव सहेजें',
     publication_recurrence_summary: 'हर {days} दिन दोहराता है',
     publication_recurrence_summary_max: 'हर {days} दिन दोहराता है, कुल अधिकतम {maxRuns} बार',
+    publication_recurrence_paused_label: 'विरामित',
+    publication_recurrence_next_label: 'अगले दोहराव',
+    publication_recurrence_summary_weekday: 'हर सप्ताह {weekday} को {time} पर दोहराई जाती है',
+    publication_recurrence_summary_weekday_max:
+        'हर सप्ताह {weekday} को {time} पर दोहराई जाती है, कुल {maxRuns} बार तक',
     composer_best_time_label: 'अक्सर अच्छा प्रदर्शन:',
     composer_best_time_empty: 'समय सुझाने के लिए अभी पर्याप्त डेटा नहीं है।',
     composer_best_time_pick_hint: 'सबसे अच्छा समय देखने के लिए एक चैनल चुनें',
@@ -8716,6 +8805,11 @@ const ar: Catalog = {
     publication_recurrence_save: 'حفظ التكرار',
     publication_recurrence_summary: 'يتكرر كل {days} أيام',
     publication_recurrence_summary_max: 'يتكرر كل {days} أيام، حتى {maxRuns} مرة إجمالًا',
+    publication_recurrence_paused_label: 'متوقف مؤقتًا',
+    publication_recurrence_next_label: 'النشرات التالية',
+    publication_recurrence_summary_weekday: 'يُعاد نشره أسبوعيًا كل {weekday} الساعة {time}',
+    publication_recurrence_summary_weekday_max:
+        'يُعاد نشره أسبوعيًا كل {weekday} الساعة {time}، حتى {maxRuns} مرة إجمالًا',
     composer_best_time_label: 'غالبًا ما تحقق أداءً جيدًا:',
     composer_best_time_empty: 'لا توجد بيانات كافية بعد لاقتراح وقت.',
     composer_best_time_pick_hint: 'اختر قناة واحدة لرؤية أفضل أوقاتها',
@@ -9179,6 +9273,11 @@ const fa: Catalog = {
     publication_recurrence_save: 'ذخیره تکرار',
     publication_recurrence_summary: 'هر {days} روز تکرار می‌شود',
     publication_recurrence_summary_max: 'هر {days} روز تکرار می‌شود، در مجموع تا {maxRuns} بار',
+    publication_recurrence_paused_label: 'متوقف شده',
+    publication_recurrence_next_label: 'تکرارهای بعدی',
+    publication_recurrence_summary_weekday: 'هر هفته روز {weekday} ساعت {time} تکرار می‌شود',
+    publication_recurrence_summary_weekday_max:
+        'هر هفته روز {weekday} ساعت {time} تکرار می‌شود، در مجموع تا {maxRuns} نوبت',
     composer_best_time_label: 'اغلب عملکرد خوبی دارد:',
     composer_best_time_empty: 'هنوز داده کافی برای پیشنهاد زمان وجود ندارد.',
     composer_best_time_pick_hint: 'برای دیدن بهترین ساعت‌ها یک کانال انتخاب کنید',
@@ -9649,6 +9748,11 @@ const ur: Catalog = {
     publication_recurrence_summary: 'ہر {days} دن بعد دہرائی جاتی ہے',
     publication_recurrence_summary_max:
         'ہر {days} دن بعد دہرائی جاتی ہے، زیادہ سے زیادہ {maxRuns} بار',
+    publication_recurrence_paused_label: 'عارضی طور پر رکا ہوا',
+    publication_recurrence_next_label: 'اگلی دہرائی',
+    publication_recurrence_summary_weekday: 'ہر ہفتے {weekday} کو {time} پر دہرائی جاتی ہے',
+    publication_recurrence_summary_weekday_max:
+        'ہر ہفتے {weekday} کو {time} پر دہرائی جاتی ہے، کل {maxRuns} بار تک',
     composer_best_time_label: 'اکثر اچھی کارکردگی:',
     composer_best_time_empty: 'وقت تجویز کرنے کے لیے ابھی کافی ڈیٹا نہیں ہے۔',
     composer_best_time_pick_hint: 'بہترین اوقات دیکھنے کے لیے ایک چینل منتخب کریں',
