@@ -139,7 +139,7 @@ function call(fx: Fixture, cookie: string, path: string, init: RequestInit = {})
             headers: {
                 cookie,
                 ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
-                ...(init.headers ?? {}),
+                ...init.headers,
             },
         })
     )
