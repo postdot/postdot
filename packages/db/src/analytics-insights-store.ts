@@ -1,6 +1,7 @@
 import {
     analyticsTopPublicationsDefaultLimit,
     analyticsTopPublicationsMaximumLimit,
+    DomainInvariantError,
     rankAnalyticsPublications,
     requireNonBlank,
     requireTimestamp,
@@ -44,7 +45,7 @@ export interface TopPublicationsInput extends AnalyticsRange {
 export interface TopPublicationsResult extends RankedAnalyticsPublications {
     readonly projectId: string
     readonly range: AnalyticsRange
-    /** Newest collection behind any ranked row, so a panel can state when it was read. */
+    /** Newest collection behind any candidate row, so a panel can state when it was read. */
     readonly lastCollectedAt: number | null
 }
 
@@ -85,6 +86,8 @@ export interface WorkspaceAnalyticsResult {
 export interface ProjectEngagementInput extends AnalyticsRange {
     readonly projectId: string
     readonly subjectId: string
+    /** One channel only, or every attached channel when omitted or null. */
+    readonly channelId?: string | null
     /**
      * The provider catalog's reach and follower metric names, passed in by the API so this
      * module stays provider-neutral while still recognising the numbers a platform reports.
@@ -258,6 +261,23 @@ function catalogMetricNames(metricNames: readonly string[]): string[] {
     return [...unique].sort()
 }
 const maximumWorkspaceProjects = 200
+const maximumRangeDurationMs = 366 * 24 * 60 * 60 * 1_000
+
+/** The same window rules the delivery read enforces: ordered, at most 366 days. */
+function requireRange(from: number, to: number): void {
+    if (to < from) {
+        throw new DomainInvariantError(
+            'invalid_time',
+            'analytics to must not precede analytics from'
+        )
+    }
+    if (to - from > maximumRangeDurationMs) {
+        throw new DomainInvariantError(
+            'invalid_time',
+            'analytics range must not be longer than 366 days'
+        )
+    }
+}
 
 /**
  * The metric to group rank, as a SQL `case`, built from the same table core ranks with. A
@@ -283,17 +303,44 @@ export function createAnalyticsInsightsStore(
     const now = options.now ?? Date.now
     const groupRank = metricGroupCase()
 
+    /**
+     * A subject reads a project through a live grant, direct or by team. An actor row
+     * alone never grants a read: revoking a grant leaves the actor behind, and a grant
+     * can exist before its actor is created.
+     */
+    const liveGrantVisibility = String.raw`(
+        exists (
+            select 1
+            from project_user_grants as grants
+            where grants.project_id = projects.id
+              and grants.user_id = ?2
+        )
+        or exists (
+            select 1
+            from workspaces
+            inner join project_team_grants as team_grants
+                on team_grants.project_id = projects.id
+            inner join team
+                on team.id = team_grants.team_id
+               and team.organization_id = workspaces.organization_id
+            inner join team_member
+                on team_member.team_id = team.id
+               and team_member.user_id = ?2
+            inner join member
+                on member.organization_id = workspaces.organization_id
+               and member.user_id = team_member.user_id
+            where workspaces.id = projects.workspace_id
+        )
+    )`
+
     const projectAccessStatement = sql.statement<
         ProjectAccessRow,
         [projectId: string, subjectId: string]
     >(String.raw`
         select projects.id as id
         from projects
-        inner join actors
-            on actors.project_id = projects.id
-           and actors.subject_id = ?2
-           and actors.kind in ('human', 'agent', 'api_token')
         where projects.id = ?1
+          and ${liveGrantVisibility}
         limit 1
     `)
 
@@ -417,15 +464,18 @@ export function createAnalyticsInsightsStore(
     /**
      * The shared engagement sum a workspace can publish honestly: each publication counts
      * once, by its strongest measured group and the largest value in that group, then the
-     * per-publication numbers add. Never a sum across platforms into an audience.
+     * per-publication numbers add. Never a sum across platforms into an audience. The
+     * newest observation per metric wins first, so a later not-reported reading
+     * supersedes an older measured one instead of resurrecting it.
      */
     const interactionRowsStatement = (ids: readonly string[]) =>
         sql.statement<InteractionRow, [number, number, ...string[]]>(String.raw`
-            with measured as (
+            with ranked as (
                 select observations.project_id as projectId,
                        observations.postdot_entity_id as publicationId,
                        observations.metric_name as metricName,
                        observations.value as value,
+                       observations.availability as availability,
                        ${groupRank} as groupRank,
                        row_number() over (
                            partition by observations.project_id, observations.postdot_entity_id,
@@ -440,14 +490,16 @@ export function createAnalyticsInsightsStore(
                    and publications.published_at >= ?1
                    and publications.published_at <= ?2
                 where observations.project_id in (${ids.map((_, index) => `?${index + 3}`).join(', ')})
+                  and observations.subject_type = 'content'
                   and observations.postdot_entity_type = 'publication'
-                  and observations.availability = 'measured'
-                  and observations.value is not null
             ),
             latest as (
                 select projectId, publicationId, metricName, value, groupRank
-                from measured
-                where rowRank = 1 and groupRank < 99
+                from ranked
+                where rowRank = 1
+                  and groupRank < 99
+                  and availability = 'measured'
+                  and value is not null
             ),
             cells as (
                 select projectId, publicationId, groupRank, max(value) as value
@@ -470,12 +522,20 @@ export function createAnalyticsInsightsStore(
             group by cells.projectId
         `)
 
+    /** Collection time of the publications inside the period only, so a historical window never reports a later fetch. */
     const collectionRowsStatement = (ids: readonly string[]) =>
-        sql.statement<CollectionRow, [...string[]]>(String.raw`
+        sql.statement<CollectionRow, [number, number, ...string[]]>(String.raw`
             select observations.project_id as projectId,
                    max(observations.fetched_at) as lastCollectedAt
             from provider_analytics_observations as observations
-            where observations.project_id in (${ids.map((_, index) => `?${index + 1}`).join(', ')})
+            inner join publications
+                on publications.project_id = observations.project_id
+               and publications.id = observations.postdot_entity_id
+               and publications.state = 'published'
+               and publications.published_at >= ?1
+               and publications.published_at <= ?2
+            where observations.project_id in (${ids.map((_, index) => `?${index + 3}`).join(', ')})
+              and observations.subject_type = 'content'
               and observations.postdot_entity_type = 'publication'
             group by observations.project_id
         `)
@@ -484,17 +544,22 @@ export function createAnalyticsInsightsStore(
         String.raw`
         select projects.time_zone as timeZone
         from projects
-        inner join actors
-            on actors.project_id = projects.id
-           and actors.subject_id = ?2
-           and actors.kind in ('human', 'agent', 'api_token')
         where projects.id = ?1
+          and ${liveGrantVisibility}
         limit 1
     `
     )
 
-    const engagementChannelRowsStatement = sql.statement<EngagementChannelRow, [string]>(
-        String.raw`
+    /**
+     * The channels an engagement read lists: actively attached channels, the channels
+     * of the period's publications even after detach or archive (so their readings stay
+     * inside the totals), and the explicitly requested channel when it belongs to the
+     * project however it is attached now.
+     */
+    const engagementChannelRowsStatement = sql.statement<
+        EngagementChannelRow,
+        [string, number, number, string | null]
+    >(String.raw`
         select channels.id as channelId,
                channels.name as channelName
         from channels
@@ -503,8 +568,23 @@ export function createAnalyticsInsightsStore(
            and attachments.project_id = ?1
            and attachments.state = 'active'
         where channels.state = 'active'
-    `
-    )
+        union
+        select channels.id as channelId,
+               channels.name as channelName
+        from channels
+        inner join publications
+            on publications.channel_id = channels.id
+           and publications.project_id = ?1
+           and publications.state = 'published'
+           and publications.published_at >= ?2
+           and publications.published_at <= ?3
+        union
+        select channels.id as channelId,
+               channels.name as channelName
+        from project_channel_contexts as channels
+        where channels.project_id = ?1
+          and channels.id = cast(?4 as text)
+    `)
 
     /**
      * One row per measured publication carrying its strongest shared signal, the same rule
@@ -513,12 +593,13 @@ export function createAnalyticsInsightsStore(
      */
     const engagementPublicationRowsStatement = sql.statement<
         EngagementPublicationRow,
-        [string, number, number]
+        [string, number, number, string | null]
     >(String.raw`
-        with measured as (
+        with ranked as (
             select observations.postdot_entity_id as publicationId,
                    observations.metric_name as metricName,
                    observations.value as value,
+                   observations.availability as availability,
                    ${groupRank} as groupRank,
                    row_number() over (
                        partition by observations.postdot_entity_id, observations.metric_name
@@ -531,16 +612,18 @@ export function createAnalyticsInsightsStore(
                and publications.state = 'published'
                and publications.published_at >= ?2
                and publications.published_at <= ?3
+               and (cast(?4 as text) is null or publications.channel_id = ?4)
             where observations.project_id = ?1
               and observations.subject_type = 'content'
               and observations.postdot_entity_type = 'publication'
-              and observations.availability = 'measured'
-              and observations.value is not null
         ),
         latest as (
             select publicationId, metricName, value, groupRank
-            from measured
-            where rowRank = 1 and groupRank < 99
+            from ranked
+            where rowRank = 1
+              and groupRank < 99
+              and availability = 'measured'
+              and value is not null
         ),
         cells as (
             select publicationId, groupRank, max(value) as value
@@ -567,10 +650,12 @@ export function createAnalyticsInsightsStore(
 
     /** The largest reach a publication reported: a lower bound, never a platform audience. */
     const engagementReachRowsStatement = (metrics: readonly string[]) =>
-        sql.statement<EngagementReachRow, [string, number, number, ...string[]]>(String.raw`
+        sql.statement<EngagementReachRow, [string, number, number, ...string[], string | null]>(
+            String.raw`
             with ranked as (
                 select observations.postdot_entity_id as publicationId,
                        observations.value as value,
+                       observations.availability as availability,
                        row_number() over (
                            partition by observations.postdot_entity_id, observations.metric_name
                            order by observations.fetched_at desc, observations.id desc
@@ -582,33 +667,41 @@ export function createAnalyticsInsightsStore(
                    and publications.state = 'published'
                    and publications.published_at >= ?2
                    and publications.published_at <= ?3
+                   and (cast(?${metrics.length + 4} as text) is null
+                        or publications.channel_id = ?${metrics.length + 4})
                 where observations.project_id = ?1
                   and observations.subject_type = 'content'
                   and observations.postdot_entity_type = 'publication'
-                  and observations.availability = 'measured'
-                  and observations.value is not null
                   and observations.metric_name in (${metrics.map((_, index) => `?${index + 4}`).join(', ')})
+            ),
+            latest as (
+                select publicationId, value
+                from ranked
+                where rowRank = 1
+                  and availability = 'measured'
+                  and value is not null
             )
-            select ranked.publicationId as publicationId,
+            select latest.publicationId as publicationId,
                    publications.channel_id as channelId,
-                   max(ranked.value) as value
-            from ranked
+                   max(latest.value) as value
+            from latest
             inner join publications
                 on publications.project_id = ?1
-               and publications.id = ranked.publicationId
-            where ranked.rowRank = 1
-            group by ranked.publicationId, publications.channel_id
-        `)
+               and publications.id = latest.publicationId
+            group by latest.publicationId, publications.channel_id
+        `
+        )
 
     /**
      * The newest account reading a channel reported. Followers are a level, not a period
      * sum, so the latest fetch wins rather than the largest number ever seen.
      */
     const engagementFollowerRowsStatement = (metrics: readonly string[]) =>
-        sql.statement<EngagementFollowerRow, [string, ...string[]]>(String.raw`
+        sql.statement<EngagementFollowerRow, [string, ...string[], string | null]>(String.raw`
             with ranked as (
                 select observations.postdot_entity_id as channelId,
                        observations.value as value,
+                       observations.availability as availability,
                        observations.fetched_at as fetchedAt,
                        row_number() over (
                            partition by observations.postdot_entity_id, observations.metric_name
@@ -618,8 +711,8 @@ export function createAnalyticsInsightsStore(
                 where observations.project_id = ?1
                   and observations.subject_type = 'account'
                   and observations.postdot_entity_type = 'channel'
-                  and observations.availability = 'measured'
-                  and observations.value is not null
+                  and (cast(?${metrics.length + 2} as text) is null
+                       or observations.postdot_entity_id = ?${metrics.length + 2})
                   and observations.metric_name in (${metrics.map((_, index) => `?${index + 2}`).join(', ')})
             )
             select ranked.channelId as channelId,
@@ -627,12 +720,14 @@ export function createAnalyticsInsightsStore(
                    ranked.fetchedAt as fetchedAt
             from ranked
             where ranked.rowRank = 1
+              and ranked.availability = 'measured'
+              and ranked.value is not null
             order by ranked.channelId, ranked.fetchedAt desc, ranked.value desc
         `)
 
     const engagementCollectionRowsStatement = sql.statement<
         EngagementCollectionRow,
-        [string, number, number]
+        [string, number, number, string | null]
     >(String.raw`
         select publications.channel_id as channelId,
                max(observations.fetched_at) as lastCollectedAt
@@ -643,7 +738,9 @@ export function createAnalyticsInsightsStore(
            and publications.state = 'published'
            and publications.published_at >= ?2
            and publications.published_at <= ?3
+           and (cast(?4 as text) is null or publications.channel_id = ?4)
         where observations.project_id = ?1
+          and observations.subject_type = 'content'
           and observations.postdot_entity_type = 'publication'
         group by publications.channel_id
     `)
@@ -750,16 +847,28 @@ export function createAnalyticsInsightsStore(
             const to = requireTimestamp(input.to, 'to')
             const reachMetrics = catalogMetricNames(input.reachMetrics)
             const followerMetrics = catalogMetricNames(input.followerMetrics)
+            const channelId = input.channelId ?? null
+            requireRange(from, to)
 
             return database.sql.transaction(async () => {
                 const project = await projectTimeZoneStatement.get(projectId, subjectId)
                 if (project === null) return null
+                if (channelId !== null) {
+                    const channel = await channelExistsStatement.get(projectId, channelId)
+                    if (channel === null) return null
+                }
 
-                const channelRows = await engagementChannelRowsStatement.all(projectId)
+                const channelRows = await engagementChannelRowsStatement.all(
+                    projectId,
+                    from,
+                    to,
+                    channelId
+                )
                 const publications = await engagementPublicationRowsStatement.all(
                     projectId,
                     from,
-                    to
+                    to,
+                    channelId
                 )
                 const reachRows =
                     reachMetrics.length === 0
@@ -768,19 +877,22 @@ export function createAnalyticsInsightsStore(
                               projectId,
                               from,
                               to,
-                              ...reachMetrics
+                              ...reachMetrics,
+                              channelId
                           )
                 const followerRows =
                     followerMetrics.length === 0
                         ? []
                         : await engagementFollowerRowsStatement(followerMetrics).all(
                               projectId,
-                              ...followerMetrics
+                              ...followerMetrics,
+                              channelId
                           )
                 const collectionRows = await engagementCollectionRowsStatement.all(
                     projectId,
                     from,
-                    to
+                    to,
+                    channelId
                 )
 
                 const interactions = new Map<string, { total: number; measured: number }>()
@@ -818,7 +930,11 @@ export function createAnalyticsInsightsStore(
                     collectionRows.map(row => [row.channelId, row.lastCollectedAt])
                 )
 
-                const channels: ProjectEngagementChannel[] = channelRows.map(row => ({
+                const listedChannels =
+                    channelId === null
+                        ? channelRows
+                        : channelRows.filter(row => row.channelId === channelId)
+                const channels: ProjectEngagementChannel[] = listedChannels.map(row => ({
                     channelId: row.channelId,
                     channelName: row.channelName,
                     interactions: interactions.get(row.channelId)?.total ?? 0,
@@ -873,6 +989,7 @@ export function createAnalyticsInsightsStore(
             const subjectId = requireNonBlank(input.subjectId, 'subjectId')
             const from = requireTimestamp(input.from, 'from')
             const to = requireTimestamp(input.to, 'to')
+            requireRange(from, to)
             const limit = Math.max(
                 1,
                 Math.min(
@@ -916,12 +1033,12 @@ export function createAnalyticsInsightsStore(
                                 observation.availability === 'measured' ? observation.value : null,
                         })
                         metrics.set(observation.publicationId, list)
-                        if (observation.availability === 'measured') {
-                            lastCollectedAt =
-                                lastCollectedAt === null
-                                    ? observation.fetchedAt
-                                    : Math.max(lastCollectedAt, observation.fetchedAt)
-                        }
+                        // A collection that reported nothing was still collected at
+                        // that fetch, so the newest latest-reading time counts either way.
+                        lastCollectedAt =
+                            lastCollectedAt === null
+                                ? observation.fetchedAt
+                                : Math.max(lastCollectedAt, observation.fetchedAt)
                     }
                 }
 
@@ -953,6 +1070,7 @@ export function createAnalyticsInsightsStore(
             const workspaceId = requireNonBlank(input.workspaceId, 'workspaceId')
             const from = requireTimestamp(input.from, 'from')
             const to = requireTimestamp(input.to, 'to')
+            requireRange(from, to)
             const projectIds = [...new Set(input.projectIds)].slice(0, maximumWorkspaceProjects)
             if (projectIds.length === 0) {
                 return emptyWorkspace({ ...input, workspaceId, from, to }, [])
@@ -977,7 +1095,11 @@ export function createAnalyticsInsightsStore(
                     )) {
                         interactions.set(row.projectId, row)
                     }
-                    for (const row of await collectionRowsStatement(chunk).all(...chunk)) {
+                    for (const row of await collectionRowsStatement(chunk).all(
+                        from,
+                        to,
+                        ...chunk
+                    )) {
                         if (row.lastCollectedAt !== null)
                             collection.set(row.projectId, row.lastCollectedAt)
                     }
@@ -1037,6 +1159,7 @@ export function createAnalyticsInsightsStore(
         }): Promise<readonly AnalyticsCollectionCandidate[]> {
             const from = requireTimestamp(input.from, 'from')
             const to = requireTimestamp(input.to, 'to')
+            requireRange(from, to)
             const limit = Math.max(1, Math.min(5_000, Math.trunc(input.limit ?? 2_000)))
             const rows = await candidateRowsStatement.all(from, to, limit)
             return rows.map(row => ({

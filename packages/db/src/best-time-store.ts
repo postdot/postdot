@@ -76,6 +76,8 @@ export function createBestTimeStore(database: DatabaseHandle, options: BestTimeS
     const sql = database.sql
     const now = options.now ?? Date.now
 
+    // The same live-grant rule as the other analytics reads: a direct or team grant
+    // admits the subject, an actor row left behind by a revoked grant does not.
     const projectAccessStatement = sql.statement<
         ProjectAccessRow,
         [projectId: string, subjectId: string]
@@ -83,11 +85,31 @@ export function createBestTimeStore(database: DatabaseHandle, options: BestTimeS
         String.raw`
         select projects.time_zone as timeZone
         from projects
-        inner join actors
-            on actors.project_id = projects.id
-           and actors.subject_id = ?2
-           and actors.kind in ('human', 'agent', 'api_token')
         where projects.id = ?1
+          and (
+              exists (
+                  select 1
+                  from project_user_grants as grants
+                  where grants.project_id = projects.id
+                    and grants.user_id = ?2
+              )
+              or exists (
+                  select 1
+                  from workspaces
+                  inner join project_team_grants as team_grants
+                      on team_grants.project_id = projects.id
+                  inner join team
+                      on team.id = team_grants.team_id
+                     and team.organization_id = workspaces.organization_id
+                  inner join team_member
+                      on team_member.team_id = team.id
+                     and team_member.user_id = ?2
+                  inner join member
+                      on member.organization_id = workspaces.organization_id
+                     and member.user_id = team_member.user_id
+                  where workspaces.id = projects.workspace_id
+              )
+          )
         limit 1
     `
     )
