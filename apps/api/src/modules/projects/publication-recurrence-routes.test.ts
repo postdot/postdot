@@ -141,9 +141,63 @@ describe('publication recurrence routes', () => {
             expect(await enabled.json()).toMatchObject({
                 publication: {
                     id: publicationId,
-                    recurrence: { intervalDays: 14, maxRuns: 3, runCount: 0, active: true },
+                    recurrence: {
+                        cadence: { kind: 'interval', intervalDays: 14 },
+                        maxRuns: 3,
+                        endsAt: null,
+                        paused: false,
+                        variants: [],
+                        rotation: 'ordered',
+                        runCount: 0,
+                        active: true,
+                    },
                 },
             })
+
+            const weekly = await call(app, recurrencePath, ownerCookie, {
+                method: 'PUT',
+                body: {
+                    enabled: true,
+                    cadenceKind: 'weekday',
+                    weekday: 1,
+                    time: '09:00',
+                    maxRuns: null,
+                    endsAt: now + 90 * 86_400_000,
+                    paused: true,
+                    variants: ['Timeless guide', 'Another telling.'],
+                    rotation: 'shuffle',
+                },
+            })
+            expect(weekly.status).toBe(200)
+            expect(await weekly.json()).toMatchObject({
+                publication: {
+                    id: publicationId,
+                    recurrence: {
+                        cadence: { kind: 'weekday', weekday: 1, time: '09:00' },
+                        maxRuns: null,
+                        endsAt: now + 90 * 86_400_000,
+                        paused: true,
+                        variants: ['Timeless guide', 'Another telling.'],
+                        rotation: 'shuffle',
+                        runCount: 0,
+                        active: true,
+                    },
+                },
+            })
+
+            const backToInterval = await call(app, recurrencePath, ownerCookie, {
+                method: 'PUT',
+                body: {
+                    enabled: true,
+                    intervalDays: 14,
+                    maxRuns: 3,
+                    endsAt: null,
+                    paused: false,
+                    variants: [],
+                    rotation: 'ordered',
+                },
+            })
+            expect(backToInterval.status).toBe(200)
 
             const editor = await call(
                 app,
@@ -154,7 +208,16 @@ describe('publication recurrence routes', () => {
             expect(await editor.json()).toMatchObject({
                 editor: {
                     publication: {
-                        recurrence: { intervalDays: 14, maxRuns: 3, runCount: 0, active: true },
+                        recurrence: {
+                            cadence: { kind: 'interval', intervalDays: 14 },
+                            maxRuns: 3,
+                            endsAt: null,
+                            paused: false,
+                            variants: [],
+                            rotation: 'ordered',
+                            runCount: 0,
+                            active: true,
+                        },
                     },
                 },
             })
@@ -169,7 +232,16 @@ describe('publication recurrence routes', () => {
                 publications: [
                     {
                         id: publicationId,
-                        recurrence: { intervalDays: 14, maxRuns: 3, runCount: 0, active: true },
+                        recurrence: {
+                            cadence: { kind: 'interval', intervalDays: 14 },
+                            maxRuns: 3,
+                            endsAt: null,
+                            paused: false,
+                            variants: [],
+                            rotation: 'ordered',
+                            runCount: 0,
+                            active: true,
+                        },
                     },
                 ],
             })
