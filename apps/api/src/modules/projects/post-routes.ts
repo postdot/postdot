@@ -1,5 +1,11 @@
-import { sourceContentSchema, findPreset } from '@postdot/core'
-import { PostCompositionConflictError, type AccessStore } from '@postdot/db'
+import {
+    sourceContentSchema,
+    findPreset,
+    isValidProjectTimeZone,
+    normalizeTaxonomyLabel,
+    type CsvColumnMapping,
+} from '@postdot/core'
+import { PostCompositionConflictError, type AccessStore, type TaxonomyStore } from '@postdot/db'
 import { Type } from 'typebox'
 
 import type { createQuoteValidation } from '../../providers/quote-validation'
@@ -16,6 +22,7 @@ import {
     type ValidatedCsvImportRow,
 } from './csv-import'
 import { applyCsvMapping, detectCsvMapping, resolveCsvChannelNames } from './csv-mapping'
+import { normalizeCsvHeader, parseCsvRecords } from './csv-parser'
 import { copyFirstComments } from './duplicate-first-comments'
 import {
     createPostBody,
@@ -48,6 +55,19 @@ export interface PostRouteOptions {
     readonly quotes?: ReturnType<typeof createQuoteValidation>
     readonly firstComments?: Pick<PublicationFirstCommentService, 'get' | 'save'>
     readonly mediaUrlImporter?: MediaUrlImporter
+    /** Tag lookup for CSV imports whose rows carry tag names. */
+    readonly taxonomy?: Pick<TaxonomyStore, 'listProjectTags'>
+}
+
+/** The canonical import layout mapped onto itself for channel selections alone. */
+const canonicalCsvMapping: CsvColumnMapping = {
+    text: 'text',
+    scheduledAt: 'scheduled_at',
+    title: 'title',
+    channels: 'channels',
+    mediaUrl: 'media_url',
+    link: 'link',
+    tags: 'tags',
 }
 
 export function registerPostRoutes<const Routes extends Record<string, unknown>>(
@@ -649,10 +669,43 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     })
                 }
 
-                // When a preset or explicit mapping is provided, rewrite the
-                // source CSV into Postdot's canonical column layout first.
+                if (body.timeZone !== undefined && !isValidProjectTimeZone(body.timeZone)) {
+                    return status(400, {
+                        error: {
+                            code: 'invalid_input',
+                            message: `Unknown time zone "${body.timeZone}". Use an IANA time zone such as Europe/Paris.`,
+                        },
+                    })
+                }
+
+                // Explicitly selected channel IDs must name active channels
+                // in this project; a CSV never widens that trust.
+                if (body.channelNameToId !== undefined) {
+                    for (const [sourceName, channelId] of Object.entries(body.channelNameToId)) {
+                        const channel = channels.find(item => item.id === channelId)
+                        if (channel === undefined) {
+                            return status(400, {
+                                error: {
+                                    code: 'invalid_input',
+                                    message: `channelNameToId maps "${sourceName}" to "${channelId}", which is not a channel in this project.`,
+                                },
+                            })
+                        }
+                        if (channel.state !== 'active') {
+                            return status(400, {
+                                error: {
+                                    code: 'invalid_input',
+                                    message: `channelNameToId maps "${sourceName}" to channel "${channel.name}", which is not active.`,
+                                },
+                            })
+                        }
+                    }
+                }
+
+                // When a preset, an explicit mapping or explicit channel
+                // selections are provided, rewrite the source CSV into
+                // Postdot's canonical column layout first.
                 let effectiveCsv = body.csv
-                let mediaUrls: readonly { rowNumber: number; url: string }[] = []
                 const preset = body.preset !== undefined ? findPreset(body.preset) : undefined
                 if (body.preset !== undefined && preset === undefined) {
                     return status(400, {
@@ -662,46 +715,95 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                         },
                     })
                 }
-                if (preset !== undefined || body.mapping !== undefined) {
-                    const activePreset = preset
-                    const mapping = body.mapping ?? activePreset?.mapping
-                    if (mapping === undefined) {
-                        return status(400, {
-                            error: {
-                                code: 'invalid_input',
-                                message: 'A mapping or a known preset is required.',
-                            },
-                        })
-                    }
-                    const dateFormat = body.dateFormat ?? activePreset?.dateFormat ?? 'iso'
-                    const timeColumn = body.timeColumn ?? activePreset?.timeColumn ?? null
-                    const channelMode = activePreset?.channelMode ?? 'column'
-                    const networkFlagColumns = activePreset?.networkFlagColumns ?? []
+                const wantsMapping =
+                    preset !== undefined ||
+                    body.mapping !== undefined ||
+                    body.channelNameToId !== undefined
+                if (wantsMapping) {
+                    // An explicit user mapping stands as given (a null field
+                    // ignores that column); a preset supplies the mapping
+                    // only when the caller sent none. Channel selections
+                    // alone rewrite the canonical layout onto itself.
+                    const mapping: CsvColumnMapping =
+                        body.mapping ?? preset?.mapping ?? canonicalCsvMapping
+                    const dateFormat = body.dateFormat ?? preset?.dateFormat ?? 'iso'
+                    const timeColumn =
+                        body.timeColumn !== undefined
+                            ? body.timeColumn
+                            : (preset?.timeColumn ?? null)
+                    // An explicit channel column beats preset network flags.
+                    const channelMode =
+                        body.mapping?.channels != null
+                            ? 'column'
+                            : (preset?.channelMode ?? 'column')
+                    const networkFlagColumns =
+                        channelMode === 'network-flags' ? (preset?.networkFlagColumns ?? []) : []
 
-                    // Resolve source channel names to project channel IDs.
-                    let channelNameToId: Readonly<Record<string, string>> | undefined
-                    if (mapping.channels !== null || channelMode === 'network-flags') {
-                        const channelColumn =
-                            channelMode === 'network-flags' ? null : mapping.channels
-                        const resolved = resolveCsvChannelNames(
-                            body.csv,
-                            channelColumn,
-                            channels.map(c => ({ id: c.id, name: c.name }))
-                        )
-                        channelNameToId = resolved.resolved
+                    let timeZone = body.timeZone
+                    if (timeZone === undefined) {
+                        const project = await manualStore.getProject(params.projectId)
+                        if (project === null) {
+                            return status(404, {
+                                error: { code: 'not_found', message: 'Project not found' },
+                            })
+                        }
+                        timeZone = project.timeZone
                     }
 
-                    // For network-flag presets, map network names to channels.
+                    // Map network flag columns to channels. A flag that names
+                    // several project channels (or an inactive one) rejects
+                    // the import instead of silently picking a channel.
+                    const flagMap: Record<string, string> = {}
                     if (channelMode === 'network-flags' && networkFlagColumns.length > 0) {
-                        // Build a name-to-id map from network flag columns.
-                        const flagMap: Record<string, string> = {}
+                        let presentHeaders: readonly string[] = []
+                        try {
+                            presentHeaders = (parseCsvRecords(body.csv)[0] ?? []).map(
+                                normalizeCsvHeader
+                            )
+                        } catch {
+                            presentHeaders = []
+                        }
                         for (const flagCol of networkFlagColumns) {
-                            const match = channels.find(
+                            if (!presentHeaders.includes(normalizeCsvHeader(flagCol))) continue
+                            const matches = channels.filter(
                                 c => c.name.trim().toLowerCase() === flagCol.trim().toLowerCase()
                             )
-                            if (match) flagMap[flagCol] = match.id
+                            if (matches.length > 1) {
+                                return status(400, {
+                                    error: {
+                                        code: 'invalid_input',
+                                        message: `The network flag "${flagCol}" matches ${matches.length} channels named "${flagCol}". Archive or rename the extra channels, then import again.`,
+                                    },
+                                })
+                            }
+                            if (matches.length === 1) {
+                                if (matches[0]!.state !== 'active') {
+                                    return status(400, {
+                                        error: {
+                                            code: 'invalid_input',
+                                            message: `The network flag "${flagCol}" matches channel "${matches[0]!.name}", which is not active.`,
+                                        },
+                                    })
+                                }
+                                flagMap[flagCol] = matches[0]!.id
+                            }
                         }
-                        channelNameToId = { ...channelNameToId, ...flagMap }
+                    }
+
+                    // Resolve source channel names, then let the caller's
+                    // explicit selections override auto-resolution and flags.
+                    let resolvedMap: Readonly<Record<string, string>> = {}
+                    if (channelMode === 'column' && mapping.channels !== null) {
+                        resolvedMap = resolveCsvChannelNames(
+                            body.csv,
+                            mapping.channels,
+                            channels.map(c => ({ id: c.id, name: c.name }))
+                        ).resolved
+                    }
+                    const channelNameToId: Readonly<Record<string, string>> = {
+                        ...flagMap,
+                        ...resolvedMap,
+                        ...(body.channelNameToId ?? {}),
                     }
 
                     const applied = applyCsvMapping(body.csv, {
@@ -711,6 +813,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                         channelMode,
                         networkFlagColumns,
                         channelNameToId,
+                        timeZone,
                     })
                     if (!applied.ok) {
                         return status(400, {
@@ -721,7 +824,6 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                         })
                     }
                     effectiveCsv = applied.csv!
-                    mediaUrls = applied.mediaUrls
                 }
 
                 const validated = validateCsvImport({
@@ -760,6 +862,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     rowNumber: number
                     status: 'valid' | 'created' | 'error'
                     error?: string
+                    errorCode?: string
                     resolvedChannels: { id: string; name: string }[]
                     scheduledAt: number | null
                     textPreview: string
@@ -768,7 +871,67 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 let createdCount = 0
                 let failedCount = 0
 
-                const mediaUrlByRow = new Map(mediaUrls.map(m => [m.rowNumber, m.url]))
+                // Tag names resolve against existing project tags only, in
+                // preview and real import alike: resolving writes nothing,
+                // and an unknown name fails its row instead of being dropped.
+                const needsTags = validated.rows.some(
+                    row =>
+                        'prepared' in row &&
+                        row.prepared.tagNames !== undefined &&
+                        row.prepared.tagNames.length > 0
+                )
+                let projectTags: readonly {
+                    readonly id: string
+                    readonly normalizedName: string
+                    readonly state: string
+                }[] = []
+                if (needsTags && options.taxonomy !== undefined) {
+                    projectTags =
+                        (await options.taxonomy.listProjectTags({
+                            projectId: params.projectId,
+                            subjectId: user.id,
+                        })) ?? []
+                }
+                const resolveTagIds = (
+                    tagNames: readonly string[]
+                ): { readonly tagIds: readonly string[] } | { readonly error: string } => {
+                    if (options.taxonomy === undefined) {
+                        return {
+                            error: 'This row has tags, but tags cannot be imported here. Import the row without the tags column.',
+                        }
+                    }
+                    const tagIds: string[] = []
+                    for (const name of tagNames) {
+                        let normalizedName: string
+                        try {
+                            normalizedName = normalizeTaxonomyLabel(name).normalizedName
+                        } catch {
+                            return {
+                                error: `Unknown tag "${name}". Create the tag in this project first.`,
+                            }
+                        }
+                        const matches = projectTags.filter(
+                            tag => tag.normalizedName === normalizedName && tag.state === 'active'
+                        )
+                        if (matches.length === 0) {
+                            return {
+                                error: `Unknown tag "${name}". Create the tag in this project first.`,
+                            }
+                        }
+                        if (matches.length > 1) {
+                            return {
+                                error: `Tag "${name}" matches more than one tag in this project.`,
+                            }
+                        }
+                        if (!tagIds.includes(matches[0]!.id)) tagIds.push(matches[0]!.id)
+                    }
+                    return { tagIds }
+                }
+
+                const mediaImporterMissing = {
+                    error: 'This row has a media URL, but media imports are not available. Download the file from the source tool and attach it manually.',
+                    errorCode: 'media_importer_missing',
+                }
 
                 for (const row of validated.rows as readonly ValidatedCsvImportRow[]) {
                     if (!('prepared' in row)) {
@@ -789,42 +952,95 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                         scheduledAt: prepared.scheduledAt,
                         textPreview: csvImportTextPreview(prepared.text),
                     }
+
+                    let tagIds: readonly string[] = []
+                    if (prepared.tagNames !== undefined && prepared.tagNames.length > 0) {
+                        const resolvedTags = resolveTagIds(prepared.tagNames)
+                        if ('error' in resolvedTags) {
+                            failedCount++
+                            rows.push({ ...base, status: 'error', error: resolvedTags.error })
+                            continue
+                        }
+                        tagIds = resolvedTags.tagIds
+                    }
+
                     if (dryRun) {
+                        // Preview never fetches a media URL. A missing
+                        // importer is known locally, so it is reported here
+                        // too; with an importer the row previews as valid.
+                        if (
+                            prepared.mediaUrl !== undefined &&
+                            options.mediaUrlImporter === undefined
+                        ) {
+                            failedCount++
+                            rows.push({ ...base, status: 'error', ...mediaImporterMissing })
+                            continue
+                        }
                         rows.push({ ...base, status: 'valid' })
                         continue
                     }
 
                     // Import any media URL mapped for this row before creating
-                    // the post. A failed import (for example an expired URL)
-                    // fails the row with a clear reason.
+                    // the post. Missing, pending and failed imports fail the
+                    // row with a structured code instead of losing the media.
                     const mediaAssetIds: string[] = []
-                    const mediaUrl = mediaUrlByRow.get(prepared.rowNumber)
-                    if (mediaUrl !== undefined && options.mediaUrlImporter !== undefined) {
+                    if (prepared.mediaUrl !== undefined) {
+                        if (options.mediaUrlImporter === undefined) {
+                            failedCount++
+                            rows.push({ ...base, status: 'error', ...mediaImporterMissing })
+                            continue
+                        }
                         try {
                             const imported = await options.mediaUrlImporter.importUrl({
                                 projectId: params.projectId,
                                 subjectId: user.id,
-                                url: mediaUrl,
+                                url: prepared.mediaUrl,
                             })
+                            if (imported.kind === 'pending') {
+                                failedCount++
+                                rows.push({
+                                    ...base,
+                                    status: 'error',
+                                    error: 'The media at this URL is still being imported. Import the row again once it is ready.',
+                                    errorCode: 'media_url_pending',
+                                })
+                                continue
+                            }
                             if (imported.kind === 'failed') {
-                                throw new MediaUrlImportError(
-                                    'media_url_upload_failed',
-                                    422,
-                                    imported.reservation.asset.failureMessage ??
-                                        'The media URL could not be imported'
-                                )
+                                failedCount++
+                                rows.push({
+                                    ...base,
+                                    status: 'error',
+                                    error:
+                                        imported.reservation.asset.failureMessage ??
+                                        'The media URL could not be imported.',
+                                    errorCode: 'media_url_failed',
+                                })
+                                continue
                             }
                             mediaAssetIds.push(imported.reservation.asset.id)
                         } catch (error) {
                             failedCount++
-                            const message =
-                                error instanceof MediaUrlImportError
-                                    ? error.code === 'media_url_unavailable' ||
-                                      error.code === 'media_url_http_error'
+                            if (error instanceof MediaUrlImportError) {
+                                const message =
+                                    error.code === 'media_url_unavailable' ||
+                                    error.code === 'media_url_http_error'
                                         ? 'The media URL has expired or is no longer reachable. Download the file from the source tool and attach it manually.'
                                         : error.message
-                                    : importRowErrorMessage(error)
-                            rows.push({ ...base, status: 'error', error: message })
+                                rows.push({
+                                    ...base,
+                                    status: 'error',
+                                    error: message,
+                                    errorCode: error.code,
+                                })
+                            } else {
+                                rows.push({
+                                    ...base,
+                                    status: 'error',
+                                    error: importRowErrorMessage(error),
+                                    errorCode: 'media_import_failed',
+                                })
+                            }
                             continue
                         }
                     }
@@ -843,6 +1059,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                                 deliveryMode:
                                     channel.executionMode === 'manual' ? 'manual' : 'automatic',
                                 scheduledAt: prepared.scheduledAt,
+                                ...(tagIds.length > 0 ? { tagIds } : {}),
                             })),
                         })
                         if (created === null) throw new Error('Project not found')

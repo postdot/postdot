@@ -1396,7 +1396,7 @@ export const importPostsCsvBody = Type.Object(
             minLength: 1,
             maxLength: 524288,
             description:
-                'The CSV file content. Needs a text header. Optional headers: channels (channel names or IDs separated by commas or semicolons), scheduled_at (ISO 8601 date and time) and title. At most 100 data rows and 512 KiB.',
+                'The CSV file content. Needs a text header. Optional headers: channels (channel names or IDs separated by commas or semicolons), scheduled_at (ISO 8601 date and time) and title. Mapped imports may also map a media URL, a link and tags: media URLs are imported as attachments, tags must name existing project tags, and a link value fails its row because posts have no link field. At most 100 data rows and 512 KiB.',
         }),
         dryRun: Type.Optional(
             Type.Boolean({
@@ -1432,13 +1432,21 @@ export const importPostsCsvBody = Type.Object(
         timeColumn: Type.Optional(
             Type.Union([Type.String(), Type.Null()], {
                 description:
-                    'Header of a separate time column combined with the date column, for exports that split date and time.',
+                    'Header of a separate time column combined with the date column, for exports that split date and time. An explicit null disables the preset time column.',
+            })
+        ),
+        timeZone: Type.Optional(
+            Type.String({
+                minLength: 1,
+                maxLength: 100,
+                description:
+                    'IANA time zone used to read mapped date and time values that carry no offset, for example Europe/Paris. Defaults to the project time zone. Values with an explicit offset keep that offset.',
             })
         ),
         channelNameToId: Type.Optional(
             Type.Record(Type.String(), Type.String(), {
                 description:
-                    'Maps source account or channel names in the CSV to Postdot channel IDs. Unmapped names pass through unchanged.',
+                    'Maps source account or channel names in the CSV to Postdot channel IDs. Every ID must be an active channel in this project. Names with no entry pass through and are matched by name or ID as usual.',
             })
         ),
         expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
@@ -1455,6 +1463,12 @@ export const importPostsCsvRowSchema = Type.Object({
     rowNumber: Type.Integer({ minimum: 2 }),
     status: Type.Union([Type.Literal('valid'), Type.Literal('created'), Type.Literal('error')]),
     error: Type.Optional(Type.String()),
+    errorCode: Type.Optional(
+        Type.String({
+            description:
+                'Machine-readable reason a media import failed this row, for example media_importer_missing, media_url_pending, media_url_failed, or the media importer error code. Absent for other row errors.',
+        })
+    ),
     resolvedChannels: Type.Array(Type.Object({ id: Type.String(), name: Type.String() })),
     scheduledAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     textPreview: Type.String(),

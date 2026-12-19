@@ -773,6 +773,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                         projectChanges: options.projectChanges,
                         firstComments: options.publicationFirstComments,
                         mediaUrlImporter: options.mediaUrlImporter,
+                        taxonomy: options.taxonomy,
                     }),
                     {
                         database: options.database,
