@@ -692,14 +692,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     }
 
                     // For network-flag presets, map network names to channels.
-                    let defaultChannelName: string | undefined
                     if (channelMode === 'network-flags' && networkFlagColumns.length > 0) {
-                        const flagResolved = resolveCsvChannelNames(
-                            body.csv,
-                            null,
-                            channels.map(c => ({ id: c.id, name: c.name }))
-                        )
-                        void flagResolved
                         // Build a name-to-id map from network flag columns.
                         const flagMap: Record<string, string> = {}
                         for (const flagCol of networkFlagColumns) {
@@ -718,7 +711,6 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                         channelMode,
                         networkFlagColumns,
                         channelNameToId,
-                        defaultChannelName,
                     })
                     if (!applied.ok) {
                         return status(400, {
