@@ -57,20 +57,23 @@ function streamFromProducer(
     produce: (write: (chunk: Uint8Array) => Promise<void>) => Promise<void>
 ): ReadableStream<Uint8Array> {
     let resume: (() => void) | undefined
+    let cancelled = false
     return new ReadableStream<Uint8Array>({
         start(controller) {
             void (async () => {
                 try {
                     await produce(async chunk => {
+                        if (cancelled) throw new Error('Archive upload was cancelled')
                         controller.enqueue(chunk)
                         if ((controller.desiredSize ?? 0) > 0) return
                         await new Promise<void>(resolve => {
                             resume = resolve
                         })
+                        if (cancelled) throw new Error('Archive upload was cancelled')
                     })
-                    controller.close()
+                    if (!cancelled) controller.close()
                 } catch (error) {
-                    controller.error(error)
+                    if (!cancelled) controller.error(error)
                 }
             })()
         },
@@ -80,6 +83,7 @@ function streamFromProducer(
             next?.()
         },
         cancel() {
+            cancelled = true
             const next = resume
             resume = undefined
             next?.()
@@ -165,21 +169,25 @@ export function createProjectExportRuntime(options: ProjectExportRuntimeOptions)
         try {
             // `put` resolves with the stored metadata once the stream ends, so the
             // stream's own failure is what the caller sees.
-            const stored = await options.media.put(
-                attemptKey,
-                streamFromProducer(async write => {
-                    await writeProjectArchive({
-                        projectId,
-                        store: options.store,
-                        media: options.media,
-                        mediaObjects: objects,
-                        write,
-                        now,
-                        generator,
-                    })
-                }),
-                { contentType: 'application/zip' }
-            )
+            const source = streamFromProducer(async write => {
+                await writeProjectArchive({
+                    projectId,
+                    store: options.store,
+                    media: options.media,
+                    mediaObjects: objects,
+                    write,
+                    now,
+                    generator,
+                })
+            })
+            const stored = await options.media
+                .put(attemptKey, source, { contentType: 'application/zip' })
+                .catch(async error => {
+                    // A storage error can occur before the adapter starts
+                    // reading. Release the producer in that case as well.
+                    if (!source.locked) await source.cancel().catch(() => {})
+                    throw error
+                })
             const completedAt = now()
             const ready = await options.store.markReady({
                 id: exportId,

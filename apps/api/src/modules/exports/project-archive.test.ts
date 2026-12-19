@@ -1219,6 +1219,48 @@ describe('project archive', () => {
         }
     })
 
+    it('closes the archive source when storage refuses the upload before reading it', async () => {
+        const { database, project } = await setup()
+        try {
+            const store = createProjectArchiveStore(database)
+            const rejectedUpload = Promise.withResolvers<ReadableStream<Uint8Array>>()
+            const media: MediaStore = {
+                ...memoryMediaStore(),
+                async put(_key, source) {
+                    rejectedUpload.resolve(source)
+                    throw new Error('Storage unavailable')
+                },
+            }
+            const at = 1_800_000_000_000
+            await store.request({
+                id: 'export-refused',
+                projectId: project.id,
+                requestedByUserId: 'archivist',
+                token: 'token-refused-1',
+                createdAt: at,
+                expiresAt: at + projectExportDefaults.linkTtlMs,
+            })
+            const runtime = createProjectExportRuntime({
+                database,
+                store,
+                media,
+                now: () => at,
+            })
+            await runtime.tick()
+            expect((await store.get(project.id, 'export-refused'))?.status).toBe('failed')
+            const source = await rejectedUpload.promise
+            const reader = source.getReader()
+            try {
+                expect((await reader.read()).done).toBe(true)
+            } finally {
+                await reader.cancel()
+                reader.releaseLock()
+            }
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('deletes a partial object from a failed build, retrying the sweep', async () => {
         const { database, project } = await setup()
         try {
