@@ -144,10 +144,7 @@ export function registerMarketingCommands(program: Command) {
         requireConfirmation(command)
         command.requiredOption('--campaign <value>', 'Campaign id')
         runOperation<{ campaign: string }>(command, 'project', ({ client, projectId, options }) =>
-            client.api
-                .projects({ projectId })
-                .campaigns({ campaignId: options.campaign })
-                .delete()
+            client.api.projects({ projectId }).campaigns({ campaignId: options.campaign }).delete()
         )
     }
     {

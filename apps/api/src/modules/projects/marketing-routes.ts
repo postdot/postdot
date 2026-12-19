@@ -162,7 +162,7 @@ export function registerMarketingRoutes<const Routes extends Record<string, unkn
                 if (!(await marketingEnabled(params.projectId))) {
                     return status(404, notFound('Project not found'))
                 }
-                return { campaigns: [...await manualStore.listCampaigns(params.projectId)] }
+                return { campaigns: [...(await manualStore.listCampaigns(params.projectId))] }
             }
         )
         .post(

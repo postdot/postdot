@@ -256,9 +256,10 @@ export function createMarketingStore(database: DatabaseHandle, options: Marketin
          from projects
          where id = ?1`
     )
-    const loadCampaignStatement = sql.statement<CampaignRow, [projectId: string, campaignId: string]>(
-        `select ${campaignColumns} from campaigns where project_id = ?1 and id = ?2`
-    )
+    const loadCampaignStatement = sql.statement<
+        CampaignRow,
+        [projectId: string, campaignId: string]
+    >(`select ${campaignColumns} from campaigns where project_id = ?1 and id = ?2`)
     const loadCampaignByNameStatement = sql.statement<
         { readonly id: string },
         [projectId: string, name: string]
@@ -357,7 +358,10 @@ export function createMarketingStore(database: DatabaseHandle, options: Marketin
         database,
         async (input: SetProjectMarketingInput): Promise<Project | null> => {
             const projectId = requireNonBlank(input.projectId, 'projectId')
-            const actor = await options.loadActor(projectId, requireNonBlank(input.subjectId, 'subjectId'))
+            const actor = await options.loadActor(
+                projectId,
+                requireNonBlank(input.subjectId, 'subjectId')
+            )
             const projectRow = await loadProjectStatement.get(projectId)
             if (actor === null || projectRow === null) return null
 
@@ -384,7 +388,10 @@ export function createMarketingStore(database: DatabaseHandle, options: Marketin
         database,
         async (input: CreateCampaignInput): Promise<CampaignWriteResult> => {
             const projectId = requireNonBlank(input.projectId, 'projectId')
-            const actor = await options.loadActor(projectId, requireNonBlank(input.subjectId, 'subjectId'))
+            const actor = await options.loadActor(
+                projectId,
+                requireNonBlank(input.subjectId, 'subjectId')
+            )
             if (actor === null) return { kind: 'not_found' }
             const projectRow = await loadProjectStatement.get(projectId)
             if (projectRow === null) return { kind: 'not_found' }
@@ -400,7 +407,15 @@ export function createMarketingStore(database: DatabaseHandle, options: Marketin
 
             const timestamp = requireTimestamp(now(), 'now')
             const id = createId()
-            await insertCampaignStatement.run(id, projectId, name, color, startsAt, endsAt, timestamp)
+            await insertCampaignStatement.run(
+                id,
+                projectId,
+                name,
+                color,
+                startsAt,
+                endsAt,
+                timestamp
+            )
             const campaign: Campaign = {
                 id,
                 projectId,
@@ -411,7 +426,15 @@ export function createMarketingStore(database: DatabaseHandle, options: Marketin
                 createdAt: timestamp,
                 updatedAt: timestamp,
             }
-            await audit('campaign.created', projectId, actor.id, 'campaign', id, { name }, timestamp)
+            await audit(
+                'campaign.created',
+                projectId,
+                actor.id,
+                'campaign',
+                id,
+                { name },
+                timestamp
+            )
             return { kind: 'written', campaign }
         }
     )
@@ -420,7 +443,10 @@ export function createMarketingStore(database: DatabaseHandle, options: Marketin
         database,
         async (input: UpdateCampaignInput): Promise<CampaignWriteResult> => {
             const projectId = requireNonBlank(input.projectId, 'projectId')
-            const actor = await options.loadActor(projectId, requireNonBlank(input.subjectId, 'subjectId'))
+            const actor = await options.loadActor(
+                projectId,
+                requireNonBlank(input.subjectId, 'subjectId')
+            )
             if (actor === null) return { kind: 'not_found' }
             const existingRow = await loadCampaignStatement.get(
                 projectId,
@@ -461,7 +487,14 @@ export function createMarketingStore(database: DatabaseHandle, options: Marketin
                 projectId,
                 existing.id
             )
-            const campaign: Campaign = { ...existing, name, color, startsAt, endsAt, updatedAt: timestamp }
+            const campaign: Campaign = {
+                ...existing,
+                name,
+                color,
+                startsAt,
+                endsAt,
+                updatedAt: timestamp,
+            }
             await audit(
                 'campaign.updated',
                 projectId,
@@ -479,7 +512,10 @@ export function createMarketingStore(database: DatabaseHandle, options: Marketin
         database,
         async (input: DeleteCampaignInput): Promise<CampaignDeleteResult> => {
             const projectId = requireNonBlank(input.projectId, 'projectId')
-            const actor = await options.loadActor(projectId, requireNonBlank(input.subjectId, 'subjectId'))
+            const actor = await options.loadActor(
+                projectId,
+                requireNonBlank(input.subjectId, 'subjectId')
+            )
             if (actor === null) return { kind: 'not_found' }
             const existingRow = await loadCampaignStatement.get(
                 projectId,
@@ -508,13 +544,17 @@ export function createMarketingStore(database: DatabaseHandle, options: Marketin
         database,
         async (input: SetPostMarketingInput): Promise<PostMarketingWriteResult> => {
             const projectId = requireNonBlank(input.projectId, 'projectId')
-            const actor = await options.loadActor(projectId, requireNonBlank(input.subjectId, 'subjectId'))
+            const actor = await options.loadActor(
+                projectId,
+                requireNonBlank(input.subjectId, 'subjectId')
+            )
             if (actor === null) return { kind: 'not_found' }
             const postId = requireNonBlank(input.postId, 'postId')
             const existing = await loadPostMarketingStatement.get(projectId, postId)
             if (existing === null) return { kind: 'not_found' }
 
-            const campaignId = input.campaignId === null ? null : requireNonBlank(input.campaignId, 'campaignId')
+            const campaignId =
+                input.campaignId === null ? null : requireNonBlank(input.campaignId, 'campaignId')
             if (campaignId !== null) {
                 const campaign = await loadCampaignStatement.get(projectId, campaignId)
                 if (campaign === null) return { kind: 'invalid_campaign' }

@@ -60,8 +60,7 @@ export function ExistingPostMarketing({
         publication => publication.id === composition.activeContentScopeId
     )
     const channelId = active?.channelId
-    const firstUrl =
-        firstUrlPattern.exec(data.post.sourceContent.body?.text ?? '')?.[0] ?? null
+    const firstUrl = firstUrlPattern.exec(data.post.sourceContent.body?.text ?? '')?.[0] ?? null
 
     async function save(next: { campaignId: string | null; utmOptOut: boolean }) {
         if (blocked || pending || marketing === undefined) return

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 
+import { trackTargetContent } from '@postdot/core'
+
 import { createManualStore } from '../manual-store'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '../testing'
 
@@ -335,6 +337,99 @@ describe('marketing tools', () => {
                 })
             ).toEqual({ kind: 'not_found' })
             expect(await store.listCampaigns(projectId)).toEqual([])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('composes the tracked dispatch content the worker sends, and respects the opt-out', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            const { store, projectId, post, publication } = await seed(database)
+            // The worker reads this exact row at dispatch, then composes the
+            // target content with the provider id as utm_source — only when
+            // the mode is on and the post has not opted out.
+            const targetContent = {
+                text: 'Read more at https://example.test/launch.',
+                link: 'https://example.test/card',
+                thread: [{ text: 'Details: https://example.test/details' }],
+                media: [{ id: 'asset-1', role: 'image' }],
+            }
+            const composeDispatchContent = (
+                dispatch: Awaited<ReturnType<typeof store.readDispatchMarketing>>
+            ) =>
+                dispatch !== null && dispatch.enabled && !dispatch.optOut
+                    ? trackTargetContent(targetContent, {
+                          source: 'mastodon',
+                          medium: 'social',
+                          campaign: dispatch.campaignName,
+                      })
+                    : targetContent
+
+            // Mode off: the dispatch read says so and nothing is composed.
+            const off = await store.readDispatchMarketing(publication.id)
+            expect(off).toEqual({ enabled: false, optOut: false, campaignName: null })
+            expect(composeDispatchContent(off)).toEqual(targetContent)
+
+            await store.setProjectMarketing({ projectId, subjectId: 'user-1', enabled: true })
+            const campaign = await store.createCampaign({
+                projectId,
+                subjectId: 'user-1',
+                name: 'Autumn launch',
+            })
+            if (campaign.kind !== 'written') throw new Error(`Unexpected ${campaign.kind}`)
+            await store.setPostMarketing({
+                projectId,
+                subjectId: 'user-1',
+                postId: post.id,
+                campaignId: campaign.campaign.id,
+                utmOptOut: false,
+            })
+
+            const dispatch = await store.readDispatchMarketing(publication.id)
+            expect(dispatch).toEqual({
+                enabled: true,
+                optOut: false,
+                campaignName: 'Autumn launch',
+            })
+            expect(composeDispatchContent(dispatch)).toEqual({
+                text: 'Read more at https://example.test/launch?utm_source=mastodon&utm_medium=social&utm_campaign=Autumn+launch.',
+                link: 'https://example.test/card?utm_source=mastodon&utm_medium=social&utm_campaign=Autumn+launch',
+                thread: [
+                    {
+                        text: 'Details: https://example.test/details?utm_source=mastodon&utm_medium=social&utm_campaign=Autumn+launch',
+                    },
+                ],
+                media: [{ id: 'asset-1', role: 'image' }],
+            })
+            // The stored content is untouched: the walk is immutable.
+            expect(targetContent.text).toBe('Read more at https://example.test/launch.')
+
+            // A link that already carries utm_* keeps its own parameters.
+            const alreadyTracked = trackTargetContent(
+                { text: 'See https://example.test/a?utm_source=newsletter' },
+                { source: 'mastodon', medium: 'social', campaign: 'Autumn launch' }
+            )
+            expect(alreadyTracked).toEqual({
+                text: 'See https://example.test/a?utm_source=newsletter',
+            })
+
+            // The per-post opt-out beats the project mode: the worker skips
+            // the composition entirely when the dispatch read says optOut.
+            await store.setPostMarketing({
+                projectId,
+                subjectId: 'user-1',
+                postId: post.id,
+                campaignId: campaign.campaign.id,
+                utmOptOut: true,
+            })
+            const optedOut = await store.readDispatchMarketing(publication.id)
+            expect(optedOut).toEqual({
+                enabled: true,
+                optOut: true,
+                campaignName: 'Autumn launch',
+            })
+            expect(composeDispatchContent(optedOut)).toEqual(targetContent)
         } finally {
             await closeTestDatabase(database)
         }

@@ -38,7 +38,9 @@ describe('composeTrackedUrl', () => {
     })
 
     test('leaves non-http links and unparseable values untouched', () => {
-        expect(composeTrackedUrl('mailto:hello@example.com', params)).toBe('mailto:hello@example.com')
+        expect(composeTrackedUrl('mailto:hello@example.com', params)).toBe(
+            'mailto:hello@example.com'
+        )
         expect(composeTrackedUrl('/relative/path', params)).toBe('/relative/path')
         expect(composeTrackedUrl('https://', params)).toBe('https://')
         expect(composeTrackedUrl('not a url', params)).toBe('not a url')
