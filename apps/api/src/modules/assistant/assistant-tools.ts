@@ -707,8 +707,7 @@ function recurrenceFromEditor(editor: Json): PublicationRecurrence | null {
         value.cadence.kind === 'weekday'
             ? {
                   kind: 'weekday',
-                  weekday:
-                      typeof value.cadence.weekday === 'number' ? value.cadence.weekday : 1,
+                  weekday: typeof value.cadence.weekday === 'number' ? value.cadence.weekday : 1,
                   time: typeof value.cadence.time === 'string' ? value.cadence.time : '09:00',
               }
             : typeof value.cadence.intervalDays === 'number'
@@ -734,20 +733,16 @@ function recurrenceFromEditor(editor: Json): PublicationRecurrence | null {
  * send the same body. Only the fields the call gave are present.
  */
 function recurrenceSettings(input: Json): AssistantApprovalRecurrence {
-    const cadenceKind =
-        input.cadenceKind === undefined ? undefined : String(input.cadenceKind)
+    const cadenceKind = input.cadenceKind === undefined ? undefined : String(input.cadenceKind)
     if (cadenceKind !== undefined && cadenceKind !== 'interval' && cadenceKind !== 'weekday')
         throw new AssistantToolError('cadenceKind must be interval or weekday.')
     const rotation = input.rotation === undefined ? undefined : String(input.rotation)
     if (rotation !== undefined && rotation !== 'ordered' && rotation !== 'shuffle')
         throw new AssistantToolError('rotation must be ordered or shuffle.')
-    const count = (value: unknown): number | null =>
-        value === null ? null : Number(value)
+    const count = (value: unknown): number | null => (value === null ? null : Number(value))
     return {
         enabled: input.enabled === true,
-        ...(input.intervalDays === undefined
-            ? {}
-            : { intervalDays: Number(input.intervalDays) }),
+        ...(input.intervalDays === undefined ? {} : { intervalDays: Number(input.intervalDays) }),
         ...(cadenceKind === undefined
             ? {}
             : { cadenceKind: cadenceKind as 'interval' | 'weekday' }),
@@ -759,33 +754,23 @@ function recurrenceSettings(input: Json): AssistantApprovalRecurrence {
         ...(input.variants === undefined
             ? {}
             : {
-                  variants: Array.isArray(input.variants)
-                      ? input.variants.map(String)
-                      : [],
+                  variants: Array.isArray(input.variants) ? input.variants.map(String) : [],
               }),
-        ...(rotation === undefined
-            ? {}
-            : { rotation: rotation as 'ordered' | 'shuffle' }),
+        ...(rotation === undefined ? {} : { rotation: rotation as 'ordered' | 'shuffle' }),
     }
 }
 
 function recurrenceBody(settings: AssistantApprovalRecurrence): Json {
     return {
         enabled: settings.enabled,
-        ...(settings.intervalDays === undefined
-            ? {}
-            : { intervalDays: settings.intervalDays }),
-        ...(settings.cadenceKind === undefined
-            ? {}
-            : { cadenceKind: settings.cadenceKind }),
+        ...(settings.intervalDays === undefined ? {} : { intervalDays: settings.intervalDays }),
+        ...(settings.cadenceKind === undefined ? {} : { cadenceKind: settings.cadenceKind }),
         ...(settings.weekday === undefined ? {} : { weekday: settings.weekday }),
         ...(settings.time === undefined ? {} : { time: settings.time }),
         ...(settings.maxRuns === undefined ? {} : { maxRuns: settings.maxRuns }),
         ...(settings.endsAt === undefined ? {} : { endsAt: settings.endsAt }),
         ...(settings.paused === undefined ? {} : { paused: settings.paused }),
-        ...(settings.variants === undefined
-            ? {}
-            : { variants: [...settings.variants] }),
+        ...(settings.variants === undefined ? {} : { variants: [...settings.variants] }),
         ...(settings.rotation === undefined ? {} : { rotation: settings.rotation }),
     }
 }
@@ -838,9 +823,7 @@ function recurrenceSummaryLines(
                 : null
     lines.push(cadence === null ? 'On its current cadence' : recurrenceCadenceText(cadence))
     const maxRuns = settings.maxRuns !== undefined ? settings.maxRuns : (current?.maxRuns ?? null)
-    lines.push(
-        typeof maxRuns === 'number' ? `Up to ${maxRuns} runs total` : 'No maximum runs'
-    )
+    lines.push(typeof maxRuns === 'number' ? `Up to ${maxRuns} runs total` : 'No maximum runs')
     const endsAt = settings.endsAt !== undefined ? settings.endsAt : (current?.endsAt ?? null)
     if (typeof endsAt === 'number')
         lines.push(`Stops after ${formatAssistantLocalTime(endsAt, project.timeZone)}`)
@@ -849,9 +832,7 @@ function recurrenceSummaryLines(
     const variants = settings.variants ?? current?.variants ?? []
     if (variants.length > 0) {
         const rotation = settings.rotation ?? current?.rotation ?? 'ordered'
-        lines.push(
-            `${variants.length} rotating texts${rotation === 'shuffle' ? ', shuffled' : ''}`
-        )
+        lines.push(`${variants.length} rotating texts${rotation === 'shuffle' ? ', shuffled' : ''}`)
     }
     return lines.slice(0, 6)
 }
@@ -1393,10 +1374,7 @@ export async function captureApprovalSnapshot(
             const settings = recurrenceSettings(input)
             const editor = await readPublicationEditor(api, project, id)
             const target = approvalTargetFromEditor(editor, id)
-            if (
-                settings.enabled &&
-                ['published', 'publishing', 'cancelled'].includes(target.state)
-            )
+            if (settings.enabled && ['published', 'publishing', 'cancelled'].includes(target.state))
                 throw new AssistantToolError(
                     'Automatic repetition can only be turned on before this publication is published.'
                 )

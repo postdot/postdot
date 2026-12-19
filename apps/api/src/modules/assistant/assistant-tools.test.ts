@@ -225,14 +225,25 @@ describe('assistant tools', () => {
                 },
             },
         })
-        const pinned = { project: 'p1', publication: 'pub1', enabled: true, intervalDays: 14, maxRuns: 5 }
+        const pinned = {
+            project: 'p1',
+            publication: 'pub1',
+            enabled: true,
+            intervalDays: 14,
+            maxRuns: 5,
+        }
         const captureApi = fakeApi({
             'GET /api/projects': projects,
             'GET /api/projects/p1/publications/pub1/editor': () => editor(10),
         }).api
-        const snapshot = await captureApprovalSnapshot('set_publication_recurrence', pinned, captureApi, {
-            crossProject: true,
-        })
+        const snapshot = await captureApprovalSnapshot(
+            'set_publication_recurrence',
+            pinned,
+            captureApi,
+            {
+                crossProject: true,
+            }
+        )
         expect(snapshot.crossProject).toBe(true)
         expect(snapshot.project).toEqual(project)
         expect(snapshot.targets).toEqual([
@@ -251,7 +262,11 @@ describe('assistant tools', () => {
             'GET /api/projects': projects,
             'GET /api/projects/p1/publications/pub1/editor': () => editor(10),
             'PUT /api/projects/p1/publications/pub1/recurrence': body => {
-                writes.push({ method: 'PUT', path: '/api/projects/p1/publications/pub1/recurrence', body })
+                writes.push({
+                    method: 'PUT',
+                    path: '/api/projects/p1/publications/pub1/recurrence',
+                    body,
+                })
                 return {
                     status: 200,
                     body: {
@@ -321,9 +336,9 @@ describe('assistant tools', () => {
         const input = { project: 'p1', publication: 'pub1', enabled: true, intervalDays: 14 }
         const snapshot = await captureApprovalSnapshot('set_publication_recurrence', input, api)
         updatedAt = 11
-        await expect(
-            tool('set_publication_recurrence').run(input, api, snapshot)
-        ).rejects.toThrow('changed after approval')
+        await expect(tool('set_publication_recurrence').run(input, api, snapshot)).rejects.toThrow(
+            'changed after approval'
+        )
     })
 
     test('set_publication_recurrence refuses to turn on repetition for a published publication', async () => {
