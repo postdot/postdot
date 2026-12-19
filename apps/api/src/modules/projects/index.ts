@@ -764,27 +764,27 @@ export function createProjectModule(input: ProjectModuleOptions) {
     })
     const postRoutes = registerPostIdeaRoutes(
         registerPostCommentRoutes(
-        registerPostTrashRoutes(
-            registerPostPendingQuoteRoutes(
-                registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
-                    now: options.now,
-                    quotes: createQuoteValidation(options.manualStore, options.publisher),
-                    onWorkScheduled: options.onWorkScheduled,
-                    projectChanges: options.projectChanges,
-                    firstComments: options.publicationFirstComments,
-                }),
-                {
-                    database: options.database,
-                    manualStore: options.manualStore,
-                    access: options.access,
-                    now: options.now,
-                }
+            registerPostTrashRoutes(
+                registerPostPendingQuoteRoutes(
+                    registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
+                        now: options.now,
+                        quotes: createQuoteValidation(options.manualStore, options.publisher),
+                        onWorkScheduled: options.onWorkScheduled,
+                        projectChanges: options.projectChanges,
+                        firstComments: options.publicationFirstComments,
+                    }),
+                    {
+                        database: options.database,
+                        manualStore: options.manualStore,
+                        access: options.access,
+                        now: options.now,
+                    }
+                ),
+                options.manualStore,
+                options.access,
+                options.trashSettings,
+                { onWorkScheduled: options.onWorkScheduled }
             ),
-            options.manualStore,
-            options.access,
-            options.trashSettings,
-            { onWorkScheduled: options.onWorkScheduled }
-        ),
             options.manualStore,
             options.access
         ),

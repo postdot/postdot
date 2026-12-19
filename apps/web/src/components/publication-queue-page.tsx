@@ -243,8 +243,7 @@ export function PublicationQueuePage({
     )
     const channelOrder = useMemo(() => channelOrderOf(channels), [channels])
     const channel = channels.find(item => item.id === channelId)
-    const hasActiveFilters =
-        !!channelId || tagIds.length > 0 || filter === 'manual' || assignedToMe
+    const hasActiveFilters = !!channelId || tagIds.length > 0 || filter === 'manual' || assignedToMe
     // The author's unfinished composer draft is a server draft like any other (PUB-10):
     // the queue lists it in Drafts instead of the composer hiding it.
     const composerDraftQuery = useQuery({

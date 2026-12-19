@@ -96,13 +96,12 @@ export function IdeaCaptureDialog({
                         rows={3}
                     />
                     <DialogFooter className="mt-4">
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={() => setOpen(false)}>
+                        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
                             {m.common_cancel()}
                         </Button>
-                        <Button type="submit" disabled={text.trim().length === 0 || capture.isPending}>
+                        <Button
+                            type="submit"
+                            disabled={text.trim().length === 0 || capture.isPending}>
                             {m.ideas_capture_label()}
                         </Button>
                     </DialogFooter>

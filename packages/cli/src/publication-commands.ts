@@ -509,11 +509,7 @@ export function registerPublicationCommands(program: Command) {
                 )
             }
             if (options.user !== undefined && options.clear === true) {
-                throw new CliError(
-                    'Give either --user or --clear, not both.',
-                    'invalid_input',
-                    2
-                )
+                throw new CliError('Give either --user or --clear, not both.', 'invalid_input', 2)
             }
             const { client, projectId } = projectConnection(options)
             const body = await result(

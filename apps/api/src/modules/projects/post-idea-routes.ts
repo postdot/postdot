@@ -99,9 +99,7 @@ export function registerPostIdeaRoutes<const Routes extends Record<string, unkno
                 auth: true,
                 params: projectParams,
                 body: Type.Object({
-                    title: Type.Optional(
-                        Type.Union([Type.String({ minLength: 1 }), Type.Null()])
-                    ),
+                    title: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
                     sourceContent: sourceContentSchema,
                     tagIds: Type.Optional(
                         Type.Array(Type.String({ minLength: 1 }), { maxItems: 20 })

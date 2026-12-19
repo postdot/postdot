@@ -864,9 +864,9 @@ interface ProjectRoute {
         >
     }
     readonly members: {
-        get(args?: ReadOptions): Promise<
-            TreatyResult<{ readonly members: readonly ProjectMemberSummary[] }>
-        >
+        get(
+            args?: ReadOptions
+        ): Promise<TreatyResult<{ readonly members: readonly ProjectMemberSummary[] }>>
     }
     readonly ideas: {
         get(args?: ReadOptions): Promise<TreatyResult<{ readonly ideas: readonly IdeaSummary[] }>>
@@ -874,7 +874,10 @@ interface ProjectRoute {
             readonly title?: string | null
             readonly sourceContent: {
                 readonly headline?: string
-                readonly body?: { readonly text: string; readonly format: 'plain_text' | 'markdown' }
+                readonly body?: {
+                    readonly text: string
+                    readonly format: 'plain_text' | 'markdown'
+                }
                 readonly media: readonly {
                     readonly assetId: string
                     readonly accessibilityText?: string

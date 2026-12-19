@@ -8,8 +8,8 @@ import { EmptyState } from '@/components/empty-state'
 import { api } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
-import * as m from '@/paraglide/messages.js'
 import { useProjectTagCatalog } from '@/lib/project-tags'
+import * as m from '@/paraglide/messages.js'
 
 /**
  * The Ideas backlog: posts with no publications yet. Capturing takes one

@@ -863,9 +863,7 @@ export async function listProjectMembers(
     projectId: string,
     signal?: AbortSignal
 ): Promise<readonly ProjectMemberSummary[]> {
-    const body = unwrap(
-        await client.api.projects({ projectId }).members.get(readOptions(signal))
-    )
+    const body = unwrap(await client.api.projects({ projectId }).members.get(readOptions(signal)))
     return body.members
 }
 

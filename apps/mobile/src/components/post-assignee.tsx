@@ -47,7 +47,8 @@ export function PostAssignee({
         client === null || projectId === null ? null : `project-membership:${projectId}`,
         loadMembership
     )
-    const canWrite = membershipQuery.data?.role === 'owner' || membershipQuery.data?.role === 'editor'
+    const canWrite =
+        membershipQuery.data?.role === 'owner' || membershipQuery.data?.role === 'editor'
     const members = (membersQuery.data ?? []).filter(
         member => member.role === 'owner' || member.role === 'editor'
     )
