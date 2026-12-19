@@ -61,6 +61,9 @@ export interface ZipWriter {
     finish(): Promise<void>
 }
 
+const maxUint16 = 0xffff
+const maxUint32 = 0xffffffff
+
 export function createZipWriter(write: (chunk: Uint8Array) => void | Promise<void>): ZipWriter {
     const encoder = new TextEncoder()
     const entries: EntryRecord[] = []
@@ -68,6 +71,13 @@ export function createZipWriter(write: (chunk: Uint8Array) => void | Promise<voi
     const writer: ZipWriter = {
         begin(name) {
             const encoded = encoder.encode(name)
+            // The header fields are fixed-width; refuse instead of wrapping.
+            if (encoded.byteLength > maxUint16)
+                throw new Error(`The archive entry name is too long: ${name}`)
+            if (entries.length >= maxUint16)
+                throw new Error('The archive has too many entries for the zip format')
+            if (offset > maxUint32 - (30 + encoded.byteLength))
+                throw new Error('The archive is too large for the zip format')
             const header = new Uint8Array(30 + encoded.byteLength)
             const view = new DataView(header.buffer)
             view.setUint32(0, localHeaderSignature, true)
@@ -92,6 +102,10 @@ export function createZipWriter(write: (chunk: Uint8Array) => void | Promise<voi
                     async write(chunk) {
                         if (closed) throw new Error('The zip entry is already closed')
                         if (chunk.byteLength === 0) return
+                        if (record.size > maxUint32 - chunk.byteLength)
+                            throw new Error(`The archive entry ${name} is too large for the zip format`)
+                        if (offset > maxUint32 - chunk.byteLength)
+                            throw new Error('The archive is too large for the zip format')
                         // `crc32` chains through the seed, so the checksum is never kept whole.
                         Object.assign(record, {
                             crc: crc32(chunk, record.crc),
@@ -102,6 +116,8 @@ export function createZipWriter(write: (chunk: Uint8Array) => void | Promise<voi
                     },
                     async close() {
                         if (closed) throw new Error('The zip entry is already closed')
+                        if (offset > maxUint32 - 16)
+                            throw new Error('The archive is too large for the zip format')
                         closed = true
                         const descriptor = new Uint8Array(16)
                         const descriptorView = new DataView(descriptor.buffer)
@@ -116,6 +132,10 @@ export function createZipWriter(write: (chunk: Uint8Array) => void | Promise<voi
             })()
         },
         async finish() {
+            if (entries.length > maxUint16)
+                throw new Error('The archive has too many entries for the zip format')
+            if (offset > maxUint32)
+                throw new Error('The archive is too large for the zip format')
             const start = offset
             for (const entry of entries) {
                 const header = new Uint8Array(46 + entry.name.byteLength)
@@ -142,6 +162,8 @@ export function createZipWriter(write: (chunk: Uint8Array) => void | Promise<voi
                 await write(header)
             }
             const size = offset - start
+            if (size > maxUint32)
+                throw new Error('The archive is too large for the zip format')
             const end = new Uint8Array(22)
             const endView = new DataView(end.buffer)
             endView.setUint32(0, endOfCentralDirectorySignature, true)
@@ -164,20 +186,39 @@ export interface ZipArchiveEntry {
     readonly bytes: Uint8Array
 }
 
+export interface ZipReadLimits {
+    /** Largest single entry, in bytes. */
+    readonly maxEntryBytes?: number
+    /** Largest archive as a whole, in bytes; reading stops past it. */
+    readonly maxTotalBytes?: number
+    /** Largest number of entries. */
+    readonly maxEntries?: number
+}
+
 /**
  * Reads the stored entries of an archive this writer produced. Each entry is
  * read whole, which bounds one entry in memory, never the archive: the caller
  * decides how large a single document or media file may be.
+ *
+ * The central directory is treated as hostile input from another installation:
+ * every offset and length is checked against the bytes actually read, entry
+ * names must be plain relative paths and unique, and the stored checksum of
+ * every entry is verified before its bytes are handed back.
  */
 export async function readZipEntries(
     source: AsyncIterable<Uint8Array> | Iterable<Uint8Array>,
-    options: { readonly maxEntryBytes?: number } = {}
+    options: ZipReadLimits = {}
 ): Promise<ZipArchiveEntry[]> {
+    const maxEntryBytes = options.maxEntryBytes ?? 256 * 1024 * 1024
+    const maxTotalBytes = options.maxTotalBytes ?? 512 * 1024 * 1024
+    const maxEntries = options.maxEntries ?? 4096
     const chunks: Uint8Array[] = []
     let total = 0
     for await (const chunk of source) {
-        chunks.push(chunk)
         total += chunk.byteLength
+        if (total > maxTotalBytes)
+            throw new Error('The archive is larger than this installation accepts')
+        chunks.push(chunk)
     }
     const bytes = new Uint8Array(total)
     let cursor = 0
@@ -186,42 +227,86 @@ export async function readZipEntries(
         cursor += chunk.byteLength
     }
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-    const maxEntryBytes = options.maxEntryBytes ?? 256 * 1024 * 1024
     const decoder = new TextDecoder()
+    const damaged = () => new Error('The archive central directory is damaged')
+    const need = (offset: number, size: number) => {
+        if (offset < 0 || size < 0 || offset + size > bytes.byteLength) throw damaged()
+    }
+    const u16 = (offset: number) => {
+        need(offset, 2)
+        return view.getUint16(offset, true)
+    }
+    const u32 = (offset: number) => {
+        need(offset, 4)
+        return view.getUint32(offset, true)
+    }
 
-    // The end record is last, but a comment could follow it; scan backwards.
+    // The end record is last, but a comment could follow it; scan backwards
+    // for a signature whose comment length lands exactly on the last byte.
     let end = -1
     for (let index = bytes.byteLength - 22; index >= 0; index -= 1) {
-        if (view.getUint32(index, true) === endOfCentralDirectorySignature) {
+        if (view.getUint32(index, true) !== endOfCentralDirectorySignature) continue
+        if (index + 22 + u16(index + 20) === bytes.byteLength) {
             end = index
             break
         }
     }
     if (end < 0) throw new Error('The archive is not a zip file')
-    const count = view.getUint16(end + 10, true)
-    let pointer = view.getUint32(end + 16, true)
+    if (u16(end + 4) !== 0 || u16(end + 6) !== 0) throw damaged()
+    const count = u16(end + 10)
+    if (u16(end + 8) !== count) throw damaged()
+    if (count > maxEntries)
+        throw new Error('The archive has more entries than this installation accepts')
+    const centralSize = u32(end + 12)
+    const centralOffset = u32(end + 16)
+    need(centralOffset, centralSize)
+    if (centralOffset + centralSize > end) throw damaged()
+
+    let pointer = centralOffset
     const entries: ZipArchiveEntry[] = []
+    const names = new Set<string>()
     for (let index = 0; index < count; index += 1) {
-        if (view.getUint32(pointer, true) !== centralHeaderSignature)
-            throw new Error('The archive central directory is damaged')
-        const compressedSize = view.getUint32(pointer + 20, true)
-        const nameLength = view.getUint16(pointer + 28, true)
-        const extraLength = view.getUint16(pointer + 30, true)
-        const commentLength = view.getUint16(pointer + 32, true)
-        const localOffset = view.getUint32(pointer + 42, true)
-        const name = decoder.decode(bytes.subarray(pointer + 46, pointer + 46 + nameLength))
-        pointer += 46 + nameLength + extraLength + commentLength
+        need(pointer, 46)
+        if (u32(pointer) !== centralHeaderSignature) throw damaged()
+        if (u16(pointer + 10) !== 0)
+            throw new Error('The archive entry is compressed')
+        const crc = u32(pointer + 16)
+        const compressedSize = u32(pointer + 20)
+        if (u32(pointer + 24) !== compressedSize)
+            throw new Error('The archive entry is compressed')
+        const nameLength = u16(pointer + 28)
+        const extraLength = u16(pointer + 30)
+        const commentLength = u16(pointer + 32)
+        const localOffset = u32(pointer + 42)
+        const nameStart = pointer + 46
+        need(nameStart, nameLength + extraLength + commentLength)
+        const name = decoder.decode(bytes.subarray(nameStart, nameStart + nameLength))
+        if (
+            name.startsWith('/') ||
+            name.includes('\\') ||
+            name.split('/').some(segment => segment === '..')
+        )
+            throw new Error(`The archive entry ${name} has an unsafe name`)
+        if (names.has(name)) throw new Error(`The archive entry ${name} appears twice`)
+        names.add(name)
         if (compressedSize > maxEntryBytes)
             throw new Error(`The archive entry ${name} is larger than this installation accepts`)
 
-        if (view.getUint32(localOffset, true) !== localHeaderSignature)
+        need(localOffset, 30)
+        if (u32(localOffset) !== localHeaderSignature)
             throw new Error(`The archive entry ${name} has no local header`)
-        const localNameLength = view.getUint16(localOffset + 26, true)
-        const localExtraLength = view.getUint16(localOffset + 28, true)
-        const method = view.getUint16(localOffset + 8, true)
-        if (method !== 0) throw new Error(`The archive entry ${name} is compressed`)
+        if (u16(localOffset + 8) !== 0) throw new Error(`The archive entry ${name} is compressed`)
+        const localNameLength = u16(localOffset + 26)
+        const localExtraLength = u16(localOffset + 28)
         const start = localOffset + 30 + localNameLength + localExtraLength
-        entries.push({ name, bytes: bytes.subarray(start, start + compressedSize) })
+        need(start, compressedSize)
+        if (start + compressedSize > centralOffset) throw damaged()
+        const entryBytes = bytes.subarray(start, start + compressedSize)
+        if (crc32(entryBytes) !== crc)
+            throw new Error(`The archive entry ${name} failed its checksum`)
+        entries.push({ name, bytes: entryBytes })
+        pointer = nameStart + nameLength + extraLength + commentLength
     }
+    if (pointer !== centralOffset + centralSize) throw damaged()
     return entries
 }

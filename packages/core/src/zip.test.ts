@@ -45,6 +45,38 @@ describe('project archive zip codec', () => {
         await expect(readZipEntries([archive], { maxEntryBytes: 4 })).rejects.toThrow()
     })
 
+    it('rejects corruption instead of handing back damaged bytes', async () => {
+        const archive = await writeArchive([{ name: 'a.txt', parts: ['hello world'] }])
+        const corrupted = new Uint8Array(archive)
+        // The first entry's data starts after its local header and name.
+        corrupted[30 + 'a.txt'.length] = 'H'.charCodeAt(0)
+        await expect(readZipEntries([corrupted])).rejects.toThrow('failed its checksum')
+        await expect(readZipEntries([archive.subarray(0, archive.byteLength - 10)])).rejects.toThrow()
+        await expect(readZipEntries([archive], { maxTotalBytes: 10 })).rejects.toThrow(
+            'larger than this installation accepts'
+        )
+        const two = await writeArchive([
+            { name: 'a.txt', parts: ['a'] },
+            { name: 'b.txt', parts: ['b'] },
+        ])
+        await expect(readZipEntries([two], { maxEntries: 1 })).rejects.toThrow('more entries')
+    })
+
+    it('rejects duplicate and unsafe entry names', async () => {
+        const duplicated = await writeArchive([
+            { name: 'a.txt', parts: ['a'] },
+            { name: 'a.txt', parts: ['b'] },
+        ])
+        await expect(readZipEntries([duplicated])).rejects.toThrow('appears twice')
+        const unsafe = await writeArchive([{ name: '../evil.txt', parts: ['x'] }])
+        await expect(readZipEntries([unsafe])).rejects.toThrow('unsafe name')
+    })
+
+    it('refuses entry names the fixed-width header cannot hold', async () => {
+        const writer = createZipWriter(async () => undefined)
+        expect(() => writer.begin('x'.repeat(65_536))).toThrow('too long')
+    })
+
     it('checksums the bytes it wrote', () => {
         // The CRC-32 of "123456789" is the value every implementation publishes.
         expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926)
