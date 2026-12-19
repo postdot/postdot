@@ -22,6 +22,12 @@ test('a proposal reaches the editor only on accept, and the spark hides when una
         email: `composer-assist-${randomUUID()}@example.test`,
     })
 
+    const originalText = 'Draft text https://old.example'
+    const proposedText = 'Improved draft text https://new.example'
+    const linkWarning = en.composer_assist_warning_link_changed
+        .replace('{from}', 'https://old.example')
+        .replace('{to}', 'https://new.example')
+
     let available = false
     await page.route('**/api/assistant/composer-assist/status', route =>
         route.fulfill({
@@ -40,9 +46,15 @@ test('a proposal reaches the editor only on accept, and the spark hides when una
                 action: 'improve',
                 scope: { kind: 'shared' },
                 field: 'body',
-                originalText: 'Draft text',
-                proposedText: 'Improved draft text',
-                warnings: [],
+                originalText,
+                proposedText,
+                warnings: [
+                    {
+                        code: 'links-changed',
+                        from: 'https://old.example',
+                        to: 'https://new.example',
+                    },
+                ],
             }),
         })
     })
@@ -61,22 +73,34 @@ test('a proposal reaches the editor only on accept, and the spark hides when una
         exact: true,
     })
     await editor.click()
-    await editor.pressSequentially('Draft text')
+    await editor.pressSequentially(originalText)
 
     const spark = page
         .getByTestId('composer-assist-body')
-        .getByRole('button', { name: en.composer_assist_spark })
+        .getByRole('button', { name: en.composer_assist_spark_label })
     await expect(spark).toBeVisible()
     await spark.click()
-    await page.getByRole('menuitem', { name: en.composer_assist_improve }).click()
+    await page.getByRole('menuitem', { name: en.composer_assist_improve_label }).click()
 
     const card = page.getByTestId('composer-assist-proposal')
     await expect(card).toBeVisible()
-    await expect(card).toContainText('Improved draft text')
+
+    // The card opens on the diff: removed words struck through, inserted words underlined.
+    await expect(card.locator('span.line-through').first()).toContainText('Draft')
+    await expect(card.locator('span.underline').first()).toContainText('Improved')
+    // The link warning names the old and the new link.
+    await expect(card).toContainText(linkWarning)
     // The editor still holds the person's own text while the card is open.
-    await expect(editor).toHaveText('Draft text')
+    await expect(editor).toHaveText(originalText)
+
+    // The clean view shows the proposed text alone.
+    await card.getByRole('button', { name: en.composer_assist_show_clean_text }).click()
+    await expect(card).toContainText(proposedText)
+    await expect(card.locator('span.line-through')).toHaveCount(0)
+    await card.getByRole('button', { name: en.composer_assist_show_changes }).click()
+    await expect(card.locator('span.line-through').first()).toContainText('Draft')
 
     await card.getByRole('button', { name: en.composer_assist_accept }).click()
     await expect(card).toHaveCount(0)
-    await expect(editor).toHaveText('Improved draft text')
+    await expect(editor).toHaveText(proposedText)
 })

@@ -33,6 +33,24 @@ describe('composer assist warnings', () => {
         expect(warnings.map(warning => warning.code)).toContain('links-changed')
     })
 
+    test('a replaced link warns with the old and the new link', () => {
+        const warnings = composerAssistWarnings(
+            'see https://example.com/a for details',
+            'see https://example.org/b for details'
+        )
+        expect(warnings).toEqual([
+            { code: 'links-changed', from: 'https://example.com/a', to: 'https://example.org/b' },
+        ])
+    })
+
+    test('a dropped link warns with the removed link only', () => {
+        const warnings = composerAssistWarnings(
+            'see https://example.com/a for details',
+            'see the page for details'
+        )
+        expect(warnings).toEqual([{ code: 'links-changed', from: 'https://example.com/a' }])
+    })
+
     test('a proposal that adds a mention warns', () => {
         const warnings = composerAssistWarnings('hello team', 'hello @ada team')
         expect(warnings.map(warning => warning.code)).toContain('mentions-changed')

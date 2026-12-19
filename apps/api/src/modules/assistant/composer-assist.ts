@@ -7,8 +7,12 @@ import {
 import type { AssistantComposerStore } from '@postdot/db'
 
 import { untrustedData } from './prompt'
-import { createModelAccess, type AssistantProviderConfig } from './provider'
-import { resolveAssistantSelection, type AssistantSettingsService } from './settings'
+import { createModelAccess } from './provider'
+import {
+    resolveAssistantSelection,
+    type AssistantProviderConfig,
+    type AssistantSettingsService,
+} from './settings'
 
 /**
  * Composer writing help: one stateless model call per request, through the installation's

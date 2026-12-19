@@ -14,6 +14,8 @@ import { useState } from 'react'
 
 import { useLanguage } from '@/lib/i18n'
 import { listLanguageOptions } from '@/lib/languages'
+import { composerAssistDiff } from '@/lib/composer-assist-diff'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 /**
@@ -38,13 +40,13 @@ const toneOptions: readonly ComposerAssistTone[] = [
 function toneLabel(tone: ComposerAssistTone): string {
     switch (tone) {
         case 'professional':
-            return m.composer_assist_tone_professional()
+            return m.composer_assist_tone_professional_label()
         case 'casual':
-            return m.composer_assist_tone_casual()
+            return m.composer_assist_tone_casual_label()
         case 'enthusiastic':
-            return m.composer_assist_tone_enthusiastic()
+            return m.composer_assist_tone_enthusiastic_label()
         case 'serious':
-            return m.composer_assist_tone_serious()
+            return m.composer_assist_tone_serious_label()
     }
 }
 
@@ -110,26 +112,26 @@ export function ComposerAssistMenu({
                         variant="ghost"
                         size="icon-xs"
                         disabled={pending}
-                        label={m.composer_assist_spark()}
+                        label={m.composer_assist_spark_label()}
                     />
                 }>
                 <Star2Icon aria-hidden="true" />
             </PopoverTrigger>
             <PopoverContent align={align} className="w-64 p-2">
                 {view === 'main' ? (
-                    <div role="menu" aria-label={m.composer_assist_spark()}>
+                    <div role="menu" aria-label={m.composer_assist_spark_label()}>
                         <MenuItem
-                            label={m.composer_assist_improve()}
+                            label={m.composer_assist_improve_label()}
                             disabled={pending}
                             onClick={() => act({ action: 'improve' })}
                         />
                         <MenuItem
-                            label={m.composer_assist_fix_grammar()}
+                            label={m.composer_assist_fix_grammar_label()}
                             disabled={pending}
                             onClick={() => act({ action: 'fix-grammar' })}
                         />
                         <MenuItem
-                            label={m.composer_assist_shorten()}
+                            label={m.composer_assist_shorten_label()}
                             disabled={pending}
                             onClick={() => act({ action: 'shorten' })}
                         />
@@ -144,7 +146,7 @@ export function ComposerAssistMenu({
                             onClick={() => setView('tone')}
                         />
                         <MenuItem
-                            label={m.composer_assist_translate()}
+                            label={m.composer_assist_translate_label()}
                             disabled={pending}
                             onClick={() => setView('translate')}
                         />
@@ -167,7 +169,7 @@ export function ComposerAssistMenu({
                             />
                             {usageCount !== undefined && usageCount > 0 ? (
                                 <p className="px-3 pb-1 text-xs text-muted-foreground">
-                                    {m.composer_assist_usage({ count: usageCount })}
+                                    {m.composer_assist_usage({ count: formatMessageNumber(usageCount) })}
                                 </p>
                             ) : null}
                         </div>
@@ -190,7 +192,7 @@ export function ComposerAssistMenu({
                     </div>
                 ) : null}
                 {view === 'translate' ? (
-                    <div role="menu" aria-label={m.composer_assist_translate()}>
+                    <div role="menu" aria-label={m.composer_assist_translate_label()}>
                         <MenuItem
                             label={m.composer_assist_back()}
                             onClick={() => setView('main')}
@@ -214,19 +216,78 @@ export function ComposerAssistMenu({
     )
 }
 
+/**
+ * One text with the changes marked inside it: deleted words struck through, inserted
+ * words underlined, both in muted tones. Long texts scroll inside the area. The clean
+ * view shows the proposed text alone.
+ */
+function DiffText({
+    original,
+    proposed,
+    view,
+}: {
+    readonly original: string
+    readonly proposed: string
+    readonly view: 'diff' | 'clean'
+}) {
+    if (view === 'clean') {
+        return (
+            <p className="mt-1 max-h-64 overflow-y-auto whitespace-pre-wrap rounded-md bg-surface-inset p-2 text-sm">
+                {proposed}
+            </p>
+        )
+    }
+    const segments = composerAssistDiff(original, proposed)
+    return (
+        <p className="mt-1 max-h-64 overflow-y-auto whitespace-pre-wrap rounded-md bg-surface-inset p-2 text-sm">
+            {segments.map((segment, index) =>
+                segment.type === 'delete' ? (
+                    <span
+                        key={index}
+                        className="text-muted-foreground line-through decoration-muted-foreground/60">
+                        {segment.text}
+                    </span>
+                ) : segment.type === 'insert' ? (
+                    <span
+                        key={index}
+                        className="underline decoration-muted-foreground/70 underline-offset-2">
+                        {segment.text}
+                    </span>
+                ) : (
+                    <span key={index}>{segment.text}</span>
+                )
+            )}
+        </p>
+    )
+}
+
+function warningText(warning: ComposerAssistWarning): string {
+    switch (warning.code) {
+        case 'over-limit':
+            return m.composer_assist_warning_over_limit({ channel: warning.channelName ?? '' })
+        case 'links-changed':
+            if (warning.from !== undefined && warning.to !== undefined) {
+                return m.composer_assist_warning_link_changed({ from: warning.from, to: warning.to })
+            }
+            if (warning.from !== undefined) {
+                return m.composer_assist_warning_link_removed({ from: warning.from })
+            }
+            if (warning.to !== undefined) {
+                return m.composer_assist_warning_link_added({ to: warning.to })
+            }
+            return m.composer_assist_warning_links()
+        case 'mentions-changed':
+            return m.composer_assist_warning_mentions()
+    }
+}
+
 function WarningList({ warnings }: { readonly warnings: readonly ComposerAssistWarning[] }) {
     if (warnings.length === 0) return null
     return (
         <ul className="mt-2 space-y-1">
             {warnings.map((warning, index) => (
                 <li key={index} className="text-xs text-muted-foreground">
-                    {warning.code === 'over-limit'
-                        ? m.composer_assist_warning_over_limit({
-                              channel: warning.channelName ?? '',
-                          })
-                        : warning.code === 'links-changed'
-                          ? m.composer_assist_warning_links()
-                          : m.composer_assist_warning_mentions()}
+                    {warningText(warning)}
                 </li>
             ))}
         </ul>
@@ -234,9 +295,10 @@ function WarningList({ warnings }: { readonly warnings: readonly ComposerAssistW
 }
 
 /**
- * The proposal card. Current and suggested text sit side by side; Accept applies the
- * suggestion (or the edited text), Edit turns the suggestion pane into a field, Try again
- * asks the model once more, Dismiss drops the proposal. Nothing applies by itself.
+ * The proposal card. One text with the changes marked inside it, and a toggle to see the
+ * clean result; per channel when adapting. Accept applies the suggestion (or the edited
+ * text), Edit turns the suggestion into a field, Try again asks the model once more,
+ * Dismiss drops the proposal. Nothing applies by itself.
  */
 export function ComposerAssistProposalCard({
     proposal,
@@ -259,13 +321,27 @@ export function ComposerAssistProposalCard({
 }) {
     const [editing, setEditing] = useState(false)
     const [edited, setEdited] = useState('')
+    const [view, setView] = useState<'diff' | 'clean'>('diff')
+
+    const viewToggle = (
+        <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setView(current => (current === 'diff' ? 'clean' : 'diff'))}>
+            {view === 'diff' ? m.composer_assist_show_clean() : m.composer_assist_show_changes()}
+        </Button>
+    )
 
     if (proposal.kind === 'adapt') {
         return (
             <div
                 data-testid="composer-assist-proposal"
                 className="mt-3 rounded-xl bg-surface-field p-4 shadow-surface">
-                <p className="text-sm font-medium">{m.composer_assist_proposal_title()}</p>
+                <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-medium">{m.composer_assist_proposal_title()}</p>
+                    {viewToggle}
+                </div>
                 <ul className="mt-2 space-y-3">
                     {proposal.versions.map(version => (
                         <li key={version.targetId}>
@@ -286,9 +362,11 @@ export function ComposerAssistProposalCard({
                                     </Button>
                                 ) : null}
                             </div>
-                            <p className="mt-1 whitespace-pre-wrap rounded-md bg-surface-inset p-2 text-sm">
-                                {version.proposedText}
-                            </p>
+                            <DiffText
+                                original={proposal.originalText}
+                                proposed={version.proposedText}
+                                view={view}
+                            />
                             <WarningList warnings={version.warnings} />
                         </li>
                     ))}
@@ -325,33 +403,25 @@ export function ComposerAssistProposalCard({
         <div
             data-testid="composer-assist-proposal"
             className="mt-3 rounded-xl bg-surface-field p-4 shadow-surface">
-            <p className="text-sm font-medium">{m.composer_assist_proposal_title()}</p>
-            <div className="mt-2 grid gap-3 page-sm:grid-cols-2">
-                <div>
-                    <p className="text-xs text-muted-foreground">{m.composer_assist_current()}</p>
-                    <p className="mt-1 whitespace-pre-wrap rounded-md bg-surface-inset p-2 text-sm">
-                        {proposal.originalText}
-                    </p>
-                </div>
-                <div>
-                    <p className="text-xs text-muted-foreground">
-                        {m.composer_assist_suggestion()}
-                    </p>
-                    {editing ? (
-                        <Textarea
-                            aria-label={m.composer_assist_suggestion()}
-                            value={edited}
-                            onChange={event => setEdited(event.target.value)}
-                            rows={4}
-                            className="mt-1"
-                        />
-                    ) : (
-                        <p className="mt-1 whitespace-pre-wrap rounded-md bg-surface-inset p-2 text-sm">
-                            {proposal.proposedText}
-                        </p>
-                    )}
-                </div>
+            <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-medium">{m.composer_assist_proposal_title()}</p>
+                {viewToggle}
             </div>
+            {editing ? (
+                <Textarea
+                    aria-label={m.composer_assist_suggestion_label()}
+                    value={edited}
+                    onChange={event => setEdited(event.target.value)}
+                    rows={4}
+                    className="mt-2"
+                />
+            ) : (
+                <DiffText
+                    original={proposal.originalText}
+                    proposed={proposal.proposedText}
+                    view={view}
+                />
+            )}
             <WarningList warnings={proposal.warnings} />
             {error !== null ? (
                 <p role="alert" className="mt-2 text-xs text-destructive">

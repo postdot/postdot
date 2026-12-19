@@ -1,7 +1,7 @@
 import type { DatabaseHandle } from './client'
 
 /**
- * Composer writing help storage (migration 0084): the installation switch, each person's
+ * Composer writing help storage (migration 0085): the installation switch, each person's
  * opt-out and the per-action usage counter. No proposed or accepted text is ever stored
  * here; the counter holds action names and counts only.
  */

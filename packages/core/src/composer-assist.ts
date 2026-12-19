@@ -105,6 +105,10 @@ export const composerAssistWarningSchema = Type.Object({
     ]),
     /** The channel whose limit is exceeded, for over-limit. */
     channelName: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
+    /** The link the proposal removed or replaced, for links-changed. */
+    from: Type.Optional(Type.String({ minLength: 1, maxLength: 2048 })),
+    /** The link the proposal added or replaced it with, for links-changed. */
+    to: Type.Optional(Type.String({ minLength: 1, maxLength: 2048 })),
 })
 export type ComposerAssistWarning = Static<typeof composerAssistWarningSchema>
 
@@ -143,8 +147,12 @@ export type ComposerAssistProposal = Static<typeof composerAssistProposalSchema>
 const urlPattern = /https?:\/\/[^\s…)\]]+/giu
 const mentionPattern = /(?:^|\s)@([\p{L}\p{N}_.-]+)/giu
 
+function matchedTexts(pattern: RegExp, text: string): string[] {
+    return [...text.matchAll(pattern)].map(match => match[0])
+}
+
 function sortedMatches(pattern: RegExp, text: string): string[] {
-    return [...text.matchAll(pattern)].map(match => match[0].toLowerCase()).toSorted()
+    return matchedTexts(pattern, text).map(match => match.toLowerCase()).toSorted()
 }
 
 /**
@@ -164,11 +172,26 @@ export function composerAssistWarnings(
             warnings.push({ code: 'over-limit', channelName: channel.channelName })
         }
     }
+    const originalLinks = matchedTexts(urlPattern, originalText)
+    const proposedLinks = matchedTexts(urlPattern, proposedText)
     if (
-        sortedMatches(urlPattern, originalText).join('') !==
-        sortedMatches(urlPattern, proposedText).join('')
+        originalLinks.map(link => link.toLowerCase()).toSorted().join('') !==
+        proposedLinks.map(link => link.toLowerCase()).toSorted().join('')
     ) {
-        warnings.push({ code: 'links-changed' })
+        // Name the links that changed so the person can check them: pair a removed link
+        // with an added one by position, and list any unpaired side on its own.
+        const removed = originalLinks.filter(link => !proposedLinks.includes(link))
+        const added = proposedLinks.filter(link => !originalLinks.includes(link))
+        const pairs = Math.min(removed.length, added.length)
+        for (let index = 0; index < pairs && warnings.length < 6; index++) {
+            warnings.push({ code: 'links-changed', from: removed[index], to: added[index] })
+        }
+        for (let index = pairs; index < removed.length && warnings.length < 6; index++) {
+            warnings.push({ code: 'links-changed', from: removed[index] })
+        }
+        for (let index = pairs; index < added.length && warnings.length < 6; index++) {
+            warnings.push({ code: 'links-changed', to: added[index] })
+        }
     }
     if (
         sortedMatches(mentionPattern, originalText).join('') !==
