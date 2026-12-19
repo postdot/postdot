@@ -5897,5 +5897,21 @@
                 "countPlural=other": "{c} ความคิดเห็นที่ยังไม่แก้ไข"
             }
         }
-    ]
+    ],
+    "post_assignee_label": "ผู้รับผิดชอบ",
+    "post_assignee_unassigned_label": "ยังไม่มอบหมาย",
+    "activity_post_assigned_message": "มอบหมายโพสต์แล้ว",
+    "activity_post_assigned_to_message": "มอบหมายให้ {name}",
+    "activity_post_unassigned_message": "ถอดผู้รับผิดชอบแล้ว",
+    "activity_idea_created": "บันทึกไอเดียแล้ว",
+    "personal_notifications_event_post_assigned_label": "โพสต์ถูกมอบหมายให้คุณ",
+    "queue_assignee_filter_label": "ผู้รับผิดชอบ",
+    "queue_assignee_everyone_label": "ทุกคน",
+    "queue_assigned_to_me_label": "มอบหมายให้ฉัน",
+    "ideas_title": "ไอเดีย",
+    "ideas_empty": "ยังไม่มีไอเดีย บันทึกไอเดียต่อไปด้านบน",
+    "ideas_capture_label": "ไอเดียใหม่",
+    "ideas_capture_placeholder": "เขียนไอเดีย",
+    "ideas_turn_into_post_label": "แปลงเป็นโพสต์",
+    "composer_save_as_idea_label": "บันทึกเป็นไอเดีย"
 }

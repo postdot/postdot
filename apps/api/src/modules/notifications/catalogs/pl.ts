@@ -33,6 +33,11 @@ export const catalogPl: LocaleText = {
         body: 'W komentarzu do {post} pojawiła się wzmianka od {reviewer}.',
         genericBody: 'Pojawiła się wzmianka o Tobie w komentarzu.',
     },
+    post_assigned: {
+        title: 'Przypisano ci post',
+        body: '{post} został ci przypisany.',
+        genericBody: 'Przypisano ci post.',
+    },
     actionLabel: 'Otwórz publikację',
     test: {
         title: 'Testowy alert Postdot',

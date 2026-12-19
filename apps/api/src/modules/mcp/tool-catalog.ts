@@ -1006,6 +1006,21 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Resolves or reopens a comment: resolved true settles it, false reopens it. Any editor can settle a thread.',
     },
+    {
+        operationId: 'setPostAssignee',
+        guidance:
+            'Assigns a post to a project member by user id, or clears the assignee with null. The assignee gets a notification when someone else assigns them. List publications with assignee=me to see only the caller’s assigned work.',
+    },
+    {
+        operationId: 'createIdea',
+        guidance:
+            'Captures an idea: a post with source text and optional project tag ids, but no channels and no date. It appears in the project’s Ideas view until someone adds destinations in the composer.',
+    },
+    {
+        operationId: 'listIdeas',
+        guidance:
+            'Lists the project’s ideas: posts that have no publications yet, newest first, with their post-level tag ids.',
+    },
     { operationId: 'listPublicationSummaries' },
     {
         operationId: 'exportProjectPublicationsCsv',

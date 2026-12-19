@@ -6302,5 +6302,21 @@
                 "countPlural=many": "{cA} تعليقًا غير محلول"
             }
         }
-    ]
+    ],
+    "post_assignee_label": "المسؤول",
+    "post_assignee_unassigned_label": "غير معيّن",
+    "activity_post_assigned_message": "تم تعيين المنشور",
+    "activity_post_assigned_to_message": "تم التعيين إلى {name}",
+    "activity_post_unassigned_message": "أُزيل المسؤول",
+    "activity_idea_created": "تم حفظ فكرة",
+    "personal_notifications_event_post_assigned_label": "تم تعيين منشور لك",
+    "queue_assignee_filter_label": "المسؤول",
+    "queue_assignee_everyone_label": "الجميع",
+    "queue_assigned_to_me_label": "معيّنة إليّ",
+    "ideas_title": "أفكار",
+    "ideas_empty": "لا أفكار بعد. سجّل الفكرة التالية في الأعلى.",
+    "ideas_capture_label": "فكرة جديدة",
+    "ideas_capture_placeholder": "اكتب الفكرة",
+    "ideas_turn_into_post_label": "حوّل إلى منشور",
+    "composer_save_as_idea_label": "احفظ كفكرة"
 }

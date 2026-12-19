@@ -25,6 +25,7 @@ import {
     type ProjectInboxPage,
     type SendPublicationReplyBody,
     type PostComment,
+    type ProjectMemberSummary,
 } from '@postdot/client'
 import { publishedLinkDecision, type PublishedLinkDecision } from '@postdot/core'
 
@@ -854,6 +855,43 @@ export async function setPostCommentResolved(
             .resolution.post({ resolved })
     )
     return body.comment
+}
+
+/** Project members who can be assigned a post (editors and owners). */
+export async function listProjectMembers(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<readonly ProjectMemberSummary[]> {
+    const body = unwrap(await client.api.projects({ projectId }).members.get(readOptions(signal)))
+    return body.members
+}
+
+/** Assign a post to a member, or unassign it with null. Returns the new assignee. */
+export async function setPostAssignee(
+    client: PostdotClient,
+    projectId: string,
+    postId: string,
+    assigneeUserId: string | null
+): Promise<string | null> {
+    const body = unwrap(
+        await client.api.projects({ projectId }).posts({ postId }).assignee.put({ assigneeUserId })
+    )
+    return body.post.assigneeUserId
+}
+
+/** Capture an idea: a post with text, no channels and no date. */
+export async function createIdea(
+    client: PostdotClient,
+    projectId: string,
+    text: string
+): Promise<string> {
+    const body = unwrap(
+        await client.api.projects({ projectId }).ideas.post({
+            sourceContent: { body: { text, format: 'plain_text' as const }, media: [] },
+        })
+    )
+    return body.post.id
 }
 
 /** Delete a trashed post permanently, media included. The server allows the owner only. */

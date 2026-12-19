@@ -5902,5 +5902,21 @@
                 "countPlural=other": "{c} غیر حل شدہ تبصرے"
             }
         }
-    ]
+    ],
+    "post_assignee_label": "ذمہ دار",
+    "post_assignee_unassigned_label": "تفویض نہیں",
+    "activity_post_assigned_message": "پوسٹ تفویض کی گئی",
+    "activity_post_assigned_to_message": "{name} کو تفویض کی گئی",
+    "activity_post_unassigned_message": "ذمہ دار ہٹا دیا گیا",
+    "activity_idea_created": "خیال محفوظ ہوا",
+    "personal_notifications_event_post_assigned_label": "ایک پوسٹ آپ کو تفویض کی گئی",
+    "queue_assignee_filter_label": "ذمہ دار",
+    "queue_assignee_everyone_label": "تمام ارکان",
+    "queue_assigned_to_me_label": "مجھے تفویض شدہ",
+    "ideas_title": "خیالات",
+    "ideas_empty": "ابھی کوئی خیال نہیں۔ اگلا خیال اوپر درج کریں۔",
+    "ideas_capture_label": "نیا خیال",
+    "ideas_capture_placeholder": "خیال لکھیں",
+    "ideas_turn_into_post_label": "پوسٹ میں بدلیں",
+    "composer_save_as_idea_label": "خیال کے طور پر محفوظ کریں"
 }

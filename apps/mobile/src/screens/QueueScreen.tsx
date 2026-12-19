@@ -9,6 +9,7 @@ import { LinearTransition } from 'react-native-reanimated'
 
 import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { SolarIcon } from '../components/Icon'
+import { IdeaCaptureSheet } from '../components/idea-capture-sheet'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { hasCardThumbnail } from '../components/queue/publication-card'
 import { PublicationCard } from '../components/queue/PublicationCard'
@@ -241,6 +242,7 @@ export function QueueScreen() {
     const [loadMoreFailed, setLoadMoreFailed] = useState<'error' | 'timeout' | null>(null)
     const [selected, setSelected] = useState<QueuePublication | null>(null)
     const [filter, setFilter] = useState<QueueFilter>('all')
+    const [ideaCaptureOpen, setIdeaCaptureOpen] = useState(false)
     // M10: the row playing its handled exit, and the sheet's summoning
     // origin for M11.
     const [exitingId, setExitingId] = useState<string | null>(null)
@@ -683,7 +685,19 @@ export function QueueScreen() {
         <Screen>
             <View style={{ flex: 1 }}>
                 <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-                    <TitleRow title={t('queue_title')} />
+                    <TitleRow
+                        title={t('queue_title')}
+                        action={
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={t('ideas_capture_label')}
+                                hitSlop={8}
+                                onPress={() => setIdeaCaptureOpen(true)}
+                                style={{ padding: 4 }}>
+                                <SolarIcon name="lightbulb" color={theme.ink} size={24} />
+                            </Pressable>
+                        }
+                    />
                 </View>
                 {showOverview ? (
                     <View
@@ -851,6 +865,8 @@ export function QueueScreen() {
             </View>
 
             <ComposerFab />
+
+            <IdeaCaptureSheet visible={ideaCaptureOpen} onClose={() => setIdeaCaptureOpen(false)} />
 
             {selectedItem !== null ? (
                 <PublicationSheet

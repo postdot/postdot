@@ -195,7 +195,9 @@ function ActivityFeedEntry({
                     ) : null}
                 </p>
                 {text.details.length > 0 ? (
-                    <p className="mt-0.5 text-xs text-muted-foreground">{text.details.join(' ')}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground" dir="auto">
+                        {text.details.join(' ')}
+                    </p>
                 ) : null}
             </div>
             <time

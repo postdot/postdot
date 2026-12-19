@@ -91,12 +91,14 @@ export function PublicationQueuePage({
     initialSort,
     initialTagIds = [],
     initialView = 'posts',
+    initialAssignedToMe = false,
 }: {
     readonly channelId?: string
     readonly initialView?: 'queue' | 'posts'
     readonly initialFilter?: QueueFilter
     readonly initialSort?: PublicationQueueSort
     readonly initialTagIds?: readonly string[]
+    readonly initialAssignedToMe?: boolean
 }) {
     const { locale } = useLanguage()
     const queryClient = useQueryClient()
@@ -141,6 +143,7 @@ export function PublicationQueuePage({
         initialSort ?? defaultPublicationQueueSort(initialFilter)
     )
     const [tagIds, setTagIds] = useState<string[]>(() => [...initialTagIds])
+    const [assignedToMe, setAssignedToMe] = useState(initialAssignedToMe)
     const [selectedPublicationIds, setSelectedPublicationIds] = useState<Set<string>>(
         () => new Set()
     )
@@ -220,6 +223,10 @@ export function PublicationQueuePage({
         setTagIds(initialTagIdsKey === '' ? [] : initialTagIdsKey.split('\u0000'))
         setSelectedPublicationIds(new Set())
     }, [initialTagIdsKey])
+    useEffect(() => {
+        setAssignedToMe(initialAssignedToMe)
+        setSelectedPublicationIds(new Set())
+    }, [initialAssignedToMe])
     const duePublicationIds = useMemo(() => new Set(due.map(publication => publication.id)), [due])
     const browserSignedOutPublicationIds = useMemo(
         () =>
@@ -236,7 +243,7 @@ export function PublicationQueuePage({
     )
     const channelOrder = useMemo(() => channelOrderOf(channels), [channels])
     const channel = channels.find(item => item.id === channelId)
-    const hasActiveFilters = !!channelId || tagIds.length > 0 || filter === 'manual'
+    const hasActiveFilters = !!channelId || tagIds.length > 0 || filter === 'manual' || assignedToMe
     // The author's unfinished composer draft is a server draft like any other (PUB-10):
     // the queue lists it in Drafts instead of the composer hiding it.
     const composerDraftQuery = useQuery({
@@ -246,6 +253,12 @@ export function PublicationQueuePage({
         retry: 1,
     })
     const composerDraft = composerDraftQuery.data?.draft ?? null
+    // The Assigned-to-me filter is team machinery: solo projects never see it.
+    const membersQuery = useQuery({
+        queryKey: ['project-members', project.id],
+        queryFn: () => api.listProjectMembers(project.id),
+    })
+    const teamProject = (membersQuery.data?.members.length ?? 0) > 1
     const composerDraftVisible =
         composerDraft !== null &&
         canEditProject &&
@@ -304,18 +317,21 @@ export function PublicationQueuePage({
     // One scope set per queue, whatever tab is open (QA1A-25). Every tab states what it lists
     // from these rows, so no count can promise rows the list does not hold, and no row is
     // counted twice. The server pages the set when a filter narrows it.
-    const useServerQueue = tagIds.length > 0 || sort !== 'queue' || channelId !== undefined
+    const useServerQueue =
+        tagIds.length > 0 || sort !== 'queue' || channelId !== undefined || assignedToMe
     const queueQuery = useInfiniteQuery({
         queryKey: [
             ...projectQueryKeys.publicationQueues(project.id),
             channelId,
             sort,
             tagIds.join('\u0000'),
+            assignedToMe ? 'assignee:me' : 'assignee:any',
         ],
         queryFn: ({ pageParam }: { pageParam: string | undefined }) =>
             api.listPublications(project.id, {
                 cursor: pageParam,
                 channelId,
+                assignee: assignedToMe ? 'me' : undefined,
                 // 50 rows bounds one gesture's mount work at ~1.3 ms/row.
                 limit: 50,
                 sort,
@@ -611,6 +627,16 @@ export function PublicationQueuePage({
             }),
         })
     }
+    function changeAssignedToMe(next: boolean) {
+        setAssignedToMe(next)
+        clearPublicationSelection()
+        void navigate({
+            search: current => ({
+                ...current,
+                assignee: next ? ('me' as const) : undefined,
+            }),
+        })
+    }
     const queueFilterGroups: FilterGroup[] = [
         {
             anyValue: 'all',
@@ -631,6 +657,21 @@ export function PublicationQueuePage({
             options: projectTags.map(tag => ({ label: tag.name, value: tag.id })),
             selected: tagIds,
         },
+        ...(teamProject
+            ? [
+                  {
+                      anyValue: 'all',
+                      id: 'assignee',
+                      label: m.queue_assignee_filter_label(),
+                      onChange: (values: string[]) => changeAssignedToMe(values[0] === 'me'),
+                      options: [
+                          { label: m.queue_assignee_everyone_label(), value: 'all' },
+                          { label: m.queue_assigned_to_me_label(), value: 'me' },
+                      ],
+                      selected: [assignedToMe ? 'me' : 'all'],
+                  },
+              ]
+            : []),
     ]
 
     function changeFilter(nextFilter: QueueFilter) {

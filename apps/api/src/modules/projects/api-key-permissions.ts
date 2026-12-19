@@ -884,6 +884,12 @@ export function requiredApiKeyCapability(
         return 'project:read'
     }
 
+    // Ideas: reading the backlog is project data; capturing one manages posts.
+    if (resource === 'ideas' && detail.length === 0) {
+        if (normalizedMethod === 'GET') return 'project:read'
+        return normalizedMethod === 'POST' ? 'publication:manage' : null
+    }
+
     if (resource === 'publishers' && detail.length === 0 && normalizedMethod === 'GET') {
         return 'project:read'
     }
@@ -929,6 +935,10 @@ export function requiredApiKeyCapability(
             detail[3] === 'resolution' &&
             normalizedMethod === 'POST'
         ) {
+            return 'publication:manage'
+        }
+        // Assignment is post management under the same capability.
+        if (detail.length === 2 && detail[1] === 'assignee' && normalizedMethod === 'PUT') {
             return 'publication:manage'
         }
         if (detail.length === 3 && detail[1] === 'pending-quotes' && normalizedMethod === 'DELETE')

@@ -288,6 +288,7 @@ describe('notification store', () => {
                 { kind: 'manual_due', inAppEnabled: true },
                 { kind: 'client_review_decided', inAppEnabled: true },
                 { kind: 'post_comment_mention', inAppEnabled: true },
+                { kind: 'post_assigned', inAppEnabled: true },
             ])
             await fixture.notifications.updatePreference({
                 projectId: fixture.project.project.id,

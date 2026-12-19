@@ -5902,5 +5902,21 @@
                 "countPlural=other": "{cE} دیدگاه حل‌نشده"
             }
         }
-    ]
+    ],
+    "post_assignee_label": "مسئول",
+    "post_assignee_unassigned_label": "تعیین نشده",
+    "activity_post_assigned_message": "نوشته محول شد",
+    "activity_post_assigned_to_message": "محول به {name}",
+    "activity_post_unassigned_message": "مسئول برداشته شد",
+    "activity_idea_created": "ایده ذخیره شد",
+    "personal_notifications_event_post_assigned_label": "یک نوشته به شما محول شد",
+    "queue_assignee_filter_label": "مسئول",
+    "queue_assignee_everyone_label": "همه",
+    "queue_assigned_to_me_label": "محول به من",
+    "ideas_title": "ایده‌ها",
+    "ideas_empty": "هنوز ایده‌ای نیست. ایده بعدی را در بالا ثبت کنید.",
+    "ideas_capture_label": "ایده جدید",
+    "ideas_capture_placeholder": "ایده را بنویسید",
+    "ideas_turn_into_post_label": "تبدیل به نوشته",
+    "composer_save_as_idea_label": "ذخیره به‌عنوان ایده"
 }

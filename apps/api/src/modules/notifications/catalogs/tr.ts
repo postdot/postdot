@@ -33,6 +33,11 @@ export const catalogTr: LocaleText = {
         body: '{reviewer}, {post} hakkındaki bir yorumda sizden bahsetti.',
         genericBody: 'Bir yorumda sizden bahsedildi.',
     },
+    post_assigned: {
+        title: 'Size bir gönderi atandı',
+        body: '{post} size atandı.',
+        genericBody: 'Size bir gönderi atandı.',
+    },
     actionLabel: 'Yayını aç',
     test: {
         title: 'Postdot test uyarısı',

@@ -190,6 +190,7 @@ export function toPost(row: PostRow): Post {
         sourceContent: parseSourceContent(row.sourceContentJson),
         sourceRevision: row.sourceRevision,
         createdByActorId: row.createdByActorId,
+        assigneeUserId: row.assigneeUserId,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
     }
@@ -241,6 +242,7 @@ export function toPublicationSummary(row: PublicationSummaryRow): PublicationSum
             row.draftContentJson !== row.targetContentJson,
         tagIds: parseJsonStringArray(row.tagIdsJson, 'publication tag IDs'),
         unresolvedCommentCount: row.unresolvedCommentCount ?? 0,
+        assigneeUserId: row.assigneeUserId ?? null,
         // Attached by the read store, which reads the decisions of a whole page
         // in one query; a summary built anywhere else carries none.
         clientReview: null,

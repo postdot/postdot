@@ -33,6 +33,11 @@ export const catalogAr: LocaleText = {
         body: 'ذكرك {reviewer} في تعليق على {post}.',
         genericBody: 'ذكرك أحدهم في تعليق.',
     },
+    post_assigned: {
+        title: 'تم تعيين منشور لك',
+        body: 'تم تعيين «{post}» لك.',
+        genericBody: 'تم تعيين منشور لك.',
+    },
     actionLabel: 'افتح المنشور',
     test: {
         title: 'تنبيه اختبار Postdot',

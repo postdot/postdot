@@ -27,6 +27,7 @@ import { createChannelProfileStore } from './manual-store/channel-profile-store'
 import { parseProfile } from './manual-store/content-codec'
 import { toAuditEvent, toProfileVersion, toPublication, toPublisher } from './manual-store/mappers'
 import { createPostCommentStore } from './manual-store/post-comment-store'
+import { createPostIdeaStore } from './manual-store/post-idea-store'
 import { createPostTrashStore } from './manual-store/post-trash-store'
 import { createProjectActivityStore } from './manual-store/project-activity-store'
 import { createProjectMemberApprovalPolicyReader } from './manual-store/project-approval-policy'
@@ -103,6 +104,12 @@ export type {
     UnresolvedCommentCount,
     UpdatePostCommentInput,
 } from './manual-store/post-comment-store'
+export type {
+    CreateIdeaInput,
+    IdeaRecord,
+    SetPostAssigneeInput,
+    SetPostAssigneeResult,
+} from './manual-store/post-idea-store'
 export type {
     ListProjectActivityInput,
     ProjectActivityEntry,
@@ -538,6 +545,8 @@ export interface PublicationSummary extends Publication {
     readonly tagIds: readonly string[]
     /** Unresolved comments on this post: whole-post ones plus this version's. */
     readonly unresolvedCommentCount: number
+    /** Project member user id the post is assigned to, or null. */
+    readonly assigneeUserId: string | null
     /** Null until a reviewer outside the project decided; the latest decision otherwise. */
     readonly clientReview: PublicationClientReview | null
     /** Null when the post carries no GIF; the channel's decision otherwise. */
@@ -1429,6 +1438,26 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         },
     })
 
+    const postIdeaStore = createPostIdeaStore(database, {
+        now,
+        createId,
+        loadActor: async (projectId, subjectId) =>
+            await loadActorStatement.get(projectId, subjectId),
+        insertAuditEvent: async input => {
+            recordDatabaseCommitProject(database, input.projectId)
+            return await insertAuditEventStatement.run(
+                input.id,
+                input.projectId,
+                input.actorId,
+                input.action,
+                input.entityType,
+                input.entityId,
+                input.metadataJson,
+                input.createdAt
+            )
+        },
+    })
+
     const projectActivityStore = createProjectActivityStore(database, {
         loadActor: async (projectId, subjectId) =>
             await loadActorStatement.get(projectId, subjectId),
@@ -1514,6 +1543,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         ...publicationDraftLifecycleStore,
         ...postTrashStore,
         ...postCommentStore,
+        ...postIdeaStore,
         ...projectActivityStore,
         ...createPublicationMoveStore(database, {
             now,

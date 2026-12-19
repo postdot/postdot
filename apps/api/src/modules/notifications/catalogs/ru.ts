@@ -33,6 +33,11 @@ export const catalogRu: LocaleText = {
         body: 'Вас упомянули в комментарии к {post} ({reviewer}).',
         genericBody: 'Вас упомянули в комментарии.',
     },
+    post_assigned: {
+        title: 'Вам назначили публикацию',
+        body: '{post} назначили вам.',
+        genericBody: 'Вам назначили публикацию.',
+    },
     actionLabel: 'Открыть публикацию',
     test: {
         title: 'Тестовый алерт Postdot',
