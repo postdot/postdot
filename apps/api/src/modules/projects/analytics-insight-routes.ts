@@ -2,6 +2,7 @@ import type { BestTimeMatrix } from '@postdot/core'
 import type {
     AccessStore,
     AnalyticsInsightsStore,
+    ProjectEngagementResult,
     AnalyticsCollectionSetting,
     AnalyticsSettingsStore,
     BestTimeStore,
@@ -31,6 +32,28 @@ const periodQuery = {
 }
 
 const dayMs = 24 * 60 * 60 * 1000
+
+/**
+ * The reach and follower metric names the provider catalog declares. The engagement read
+ * takes them as arguments so the persistence layer stays free of provider knowledge.
+ */
+const reachMetrics = catalogMetricNames('publication', 'reach')
+const followerMetrics = catalogMetricNames('account', 'followers')
+
+function catalogMetricNames(
+    subject: 'publication' | 'account',
+    role: 'reach' | 'followers'
+): string[] {
+    const names = new Set<string>()
+    for (const provider of providerMetricCatalog) {
+        const metrics =
+            subject === 'publication' ? provider.publicationMetrics : provider.accountMetrics
+        for (const metric of metrics) {
+            if (metric.role === role) names.add(metric.metricName)
+        }
+    }
+    return [...names]
+}
 
 function resolvePeriod(
     query: { readonly days?: number; readonly from?: number; readonly to?: number },
@@ -101,6 +124,40 @@ const bestTimeMatrixResponseSchema = Type.Unsafe<BestTimeMatrix>(
                 hour: Type.Integer({ minimum: 0, maximum: 23 }),
                 score: Type.Number({ minimum: 0 }),
                 sampleSize: Type.Integer({ minimum: 1 }),
+            })
+        ),
+    })
+)
+
+const projectEngagementChannelSchema = Type.Object({
+    channelId: Type.String({ minLength: 1 }),
+    channelName: Type.String({ minLength: 1 }),
+    interactions: Type.Integer({ minimum: 0 }),
+    measuredPublications: Type.Integer({ minimum: 0 }),
+    reach: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    followers: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    lastCollectedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+})
+
+const projectEngagementResponseSchema = Type.Unsafe<ProjectEngagementResult>(
+    Type.Object({
+        projectId: Type.String({ minLength: 1 }),
+        timeZone: Type.String({ minLength: 1 }),
+        range: Type.Object({
+            from: Type.Integer({ minimum: 0 }),
+            to: Type.Integer({ minimum: 0 }),
+        }),
+        measuredPublications: Type.Integer({ minimum: 0 }),
+        interactionTotal: Type.Integer({ minimum: 0 }),
+        reachTotal: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+        reachChannels: Type.Integer({ minimum: 0 }),
+        lastCollectedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+        channels: Type.Array(projectEngagementChannelSchema),
+        readings: Type.Array(
+            Type.Object({
+                day: Type.String({ minLength: 10, maxLength: 10 }),
+                channelId: Type.String({ minLength: 1 }),
+                interactions: Type.Integer({ minimum: 0 }),
             })
         ),
     })
@@ -256,6 +313,43 @@ export function registerAnalyticsInsightRoutes<const Routes extends Record<strin
                     channelId: query.channelId ?? null,
                     tagId: query.tagId ?? null,
                     limit: query.limit,
+                })
+                return result === null
+                    ? status(404, { error: { code: 'not_found', message: 'Project not found' } })
+                    : result
+            }
+        )
+        .get(
+            '/api/projects/:projectId/analytics/engagement',
+            {
+                auth: true,
+                params: projectParams,
+                query: Type.Object(periodQuery),
+                response: {
+                    200: projectEngagementResponseSchema,
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    422: errorResponse,
+                },
+                detail: {
+                    operationId: 'getProjectEngagement',
+                    summary: 'Read a project engagement, split by channel and civil day',
+                    description:
+                        'One row per measured publication carries its strongest shared signal, so the total, the per-channel split and the daily series add up to the same sum. Reach and followers are reported only where the platform measures them; a channel that cannot report a number stays null instead of reading zero. Days are civil days in the project time zone.',
+                    tags: ['Analytics'],
+                },
+            },
+            async ({ params, query, status, user }) => {
+                const range = resolvePeriod(query, now())
+                const result = await options.insights.getProjectEngagement({
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    from: range.from,
+                    to: range.to,
+                    reachMetrics,
+                    followerMetrics,
                 })
                 return result === null
                     ? status(404, { error: { code: 'not_found', message: 'Project not found' } })

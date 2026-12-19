@@ -5,6 +5,7 @@ import {
     requireNonBlank,
     requireTimestamp,
     weeklyDigestMetricLabels,
+    zonedDayKey,
     type AnalyticsTopPublicationCandidate,
     type RankedAnalyticsPublications,
     type WeeklyDigestCandidateMetric,
@@ -79,6 +80,52 @@ export interface WorkspaceAnalyticsResult {
         readonly measuredPublications: number
     }
     readonly lastCollectedAt: number | null
+}
+
+export interface ProjectEngagementInput extends AnalyticsRange {
+    readonly projectId: string
+    readonly subjectId: string
+    /**
+     * The provider catalog's reach and follower metric names, passed in by the API so this
+     * module stays provider-neutral while still recognising the numbers a platform reports.
+     */
+    readonly reachMetrics: readonly string[]
+    readonly followerMetrics: readonly string[]
+}
+
+/** One channel's engagement inside the period, each number counted once per publication. */
+export interface ProjectEngagementChannel {
+    readonly channelId: string
+    readonly channelName: string
+    readonly interactions: number
+    readonly measuredPublications: number
+    readonly reach: number | null
+    readonly followers: number | null
+    readonly lastCollectedAt: number | null
+}
+
+/**
+ * One measured publication's contribution, on the civil day it was published. The client
+ * adds them per channel and per week, and takes a median for a week, so the same reading
+ * answers the total, the split and the cadence without a second read.
+ */
+export interface ProjectEngagementReading {
+    readonly day: string
+    readonly channelId: string
+    readonly interactions: number
+}
+
+export interface ProjectEngagementResult {
+    readonly projectId: string
+    readonly timeZone: string
+    readonly range: AnalyticsRange
+    readonly measuredPublications: number
+    readonly interactionTotal: number
+    readonly reachTotal: number | null
+    readonly reachChannels: number
+    readonly lastCollectedAt: number | null
+    readonly channels: readonly ProjectEngagementChannel[]
+    readonly readings: readonly ProjectEngagementReading[]
 }
 
 export interface AnalyticsCollectionCandidate {
@@ -156,6 +203,39 @@ interface ProjectRow {
     readonly clientName: string | null
 }
 
+interface ProjectTimeZoneRow {
+    readonly timeZone: string
+}
+
+interface EngagementPublicationRow {
+    readonly publicationId: string
+    readonly channelId: string
+    readonly publishedAt: number
+    readonly value: number
+}
+
+interface EngagementReachRow {
+    readonly publicationId: string
+    readonly channelId: string
+    readonly value: number
+}
+
+interface EngagementFollowerRow {
+    readonly channelId: string
+    readonly value: number
+    readonly fetchedAt: number
+}
+
+interface EngagementChannelRow {
+    readonly channelId: string
+    readonly channelName: string
+}
+
+interface EngagementCollectionRow {
+    readonly channelId: string
+    readonly lastCollectedAt: number | null
+}
+
 interface MemberRow {
     readonly projectId: string
     readonly subjectId: string
@@ -163,6 +243,20 @@ interface MemberRow {
 
 /** Publications one ranked read looks at before ranking; the API never ranks beyond this. */
 const maximumCandidatePublications = 500
+/** Metric names one catalog read may carry, so a caller cannot build an unbounded IN list. */
+const maximumCatalogMetrics = 32
+
+/** Trimmed, de-duplicated, sorted metric names from the provider catalog. */
+function catalogMetricNames(metricNames: readonly string[]): string[] {
+    const unique = new Set<string>()
+    for (const name of metricNames) {
+        const trimmed = name.trim()
+        if (trimmed.length === 0) continue
+        unique.add(trimmed)
+        if (unique.size === maximumCatalogMetrics) break
+    }
+    return [...unique].sort()
+}
 const maximumWorkspaceProjects = 200
 
 /**
@@ -386,6 +480,174 @@ export function createAnalyticsInsightsStore(
             group by observations.project_id
         `)
 
+    const projectTimeZoneStatement = sql.statement<ProjectTimeZoneRow, [string, string]>(
+        String.raw`
+        select projects.time_zone as timeZone
+        from projects
+        inner join actors
+            on actors.project_id = projects.id
+           and actors.subject_id = ?2
+           and actors.kind in ('human', 'agent', 'api_token')
+        where projects.id = ?1
+        limit 1
+    `
+    )
+
+    const engagementChannelRowsStatement = sql.statement<EngagementChannelRow, [string]>(
+        String.raw`
+        select channels.id as channelId,
+               channels.name as channelName
+        from channels
+        inner join project_channel_attachments as attachments
+            on attachments.channel_id = channels.id
+           and attachments.project_id = ?1
+           and attachments.state = 'active'
+        where channels.state = 'active'
+    `
+    )
+
+    /**
+     * One row per measured publication carrying its strongest shared signal, the same rule
+     * the ranked list and the workspace roll-up use, so the three numbers a reader sees on
+     * one page cannot disagree.
+     */
+    const engagementPublicationRowsStatement = sql.statement<
+        EngagementPublicationRow,
+        [string, number, number]
+    >(String.raw`
+        with measured as (
+            select observations.postdot_entity_id as publicationId,
+                   observations.metric_name as metricName,
+                   observations.value as value,
+                   ${groupRank} as groupRank,
+                   row_number() over (
+                       partition by observations.postdot_entity_id, observations.metric_name
+                       order by observations.fetched_at desc, observations.id desc
+                   ) as rowRank
+            from provider_analytics_observations as observations
+            inner join publications
+                on publications.project_id = observations.project_id
+               and publications.id = observations.postdot_entity_id
+               and publications.state = 'published'
+               and publications.published_at >= ?2
+               and publications.published_at <= ?3
+            where observations.project_id = ?1
+              and observations.subject_type = 'content'
+              and observations.postdot_entity_type = 'publication'
+              and observations.availability = 'measured'
+              and observations.value is not null
+        ),
+        latest as (
+            select publicationId, metricName, value, groupRank
+            from measured
+            where rowRank = 1 and groupRank < 99
+        ),
+        cells as (
+            select publicationId, groupRank, max(value) as value
+            from latest
+            group by publicationId, groupRank
+        ),
+        strongest as (
+            select publicationId, min(groupRank) as groupRank
+            from cells
+            group by publicationId
+        )
+        select cells.publicationId as publicationId,
+               publications.channel_id as channelId,
+               publications.published_at as publishedAt,
+               cells.value as value
+        from cells
+        inner join strongest
+            on strongest.publicationId = cells.publicationId
+           and strongest.groupRank = cells.groupRank
+        inner join publications
+            on publications.project_id = ?1
+           and publications.id = cells.publicationId
+    `)
+
+    /** The largest reach a publication reported: a lower bound, never a platform audience. */
+    const engagementReachRowsStatement = (metrics: readonly string[]) =>
+        sql.statement<EngagementReachRow, [string, number, number, ...string[]]>(String.raw`
+            with ranked as (
+                select observations.postdot_entity_id as publicationId,
+                       observations.value as value,
+                       row_number() over (
+                           partition by observations.postdot_entity_id, observations.metric_name
+                           order by observations.fetched_at desc, observations.id desc
+                       ) as rowRank
+                from provider_analytics_observations as observations
+                inner join publications
+                    on publications.project_id = observations.project_id
+                   and publications.id = observations.postdot_entity_id
+                   and publications.state = 'published'
+                   and publications.published_at >= ?2
+                   and publications.published_at <= ?3
+                where observations.project_id = ?1
+                  and observations.subject_type = 'content'
+                  and observations.postdot_entity_type = 'publication'
+                  and observations.availability = 'measured'
+                  and observations.value is not null
+                  and observations.metric_name in (${metrics.map((_, index) => `?${index + 4}`).join(', ')})
+            )
+            select ranked.publicationId as publicationId,
+                   publications.channel_id as channelId,
+                   max(ranked.value) as value
+            from ranked
+            inner join publications
+                on publications.project_id = ?1
+               and publications.id = ranked.publicationId
+            where ranked.rowRank = 1
+            group by ranked.publicationId, publications.channel_id
+        `)
+
+    /**
+     * The newest account reading a channel reported. Followers are a level, not a period
+     * sum, so the latest fetch wins rather than the largest number ever seen.
+     */
+    const engagementFollowerRowsStatement = (metrics: readonly string[]) =>
+        sql.statement<EngagementFollowerRow, [string, ...string[]]>(String.raw`
+            with ranked as (
+                select observations.postdot_entity_id as channelId,
+                       observations.value as value,
+                       observations.fetched_at as fetchedAt,
+                       row_number() over (
+                           partition by observations.postdot_entity_id, observations.metric_name
+                           order by observations.fetched_at desc, observations.id desc
+                       ) as rowRank
+                from provider_analytics_observations as observations
+                where observations.project_id = ?1
+                  and observations.subject_type = 'account'
+                  and observations.postdot_entity_type = 'channel'
+                  and observations.availability = 'measured'
+                  and observations.value is not null
+                  and observations.metric_name in (${metrics.map((_, index) => `?${index + 2}`).join(', ')})
+            )
+            select ranked.channelId as channelId,
+                   ranked.value as value,
+                   ranked.fetchedAt as fetchedAt
+            from ranked
+            where ranked.rowRank = 1
+            order by ranked.channelId, ranked.fetchedAt desc, ranked.value desc
+        `)
+
+    const engagementCollectionRowsStatement = sql.statement<
+        EngagementCollectionRow,
+        [string, number, number]
+    >(String.raw`
+        select publications.channel_id as channelId,
+               max(observations.fetched_at) as lastCollectedAt
+        from provider_analytics_observations as observations
+        inner join publications
+            on publications.project_id = observations.project_id
+           and publications.id = observations.postdot_entity_id
+           and publications.state = 'published'
+           and publications.published_at >= ?2
+           and publications.published_at <= ?3
+        where observations.project_id = ?1
+          and observations.postdot_entity_type = 'publication'
+        group by publications.channel_id
+    `)
+
     const candidateRowsStatement = sql.statement<CandidateRow, [number, number, number]>(String.raw`
         select publications.project_id as projectId,
                projects.name as projectName,
@@ -471,6 +733,134 @@ export function createAnalyticsInsightsStore(
     }
 
     return {
+        /**
+         * Engagement of one project for a period, split by channel and by civil day.
+         *
+         * One row per measured publication carries its strongest shared signal, so the total,
+         * the per-channel split and the weekly stack all add up to the same sum. Reach and
+         * followers come from the provider catalog the API passes in: a channel whose
+         * platform does not report a number stays null rather than reading zero.
+         */
+        async getProjectEngagement(
+            input: ProjectEngagementInput
+        ): Promise<ProjectEngagementResult | null> {
+            const projectId = requireNonBlank(input.projectId, 'projectId')
+            const subjectId = requireNonBlank(input.subjectId, 'subjectId')
+            const from = requireTimestamp(input.from, 'from')
+            const to = requireTimestamp(input.to, 'to')
+            const reachMetrics = catalogMetricNames(input.reachMetrics)
+            const followerMetrics = catalogMetricNames(input.followerMetrics)
+
+            return database.sql.transaction(async () => {
+                const project = await projectTimeZoneStatement.get(projectId, subjectId)
+                if (project === null) return null
+
+                const channelRows = await engagementChannelRowsStatement.all(projectId)
+                const publications = await engagementPublicationRowsStatement.all(
+                    projectId,
+                    from,
+                    to
+                )
+                const reachRows =
+                    reachMetrics.length === 0
+                        ? []
+                        : await engagementReachRowsStatement(reachMetrics).all(
+                              projectId,
+                              from,
+                              to,
+                              ...reachMetrics
+                          )
+                const followerRows =
+                    followerMetrics.length === 0
+                        ? []
+                        : await engagementFollowerRowsStatement(followerMetrics).all(
+                              projectId,
+                              ...followerMetrics
+                          )
+                const collectionRows = await engagementCollectionRowsStatement.all(
+                    projectId,
+                    from,
+                    to
+                )
+
+                const interactions = new Map<string, { total: number; measured: number }>()
+                const readings: ProjectEngagementReading[] = []
+                for (const row of publications) {
+                    const current = interactions.get(row.channelId) ?? { total: 0, measured: 0 }
+                    const value = Math.max(0, Number(row.value))
+                    current.total += value
+                    current.measured += 1
+                    interactions.set(row.channelId, current)
+                    readings.push({
+                        day: zonedDayKey(Number(row.publishedAt), project.timeZone),
+                        channelId: row.channelId,
+                        interactions: value,
+                    })
+                }
+                readings.sort((left, right) =>
+                    left.day < right.day ? -1 : left.day > right.day ? 1 : 0
+                )
+
+                const reach = new Map<string, number>()
+                for (const row of reachRows) {
+                    reach.set(row.channelId, (reach.get(row.channelId) ?? 0) + Number(row.value))
+                }
+
+                const followers = new Map<string, number>()
+                for (const row of followerRows) {
+                    // Rows arrive newest first per channel, so the first one wins.
+                    if (!followers.has(row.channelId)) {
+                        followers.set(row.channelId, Number(row.value))
+                    }
+                }
+
+                const collected = new Map(
+                    collectionRows.map(row => [row.channelId, row.lastCollectedAt])
+                )
+
+                const channels: ProjectEngagementChannel[] = channelRows.map(row => ({
+                    channelId: row.channelId,
+                    channelName: row.channelName,
+                    interactions: interactions.get(row.channelId)?.total ?? 0,
+                    measuredPublications: interactions.get(row.channelId)?.measured ?? 0,
+                    reach: reach.get(row.channelId) ?? null,
+                    followers: followers.get(row.channelId) ?? null,
+                    lastCollectedAt: collected.get(row.channelId) ?? null,
+                }))
+
+                const reachChannels = channels.filter(channel => channel.reach !== null).length
+                const collectedTimes = channels
+                    .map(channel => channel.lastCollectedAt)
+                    .filter((value): value is number => value !== null)
+
+                return {
+                    projectId,
+                    timeZone: project.timeZone,
+                    range: { from, to },
+                    measuredPublications: publications.length,
+                    interactionTotal: channels.reduce(
+                        (sum, channel) => sum + channel.interactions,
+                        0
+                    ),
+                    reachTotal:
+                        reachChannels === 0
+                            ? null
+                            : channels.reduce((sum, channel) => sum + (channel.reach ?? 0), 0),
+                    reachChannels,
+                    lastCollectedAt:
+                        collectedTimes.length === 0 ? null : Math.max(...collectedTimes),
+                    channels: channels.sort((left, right) =>
+                        left.channelName < right.channelName
+                            ? -1
+                            : left.channelName > right.channelName
+                              ? 1
+                              : 0
+                    ),
+                    readings,
+                }
+            })
+        },
+
         /**
          * The ranked publications of one period, or null when the project is not visible to
          * the subject. Ranking happens in core so the digest, the matrix and this read cannot

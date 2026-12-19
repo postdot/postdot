@@ -101,6 +101,7 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/settings/analytics', 'instance:admin'],
         ['PUT', '/api/settings/analytics', 'instance:admin'],
         ['GET', '/api/projects/project-1/analytics/top-publications', 'project:read'],
+        ['GET', '/api/projects/project-1/analytics/engagement', 'project:read'],
         ['GET', '/api/projects/project-1/channels/channel-1/best-time/matrix', 'project:read'],
         ['GET', '/api/workspaces/workspace-1/analytics', 'project:read'],
         ['GET', '/api/analytics/provider-metrics', 'project:read'],

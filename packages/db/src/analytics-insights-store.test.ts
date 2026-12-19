@@ -387,3 +387,133 @@ describe('best-time matrix read', () => {
         }
     })
 })
+
+describe('project engagement', () => {
+    it('counts each publication once by its strongest signal, split by channel and civil day', async () => {
+        const { database, close } = await openTestDatabase()
+        try {
+            const fixture = await seedFixture(database, 'engagement')
+            // Paris is one hour ahead in January: 23:30 UTC on the 14th is 00:30 on the 15th,
+            // and 12:00 UTC on the 14th stays on the 14th.
+            const lateEvening = Date.UTC(2026, 0, 14, 23, 30)
+            const midday = Date.UTC(2026, 0, 14, 12, 0)
+            await seedPublication(database, fixture, { id: 'both', publishedAt: lateEvening })
+            await seedPublication(database, fixture, { id: 'views-only', publishedAt: midday })
+            await seedPublication(database, fixture, {
+                id: 'silent',
+                publishedAt: Date.UTC(2026, 0, 13, 12, 0),
+            })
+            await seedObservation(database, fixture, {
+                publicationId: 'both',
+                metricName: 'like_count',
+                value: 12,
+                fetchedAt: now,
+            })
+            await seedObservation(database, fixture, {
+                publicationId: 'both',
+                metricName: 'impression_count',
+                value: 9_000,
+                fetchedAt: now,
+            })
+            await seedObservation(database, fixture, {
+                publicationId: 'both',
+                metricName: 'uniqueImpressionsCount',
+                value: 800,
+                fetchedAt: now,
+            })
+            await seedObservation(database, fixture, {
+                publicationId: 'views-only',
+                metricName: 'impression_count',
+                value: 9_000,
+                fetchedAt: now,
+            })
+            await database.sql
+                .statement(
+                    `insert into provider_analytics_observations
+                        (id, project_id, provider, subject_type, provider_subject_id, provider_subject_label,
+                         provider_content_revision_id, postdot_entity_type, postdot_entity_id, metric_name, value,
+                         unit, aggregation, reporting_period_start, reporting_period_end, observed_at, fetched_at,
+                         availability, freshness, provenance)
+                     values (?1, ?2, 'bluesky', 'account', ?3, null, null, 'channel', ?3, 'followersCount', 640,
+                             'count', 'cumulative_snapshot', null, null, null, ?4, 'measured', 'fresh', 'bluesky_api')`
+                )
+                .run(
+                    `observation-${crypto.randomUUID()}`,
+                    fixture.projectId,
+                    fixture.channelId,
+                    now - hour
+                )
+
+            const store = createAnalyticsInsightsStore(database, { now: () => now })
+            const result = await store.getProjectEngagement({
+                projectId: fixture.projectId,
+                subjectId: fixture.subjectId,
+                from: Date.UTC(2026, 0, 1),
+                to: Date.UTC(2026, 0, 31),
+                reachMetrics: ['uniqueImpressionsCount'],
+                followerMetrics: ['followersCount'],
+            })
+
+            expect(result).not.toBeNull()
+            // Likes outrank views, so the post that reported both contributes 12, not 9 000.
+            expect(result!.interactionTotal).toBe(9_012)
+            expect(result!.measuredPublications).toBe(2)
+            expect(result!.reachTotal).toBe(800)
+            expect(result!.reachChannels).toBe(1)
+            expect(result!.channels).toHaveLength(1)
+            expect(result!.channels[0]).toMatchObject({
+                channelId: fixture.channelId,
+                interactions: 9_012,
+                measuredPublications: 2,
+                reach: 800,
+                followers: 640,
+            })
+            expect(result!.readings).toEqual([
+                { day: '2026-01-14', channelId: fixture.channelId, interactions: 9_000 },
+                { day: '2026-01-15', channelId: fixture.channelId, interactions: 12 },
+            ])
+            expect(result!.timeZone).toBe('Europe/Paris')
+        } finally {
+            await close()
+        }
+    })
+
+    it('reports no reach where no platform measured one, instead of zero', async () => {
+        const { database, close } = await openTestDatabase()
+        try {
+            const fixture = await seedFixture(database, 'engagement-unmeasured')
+            await seedPublication(database, fixture, { id: 'silent', publishedAt: now - day })
+
+            const store = createAnalyticsInsightsStore(database, { now: () => now })
+            const result = await store.getProjectEngagement({
+                projectId: fixture.projectId,
+                subjectId: fixture.subjectId,
+                from: now - 7 * day,
+                to: now,
+                reachMetrics: ['uniqueImpressionsCount'],
+                followerMetrics: [],
+            })
+
+            expect(result!.measuredPublications).toBe(0)
+            expect(result!.interactionTotal).toBe(0)
+            expect(result!.reachTotal).toBeNull()
+            expect(result!.reachChannels).toBe(0)
+            expect(result!.readings).toEqual([])
+            expect(result!.channels[0]!.reach).toBeNull()
+            expect(result!.channels[0]!.followers).toBeNull()
+
+            expect(
+                await store.getProjectEngagement({
+                    projectId: fixture.projectId,
+                    subjectId: 'someone-else',
+                    from: now - 7 * day,
+                    to: now,
+                    reachMetrics: [],
+                    followerMetrics: [],
+                })
+            ).toBeNull()
+        } finally {
+            await close()
+        }
+    })
+})
