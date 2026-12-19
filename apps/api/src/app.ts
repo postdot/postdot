@@ -432,6 +432,7 @@ export interface PostdotAppOptions {
     readonly webhooks?: WebhookStore
     readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly webhookSender?: WebhookEventSender
     readonly webhookStudioOrigin?: string | null
     readonly publicationFirstComments?: PublicationFirstCommentService
@@ -573,6 +574,7 @@ function createDomainApp({
     webhooks,
     webhookPrivateDestinations,
     webhookResolveHostname,
+    feedResolveHostname,
     webhookSender,
     webhookStudioOrigin,
     publicationReplies,
@@ -1107,6 +1109,7 @@ function createDomainApp({
                 webhooks: webhookStore,
                 webhookPrivateDestinations,
                 webhookResolveHostname,
+                feedResolveHostname,
                 webhookSender,
                 webhookStudioOrigin: webhookStudioOrigin ?? accountOrigins?.[0] ?? null,
                 publicationReplies:
@@ -1249,6 +1252,7 @@ export function createApp({
     webhooks,
     webhookPrivateDestinations,
     webhookResolveHostname,
+    feedResolveHostname,
     webhookSender,
     webhookStudioOrigin,
     publicationReplies,
@@ -1612,6 +1616,7 @@ export function createApp({
         webhooks,
         webhookPrivateDestinations,
         webhookResolveHostname,
+        feedResolveHostname,
         webhookSender,
         webhookStudioOrigin,
         publicationReplies,

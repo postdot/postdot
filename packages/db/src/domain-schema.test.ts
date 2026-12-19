@@ -316,18 +316,17 @@ describe('domain schema', () => {
                 updatedAt: 1_800_000_000_000,
             }
 
-            expect(
-                async () =>
-                    await insertRow(database, 'oauth_authorization_attempts', {
-                        ...pendingAttempt,
-                        id: 'pending-without-pkce',
-                        stateDigest: Buffer.alloc(32, 2),
-                        pkceEncryptionVersion: null,
-                        pkceEncryptionKeyId: null,
-                        pkceVerifierCiphertext: null,
-                        pkceVerifierNonce: null,
-                    })
-            ).not.toThrow()
+            await expect(
+                insertRow(database, 'oauth_authorization_attempts', {
+                    ...pendingAttempt,
+                    id: 'pending-without-pkce',
+                    stateDigest: Buffer.alloc(32, 2),
+                    pkceEncryptionVersion: null,
+                    pkceEncryptionKeyId: null,
+                    pkceVerifierCiphertext: null,
+                    pkceVerifierNonce: null,
+                })
+            ).resolves.toBeUndefined()
 
             expect(
                 async () =>

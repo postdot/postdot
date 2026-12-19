@@ -5,6 +5,7 @@ import {
     createAnalyticsInsightsStore,
     createAnalyticsSettingsStore,
     createBestTimeStore,
+    createFeedStore,
     createOAuthStore,
     createAssistantConversationStore,
     createAssistantDueStore,
@@ -31,6 +32,7 @@ import type {
     ChannelGifSettingsStore,
     EventJournalStore,
     DatabaseHandle,
+    FeedStore,
     IdentityImageStore,
     InstallationErrorReportingStore,
     InstallationLabsSettingsStore,
@@ -97,6 +99,7 @@ import { registerDiagnosticsRoutes } from '../diagnostics/routes'
 import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
 import { registerErrorReportingRoutes } from '../error-reporting/routes'
+import { registerFeedRoutes } from '../feeds/feed-routes'
 import { registerChannelGifRoutes } from '../gif/channel-routes'
 import { createKlipyClient, type KlipyClient } from '../gif/klipy'
 import { registerGifRoutes } from '../gif/routes'
@@ -298,6 +301,9 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly analytics: AnalyticsStore
     readonly analyticsInsights?: AnalyticsInsightsStore
     readonly analyticsSettings?: AnalyticsSettingsStore
+    readonly feedStore?: FeedStore
+    /** Resolution for the feed add-time egress check; real DNS when absent. */
+    readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     /** Hands the leader-only collection runtime to the host that starts it. */
     readonly onAnalyticsCollection?: (runtime: AnalyticsCollectionRuntime) => void
     readonly bestTime?: BestTimeStore
@@ -870,8 +876,17 @@ export function createProjectModule(input: ProjectModuleOptions) {
         manualStore: options.manualStore,
         now: options.now,
     })
+    const feedStore = options.feedStore ?? createFeedStore(options.database)
+    const feedRoutes = registerFeedRoutes(insightRoutes, {
+        store: feedStore,
+        access: options.access,
+        now: options.now,
+        ...(options.feedResolveHostname === undefined
+            ? {}
+            : { resolveHostname: options.feedResolveHostname }),
+    })
     const providerAnalyticsRoutes = registerProjectProviderAnalytics(
-        insightRoutes,
+        feedRoutes,
         options,
         analyticsServices
     )
