@@ -1,3 +1,9 @@
+import {
+    createCustomHttpEndpointAuthorizer,
+    CustomHttpPolicyError,
+    CustomHttpResolutionError,
+    type CustomHttpEgressOptions,
+} from '@postdot/custom-http'
 import type { AccessStore, FeedStore, ProjectFeed } from '@postdot/db'
 import { Type } from 'typebox'
 
@@ -11,13 +17,15 @@ import type { AuthenticatedElysia } from '../projects/types'
  * editor role, because a feed spends outbound requests under the project's name.
  * The installation switch stays with an installation administrator: feeds reach
  * the network, and an installation must be able to turn that off everywhere.
+ * A feed address is public HTTPS only, checked against the shared egress
+ * policy when it is added; there is no private-network exception for feeds.
  */
 
 const id = Type.String({ minLength: 1, maxLength: 100, pattern: '^[A-Za-z0-9_-]+$' })
 const feedUrl = Type.String({
     minLength: 1,
     maxLength: 2_000,
-    pattern: '^https?://',
+    pattern: '^https://',
 })
 const nullableText = Type.Union([Type.String(), Type.Null()])
 
@@ -25,7 +33,6 @@ const feedSchema = Type.Object({
     id,
     url: feedUrl,
     title: nullableText,
-    channelSetId: nullableText,
     enabled: Type.Boolean(),
     lastPolledAt: Type.Union([Type.Integer(), Type.Null()]),
     nextPollAt: Type.Union([Type.Integer(), Type.Null()]),
@@ -59,7 +66,6 @@ function presentFeed(feed: ProjectFeed) {
         id: feed.id,
         url: feed.url,
         title: feed.title,
-        channelSetId: feed.channelSetId,
         enabled: feed.enabled,
         lastPolledAt: feed.lastPolledAt,
         nextPollAt: feed.nextPollAt,
@@ -74,6 +80,8 @@ export interface FeedRouteOptions {
     readonly store: FeedStore
     readonly access: AccessStore
     readonly now?: () => number
+    /** Hostname resolution for the add-time egress check; tests inject a fake. */
+    readonly resolveHostname?: CustomHttpEgressOptions['resolveHostname']
 }
 
 export function registerFeedRoutes<const Routes extends Record<string, unknown>>(
@@ -81,6 +89,16 @@ export function registerFeedRoutes<const Routes extends Record<string, unknown>>
     options: FeedRouteOptions
 ) {
     const now = options.now ?? Date.now
+    // The shared egress policy, with no private-destination exceptions: a feed
+    // is public HTTPS or it is refused here, at configuration time. The poll
+    // fetches through the same policy again, pinned to the verified addresses,
+    // so a name that later resolves elsewhere never reaches a private network.
+    const authorizer = createCustomHttpEndpointAuthorizer({
+        privateDestinations: [],
+        ...(options.resolveHostname === undefined
+            ? {}
+            : { resolveHostname: options.resolveHostname }),
+    })
     return app
         .get(
             '/api/projects/:projectId/feeds',
@@ -133,14 +151,13 @@ export function registerFeedRoutes<const Routes extends Record<string, unknown>>
                     title: Type.Optional(
                         Type.Union([Type.String({ maxLength: 300 }), Type.Null()])
                     ),
-                    channelSetId: Type.Optional(Type.Union([id, Type.Null()])),
                 }),
                 response: { 201: feedSchema, ...errors },
                 detail: {
                     operationId: 'createProjectFeed',
                     summary: 'Add an RSS or Atom feed to a project',
                     description:
-                        'The URL is fetched server-side through the egress policy and never followed across a redirect. New items become draft posts; nothing is scheduled or published.',
+                        'Only a public HTTPS address is accepted: the host is resolved and judged by the egress policy when the feed is added, and again on every poll through the pinned fetcher. Redirects are never followed. New items become draft posts; nothing is scheduled or published.',
                     tags: ['Projects'],
                 },
             },
@@ -157,11 +174,27 @@ export function registerFeedRoutes<const Routes extends Record<string, unknown>>
                         error: { code: 'invalid_url', message: 'The feed URL is not a URL' },
                     })
                 }
+                if (parsed.protocol !== 'https:') {
+                    return status(400, {
+                        error: {
+                            code: 'invalid_url',
+                            message: 'A feed URL must use HTTPS',
+                        },
+                    })
+                }
                 if (parsed.username !== '' || parsed.password !== '') {
                     return status(400, {
                         error: {
                             code: 'invalid_url',
                             message: 'A feed URL cannot carry credentials',
+                        },
+                    })
+                }
+                if (parsed.hash !== '') {
+                    return status(400, {
+                        error: {
+                            code: 'invalid_url',
+                            message: 'A feed URL cannot carry a fragment',
                         },
                     })
                 }
@@ -179,12 +212,34 @@ export function registerFeedRoutes<const Routes extends Record<string, unknown>>
                         error: { code: 'duplicate_url', message: 'That feed is already added' },
                     })
                 }
+                try {
+                    await authorizer.authorize(parsed.origin)
+                } catch (error) {
+                    if (error instanceof CustomHttpPolicyError) {
+                        return status(400, {
+                            error: {
+                                code: 'network_policy_denied',
+                                message: 'The feed URL must point at a public HTTPS address',
+                            },
+                        })
+                    }
+                    if (error instanceof CustomHttpResolutionError) {
+                        return status(400, {
+                            error: {
+                                code: 'network_resolution_failed',
+                                message: 'The feed host could not be resolved',
+                            },
+                        })
+                    }
+                    return status(400, {
+                        error: { code: 'invalid_url', message: 'The feed URL is not usable' },
+                    })
+                }
                 const feed = await options.store.create({
                     id: crypto.randomUUID(),
                     projectId: params.projectId,
                     url: parsed.toString(),
                     title: body.title ?? null,
-                    channelSetId: body.channelSetId ?? null,
                     createdByActorId: actorId,
                     at: now(),
                 })
@@ -200,13 +255,12 @@ export function registerFeedRoutes<const Routes extends Record<string, unknown>>
                     title: Type.Optional(
                         Type.Union([Type.String({ maxLength: 300 }), Type.Null()])
                     ),
-                    channelSetId: Type.Optional(Type.Union([id, Type.Null()])),
                     enabled: Type.Optional(Type.Boolean()),
                 }),
                 response: { 200: feedSchema, ...errors },
                 detail: {
                     operationId: 'updateProjectFeed',
-                    summary: 'Pause a feed, resume it, or change its title and channel set',
+                    summary: 'Pause a feed, resume it, or change its title',
                     tags: ['Projects'],
                 },
             },
@@ -219,7 +273,6 @@ export function registerFeedRoutes<const Routes extends Record<string, unknown>>
                     projectId: params.projectId,
                     feedId: params.feedId,
                     title: body.title,
-                    channelSetId: body.channelSetId,
                     enabled: body.enabled,
                     at: now(),
                 })
@@ -273,7 +326,7 @@ export function registerFeedRoutes<const Routes extends Record<string, unknown>>
                     operationId: 'listProjectFeedItems',
                     summary: 'Read what the feeds of a project brought in, newest first',
                     description:
-                        'postId is the draft the item produced. An item without one arrived while its feed was paused from drafting or failed before the draft landed; the assistant reads the same rows.',
+                        'postId is the draft the item produced, stored in the same transaction as the item; the assistant reads the same rows.',
                     tags: ['Projects'],
                 },
             },

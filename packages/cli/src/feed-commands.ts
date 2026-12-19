@@ -13,7 +13,6 @@ type FeedOptions = Options & {
     feed?: string
     url?: string
     title?: string
-    channelSet?: string
     limit?: number
     enable?: boolean
     disable?: boolean
@@ -95,10 +94,9 @@ export function registerFeedCommands(program: Command) {
         .option('--project <id>', 'Project identifier (or profile default)')
         .requiredOption('--url <url>', 'RSS or Atom feed URL')
         .option('--title <text>', 'Name to show instead of the feed title')
-        .option('--channel-set <id>', 'Default channel set recorded on the draft')
         .addHelpText(
             'after',
-            '\nExamples:\n  postdot feeds add --project proj-1 --url https://example.com/feed.xml\n  postdot feeds add --url https://example.com/blog/atom.xml --title "Blog" --channel-set set-1'
+            '\nExamples:\n  postdot feeds add --project proj-1 --url https://example.com/feed.xml\n  postdot feeds add --url https://example.com/blog/atom.xml --title "Blog"'
         )
         .action(async (_local, command: Command) => {
             const options = command.optsWithGlobals<FeedOptions>()
@@ -108,9 +106,6 @@ export function registerFeedCommands(program: Command) {
                 client.api.projects({ projectId }).feeds.post({
                     url: options.url,
                     ...(options.title === undefined ? {} : { title: options.title }),
-                    ...(options.channelSet === undefined
-                        ? {}
-                        : { channelSetId: options.channelSet }),
                 })
             )) as { readonly id: string; readonly url: string; readonly title: string | null }
             output(

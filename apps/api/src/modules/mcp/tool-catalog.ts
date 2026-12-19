@@ -1244,19 +1244,19 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'createProjectFeed',
         openWorld: true,
         guidance:
-            'Adds an RSS or Atom feed the server fetches itself through the egress policy. Each new item becomes a draft post with its title, link and summary; nothing is scheduled or published. Feeds stay off until both the installation switch and the project switch are on.',
+            'Adds an RSS or Atom feed at a public HTTPS address, checked through the egress policy when added and again on every poll. Each new item becomes a draft post with its title, link and summary; nothing is scheduled or published. Feeds stay off until both the installation switch and the project switch are on.',
     },
     {
         operationId: 'updateProjectFeed',
         guidance:
-            'Pause or resume one feed, or change its title and default channel set. A paused feed keeps its items and drafts.',
+            'Pause or resume one feed, or change its title. A paused feed keeps its items and drafts.',
     },
     {
         operationId: 'deleteProjectFeed',
         confirm: true,
         destructive: true,
         guidance:
-            'Removes the feed and stops polling it. Draft posts and stored items stay, and the archive export no longer lists the feed.',
+            'Removes the feed and stops polling it. Its stored items go with it; the draft posts they produced stay.',
     },
     {
         operationId: 'listProjectFeedItems',

@@ -299,6 +299,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly analyticsInsights?: AnalyticsInsightsStore
     readonly analyticsSettings?: AnalyticsSettingsStore
     readonly feedStore?: FeedStore
+    /** Resolution for the feed add-time egress check; real DNS when absent. */
+    readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     /** Hands the leader-only collection runtime to the host that starts it. */
     readonly onAnalyticsCollection?: (runtime: AnalyticsCollectionRuntime) => void
     readonly bestTime?: BestTimeStore
@@ -872,6 +874,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
         store: feedStore,
         access: options.access,
         now: options.now,
+        ...(options.feedResolveHostname === undefined
+            ? {}
+            : { resolveHostname: options.feedResolveHostname }),
     })
     const providerAnalyticsRoutes = registerProjectProviderAnalytics(
         feedRoutes,

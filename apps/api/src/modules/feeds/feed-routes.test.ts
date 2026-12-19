@@ -48,6 +48,14 @@ async function setup() {
         auth,
         publisher,
         manualStore: { now: () => now },
+        // A stand-in DNS: public for ordinary names, private where the test
+        // names it, gone where the test wants a resolution failure.
+        feedResolveHostname: async hostname => {
+            if (hostname === 'missing.example') throw new Error(`ENOTFOUND ${hostname}`)
+            if (hostname === 'private.example') return [{ address: '192.168.0.10', family: 4 }]
+            if (/^\d+\.\d+\.\d+\.\d+$/.test(hostname)) return [{ address: hostname, family: 4 }]
+            return [{ address: '93.184.216.34', family: 4 }]
+        },
     })
     let cookie = ''
     const call = (path: string, method = 'GET', body?: unknown) =>
@@ -75,7 +83,31 @@ async function setup() {
     const anonymousCall = (path: string) =>
         app.handle(new Request(origin + path, { headers: { origin } }))
 
-    return { call, anonymousCall, root, projectId, database }
+    const signUpUser = async (email: string) => {
+        const response = await app.handle(
+            new Request(origin + '/api/auth/sign-up/email', {
+                method: 'POST',
+                headers: { origin, 'content-type': 'application/json' },
+                body: JSON.stringify({ name: email, email, password: 'feed-routes-password-123' }),
+            })
+        )
+        expect(response.status).toBe(200)
+        const userCookie = response.headers.get('set-cookie')!.split(';', 1)[0]!
+        const userCall = (path: string, method = 'GET', body?: unknown) =>
+            app.handle(
+                new Request(origin + path, {
+                    method,
+                    headers: { origin, 'content-type': 'application/json', cookie: userCookie },
+                    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+                })
+            )
+        const row = await database.sql
+            .statement<{ readonly id: string }>('select "id" from "user" where "email" = ?1')
+            .get(email)
+        return { call: userCall, userId: row!.id }
+    }
+
+    return { call, anonymousCall, root, projectId, database, access, signUpUser }
 }
 
 test('a feed can be added, paused, resumed and removed', async () => {
@@ -103,10 +135,13 @@ test('a feed can be added, paused, resumed and removed', async () => {
         })
         expect(duplicate.status).toBe(409)
 
-        // Anything but http and https is refused before a request is made.
+        // Anything but HTTPS is refused before a request is made.
         expect((await call(`${root}/feeds`, 'POST', { url: 'file:///etc/passwd' })).status).toBe(
             422
         )
+        expect(
+            (await call(`${root}/feeds`, 'POST', { url: 'http://example.com/feed.xml' })).status
+        ).toBe(422)
         expect(
             (await call(`${root}/feeds`, 'POST', { url: 'https://user:pass@example.com/f' })).status
         ).toBe(400)
@@ -170,5 +205,73 @@ test('feeds need a signed-in member', async () => {
     await fixture(async ({ call, anonymousCall, root }) => {
         expect((await anonymousCall(`${root}/feeds`)).status).toBe(401)
         expect((await call(`${root}/feeds`)).status).toBe(200)
+    })
+})
+
+test('a feed address that is not public HTTPS is refused when it is added', async () => {
+    await fixture(async ({ call, root }) => {
+        const refused: readonly (readonly [string, string])[] = [
+            ['https://private.example/feed.xml', 'network_policy_denied'],
+            ['https://10.0.0.5/feed.xml', 'network_policy_denied'],
+            ['https://169.254.169.254/latest', 'network_policy_denied'],
+            ['https://missing.example/feed.xml', 'network_resolution_failed'],
+            ['https://example.com/feed.xml#fragment', 'invalid_url'],
+        ]
+        for (const [url, code] of refused) {
+            const response = await call(`${root}/feeds`, 'POST', { url })
+            expect(response.status).toBe(400)
+            expect((await response.json()) as { error: { code: string } }).toMatchObject({
+                error: { code },
+            })
+        }
+        // Nothing refused was stored for a later poll to pick up.
+        const listed = (await (await call(`${root}/feeds`)).json()) as { feeds: unknown[] }
+        expect(listed.feeds).toEqual([])
+    })
+})
+
+test('a viewer can read feeds but cannot change them, and the installation switch needs an admin', async () => {
+    await fixture(async ({ call, root, projectId, database, access, signUpUser }) => {
+        const created = await call(`${root}/feeds`, 'POST', {
+            url: 'https://example.com/feed.xml',
+        })
+        expect(created.status).toBe(201)
+        const feed = (await created.json()) as Feed
+
+        const viewer = await signUpUser('feed-viewer@postdot.local')
+        // A second direct signup claims the installation in this fixture, so
+        // demote the viewer to the plain member the role check is about.
+        await database.sql
+            .statement('update "user" set "role" = \'user\' where "id" = ?1')
+            .run(viewer.userId)
+        await database.sql
+            .statement('update "instance_memberships" set "role" = \'member\' where "user_id" = ?1')
+            .run(viewer.userId)
+        await access.grantProjectUserAccess({
+            projectId,
+            userId: viewer.userId,
+            role: 'viewer',
+        })
+        expect((await viewer.call(`${root}/feeds`)).status).toBe(200)
+        expect((await viewer.call(`${root}/feeds/items`)).status).toBe(200)
+        expect(
+            (await viewer.call(`${root}/feeds`, 'POST', { url: 'https://example.com/other.xml' }))
+                .status
+        ).toBe(404)
+        expect(
+            (await viewer.call(`${root}/feeds/${feed.id}`, 'PATCH', { enabled: false })).status
+        ).toBe(404)
+        expect((await viewer.call(`${root}/feeds/${feed.id}`, 'DELETE')).status).toBe(404)
+        expect((await viewer.call(`${root}/feeds/settings`, 'PUT', { enabled: true })).status).toBe(
+            404
+        )
+        expect((await viewer.call('/api/settings/feeds')).status).toBe(403)
+        expect((await viewer.call('/api/settings/feeds', 'PUT', { enabled: true })).status).toBe(
+            403
+        )
+
+        const stranger = await signUpUser('feed-stranger@postdot.local')
+        expect((await stranger.call(`${root}/feeds`)).status).toBe(404)
+        expect((await stranger.call(`${root}/feeds/items`)).status).toBe(404)
     })
 })
