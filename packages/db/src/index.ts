@@ -377,6 +377,8 @@ export type {
     ShareLinkPublicationMedia,
     ShareLinkPublicationView,
     ShareReportChannelCount,
+    ShareReportDayCount,
+    ShareReportTopPost,
     SavePublicationDraftInput,
     SavePostSourceInput,
     SavePostCompositionInput,

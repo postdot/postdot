@@ -11,6 +11,7 @@ import {
     requireNonBlank,
     requireTimestamp,
     selectWeeklyDigestTopPosts,
+    weeklyDigestEngagementLabel,
     weeklyDigestLocalDate,
     type ProjectShareLink,
     type ProjectShareLinkExpiryDays,
@@ -56,6 +57,8 @@ export const shareCalendarWindowDays = 30
 export const shareReportUpcomingDays = 7
 /** A page never lists more entries than this; the calendar stays a page, not an export. */
 export const shareCalendarEntryLimit = 500
+/** The most published instants a report buckets into its per-day sparkline. */
+export const shareReportDayRowLimit = 10_000
 
 export interface CreateProjectShareLinkInput {
     readonly projectId: string
@@ -113,6 +116,23 @@ export interface ShareCalendarDay {
 
 export interface ShareReportChannelCount {
     readonly channelName: string
+    /** The platform contract id behind the channel, for its mark; null for a manual channel. */
+    readonly platform: string | null
+    readonly count: number
+}
+
+/** A best post with what the report row shows beside its metric. */
+export interface ShareReportTopPost extends WeeklyDigestTopPost {
+    /** The project that owns the post, for media delivery URLs. */
+    readonly projectId: string | null
+    readonly platform: string | null
+    /** The post's first image, when it has one, for the row's thumbnail. */
+    readonly media: ShareLinkPublicationMedia | null
+}
+
+export interface ShareReportDayCount {
+    /** The civil date (YYYY-MM-DD) in the report's zone. */
+    readonly dateKey: string
     readonly count: number
 }
 
@@ -154,13 +174,17 @@ export type ProjectShareLinkView =
               readonly total: number
               readonly channels: readonly ShareReportChannelCount[]
           }
+          /** The measured engagement the period's publications received, all metrics together. */
+          readonly interactions: number
+          /** Published publications bucketed by civil day in the report's zone, for the sparkline. */
+          readonly perDay: readonly ShareReportDayCount[]
           readonly waiting: {
               readonly failed: number
               readonly ambiguous: number
               readonly manualDue: number
           }
           readonly planned: { readonly scheduled: number; readonly toConfirm: number }
-          readonly topPosts: readonly WeeklyDigestTopPost[]
+          readonly topPosts: readonly ShareReportTopPost[]
       }
 
 export interface ShareLinkPublicationMedia {
@@ -244,7 +268,7 @@ interface CalendarEntryRow {
     readonly projectName: string
     readonly title: string | null
     readonly channelName: string
-    readonly platform: string | null
+    readonly profileJson: string | null
     readonly state: string
     readonly scheduledAt: number | null
     readonly timeZone: string
@@ -253,6 +277,7 @@ interface CalendarEntryRow {
 interface ChannelCountRow {
     readonly channelId: string
     readonly channelName: string
+    readonly profileJson: string | null
     readonly count: number
 }
 
@@ -382,6 +407,28 @@ function constantTimeEqual(left: string, right: string): boolean {
 function platformOf(state: PublicationEditorState): string | null {
     const execution = state.profile.profile.execution
     return execution.kind === 'built_in' ? execution.contractId : null
+}
+
+/**
+ * The same derivation from a stored profile document, for the rows a share
+ * page reads in bulk. The mark a page draws beside a channel is the channel's
+ * identity, not its publisher's: a channel published by hand still carries
+ * its platform's mark, and a publisher kind is an analytics concept that
+ * must not decide what brand a client sees.
+ */
+function platformFromProfileJson(profileJson: string | null): string | null {
+    if (profileJson === null) return null
+    try {
+        const profile = JSON.parse(profileJson) as {
+            readonly execution?: { readonly kind?: string; readonly contractId?: string }
+        }
+        const execution = profile.execution
+        return execution?.kind === 'built_in' && typeof execution.contractId === 'string'
+            ? execution.contractId
+            : null
+    } catch {
+        return null
+    }
 }
 
 /** The destination's own headline, read through the profile's declared binding. */
@@ -519,7 +566,7 @@ export function createProjectShareLinkStore(
                    projects.name as projectName,
                    posts.title as title,
                    channels.name as channelName,
-                   publishers.kind as platform,
+                   profile.profile_json as profileJson,
                    publications.state as state,
                    publications.scheduled_at as scheduledAt,
                    projects.time_zone as timeZone
@@ -532,9 +579,10 @@ export function createProjectShareLinkStore(
             inner join project_channel_contexts as channels
                 on channels.id = publications.channel_id
                and channels.project_id = publications.project_id
-            left join project_publisher_contexts as publishers
-                on publishers.project_id = publications.project_id
-               and publishers.channel_id = publications.channel_id
+            left join channel_profile_versions as profile
+                on profile.workspace_id = channels.workspace_id
+               and profile.channel_id = channels.id
+               and profile.id = channels.profile_version_id
             where publications.project_id in (${inPlaceholders(projectIds.length, 1)})
               and (
                   (publications.state in ('planned', 'scheduled', 'ready')
@@ -551,16 +599,21 @@ export function createProjectShareLinkStore(
             String.raw`
             select channels.id as channelId,
                    channels.name as channelName,
+                   profile.profile_json as profileJson,
                    count(*) as count
             from publications
             inner join project_channel_contexts as channels
                 on channels.id = publications.channel_id
                and channels.project_id = publications.project_id
+            left join channel_profile_versions as profile
+                on profile.workspace_id = channels.workspace_id
+               and profile.channel_id = channels.id
+               and profile.id = channels.profile_version_id
             where publications.project_id in (${inPlaceholders(projectIds.length, 1)})
               and publications.state = 'published'
               and publications.published_at >= ?${projectIds.length + 1}
               and publications.published_at < ?${projectIds.length + 2}
-            group by channels.id, channels.name
+            group by channels.id, channels.name, profile.profile_json
             order by count desc, channels.name
             `
         )
@@ -611,6 +664,23 @@ export function createProjectShareLinkStore(
               and publications.published_at < ?${projectIds.length + 2}
             order by publications.published_at desc, publications.id
             limit 200
+            `
+        )
+    /** The published instants of the period, bucketed into civil days by the caller. */
+    const publishedInstantsStatement = (projectIds: readonly string[]) =>
+        sql.statement<
+            { readonly publishedAt: number },
+            [...projectIds: string[], from: number, to: number]
+        >(
+            String.raw`
+            select publications.published_at as publishedAt
+            from publications
+            where publications.project_id in (${inPlaceholders(projectIds.length, 1)})
+              and publications.state = 'published'
+              and publications.published_at >= ?${projectIds.length + 1}
+              and publications.published_at < ?${projectIds.length + 2}
+            order by publications.published_at
+            limit ${shareReportDayRowLimit}
             `
         )
     const latestObservationsStatement = (publicationIds: readonly string[]) =>
@@ -702,7 +772,7 @@ export function createProjectShareLinkStore(
             projectName: row.projectName,
             title: row.title,
             channelName: row.channelName,
-            platform: row.platform,
+            platform: platformFromProfileJson(row.profileJson),
             state:
                 row.state === 'draft' ? 'draft' : row.state === 'planned' ? 'planned' : 'scheduled',
             scheduledAt: row.scheduledAt,
@@ -766,14 +836,16 @@ export function createProjectShareLinkStore(
     }
 
     /**
-     * The report's top posts, projected with the digest's own core functions.
-     * The link token is the capability for these reads, so the observations are
-     * read scoped to the link's projects without a member subject, the same way
-     * a review link reads the publication it shares.
+     * The report's top posts and its engagement total, projected with the
+     * digest's own core functions. The link token is the capability for these
+     * reads, so the observations are read scoped to the link's projects
+     * without a member subject, the same way a review link reads the
+     * publication it shares.
      */
-    async function topPostsFor(
-        rows: readonly CandidateRow[]
-    ): Promise<readonly WeeklyDigestTopPost[]> {
+    async function topPostsFor(rows: readonly CandidateRow[]): Promise<{
+        readonly topPosts: readonly WeeklyDigestTopPost[]
+        readonly interactions: number
+    }> {
         const byProjectProvider = new Map<string, Map<string, CandidateRow[]>>()
         for (const row of rows) {
             if (row.provider === null) continue
@@ -785,6 +857,7 @@ export function createProjectShareLinkStore(
             byProjectProvider.set(row.projectId, byProvider)
         }
         const metrics = new Map<string, { metricName: string; value: number | null }[]>()
+        let interactions = 0
         for (const [projectId, byProvider] of byProjectProvider) {
             for (const [provider, providerRows] of byProvider) {
                 const ids = [...new Set(providerRows.map(row => row.publicationId))]
@@ -797,13 +870,19 @@ export function createProjectShareLinkStore(
                         ...page
                     )
                     for (const observation of observations) {
+                        const measured =
+                            observation.availability === 'measured' ? observation.value : null
                         const list = metrics.get(observation.postdotEntityId) ?? []
-                        list.push({
-                            metricName: observation.metricName,
-                            value:
-                                observation.availability === 'measured' ? observation.value : null,
-                        })
+                        list.push({ metricName: observation.metricName, value: measured })
                         metrics.set(observation.postdotEntityId, list)
+                        // The KPI strip totals the same shared engagement vocabulary
+                        // the digest ranks with, never a provider's own scale.
+                        if (
+                            measured !== null &&
+                            weeklyDigestEngagementLabel(observation.metricName) !== null
+                        ) {
+                            interactions += measured
+                        }
                     }
                 }
             }
@@ -816,7 +895,60 @@ export function createProjectShareLinkStore(
             publishedAt: row.publishedAt ?? 0,
             metrics: metrics.get(row.publicationId) ?? [],
         }))
-        return [...selectWeeklyDigestTopPosts(candidates)]
+        return { topPosts: [...selectWeeklyDigestTopPosts(candidates)], interactions }
+    }
+
+    /**
+     * What a best-post row shows beside its metric: the channel's platform and
+     * the post's first image. Reads go through the same editor state the
+     * preview uses, scoped to the link's projects by the caller's rows.
+     */
+    async function topPostDetails(
+        topPosts: readonly WeeklyDigestTopPost[],
+        rows: readonly CandidateRow[]
+    ): Promise<readonly ShareReportTopPost[]> {
+        const projectOf = new Map(rows.map(row => [row.publicationId, row.projectId]))
+        const detailed: ShareReportTopPost[] = []
+        for (const post of topPosts) {
+            const projectId = projectOf.get(post.publicationId)
+            if (projectId === undefined) {
+                detailed.push({ ...post, projectId: null, platform: null, media: null })
+                continue
+            }
+            const editor = await options.loadPublicationEditorState(projectId, post.publicationId)
+            if (editor === null) {
+                detailed.push({ ...post, projectId, platform: null, media: null })
+                continue
+            }
+            let media: ShareLinkPublicationMedia | null = null
+            for (const reference of extractTargetMediaReferences(
+                editor.profile.profile,
+                editor.draft.content
+            )) {
+                const representation = await loadMediaRepresentationStatement.get(
+                    projectId,
+                    reference.assetId
+                )
+                if (representation === null) continue
+                if (
+                    media === null ||
+                    (representation.family === 'image' && media.family !== 'image')
+                ) {
+                    media = {
+                        assetId: representation.assetId,
+                        representationId: representation.representationId,
+                        accessibilityText: reference.accessibilityText,
+                        contentType: representation.contentType,
+                        family: representation.family,
+                        height: representation.height,
+                        width: representation.width,
+                    }
+                }
+                if (media.family === 'image') break
+            }
+            detailed.push({ ...post, projectId, platform: platformOf(editor), media })
+        }
+        return detailed
     }
 
     return {
@@ -1088,16 +1220,20 @@ export function createProjectShareLinkStore(
             readonly workspaceId: string | null
             readonly createdByUserId: string
             readonly state: ReturnType<typeof projectShareLinkState>
+            /** The first scope project's zone, for civil window alignment; UTC when empty. */
+            readonly timeZone: string
         } | null> {
             const row = await loadLinkByToken(token)
             if (row === null) return null
             const now = requireTimestamp(options.now(), 'now')
+            const projects = await scopeProjects(row)
             return {
                 kind: row.kind,
                 projectId: row.projectId,
                 workspaceId: row.workspaceId,
                 createdByUserId: row.createdByUserId,
                 state: projectShareLinkState(toShareLink(row), now),
+                timeZone: projects[0]?.timeZone ?? 'UTC',
             }
         },
 
@@ -1169,11 +1305,14 @@ export function createProjectShareLinkStore(
                     period: { from, to, days: periodDays },
                     projects: [],
                     published: { total: 0, channels: [] },
+                    interactions: 0,
+                    perDay: [],
                     waiting: { failed: 0, ambiguous: 0, manualDue: 0 },
                     planned: { scheduled: 0, toConfirm: 0 },
                     topPosts: [],
                 }
             }
+            const timeZone = projects[0]?.timeZone ?? 'UTC'
             const channelRows = await publishedChannelsStatement(projectIds).all(
                 ...projectIds,
                 from,
@@ -1186,14 +1325,26 @@ export function createProjectShareLinkStore(
             }
             const upcoming = await upcomingStatement(projectIds).all(...projectIds, to, upcomingTo)
             const candidateRows = await candidateStatement(projectIds).all(...projectIds, from, to)
-            const topPosts = await topPostsFor(candidateRows)
+            const { topPosts, interactions } = await topPostsFor(candidateRows)
+            const detailedTopPosts = await topPostDetails(topPosts, candidateRows)
+            const instantRows = await publishedInstantsStatement(projectIds).all(
+                ...projectIds,
+                from,
+                to
+            )
+            const perDay = new Map<string, number>()
+            for (const instant of instantRows) {
+                if (instant.publishedAt === null) continue
+                const dateKey = weeklyDigestLocalDate(instant.publishedAt, timeZone)
+                perDay.set(dateKey, (perDay.get(dateKey) ?? 0) + 1)
+            }
             return {
                 state: 'report',
                 identity: pageIdentity,
                 linkId: row.id,
                 label: row.label,
                 expiresAt: row.expiresAt,
-                timeZone: projects[0]?.timeZone ?? 'UTC',
+                timeZone,
                 period: { from, to, days: periodDays },
                 projects: projects.map(project => ({
                     projectId: project.id,
@@ -1203,9 +1354,14 @@ export function createProjectShareLinkStore(
                     total: channelRows.reduce((total, channel) => total + Number(channel.count), 0),
                     channels: channelRows.map(channel => ({
                         channelName: channel.channelName,
+                        platform: platformFromProfileJson(channel.profileJson),
                         count: Number(channel.count),
                     })),
                 },
+                interactions,
+                perDay: [...perDay.entries()]
+                    .map(([dateKey, count]) => ({ dateKey, count }))
+                    .sort((left, right) => left.dateKey.localeCompare(right.dateKey)),
                 waiting: {
                     failed: Number(waiting.failed ?? 0),
                     ambiguous: Number(waiting.ambiguous ?? 0),
@@ -1219,7 +1375,7 @@ export function createProjectShareLinkStore(
                         upcoming.find(upcomingRow => upcomingRow.state === 'planned')?.count ?? 0
                     ),
                 },
-                topPosts,
+                topPosts: detailedTopPosts,
             }
         },
 

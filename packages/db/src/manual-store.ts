@@ -123,6 +123,8 @@ export type {
     ShareLinkPublicationMedia,
     ShareLinkPublicationView,
     ShareReportChannelCount,
+    ShareReportDayCount,
+    ShareReportTopPost,
 } from './manual-store/project-share-link-store'
 export {
     hashShareLinkToken,
@@ -130,6 +132,7 @@ export {
     shareCalendarEntryLimit,
     shareCalendarWindowDays,
     shareLinkLabelLimit,
+    shareReportDayRowLimit,
     shareReportUpcomingDays,
 } from './manual-store/project-share-link-store'
 export type {
