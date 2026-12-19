@@ -1309,6 +1309,7 @@ export function createApp({
     const lifecycle = createResourceLifecycleStore(database)
     const assistantSettingsService = assistant?.settings
     const composerAssistStore = composerAssistStoreOption ?? createAssistantComposerStore(database)
+    const composerChannelStore = createManualStore(database, manualStoreOptions ?? {})
     const resolvedLabsSettings =
         labsSettings ??
         createInstallationLabsSettingsStore(database, { now: manualStoreOptions?.now })
@@ -1724,6 +1725,23 @@ export function createApp({
                           service: createComposerAssistService({
                               settings: assistantSettingsService,
                               store: composerAssistStore,
+                              access: assistantAccess,
+                              channels: async (projectId, userId) => {
+                                  const listed = await composerChannelStore.listChannels(
+                                      projectId,
+                                      userId,
+                                      { includeActiveProfile: true }
+                                  )
+                                  return (
+                                      listed?.map(channel => ({
+                                          id: channel.id,
+                                          name: channel.name,
+                                          ...(channel.activeProfile === undefined
+                                              ? {}
+                                              : { profile: channel.activeProfile }),
+                                      })) ?? null
+                                  )
+                              },
                           }),
                       }),
             })

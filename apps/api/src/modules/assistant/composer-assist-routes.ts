@@ -11,6 +11,7 @@ import { Type } from 'typebox'
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
 import {
+    ComposerAssistForbiddenError,
     ComposerAssistModelError,
     ComposerAssistOffError,
     ComposerAssistOptedOutError,
@@ -80,6 +81,8 @@ export function createComposerAssistRoutes(options: ComposerAssistRoutesOptions)
             return problem(404, 'composer_assist_off', error.message)
         if (error instanceof ComposerAssistOptedOutError)
             return problem(403, 'composer_assist_opted_out', error.message)
+        if (error instanceof ComposerAssistForbiddenError)
+            return problem(403, 'composer_assist_forbidden', error.message)
         if (error instanceof ComposerAssistModelError)
             return problem(502, 'composer_assist_failed', error.message)
         throw error
@@ -123,7 +126,7 @@ export function createComposerAssistRoutes(options: ComposerAssistRoutesOptions)
                     operationId: 'getComposerAssistStatus',
                     summary: 'Read whether writing help is available to this person',
                     description:
-                        'Available means the installation switch is on and a model is configured. Carries the installation usage counters. Session sign-in only.',
+                        'Available means the installation switch is on and a model is configured. Installation administrators also receive the usage counters. Session sign-in only.',
                     tags: ['Assistant'],
                 },
             },

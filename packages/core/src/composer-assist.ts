@@ -1,5 +1,7 @@
 import Type, { type Static } from 'typebox'
 
+import type { ChannelProfileDefinition } from './channel-profile'
+
 /**
  * Composer writing help (proposals only): the schemas of the stateless assist endpoint and the
  * pure warning checks the Studio and the API share. The assistant proposes a text; the person
@@ -228,6 +230,60 @@ export function composerAssistTargetText(
         }
     }
     return { originalText: text, start: 0, end: text.length }
+}
+
+function schemaLimitAtPath(schema: unknown, path: string): number | undefined {
+    let node: unknown = schema
+    for (const rawSegment of path.split('/').slice(1)) {
+        const segment = rawSegment.replace(/~1/gu, '/').replace(/~0/gu, '~')
+        if (Array.isArray(node)) {
+            if (!/^\d+$/u.test(segment)) return undefined
+            node = node[Number(segment)]
+        } else if (typeof node === 'object' && node !== null) {
+            const record = node as Record<string, unknown>
+            const properties = record.properties
+            node =
+                typeof properties === 'object' &&
+                properties !== null &&
+                segment in (properties as Record<string, unknown>)
+                    ? (properties as Record<string, unknown>)[segment]
+                    : record[segment]
+        } else {
+            return undefined
+        }
+        if (node === undefined) return undefined
+    }
+    if (typeof node !== 'object' || node === null) return undefined
+    const limit = (node as Record<string, unknown>).maxLength
+    return typeof limit === 'number' && Number.isSafeInteger(limit) && limit > 0 ? limit : undefined
+}
+
+/**
+ * The plain character limit a channel profile declares for the field: the least of the content
+ * schema limit at the bound path and the text capability limit. A weighted-length field carries
+ * no plain limit. The server resolves this from the stored active profile; a client-sent limit
+ * is never authoritative.
+ */
+export function composerAssistChannelLimit(
+    profile: ChannelProfileDefinition,
+    field: ComposerAssistField
+): number | undefined {
+    const wanted = field === 'title' ? 'headline' : 'primary_text'
+    const binding =
+        profile.fieldBindings.find(item => item.semantic === wanted) ??
+        profile.fieldBindings.find(item => item.semantic === 'primary_text')
+    if (binding === undefined) return undefined
+    const capability = profile.capabilities.textFields.find(
+        item => item.bindingId === binding.id
+    )
+    if (capability?.maxWeightedLength !== undefined && capability.maxWeightedLength !== null) {
+        return undefined
+    }
+    const candidates = [
+        schemaLimitAtPath(profile.contentSchema, binding.path),
+        capability?.maxLength ?? undefined,
+    ].filter((value): value is number => value !== undefined)
+    return candidates.length === 0 ? undefined : Math.min(...candidates)
 }
 
 /** Splices a proposed text into the field at the range the request targeted. */

@@ -1,10 +1,57 @@
 import { describe, expect, test } from 'bun:test'
 
+import type { ChannelProfileDefinition } from './channel-profile'
 import {
     composerAssistApplyProposal,
+    composerAssistChannelLimit,
     composerAssistTargetText,
     composerAssistWarnings,
 } from './composer-assist'
+
+function profileWithLimits(options: {
+    readonly schemaBodyLimit?: number
+    readonly capabilityBodyLimit?: number | null
+    readonly weighted?: boolean
+}): ChannelProfileDefinition {
+    return {
+        id: 'profile-1',
+        version: 1,
+        profileHash: 'hash',
+        schemaHash: 'hash',
+        origin: 'custom',
+        contentSchema: {
+            type: 'object',
+            properties: {
+                body: {
+                    type: 'string',
+                    ...(options.schemaBodyLimit === undefined
+                        ? {}
+                        : { maxLength: options.schemaBodyLimit }),
+                },
+                title: { type: 'string', maxLength: 100 },
+            },
+        },
+        fieldBindings: [
+            { id: 'title', semantic: 'headline', path: '/title' },
+            { id: 'body', semantic: 'primary_text', path: '/body' },
+        ],
+        capabilities: {
+            revision: 'r1',
+            textFields: [
+                {
+                    bindingId: 'body',
+                    acceptedSourceFormats: ['plain_text'],
+                    maxLength: options.capabilityBodyLimit ?? null,
+                    ...(options.weighted === true ? { maxWeightedLength: 280 } : {}),
+                },
+                { bindingId: 'title', acceptedSourceFormats: ['plain_text'], maxLength: null },
+            ],
+            mediaFields: [],
+            relations: [],
+        },
+        execution: { kind: 'manual' },
+    }
+}
 
 describe('composer assist warnings', () => {
     test('a proposal within every channel limit and with the same links and mentions carries no warning', () => {
@@ -90,6 +137,50 @@ describe('composer assist target text', () => {
             start: 0,
             end: 5,
         })
+    })
+})
+
+describe('composer assist channel limit', () => {
+    test('the least of the schema and capability limits for the body wins', () => {
+        expect(
+            composerAssistChannelLimit(
+                profileWithLimits({ schemaBodyLimit: 500, capabilityBodyLimit: 280 }),
+                'body'
+            )
+        ).toBe(280)
+        expect(
+            composerAssistChannelLimit(
+                profileWithLimits({ schemaBodyLimit: 280, capabilityBodyLimit: 500 }),
+                'body'
+            )
+        ).toBe(280)
+    })
+
+    test('a missing side falls back to the declared one, and neither means no limit', () => {
+        expect(
+            composerAssistChannelLimit(profileWithLimits({ schemaBodyLimit: 500 }), 'body')
+        ).toBe(500)
+        expect(
+            composerAssistChannelLimit(profileWithLimits({ capabilityBodyLimit: 300 }), 'body')
+        ).toBe(300)
+        expect(composerAssistChannelLimit(profileWithLimits({}), 'body')).toBeUndefined()
+    })
+
+    test('a weighted-length field carries no plain limit', () => {
+        expect(
+            composerAssistChannelLimit(
+                profileWithLimits({
+                    schemaBodyLimit: 500,
+                    capabilityBodyLimit: 500,
+                    weighted: true,
+                }),
+                'body'
+            )
+        ).toBeUndefined()
+    })
+
+    test('the title field reads the headline binding', () => {
+        expect(composerAssistChannelLimit(profileWithLimits({}), 'title')).toBe(100)
     })
 })
 
