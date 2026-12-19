@@ -305,7 +305,16 @@ describe('publication recurrence routes', () => {
             expect(await dispatchEnable.json()).toMatchObject({
                 publication: {
                     id: publicationId,
-                    recurrence: { intervalDays: 21, maxRuns: 4, runCount: 0, active: true },
+                    recurrence: {
+                        cadence: { kind: 'interval', intervalDays: 21 },
+                        maxRuns: 4,
+                        endsAt: null,
+                        paused: false,
+                        variants: [],
+                        rotation: 'ordered',
+                        runCount: 0,
+                        active: true,
+                    },
                 },
             })
 
