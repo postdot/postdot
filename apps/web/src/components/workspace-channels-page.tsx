@@ -126,6 +126,16 @@ function WorkspaceChannelContent({
         queryFn: () => api.listWorkspaceChannels(workspaceId, true),
     })
     const data = query.data
+    // What Postdot knows about each grant, so a channel that is about to lapse says so before a
+    // post fails. A failed read leaves every row on the connection state it already had.
+    const healthQuery = useQuery({
+        queryKey: ['workspace-connection-health', workspaceId],
+        staleTime: 30_000,
+        queryFn: () => api.getConnectionHealth(workspaceId),
+    })
+    const healthByChannel = new Map(
+        (healthQuery.data?.channels ?? []).map(entry => [entry.channelId, entry.health.state])
+    )
     const clientsQuery = useQuery({
         queryKey: ['workspace-clients', workspaceId],
         queryFn: () => api.listWorkspaceClients(workspaceId),
@@ -433,6 +443,7 @@ function WorkspaceChannelContent({
                                     status={channelStatus({
                                         archived: channel.state === 'archived',
                                         connectionState: channel.connectionState,
+                                        health: healthByChannel.get(channel.id) ?? null,
                                         manual,
                                         needsSetup,
                                     })}

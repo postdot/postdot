@@ -79,6 +79,7 @@ const actionLabels: Record<string, () => string> = {
     mark_published: m.assistant_action_mark_published,
     retry_failed: m.assistant_action_retry_failed,
     delete_draft: m.assistant_action_delete_draft,
+    set_publication_recurrence: m.publication_recurrence_title,
     create_tag: m.assistant_action_create_tag_label,
     rename_tag: m.assistant_action_rename_tag_label,
     archive_tag: m.assistant_action_archive_tag_label,

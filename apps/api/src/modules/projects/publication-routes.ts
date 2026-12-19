@@ -254,8 +254,21 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     {
                         enabled: Type.Boolean(),
                         intervalDays: Type.Optional(Type.Integer({ minimum: 7, maximum: 365 })),
+                        cadenceKind: Type.Optional(
+                            Type.Union([Type.Literal('interval'), Type.Literal('weekday')])
+                        ),
+                        weekday: Type.Optional(Type.Integer({ minimum: 0, maximum: 6 })),
+                        time: Type.Optional(
+                            Type.String({ pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' })
+                        ),
                         maxRuns: Type.Optional(
                             Type.Union([Type.Integer({ minimum: 1 }), Type.Null()])
+                        ),
+                        endsAt: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
+                        paused: Type.Optional(Type.Boolean()),
+                        variants: Type.Optional(Type.Array(Type.String(), { maxItems: 5 })),
+                        rotation: Type.Optional(
+                            Type.Union([Type.Literal('ordered'), Type.Literal('shuffle')])
                         ),
                     },
                     { additionalProperties: false }
@@ -271,7 +284,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 detail: {
                     operationId: 'setPublicationRecurrence',
                     summary:
-                        'Enable or disable evergreen recycling: republish this publication every N days after it publishes, up to an optional maximum number of runs. Requires publication:manage, plus publication:dispatch when enabling recurrence, for API keys.',
+                        'Enable, pause, resume or disable evergreen recycling: republish this publication on an interval or weekly cadence after it publishes, up to an optional maximum number of runs or an end date, optionally rotating through text variants. Requires publication:manage, plus publication:dispatch when enabling recurrence, for API keys.',
                     tags: ['Publications'],
                 },
             },
@@ -307,9 +320,19 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                             message: 'Enabling recurrence requires publication dispatch permission',
                         },
                     })
+                const { cadenceKind, weekday, time, ...recurrenceBody } = body
                 const publication = await manualStore.setPublicationRecurrence({
                     ...params,
-                    ...body,
+                    ...recurrenceBody,
+                    ...(cadenceKind === 'weekday'
+                        ? {
+                              cadence: {
+                                  kind: 'weekday' as const,
+                                  weekday: weekday ?? Number.NaN,
+                                  time: time ?? '',
+                              },
+                          }
+                        : {}),
                     subjectId: user.id,
                 })
                 if (!publication)

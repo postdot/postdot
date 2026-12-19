@@ -33,6 +33,18 @@ export const catalogId: LocaleText = {
         body: '{reviewer} menyebut Anda dalam komentar di {post}.',
         genericBody: 'Seseorang menyebut Anda dalam komentar.',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'Kanal perlu ditangani',
+            body: '{channel} harus disambungkan ulang sebelum posting berikutnya.',
+            genericBody: 'Sebuah kanal harus disambungkan ulang sebelum posting berikutnya.',
+        },
+        failing: {
+            title: 'Kanal gagal',
+            body: 'Panggilan ke {channel} gagal.',
+            genericBody: 'Panggilan ke sebuah kanal gagal.',
+        },
+    },
     post_assigned: {
         title: 'Post ditugaskan kepada Anda',
         body: '{post} ditugaskan kepada Anda.',

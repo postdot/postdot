@@ -5,10 +5,13 @@ import {
     createAnalyticsInsightsStore,
     createAnalyticsSettingsStore,
     createBestTimeStore,
+    createConnectionHealthStore,
+    createFeedStore,
     createOAuthStore,
     createAssistantConversationStore,
     createAssistantDueStore,
     createOnboardingChecklistStore,
+    createProjectArchiveStore,
     createProjectOverviewStore,
     type ResourceLifecycleStore,
 } from '@postdot/db'
@@ -16,6 +19,7 @@ import type {
     InstallationUsageTelemetryStore,
     NotificationEmailStore,
     ProjectBrowserAccessStore,
+    AssistantComposerStore,
 } from '@postdot/db'
 import type {
     AgentOnboardingStore,
@@ -30,6 +34,7 @@ import type {
     ChannelGifSettingsStore,
     EventJournalStore,
     DatabaseHandle,
+    FeedStore,
     IdentityImageStore,
     InstallationErrorReportingStore,
     InstallationLabsSettingsStore,
@@ -40,6 +45,7 @@ import type {
     MediaAssetStore,
     NotificationStore,
     OnboardingChecklistStore,
+    ProjectArchiveStore,
     ProjectOverviewStore,
     ProviderAnalyticsStore,
     PublicationCommentStore,
@@ -56,6 +62,7 @@ import type {
     UpdateNoticeDismissalsStore,
     WebhookStore,
 } from '@postdot/db'
+import type { MediaStore } from '@postdot/media'
 import type { Logger } from 'pino'
 
 import { createAuthenticatedElysia } from '../../plugins/auth'
@@ -67,6 +74,7 @@ import {
 } from '../../providers/project-routes'
 import { createProviderAnalyticsServices } from '../../providers/project-routes'
 import { createQuoteValidation } from '../../providers/quote-validation'
+import { providerConnectionHealthPolicy } from '../../providers/registry'
 import type { RecoveryService } from '../../recovery'
 import { registerAgentOnboardingRoutes } from '../access/agent-onboarding-routes'
 import { registerUserApiKeyRoutes } from '../access/api-key-routes'
@@ -80,6 +88,7 @@ import {
 } from '../analytics/collection-runtime'
 import type { BrowserArchivePurger } from '../assistant/browser-purge'
 import type { BrowserReadiness } from '../assistant/browser-readiness'
+import { registerComposerAssistSettingsRoutes } from '../assistant/composer-assist-routes'
 import type { AssistantMemoryService } from '../assistant/memory'
 import { registerAssistantMemoryRoutes } from '../assistant/memory-routes'
 import { registerAssistantSearchRoutes } from '../assistant/search-routes'
@@ -95,6 +104,8 @@ import { registerDiagnosticsRoutes } from '../diagnostics/routes'
 import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
 import { registerErrorReportingRoutes } from '../error-reporting/routes'
+import { registerExportRoutes } from '../exports/export-routes'
+import { registerFeedRoutes } from '../feeds/feed-routes'
 import { registerChannelGifRoutes } from '../gif/channel-routes'
 import { createKlipyClient, type KlipyClient } from '../gif/klipy'
 import { registerGifRoutes } from '../gif/routes'
@@ -109,6 +120,14 @@ import type { ClientMetadataResolver } from '../oauth/client-metadata-document'
 import { registerOAuthClientRoutes } from '../oauth/client-routes'
 import { registerOAuthConsentRoutes } from '../oauth/consent-routes'
 import { registerProviderApplicationRoutes } from '../publishers/application-config-routes'
+import {
+    createConnectionHealthRuntime,
+    type ConnectionHealthRuntime,
+} from '../publishers/connection-health-runtime'
+import {
+    createConnectionAttentionNotifier,
+    createConnectionMaintainer,
+} from '../publishers/health-maintenance'
 import { registerProviderSetupRoutes } from '../publishers/provider-setup-routes'
 import { registerRecoveryRoutes } from '../recovery/routes'
 import { registerOidcSettingsRoutes } from '../sign-in/oidc-routes'
@@ -134,6 +153,7 @@ import { registerChannelRoutes } from './channel-routes'
 import { registerProjectChannelSetRoutes } from './channel-set-routes'
 import type { ProjectChannelSetService } from './channel-sets'
 import { registerClientRoutes } from './client-routes'
+import { registerConnectionHealthRoutes } from './connection-health-routes'
 import { registerProjectGuidelineRoutes } from './guideline-routes'
 import type { ProjectGuidelineService } from './guidelines'
 import { registerProjectInboxRoutes } from './inbox-routes'
@@ -242,6 +262,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly identityImages: IdentityImageStore
     readonly identityImageResolver: IdentityImageResolver
     readonly media?: MediaAssetStore
+    /** The object store an archive is written to, when the installation has one. */
+    readonly mediaStore?: MediaStore
     readonly mediaUrlImporter?: MediaUrlImporter
     readonly logger?: Logger
     readonly onWorkScheduled?: () => void
@@ -279,6 +301,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly emailSettings?: EmailSettingsService
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
+    readonly composerAssistStore?: AssistantComposerStore
     readonly transcriptionSettings?: TranscriptionSettingsService
     readonly webSearch?: WebSearchAdministration
     readonly guidelines: ProjectGuidelineService
@@ -296,8 +319,13 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly analytics: AnalyticsStore
     readonly analyticsInsights?: AnalyticsInsightsStore
     readonly analyticsSettings?: AnalyticsSettingsStore
+    readonly projectArchives?: ProjectArchiveStore
+    readonly feedStore?: FeedStore
+    /** Resolution for the feed add-time egress check; real DNS when absent. */
+    readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     /** Hands the leader-only collection runtime to the host that starts it. */
     readonly onAnalyticsCollection?: (runtime: AnalyticsCollectionRuntime) => void
+    readonly onConnectionHealth?: (runtime: ConnectionHealthRuntime) => void
     readonly bestTime?: BestTimeStore
     readonly publicationFirstComments: PublicationFirstCommentService
     readonly publicationReplies: PublicationRepliesService
@@ -485,44 +513,48 @@ export function createProjectModule(input: ProjectModuleOptions) {
         },
     })
     const securitySettingsRoutes = registerAssistantMemoryRoutes(
-        registerAssistantSettingsRoutes(
-            registerDiagnosticsRoutes(
-                registerOidcSettingsRoutes(
-                    registerUpdateNoticeRoutes(
-                        registerUpdateSettingsRoutes(
-                            registerSecuritySettingsRoutes(
-                                registerEmailSettingsRoutes(
-                                    registerRecoveryRoutes(
-                                        authenticated,
+        registerComposerAssistSettingsRoutes(
+            registerAssistantSettingsRoutes(
+                registerDiagnosticsRoutes(
+                    registerOidcSettingsRoutes(
+                        registerUpdateNoticeRoutes(
+                            registerUpdateSettingsRoutes(
+                                registerSecuritySettingsRoutes(
+                                    registerEmailSettingsRoutes(
+                                        registerRecoveryRoutes(
+                                            authenticated,
+                                            options.access,
+                                            options.recovery
+                                        ),
                                         options.access,
-                                        options.recovery
+                                        options.emailSettings
                                     ),
                                     options.access,
-                                    options.emailSettings
+                                    options.securitySettings
                                 ),
                                 options.access,
-                                options.securitySettings
+                                options.updateSettings,
+                                options.updateStatus
                             ),
-                            options.access,
-                            options.updateSettings,
-                            options.updateStatus
+                            options.updateNotice
                         ),
-                        options.updateNotice
+                        options.access,
+                        options.oidcSettings
                     ),
                     options.access,
-                    options.oidcSettings
+                    {
+                        checks: options.diagnosticsChecks,
+                        installationProblems: options.installationProblems,
+                        report: options.diagnosticsReport,
+                    }
                 ),
                 options.access,
-                {
-                    checks: options.diagnosticsChecks,
-                    installationProblems: options.installationProblems,
-                    report: options.diagnosticsReport,
-                }
+                options.assistantSettings,
+                options.transcriptionSettings,
+                options.webSearch
             ),
             options.access,
-            options.assistantSettings,
-            options.transcriptionSettings,
-            options.webSearch
+            options.composerAssistStore
         ),
         options.access,
         options.assistantMemory,
@@ -644,11 +676,18 @@ export function createProjectModule(input: ProjectModuleOptions) {
     )
     const providerApplicationRoutes = registerProviderApplicationRoutes(
         registerProviderSetupRoutes(
-            registerWorkspaceChannelRoutes(
-                workspaceRoutes,
-                options.manualStore,
-                options.access,
-                options.onWorkScheduled
+            registerConnectionHealthRoutes(
+                registerWorkspaceChannelRoutes(
+                    workspaceRoutes,
+                    options.manualStore,
+                    options.access,
+                    options.onWorkScheduled
+                ),
+                {
+                    access: options.access,
+                    database: options.database,
+                    now: options.now,
+                }
             ),
             options.publisher,
             options.access
@@ -874,8 +913,47 @@ export function createProjectModule(input: ProjectModuleOptions) {
         manualStore: options.manualStore,
         now: options.now,
     })
+    const feedStore = options.feedStore ?? createFeedStore(options.database)
+    const feedRoutes = registerFeedRoutes(insightRoutes, {
+        store: feedStore,
+        access: options.access,
+        now: options.now,
+        ...(options.feedResolveHostname === undefined
+            ? {}
+            : { resolveHostname: options.feedResolveHostname }),
+    })
+    const projectArchives = options.projectArchives ?? createProjectArchiveStore(options.database)
+    // A minimal test app has no object store; the routes still describe the
+    // surface, and asking for an archive there fails with a clear error instead
+    // of pretending the installation can store one.
+    const exportMedia: MediaStore =
+        options.mediaStore ??
+        ({
+            storeId: 'unavailable',
+            maxObjectBytes: 0,
+            async put() {
+                throw new Error('This installation has no media store to write an archive to')
+            },
+            async stat() {
+                return null
+            },
+            async open() {
+                return null
+            },
+            async delete() {
+                return
+            },
+        } satisfies MediaStore)
+    const exportRoutes = registerExportRoutes(feedRoutes, {
+        store: projectArchives,
+        access: options.access,
+        media: exportMedia,
+        manualStore: options.manualStore,
+        database: options.database,
+        now: options.now,
+    })
     const providerAnalyticsRoutes = registerProjectProviderAnalytics(
-        insightRoutes,
+        exportRoutes,
         options,
         analyticsServices
     )
@@ -921,6 +999,22 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.userChanges
     )
     // Leader-only work, started by the server under leadership (see apps/api/src/index.ts).
+    const connectionHealthStore = createConnectionHealthStore(options.database, {
+        now: options.now,
+    })
+    const connectionHealth: ConnectionHealthRuntime = createConnectionHealthRuntime({
+        store: connectionHealthStore,
+        policyOf: providerConnectionHealthPolicy,
+        maintainer: createConnectionMaintainer(options.publisher),
+        notifier: createConnectionAttentionNotifier({
+            journal: options.eventJournal,
+            store: connectionHealthStore,
+        }),
+        now: options.now,
+        onError: (_error, { provider }) => {
+            options.logger?.warn({ provider }, 'Connection health check or notification failed')
+        },
+    })
     const analyticsCollection: AnalyticsCollectionRuntime = createAnalyticsCollectionRuntime({
         settings: analyticsSettings,
         insights: analyticsInsights,
@@ -928,5 +1022,6 @@ export function createProjectModule(input: ProjectModuleOptions) {
         now: options.now,
     })
     options.onAnalyticsCollection?.(analyticsCollection)
-    return Object.assign(routes, { analyticsCollection })
+    options.onConnectionHealth?.(connectionHealth)
+    return Object.assign(routes, { analyticsCollection, connectionHealth })
 }

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { createManualChannelProfile } from '@postdot/core'
 
 import { closeDatabase, createDatabase } from './client'
+import { createConnectionHealthStore } from './connection-health-store'
 import { createManualStore } from './manual-store'
 import { runMigrations } from './migrations'
 import { createPublisherCredentialCipher } from './publisher-credential-crypto'
@@ -989,6 +990,106 @@ describe('coordinated publisher credential renewal', () => {
             ).toBeNull()
         } finally {
             await closeTestDatabase(f.database)
+        }
+    })
+
+    it('a fresh grant resets remembered health and re-anchors it; a renewal does not', async () => {
+        const { database, project, store } = await createFixture()
+        try {
+            const created = await store.createPublisherCredential({
+                projectId: project.project.id,
+                connectedByActorId: project.actor.id,
+                providerId: 'linkedin',
+                externalAccountId: 'member-reconnect',
+                accessToken: 'first-access',
+                refreshToken: 'first-refresh',
+                expiresAt: now + 30 * 24 * 60 * 60 * 1000,
+            })
+            expect(created.kind).toBe('created')
+            if (created.kind !== 'created') return
+            const credentialId = created.credential.id
+            const health = createConnectionHealthStore(database)
+            const anchor = now - 300 * 24 * 60 * 60 * 1000
+            await health.recordConnectionFailure({
+                credentialId,
+                at: now,
+                reason: 'unauthorized',
+                detail: 'stale rejection',
+                retryAfter: null,
+            })
+            await health.recordMaintenance({
+                credentialId,
+                at: now,
+                refreshTokenIssuedAt: anchor,
+                refreshTokenLifetimeMs: 365 * 24 * 60 * 60 * 1000,
+            })
+            await health.markConnectionNotified({
+                credentialId,
+                at: now,
+                reason: 'expires_soon',
+            })
+            const readHealth = () =>
+                database.sql
+                    .statement<
+                        {
+                            readonly lastFailureReason: string | null
+                            readonly notifiedReason: string | null
+                            readonly refreshTokenIssuedAt: number | null
+                            readonly refreshTokenLifetimeMs: number | null
+                            readonly lastSuccessAt: number | null
+                        },
+                        [string]
+                    >(
+                        `select last_failure_reason as lastFailureReason,
+                                notified_reason as notifiedReason,
+                                refresh_token_issued_at as refreshTokenIssuedAt,
+                                refresh_token_lifetime_ms as refreshTokenLifetimeMs,
+                                last_success_at as lastSuccessAt
+                         from publisher_credential_health where credential_id = ?1`
+                    )
+                    .get(credentialId)
+
+            // An ordinary renewal carries its revision: history and anchor stay untouched, so
+            // a fixed refresh-token lifetime is not extended by refreshing.
+            const [before] = await health.listMaintenanceCandidates()
+            const renewed = await store.replacePublisherCredentialTokens({
+                projectId: project.project.id,
+                credentialId,
+                accessToken: 'renewed-access',
+                expiresAt: now + 40 * 24 * 60 * 60 * 1000,
+                expectedRevision: before!.revision,
+            })
+            expect(renewed.kind).toBe('updated')
+            expect(await readHealth()).toMatchObject({
+                lastFailureReason: 'unauthorized',
+                notifiedReason: 'expires_soon',
+                refreshTokenIssuedAt: anchor,
+            })
+
+            // A reconnect replaces the same stored credential without a revision: the stale
+            // rejection and alert are forgotten and the deadline re-anchors at the reconnect.
+            const reconnected = await store.replacePublisherCredentialTokens({
+                projectId: project.project.id,
+                credentialId,
+                accessToken: 'reconnected-access',
+                refreshToken: 'reconnected-refresh',
+                expiresAt: now + 50 * 24 * 60 * 60 * 1000,
+            })
+            expect(reconnected.kind).toBe('updated')
+            const credentialRow = await database.sql
+                .statement<{ readonly updatedAt: number }, [string]>(
+                    `select updated_at as updatedAt from publisher_credentials where id = ?1`
+                )
+                .get(credentialId)
+            expect(await readHealth()).toEqual({
+                lastFailureReason: null,
+                notifiedReason: null,
+                refreshTokenIssuedAt: credentialRow!.updatedAt,
+                refreshTokenLifetimeMs: null,
+                lastSuccessAt: credentialRow!.updatedAt,
+            })
+        } finally {
+            await closeTestDatabase(database)
         }
     })
 })

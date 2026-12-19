@@ -47,6 +47,7 @@ import { Link } from '@tanstack/react-router'
 import { forwardRef, lazy, memo, Suspense, useMemo, useState, type ReactNode } from 'react'
 
 import {
+    PublicationRecurrenceMark,
     PublicationStatus,
     SelectionCheckbox,
     formatSchedule,
@@ -766,6 +767,7 @@ const AgendaRow = memo(
                             })}
                         </span>
                     ) : null}
+                    <PublicationRecurrenceMark publication={lead} />
                     {lead.unresolvedCommentCount > 0 ? (
                         <span
                             className="inline-flex items-center gap-1 text-xs text-muted-foreground"

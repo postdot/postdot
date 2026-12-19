@@ -8,6 +8,7 @@ import {
     requireNonBlank,
     requireTimestamp,
     type ExternalEffectOutcome,
+    type ConnectionAttentionKind,
     type ExternalEffectWork,
     type ExpiredClaimRecovery,
     type NotificationSeverity,
@@ -80,6 +81,8 @@ export interface PersonalNotificationContext {
      */
     readonly reviewer?: string | null
     readonly decision?: PublicationReviewLinkDecision | null
+    /** Which repair a connection alert asks for: a new grant, or a channel that keeps failing. */
+    readonly attention?: ConnectionAttentionKind | null
 }
 
 export interface PersonalNotificationDelivery extends ExternalEffectWork {
@@ -797,9 +800,16 @@ export function createPersonalNotificationStore(
                               ? await loadPostContextStatement.get(projectId, mentionPostId)
                               : null
                 }
+                const channelName =
+                    eventKind === 'connection_needs_attention'
+                        ? payloadText(event.payload.channelName)
+                        : context?.channelName?.trim() || null
                 const deliveryContext: PersonalNotificationContext = {
-                    postTitle: displayPostTitle(context),
-                    channelName: context?.channelName?.trim() || null,
+                    postTitle:
+                        eventKind === 'connection_needs_attention'
+                            ? null
+                            : displayPostTitle(context),
+                    channelName,
                     ...(eventKind === 'client_review_decided'
                         ? {
                               reviewer: payloadText(event.payload.reviewerName),
@@ -807,13 +817,17 @@ export function createPersonalNotificationStore(
                           }
                         : eventKind === 'post_comment_mention'
                           ? { reviewer: payloadText(event.payload.authorName) }
-                          : {}),
+                          : eventKind === 'connection_needs_attention'
+                            ? { attention: payloadAttention(event.payload.attention) }
+                            : {}),
                 }
                 const contextJson = JSON.stringify(deliveryContext)
                 const urlPath =
-                    mentionPostId !== null
-                        ? `/dashboard/projects/${encodeURIComponent(projectId)}/posts/${encodeURIComponent(mentionPostId)}`
-                        : `/dashboard/projects/${encodeURIComponent(projectId)}/publications/${encodeURIComponent(event.subject.id)}`
+                    eventKind === 'connection_needs_attention'
+                        ? `/dashboard/channels#${encodeURIComponent(event.subject.id)}`
+                        : mentionPostId !== null
+                          ? `/dashboard/projects/${encodeURIComponent(projectId)}/posts/${encodeURIComponent(mentionPostId)}`
+                          : `/dashboard/projects/${encodeURIComponent(projectId)}/publications/${encodeURIComponent(event.subject.id)}`
 
                 for (const userId of recipients) {
                     const prefs = prefByUser.get(userId)
@@ -1286,6 +1300,7 @@ function parseContext(value: string | null): PersonalNotificationContext {
             channelName?: unknown
             reviewer?: unknown
             decision?: unknown
+            attention?: unknown
         }
         return {
             postTitle: typeof parsed.postTitle === 'string' ? parsed.postTitle : null,
@@ -1296,6 +1311,9 @@ function parseContext(value: string | null): PersonalNotificationContext {
                       reviewer: payloadText(parsed.reviewer),
                       decision: payloadDecision(parsed.decision),
                   }),
+            ...(parsed.attention === 'reconnect' || parsed.attention === 'failing'
+                ? { attention: parsed.attention }
+                : {}),
         }
     } catch {
         return { postTitle: null, channelName: null }
@@ -1305,6 +1323,10 @@ function parseContext(value: string | null): PersonalNotificationContext {
 /** A non-blank string from an event payload, or null for anything else. */
 function payloadText(value: unknown): string | null {
     return typeof value === 'string' && value.trim().length > 0 ? value : null
+}
+
+function payloadAttention(value: unknown): ConnectionAttentionKind | null {
+    return value === 'reconnect' || value === 'failing' ? value : null
 }
 
 function payloadDecision(value: unknown): PublicationReviewLinkDecision | null {

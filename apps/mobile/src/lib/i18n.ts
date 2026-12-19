@@ -238,6 +238,13 @@ const en = {
     publication_recurrence_save: 'Save repetition',
     publication_recurrence_summary: 'Repeats every {days} days',
     publication_recurrence_summary_max: 'Repeats every {days} days, up to {maxRuns} runs total',
+    publication_recurrence_paused_label: 'Paused',
+    publication_recurrence_paused_scheduled_note:
+        'Resume this post to turn repetition off. To stop it now, cancel this occurrence.',
+    publication_recurrence_next_label: 'Next repeats',
+    publication_recurrence_weekday_summary: 'Repeats weekly on {weekday} at {time}',
+    publication_recurrence_weekday_max_summary:
+        'Repeats weekly on {weekday} at {time}, up to {maxRuns} runs total',
     composer_best_time_label: 'Often does well:',
     composer_best_time_empty: 'Not enough data yet to suggest a time.',
     composer_best_time_pick_hint: 'Select one channel to see its usual best times',
@@ -454,6 +461,9 @@ const en = {
     delivery_retries: 'Retries scheduled',
     delivery_daily: 'Published per day',
     delivery_day_label: '{date}: {published} published, {failed} failed, {ambiguous} unconfirmed',
+    performance_interactions: 'Interactions',
+    performance_collection_note: 'Engagement is collected when a publication is refreshed.',
+    performance_not_collected: 'Not collected',
     delivery_by_destination: 'By channel',
     delivery_incomplete:
         'Some recorded events could not be interpreted. Totals may be incomplete, and comparisons are unavailable.',
@@ -538,6 +548,8 @@ const en = {
     post_comment_save_action: 'Save',
     api_request_failed: 'Postdot could not be reached. Check your connection and try again.',
     personal_notifications_event_post_comment_mention: 'Mentioned in a comment',
+    personal_notifications_event_connection: 'Channel problems',
+    channels_needs_attention: 'Needs attention',
     personal_notifications_event_post_assigned: 'A post is assigned to you',
     post_assignee_label: 'Assignee',
     post_assignee_unassigned_label: 'Unassigned',
@@ -714,6 +726,13 @@ const fr: Catalog = {
     publication_recurrence_summary: 'Se répète tous les {days} jours',
     publication_recurrence_summary_max:
         'Se répète tous les {days} jours, jusqu’à {maxRuns} publications au total',
+    publication_recurrence_paused_label: 'En pause',
+    publication_recurrence_paused_scheduled_note:
+        'Reprenez cette publication pour désactiver la répétition. Pour l’arrêter maintenant, annulez cette occurrence.',
+    publication_recurrence_next_label: 'Prochaines répétitions',
+    publication_recurrence_weekday_summary: 'Se répète chaque semaine le {weekday} à {time}',
+    publication_recurrence_weekday_max_summary:
+        'Se répète chaque semaine le {weekday} à {time}, jusqu’à {maxRuns} occurrences au total',
     composer_best_time_label: 'Fonctionne souvent bien :',
     composer_best_time_empty: 'Pas encore assez de données pour suggérer une heure.',
     composer_best_time_pick_hint: 'Sélectionnez un canal pour voir ses meilleurs horaires',
@@ -934,6 +953,10 @@ const fr: Catalog = {
     delivery_daily: 'Publications par jour',
     delivery_day_label:
         '{date} : {published} publiées, {failed} en échec, {ambiguous} non confirmées',
+    performance_interactions: 'Interactions',
+    performance_collection_note:
+        'L’engagement est relevé lors de l’actualisation d’une publication.',
+    performance_not_collected: 'Pas encore collecté',
     delivery_by_destination: 'Par canal',
     delivery_incomplete:
         'Certains événements enregistrés n’ont pas pu être interprétés. Les totaux peuvent être incomplets et les comparaisons sont indisponibles.',
@@ -1020,6 +1043,8 @@ const fr: Catalog = {
     post_comment_save_action: 'Enregistrer',
     api_request_failed: 'Impossible de joindre Postdot. Vérifiez votre connexion et réessayez.',
     personal_notifications_event_post_comment_mention: 'Mentionné dans un commentaire',
+    personal_notifications_event_connection: 'Problèmes de canal',
+    channels_needs_attention: 'À vérifier',
     personal_notifications_event_post_assigned: 'Une publication vous est assignée',
     post_assignee_label: 'Responsable',
     post_assignee_unassigned_label: 'Non assigné',
@@ -1194,6 +1219,13 @@ const de: Catalog = {
     publication_recurrence_summary: 'Wiederholt sich alle {days} Tage',
     publication_recurrence_summary_max:
         'Wiederholt sich alle {days} Tage, bis zu {maxRuns} Mal insgesamt',
+    publication_recurrence_paused_label: 'Pausiert',
+    publication_recurrence_paused_scheduled_note:
+        'Setzen Sie diesen Beitrag fort, um die Wiederholung auszuschalten. Um ihn jetzt zu beenden, brechen Sie ihn ab.',
+    publication_recurrence_next_label: 'Nächste Wiederholungen',
+    publication_recurrence_weekday_summary: 'Wöchentlich jeden {weekday} um {time} wiederholt',
+    publication_recurrence_weekday_max_summary:
+        'Wöchentlich jeden {weekday} um {time} wiederholt, insgesamt bis zu {maxRuns} Durchläufe',
     composer_best_time_label: 'Läuft oft gut:',
     composer_best_time_empty: 'Noch nicht genug Daten für einen Zeitvorschlag.',
     composer_best_time_pick_hint: 'Wählen Sie einen Kanal, um dessen beste Zeiten zu sehen',
@@ -1420,6 +1452,9 @@ const de: Catalog = {
     delivery_daily: 'Veröffentlichungen pro Tag',
     delivery_day_label:
         '{date}: {published} veröffentlicht, {failed} fehlgeschlagen, {ambiguous} unbestätigt',
+    performance_interactions: 'Interaktionen',
+    performance_collection_note: 'Engagement wird beim Aktualisieren eines Beitrags erfasst.',
+    performance_not_collected: 'Nicht erfasst',
     delivery_by_destination: 'Nach Kanal',
     delivery_incomplete:
         'Einige gespeicherte Ereignisse konnten nicht ausgewertet werden. Summen können unvollständig sein und Vergleiche sind nicht verfügbar.',
@@ -1509,6 +1544,8 @@ const de: Catalog = {
     api_request_failed:
         'Postdot ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
     personal_notifications_event_post_comment_mention: 'In einem Kommentar erwähnt',
+    personal_notifications_event_connection: 'Kanalprobleme',
+    channels_needs_attention: 'Prüfen',
     personal_notifications_event_post_assigned: 'Ein Beitrag wurde Ihnen zugewiesen',
     post_assignee_label: 'Bearbeiter',
     post_assignee_unassigned_label: 'Nicht zugewiesen',
@@ -1680,6 +1717,13 @@ const es: Catalog = {
     publication_recurrence_summary: 'Se repite cada {days} días',
     publication_recurrence_summary_max:
         'Se repite cada {days} días, hasta {maxRuns} envíos en total',
+    publication_recurrence_paused_label: 'Pausado',
+    publication_recurrence_paused_scheduled_note:
+        'Reanuda esta publicación para desactivar la repetición. Para detenerla ahora, cancela esta publicación.',
+    publication_recurrence_next_label: 'Próximas repeticiones',
+    publication_recurrence_weekday_summary: 'Se repite semanalmente cada {weekday} a las {time}',
+    publication_recurrence_weekday_max_summary:
+        'Se repite semanalmente cada {weekday} a las {time}, hasta {maxRuns} veces en total',
     composer_best_time_label: 'Suele funcionar bien:',
     composer_best_time_empty: 'Aún no hay suficientes datos para sugerir una hora.',
     composer_best_time_pick_hint: 'Selecciona un canal para ver sus mejores horas',
@@ -1900,6 +1944,9 @@ const es: Catalog = {
     delivery_daily: 'Publicadas por día',
     delivery_day_label:
         '{date}: {published} publicadas, {failed} fallidas, {ambiguous} sin confirmar',
+    performance_interactions: 'Interacciones',
+    performance_collection_note: 'La interacción se recoge al actualizar una publicación.',
+    performance_not_collected: 'No recopilado',
     delivery_by_destination: 'Por canal',
     delivery_incomplete:
         'No se pudieron interpretar algunos eventos guardados. Los totales pueden estar incompletos y las comparaciones no están disponibles.',
@@ -1987,6 +2034,8 @@ const es: Catalog = {
     api_request_failed:
         'No se pudo contactar con Postdot. Revisa tu conexión e inténtalo de nuevo.',
     personal_notifications_event_post_comment_mention: 'Mencionado en un comentario',
+    personal_notifications_event_connection: 'Problemas de canal',
+    channels_needs_attention: 'Revisar',
     personal_notifications_event_post_assigned: 'Se te asignó una publicación',
     post_assignee_label: 'Responsable',
     post_assignee_unassigned_label: 'Sin asignar',
@@ -2159,6 +2208,13 @@ const it: Catalog = {
     publication_recurrence_summary: 'Si ripete ogni {days} giorni',
     publication_recurrence_summary_max:
         'Si ripete ogni {days} giorni, fino a {maxRuns} volte in totale',
+    publication_recurrence_paused_label: 'In pausa',
+    publication_recurrence_paused_scheduled_note:
+        'Riprendi questo post per disattivare la ripetizione. Per fermarlo ora, annulla questo post.',
+    publication_recurrence_next_label: 'Prossime ripetizioni',
+    publication_recurrence_weekday_summary: 'Si ripete ogni settimana di {weekday} alle {time}',
+    publication_recurrence_weekday_max_summary:
+        'Si ripete ogni settimana di {weekday} alle {time}, fino a {maxRuns} occorrenze totali',
     composer_best_time_label: 'Va spesso bene:',
     composer_best_time_empty: 'Non ci sono ancora dati sufficienti per suggerire un orario.',
     composer_best_time_pick_hint: 'Seleziona un canale per vedere i suoi orari migliori',
@@ -2379,6 +2435,9 @@ const it: Catalog = {
     delivery_daily: 'Pubblicate al giorno',
     delivery_day_label:
         '{date}: {published} pubblicate, {failed} non riuscite, {ambiguous} non confermate',
+    performance_interactions: 'Interazioni',
+    performance_collection_note: 'Le interazioni si raccolgono aggiornando una pubblicazione.',
+    performance_not_collected: 'Non rilevato',
     delivery_by_destination: 'Per canale',
     delivery_incomplete:
         'Alcuni eventi registrati non hanno potuto essere interpretati. I totali potrebbero essere incompleti e i confronti non sono disponibili.',
@@ -2465,6 +2524,8 @@ const it: Catalog = {
     post_comment_save_action: 'Salva',
     api_request_failed: 'Impossibile raggiungere Postdot. Controlla la connessione e riprova.',
     personal_notifications_event_post_comment_mention: 'Menzionato in un commento',
+    personal_notifications_event_connection: 'Problemi di canale',
+    channels_needs_attention: 'Da controllare',
     personal_notifications_event_post_assigned: 'Ti è stato assegnato un post',
     post_assignee_label: 'Assegnatario',
     post_assignee_unassigned_label: 'Nessuno',
@@ -2635,6 +2696,13 @@ const pt: Catalog = {
     publication_recurrence_summary: 'Repete a cada {days} dias',
     publication_recurrence_summary_max:
         'Repete a cada {days} dias, até {maxRuns} publicações no total',
+    publication_recurrence_paused_label: 'Pausado',
+    publication_recurrence_paused_scheduled_note:
+        'Retome esta publicação para desativar a repetição. Para interrompê-la agora, cancele esta publicação.',
+    publication_recurrence_next_label: 'Próximas repetições',
+    publication_recurrence_weekday_summary: 'Repete-se semanalmente toda {weekday} às {time}',
+    publication_recurrence_weekday_max_summary:
+        'Repete-se semanalmente toda {weekday} às {time}, até {maxRuns} ocorrências no total',
     composer_best_time_label: 'Costuma ir bem:',
     composer_best_time_empty: 'Ainda não há dados suficientes para sugerir um horário.',
     composer_best_time_pick_hint: 'Selecione um canal para ver os seus melhores horários',
@@ -2854,6 +2922,9 @@ const pt: Catalog = {
     delivery_retries: 'Novas tentativas agendadas',
     delivery_daily: 'Publicadas por dia',
     delivery_day_label: '{date}: {published} feitas, {failed} falhas, {ambiguous} pendentes',
+    performance_interactions: 'Interações',
+    performance_collection_note: 'O engajamento é coletado quando uma publicação é atualizada.',
+    performance_not_collected: 'Não coletado',
     delivery_by_destination: 'Por canal',
     delivery_incomplete:
         'Alguns eventos não puderam ser interpretados. Totais podem estar incompletos, e comparações indisponíveis.',
@@ -2940,6 +3011,8 @@ const pt: Catalog = {
     api_request_failed:
         'Não foi possível alcançar o Postdot. Verifique a conexão e tente novamente.',
     personal_notifications_event_post_comment_mention: 'Mencionado em um comentário',
+    personal_notifications_event_connection: 'Problemas de canal',
+    channels_needs_attention: 'Verificar',
     personal_notifications_event_post_assigned: 'Uma publicação foi atribuída a si',
     post_assignee_label: 'Responsável',
     post_assignee_unassigned_label: 'Não atribuído',
@@ -3112,6 +3185,13 @@ const ptPt: Catalog = {
     publication_recurrence_summary: 'Repete a cada {days} dias',
     publication_recurrence_summary_max:
         'Repete a cada {days} dias, até {maxRuns} execuções no total',
+    publication_recurrence_paused_label: 'Pausado',
+    publication_recurrence_paused_scheduled_note:
+        'Retome esta publicação para desativar a repetição. Para terminá-la já, cancele esta publicação.',
+    publication_recurrence_next_label: 'Próximas repetições',
+    publication_recurrence_weekday_summary: 'Repete-se semanalmente à {weekday} às {time}',
+    publication_recurrence_weekday_max_summary:
+        'Repete-se semanalmente à {weekday} às {time}, até {maxRuns} ocorrências no total',
     composer_best_time_label: 'Costuma correr bem:',
     composer_best_time_empty: 'Ainda não há dados suficientes para sugerir uma hora.',
     composer_best_time_pick_hint: 'Selecione um canal para ver os seus melhores horários',
@@ -3331,6 +3411,9 @@ const ptPt: Catalog = {
     delivery_retries: 'Novas tentativas agendadas',
     delivery_daily: 'Publicadas por dia',
     delivery_day_label: '{date}: {published} ok, {failed} falhas, {ambiguous} por confirmar',
+    performance_interactions: 'Interações',
+    performance_collection_note: 'A interação é recolhida ao atualizar uma publicação.',
+    performance_not_collected: 'Não recolhido',
     delivery_by_destination: 'Por canal',
     delivery_incomplete:
         'Não foi possível interpretar alguns eventos registados. Os totais podem estar incompletos e as comparações não estão disponíveis.',
@@ -3417,6 +3500,8 @@ const ptPt: Catalog = {
     api_request_failed:
         'Não foi possível contactar o Postdot. Verifique a ligação e tente novamente.',
     personal_notifications_event_post_comment_mention: 'Mencionado num comentário',
+    personal_notifications_event_connection: 'Problemas de canal',
+    channels_needs_attention: 'Verificar',
     personal_notifications_event_post_assigned: 'Uma publicação foi-lhe atribuída',
     post_assignee_label: 'Responsável',
     post_assignee_unassigned_label: 'Não atribuído',
@@ -3586,6 +3671,13 @@ const nl: Catalog = {
     publication_recurrence_save: 'Herhaling opslaan',
     publication_recurrence_summary: 'Herhaalt elke {days} dagen',
     publication_recurrence_summary_max: 'Herhaalt elke {days} dagen, tot {maxRuns} keer in totaal',
+    publication_recurrence_paused_label: 'Gepauzeerd',
+    publication_recurrence_paused_scheduled_note:
+        'Hervat dit bericht om de herhaling uit te zetten. Om het nu te stoppen, annuleer je dit bericht.',
+    publication_recurrence_next_label: 'Volgende herhalingen',
+    publication_recurrence_weekday_summary: 'Wordt wekelijks herhaald elke {weekday} om {time}',
+    publication_recurrence_weekday_max_summary:
+        'Wordt wekelijks herhaald elke {weekday} om {time}, tot {maxRuns} keer in totaal',
     composer_best_time_label: 'Doet het vaak goed:',
     composer_best_time_empty: 'Nog niet genoeg gegevens om een tijd voor te stellen.',
     composer_best_time_pick_hint: 'Selecteer één kanaal om de beste tijden te zien',
@@ -3805,6 +3897,9 @@ const nl: Catalog = {
     delivery_retries: 'Nieuwe pogingen gepland',
     delivery_daily: 'Gepubliceerd per dag',
     delivery_day_label: '{date}: {published} klaar, {failed} mislukt, {ambiguous} openstaand',
+    performance_interactions: 'Interacties',
+    performance_collection_note: 'Interactie wordt verzameld bij het verversen van een publicatie.',
+    performance_not_collected: 'Niet verzameld',
     delivery_by_destination: 'Per kanaal',
     delivery_incomplete:
         'Sommige gebeurtenissen konden niet worden gelezen. Totalen kunnen onvolledig zijn.',
@@ -3891,6 +3986,8 @@ const nl: Catalog = {
     api_request_failed:
         'Postdot kon niet worden bereikt. Controleer je verbinding en probeer het opnieuw.',
     personal_notifications_event_post_comment_mention: 'Vermeld in een reactie',
+    personal_notifications_event_connection: 'Kanaalproblemen',
+    channels_needs_attention: 'Controleren',
     personal_notifications_event_post_assigned: 'Een post is aan jou toegewezen',
     post_assignee_label: 'Verantwoordelijke',
     post_assignee_unassigned_label: 'Niet toegewezen',
@@ -4060,6 +4157,13 @@ const pl: Catalog = {
     publication_recurrence_summary: 'Powtarza się co {days} dni',
     publication_recurrence_summary_max:
         'Powtarza się co {days} dni, maksymalnie {maxRuns} publikacji łącznie',
+    publication_recurrence_paused_label: 'Wstrzymano',
+    publication_recurrence_paused_scheduled_note:
+        'Wznów tę publikację, aby wyłączyć powtarzanie. Aby zatrzymać ją teraz, anuluj tę publikację.',
+    publication_recurrence_next_label: 'Następne powtórzenia',
+    publication_recurrence_weekday_summary: 'Powtarza się co tydzień w {weekday} o {time}',
+    publication_recurrence_weekday_max_summary:
+        'Powtarza się co tydzień w {weekday} o {time}, łącznie do {maxRuns} wystąpień',
     composer_best_time_label: 'Często działa dobrze:',
     composer_best_time_empty: 'Za mało danych, aby zasugerować godzinę.',
     composer_best_time_pick_hint: 'Wybierz jeden kanał, aby zobaczyć jego najlepsze godziny',
@@ -4279,6 +4383,9 @@ const pl: Catalog = {
     delivery_retries: 'Zaplanowane ponowienia',
     delivery_daily: 'Opublikowano dziennie',
     delivery_day_label: '{date}: {published} opub., {failed} nieud., {ambiguous} niepotw.',
+    performance_interactions: 'Interakcje',
+    performance_collection_note: 'Zaangażowanie zbierane jest przy odświeżeniu publikacji.',
+    performance_not_collected: 'Nie zebrane',
     delivery_by_destination: 'Według kanału',
     delivery_incomplete:
         'Niektórych zapisanych zdarzeń nie można zinterpretować. Sumy mogą być niepełne, a porównania są niedostępne.',
@@ -4364,6 +4471,8 @@ const pl: Catalog = {
     post_comment_save_action: 'Zapisz',
     api_request_failed: 'Nie można połączyć się z Postdot. Sprawdź połączenie i spróbuj ponownie.',
     personal_notifications_event_post_comment_mention: 'Wzmianka w komentarzu',
+    personal_notifications_event_connection: 'Problemy z kanałem',
+    channels_needs_attention: 'Sprawdź',
     personal_notifications_event_post_assigned: 'Przypisano ci post',
     post_assignee_label: 'Osoba odpowiedzialna',
     post_assignee_unassigned_label: 'Nieprzypisane',
@@ -4533,6 +4642,13 @@ const ja: Catalog = {
     publication_recurrence_save: '繰り返しを保存',
     publication_recurrence_summary: '{days}日ごとに繰り返し',
     publication_recurrence_summary_max: '{days}日ごとに繰り返し、合計{maxRuns}回まで',
+    publication_recurrence_paused_label: '一時停止中',
+    publication_recurrence_paused_scheduled_note:
+        '繰り返しをオフにする前に、この投稿を再開してください。今すぐ止めるには、この投稿をキャンセルしてください。',
+    publication_recurrence_next_label: '次回の繰り返し',
+    publication_recurrence_weekday_summary: '毎週{weekday}の{time}に繰り返されます',
+    publication_recurrence_weekday_max_summary:
+        '毎週{weekday}の{time}に繰り返されます。合計{maxRuns}回まで',
     composer_best_time_label: 'よく反応がある時間:',
     composer_best_time_empty: '時間を提案するだけのデータがまだありません。',
     composer_best_time_pick_hint: 'チャンネルを1つ選ぶと、よく反応がある時間を確認できます',
@@ -4751,6 +4867,9 @@ const ja: Catalog = {
     delivery_retries: '再試行を予定',
     delivery_daily: '1日ごとの公開数',
     delivery_day_label: '{date}：公開{published}件、失敗{failed}件、未確認{ambiguous}件',
+    performance_interactions: 'インタラクション',
+    performance_collection_note: '反応は投稿を更新したときに取得します。',
+    performance_not_collected: '未取得',
     delivery_by_destination: 'チャンネル別',
     delivery_incomplete:
         '一部の記録を解釈できませんでした。合計が不完全な場合があり、比較は表示できません。',
@@ -4837,6 +4956,8 @@ const ja: Catalog = {
     post_comment_save_action: '保存',
     api_request_failed: 'Postdotに接続できませんでした。接続を確認して、もう一度お試しください。',
     personal_notifications_event_post_comment_mention: 'コメントでメンションされました',
+    personal_notifications_event_connection: 'チャンネルの問題',
+    channels_needs_attention: '要確認',
     personal_notifications_event_post_assigned: '投稿が割り当てられました',
     post_assignee_label: '担当者',
     post_assignee_unassigned_label: '未割り当て',
@@ -5000,6 +5121,12 @@ const zh: Catalog = {
     publication_recurrence_save: '保存重复设置',
     publication_recurrence_summary: '每 {days} 天重复',
     publication_recurrence_summary_max: '每 {days} 天重复一次，总计最多 {maxRuns} 次',
+    publication_recurrence_paused_label: '已暂停',
+    publication_recurrence_paused_scheduled_note:
+        '如需关闭重复，请先恢复这篇帖子。然后取消这篇帖子即可立即停止。',
+    publication_recurrence_next_label: '接下来重复',
+    publication_recurrence_weekday_summary: '每周{weekday} {time}重复',
+    publication_recurrence_weekday_max_summary: '每周{weekday} {time}重复，最多共{maxRuns}次',
     composer_best_time_label: '效果较好的时间:',
     composer_best_time_empty: '数据尚不足以建议发布时间。',
     composer_best_time_pick_hint: '选择一个频道以查看其最佳时间',
@@ -5209,6 +5336,9 @@ const zh: Catalog = {
     delivery_retries: '已安排重试',
     delivery_daily: '每日发布量',
     delivery_day_label: '{date}：已发布 {published}，失败 {failed}，未确认 {ambiguous}',
+    performance_interactions: '互动',
+    performance_collection_note: '互动在刷新内容时采集。',
+    performance_not_collected: '未收集',
     delivery_by_destination: '按渠道',
     delivery_incomplete: '部分已记录的事件无法解析。总计可能不完整，也无法进行对比。',
     delivery_empty: '此周期内没有发布任何内容',
@@ -5289,6 +5419,8 @@ const zh: Catalog = {
     post_comment_save_action: '保存',
     api_request_failed: '无法连接 Postdot。请检查网络后重试。',
     personal_notifications_event_post_comment_mention: '在评论中被提及',
+    personal_notifications_event_connection: '渠道问题',
+    channels_needs_attention: '需检查',
     personal_notifications_event_post_assigned: '一个帖子已分配给你',
     post_assignee_label: '负责人',
     post_assignee_unassigned_label: '未分配',
@@ -5457,6 +5589,13 @@ const ko: Catalog = {
     publication_recurrence_save: '반복 저장',
     publication_recurrence_summary: '{days}일마다 반복',
     publication_recurrence_summary_max: '{days}일마다 반복, 최대 {maxRuns}회',
+    publication_recurrence_paused_label: '일시 중지됨',
+    publication_recurrence_paused_scheduled_note:
+        '반복을 끄려면 이 게시물을 먼저 재개하세요. 지금 중단하려면 이 게시물을 취소하세요.',
+    publication_recurrence_next_label: '다음 반복',
+    publication_recurrence_weekday_summary: '매주 {weekday} {time}에 반복됩니다',
+    publication_recurrence_weekday_max_summary:
+        '매주 {weekday} {time}에 반복됩니다. 총 {maxRuns}회까지',
     composer_best_time_label: '반응이 좋은 시간:',
     composer_best_time_empty: '시간을 제안할 데이터가 아직 충분하지 않습니다.',
     composer_best_time_pick_hint: '채널 하나를 선택하면 가장 반응이 좋은 시간을 볼 수 있습니다',
@@ -5673,6 +5812,9 @@ const ko: Catalog = {
     delivery_retries: '재시도 예약됨',
     delivery_daily: '일별 게시 수',
     delivery_day_label: '{date}: 게시됨 {published}, 실패 {failed}, 확인되지 않음 {ambiguous}',
+    performance_interactions: '상호작용',
+    performance_collection_note: '반응은 게시물을 새로고침할 때 수집합니다.',
+    performance_not_collected: '수집 안 됨',
     delivery_by_destination: '채널별',
     delivery_incomplete:
         '일부 기록된 이벤트를 해석하지 못했습니다. 합계가 불완전할 수 있고 비교는 제공되지 않습니다.',
@@ -5757,6 +5899,8 @@ const ko: Catalog = {
     post_comment_save_action: '저장',
     api_request_failed: 'Postdot에 연결하지 못했습니다. 연결 상태를 확인하고 다시 시도하세요.',
     personal_notifications_event_post_comment_mention: '댓글에서 멘션됨',
+    personal_notifications_event_connection: '채널 문제',
+    channels_needs_attention: '확인 필요',
     personal_notifications_event_post_assigned: '게시물이 할당되었습니다',
     post_assignee_label: '담당자',
     post_assignee_unassigned_label: '미할당',
@@ -5928,6 +6072,13 @@ const id: Catalog = {
     publication_recurrence_save: 'Simpan pengulangan',
     publication_recurrence_summary: 'Berulang setiap {days} hari',
     publication_recurrence_summary_max: 'Berulang setiap {days} hari, maksimal {maxRuns} kali',
+    publication_recurrence_paused_label: 'Dijeda',
+    publication_recurrence_paused_scheduled_note:
+        'Lanjutkan postingan ini untuk mematikan pengulangan. Untuk menghentikannya sekarang, batalkan postingan ini.',
+    publication_recurrence_next_label: 'Pengulangan berikutnya',
+    publication_recurrence_weekday_summary: 'Berulang setiap minggu pada {weekday} pukul {time}',
+    publication_recurrence_weekday_max_summary:
+        'Berulang setiap minggu pada {weekday} pukul {time}, hingga {maxRuns} kali total',
     composer_best_time_label: 'Sering berkinerja baik:',
     composer_best_time_empty: 'Belum cukup data untuk menyarankan waktu.',
     composer_best_time_pick_hint: 'Pilih satu kanal untuk melihat waktu terbaiknya',
@@ -6145,6 +6296,9 @@ const id: Catalog = {
     delivery_retries: 'Percobaan ulang terjadwal',
     delivery_daily: 'Dipublikasikan per hari',
     delivery_day_label: '{date}: {published} terbit, {failed} gagal, {ambiguous} belum jelas',
+    performance_interactions: 'Interaksi',
+    performance_collection_note: 'Interaksi dikumpulkan saat publikasi disegarkan.',
+    performance_not_collected: 'Belum dikumpulkan',
     delivery_by_destination: 'Per kanal',
     delivery_incomplete:
         'Sebagian peristiwa tercatat tidak dapat dibaca. Total mungkin tidak lengkap, dan perbandingan tidak tersedia.',
@@ -6230,6 +6384,8 @@ const id: Catalog = {
     post_comment_save_action: 'Simpan',
     api_request_failed: 'Postdot tidak dapat dihubungi. Periksa koneksi lalu coba lagi.',
     personal_notifications_event_post_comment_mention: 'Disebutkan dalam komentar',
+    personal_notifications_event_connection: 'Masalah kanal',
+    channels_needs_attention: 'Periksa',
     personal_notifications_event_post_assigned: 'Sebuah post ditugaskan kepada Anda',
     post_assignee_label: 'Penanggung jawab',
     post_assignee_unassigned_label: 'Belum ditugaskan',
@@ -6398,6 +6554,13 @@ const ru: Catalog = {
     publication_recurrence_summary: 'Повторяется каждые {days} дней',
     publication_recurrence_summary_max:
         'Повторяется каждые {days} дней, всего до {maxRuns} запусков',
+    publication_recurrence_paused_label: 'Приостановлено',
+    publication_recurrence_paused_scheduled_note:
+        'Возобновите эту публикацию, чтобы отключить повторение. Чтобы остановить её сейчас, отмените эту публикацию.',
+    publication_recurrence_next_label: 'Следующие повторы',
+    publication_recurrence_weekday_summary: 'Повторяется еженедельно по {weekday} в {time}',
+    publication_recurrence_weekday_max_summary:
+        'Повторяется еженедельно по {weekday} в {time}, всего до {maxRuns} появлений',
     composer_best_time_label: 'Часто показывает хорошие результаты:',
     composer_best_time_empty: 'Пока недостаточно данных, чтобы предложить время.',
     composer_best_time_pick_hint: 'Выберите один канал, чтобы увидеть его лучшее время',
@@ -6616,6 +6779,9 @@ const ru: Catalog = {
     delivery_retries: 'Повторы запланированы',
     delivery_daily: 'Опубликовано по дням',
     delivery_day_label: '{date}: {published} опубл., {failed} сбой, {ambiguous} без подтв.',
+    performance_interactions: 'Взаимодействия',
+    performance_collection_note: 'Вовлечённость собирается при обновлении публикации.',
+    performance_not_collected: 'Не собирается',
     delivery_by_destination: 'По каналам',
     delivery_incomplete:
         'Часть записанных событий не удалось истолковать. Итоги могут быть неполными, а сравнения недоступны.',
@@ -6701,6 +6867,8 @@ const ru: Catalog = {
     post_comment_save_action: 'Сохранить',
     api_request_failed: 'Postdot недоступен. Проверьте соединение и попробуйте снова.',
     personal_notifications_event_post_comment_mention: 'Упоминание в комментарии',
+    personal_notifications_event_connection: 'Проблемы с каналом',
+    channels_needs_attention: 'Проверить',
     personal_notifications_event_post_assigned: 'Вам назначили публикацию',
     post_assignee_label: 'Ответственный',
     post_assignee_unassigned_label: 'Не назначен',
@@ -6869,6 +7037,13 @@ const tr: Catalog = {
     publication_recurrence_summary: 'Her {days} günde bir tekrarlar',
     publication_recurrence_summary_max:
         'Her {days} günde bir tekrarlar, toplam en fazla {maxRuns} çalıştırma',
+    publication_recurrence_paused_label: 'Duraklatıldı',
+    publication_recurrence_paused_scheduled_note:
+        'Tekrarı kapatmak için bu gönderiyi sürdürün. Şimdi durdurmak için bu gönderiyi iptal edin.',
+    publication_recurrence_next_label: 'Sonraki yinelemeler',
+    publication_recurrence_weekday_summary: 'Her hafta {weekday} günü {time} saatinde yinelenir',
+    publication_recurrence_weekday_max_summary:
+        'Her hafta {weekday} günü {time} saatinde yinelenir, toplam {maxRuns} sefere kadar',
     composer_best_time_label: 'Sıklıkla iyi sonuç verir:',
     composer_best_time_empty: 'Saat önermek için henüz yeterli veri yok.',
     composer_best_time_pick_hint: 'En iyi saatlerini görmek için bir kanal seçin',
@@ -7087,6 +7262,9 @@ const tr: Catalog = {
     delivery_retries: 'Yeniden denemeler planlandı',
     delivery_daily: 'Günlük yayınlanan',
     delivery_day_label: '{date}: {published} yayın, {failed} hata, {ambiguous} belirsiz',
+    performance_interactions: 'Etkileşimler',
+    performance_collection_note: 'Etkileşim, yayın yenilendiğinde toplanır.',
+    performance_not_collected: 'Toplanmıyor',
     delivery_by_destination: 'Kanala göre',
     delivery_incomplete:
         'Kaydedilen bazı olaylar yorumlanamadı. Toplamlar eksik olabilir ve karşılaştırmalar kullanılamaz.',
@@ -7172,6 +7350,8 @@ const tr: Catalog = {
     post_comment_save_action: 'Kaydet',
     api_request_failed: 'Postdot’a ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
     personal_notifications_event_post_comment_mention: 'Bir yorumda bahsedildiniz',
+    personal_notifications_event_connection: 'Kanal sorunları',
+    channels_needs_attention: 'Kontrol et',
     personal_notifications_event_post_assigned: 'Size bir gönderi atandı',
     post_assignee_label: 'Sorumlu',
     post_assignee_unassigned_label: 'Atanmadı',
@@ -7341,6 +7521,13 @@ const vi: Catalog = {
     publication_recurrence_summary: 'Lặp lại mỗi {days} ngày',
     publication_recurrence_summary_max:
         'Lặp lại mỗi {days} ngày, tổng cộng tối đa {maxRuns} lần chạy',
+    publication_recurrence_paused_label: 'Tạm dừng',
+    publication_recurrence_paused_scheduled_note:
+        'Tiếp tục bài đăng này để tắt lặp lại. Để dừng ngay, hãy hủy bài đăng này.',
+    publication_recurrence_next_label: 'Các lần lặp tiếp theo',
+    publication_recurrence_weekday_summary: 'Lặp lại hàng tuần vào {weekday} lúc {time}',
+    publication_recurrence_weekday_max_summary:
+        'Lặp lại hàng tuần vào {weekday} lúc {time}, tối đa {maxRuns} lần tổng cộng',
     composer_best_time_label: 'Thường hoạt động tốt:',
     composer_best_time_empty: 'Chưa đủ dữ liệu để đề xuất thời gian.',
     composer_best_time_pick_hint: 'Chọn một kênh để xem thời gian tốt nhất',
@@ -7556,6 +7743,9 @@ const vi: Catalog = {
     delivery_retries: 'Đã lên lịch thử lại',
     delivery_daily: 'Đăng theo ngày',
     delivery_day_label: '{date}: {published} đăng, {failed} lỗi, {ambiguous} chưa rõ',
+    performance_interactions: 'Tương tác',
+    performance_collection_note: 'Tương tác được thu thập khi làm mới một bài đăng.',
+    performance_not_collected: 'Không thu thập',
     delivery_by_destination: 'Theo kênh',
     delivery_incomplete:
         'Một số sự kiện đã ghi không đọc được. Tổng số có thể thiếu và không so sánh được.',
@@ -7641,6 +7831,8 @@ const vi: Catalog = {
     post_comment_save_action: 'Lưu',
     api_request_failed: 'Không kết nối được tới Postdot. Kiểm tra kết nối và thử lại.',
     personal_notifications_event_post_comment_mention: 'Được nhắc trong bình luận',
+    personal_notifications_event_connection: 'Sự cố kênh',
+    channels_needs_attention: 'Cần kiểm tra',
     personal_notifications_event_post_assigned: 'Một bài đăng đã được giao cho bạn',
     post_assignee_label: 'Người phụ trách',
     post_assignee_unassigned_label: 'Chưa chỉ định',
@@ -7803,6 +7995,13 @@ const th: Catalog = {
     publication_recurrence_save: 'บันทึกการทำซ้ำ',
     publication_recurrence_summary: 'ทำซ้ำทุก {days} วัน',
     publication_recurrence_summary_max: 'ทำซ้ำทุก {days} วัน รวมสูงสุด {maxRuns} ครั้ง',
+    publication_recurrence_paused_label: 'หยุดชั่วคราว',
+    publication_recurrence_paused_scheduled_note:
+        'กลับมาทำโพสต์นี้ต่อเพื่อปิดการทำซ้ำ หากต้องการหยุดตอนนี้ ให้ยกเลิกโพสต์นี้',
+    publication_recurrence_next_label: 'การทำซ้ำถัดไป',
+    publication_recurrence_weekday_summary: 'ทำซ้ำทุกสัปดาห์ในวัน{weekday} เวลา {time}',
+    publication_recurrence_weekday_max_summary:
+        'ทำซ้ำทุกสัปดาห์ในวัน{weekday} เวลา {time} สูงสุด {maxRuns} ครั้งทั้งหมด',
     composer_best_time_label: 'มักได้ผลดี:',
     composer_best_time_empty: 'ยังมีข้อมูลไม่เพียงพอที่จะแนะนำเวลา',
     composer_best_time_pick_hint: 'เลือกหนึ่งช่องเพื่อดูเวลาที่ดีที่สุด',
@@ -8010,6 +8209,9 @@ const th: Catalog = {
     delivery_retries: 'ตั้งเวลาลองใหม่แล้ว',
     delivery_daily: 'เผยแพร่รายวัน',
     delivery_day_label: '{date}: {published} เผยแพร่, {failed} ล้มเหลว, {ambiguous} ไม่ชัด',
+    performance_interactions: 'การโต้ตอบ',
+    performance_collection_note: 'การตอบรับจะถูกเก็บเมื่อรีเฟรชโพสต์',
+    performance_not_collected: 'ไม่ได้เก็บ',
     delivery_by_destination: 'ตามช่องทาง',
     delivery_incomplete: 'เหตุการณ์ที่บันทึกไว้บางรายการตีความไม่ได้ ยอดรวมอาจไม่ครบ และเทียบไม่ได้',
     delivery_empty: 'ไม่มีอะไรถูกเผยแพร่ในช่วงนี้',
@@ -8089,6 +8291,8 @@ const th: Catalog = {
     post_comment_save_action: 'บันทึก',
     api_request_failed: 'เชื่อมต่อ Postdot ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
     personal_notifications_event_post_comment_mention: 'ถูกกล่าวถึงในความคิดเห็น',
+    personal_notifications_event_connection: 'ปัญหาของช่องทาง',
+    channels_needs_attention: 'ตรวจสอบ',
     personal_notifications_event_post_assigned: 'โพสต์ถูกมอบหมายให้คุณ',
     post_assignee_label: 'ผู้รับผิดชอบ',
     post_assignee_unassigned_label: 'ยังไม่มอบหมาย',
@@ -8255,6 +8459,13 @@ const hi: Catalog = {
     publication_recurrence_save: 'दोहराव सहेजें',
     publication_recurrence_summary: 'हर {days} दिन दोहराता है',
     publication_recurrence_summary_max: 'हर {days} दिन दोहराता है, कुल अधिकतम {maxRuns} बार',
+    publication_recurrence_paused_label: 'विरामित',
+    publication_recurrence_paused_scheduled_note:
+        'दोहराव बंद करने के लिए इस पोस्ट को फिर से शुरू करें। इसे अभी रोकने के लिए इस पोस्ट को रद्द करें।',
+    publication_recurrence_next_label: 'अगले दोहराव',
+    publication_recurrence_weekday_summary: 'हर सप्ताह {weekday} को {time} पर दोहराई जाती है',
+    publication_recurrence_weekday_max_summary:
+        'हर सप्ताह {weekday} को {time} पर दोहराई जाती है, कुल {maxRuns} बार तक',
     composer_best_time_label: 'अक्सर अच्छा प्रदर्शन:',
     composer_best_time_empty: 'समय सुझाने के लिए अभी पर्याप्त डेटा नहीं है।',
     composer_best_time_pick_hint: 'सबसे अच्छा समय देखने के लिए एक चैनल चुनें',
@@ -8469,6 +8680,9 @@ const hi: Catalog = {
     delivery_retries: 'पुनःप्रयास शेड्यूल किए',
     delivery_daily: 'प्रति दिन प्रकाशित',
     delivery_day_label: '{date}: {published} प्रकाशित, {failed} विफल, {ambiguous} अपुष्ट',
+    performance_interactions: 'इंटरैक्शन',
+    performance_collection_note: 'प्रतिक्रिया पोस्ट रीफ़्रेश करने पर एकत्र होती है।',
+    performance_not_collected: 'एकत्र नहीं होता',
     delivery_by_destination: 'चैनल के अनुसार',
     delivery_incomplete: 'कुछ दर्ज घटनाएँ समझी नहीं जा सकीं। कुल अपूर्ण हो सकते हैं और तुलना उपलब्ध नहीं है।',
     delivery_empty: 'इस अवधि में कुछ प्रकाशित नहीं हुआ',
@@ -8552,6 +8766,8 @@ const hi: Catalog = {
     post_comment_save_action: 'सहेजें',
     api_request_failed: 'Postdot से कनेक्ट नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।',
     personal_notifications_event_post_comment_mention: 'टिप्पणी में उल्लेख किया गया',
+    personal_notifications_event_connection: 'चैनल की समस्याएँ',
+    channels_needs_attention: 'जाँचें',
     personal_notifications_event_post_assigned: 'आपको एक पोस्ट सौंपी गई',
     post_assignee_label: 'ज़िम्मेदार',
     post_assignee_unassigned_label: 'असाइन नहीं',
@@ -8716,6 +8932,13 @@ const ar: Catalog = {
     publication_recurrence_save: 'حفظ التكرار',
     publication_recurrence_summary: 'يتكرر كل {days} أيام',
     publication_recurrence_summary_max: 'يتكرر كل {days} أيام، حتى {maxRuns} مرة إجمالًا',
+    publication_recurrence_paused_label: 'متوقف مؤقتًا',
+    publication_recurrence_paused_scheduled_note:
+        'استأنف هذا المنشور لإيقاف التكرار. لإيقافه الآن قم بإلغاء هذا المنشور.',
+    publication_recurrence_next_label: 'النشرات التالية',
+    publication_recurrence_weekday_summary: 'يُعاد نشره أسبوعيًا كل {weekday} الساعة {time}',
+    publication_recurrence_weekday_max_summary:
+        'يُعاد نشره أسبوعيًا كل {weekday} الساعة {time}، حتى {maxRuns} مرة إجمالًا',
     composer_best_time_label: 'غالبًا ما تحقق أداءً جيدًا:',
     composer_best_time_empty: 'لا توجد بيانات كافية بعد لاقتراح وقت.',
     composer_best_time_pick_hint: 'اختر قناة واحدة لرؤية أفضل أوقاتها',
@@ -8929,6 +9152,9 @@ const ar: Catalog = {
     delivery_retries: 'إعادات محاولة مجدولة',
     delivery_daily: 'المنشور يوميًا',
     delivery_day_label: '{date}: {published} منشور، {failed} فاشل، {ambiguous} غير مؤكد',
+    performance_interactions: 'تفاعلات',
+    performance_collection_note: 'يُجمع التفاعل عند تحديث المنشور.',
+    performance_not_collected: 'لم يُجمع',
     delivery_by_destination: 'حسب القناة',
     delivery_incomplete:
         'تعذّر تفسير بعض الأحداث المسجّلة. قد تكون الإجماليات غير مكتملة، والمقارنات غير متاحة.',
@@ -9012,6 +9238,8 @@ const ar: Catalog = {
     post_comment_save_action: 'حفظ',
     api_request_failed: 'تعذّر الوصول إلى Postdot. تحقق من اتصالك وحاول مجددًا.',
     personal_notifications_event_post_comment_mention: 'تم ذكرك في تعليق',
+    personal_notifications_event_connection: 'مشكلات القنوات',
+    channels_needs_attention: 'يجب التحقق',
     personal_notifications_event_post_assigned: 'تم تعيين منشور لك',
     post_assignee_label: 'المسؤول',
     post_assignee_unassigned_label: 'غير معيّن',
@@ -9179,6 +9407,13 @@ const fa: Catalog = {
     publication_recurrence_save: 'ذخیره تکرار',
     publication_recurrence_summary: 'هر {days} روز تکرار می‌شود',
     publication_recurrence_summary_max: 'هر {days} روز تکرار می‌شود، در مجموع تا {maxRuns} بار',
+    publication_recurrence_paused_label: 'متوقف شده',
+    publication_recurrence_paused_scheduled_note:
+        'برای خاموش کردن تکرار، این پست را از سر بگیرید. برای توقف فوری، این پست را لغو کنید.',
+    publication_recurrence_next_label: 'تکرارهای بعدی',
+    publication_recurrence_weekday_summary: 'هر هفته روز {weekday} ساعت {time} تکرار می‌شود',
+    publication_recurrence_weekday_max_summary:
+        'هر هفته روز {weekday} ساعت {time} تکرار می‌شود، در مجموع تا {maxRuns} نوبت',
     composer_best_time_label: 'اغلب عملکرد خوبی دارد:',
     composer_best_time_empty: 'هنوز داده کافی برای پیشنهاد زمان وجود ندارد.',
     composer_best_time_pick_hint: 'برای دیدن بهترین ساعت‌ها یک کانال انتخاب کنید',
@@ -9395,6 +9630,9 @@ const fa: Catalog = {
     delivery_retries: 'تلاش‌های دوباره زمان‌بندی‌شده',
     delivery_daily: 'انتشار به تفکیک روز',
     delivery_day_label: '{date}: {published} منتشرشده، {failed} ناموفق، {ambiguous} نامشخص',
+    performance_interactions: 'کنش‌های متقابل',
+    performance_collection_note: 'تعامل هنگام تازه‌سازی انتشار گردآوری می‌شود.',
+    performance_not_collected: 'جمع‌آوری نشده',
     delivery_by_destination: 'به تفکیک کانال',
     delivery_incomplete:
         'برخی رویدادهای ثبت‌شده خوانده نشد. ممکن است مجموع‌ها ناقص باشد و مقایسه‌ها در دسترس نباشد.',
@@ -9480,6 +9718,8 @@ const fa: Catalog = {
     post_comment_save_action: 'ذخیره',
     api_request_failed: 'Postdot در دسترس نبود. اتصال خود را بررسی کنید و دوباره تلاش کنید.',
     personal_notifications_event_post_comment_mention: 'در یک دیدگاه به شما اشاره شد',
+    personal_notifications_event_connection: 'مشکلات کانال',
+    channels_needs_attention: 'بررسی کنید',
     personal_notifications_event_post_assigned: 'یک نوشته به شما محول شد',
     post_assignee_label: 'مسئول',
     post_assignee_unassigned_label: 'تعیین نشده',
@@ -9649,6 +9889,13 @@ const ur: Catalog = {
     publication_recurrence_summary: 'ہر {days} دن بعد دہرائی جاتی ہے',
     publication_recurrence_summary_max:
         'ہر {days} دن بعد دہرائی جاتی ہے، زیادہ سے زیادہ {maxRuns} بار',
+    publication_recurrence_paused_label: 'عارضی طور پر رکا ہوا',
+    publication_recurrence_paused_scheduled_note:
+        'تکرار بند کرنے کے لیے اس پوسٹ کو دوبارہ شروع کریں۔ اسے ابھی روکنے کے لیے اس پوسٹ کو منسوخ کریں۔',
+    publication_recurrence_next_label: 'اگلی دہرائی',
+    publication_recurrence_weekday_summary: 'ہر ہفتے {weekday} کو {time} پر دہرائی جاتی ہے',
+    publication_recurrence_weekday_max_summary:
+        'ہر ہفتے {weekday} کو {time} پر دہرائی جاتی ہے، کل {maxRuns} بار تک',
     composer_best_time_label: 'اکثر اچھی کارکردگی:',
     composer_best_time_empty: 'وقت تجویز کرنے کے لیے ابھی کافی ڈیٹا نہیں ہے۔',
     composer_best_time_pick_hint: 'بہترین اوقات دیکھنے کے لیے ایک چینل منتخب کریں',
@@ -9865,6 +10112,9 @@ const ur: Catalog = {
     delivery_retries: 'دوبارہ کوششیں شیڈول',
     delivery_daily: 'روزانہ شائع شدہ',
     delivery_day_label: '{date}: {published} شائع، {failed} ناکام، {ambiguous} غیر مصدقہ',
+    performance_interactions: 'تعاملات',
+    performance_collection_note: 'تعامل پوسٹ ریفریش کرنے پر جمع ہوتا ہے۔',
+    performance_not_collected: 'جمع نہیں ہوا',
     delivery_by_destination: 'چینل کے حساب سے',
     delivery_incomplete:
         'کچھ درج واقعات سمجھے نہیں جا سکے۔ مجموعے ادھورے ہو سکتے ہیں، اور موازنے دستیاب نہیں۔',
@@ -9950,6 +10200,8 @@ const ur: Catalog = {
     post_comment_save_action: 'محفوظ کریں',
     api_request_failed: 'Postdot تک رسائی نہیں ہو سکی۔ اپنا کنکشن دیکھیں اور دوبارہ کوشش کریں۔',
     personal_notifications_event_post_comment_mention: 'تبصرے میں ذکر کیا گیا',
+    personal_notifications_event_connection: 'چینل کے مسائل',
+    channels_needs_attention: 'جانچ کریں',
     personal_notifications_event_post_assigned: 'ایک پوسٹ آپ کو تفویض کی گئی',
     post_assignee_label: 'ذمہ دار',
     post_assignee_unassigned_label: 'تفویض نہیں',

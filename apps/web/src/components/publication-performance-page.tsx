@@ -165,7 +165,7 @@ export function PublicationPerformancePage({
     const { locale } = useLanguage()
     const { channels, connections, project, projectRole } = useProjectDashboard()
     const queryClient = useQueryClient()
-    const navigate = useNavigate({ from: '/dashboard/projects/$projectId/performance' })
+    const navigate = useNavigate({ from: '/dashboard/projects/$projectId/report' })
     const [historyPublicationId, setHistoryPublicationId] = useState<string | null>(null)
     const [refreshErrors, setRefreshErrors] = useState<Record<string, string>>({})
     const [accountRefreshErrors, setAccountRefreshErrors] = useState<Record<string, string>>({})

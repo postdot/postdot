@@ -34,6 +34,18 @@ export const catalogDe: LocaleText = {
         body: '{reviewer} hat Sie in einem Kommentar zu {post} erwähnt.',
         genericBody: 'Jemand hat Sie in einem Kommentar erwähnt.',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'Kanal braucht Aufmerksamkeit',
+            body: '{channel} muss vor der nächsten Veröffentlichung neu verbunden werden.',
+            genericBody: 'Ein Kanal muss vor der nächsten Veröffentlichung neu verbunden werden.',
+        },
+        failing: {
+            title: 'Kanal meldet Fehler',
+            body: 'Aufrufe an {channel} schlagen fehl.',
+            genericBody: 'Aufrufe an einen Kanal schlagen fehl.',
+        },
+    },
     post_assigned: {
         title: 'Beitrag Ihnen zugewiesen',
         body: '{post} wurde Ihnen zugewiesen.',

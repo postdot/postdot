@@ -1794,6 +1794,7 @@ describe('Postdot API', () => {
                 '/api/settings/assistant/transcription/test',
                 '/api/settings/assistant/web-search',
                 '/api/settings/assistant/web-search/test',
+                '/api/settings/composer-assist',
                 '/api/assistant/memories',
                 '/api/assistant/memories/export',
                 '/api/assistant/memories/{memoryId}',
@@ -1861,6 +1862,7 @@ describe('Postdot API', () => {
                 '/api/workspaces/{workspaceId}/channels/{channelId}/withdraw',
                 '/api/workspaces/{workspaceId}/channels/{channelId}/management',
                 '/api/workspaces/{workspaceId}/channels/{channelId}/cadence',
+                '/api/workspaces/{workspaceId}/connection-health',
                 '/api/settings/provider-setup',
                 '/api/settings/provider-setup/{provider}/test',
                 '/api/settings/provider-applications',
@@ -2096,10 +2098,20 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/analytics',
                 '/api/projects/{projectId}/channels/{channelId}/best-time',
                 '/api/projects/{projectId}/analytics/top-publications',
+                '/api/projects/{projectId}/analytics/engagement',
                 '/api/projects/{projectId}/channels/{channelId}/best-time/matrix',
                 '/api/workspaces/{workspaceId}/analytics',
                 '/api/analytics/provider-metrics',
                 '/api/settings/analytics',
+                '/api/projects/{projectId}/feeds',
+                '/api/projects/{projectId}/feeds/{feedId}',
+                '/api/projects/{projectId}/feeds/items',
+                '/api/projects/{projectId}/feeds/settings',
+                '/api/settings/feeds',
+                '/api/projects/{projectId}/exports',
+                '/api/projects/{projectId}/exports/{exportId}',
+                '/api/project-exports/{token}',
+                '/api/exports/import',
                 '/api/projects/{projectId}/analytics/provider/bluesky',
                 '/api/projects/{projectId}/analytics/provider/bluesky/latest',
                 '/api/projects/{projectId}/analytics/provider/bluesky/collect',
@@ -2139,6 +2151,9 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/webhooks/{webhookId}/deliveries/{deliveryId}/redeliver',
                 '/api/projects/{projectId}/events',
                 '/api/notifications/events',
+                '/api/assistant/composer-assist',
+                '/api/assistant/composer-assist/status',
+                '/api/assistant/composer-assist/preference',
             ])
             const commentsPath = '/api/projects/{projectId}/publications/{publicationId}/comments'
             expect(specification.paths[commentsPath]?.get?.operationId).toBe(
@@ -2966,7 +2981,7 @@ describe('Postdot API', () => {
                 email: { address: string | null; verified: boolean; available: boolean }
             }
             // Seven events (the weekly digest is the last), one column per channel.
-            expect(initialBody.preferences).toHaveLength(21)
+            expect(initialBody.preferences).toHaveLength(24)
             expect(initialBody.preferences.every(preference => !preference.enabled)).toBe(true)
             expect(initialBody.channels.map(channel => channel.channel)).toEqual([
                 'email',
@@ -3460,7 +3475,7 @@ describe('Postdot API', () => {
             expect(userPreferencesResponse.status).toBe(200)
             expect(
                 ((await userPreferencesResponse.json()) as { preferences: unknown[] }).preferences
-            ).toHaveLength(9)
+            ).toHaveLength(10)
 
             const userPreferenceUpdate = await jsonRequest(
                 app,

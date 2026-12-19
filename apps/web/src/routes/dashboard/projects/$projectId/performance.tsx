@@ -1,17 +1,19 @@
 import { buttonVariants } from '@postdot/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { lazy, Suspense } from 'react'
 
 import { PageFrame } from '@/components/page-frame'
-import { PublicationPerformancePage } from '@/components/publication-performance-page'
+import { ProjectPerformanceToolbar } from '@/components/performance/performance-toolbar'
+import { ProjectPerformanceDashboard } from '@/components/performance/project-performance-dashboard'
 import { api } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
-import { projectQueryKeys } from '@/lib/project-realtime'
+import { projectQueryKeys } from '@/lib/project-query-keys'
 import {
-    parsePerformanceTagSelection,
-    parseDeliveryAnalyticsPeriod,
     parseDeliveryAnalyticsChannel,
+    parsePerformanceTagSelection,
+    performancePeriod,
+    type PerformancePeriod,
 } from '@/lib/publication-performance-search'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
@@ -23,6 +25,28 @@ const PublicationEngagementHistory = lazy(() =>
 )
 
 export const Route = createFileRoute('/dashboard/projects/$projectId/performance')({
+    // The summary carries no tag or campaign filter; both live on the full report. A
+    // bookmark written against the older Performance page keeps working by landing
+    // there, with its tags, campaign, period and channel intact. A reading-history
+    // deep link keeps its own precedence, as it does in the component below.
+    beforeLoad: ({ params, search }) => {
+        if (
+            (search.tagIds !== undefined || search.deliveryCampaign !== undefined) &&
+            search.publicationId === undefined
+        ) {
+            throw redirect({
+                to: '/dashboard/projects/$projectId/report',
+                params,
+                search: {
+                    tagIds: search.tagIds,
+                    days: search.days,
+                    deliveryChannel: search.deliveryChannel,
+                    deliveryCampaign: search.deliveryCampaign,
+                },
+                replace: true,
+            })
+        }
+    },
     validateSearch: (search: Record<string, unknown>) => {
         const { publicationId, provider, metric } = search
         const from = readTimestamp(search.from)
@@ -41,9 +65,16 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/performance
         return {
             ...history,
             tagIds: parsePerformanceTagSelection(search.tagIds),
-            days: parseDeliveryAnalyticsPeriod(search.days),
+            days: performancePeriod(search.days),
             deliveryChannel: parseDeliveryAnalyticsChannel(search.deliveryChannel),
             deliveryCampaign: parseDeliveryAnalyticsChannel(search.deliveryCampaign),
+            compare:
+                search.compare === false || search.compare === '0' ? (false as const) : undefined,
+            /**
+             * Draws the time axis newest-first. It exists so the right-to-left comparison can
+             * be reproduced from a shipped build; the product default is left to right.
+             */
+            timeAxis: search.timeAxis === 'mirror' ? ('mirror' as const) : undefined,
         }
     },
     component: PerformanceRoute,
@@ -57,17 +88,8 @@ function readTimestamp(value: unknown) {
 }
 
 function PerformanceRoute() {
-    const {
-        tagIds,
-        days,
-        deliveryChannel,
-        deliveryCampaign,
-        publicationId,
-        provider,
-        metric,
-        from,
-        to,
-    } = Route.useSearch()
+    const { days, deliveryChannel, compare, timeAxis, publicationId, provider, metric, from, to } =
+        Route.useSearch()
     return publicationId &&
         provider &&
         metric &&
@@ -81,12 +103,50 @@ function PerformanceRoute() {
             to={to}
         />
     ) : (
-        <PublicationPerformancePage
-            initialTagIds={tagIds ?? []}
-            deliveryDays={days}
-            deliveryChannel={deliveryChannel}
-            deliveryCampaign={deliveryCampaign}
+        <PerformancePage
+            days={days}
+            compare={compare !== false}
+            channelId={deliveryChannel ?? null}
+            timeAxis={timeAxis ?? 'ltr'}
         />
+    )
+}
+
+function PerformancePage({
+    days,
+    compare,
+    channelId,
+    timeAxis,
+}: {
+    readonly days: PerformancePeriod
+    readonly compare: boolean
+    readonly channelId: string | null
+    readonly timeAxis: 'ltr' | 'mirror'
+}) {
+    const navigate = Route.useNavigate()
+    const update = (search: Record<string, unknown>) =>
+        void navigate({ search: current => ({ ...current, ...search }), replace: true })
+
+    return (
+        <PageFrame
+            title={m.nav_performance()}
+            action={
+                <ProjectPerformanceToolbar
+                    days={days}
+                    compare={compare}
+                    onDaysChange={next => update({ days: next })}
+                    onCompareChange={next => update({ compare: next ? undefined : false })}
+                />
+            }>
+            <ProjectPerformanceDashboard
+                days={days}
+                compare={compare}
+                channelId={channelId}
+                timeAxis={timeAxis}
+                onCompareChange={next => update({ compare: next ? undefined : false })}
+                onChannelChange={next => update({ deliveryChannel: next ?? undefined })}
+            />
+        </PageFrame>
     )
 }
 
@@ -122,10 +182,17 @@ function PerformanceHistory({
                     to="/dashboard/projects/$projectId/performance"
                     params={{ projectId: project.id }}
                     search={{
-                        tagIds: undefined,
-                        days: 30,
+                        days: 30 as PerformancePeriod,
                         deliveryChannel: undefined,
                         deliveryCampaign: undefined,
+                        compare: undefined,
+                        timeAxis: undefined,
+                        tagIds: undefined,
+                        publicationId: undefined,
+                        provider: undefined,
+                        metric: undefined,
+                        from: undefined,
+                        to: undefined,
                     }}>
                     {m.common_clear()}
                 </Link>

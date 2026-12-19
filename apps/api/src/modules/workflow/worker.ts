@@ -14,7 +14,7 @@ import {
     type CustomHttpMediaDescriptor,
     type CustomHttpTransport,
 } from '@postdot/custom-http'
-import { createPublicationThreadStore } from '@postdot/db'
+import { createConnectionHealthStore, createPublicationThreadStore } from '@postdot/db'
 import {
     createWorkflowStore,
     createPublicationRemoteEditStore,
@@ -36,6 +36,7 @@ import { resolvePublishGif } from '../gif/publish'
 import { ambiguousFailure, permanentFailure, retryableFailure } from './outcomes'
 import { cancelMediaStream, verifyPinnedMediaContent } from './providers/media-integrity'
 import type { BuiltInProviderRegistry, ProviderGifInput } from './providers/registry'
+import { recordPublicationHealth } from './publication-health'
 import { workflowRecoveryDelay } from './recovery'
 
 const defaultLeaseDuration = 5 * 60_000
@@ -112,6 +113,7 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
     const remoteEdits = createPublicationRemoteEditStore(options.database)
     const remotePins = createPublicationRemotePinStore(options.database)
     const threadStore = createPublicationThreadStore(options.database)
+    const connectionHealthStore = createConnectionHealthStore(options.database, { now })
     const publisherStore = options.publisherStore
     const providerMediaGroupDeliveryStore = createProviderMediaGroupDeliveryStore(
         options.database,
@@ -247,6 +249,7 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
                                             publicationGifStore: options.publicationGifStore,
                                             gifDownloader,
                                             threadStore,
+                                            connectionHealthStore,
                                             publisherStore,
                                             publisherCredentialStore:
                                                 options.publisherCredentialStore,
@@ -346,6 +349,7 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
 async function performExternalEffect(input: {
     readonly job: Job
     readonly threadStore: ReturnType<typeof createPublicationThreadStore>
+    readonly connectionHealthStore: ReturnType<typeof createConnectionHealthStore>
     readonly signal: AbortSignal
     readonly assertActive: () => Promise<void>
     readonly builtInProviderRegistry: BuiltInProviderRegistry
@@ -393,6 +397,27 @@ async function performExternalEffect(input: {
                   content: trackTargetContent(target.content, target.utmParams, target.profile),
               }
 
+    // Publication outcomes feed connection health as best-effort observation (see
+    // publication-health.ts): the credential is read before and after the effect, and a
+    // failed read or write never changes the outcome being returned.
+    const captureCredential = async () =>
+        input.publisherCredentialStore
+            .getPublisherCredentialSnapshot(target.projectId, target.credentialId)
+            .catch(() => null)
+    const recordHealth = async (
+        outcome: ExternalEffectOutcome,
+        credentialBefore: Awaited<ReturnType<typeof captureCredential>>
+    ) => {
+        await recordPublicationHealth({
+            store: input.connectionHealthStore,
+            credentialId: target.credentialId,
+            at: input.connectionHealthStore.now(),
+            outcome,
+            credentialBefore,
+            credentialAfter: await captureCredential(),
+        })
+    }
+
     if (
         await input.threadStore.hasPriorEffects(
             target.projectId,
@@ -408,7 +433,10 @@ async function performExternalEffect(input: {
         if (target.providerId !== CUSTOM_HTTP_PUBLISHER_KIND) {
             return permanentFailure('The custom HTTP publisher credential is invalid')
         }
-        return performCustomHttpEffect(input, dispatchTarget)
+        const credentialBefore = await captureCredential()
+        const outcome = await performCustomHttpEffect(input, dispatchTarget)
+        await recordHealth(outcome, credentialBefore)
+        return outcome
     }
 
     const adapter = builtInProviderRegistry.resolve({
@@ -433,7 +461,8 @@ async function performExternalEffect(input: {
         ...(input.publicationGifStore === undefined ? {} : { store: input.publicationGifStore }),
         signal: input.signal,
     })
-    return adapter.execute({
+    const credentialBefore = await captureCredential()
+    const outcome = await adapter.execute({
         claimToken: job.claimToken,
         signal: input.signal,
         assertActive: input.assertActive,
@@ -470,7 +499,7 @@ async function performExternalEffect(input: {
                                       },
                                       markReconnectRequired: async () => {
                                           await input.assertActive()
-                                          await context.markReconnectRequired()
+                                          return context.markReconnectRequired()
                                       },
                                   }
                         )
@@ -533,6 +562,8 @@ async function performExternalEffect(input: {
             input.assertActive
         ),
     })
+    await recordHealth(outcome, credentialBefore)
+    return outcome
 }
 
 async function performCustomHttpEffect(

@@ -614,6 +614,7 @@ function fixtureCredentialRefresh(
                               projectId,
                               credentialId
                           )
+                          return null
                       },
                   }
         )
@@ -908,6 +909,7 @@ describe('built-in provider adapter conformance', () => {
                             createdAt: now,
                             updatedAt: now,
                         },
+                        revision: 2,
                     }
                 },
                 async markPublisherCredentialReconnectRequired() {},

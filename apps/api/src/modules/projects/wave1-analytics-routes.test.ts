@@ -565,3 +565,65 @@ test('X account collection is manual and gated by the application that issued th
         await closeTestDatabase(f.database)
     }
 })
+
+test('delivery and provider analytics admit a live grant without an actor and refuse a revoked grant', async () => {
+    const f = await createAnalyticsFixture()
+    try {
+        const now = Date.now()
+        const signup = await f.request('/api/auth/sign-up/email', '', 'POST', {
+            name: 'Second member',
+            email: 'wave1-second@postdot.local',
+            password: 'wave1-analytics-password',
+        })
+        expect(signup.status).toBe(200)
+        const memberCookie = signup.headers.get('set-cookie')!.split(';')[0]!
+        const memberId = ((await signup.json()) as { user: { id: string } }).user.id
+        const workspace = (await f.database.sql
+            .statement<{ workspaceId: string | null }, [string]>(
+                'select workspace_id as workspaceId from projects where id = ?1'
+            )
+            .get(f.projectId))!
+        await f.database.sql
+            .statement(
+                `insert into instance_memberships (id, user_id, role, state, created_at, updated_at)
+                 values (?1, ?2, 'member', 'enabled', ?3, ?3)
+                 on conflict (user_id) do update set state = 'enabled', updated_at = excluded.updated_at`
+            )
+            .run(`membership-${memberId}`, memberId, now)
+        await f.database.sql
+            .statement(
+                `insert into member (id, organization_id, user_id, role, created_at)
+                 select ?1, organization_id, ?2, 'member', ?3 from workspaces where id = ?4
+                 on conflict do nothing`
+            )
+            .run(`member-${memberId}`, memberId, now, workspace.workspaceId)
+        await f.database.sql
+            .statement(
+                `insert into project_user_grants (id, project_id, user_id, role, created_at, updated_at)
+                 values (?1, ?2, ?3, 'viewer', ?4, ?4)`
+            )
+            .run(`grant-${memberId}`, f.projectId, memberId, now)
+
+        const delivery = `/api/projects/${f.projectId}/analytics?days=7`
+        const latest = `/api/projects/${f.projectId}/analytics/provider/mastodon/latest?publicationIds=publication-1`
+
+        // The grant alone admits both reads; no actor row exists for this member yet.
+        expect((await f.request(delivery, memberCookie)).status).toBe(200)
+        expect((await f.request(latest, memberCookie)).status).toBe(200)
+
+        // Once the actor exists, revoking the grant refuses both reads again.
+        await f.database.sql
+            .statement(
+                `insert into actors (id, project_id, kind, subject_id, display_name, created_at, updated_at)
+                 values (?1, ?2, 'human', ?3, 'Second member', ?4, ?4)`
+            )
+            .run(`actor-${memberId}`, f.projectId, memberId, now)
+        await f.database.sql
+            .statement('delete from project_user_grants where project_id = ?1 and user_id = ?2')
+            .run(f.projectId, memberId)
+        expect((await f.request(delivery, memberCookie)).status).toBe(404)
+        expect((await f.request(latest, memberCookie)).status).toBe(404)
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})

@@ -87,6 +87,10 @@ export type {
     AnalyticsInsightsStore,
     AnalyticsInsightsStoreOptions,
     AnalyticsRange,
+    ProjectEngagementChannel,
+    ProjectEngagementReading,
+    ProjectEngagementInput,
+    ProjectEngagementResult,
     TopPublicationsInput,
     TopPublicationsResult,
     WorkspaceAnalyticsInput,
@@ -102,6 +106,8 @@ export type {
 } from './analytics-settings-store'
 export { createAnalyticsStore } from './analytics-store'
 export { createBestTimeStore } from './best-time-store'
+export { createFeedStore } from './feed-store'
+export type { FeedItem, FeedSettings, FeedStore, ProjectFeed } from './feed-store'
 export type {
     BestTimeStore,
     BestTimeStoreOptions,
@@ -188,6 +194,16 @@ export {
     publisherCredentialEnvelopeVersion,
 } from './publisher-credential-crypto'
 export { createPublisherCredentialStore } from './publisher-credential-store'
+export { createConnectionHealthStore } from './connection-health-store'
+export type {
+    ConnectionChannelProject,
+    ConnectionHealthRecord,
+    ConnectionHealthStore,
+    ConnectionHealthStoreOptions,
+    ConnectionMaintenanceRecord,
+    StoredConnectionFailure,
+    StoredConnectionQuota,
+} from './connection-health-store'
 export {
     createProviderApplicationStore,
     providerApplicationOAuthModes,
@@ -247,6 +263,7 @@ export type {
     CreatePublisherCredentialResult,
     PublisherCredentialSecrets,
     PublisherCredentialRefreshContext,
+    PublisherCredentialSnapshot,
     PublisherCredentialStoreOptions,
     ReplacePublisherCredentialTokensInput,
     ReplacePublisherCredentialTokensResult,
@@ -824,11 +841,17 @@ export {
 } from './assistant-connections-store'
 
 export {
+    createAssistantComposerStore,
+    type AssistantComposerStore,
+} from './assistant-composer-store'
+
+export {
     createResumableUploadCheckpointReader,
     resumableUploadCheckpointExistsSql,
     type ResumableUploadCheckpointReader,
 } from './resumable-upload-checkpoints'
 export { jsonExtractTextSql } from './sql/dialect'
+export * from './project-archive-store'
 export * from './project-guideline-store'
 export * from './project-channel-set-store'
 export * from './project-signature-store'

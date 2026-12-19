@@ -1,6 +1,11 @@
+import { staticConnectionPolicy, type ProviderConnectionPolicy } from '@postdot/core'
 import type { StoredSecretGroup, ThreadReceiptValidationInput } from '@postdot/db'
+import type { OAuthAuthorizationServer, OAuthClientAuthentication } from '@postdot/oauth'
 
+import type { ConnectionMaintenanceOutcome } from '../modules/publishers/connection-health-runtime'
+import type { PublisherRuntime } from '../modules/publishers/runtime'
 import type { PostPublishCheckFactory } from '../modules/workflow/post-publish-checks'
+import type { ProviderAccessTokenRenewalInput } from './access-token-renewal'
 import { blueskyModule, createBlueskyAdapters } from './bluesky/module'
 import { createBlueskyRuntime, type BlueskyRuntimeOptions } from './bluesky/runtime'
 import { devtoModule, createDevtoAdapters } from './devto/module'
@@ -139,6 +144,85 @@ export function composerReads(providerId: string) {
 export const publisherConnectionPolicies = Object.fromEntries(
     serverProviders.map(provider => [provider.id, provider.connection])
 )
+
+/**
+ * How each provider's grant behaves, as that provider's module documents it. A provider absent
+ * here issues a credential that does not expire on its own, which is true of every app token and
+ * API key Postdot stores; the default below says exactly that.
+ */
+export const providerConnectionHealthPolicies: readonly ProviderConnectionPolicy[] =
+    serverProviders.flatMap(provider => ('health' in provider ? [provider.health] : []))
+
+export function providerConnectionHealthPolicy(providerId: string): ProviderConnectionPolicy {
+    return (
+        providerConnectionHealthPolicies.find(policy => policy.providerId === providerId) ??
+        staticConnectionPolicy(providerId)
+    )
+}
+
+/**
+ * The OAuth application a grant is renewed with, as the provider module resolves it. The
+ * deployment environment is the fallback, exactly as it is for publishing.
+ */
+export interface ProviderGrantRenewal {
+    readonly authorizationServer: OAuthAuthorizationServer
+    readonly clientId: string
+    readonly clientAuthentication: OAuthClientAuthentication
+}
+
+/**
+ * A provider's standard OAuth token endpoint, when refreshing is how its grant stays alive and
+ * Postdot already stores the application the credential was connected with. Providers whose
+ * renewal runs inside their own publish execution are not listed here; a provider missing from
+ * this table keeps its health states, its failure record and its warnings, and still refreshes
+ * when a post is due.
+ */
+export async function resolveProviderGrantRenewal(
+    publisher: PublisherRuntime,
+    providerId: string,
+    providerApplicationId: string | null
+): Promise<ProviderGrantRenewal | null> {
+    if (providerId === 'linkedin') {
+        const resolved = await publisher.resolveLinkedInOAuth(providerApplicationId)
+        return resolved === undefined
+            ? null
+            : {
+                  authorizationServer: resolved.authorizationServer,
+                  clientId: resolved.clientId,
+                  clientAuthentication: resolved.clientAuthentication,
+              }
+    }
+    if (providerId === 'x') {
+        const resolved = await publisher.resolveXOAuth(providerApplicationId)
+        return resolved === undefined
+            ? null
+            : {
+                  authorizationServer: resolved.authorizationServer,
+                  clientId: resolved.clientId,
+                  clientAuthentication: resolved.clientAuthentication,
+              }
+    }
+    return null
+}
+
+/**
+ * A provider's self-renewal for an `access_token` grant, as its module declares it. The
+ * shared health job resolves the renewal here and stays neutral ([ADR-091](../../../.autonomos/decisions/ADR-091-static-provider-integration-modules.md)):
+ * issuance-session guards, the refresh call and its error codes stay in
+ * `providers/<provider>/access-token-renewal.ts`. A provider without the capability is
+ * `unsupported` — no provider call is spent on it. Renewals write through the credential
+ * refresh context's revision fence, so committed revision propagation lands in that
+ * context alone and provider modules only report `conflict` when the fence refuses.
+ */
+export async function renewProviderAccessTokenGrant(
+    input: ProviderAccessTokenRenewalInput & { readonly providerId: string }
+): Promise<ConnectionMaintenanceOutcome> {
+    const provider = serverProviders.find(candidate => candidate.id === input.providerId)
+    if (provider === undefined || !('accessTokenRenewal' in provider))
+        return { outcome: 'unsupported' }
+    const { providerId: _providerId, ...renewalInput } = input
+    return provider.accessTokenRenewal.renewAccessTokenGrant(renewalInput)
+}
 export type ProviderRuntimeOptions = LinkedInRuntimeOptions &
     BlueskyRuntimeOptions &
     MastodonRuntimeOptions &

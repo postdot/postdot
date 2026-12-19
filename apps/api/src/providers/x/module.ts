@@ -5,12 +5,14 @@ import { applicationQuotePostsEnabled } from '../quote-contract'
 import type { ProviderWorkerContext } from '../worker-context'
 import { xApplicationPolicy } from './application-policy'
 import { xCommentPolicy } from './comment-policy'
+import { xConnectionHealthPolicy } from './connection-health'
 import { xPublisherConnectionPolicy } from './connection-policy'
 import { quotePolicy, quoteProfile, quoteRevision } from './quote'
 import { xSetup } from './setup'
 import { createXProviderAdapter } from './worker'
 export const xModule = {
     id: 'x',
+    health: xConnectionHealthPolicy,
     comments: xCommentPolicy,
     thread: {
         validateReceipt: (receipt: { externalId: string }) => /^\d+$/.test(receipt.externalId),

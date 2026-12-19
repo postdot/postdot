@@ -1,3 +1,4 @@
+import { nextRecurrenceInstants } from '@postdot/core'
 import { useEffect, useState } from 'react'
 import { Switch, Text, TextInput, View } from 'react-native'
 
@@ -6,6 +7,8 @@ import {
     recurrenceDraftFor,
     recurrenceIsDirty,
     parseRecurrenceDraft,
+    recurrenceRepeatDisabled,
+    recurrenceWeekdayName,
     type PublicationRecurrence,
     type RecurrenceDraft,
 } from '../lib/recurrence'
@@ -21,6 +24,7 @@ const editableStates = ['draft', 'scheduled', 'ready', 'failed']
 interface RecurrencePublication {
     readonly id: string
     readonly state: string
+    readonly scheduledAt?: number | null
     readonly recurrence?: PublicationRecurrence | null
 }
 
@@ -37,9 +41,12 @@ export function RecurrencePanel({
     readonly publication: RecurrencePublication
     readonly onSaved: () => void
 }) {
-    const { t, theme, client, projectId, locale, expireSession } = useApp()
+    const { t, theme, client, projectId, locale, projectTimeZone, expireSession } = useApp()
     const recurrence = publication.recurrence ?? null
     const editable = editableStates.includes(publication.state)
+    // Saved state, not the draft: the repeat switch stays locked until a
+    // resume is saved, while the pause switch below remains free to use.
+    const repeatDisabled = recurrenceRepeatDisabled(publication.state, recurrence)
     const [draft, setDraft] = useState<RecurrenceDraft>(() => recurrenceDraftFor(recurrence))
     const [pending, setPending] = useState(false)
     const [failed, setFailed] = useState(false)
@@ -54,7 +61,8 @@ export function RecurrencePanel({
 
     if (!editable && recurrence === null) return null
 
-    const parsed = parseRecurrenceDraft(draft)
+    const storedWeekday = recurrence?.cadence.kind === 'weekday'
+    const parsed = parseRecurrenceDraft(draft, storedWeekday ? 'weekday' : 'interval')
     const dirty = recurrenceIsDirty(recurrence, draft)
     const intervalInvalid = parsed.ok === false && parsed.error === 'interval'
     const maxRunsInvalid = parsed.ok === false && parsed.error === 'maxRuns'
@@ -66,8 +74,16 @@ export function RecurrencePanel({
         try {
             await setPublicationRecurrence(client, projectId, publication.id, {
                 enabled: draft.enabled,
+                ...(storedWeekday && recurrence?.cadence.kind === 'weekday'
+                    ? {
+                          cadenceKind: 'weekday' as const,
+                          weekday: recurrence.cadence.weekday,
+                          time: recurrence.cadence.time,
+                      }
+                    : {}),
                 intervalDays: parsed.intervalDays,
                 maxRuns: parsed.maxRuns,
+                paused: parsed.paused,
             })
             onSaved()
         } catch (caught) {
@@ -94,8 +110,13 @@ export function RecurrencePanel({
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
                 <Switch
                     accessibilityLabel={t('publication_recurrence_title')}
+                    accessibilityHint={
+                        repeatDisabled
+                            ? t('publication_recurrence_paused_scheduled_note')
+                            : undefined
+                    }
                     value={draft.enabled}
-                    disabled={!editable || pending}
+                    disabled={!editable || pending || repeatDisabled}
                     onValueChange={value => setDraft(current => ({ ...current, enabled: value }))}
                     trackColor={{ false: theme.border, true: theme.action }}
                     thumbColor={theme.surface}
@@ -112,64 +133,128 @@ export function RecurrencePanel({
                 </Text>
             </View>
 
+            {repeatDisabled && editable ? (
+                <Text
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 13,
+                        ...contentTextStyle(t('publication_recurrence_paused_scheduled_note')),
+                    }}>
+                    {t('publication_recurrence_paused_scheduled_note')}
+                </Text>
+            ) : null}
+
             {recurrence?.active ? (
                 <Text
                     style={{
                         color: theme.muted,
                         fontFamily: fontFor(400, locale),
                         fontSize: 13,
-                        ...contentTextStyle(
-                            recurrence.maxRuns === null
-                                ? fillTrashTemplate(t('publication_recurrence_summary'), {
-                                      days: String(recurrence.intervalDays),
-                                  })
-                                : fillTrashTemplate(t('publication_recurrence_summary_max'), {
-                                      days: String(recurrence.intervalDays),
-                                      maxRuns: String(recurrence.maxRuns),
-                                  })
-                        ),
                     }}>
-                    {recurrence.maxRuns === null
-                        ? fillTrashTemplate(t('publication_recurrence_summary'), {
-                              days: String(recurrence.intervalDays),
-                          })
-                        : fillTrashTemplate(t('publication_recurrence_summary_max'), {
-                              days: String(recurrence.intervalDays),
-                              maxRuns: String(recurrence.maxRuns),
-                          })}
+                    {recurrence.cadence.kind === 'weekday'
+                        ? recurrence.maxRuns === null
+                            ? fillTrashTemplate(t('publication_recurrence_weekday_summary'), {
+                                  weekday: recurrenceWeekdayName(
+                                      recurrence.cadence.weekday,
+                                      locale
+                                  ),
+                                  time: recurrence.cadence.time,
+                              })
+                            : fillTrashTemplate(t('publication_recurrence_weekday_max_summary'), {
+                                  weekday: recurrenceWeekdayName(
+                                      recurrence.cadence.weekday,
+                                      locale
+                                  ),
+                                  time: recurrence.cadence.time,
+                                  maxRuns: String(recurrence.maxRuns),
+                              })
+                        : recurrence.maxRuns === null
+                          ? fillTrashTemplate(t('publication_recurrence_summary'), {
+                                days: String(recurrence.cadence.intervalDays),
+                            })
+                          : fillTrashTemplate(t('publication_recurrence_summary_max'), {
+                                days: String(recurrence.cadence.intervalDays),
+                                maxRuns: String(recurrence.maxRuns),
+                            })}
+                </Text>
+            ) : null}
+
+            {recurrence?.active && recurrence.paused ? (
+                <Text
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 13,
+                        ...contentTextStyle(t('publication_recurrence_paused_label')),
+                    }}>
+                    {t('publication_recurrence_paused_label')}
+                </Text>
+            ) : null}
+
+            {recurrence?.active && !recurrence.paused && publication.scheduledAt ? (
+                <Text
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 13,
+                    }}>
+                    {`${t('publication_recurrence_next_label')} ${nextRecurrenceInstants({
+                        cadence: recurrence.cadence,
+                        maxRuns: recurrence.maxRuns,
+                        endsAt: recurrence.endsAt,
+                        runCount: recurrence.runCount,
+                        timeZone: projectTimeZone,
+                        anchorAt: publication.scheduledAt,
+                        afterAt: publication.scheduledAt,
+                        count: 3,
+                    })
+                        .map(instant =>
+                            new Intl.DateTimeFormat(locale, {
+                                weekday: 'short',
+                                month: 'short',
+                                day: 'numeric',
+                                hour: 'numeric',
+                                minute: '2-digit',
+                                timeZone: projectTimeZone,
+                            }).format(instant)
+                        )
+                        .join(', ')}`}
                 </Text>
             ) : null}
 
             {draft.enabled ? (
                 <>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                        <Text
-                            style={{
-                                color: theme.muted,
-                                fontFamily: fontFor(400, locale),
-                                fontSize: 13,
-                            }}>
-                            {t('publication_recurrence_every_label')}
-                        </Text>
-                        <TextInput
-                            accessibilityLabel={t('publication_recurrence_every_label')}
-                            value={draft.intervalDays}
-                            onChangeText={value =>
-                                setDraft(current => ({ ...current, intervalDays: value }))
-                            }
-                            keyboardType="number-pad"
-                            editable={editable && !pending}
-                            style={inputStyle}
-                        />
-                        <Text
-                            style={{
-                                color: theme.muted,
-                                fontFamily: fontFor(400, locale),
-                                fontSize: 13,
-                            }}>
-                            {t('publication_recurrence_days')}
-                        </Text>
-                    </View>
+                    {!storedWeekday ? (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                            <Text
+                                style={{
+                                    color: theme.muted,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 13,
+                                }}>
+                                {t('publication_recurrence_every_label')}
+                            </Text>
+                            <TextInput
+                                accessibilityLabel={t('publication_recurrence_every_label')}
+                                value={draft.intervalDays}
+                                onChangeText={value =>
+                                    setDraft(current => ({ ...current, intervalDays: value }))
+                                }
+                                keyboardType="number-pad"
+                                editable={editable && !pending}
+                                style={inputStyle}
+                            />
+                            <Text
+                                style={{
+                                    color: theme.muted,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 13,
+                                }}>
+                                {t('publication_recurrence_days')}
+                            </Text>
+                        </View>
+                    ) : null}
                     {intervalInvalid ? (
                         <Text
                             style={{
@@ -221,6 +306,26 @@ export function RecurrencePanel({
                             {t('publication_recurrence_invalid_max')}
                         </Text>
                     ) : null}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                        <Text
+                            style={{
+                                color: theme.muted,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 13,
+                            }}>
+                            {t('publication_recurrence_paused_label')}
+                        </Text>
+                        <Switch
+                            accessibilityLabel={t('publication_recurrence_paused_label')}
+                            value={draft.paused}
+                            disabled={!editable || pending}
+                            onValueChange={value =>
+                                setDraft(current => ({ ...current, paused: value }))
+                            }
+                            trackColor={{ false: theme.border, true: theme.action }}
+                            thumbColor={theme.surface}
+                        />
+                    </View>
                     <Text
                         style={{
                             color: theme.muted,

@@ -46,6 +46,18 @@ const script: Record<string, { name: string; args: Record<string, unknown> }> = 
     DELETE_POST: { name: 'delete_post', args: { project: 'p1', post: 'post1' } },
     DELETE_OTHER_POST: { name: 'delete_post', args: { project: 'p2', post: 'post2' } },
     RESTORE_POST: { name: 'restore_post', args: { project: 'p1', post: 'post-trash' } },
+    CYCLE_DENY: {
+        name: 'set_publication_recurrence',
+        args: { project: 'p1', publication: 'pub1', enabled: true, intervalDays: 14, maxRuns: 5 },
+    },
+    CYCLE_OK: {
+        name: 'set_publication_recurrence',
+        args: { project: 'p1', publication: 'pub1', enabled: true, intervalDays: 14, maxRuns: 5 },
+    },
+    CYCLE_STALE: {
+        name: 'set_publication_recurrence',
+        args: { project: 'p1', publication: 'pub1', enabled: true, intervalDays: 14, maxRuns: 5 },
+    },
     BROKEN: { name: 'read_publication', args: { project: 'p1', publication: 'broken' } },
 }
 
@@ -395,6 +407,20 @@ beforeAll(async () => {
                     })
                 case 'POST /api/projects/p1/posts/post-trash/restore':
                     return Response.json({ restored: true })
+                case 'PUT /api/projects/p1/publications/pub1/recurrence':
+                    return Response.json({
+                        publication: {
+                            id: 'pub1',
+                            recurrence: {
+                                cadence: { kind: 'interval', intervalDays: 14 },
+                                maxRuns: 5,
+                                endsAt: null,
+                                paused: false,
+                                runCount: 0,
+                                active: true,
+                            },
+                        },
+                    })
                 case 'GET /api/projects/p1/publications/pub1/editor':
                     return Response.json(editor)
                 case 'GET /api/projects/p1/publications/broken/editor':
@@ -680,6 +706,66 @@ test('restore_post parks with the trashed snapshot and fails closed if removed m
         expect(state.writes).toEqual([])
     } finally {
         state.trashedPresent = true
+        await chat.close()
+    }
+})
+
+test('set_publication_recurrence parks in the open project and a decline never writes', async () => {
+    const chat = await conversation()
+    try {
+        state.writes = []
+        expect((await chat.send('CYCLE_DENY')).status).toBe(200)
+        const approval = await chat.approval('set_publication_recurrence')
+        expect(state.writes).toEqual([])
+        expect(approval.snapshot?.crossProject).toBeUndefined()
+        expect(approval.snapshot?.project).toEqual({ id: 'p1', name: 'Editorial', timeZone: 'UTC' })
+        expect(approval.snapshot?.targets).toEqual([
+            expect.objectContaining({ id: 'pub1', state: 'scheduled', updatedAt: 10 }),
+        ])
+        expect(approval.snapshot?.recurrence).toEqual({
+            enabled: true,
+            intervalDays: 14,
+            maxRuns: 5,
+        })
+        expect(approval.snapshot?.summaryLines).toEqual(['Every 14 days', 'Up to 5 runs total'])
+        expect((await chat.decide(approval.callId, false)).status).toBe(200)
+        expect(await resultFor('call-CYCLE_DENY').promise).toContain('declined')
+        expect(state.writes).toEqual([])
+    } finally {
+        await chat.close()
+    }
+})
+
+test('set_publication_recurrence writes the approved settings once approved', async () => {
+    const chat = await conversation()
+    try {
+        state.writes = []
+        expect((await chat.send('CYCLE_OK')).status).toBe(200)
+        const approval = await chat.approval('set_publication_recurrence')
+        expect(state.writes).toEqual([])
+        expect((await chat.decide(approval.callId, true)).status).toBe(200)
+        const result = await resultFor('call-CYCLE_OK').promise
+        expect(result).toStartWith('<untrusted_data source="set_publication_recurrence">')
+        expect(result).toContain('now repeats every 14 days, up to 5 total runs.')
+        expect(state.writes).toEqual(['PUT /api/projects/p1/publications/pub1/recurrence'])
+    } finally {
+        await chat.close()
+    }
+})
+
+test('set_publication_recurrence fails closed when the publication changes after approval', async () => {
+    const chat = await conversation()
+    try {
+        state.writes = []
+        expect((await chat.send('CYCLE_STALE')).status).toBe(200)
+        const approval = await chat.approval('set_publication_recurrence')
+        state.publicationUpdatedAt = 11
+        expect((await chat.decide(approval.callId, true)).status).toBe(200)
+        const result = await resultFor('call-CYCLE_STALE').promise
+        expect(result).toContain('changed after approval')
+        expect(state.writes).toEqual([])
+    } finally {
+        state.publicationUpdatedAt = 10
         await chat.close()
     }
 })

@@ -140,8 +140,22 @@ export const publicationRemoteRemovalSchema = Type.Object({
 })
 
 export const publicationRecurrenceSchema = Type.Object({
-    intervalDays: Type.Integer({ minimum: 7, maximum: 365 }),
+    cadence: Type.Union([
+        Type.Object({
+            kind: Type.Literal('interval'),
+            intervalDays: Type.Integer({ minimum: 7, maximum: 365 }),
+        }),
+        Type.Object({
+            kind: Type.Literal('weekday'),
+            weekday: Type.Integer({ minimum: 0, maximum: 6 }),
+            time: Type.String({ pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }),
+        }),
+    ]),
     maxRuns: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
+    endsAt: Type.Union([Type.Integer(), Type.Null()]),
+    paused: Type.Boolean(),
+    variants: Type.Array(Type.String()),
+    rotation: Type.Union([Type.Literal('ordered'), Type.Literal('shuffle')]),
     runCount: Type.Integer({ minimum: 0 }),
     active: Type.Boolean(),
 })

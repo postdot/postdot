@@ -70,6 +70,44 @@ body,
     --navigation-rose: #ac4268;
 }
 
+/*
+ * Chart paint (ADR-103 §7, ANA-02). Delivery series reuse the state roles that already mean
+ * published and failed, so a colour never says two things. The categorical scale is
+ * Okabe-Ito derived and colorblind-safe on both surfaces; it never appears beside a delivery
+ * state in the same plot, and a channel keeps its entry across panels and periods. A seventh
+ * channel takes the neutral entry and a direct label, never a generated hue.
+ */
+:root {
+    --chart-delivery-published: var(--state-published);
+    --chart-delivery-failed: var(--state-failed);
+    --chart-delivery-unconfirmed: var(--state-attention);
+    --chart-series-1: #0072b2;
+    --chart-series-2: #009e73;
+    --chart-series-3: #b8730a;
+    --chart-series-4: #cc79a7;
+    --chart-series-5: #6a4c93;
+    --chart-series-6: #6b6b6b;
+    --heat-1: #dce9f7;
+    --heat-2: #b6d0ee;
+    --heat-3: #8bb2e0;
+    --heat-4: #5c8dd0;
+    --heat-5: #2457d6;
+}
+
+.dark {
+    --chart-series-1: #63b8e8;
+    --chart-series-2: #4fd0a6;
+    --chart-series-3: #f2c14e;
+    --chart-series-4: #efa3c6;
+    --chart-series-5: #b3a6ff;
+    --chart-series-6: #a8a8a8;
+    --heat-1: #1d2b3d;
+    --heat-2: #2a3f58;
+    --heat-3: #3a5678;
+    --heat-4: #4a7099;
+    --heat-5: #6b96c7;
+}
+
 .dark {
     --navigation-neutral: #b0b0b0;
     --navigation-blue: #94b5ff;
