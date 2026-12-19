@@ -13,6 +13,7 @@ import { positiveInteger } from './context'
 import { registerDiagnosticsCommands } from './diagnostics-commands'
 import { registerDiscoveryCommands } from './discovery-commands'
 import { registerDoctorCommands } from './doctor-commands'
+import { registerExportCommands } from './export-commands'
 import { registerFeedCommands } from './feed-commands'
 import { registerInboxCommands } from './inbox-commands'
 import { registerMediaCommands } from './media-commands'
@@ -77,6 +78,7 @@ export function createProgram({
     })
 
     registerAnalyticsCommands(program)
+    registerExportCommands(program)
     registerFeedCommands(program)
     registerDiscoveryCommands(program)
     registerPublicationCommands(program)
