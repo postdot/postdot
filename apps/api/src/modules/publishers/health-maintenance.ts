@@ -262,8 +262,8 @@ export function createConnectionAttentionNotifier(input: {
     readonly store: Pick<ConnectionHealthStore, 'listChannelProjectsForCredential'>
 }): ConnectionAttentionNotifier {
     return {
-        async notify({ record, channels, health, reason, at }) {
-            const attention = reason === 'failing' ? 'failing' : 'reconnect'
+        async notify({ record, channels, health, at }) {
+            const attention = health.state === 'failing' ? 'failing' : 'reconnect'
             // Every project is attempted: one failing append must not silence the rest. The
             // runtime still marks the credential notified after a partial failure, so a
             // retry never duplicates the projects that did receive the alert.
