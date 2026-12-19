@@ -1474,6 +1474,103 @@ describe('assistant organizer tools', () => {
         await tool('assign_tags').run({ project: 'Launch', publication: 'pub1', tags: [] }, api)
         expect(writes).toEqual([{ tagIds: ['t1'] }, { tagIds: [] }])
     })
+
+    test('read_campaign_results reports the period counts, not the all-time snapshot', async () => {
+        const dimension = (channelId: string, channelName: string, count: number) => ({
+            channelId,
+            channelName,
+            provider: 'manual',
+            deliveryMode: 'manual',
+            count,
+        })
+        const { api, calls } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/marketing': () => ({
+                status: 200,
+                body: { marketing: { enabled: true } },
+            }),
+            'GET /api/projects/p1/campaigns': () => ({
+                status: 200,
+                body: { campaigns: [{ id: 'spring', name: 'Spring' }] },
+            }),
+            // Most of the campaign published long before the 30-day window, so the
+            // all-time snapshot (10 publications, 8 currently published, Newsletter 6)
+            // differs from the period facts (3 published, Newsletter 2, Blog 1).
+            'GET /api/projects/p1/analytics': () => ({
+                status: 200,
+                body: {
+                    range: { from: now - 30 * 86_400_000, to: now },
+                    current: {
+                        publications: {
+                            total: 10,
+                            byState: [
+                                { state: 'published', count: 8 },
+                                { state: 'draft', count: 2 },
+                            ],
+                            byDeliveryMode: [],
+                            byDimension: [
+                                dimension('ch1', 'Newsletter', 6),
+                                dimension('ch2', 'Blog', 4),
+                            ],
+                        },
+                    },
+                    historical: {
+                        publications: {
+                            created: 4,
+                            published: 3,
+                            failed: 0,
+                            ambiguous: 0,
+                            lifecycleTransitions: { total: 3, byState: [], byDimension: [] },
+                            byDimension: {
+                                created: [],
+                                published: [
+                                    dimension('ch1', 'Newsletter', 2),
+                                    dimension('ch2', 'Blog', 1),
+                                ],
+                                failed: [],
+                                ambiguous: [],
+                            },
+                        },
+                    },
+                },
+            }),
+        })
+        const text = await tool('read_campaign_results').run(
+            { project: 'Launch', campaign: 'Spring' },
+            api
+        )
+        expect(text).toContain('Campaign Spring: 3 published in the last 30 days')
+        expect(text).toContain('4 created in that period')
+        expect(text).toContain('All time: 10 publications, 8 currently published')
+        expect(text).toContain('- Newsletter: 2')
+        expect(text).toContain('- Blog: 1')
+        expect(text).not.toContain('10 publications in the period')
+        expect(text).not.toContain('- Newsletter: 6')
+        expect(
+            calls
+                .map(call => call.path)
+                .some(path => path.startsWith('/api/projects/p1/analytics?campaignId=spring'))
+        ).toBe(true)
+    })
+
+    test('read_campaign_results refuses while marketing tools are off', async () => {
+        const { api, calls } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/marketing': () => ({
+                status: 200,
+                body: { marketing: { enabled: false } },
+            }),
+        })
+        const text = await tool('read_campaign_results').run(
+            { project: 'Launch', campaign: 'Spring' },
+            api
+        )
+        expect(text).toBe(
+            'Marketing tools are off for Launch. A project editor or a workspace manager turns them on in the project settings first.'
+        )
+        expect(calls.map(call => call.path)).not.toContain('/api/projects/p1/campaigns')
+        expect(calls.some(call => call.path.startsWith('/api/projects/p1/analytics'))).toBe(false)
+    })
 })
 
 describe('assistant organizer display tools', () => {

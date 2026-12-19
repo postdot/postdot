@@ -3792,31 +3792,52 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 'GET',
                 `/api/projects/${encode(project.id)}/analytics?${query}`
             )
-            const current = isRecord(body.current) ? body.current : {}
-            const publications = isRecord(current.publications) ? current.publications : {}
-            const total = typeof publications.total === 'number' ? publications.total : 0
-            const byState = Array.isArray(publications.byState) ? publications.byState : []
-            const published =
-                byState.filter(isRecord).find(row => row.state === 'published')?.count ?? 0
-            const byDimension = Array.isArray(publications.byDimension)
-                ? publications.byDimension
+            // `current` is an all-time snapshot by state; only `historical` is
+            // bounded by the period. Its published count is unique publications
+            // (a publish undone inside the period is taken back), and its
+            // published-by-dimension rows are the matching channel series.
+            const historical = isRecord(body.historical) ? body.historical : {}
+            const historicalPublications = isRecord(historical.publications)
+                ? historical.publications
+                : {}
+            const periodPublished =
+                typeof historicalPublications.published === 'number'
+                    ? historicalPublications.published
+                    : 0
+            const periodCreated =
+                typeof historicalPublications.created === 'number'
+                    ? historicalPublications.created
+                    : 0
+            const historicalByDimension = isRecord(historicalPublications.byDimension)
+                ? historicalPublications.byDimension
+                : {}
+            const publishedByChannel = Array.isArray(historicalByDimension.published)
+                ? historicalByDimension.published
                 : []
-            const channels = byDimension
+            const channels = publishedByChannel
                 .filter(isRecord)
-                .map(row => {
-                    const dimension = isRecord(row.dimension) ? row.dimension : {}
-                    return {
-                        name: String(dimension.channelName ?? ''),
-                        count: typeof row.count === 'number' ? row.count : 0,
-                    }
-                })
+                .map(row => ({
+                    name: String(row.channelName ?? ''),
+                    count: typeof row.count === 'number' ? row.count : 0,
+                }))
                 .filter(row => row.name !== '' && row.count > 0)
                 .sort((a, b) => b.count - a.count)
+            const current = isRecord(body.current) ? body.current : {}
+            const publications = isRecord(current.publications) ? current.publications : {}
+            const lifetimeTotal = typeof publications.total === 'number' ? publications.total : 0
+            const byState = Array.isArray(publications.byState) ? publications.byState : []
+            const lifetimePublished =
+                byState.filter(isRecord).find(row => row.state === 'published')?.count ?? 0
+            const days = typeof input.days === 'number' ? input.days : 30
             return [
-                `Campaign ${campaign.name}: ${total} publications in the period, ${String(published)} published.`,
+                `Campaign ${campaign.name}: ${periodPublished} published in the last ${days} days, ${periodCreated} created in that period.`,
+                `All time: ${lifetimeTotal} publications, ${String(lifetimePublished)} currently published.`,
                 ...(channels.length === 0
                     ? ['No channel breakdown in this period.']
-                    : channels.map(row => `- ${row.name}: ${row.count}`)),
+                    : [
+                          'Published in the period by channel:',
+                          ...channels.map(row => `- ${row.name}: ${row.count}`),
+                      ]),
             ].join('\n')
         },
     },
