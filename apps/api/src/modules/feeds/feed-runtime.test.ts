@@ -214,7 +214,9 @@ describe('feed polling runtime', () => {
             expect(third.failed).toBe(1)
             const twice = await store.get(projectId, 'feed-1')
             expect(twice?.consecutiveFailures).toBe(2)
-            expect(twice!.nextPollAt - clock.now).toBeGreaterThan((failed!.nextPollAt ?? 0) - 1_000)
+            expect((twice?.nextPollAt ?? 0) - clock.now).toBeGreaterThan(
+                (failed?.nextPollAt ?? 0) - 1_000
+            )
         } finally {
             await closeTestDatabase(database)
         }
