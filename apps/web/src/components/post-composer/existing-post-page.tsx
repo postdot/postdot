@@ -35,7 +35,6 @@ import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
 import { PostCommentThread } from '@/components/post-comment-thread'
 import { PostDeletionDialog } from '@/components/post-deletion-dialog'
 import { PostSourceReview } from '@/components/post-source-review'
-
 import { PublicationActivityTimeline } from '@/components/publication-activity-timeline'
 import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
 import { PublicationEditorStatus } from '@/components/publication-editor-status'
