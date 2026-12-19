@@ -1,4 +1,7 @@
-import { createNetworkControlledBinaryFetcher } from '@postdot/custom-http'
+import {
+    createNetworkControlledBinaryFetcher,
+    type NetworkControlledFetcherOptions,
+} from '@postdot/custom-http'
 import type { FeedStore, ProjectFeed } from '@postdot/db'
 
 import { FeedParseError, parseFeed } from './feed-parse'
@@ -19,6 +22,9 @@ import { FeedParseError, parseFeed } from './feed-parse'
  * The requester behind `createFeedFetcher` refuses redirects and resolves the
  * destination through the shared egress policy, so a feed address that points at
  * a private network (directly or after a redirect) never receives a request.
+ * Configuration checks the same policy once, at add time; the fetch checks it
+ * again on every poll, pinned to the verified addresses, because a name that
+ * was public when it was saved can resolve somewhere else later.
  */
 
 export const feedPollingDefaults = {
@@ -43,10 +49,18 @@ export type FeedFetcher = (
     init: { readonly headers: Readonly<Record<string, string>>; readonly signal: AbortSignal }
 ) => Promise<FeedFetchResponse>
 
-/** The egress-controlled requester, wired as a feed fetcher. */
-export function createFeedFetcher(): FeedFetcher {
+/**
+ * The egress-controlled requester, wired as a feed fetcher. Feeds are public
+ * HTTPS only: no operator private-destination rule opens a feed address to a
+ * private network, at configuration time or at poll time.
+ */
+export function createFeedFetcher(
+    options: Pick<NetworkControlledFetcherOptions, 'resolveHostname' | 'requester'> = {}
+): FeedFetcher {
     const fetcher = createNetworkControlledBinaryFetcher({
+        privateDestinations: [],
         maxResponseBytes: feedPollingDefaults.maximumBodyBytes,
+        ...options,
     })
     return async (url, init) => {
         const response = await fetcher(url, {
@@ -123,25 +137,15 @@ export function createFeedRuntime(options: FeedRuntimeOptions) {
     let timer: ReturnType<typeof setInterval> | undefined
     let running: Promise<FeedPollReport> | undefined
 
-    async function draftFor(
-        feed: ProjectFeed,
-        item: {
-            readonly title: string
-            readonly summary: string | null
-            readonly link: string
-        }
-    ): Promise<string> {
+    function draftTextFor(item: {
+        readonly title: string
+        readonly summary: string | null
+        readonly link: string
+    }): string {
         const parts = [item.title]
         if (item.summary !== null && item.summary !== '') parts.push(item.summary)
         if (item.link !== '') parts.push(item.link)
-        return options.store.createDraftPost({
-            id: newId(),
-            projectId: feed.projectId,
-            actorId: feed.createdByActorId,
-            title: item.title,
-            text: parts.join('\n\n'),
-            at: now(),
-        })
+        return parts.join('\n\n')
     }
 
     async function pollFeed(feed: ProjectFeed, at: number) {
@@ -165,6 +169,23 @@ export function createFeedRuntime(options: FeedRuntimeOptions) {
                 error: outcome.error,
                 failures: outcome.failures,
             })
+
+        // Revalidated on every poll, whatever the stored row says: only a
+        // credential-free HTTPS address is ever handed to the fetcher, whose
+        // own egress policy then pins the request to verified public addresses.
+        let storedUrl: URL
+        try {
+            storedUrl = new URL(feed.url)
+        } catch {
+            throw new FeedPollFailure('invalid_url: the stored feed address is not a URL')
+        }
+        if (
+            storedUrl.protocol !== 'https:' ||
+            storedUrl.username !== '' ||
+            storedUrl.password !== ''
+        ) {
+            throw new FeedPollFailure('invalid_url: feeds are polled over public HTTPS only')
+        }
 
         let response: FeedFetchResponse
         try {
@@ -198,18 +219,24 @@ export function createFeedRuntime(options: FeedRuntimeOptions) {
             if (error instanceof FeedParseError) throw new FeedPollFailure(error.code)
             throw error
         }
-        const inserted = await options.store.insertItems({
-            projectId: feed.projectId,
-            feedId: feed.id,
-            items: parsed.items,
-            seenAt: at,
-            idFor: () => newId(),
-        })
+        // One transaction per item: the item row, its draft and the post_id
+        // linking them commit together or not at all. A failure halfway
+        // through the batch therefore leaves the earlier items drafted, the
+        // failed one unstored, and the retry after the backoff picks it up.
         let drafts = 0
-        for (const item of inserted) {
-            const postId = await draftFor(feed, item)
-            await options.store.attachPost(item.id, postId)
-            drafts += 1
+        for (const item of parsed.items) {
+            const inserted = await options.store.insertItemWithDraft({
+                projectId: feed.projectId,
+                feedId: feed.id,
+                itemId: newId(),
+                postId: newId(),
+                actorId: feed.createdByActorId,
+                item,
+                draftTitle: item.title,
+                draftText: draftTextFor(item),
+                seenAt: at,
+            })
+            if (inserted !== null) drafts += 1
         }
         await record({
             etag: response.headers.etag ?? feed.etag,
@@ -218,7 +245,7 @@ export function createFeedRuntime(options: FeedRuntimeOptions) {
             failures: 0,
             nextPollAt: at + intervalMs,
         })
-        return { outcome: 'updated' as const, newItems: inserted.length, drafts }
+        return { outcome: 'updated' as const, newItems: drafts, drafts }
     }
 
     async function pollOnce(): Promise<FeedPollReport> {

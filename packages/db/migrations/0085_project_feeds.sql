@@ -31,7 +31,6 @@ CREATE TABLE "project_feeds" (
 	"project_id" text NOT NULL,
 	"url" text NOT NULL,
 	"title" text,
-	"channel_set_id" text,
 	"created_by_actor_id" text NOT NULL,
 	"enabled" integer DEFAULT 1 NOT NULL,
 	"etag" text,

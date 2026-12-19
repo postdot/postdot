@@ -47,7 +47,6 @@ async function seed() {
         projectId,
         url: 'https://example.com/feed.xml',
         title: null,
-        channelSetId: null,
         createdByActorId: actorId,
         at: 1,
     })
@@ -126,6 +125,12 @@ describe('feed polling runtime', () => {
                 )
                 .get(items[0]?.postId ?? '')
             expect(post?.title).toBe('Item 1')
+            const publications = await database.sql
+                .statement<{ readonly id: string }>(
+                    'select "id" from "publications" where "post_id" = ?1'
+                )
+                .all(items[0]?.postId ?? '')
+            expect(publications).toEqual([])
 
             // One hour later the feed is due again and asks with its validators.
             clock.now = 1_000 + 60_000
@@ -173,7 +178,6 @@ describe('feed polling runtime', () => {
                 projectId,
                 url: 'https://example.com/second.xml',
                 title: null,
-                channelSetId: null,
                 createdByActorId: actorId,
                 at: 2,
             })
@@ -268,6 +272,80 @@ describe('feed polling runtime', () => {
             expect(await runtime.pollOnce()).toMatchObject({ due: 0 })
             await store.writeProject(projectId, true, 8)
             expect(await runtime.pollOnce()).toMatchObject({ due: 1 })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('rolls a failed item back whole and drafts it on the retry poll', async () => {
+        const { database, store } = await seed()
+        try {
+            // The runtime draws ids in pairs per item (item, then its draft),
+            // so the second draft of the first poll is generated-4. A post
+            // already holding that id makes its insert fail inside the same
+            // transaction that stored the item.
+            await database.sql
+                .statement(
+                    `insert into "posts" ("id", "project_id", "title", "source_content", "source_revision", "created_by_actor_id", "created_at", "updated_at")
+                    values ('generated-4', ?1, 'Blocker', '{}', 1, ?2, 1, 1)`
+                )
+                .run(projectId, actorId)
+            const clock = { now: 1_000 }
+            const runtime = runtimeFor(
+                store,
+                async () => response(200, rss([item('1'), item('2')])),
+                clock
+            )
+
+            const first = await runtime.pollOnce()
+            expect(first).toMatchObject({ failed: 1, drafts: 0 })
+            // The first item kept its draft; the failed one left no item row
+            // behind for deduplication to skip on the retry.
+            const afterFailure = await store.listItems({ projectId, limit: 10 })
+            expect(afterFailure.map(entry => entry.title)).toEqual(['Item 1'])
+            expect(afterFailure[0]?.postId).toBe('generated-2')
+
+            clock.now += 7 * 24 * 60 * 60 * 1000
+            const retry = await runtime.pollOnce()
+            expect(retry).toMatchObject({ failed: 0, newItems: 1, drafts: 1 })
+            const items = await store.listItems({ projectId, limit: 10 })
+            expect(items.map(entry => entry.title).sort()).toEqual(['Item 1', 'Item 2'])
+            // The retry draws a fresh id pair for the known first item too,
+            // so the retried draft lands on generated-8.
+            expect(items.map(entry => entry.postId).sort()).toEqual(['generated-2', 'generated-8'])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('never hands a stored non-HTTPS address to the fetcher', async () => {
+        const { database, store } = await seed()
+        try {
+            await store.create({
+                id: 'feed-plain',
+                projectId,
+                url: 'http://example.com/plain.xml',
+                title: null,
+                createdByActorId: actorId,
+                at: 2,
+            })
+            const calls: string[] = []
+            const runtime = runtimeFor(
+                store,
+                async url => {
+                    calls.push(url)
+                    return response(200, rss([item('9')]))
+                },
+                { now: 1_000 }
+            )
+            const report = await runtime.pollOnce()
+            expect(report).toMatchObject({ polled: 1, failed: 1 })
+            expect(calls).toEqual(['https://example.com/feed.xml'])
+            const refused = await store.get(projectId, 'feed-plain')
+            expect(refused?.lastError).toContain('HTTPS')
+            expect(
+                (await store.listItems({ projectId, limit: 10 })).map(entry => entry.title)
+            ).toEqual(['Item 9'])
         } finally {
             await closeTestDatabase(database)
         }

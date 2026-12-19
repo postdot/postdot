@@ -1,3 +1,5 @@
+import { DomainInvariantError, validateSourceContent, type SourceContent } from '@postdot/core'
+
 import type { DatabaseHandle } from './client'
 
 /**
@@ -10,7 +12,11 @@ import type { DatabaseHandle } from './client'
  *
  * Items are deduplicated by guid and by link with a NOT NULL default on both
  * columns: `on conflict do nothing` then reports whether the row is new through
- * its change count, which is how the runtime knows to create a draft.
+ * its change count. A new item, its draft post and the link between them land
+ * in one transaction (`insertItemWithDraft`), so a failed draft can never leave
+ * an item stored without one — the next poll retries the same item instead of
+ * deduplicating past a lost draft. The inserted row is read back by its exact
+ * id, which stays right when an item carries no guid at all.
  */
 
 export interface FeedSettings {
@@ -23,7 +29,6 @@ export interface ProjectFeed {
     readonly projectId: string
     readonly url: string
     readonly title: string | null
-    readonly channelSetId: string | null
     readonly createdByActorId: string
     readonly enabled: boolean
     readonly etag: string | null
@@ -62,7 +67,6 @@ export interface CreateFeedInput {
     readonly projectId: string
     readonly url: string
     readonly title: string | null
-    readonly channelSetId: string | null
     readonly createdByActorId: string
     readonly at: number
 }
@@ -71,7 +75,6 @@ export interface UpdateFeedInput {
     readonly projectId: string
     readonly feedId: string
     readonly title?: string | null
-    readonly channelSetId?: string | null
     readonly enabled?: boolean
     readonly at: number
 }
@@ -86,21 +89,26 @@ export interface RecordPollInput {
     readonly failures: number
 }
 
-export interface CreateDraftPostInput {
-    readonly id: string
+export interface InsertFeedItemWithDraftInput {
     readonly projectId: string
+    readonly feedId: string
+    readonly itemId: string
+    readonly postId: string
     readonly actorId: string
-    readonly title: string
-    readonly text: string
-    readonly at: number
+    readonly item: NewFeedItem
+    readonly draftTitle: string
+    readonly draftText: string
+    readonly seenAt: number
 }
+
+/** Rolls back the insert transaction when the item was already known. */
+class DuplicateFeedItem extends Error {}
 
 interface FeedRow {
     readonly id: string
     readonly project_id: string
     readonly url: string
     readonly title: string | null
-    readonly channel_set_id: string | null
     readonly created_by_actor_id: string
     readonly enabled: number
     readonly etag: string | null
@@ -137,7 +145,6 @@ function toFeed(row: FeedRow): ProjectFeed {
         projectId: row.project_id,
         url: row.url,
         title: row.title,
-        channelSetId: row.channel_set_id,
         createdByActorId: row.created_by_actor_id,
         enabled: row.enabled === 1,
         etag: row.etag,
@@ -171,7 +178,7 @@ function toSettings(row: SettingsRow | null, at = 0): FeedSettings {
     return { enabled: row.enabled === 1, updatedAt: row.updated_at }
 }
 
-const feedColumns = `"id", "project_id", "url", "title", "channel_set_id", "created_by_actor_id",
+const feedColumns = `"id", "project_id", "url", "title", "created_by_actor_id",
     "enabled", "etag", "last_modified", "last_polled_at", "next_poll_at", "consecutive_failures",
     "last_error", "created_at", "updated_at"`
 
@@ -192,16 +199,16 @@ export function createFeedStore(database: DatabaseHandle) {
         `select ${feedColumns} from "project_feeds" where "project_id" = ?1 and "id" = ?2`
     )
     const insertFeed = database.sql.statement(
-        `insert into "project_feeds" (${feedColumns}) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, null, null, null, null, 0, null, ?8, ?8)`
+        `insert into "project_feeds" (${feedColumns}) values (?1, ?2, ?3, ?4, ?5, 1, null, null, null, null, 0, null, ?6, ?6)`
     )
     const updateFeedTitle = database.sql.statement(
-        'update "project_feeds" set "title" = ?3, "channel_set_id" = ?4, "enabled" = ?5, "updated_at" = ?6 where "project_id" = ?1 and "id" = ?2'
+        'update "project_feeds" set "title" = ?3, "enabled" = ?4, "updated_at" = ?5 where "project_id" = ?1 and "id" = ?2'
     )
     const deleteFeed = database.sql.statement(
         'delete from "project_feeds" where "project_id" = ?1 and "id" = ?2'
     )
     const dueFeeds = database.sql.statement<FeedRow>(
-        `select f."id", f."project_id", f."url", f."title", f."channel_set_id", f."created_by_actor_id",
+        `select f."id", f."project_id", f."url", f."title", f."created_by_actor_id",
             f."enabled", f."etag", f."last_modified", f."last_polled_at", f."next_poll_at",
             f."consecutive_failures", f."last_error", f."created_at", f."updated_at"
         from "project_feeds" f
@@ -218,14 +225,11 @@ export function createFeedStore(database: DatabaseHandle) {
         where "id" = ?1`
     )
     const insertItem = database.sql.statement(
-        `insert into "project_feed_items" (${itemColumns}) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, null)
+        `insert into "project_feed_items" (${itemColumns}) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
         on conflict do nothing`
     )
-    const itemByGuid = database.sql.statement<ItemRow>(
-        `select ${itemColumns} from "project_feed_items" where "feed_id" = ?1 and "guid" = ?2`
-    )
-    const attachPost = database.sql.statement(
-        'update "project_feed_items" set "post_id" = ?2 where "id" = ?1'
+    const itemById = database.sql.statement<ItemRow>(
+        `select ${itemColumns} from "project_feed_items" where "id" = ?1`
     )
     const itemsOfProject = database.sql.statement<ItemRow>(
         `select ${itemColumns} from "project_feed_items" where "project_id" = ?1 order by "seen_at" desc, "id" asc limit ?2`
@@ -284,9 +288,7 @@ export function createFeedStore(database: DatabaseHandle) {
                 input.projectId,
                 input.url,
                 input.title,
-                input.channelSetId,
                 input.createdByActorId,
-                1,
                 input.at
             )
             const row = await getFeed.get(input.projectId, input.id)
@@ -300,7 +302,6 @@ export function createFeedStore(database: DatabaseHandle) {
                 input.projectId,
                 input.feedId,
                 input.title === undefined ? current.title : input.title,
-                input.channelSetId === undefined ? current.channel_set_id : input.channelSetId,
                 input.enabled === undefined ? current.enabled : input.enabled ? 1 : 0,
                 input.at
             )
@@ -326,38 +327,61 @@ export function createFeedStore(database: DatabaseHandle) {
             )
         },
         /**
-         * Inserts the items the feed did not have yet. The unique indexes on
-         * guid and link decide, so replaying a feed is free and an item that
-         * changed its guid but kept its link still lands once.
+         * Stores one new feed item together with the draft it produces, in a
+         * single transaction. The unique indexes on guid and link decide
+         * whether the item is new, so replaying a feed is free and an item
+         * that changed its guid but kept its link still lands once; a known
+         * item returns `null` and writes no second draft. When the draft
+         * insert fails, the item insert rolls back with it, so the next poll
+         * retries the item instead of deduplicating past a lost draft. The
+         * draft is the canonical source content the composer validates, built
+         * and checked here before anything is written.
          */
-        async insertItems(input: {
-            readonly projectId: string
-            readonly feedId: string
-            readonly items: readonly NewFeedItem[]
-            readonly seenAt: number
-            readonly idFor: (item: NewFeedItem, index: number) => string
-        }): Promise<FeedItem[]> {
-            const inserted: FeedItem[] = []
-            for (const [index, item] of input.items.entries()) {
-                const result = await insertItem.run(
-                    input.idFor(item, index),
-                    input.projectId,
-                    input.feedId,
-                    item.guid,
-                    item.link,
-                    item.title,
-                    item.summary,
-                    item.publishedAt,
-                    input.seenAt
-                )
-                if (result.changes === 0) continue
-                const row = await itemByGuid.get(input.feedId, item.guid)
-                if (row !== null) inserted.push(toItem(row))
+        async insertItemWithDraft(input: InsertFeedItemWithDraftInput): Promise<FeedItem | null> {
+            const sourceContent: SourceContent = {
+                headline: input.draftTitle,
+                body: { text: input.draftText, format: 'plain_text' },
+                media: [],
             }
-            return inserted
-        },
-        async attachPost(itemId: string, postId: string): Promise<void> {
-            await attachPost.run(itemId, postId)
+            const validated = validateSourceContent(sourceContent)
+            if (!validated.ok) {
+                throw new DomainInvariantError(
+                    'invalid_content',
+                    `Feed draft is invalid: ${validated.issues.map(issue => issue.message).join('; ')}`
+                )
+            }
+            const item = input.item
+            try {
+                return await database.sql.transaction(async () => {
+                    const result = await insertItem.run(
+                        input.itemId,
+                        input.projectId,
+                        input.feedId,
+                        item.guid,
+                        item.link,
+                        item.title,
+                        item.summary,
+                        item.publishedAt,
+                        input.seenAt,
+                        input.postId
+                    )
+                    if (result.changes === 0) throw new DuplicateFeedItem()
+                    await insertPost.run(
+                        input.postId,
+                        input.projectId,
+                        input.draftTitle,
+                        JSON.stringify(validated.value),
+                        input.actorId,
+                        input.seenAt
+                    )
+                    const row = await itemById.get(input.itemId)
+                    if (row === null) throw new Error('feed item row vanished after its insert')
+                    return toItem(row)
+                })
+            } catch (error) {
+                if (error instanceof DuplicateFeedItem) return null
+                throw error
+            }
         },
         async listItems(input: {
             readonly projectId: string
@@ -369,26 +393,6 @@ export function createFeedStore(database: DatabaseHandle) {
                     ? await itemsOfProject.all(input.projectId, input.limit)
                     : await itemsOfFeed.all(input.projectId, input.feedId, input.limit)
             return rows.map(toItem)
-        },
-        /**
-         * A feed item becomes an ordinary draft post: `source_content` carries
-         * the text the composer reads, and nothing schedules it. The person
-         * decides destinations and timing afterwards.
-         */
-        async createDraftPost(input: CreateDraftPostInput): Promise<string> {
-            await insertPost.run(
-                input.id,
-                input.projectId,
-                input.title,
-                JSON.stringify({
-                    headline: input.title,
-                    body: { text: input.text, format: 'plain_text' },
-                    media: [],
-                }),
-                input.actorId,
-                input.at
-            )
-            return input.id
         },
     }
 }

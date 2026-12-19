@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 
+import { validateSourceContent } from '@postdot/core'
+
 import { createFeedStore } from './feed-store'
 import { closeTestDatabase, openTestDatabase } from './testing'
 
@@ -48,7 +50,6 @@ describe('feed store', () => {
                 projectId,
                 url: 'https://example.com/feed.xml',
                 title: 'Blog',
-                channelSetId: null,
                 createdByActorId: actorId,
                 at: 10,
             })
@@ -99,75 +100,75 @@ describe('feed store', () => {
                 projectId,
                 url: 'https://example.com/feed.xml',
                 title: null,
-                channelSetId: null,
                 createdByActorId: actorId,
                 at: 10,
             })
             let counter = 0
-            const insert = (items: Parameters<typeof store.insertItems>[0]['items']) =>
-                store.insertItems({
+            const insert = (item: Parameters<typeof store.insertItemWithDraft>[0]['item']) => {
+                counter += 1
+                return store.insertItemWithDraft({
                     projectId,
                     feedId: 'feed-1',
-                    items,
+                    itemId: `item-${counter}`,
+                    postId: `post-${counter}`,
+                    actorId,
+                    item,
+                    draftTitle: item.title,
+                    draftText: item.title,
                     seenAt: 100,
-                    idFor: () => `item-${++counter}`,
                 })
+            }
 
-            const first = await insert([
-                {
+            const first = await insert({
+                guid: 'guid-1',
+                link: 'https://example.com/one',
+                title: 'One',
+                summary: 'First',
+                publishedAt: 90,
+            })
+            expect(first).toMatchObject({ id: 'item-1', title: 'One', postId: 'post-1' })
+
+            // Same guid, same link: nothing lands again, and no second draft.
+            expect(
+                await insert({
                     guid: 'guid-1',
                     link: 'https://example.com/one',
-                    title: 'One',
-                    summary: 'First',
+                    title: 'One edited',
+                    summary: null,
                     publishedAt: 90,
-                },
-            ])
-            expect(first).toHaveLength(1)
-
-            // Same guid, same link: nothing lands again.
-            expect(
-                await insert([
-                    {
-                        guid: 'guid-1',
-                        link: 'https://example.com/one',
-                        title: 'One edited',
-                        summary: null,
-                        publishedAt: 90,
-                    },
-                ])
-            ).toEqual([])
+                })
+            ).toBeNull()
 
             // A new guid on a known link is the same post under another id.
             expect(
-                await insert([
-                    {
-                        guid: 'guid-1-bis',
-                        link: 'https://example.com/one',
-                        title: 'One',
-                        summary: null,
-                        publishedAt: 90,
-                    },
-                ])
-            ).toEqual([])
-
-            const second = await insert([
-                {
-                    guid: 'guid-2',
-                    link: 'https://example.com/two',
-                    title: 'Two',
+                await insert({
+                    guid: 'guid-1-bis',
+                    link: 'https://example.com/one',
+                    title: 'One',
                     summary: null,
-                    publishedAt: null,
-                },
-            ])
-            expect(second.map(item => item.title)).toEqual(['Two'])
+                    publishedAt: 90,
+                })
+            ).toBeNull()
 
-            await store.attachPost(second[0]!.id, 'post-1')
+            const second = await insert({
+                guid: 'guid-2',
+                link: 'https://example.com/two',
+                title: 'Two',
+                summary: null,
+                publishedAt: null,
+            })
+            expect(second).toMatchObject({ id: 'item-4', title: 'Two', postId: 'post-4' })
+
             const items = await store.listItems({ projectId, limit: 10 })
             // Same collection time, so the id breaks the tie and the order is stable.
             expect(items.map(item => [item.title, item.postId])).toEqual([
-                ['One', null],
-                ['Two', 'post-1'],
+                ['One', 'post-1'],
+                ['Two', 'post-4'],
             ])
+            const drafts = await database.sql
+                .statement<{ readonly id: string }>('select "id" from "posts" order by "id" asc')
+                .all()
+            expect(drafts.map(draft => draft.id)).toEqual(['post-1', 'post-4'])
             expect(await store.listItems({ projectId, feedId: 'feed-1', limit: 10 })).toHaveLength(
                 2
             )
@@ -179,34 +180,201 @@ describe('feed store', () => {
         }
     })
 
-    it('creates a plain draft post the composer can open', async () => {
+    it('creates a canonical validated draft the composer can open, with no publication', async () => {
         const database = (await openTestDatabase()).database
         try {
             await seed(database)
             const store = createFeedStore(database)
-            await store.createDraftPost({
-                id: 'post-1',
+            await store.create({
+                id: 'feed-1',
                 projectId,
-                actorId,
-                title: 'Item title',
-                text: 'Item title\n\nThe summary',
-                at: 500,
+                url: 'https://example.com/feed.xml',
+                title: null,
+                createdByActorId: actorId,
+                at: 10,
             })
+            const inserted = await store.insertItemWithDraft({
+                projectId,
+                feedId: 'feed-1',
+                itemId: 'item-1',
+                postId: 'post-1',
+                actorId,
+                item: {
+                    guid: 'guid-1',
+                    link: 'https://example.com/one',
+                    title: 'Item title',
+                    summary: 'The summary',
+                    publishedAt: 90,
+                },
+                draftTitle: 'Item title',
+                draftText: 'Item title\n\nThe summary',
+                seenAt: 500,
+            })
+            expect(inserted?.postId).toBe('post-1')
             const post = await database.sql
                 .statement<{ readonly title: string; readonly source_content: string }>(
                     'select "title", "source_content" from "posts" where "id" = ?1'
                 )
                 .get('post-1')
             expect(post?.title).toBe('Item title')
-            const content = JSON.parse(post?.source_content ?? '{}') as {
-                headline?: string
-                body?: { text?: string; format?: string }
-            }
-            expect(content.headline).toBe('Item title')
-            expect(content.body).toMatchObject({
-                text: 'Item title\n\nThe summary',
-                format: 'plain_text',
+            const content = JSON.parse(post?.source_content ?? '{}') as unknown
+            expect(validateSourceContent(content).ok).toBe(true)
+            expect(content).toMatchObject({
+                headline: 'Item title',
+                body: { text: 'Item title\n\nThe summary', format: 'plain_text' },
+                media: [],
             })
+            const publications = await database.sql
+                .statement<{ readonly id: string }>(
+                    'select "id" from "publications" where "post_id" = ?1'
+                )
+                .all('post-1')
+            expect(publications).toEqual([])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('rolls the item back when its draft cannot be stored, and retries it whole', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            await seed(database)
+            const store = createFeedStore(database)
+            await store.create({
+                id: 'feed-1',
+                projectId,
+                url: 'https://example.com/feed.xml',
+                title: null,
+                createdByActorId: actorId,
+                at: 10,
+            })
+            const item = {
+                guid: 'guid-1',
+                link: 'https://example.com/one',
+                title: 'One',
+                summary: null,
+                publishedAt: null,
+            }
+            await store.insertItemWithDraft({
+                projectId,
+                feedId: 'feed-1',
+                itemId: 'item-0',
+                postId: 'post-taken',
+                actorId,
+                item: { ...item, guid: 'guid-0', link: 'https://example.com/zero', title: 'Zero' },
+                draftTitle: 'Zero',
+                draftText: 'Zero',
+                seenAt: 100,
+            })
+
+            // The draft id is taken, so the post insert fails: the item row
+            // written first in the same transaction must not survive it.
+            await expect(
+                store.insertItemWithDraft({
+                    projectId,
+                    feedId: 'feed-1',
+                    itemId: 'item-1',
+                    postId: 'post-taken',
+                    actorId,
+                    item,
+                    draftTitle: 'One',
+                    draftText: 'One',
+                    seenAt: 100,
+                })
+            ).rejects.toThrow()
+            expect(
+                (await store.listItems({ projectId, limit: 10 })).map(entry => entry.title)
+            ).toEqual(['Zero'])
+
+            // The retry the next poll makes stores item and draft together.
+            const retried = await store.insertItemWithDraft({
+                projectId,
+                feedId: 'feed-1',
+                itemId: 'item-2',
+                postId: 'post-2',
+                actorId,
+                item,
+                draftTitle: 'One',
+                draftText: 'One',
+                seenAt: 200,
+            })
+            expect(retried).toMatchObject({ id: 'item-2', title: 'One', postId: 'post-2' })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('refuses a draft the canonical content rules reject, storing nothing', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            await seed(database)
+            const store = createFeedStore(database)
+            await store.create({
+                id: 'feed-1',
+                projectId,
+                url: 'https://example.com/feed.xml',
+                title: null,
+                createdByActorId: actorId,
+                at: 10,
+            })
+            await expect(
+                store.insertItemWithDraft({
+                    projectId,
+                    feedId: 'feed-1',
+                    itemId: 'item-1',
+                    postId: 'post-1',
+                    actorId,
+                    item: {
+                        guid: 'guid-1',
+                        link: 'https://example.com/one',
+                        title: 'One',
+                        summary: null,
+                        publishedAt: null,
+                    },
+                    draftTitle: 'One',
+                    draftText: '',
+                    seenAt: 100,
+                })
+            ).rejects.toThrow('Feed draft is invalid')
+            expect(await store.listItems({ projectId, limit: 10 })).toEqual([])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('reads an item with no guid back by its exact inserted id', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            await seed(database)
+            const store = createFeedStore(database)
+            await store.create({
+                id: 'feed-1',
+                projectId,
+                url: 'https://example.com/feed.xml',
+                title: null,
+                createdByActorId: actorId,
+                at: 10,
+            })
+            const insert = (itemId: string, postId: string, title: string, link: string) =>
+                store.insertItemWithDraft({
+                    projectId,
+                    feedId: 'feed-1',
+                    itemId,
+                    postId,
+                    actorId,
+                    item: { guid: '', link, title, summary: null, publishedAt: null },
+                    draftTitle: title,
+                    draftText: title,
+                    seenAt: 100,
+                })
+            const first = await insert('item-a', 'post-a', 'Alpha', 'https://example.com/a')
+            const second = await insert('item-b', 'post-b', 'Beta', 'https://example.com/b')
+            expect(first).toMatchObject({ id: 'item-a', title: 'Alpha', postId: 'post-a' })
+            expect(second).toMatchObject({ id: 'item-b', title: 'Beta', postId: 'post-b' })
+            // The shared empty guid does not turn the second item into a replay.
+            expect(
+                await insert('item-c', 'post-c', 'Alpha again', 'https://example.com/a')
+            ).toBeNull()
         } finally {
             await closeTestDatabase(database)
         }
@@ -224,7 +392,7 @@ describe('feed store', () => {
         }
     })
 
-    it('removes a feed without touching the drafts its items produced', async () => {
+    it('removes a feed and its items but keeps the drafts they produced', async () => {
         const database = (await openTestDatabase()).database
         try {
             await seed(database)
@@ -234,13 +402,38 @@ describe('feed store', () => {
                 projectId,
                 url: 'https://example.com/feed.xml',
                 title: null,
-                channelSetId: null,
                 createdByActorId: actorId,
                 at: 10,
             })
+            await store.insertItemWithDraft({
+                projectId,
+                feedId: 'feed-1',
+                itemId: 'item-1',
+                postId: 'post-1',
+                actorId,
+                item: {
+                    guid: 'guid-1',
+                    link: 'https://example.com/one',
+                    title: 'Kept draft',
+                    summary: null,
+                    publishedAt: null,
+                },
+                draftTitle: 'Kept draft',
+                draftText: 'Kept draft',
+                seenAt: 100,
+            })
+
             expect(await store.remove(projectId, 'feed-1')).toBe(true)
             expect(await store.remove(projectId, 'feed-1')).toBe(false)
             expect(await store.list(projectId)).toEqual([])
+            // The item rows went with the feed; the draft post did not.
+            expect(await store.listItems({ projectId, limit: 10 })).toEqual([])
+            const post = await database.sql
+                .statement<{ readonly title: string }>(
+                    'select "title" from "posts" where "id" = ?1'
+                )
+                .get('post-1')
+            expect(post?.title).toBe('Kept draft')
         } finally {
             await closeTestDatabase(database)
         }
