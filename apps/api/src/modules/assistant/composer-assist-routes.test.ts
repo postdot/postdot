@@ -2,10 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import type { PostdotAuth } from '@postdot/auth'
 
-import {
-    ComposerAssistForbiddenError,
-    type ComposerAssistService,
-} from './composer-assist'
+import { ComposerAssistForbiddenError, type ComposerAssistService } from './composer-assist'
 import { createComposerAssistRoutes } from './composer-assist-routes'
 
 /**

@@ -273,9 +273,7 @@ export function composerAssistChannelLimit(
         profile.fieldBindings.find(item => item.semantic === wanted) ??
         profile.fieldBindings.find(item => item.semantic === 'primary_text')
     if (binding === undefined) return undefined
-    const capability = profile.capabilities.textFields.find(
-        item => item.bindingId === binding.id
-    )
+    const capability = profile.capabilities.textFields.find(item => item.bindingId === binding.id)
     if (capability?.maxWeightedLength !== undefined && capability.maxWeightedLength !== null) {
         return undefined
     }

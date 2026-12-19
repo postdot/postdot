@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import type { ChannelProfileDefinition } from '@postdot/core'
 import {
     createAssistantConnectionsStore,
     createAssistantComposerStore,
@@ -7,8 +8,6 @@ import {
     createSecretCipher,
 } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
-
-import type { ChannelProfileDefinition } from '@postdot/core'
 
 import {
     ComposerAssistForbiddenError,
@@ -299,9 +298,7 @@ describe('composer assist service', () => {
                 service.propose('ada', {
                     ...request,
                     action: 'adapt-channel',
-                    channels: [
-                        { targetId: 't1', channelId: 'foreign', channelName: 'Elsewhere' },
-                    ],
+                    channels: [{ targetId: 't1', channelId: 'foreign', channelName: 'Elsewhere' }],
                 })
             ).rejects.toBeInstanceOf(ComposerAssistForbiddenError)
             expect(calls).toHaveLength(0)
