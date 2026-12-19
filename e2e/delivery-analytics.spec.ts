@@ -218,9 +218,7 @@ test('warns about incomplete history and suppresses misleading period changes', 
 test('keeps publishing filters available when a channel has no results', async ({ page }) => {
     const { base, project, channels } = await setup(page)
     await publishManually(page, base, channels[0]!.id)
-    await page.goto(
-        `/dashboard/projects/${project.id}/report?deliveryChannel=${channels[1]!.id}`
-    )
+    await page.goto(`/dashboard/projects/${project.id}/report?deliveryChannel=${channels[1]!.id}`)
     await page.getByRole('tab', { name: 'Publishing', exact: true }).click()
     const dashboard = page.locator('[data-delivery-dashboard]')
     await expect(
