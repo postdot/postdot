@@ -98,7 +98,7 @@ export function WhenPanel({
 
     if (channels.length === 0) {
         return (
-            <PerformancePanel title={m.performance_when_it_lands()}>
+            <PerformancePanel title={m.performance_when_it_lands_heading()}>
                 <p className="text-xs text-muted-foreground">{m.performance_cannot_report()}</p>
             </PerformancePanel>
         )
@@ -106,7 +106,7 @@ export function WhenPanel({
 
     return (
         <PerformancePanel
-            title={m.performance_when_it_lands()}
+            title={m.performance_when_it_lands_heading()}
             actions={
                 <ChoiceMenu
                     heading={m.delivery_destination()}
@@ -123,7 +123,7 @@ export function WhenPanel({
             {matrix === null || matrix.status === 'insufficient' ? (
                 <div className="flex flex-col gap-1 py-6">
                     <p className="text-sm">
-                        {m.performance_best_time_insufficient({
+                        {m.performance_best_time_empty({
                             count: formatNumber(matrix?.sampleSize ?? 0, locale),
                             minimum: formatNumber(minimumMeasuredPosts, locale),
                         })}
@@ -134,7 +134,7 @@ export function WhenPanel({
                 </div>
             ) : (
                 <>
-                    <ChartFrame height={210} label={m.performance_when_it_lands()}>
+                    <ChartFrame height={210} label={m.performance_when_it_lands_heading()}>
                         <div dir="ltr" className="min-w-0">
                             <Suspense
                                 fallback={
@@ -147,7 +147,7 @@ export function WhenPanel({
                                     cells={cells}
                                     hours={bands}
                                     weekdays={weekdays}
-                                    ariaLabel={m.performance_when_it_lands()}
+                                    ariaLabel={m.performance_when_it_lands_heading()}
                                     ariaDescription={m.performance_best_time_scope()}
                                     onFocusCell={setFocused}
                                 />
@@ -156,16 +156,16 @@ export function WhenPanel({
                     </ChartFrame>
                     <ChartReadout>
                         {activeCell === undefined
-                            ? m.performance_best_time_sample({
+                            ? m.performance_best_time_note({
                                   count: formatNumber(matrix.sampleSize, locale),
                                   hours: formatNumber(matrix.bucketHours, locale),
                               })
                             : activeCell.score === null
-                              ? m.performance_unscored_slot({
+                              ? m.performance_unscored_label({
                                     weekday: weekdays[activeCell.weekday] ?? '',
                                     time: slotTime(locale, activeCell.hour),
                                 })
-                              : m.performance_heat_slot({
+                              : m.performance_heat_note({
                                     weekday: weekdays[activeCell.weekday] ?? '',
                                     time: slotTime(locale, activeCell.hour),
                                     score: formatNumber(activeCell.score, locale, {
@@ -177,7 +177,7 @@ export function WhenPanel({
                     <ol className="mt-1 flex flex-col gap-0.5 text-xs text-muted-foreground">
                         {scored.slice(0, 3).map(cell => (
                             <li key={`${cell.weekday}:${cell.hour}`} className="tabular-nums">
-                                {m.performance_heat_slot({
+                                {m.performance_heat_note({
                                     weekday: weekdays[cell.weekday] ?? '',
                                     time: slotTime(locale, cell.hour),
                                     score: formatNumber(cell.score, locale, {

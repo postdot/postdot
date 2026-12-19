@@ -53,7 +53,7 @@ export function WherePanel({
 
     if (drawn.length === 0) {
         return (
-            <PerformancePanel title={m.performance_where_it_went()}>
+            <PerformancePanel title={m.performance_where_it_went_heading()}>
                 <p className="text-xs text-muted-foreground">{m.delivery_empty()}</p>
             </PerformancePanel>
         )
@@ -61,18 +61,18 @@ export function WherePanel({
 
     return (
         <PerformancePanel
-            title={m.performance_where_it_went()}
+            title={m.performance_where_it_went_heading()}
             qualifier={
                 reporting === 0
                     ? undefined
-                    : m.performance_channels_reporting({
+                    : m.performance_channels_label({
                           count: formatNumber(reporting, locale),
                           total: formatNumber(channels.length, locale),
                       })
             }
             className="h-full">
             <div ref={ref} className="min-w-0">
-                <ChartFrame height={chartHeight} label={m.performance_where_it_went()}>
+                <ChartFrame height={chartHeight} label={m.performance_where_it_went_heading()}>
                     <div dir="ltr" className="min-w-0">
                         <Suspense
                             fallback={
@@ -84,7 +84,7 @@ export function WherePanel({
                             <ChannelBars
                                 rows={rows}
                                 labelCharacters={labelCharacters}
-                                ariaLabel={m.performance_where_it_went()}
+                                ariaLabel={m.performance_where_it_went_heading()}
                                 onFocusChannel={setFocused}
                             />
                         </Suspense>

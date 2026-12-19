@@ -256,7 +256,7 @@ export function ProjectPerformanceDashboard({
                   previous: previousSummary.interactions ?? 0,
                   comparable: engagementComparable,
               })
-    const coverage = m.performance_channels_reporting({
+    const coverage = m.performance_channels_label({
         count: formatNumber(summary.reportingChannels, locale),
         total: formatNumber(Math.max(rows.length, summary.reportingChannels), locale),
     })
@@ -301,7 +301,7 @@ export function ProjectPerformanceDashboard({
             detail:
                 summary.reach === null
                     ? m.performance_not_reported_by_platform()
-                    : m.performance_channels_reporting({
+                    : m.performance_channels_label({
                           count: formatNumber(summary.reachChannels, locale),
                           total: formatNumber(summary.reportingChannels, locale),
                       }),
@@ -311,7 +311,7 @@ export function ProjectPerformanceDashboard({
             label: kpiLabels.attention(),
             value: summary.failed + summary.ambiguous,
             delta: null,
-            detail: m.performance_attention_breakdown({
+            detail: m.performance_attention_summary({
                 failed: formatNumber(summary.failed, locale),
                 ambiguous: formatNumber(summary.ambiguous, locale),
             }),

@@ -129,7 +129,7 @@ export function WorkspacePerformanceDashboard({
             label: m.performance_workspace_projects(),
             value: publishing,
             delta: null,
-            detail: m.performance_channels_reporting({
+            detail: m.performance_channels_label({
                 count: formatNumber(publishing, locale),
                 total: formatNumber(rows.length, locale),
             }),
@@ -139,7 +139,7 @@ export function WorkspacePerformanceDashboard({
             label: m.performance_workspace_publications(),
             value: totals.published,
             delta: null,
-            detail: m.performance_channels_reporting({
+            detail: m.performance_channels_label({
                 count: formatNumber(withReadings, locale),
                 total: formatNumber(rows.length, locale),
             }),
@@ -149,7 +149,7 @@ export function WorkspacePerformanceDashboard({
             label: kpiLabels.attention(),
             value: totals.failed + totals.ambiguous,
             delta: null,
-            detail: m.performance_attention_breakdown({
+            detail: m.performance_attention_summary({
                 failed: formatNumber(totals.failed, locale),
                 ambiguous: formatNumber(totals.ambiguous, locale),
             }),

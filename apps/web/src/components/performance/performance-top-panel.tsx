@@ -61,8 +61,8 @@ export function TopPanel({
 }) {
     return (
         <PerformancePanel
-            title={m.performance_what_worked()}
-            qualifier={m.performance_ranked_by_signal()}>
+            title={m.performance_what_worked_heading()}
+            qualifier={m.performance_ranked_note()}>
             {publications.length === 0 ? (
                 <p className="py-6 text-sm">{m.performance_empty_title()}</p>
             ) : (
