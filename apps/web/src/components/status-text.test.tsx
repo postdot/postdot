@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { motionFeaturesReady } from '@postdot/ui/motion/prefetch'
 import type { ReactNode } from 'react'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -102,6 +103,11 @@ describe('StatusWordRoll exit surface', () => {
         try {
             await act(async () => {
                 root.render(<StatusWordRoll word="Scheduled" tone="progress" />)
+            })
+            // A cold LazyMotion swaps immediately. Wait for the same feature
+            // chunk it loads so this change exercises the animated path.
+            await act(async () => {
+                await motionFeaturesReady()
             })
             await act(async () => {
                 root.render(<StatusWordRoll word="Published" tone="positive" />)

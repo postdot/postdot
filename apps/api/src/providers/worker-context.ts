@@ -15,4 +15,7 @@ export interface ProviderWorkerContext {
     readonly nostrPublisherOptions?: NostrPublisherOptions
 }
 
-type ProviderFetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+export type ProviderFetcher = (
+    input: string | URL | Request,
+    init?: RequestInit
+) => Promise<Response>

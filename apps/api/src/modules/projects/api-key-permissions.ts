@@ -383,6 +383,11 @@ export function requiredApiKeyCapability(
     }
 
     if (segments[1] === 'settings') {
+        if (segments[2] === 'composer-assist') {
+            if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
+                return 'instance:admin'
+            return null
+        }
         if (segments[2] === 'email') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
@@ -445,6 +450,13 @@ export function requiredApiKeyCapability(
         // The collection ladder is one installation-wide switch the assistant may
         // read and change behind the usual confirmation of a write tool.
         if (segments[2] === 'analytics') {
+            if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
+                return 'instance:admin'
+            return null
+        }
+        // Feed polling reaches the network on the installation's behalf, so its one
+        // switch stays with an installation administrator, like the collection ladder.
+        if (segments[2] === 'feeds') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
             return null
@@ -612,6 +624,11 @@ export function requiredApiKeyCapability(
             if (segments.length === 5 && normalizedMethod === 'DELETE') return 'workspace:manage'
             return null
         }
+        // Connection health is a read of what the installation already knows, never a call to
+        // the platform, so a read capability is enough.
+        if (segments[3] === 'connection-health' && segments.length === 4) {
+            return normalizedMethod === 'GET' ? 'project:read' : null
+        }
         if (segments[3] === 'channels') {
             if (segments.length === 4 && normalizedMethod === 'GET') return 'project:read'
             if (segments.length !== 6) return null
@@ -674,6 +691,22 @@ export function requiredApiKeyCapability(
         if (detail.length === 0 && normalizedMethod === 'POST') return 'channel:manage'
         if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
             return 'channel:manage'
+        return null
+    }
+
+    if (resource === 'feeds') {
+        if (detail.length === 0) {
+            if (normalizedMethod === 'GET') return 'project:read'
+            if (normalizedMethod === 'POST') return 'project:manage'
+            return null
+        }
+        // `/feeds/items` is a read, `/feeds/settings` a project-level switch.
+        if (detail.length === 1 && detail[0] === 'items' && normalizedMethod === 'GET')
+            return 'project:read'
+        if (detail.length === 1 && detail[0] === 'settings' && normalizedMethod === 'PUT')
+            return 'project:manage'
+        if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
+            return 'project:manage'
         return null
     }
 
@@ -1134,6 +1167,8 @@ export function requiredApiKeyCapability(
     if (resource === 'analytics') {
         if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
         if (detail.length === 1 && detail[0] === 'top-publications' && normalizedMethod === 'GET')
+            return 'project:read'
+        if (detail.length === 1 && detail[0] === 'engagement' && normalizedMethod === 'GET')
             return 'project:read'
         if (
             (detail.length === 2 || (detail.length === 3 && detail[2] === 'latest')) &&

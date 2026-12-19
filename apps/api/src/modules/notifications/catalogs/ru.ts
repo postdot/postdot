@@ -33,6 +33,18 @@ export const catalogRu: LocaleText = {
         body: 'Вас упомянули в комментарии к {post} ({reviewer}).',
         genericBody: 'Вас упомянули в комментарии.',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'Канал требует внимания',
+            body: 'Канал {channel} нужно подключить заново до следующей публикации.',
+            genericBody: 'Канал нужно подключить заново до следующей публикации.',
+        },
+        failing: {
+            title: 'Канал возвращает ошибки',
+            body: 'Запросы к {channel} завершаются ошибкой.',
+            genericBody: 'Запросы к каналу завершаются ошибкой.',
+        },
+    },
     post_assigned: {
         title: 'Вам назначили публикацию',
         body: '{post} назначили вам.',

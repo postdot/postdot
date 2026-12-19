@@ -349,4 +349,99 @@ for (const scenario of scenarios) {
     )
 }
 console.log(rows.join('\n'))
+
+// Composer writing help (stateless proposals): the installation switch on, then one
+// proposal per action shape. The endpoint refuses while the switch is off.
+const refused = await api('POST', '/api/assistant/composer-assist', {
+    action: 'improve',
+    projectId: project.id,
+    scope: { kind: 'shared' },
+    field: 'body',
+    text: 'The release notes for version 0.2 are ready.',
+})
+console.log(`composer assist off: ${refused.status} (expect 404)`)
+
+await api('PUT', '/api/settings/composer-assist', { enabled: true })
+
+interface ComposerProposal {
+    kind: string
+    proposedText?: string
+    versions?: { channelName: string; proposedText: string }[]
+    warnings?: { code: string }[]
+}
+
+const assist = async (body: unknown): Promise<{ status: number; proposal: ComposerProposal }> => {
+    const response = await api('POST', '/api/assistant/composer-assist', body)
+    return { status: response.status, proposal: (response.body ?? {}) as ComposerProposal }
+}
+
+const composerRows: string[] = []
+const composerScenarios: {
+    name: string
+    body: unknown
+    check: (proposal: ComposerProposal) => boolean
+}[] = [
+    {
+        name: 'L improve (en)',
+        body: {
+            action: 'improve',
+            projectId: project.id,
+            scope: { kind: 'shared' },
+            field: 'body',
+            text: 'The release notes for version 0.2 are ready.',
+        },
+        check: proposal =>
+            proposal.kind === 'single' &&
+            typeof proposal.proposedText === 'string' &&
+            proposal.proposedText.length > 10,
+    },
+    {
+        name: 'M translate to fr',
+        body: {
+            action: 'translate',
+            projectId: project.id,
+            scope: { kind: 'shared' },
+            field: 'body',
+            text: 'The release notes for version 0.2 are ready.',
+            targetLanguage: 'fr',
+        },
+        check: proposal =>
+            proposal.kind === 'single' &&
+            typeof proposal.proposedText === 'string' &&
+            proposal.proposedText !== 'The release notes for version 0.2 are ready.',
+    },
+    {
+        name: 'N adapt for two channels',
+        body: {
+            action: 'adapt-channel',
+            projectId: project.id,
+            scope: { kind: 'shared' },
+            field: 'body',
+            text: 'The release notes for version 0.2 are ready. https://example.com/release',
+            channels: [
+                {
+                    targetId: 't-news',
+                    channelId: 'c-news',
+                    channelName: 'Newsletter',
+                    maxLength: 500,
+                },
+                { targetId: 't-x', channelId: 'c-x', channelName: 'X', maxLength: 280 },
+            ],
+        },
+        check: proposal =>
+            proposal.kind === 'adapt' &&
+            proposal.versions?.length === 2 &&
+            proposal.versions.every(version => version.proposedText.length > 0),
+    },
+]
+
+for (const scenario of composerScenarios) {
+    const { status, proposal } = await assist(scenario.body)
+    const ok = status === 200 && scenario.check(proposal)
+    composerRows.push(`${ok ? 'PASS' : 'FAIL'} ${scenario.name} | status ${status}`)
+    console.log(`  ${scenario.name}: ${ok ? 'PASS' : 'FAIL'} (status ${status})`)
+}
+
+await api('PUT', '/api/settings/composer-assist', { enabled: false })
+console.log(composerRows.join('\n'))
 process.exit(0)

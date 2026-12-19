@@ -60,7 +60,16 @@ test('publications recurrence set enables repetition with confirmation', async (
             Response.json({
                 publication: {
                     id: 'publication-1',
-                    recurrence: { intervalDays: 30, maxRuns: 5, runCount: 0, active: true },
+                    recurrence: {
+                        cadence: { kind: 'interval', intervalDays: 30 },
+                        maxRuns: 5,
+                        endsAt: null,
+                        paused: false,
+                        variants: [],
+                        rotation: 'ordered',
+                        runCount: 0,
+                        active: true,
+                    },
                 },
             })
     )
@@ -68,7 +77,7 @@ test('publications recurrence set enables repetition with confirmation', async (
         {
             url: 'https://postdot.example/api/projects/project/publications/publication-1/recurrence',
             method: 'PUT',
-            body: { enabled: true, intervalDays: 30, maxRuns: 5 },
+            body: { enabled: true, intervalDays: 30, maxRuns: 5, endsAt: null },
         },
     ])
     expect(output).toContain('repeats every 30 days, up to 5 total runs.')
@@ -146,4 +155,98 @@ test('publications recurrence set requires confirmation and a mode', async () =>
         fetcher.mockRestore()
         rmSync(directory, { recursive: true, force: true })
     }
+})
+
+test('publications recurrence set pauses without resending the cadence', async () => {
+    const { requests, output } = await run(
+        [
+            'publications',
+            'recurrence',
+            'set',
+            '--publication',
+            'publication-1',
+            '--pause',
+            '--confirm',
+        ],
+        () =>
+            Response.json({
+                publication: {
+                    id: 'publication-1',
+                    recurrence: {
+                        cadence: { kind: 'interval', intervalDays: 30 },
+                        maxRuns: null,
+                        endsAt: null,
+                        paused: true,
+                        variants: [],
+                        rotation: 'ordered',
+                        runCount: 0,
+                        active: true,
+                    },
+                },
+            })
+    )
+    expect(requests).toEqual([
+        {
+            url: 'https://postdot.example/api/projects/project/publications/publication-1/recurrence',
+            method: 'PUT',
+            body: { enabled: true, paused: true },
+        },
+    ])
+    expect(output).toContain('It is paused.')
+})
+
+test('publications recurrence set enables a weekly cadence with variants', async () => {
+    const { requests, output } = await run(
+        [
+            'publications',
+            'recurrence',
+            'set',
+            '--publication',
+            'publication-1',
+            '--weekday',
+            'mon',
+            '--time',
+            '09:00',
+            '--variant',
+            'First version',
+            '--variant',
+            'Second version',
+            '--rotation',
+            'shuffle',
+            '--confirm',
+        ],
+        () =>
+            Response.json({
+                publication: {
+                    id: 'publication-1',
+                    recurrence: {
+                        cadence: { kind: 'weekday', weekday: 1, time: '09:00' },
+                        maxRuns: null,
+                        endsAt: null,
+                        paused: false,
+                        variants: ['First version', 'Second version'],
+                        rotation: 'shuffle',
+                        runCount: 0,
+                        active: true,
+                    },
+                },
+            })
+    )
+    expect(requests).toEqual([
+        {
+            url: 'https://postdot.example/api/projects/project/publications/publication-1/recurrence',
+            method: 'PUT',
+            body: {
+                enabled: true,
+                cadenceKind: 'weekday',
+                weekday: 1,
+                time: '09:00',
+                maxRuns: null,
+                endsAt: null,
+                variants: ['First version', 'Second version'],
+                rotation: 'shuffle',
+            },
+        },
+    ])
+    expect(output).toContain('repeats weekly on weekday 1 at 09:00 without a maximum.')
 })

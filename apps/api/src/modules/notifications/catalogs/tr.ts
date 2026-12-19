@@ -33,6 +33,18 @@ export const catalogTr: LocaleText = {
         body: '{reviewer}, {post} hakkındaki bir yorumda sizden bahsetti.',
         genericBody: 'Bir yorumda sizden bahsedildi.',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'Kanal dikkat istiyor',
+            body: '{channel} sonraki paylaşımdan önce yeniden bağlanmalı.',
+            genericBody: 'Bir kanal sonraki paylaşımdan önce yeniden bağlanmalı.',
+        },
+        failing: {
+            title: 'Kanal hata veriyor',
+            body: '{channel} çağrıları başarısız oluyor.',
+            genericBody: 'Bir kanal çağrıları başarısız oluyor.',
+        },
+    },
     post_assigned: {
         title: 'Size bir gönderi atandı',
         body: '{post} size atandı.',

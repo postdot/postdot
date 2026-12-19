@@ -38,6 +38,7 @@ import type {
     BuiltInProviderExecutionInput,
     ProviderMediaDeliveryPort,
 } from '../../modules/workflow/providers/registry'
+import { parseThreadsProviderSession } from './session'
 
 /** Threads refreshes a long-lived token only once it is at least a day old. */
 const minimumRefreshAgeMs = 24 * 60 * 60 * 1000
@@ -95,28 +96,6 @@ export function createThreadsProviderAdapter(
     }
 }
 
-interface ThreadsProviderSession {
-    readonly issuedAt: number
-    readonly userId: string
-}
-
-function parseThreadsProviderSession(value: string | null): ThreadsProviderSession | null {
-    if (value === null) return null
-    let parsed: unknown
-    try {
-        parsed = JSON.parse(value)
-    } catch {
-        return null
-    }
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null
-    const session = parsed as Record<string, unknown>
-    if (session.version !== 1) return null
-    const issuedAt = session.issuedAt
-    if (typeof issuedAt !== 'number' || !Number.isSafeInteger(issuedAt) || issuedAt < 0) return null
-    if (!isThreadsUserId(session.userId)) return null
-    return { issuedAt, userId: session.userId }
-}
-
 async function executeThreadsPublication(input: {
     readonly input: BuiltInProviderExecutionInput
     readonly createPublisher: () => ThreadsPublisher
@@ -160,7 +139,7 @@ async function executeThreadsPublication(input: {
         | {
               readonly ok: true
               readonly accessToken: string
-              readonly markReconnectRequired: () => Promise<void>
+              readonly markReconnectRequired: () => Promise<number | null>
           }
         | { readonly ok: false; readonly outcome: ExternalEffectOutcome }
     try {
@@ -224,7 +203,7 @@ interface ThreadsContainerRun {
     readonly execution: BuiltInProviderExecutionInput
     readonly publisher: ThreadsPublisher
     readonly accessToken: string
-    readonly markReconnectRequired: () => Promise<void>
+    readonly markReconnectRequired: () => Promise<number | null>
     readonly userId: string
     readonly text: string | null
 }

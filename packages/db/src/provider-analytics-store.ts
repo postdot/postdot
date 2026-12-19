@@ -18,6 +18,7 @@ import {
 } from '@postdot/core'
 
 import { defineTransaction, type DatabaseHandle } from './client'
+import { liveProjectGrantVisibility } from './live-project-grant'
 
 const defaultObservationLimit = 100
 const maximumObservationLimit = 500
@@ -129,6 +130,9 @@ export function createProviderAnalyticsStore(
     const sql = database.sql
     const createId = options.createId ?? (() => crypto.randomUUID())
 
+    // A live direct or team grant admits the subject; an actor row left behind by a
+    // revoked grant does not, and a grant needs no actor row yet. Internal callers
+    // (the collector's grant-first subjects, the weekly digest's members) hold grants.
     const projectAccessStatement = sql.statement<
         ProjectAccessRow,
         [projectId: string, subjectId: string]
@@ -136,11 +140,8 @@ export function createProviderAnalyticsStore(
         String.raw`
         select projects.id
         from projects
-        inner join actors
-            on actors.project_id = projects.id
-           and actors.subject_id = ?2
-           and actors.kind in ('human', 'agent', 'api_token')
         where projects.id = ?1
+          and ${liveProjectGrantVisibility()}
         limit 1
     `
     )

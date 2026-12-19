@@ -32,5 +32,12 @@ export const publicationColumns = `
     publications.recurrence_interval_days as recurrenceIntervalDays,
     publications.recurrence_max_runs as recurrenceMaxRuns,
     publications.recurrence_run_count as recurrenceRunCount,
-    publications.recurrence_active as recurrenceActive
+    publications.recurrence_active as recurrenceActive,
+    publications.recurrence_cadence_kind as recurrenceCadenceKind,
+    publications.recurrence_weekday as recurrenceWeekday,
+    publications.recurrence_time as recurrenceTime,
+    publications.recurrence_ends_at as recurrenceEndsAt,
+    publications.recurrence_paused_at as recurrencePausedAt,
+    publications.recurrence_variants_json as recurrenceVariantsJson,
+    publications.recurrence_rotation as recurrenceRotation
 `

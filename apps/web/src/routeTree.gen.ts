@@ -41,6 +41,7 @@ import { Route as DashboardSettingsProviderApplicationsRouteImport } from './rou
 import { Route as DashboardSettingsSecurityRouteImport } from './routes/dashboard/settings/security'
 import { Route as DashboardSettingsWorkspaceRouteImport } from './routes/dashboard/settings/workspace'
 import { Route as DashboardWorkspaceChannelsRouteImport } from './routes/dashboard/workspace/channels'
+import { Route as DashboardWorkspacePerformanceRouteImport } from './routes/dashboard/workspace/performance'
 import { Route as DashboardProjectsProjectIdAccessRouteImport } from './routes/dashboard/projects/$projectId/access'
 import { Route as DashboardProjectsProjectIdActivityRouteImport } from './routes/dashboard/projects/$projectId/activity'
 import { Route as DashboardProjectsProjectIdBrowserRouteImport } from './routes/dashboard/projects/$projectId/browser'
@@ -52,6 +53,7 @@ import { Route as DashboardProjectsProjectIdMediaRouteImport } from './routes/da
 import { Route as DashboardProjectsProjectIdOverviewRouteImport } from './routes/dashboard/projects/$projectId/overview'
 import { Route as DashboardProjectsProjectIdPerformanceRouteImport } from './routes/dashboard/projects/$projectId/performance'
 import { Route as DashboardProjectsProjectIdQueueRouteImport } from './routes/dashboard/projects/$projectId/queue'
+import { Route as DashboardProjectsProjectIdReportRouteImport } from './routes/dashboard/projects/$projectId/report'
 import { Route as DashboardProjectsProjectIdSettingsRouteImport } from './routes/dashboard/projects/$projectId/settings'
 import { Route as DashboardProjectsProjectIdTagsRouteImport } from './routes/dashboard/projects/$projectId/tags'
 import { Route as DashboardSettingsWorkspaceIndexRouteImport } from './routes/dashboard/settings/workspace/index'
@@ -235,6 +237,12 @@ const DashboardWorkspaceChannelsRoute =
     path: '/workspace/channels',
     getParentRoute: () => DashboardRoute,
   } as any)
+const DashboardWorkspacePerformanceRoute =
+  DashboardWorkspacePerformanceRouteImport.update({
+    id: '/workspace/performance',
+    path: '/workspace/performance',
+    getParentRoute: () => DashboardRoute,
+  } as any)
 const DashboardProjectsProjectIdAccessRoute =
   DashboardProjectsProjectIdAccessRouteImport.update({
     id: '/access',
@@ -299,6 +307,12 @@ const DashboardProjectsProjectIdQueueRoute =
   DashboardProjectsProjectIdQueueRouteImport.update({
     id: '/queue',
     path: '/queue',
+    getParentRoute: () => DashboardProjectsProjectIdRoute,
+  } as any)
+const DashboardProjectsProjectIdReportRoute =
+  DashboardProjectsProjectIdReportRouteImport.update({
+    id: '/report',
+    path: '/report',
     getParentRoute: () => DashboardProjectsProjectIdRoute,
   } as any)
 const DashboardProjectsProjectIdSettingsRoute =
@@ -381,6 +395,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/security': typeof DashboardSettingsSecurityRoute
   '/dashboard/settings/workspace': typeof DashboardSettingsWorkspaceRouteWithChildren
   '/dashboard/workspace/channels': typeof DashboardWorkspaceChannelsRoute
+  '/dashboard/workspace/performance': typeof DashboardWorkspacePerformanceRoute
   '/dashboard/preferences/': typeof DashboardPreferencesIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
   '/dashboard/projects/$projectId/access': typeof DashboardProjectsProjectIdAccessRoute
@@ -394,6 +409,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/projects/$projectId/overview': typeof DashboardProjectsProjectIdOverviewRoute
   '/dashboard/projects/$projectId/performance': typeof DashboardProjectsProjectIdPerformanceRoute
   '/dashboard/projects/$projectId/queue': typeof DashboardProjectsProjectIdQueueRoute
+  '/dashboard/projects/$projectId/report': typeof DashboardProjectsProjectIdReportRoute
   '/dashboard/projects/$projectId/settings': typeof DashboardProjectsProjectIdSettingsRoute
   '/dashboard/projects/$projectId/tags': typeof DashboardProjectsProjectIdTagsRoute
   '/dashboard/settings/workspace/people': typeof DashboardSettingsWorkspacePeopleRoute
@@ -432,6 +448,7 @@ export interface FileRoutesByTo {
   '/dashboard/settings/provider-applications': typeof DashboardSettingsProviderApplicationsRoute
   '/dashboard/settings/security': typeof DashboardSettingsSecurityRoute
   '/dashboard/workspace/channels': typeof DashboardWorkspaceChannelsRoute
+  '/dashboard/workspace/performance': typeof DashboardWorkspacePerformanceRoute
   '/dashboard/preferences': typeof DashboardPreferencesIndexRoute
   '/dashboard/settings': typeof DashboardSettingsIndexRoute
   '/dashboard/projects/$projectId/access': typeof DashboardProjectsProjectIdAccessRoute
@@ -445,6 +462,7 @@ export interface FileRoutesByTo {
   '/dashboard/projects/$projectId/overview': typeof DashboardProjectsProjectIdOverviewRoute
   '/dashboard/projects/$projectId/performance': typeof DashboardProjectsProjectIdPerformanceRoute
   '/dashboard/projects/$projectId/queue': typeof DashboardProjectsProjectIdQueueRoute
+  '/dashboard/projects/$projectId/report': typeof DashboardProjectsProjectIdReportRoute
   '/dashboard/projects/$projectId/settings': typeof DashboardProjectsProjectIdSettingsRoute
   '/dashboard/projects/$projectId/tags': typeof DashboardProjectsProjectIdTagsRoute
   '/dashboard/settings/workspace/people': typeof DashboardSettingsWorkspacePeopleRoute
@@ -486,6 +504,7 @@ export interface FileRoutesById {
   '/dashboard/settings/security': typeof DashboardSettingsSecurityRoute
   '/dashboard/settings/workspace': typeof DashboardSettingsWorkspaceRouteWithChildren
   '/dashboard/workspace/channels': typeof DashboardWorkspaceChannelsRoute
+  '/dashboard/workspace/performance': typeof DashboardWorkspacePerformanceRoute
   '/dashboard/preferences/': typeof DashboardPreferencesIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
   '/dashboard/projects/$projectId/access': typeof DashboardProjectsProjectIdAccessRoute
@@ -499,6 +518,7 @@ export interface FileRoutesById {
   '/dashboard/projects/$projectId/overview': typeof DashboardProjectsProjectIdOverviewRoute
   '/dashboard/projects/$projectId/performance': typeof DashboardProjectsProjectIdPerformanceRoute
   '/dashboard/projects/$projectId/queue': typeof DashboardProjectsProjectIdQueueRoute
+  '/dashboard/projects/$projectId/report': typeof DashboardProjectsProjectIdReportRoute
   '/dashboard/projects/$projectId/settings': typeof DashboardProjectsProjectIdSettingsRoute
   '/dashboard/projects/$projectId/tags': typeof DashboardProjectsProjectIdTagsRoute
   '/dashboard/settings/workspace/people': typeof DashboardSettingsWorkspacePeopleRoute
@@ -541,6 +561,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/security'
     | '/dashboard/settings/workspace'
     | '/dashboard/workspace/channels'
+    | '/dashboard/workspace/performance'
     | '/dashboard/preferences/'
     | '/dashboard/settings/'
     | '/dashboard/projects/$projectId/access'
@@ -554,6 +575,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/overview'
     | '/dashboard/projects/$projectId/performance'
     | '/dashboard/projects/$projectId/queue'
+    | '/dashboard/projects/$projectId/report'
     | '/dashboard/projects/$projectId/settings'
     | '/dashboard/projects/$projectId/tags'
     | '/dashboard/settings/workspace/people'
@@ -592,6 +614,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/provider-applications'
     | '/dashboard/settings/security'
     | '/dashboard/workspace/channels'
+    | '/dashboard/workspace/performance'
     | '/dashboard/preferences'
     | '/dashboard/settings'
     | '/dashboard/projects/$projectId/access'
@@ -605,6 +628,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/overview'
     | '/dashboard/projects/$projectId/performance'
     | '/dashboard/projects/$projectId/queue'
+    | '/dashboard/projects/$projectId/report'
     | '/dashboard/projects/$projectId/settings'
     | '/dashboard/projects/$projectId/tags'
     | '/dashboard/settings/workspace/people'
@@ -645,6 +669,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/security'
     | '/dashboard/settings/workspace'
     | '/dashboard/workspace/channels'
+    | '/dashboard/workspace/performance'
     | '/dashboard/preferences/'
     | '/dashboard/settings/'
     | '/dashboard/projects/$projectId/access'
@@ -658,6 +683,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/overview'
     | '/dashboard/projects/$projectId/performance'
     | '/dashboard/projects/$projectId/queue'
+    | '/dashboard/projects/$projectId/report'
     | '/dashboard/projects/$projectId/settings'
     | '/dashboard/projects/$projectId/tags'
     | '/dashboard/settings/workspace/people'
@@ -909,6 +935,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardWorkspaceChannelsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/workspace/performance': {
+      id: '/dashboard/workspace/performance'
+      path: '/workspace/performance'
+      fullPath: '/dashboard/workspace/performance'
+      preLoaderRoute: typeof DashboardWorkspacePerformanceRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/projects/$projectId/access': {
       id: '/dashboard/projects/$projectId/access'
       path: '/access'
@@ -984,6 +1017,13 @@ declare module '@tanstack/react-router' {
       path: '/queue'
       fullPath: '/dashboard/projects/$projectId/queue'
       preLoaderRoute: typeof DashboardProjectsProjectIdQueueRouteImport
+      parentRoute: typeof DashboardProjectsProjectIdRoute
+    }
+    '/dashboard/projects/$projectId/report': {
+      id: '/dashboard/projects/$projectId/report'
+      path: '/report'
+      fullPath: '/dashboard/projects/$projectId/report'
+      preLoaderRoute: typeof DashboardProjectsProjectIdReportRouteImport
       parentRoute: typeof DashboardProjectsProjectIdRoute
     }
     '/dashboard/projects/$projectId/settings': {
@@ -1078,6 +1118,7 @@ interface DashboardProjectsProjectIdRouteChildren {
   DashboardProjectsProjectIdOverviewRoute: typeof DashboardProjectsProjectIdOverviewRoute
   DashboardProjectsProjectIdPerformanceRoute: typeof DashboardProjectsProjectIdPerformanceRoute
   DashboardProjectsProjectIdQueueRoute: typeof DashboardProjectsProjectIdQueueRoute
+  DashboardProjectsProjectIdReportRoute: typeof DashboardProjectsProjectIdReportRoute
   DashboardProjectsProjectIdSettingsRoute: typeof DashboardProjectsProjectIdSettingsRoute
   DashboardProjectsProjectIdTagsRoute: typeof DashboardProjectsProjectIdTagsRoute
   DashboardProjectsProjectIdPostsPostIdRoute: typeof DashboardProjectsProjectIdPostsPostIdRoute
@@ -1105,6 +1146,8 @@ const DashboardProjectsProjectIdRouteChildren: DashboardProjectsProjectIdRouteCh
     DashboardProjectsProjectIdPerformanceRoute:
       DashboardProjectsProjectIdPerformanceRoute,
     DashboardProjectsProjectIdQueueRoute: DashboardProjectsProjectIdQueueRoute,
+    DashboardProjectsProjectIdReportRoute:
+      DashboardProjectsProjectIdReportRoute,
     DashboardProjectsProjectIdSettingsRoute:
       DashboardProjectsProjectIdSettingsRoute,
     DashboardProjectsProjectIdTagsRoute: DashboardProjectsProjectIdTagsRoute,
@@ -1156,6 +1199,7 @@ interface DashboardRouteChildren {
   DashboardSettingsSecurityRoute: typeof DashboardSettingsSecurityRoute
   DashboardSettingsWorkspaceRoute: typeof DashboardSettingsWorkspaceRouteWithChildren
   DashboardWorkspaceChannelsRoute: typeof DashboardWorkspaceChannelsRoute
+  DashboardWorkspacePerformanceRoute: typeof DashboardWorkspacePerformanceRoute
   DashboardSettingsIndexRoute: typeof DashboardSettingsIndexRoute
 }
 
@@ -1175,6 +1219,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardSettingsSecurityRoute: DashboardSettingsSecurityRoute,
   DashboardSettingsWorkspaceRoute: DashboardSettingsWorkspaceRouteWithChildren,
   DashboardWorkspaceChannelsRoute: DashboardWorkspaceChannelsRoute,
+  DashboardWorkspacePerformanceRoute: DashboardWorkspacePerformanceRoute,
   DashboardSettingsIndexRoute: DashboardSettingsIndexRoute,
 }
 

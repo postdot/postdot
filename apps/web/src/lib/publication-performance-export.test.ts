@@ -512,4 +512,97 @@ describe('performance CSV export', () => {
             )
         ).rejects.toThrow(/cursor/)
     })
+
+    test('honours the exact window and channel selection, and records both in the document', async () => {
+        const from = 1_700_000_100_000
+        const to = 1_700_000_200_000
+        const channels = [
+            channel('channel-bluesky'),
+            channel('channel-devto', { profileId: 'devto' }),
+        ]
+        const reader = createReader({
+            listPublications: async () =>
+                publicationPage([
+                    publication('at-from', { publishedAt: from }),
+                    publication('at-to', { publishedAt: to }),
+                    publication('before', { publishedAt: from - 1 }),
+                    publication('after', { publishedAt: to + 1 }),
+                    publication('unplaced', { publishedAt: null }),
+                    publication('other-channel', {
+                        channelId: 'channel-devto',
+                        publishedAt: from,
+                    }),
+                ]),
+        })
+
+        const records = csvRecords(
+            await readPerformanceCsv(
+                {
+                    projectId,
+                    tagIds: [],
+                    channels,
+                    channelId: 'channel-bluesky',
+                    from,
+                    to,
+                    exportedAt,
+                },
+                reader
+            )
+        )
+
+        expect([...new Set(records.map(record => record.publication_id))].sort()).toEqual([
+            'at-from',
+            'at-to',
+        ])
+        expect(records.every(record => record.selected_channel_id === 'channel-bluesky')).toBe(true)
+        expect(records.every(record => record.window_from === '2023-11-14T22:15:00.000Z')).toBe(
+            true
+        )
+        expect(records.every(record => record.window_to === '2023-11-14T22:16:40.000Z')).toBe(true)
+    })
+
+    test('an unscoped export keeps the full report scope and leaves the selection empty', async () => {
+        const reader = createReader({
+            listPublications: async () =>
+                publicationPage([
+                    publication('publication-1'),
+                    publication('publication-2', { publishedAt: null }),
+                ]),
+        })
+
+        const records = csvRecords(
+            await readPerformanceCsv(
+                {
+                    projectId,
+                    tagIds: [],
+                    channels: [channel('channel-bluesky')],
+                    exportedAt,
+                },
+                reader
+            )
+        )
+
+        expect([...new Set(records.map(record => record.publication_id))]).toEqual([
+            'publication-1',
+            'publication-2',
+        ])
+        expect(records.every(record => record.selected_channel_id === '')).toBe(true)
+        expect(records.every(record => record.window_from === '')).toBe(true)
+        expect(records.every(record => record.window_to === '')).toBe(true)
+    })
+
+    test('fails the export when the window ends before it starts', async () => {
+        await expect(
+            readPerformanceCsv(
+                {
+                    projectId,
+                    tagIds: [],
+                    channels: [channel('channel-bluesky')],
+                    from: 1_700_000_200_000,
+                    to: 1_700_000_100_000,
+                },
+                createReader()
+            )
+        ).rejects.toThrow(/ends before it starts/)
+    })
 })

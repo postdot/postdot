@@ -51,6 +51,29 @@ function sourceContent(text: string) {
     }
 }
 
+type TestDatabase = Awaited<ReturnType<typeof openTestDatabase>>['database']
+
+/** A live owner grant for the subject, the row the analytics reads admit on. */
+async function grantProjectAccess(
+    database: TestDatabase,
+    projectId: string,
+    userId: string,
+    stamp = Date.UTC(2025, 0, 1)
+): Promise<void> {
+    await database.sql
+        .statement(
+            `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+             values (?1, ?2, ?3, 1, ?4, ?4) on conflict do nothing`
+        )
+        .run(userId, `Member ${userId}`, `${userId}@postdot.local`, stamp)
+    await database.sql
+        .statement(
+            `insert into project_user_grants (id, project_id, user_id, role, created_at, updated_at)
+             values (?1, ?2, ?3, 'owner', ?4, ?4)`
+        )
+        .run(`grant-${projectId}-${userId}`, projectId, userId, stamp)
+}
+
 async function createFixture(
     timeZone = 'Europe/Paris',
     setupAt = Date.UTC(2025, 0, 1),
@@ -71,6 +94,7 @@ async function createFixture(
         displayName: 'Analytics operator',
         timeZone,
     })
+    await grantProjectAccess(database, project.project.id, 'user-1', setupAt)
     const manualChannel = await store.createChannel({
         projectId: project.project.id,
         subjectId: 'user-1',
@@ -1300,6 +1324,36 @@ it('anchors relative day windows to the server clock and refuses conflicting or 
             await expect(analytics.getProjectAnalytics({ ...input, ...invalid })).rejects.toThrow(
                 'analytics days'
             )
+    } finally {
+        await closeTestDatabase(fixture.database)
+    }
+})
+
+it('delivery analytics admits a live grant without an actor and refuses a revoked grant whose actor remains', async () => {
+    const fixture = await createFixture()
+    try {
+        const analytics = createAnalyticsStore(fixture.database, {
+            now: () => Date.UTC(2025, 0, 2),
+        })
+        const projectId = fixture.project.project.id
+
+        // A grant with no actor row admits the read on the grant alone.
+        await grantProjectAccess(fixture.database, projectId, 'grant-only-user')
+        expect(
+            await analytics.getProjectAnalytics({
+                projectId,
+                subjectId: 'grant-only-user',
+                days: 7,
+            })
+        ).not.toBeNull()
+
+        // Revoking the fixture member's grant leaves the actor behind; it must not admit.
+        await fixture.database.sql
+            .statement('delete from project_user_grants where project_id = ?1 and user_id = ?2')
+            .run(projectId, 'user-1')
+        expect(
+            await analytics.getProjectAnalytics({ projectId, subjectId: 'user-1', days: 7 })
+        ).toBeNull()
     } finally {
         await closeTestDatabase(fixture.database)
     }

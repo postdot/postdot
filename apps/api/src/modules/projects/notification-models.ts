@@ -7,6 +7,7 @@ export const notificationKindSchema = Type.Union([
     Type.Literal('publication_ambiguous'),
     Type.Literal('approval_waiting'),
     Type.Literal('manual_due'),
+    Type.Literal('connection_needs_attention'),
     Type.Literal('client_review_decided'),
     Type.Literal('post_comment_mention'),
     Type.Literal('post_assigned'),

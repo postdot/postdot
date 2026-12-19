@@ -479,15 +479,15 @@ describe('notification delivery store', () => {
                     enabled: true,
                 })
             ).toBeNull()
-            expect(() =>
-                fixture.deliveries.createDestination({
+            expect(
+                await fixture.deliveries.createDestination({
                     projectId: fixture.project.project.id,
                     subjectId: 'human-1',
                     transportId: 'test',
                     label: 'Invalid',
                     configuration: JSON.parse('{"__proto__": null}'),
                 })
-            ).not.toThrow()
+            ).not.toBeNull()
             await expect(
                 fixture.deliveries.createDestination({
                     projectId: fixture.project.project.id,

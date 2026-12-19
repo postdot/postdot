@@ -98,6 +98,53 @@ export function plainText(document: JSONContent): string {
     return document.content?.map(inline).join('\n') ?? ''
 }
 
+interface PlainDocumentNode {
+    readonly type: { readonly name: string }
+    readonly text?: string
+}
+
+const plainLeafText = (leaf: PlainDocumentNode) =>
+    leaf.type.name === 'hardBreak' ? '\n' : (leaf.text ?? '')
+
+/**
+ * The plain-text offsets of a document selection, or null when the selection selects
+ * nothing or cannot be mapped safely. ProseMirror positions count node boundaries, so
+ * they are never string offsets themselves; measuring the plain prefix before each end
+ * gives the offsets `plainText` would report. The mapping is accepted only for a plain
+ * document (paragraphs of text, exactly what `plainText` serializes) and only when the
+ * sliced plain text equals the text between the document positions: a boundary the
+ * mapping would misplace fails closed to the whole field instead of splicing the
+ * proposal into the wrong place and losing the person's words around it.
+ */
+export function plainSelectionOffsets(
+    doc: {
+        readonly content: { readonly size: number }
+        textBetween(
+            from: number,
+            to: number,
+            blockSeparator?: string | null,
+            leafText?: (leaf: PlainDocumentNode) => string
+        ): string
+        descendants(fn: (node: PlainDocumentNode) => boolean | void): void
+    },
+    from: number,
+    to: number
+): { readonly start: number; readonly end: number } | null {
+    if (to <= from) return null
+    let plain = true
+    doc.descendants(node => {
+        if (!['doc', 'paragraph', 'text', 'hardBreak'].includes(node.type.name)) plain = false
+        return plain
+    })
+    if (!plain) return null
+    const start = doc.textBetween(0, from, '\n', plainLeafText).length
+    const end = doc.textBetween(0, to, '\n', plainLeafText).length
+    if (end <= start) return null
+    const full = doc.textBetween(0, doc.content.size, '\n', plainLeafText)
+    if (full.slice(start, end) !== doc.textBetween(from, to, '\n', plainLeafText)) return null
+    return { start, end }
+}
+
 export function markdownCodec(profile: Exclude<EditorProfile, 'plain'>) {
     // The manager uses Marked's instance methods, but its declaration expects the callable singleton.
     // A separate instance prevents Discord tokenizers leaking into the article configuration.

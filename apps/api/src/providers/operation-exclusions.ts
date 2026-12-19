@@ -16,6 +16,8 @@ export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
     searchGifs:
         'studio-only: the GIF picker searches while a person types, and the images are shown by the provider.',
     listTrendingGifs: 'studio-only: the GIF picker lists trending images while its panel is open.',
+    getProjectEngagement:
+        'studio-only: the Performance page reads it to draw its engagement charts, and the analytics reads already return the same readings one by one.',
     acceptAccessInvitation:
         'session-only: the invited person accepts in the browser where the link opened.',
     acceptWorkspaceInvitation:
@@ -25,6 +27,12 @@ export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
     approveOAuthDeviceRequest:
         'session-only: the consent and device screens are answered by the signed-in person in a browser.',
     bootstrapInstance: 'internal: the first-run setup form is served to a browser.',
+    createComposerAssistProposal:
+        'session-only: the Studio composer asks the configured model for a writing proposal while a person writes; a delegated token has no open editor to propose into.',
+    getComposerAssistStatus:
+        'session-only: the Studio composer reads whether writing help is available to the signed-in person.',
+    saveComposerAssistPreference:
+        'session-only: the per-person writing help opt-out is a Studio preference, answered in a browser.',
     browserActivateConversationTab:
         'studio-only: these record the browser tabs of the Studio chat pane.',
     browserCloseConversationTab:

@@ -46,7 +46,7 @@ export function DeliveryAnalyticsDashboard({
 }) {
     const { project, channels, projectRole } = useProjectDashboard()
     const { locale } = useLanguage()
-    const navigate = useNavigate({ from: '/dashboard/projects/$projectId/performance' })
+    const navigate = useNavigate({ from: '/dashboard/projects/$projectId/report' })
     const [selectedDate, setSelectedDate] = useState<string | null>(null)
     // Hover and focus preview a day in the caption without committing it;
     // leaving the bar reverts the caption to the committed day (PUB-16).
