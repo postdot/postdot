@@ -327,6 +327,7 @@ export function createWorkflowStore(
           and publications.review_state = 'compatible'
           and publications.target_revision_id is not null
           and publications.scheduled_at is not null
+          and publications.recurrence_paused_at is null
           and ${notInTrashSql}
           and not exists (
               select 1 from resource_lifecycles

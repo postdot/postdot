@@ -663,6 +663,17 @@ export function createPublicationRecurrenceStore(
             const row = await options.loadPublication(input.projectId, input.publicationId)
             if (row === null) return null
 
+            // Disabling clears the pause. On a scheduled occurrence that
+            // would release its slot with no resume recompute: a past slot
+            // delivers stale, a future slot delivers on the old cadence.
+            // Resume first (which recomputes the slot), or cancel the
+            // occurrence to stop its delivery.
+            if (!input.enabled && row.state === 'scheduled' && row.recurrencePausedAt != null)
+                throw new DomainInvariantError(
+                    'invalid_transition',
+                    'This occurrence is paused and still scheduled. Resume it before disabling recurrence, or cancel this occurrence to stop its delivery.'
+                )
+
             const timestamp = requireTimestamp(options.now(), 'now')
             const preservedRunCount = row.recurrenceRunCount ?? 0
             let intervalDays: number | null = null

@@ -1117,4 +1117,254 @@ describe('publication recurrence', () => {
             await closeTestDatabase(database)
         }
     })
+
+    it('a paused past-due manual occurrence never wakes the scheduler and other due rows stay visible', async () => {
+        const { database, store, now, projectId, publication } = await setup()
+        try {
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 14,
+                paused: true,
+            })
+            const secondChannel = await store.createChannel({
+                projectId,
+                subjectId: 'user-1',
+                name: 'Second manual destination',
+            })
+            if (secondChannel === null) throw new Error('channel missing')
+            const secondCreated = await store.createPost({
+                projectId,
+                subjectId: 'user-1',
+                title: 'Second guide',
+                sourceContent: {
+                    body: { text: 'Another guide.', format: 'plain_text' },
+                    media: [],
+                },
+                publications: [
+                    {
+                        channelId: secondChannel.id,
+                        targetContent: { body: 'Another guide.', media: [] },
+                        scheduledAt: now + 60_000,
+                    },
+                ],
+            })
+            const second = secondCreated?.publications[0]
+            if (second === undefined) throw new Error('second publication missing')
+            expect(second.state).toBe('scheduled')
+
+            const workflow = createWorkflowStore(database)
+            // The paused occurrence is due at `now`; the scheduler must be
+            // pointed at the unpaused row instead of waking at `now` forever.
+            expect(await workflow.getNextDueManualPublicationAt()).toBe(now + 60_000)
+            expect(
+                await workflow.recordDueManualPublications({ projectId, now: now + 60_000 })
+            ).toBe(1)
+            expect(await workflow.getNextDueManualPublicationAt()).toBeNull()
+            const due = await store.listDueManualPublications(projectId, 'user-1', now + 60_000)
+            expect(due?.map(item => item.id)).toEqual([second.id])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('disabling recurrence on a paused past-due automatic occurrence is rejected and releases nothing', async () => {
+        const { database, store, claim, now, setTime, projectId, publication } =
+            await setupAutomatic(1_800_000_000_000)
+        try {
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 14,
+            })
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                paused: true,
+            })
+            setTime(now + 30 * dayMs)
+
+            const error = await store
+                .setPublicationRecurrence({
+                    projectId,
+                    publicationId: publication.id,
+                    subjectId: 'user-1',
+                    enabled: false,
+                })
+                .catch((caught: unknown) => caught)
+            expect(error).toBeInstanceOf(DomainInvariantError)
+            expect((error as DomainInvariantError).code).toBe('invalid_transition')
+            expect((error as DomainInvariantError).message).toMatch(/resume/i)
+            expect((error as DomainInvariantError).message).toMatch(/cancel/i)
+
+            // Recurrence, pause, schedule and job are all untouched, and the
+            // stale slot cannot be claimed.
+            const row = (await recurrenceRows(database, projectId)).find(
+                item => item.id === publication.id
+            )!
+            expect(row.pausedAt).not.toBeNull()
+            expect(row.scheduledAt).toBe(now)
+            expect(row.active).toBe(1)
+            expect(row.intervalDays).toBe(14)
+            expect(await jobRows(database, projectId, publication.id)).toEqual([
+                expect.objectContaining({ state: 'pending', runAt: now }),
+            ])
+            expect(await claim('past-claim', now + 30 * dayMs)).toBeNull()
+
+            // Cancelling the occurrence is the supported way to stop its
+            // delivery, so the rejection does not trap it.
+            const cancelled = await store.cancelPublications({
+                projectId,
+                publicationIds: [publication.id],
+                subjectId: 'user-1',
+            })
+            expect(cancelled?.[0]?.state).toBe('cancelled')
+            expect(await jobRows(database, projectId, publication.id)).toEqual([
+                expect.objectContaining({ state: 'cancelled' }),
+            ])
+            expect(await claim('after-cancel-claim', now + 30 * dayMs)).toBeNull()
+
+            // A terminal occurrence may still have its recurrence cleared.
+            const disabled = await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: false,
+            })
+            expect(disabled?.state).toBe('cancelled')
+            expect(disabled?.recurrence).toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('disabling recurrence on a paused future automatic occurrence is rejected until resumed', async () => {
+        const { database, store, claim, now, setTime, projectId, publication } =
+            await setupAutomatic(1_800_000_000_000 + 10 * dayMs)
+        try {
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 14,
+            })
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                paused: true,
+            })
+            setTime(now + dayMs)
+
+            await expect(
+                store.setPublicationRecurrence({
+                    projectId,
+                    publicationId: publication.id,
+                    subjectId: 'user-1',
+                    enabled: false,
+                })
+            ).rejects.toMatchObject({ code: 'invalid_transition' })
+
+            const row = (await recurrenceRows(database, projectId)).find(
+                item => item.id === publication.id
+            )!
+            expect(row.pausedAt).not.toBeNull()
+            expect(row.scheduledAt).toBe(now + 10 * dayMs)
+            expect(row.active).toBe(1)
+            expect(await jobRows(database, projectId, publication.id)).toEqual([
+                expect.objectContaining({ state: 'pending', runAt: now + 10 * dayMs }),
+            ])
+            // Still paused at its slot: nothing is delivered.
+            expect(await claim('paused-claim', now + 10 * dayMs)).toBeNull()
+
+            // Resuming preserves the still-future slot; disabling afterwards
+            // keeps the single delivery and stops the chain.
+            const resumed = await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                paused: false,
+            })
+            expect(resumed?.scheduledAt).toBe(now + 10 * dayMs)
+            const disabled = await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: false,
+            })
+            expect(disabled?.recurrence).toBeNull()
+            expect(await claim('early-claim', now + 10 * dayMs - 1)).toBeNull()
+            expect(await claim('on-time-claim', now + 10 * dayMs)).toMatchObject({
+                publicationId: publication.id,
+                runAt: now + 10 * dayMs,
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('disabling recurrence on a paused draft clears it because a draft delivers nothing', async () => {
+        const { database, store, projectId } = await setup()
+        try {
+            const channel = await store.createChannel({
+                projectId,
+                subjectId: 'user-1',
+                name: 'Draft destination',
+            })
+            if (channel === null) throw new Error('channel missing')
+            const created = await store.createPost({
+                projectId,
+                subjectId: 'user-1',
+                title: 'Unsent draft',
+                sourceContent: {
+                    body: { text: 'Draft body.', format: 'plain_text' },
+                    media: [],
+                },
+                publications: [
+                    {
+                        channelId: channel.id,
+                        targetContent: { body: 'Draft body.', media: [] },
+                    },
+                ],
+            })
+            const draft = created?.publications[0]
+            if (draft === undefined) throw new Error('draft missing')
+            expect(draft.state).toBe('draft')
+
+            const paused = await store.setPublicationRecurrence({
+                projectId,
+                publicationId: draft.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 14,
+                paused: true,
+            })
+            expect(paused?.recurrence?.paused).toBe(true)
+
+            const disabled = await store.setPublicationRecurrence({
+                projectId,
+                publicationId: draft.id,
+                subjectId: 'user-1',
+                enabled: false,
+            })
+            expect(disabled?.recurrence).toBeNull()
+            const row = (await recurrenceRows(database, projectId)).find(
+                item => item.id === draft.id
+            )!
+            expect(row.state).toBe('draft')
+            expect(row.pausedAt).toBeNull()
+            expect(row.active).toBe(0)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
 })
