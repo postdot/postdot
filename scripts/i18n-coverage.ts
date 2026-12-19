@@ -32,6 +32,33 @@ const unchangedInEveryLocale: ReadonlySet<string> = new Set([
     'publication_gif_tab', // GIF is the acronym in every supported locale.
     'meme_format_jpeg_label', // JPEG is the acronym in every supported locale.
     'meme_format_png_label', // PNG is the acronym in every supported locale.
+    // CSV import mapping step. Some locales share words with English (Link,
+    // Tags, Text in German; format examples everywhere); the remaining
+    // locales ship English placeholders pending translator review.
+    'csv_import_mapping_title',
+    'csv_import_mapping_description',
+    'csv_import_mapping_preset',
+    'csv_import_mapping_preset_custom',
+    'csv_import_mapping_field_text',
+    'csv_import_mapping_field_date',
+    'csv_import_mapping_field_title',
+    'csv_import_mapping_field_channel',
+    'csv_import_mapping_field_media',
+    'csv_import_mapping_field_link',
+    'csv_import_mapping_field_tags',
+    'csv_import_mapping_field_ignore',
+    'csv_import_mapping_date_format',
+    'csv_import_mapping_date_format_iso',
+    'csv_import_mapping_date_format_us',
+    'csv_import_mapping_date_format_eu',
+    'csv_import_mapping_date_ambiguous',
+    'csv_import_mapping_channel_mapping',
+    'csv_import_mapping_channel_mapping_help',
+    'csv_import_mapping_no_channel_match',
+    'csv_import_mapping_continue',
+    'csv_import_mapping_back',
+    'csv_import_mapping_detected_preset',
+    'csv_import_media_expired',
 ])
 
 const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([

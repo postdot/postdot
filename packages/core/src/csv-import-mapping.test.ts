@@ -379,7 +379,15 @@ describe('preset fixtures', () => {
 
     it('Metricool fixture: documented export layout parses end to end', () => {
         // Layout documented at https://help.metricool.com/en/article/how-to-schedule-posts-in-batch-with-a-csv-file-in-metricool-3wihqx/
-        const headers = ['Date', 'Time', 'Text', 'Instagram', 'Facebook', 'Twitter', 'Picture Url 1']
+        const headers = [
+            'Date',
+            'Time',
+            'Text',
+            'Instagram',
+            'Facebook',
+            'Twitter',
+            'Picture Url 1',
+        ]
         const records = [
             [
                 '2026-02-25',

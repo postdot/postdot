@@ -8,7 +8,13 @@ import {
     DialogTitle,
 } from '@postdot/ui/components/dialog'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@postdot/ui/components/select'
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@postdot/ui/components/select'
 import { toast } from '@postdot/ui/components/toast'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
 import { useQueryClient } from '@tanstack/react-query'
@@ -310,9 +316,7 @@ export function PostCsvImportDialog({
 
                         <div className="flex flex-col gap-2">
                             {targetFields.map(field => (
-                                <div
-                                    className="flex items-center gap-2"
-                                    key={field.key}>
+                                <div className="flex items-center gap-2" key={field.key}>
                                     <span className="w-28 shrink-0 text-sm text-muted-foreground">
                                         {field.label()}
                                     </span>
@@ -376,9 +380,7 @@ export function PostCsvImportDialog({
                                 </p>
                                 <div className="flex flex-col gap-1.5">
                                     {detection.channelValues.map(value => (
-                                        <div
-                                            className="flex items-center gap-2"
-                                            key={value}>
+                                        <div className="flex items-center gap-2" key={value}>
                                             <span className="w-36 shrink-0 truncate text-sm">
                                                 {value}
                                             </span>
@@ -464,9 +466,7 @@ export function PostCsvImportDialog({
                         ) : null}
                         {preview !== null ? (
                             preview.rows.length === 0 ? (
-                                <p
-                                    className="text-sm text-muted-foreground"
-                                    role="status">
+                                <p className="text-sm text-muted-foreground" role="status">
                                     {m.csv_import_no_rows_empty()}
                                 </p>
                             ) : (
@@ -474,29 +474,19 @@ export function PostCsvImportDialog({
                                     <table className="w-full text-start text-sm">
                                         <thead>
                                             <tr className="border-b text-xs text-muted-foreground">
-                                                <th
-                                                    className="py-1.5 pe-2 font-medium"
-                                                    scope="col">
+                                                <th className="py-1.5 pe-2 font-medium" scope="col">
                                                     {m.csv_import_column_row_label()}
                                                 </th>
-                                                <th
-                                                    className="py-1.5 pe-2 font-medium"
-                                                    scope="col">
+                                                <th className="py-1.5 pe-2 font-medium" scope="col">
                                                     {m.csv_import_column_text()}
                                                 </th>
-                                                <th
-                                                    className="py-1.5 pe-2 font-medium"
-                                                    scope="col">
+                                                <th className="py-1.5 pe-2 font-medium" scope="col">
                                                     {m.csv_import_column_channels()}
                                                 </th>
-                                                <th
-                                                    className="py-1.5 pe-2 font-medium"
-                                                    scope="col">
+                                                <th className="py-1.5 pe-2 font-medium" scope="col">
                                                     {m.csv_import_column_scheduled()}
                                                 </th>
-                                                <th
-                                                    className="py-1.5 font-medium"
-                                                    scope="col">
+                                                <th className="py-1.5 font-medium" scope="col">
                                                     {m.csv_import_column_status()}
                                                 </th>
                                             </tr>
@@ -506,9 +496,7 @@ export function PostCsvImportDialog({
                                                 <tr
                                                     className="border-b align-top last:border-0"
                                                     key={row.rowNumber}>
-                                                    <td className="py-1.5 pe-2">
-                                                        {row.rowNumber}
-                                                    </td>
+                                                    <td className="py-1.5 pe-2">{row.rowNumber}</td>
                                                     <td className="max-w-56 py-1.5 pe-2">
                                                         <span className="line-clamp-2">
                                                             {row.textPreview}
@@ -562,10 +550,7 @@ export function PostCsvImportDialog({
                     ) : null}
                     {step === 'mapping' ? (
                         <>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                onClick={() => setStep('upload')}>
+                            <Button type="button" variant="ghost" onClick={() => setStep('upload')}>
                                 {m.csv_import_mapping_back()}
                             </Button>
                             <Button

@@ -2,9 +2,9 @@ import { sourceContentSchema, findPreset } from '@postdot/core'
 import { PostCompositionConflictError, type AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
+import type { createQuoteValidation } from '../../providers/quote-validation'
 import type { MediaUrlImporter } from '../media/url-import'
 import { MediaUrlImportError } from '../media/url-import'
-import type { createQuoteValidation } from '../../providers/quote-validation'
 import { apiKeyHasCapability } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import { postImportTemplateDocument } from './csv-export'
@@ -656,7 +656,10 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 const preset = body.preset !== undefined ? findPreset(body.preset) : undefined
                 if (body.preset !== undefined && preset === undefined) {
                     return status(400, {
-                        error: { code: 'invalid_input', message: `Unknown preset "${body.preset}".` },
+                        error: {
+                            code: 'invalid_input',
+                            message: `Unknown preset "${body.preset}".`,
+                        },
                     })
                 }
                 if (preset !== undefined || body.mapping !== undefined) {
@@ -679,9 +682,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     let channelNameToId: Readonly<Record<string, string>> | undefined
                     if (mapping.channels !== null || channelMode === 'network-flags') {
                         const channelColumn =
-                            channelMode === 'network-flags'
-                                ? null
-                                : mapping.channels
+                            channelMode === 'network-flags' ? null : mapping.channels
                         const resolved = resolveCsvChannelNames(
                             body.csv,
                             channelColumn,

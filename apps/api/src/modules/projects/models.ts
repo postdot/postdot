@@ -1418,10 +1418,7 @@ export const importPostsCsvBody = Type.Object(
             })
         ),
         mapping: Type.Optional(
-            Type.Intersect([
-                csvColumnMappingSchema,
-                Type.Object({}),
-            ], {
+            Type.Intersect([csvColumnMappingSchema, Type.Object({})], {
                 description:
                     'Column mapping from source CSV headers to Postdot import fields. When set, the CSV is rewritten through this mapping before validation.',
             })

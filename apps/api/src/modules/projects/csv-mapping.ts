@@ -152,7 +152,10 @@ export function applyCsvMapping(
 
         let channels = row.channels
         if (options.channelNameToId !== undefined && channels !== '') {
-            const tokens = channels.split(/[,;]/).map(t => t.trim()).filter(t => t !== '')
+            const tokens = channels
+                .split(/[,;]/)
+                .map(t => t.trim())
+                .filter(t => t !== '')
             const resolved = tokens.map(token => {
                 const mapped_id = options.channelNameToId![token]
                 return mapped_id ?? token
