@@ -1641,6 +1641,52 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         },
     },
     {
+        name: 'read_feed_items',
+        description:
+            'Read what the RSS and Atom feeds of a project brought in, newest first: titles, links, summaries and the draft each item produced. Use it to summarise what a client published, or to suggest which drafts are worth a post.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                limit: {
+                    type: 'integer',
+                    description: 'Rows to return. Defaults to 10 and accepts at most 50.',
+                },
+            },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const query = new URLSearchParams({
+                limit: String(typeof input.limit === 'number' ? input.limit : 10),
+            })
+            const body = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/feeds/items?${query}`
+            )
+            const rows = Array.isArray(body.items) ? body.items : []
+            if (rows.length === 0)
+                return `The feeds of ${project.name} have not brought anything in yet. A feed only polls while the installation switch and the project switch are both on.`
+            const lines = rows.map(row => {
+                const entry = isRecord(row) ? row : {}
+                const seen =
+                    typeof entry.seenAt === 'number'
+                        ? new Date(entry.seenAt).toISOString().slice(0, 10)
+                        : ''
+                const draft =
+                    typeof entry.postId === 'string' ? `draft ${entry.postId}` : 'no draft'
+                return `- ${String(entry.title)} (${seen}, ${draft}) ${String(entry.link)}`
+            })
+            return [
+                `${rows.length} feed items in ${project.name}. Each is a draft a person still has to review; nothing is scheduled or published.`,
+                ...lines,
+            ].join('\n')
+        },
+    },
+    {
         name: 'read_reference',
         description:
             'Resolve a Postdot reference token from a user message by its exact project and object ids.',

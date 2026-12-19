@@ -1238,6 +1238,45 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     },
     ...providerAnalyticsDetailTools,
 
+    // Feeds
+    { operationId: 'listProjectFeeds' },
+    {
+        operationId: 'createProjectFeed',
+        openWorld: true,
+        guidance:
+            'Adds an RSS or Atom feed the server fetches itself through the egress policy. Each new item becomes a draft post with its title, link and summary; nothing is scheduled or published. Feeds stay off until both the installation switch and the project switch are on.',
+    },
+    {
+        operationId: 'updateProjectFeed',
+        guidance:
+            'Pause or resume one feed, or change its title and default channel set. A paused feed keeps its items and drafts.',
+    },
+    {
+        operationId: 'deleteProjectFeed',
+        confirm: true,
+        destructive: true,
+        guidance:
+            'Removes the feed and stops polling it. Draft posts and stored items stay, and the archive export no longer lists the feed.',
+    },
+    {
+        operationId: 'listProjectFeedItems',
+        guidance:
+            'What the feeds of a project brought in, newest first, with postId naming the draft each item produced. Filter by feedId; limit defaults to 20 and accepts at most 100.',
+    },
+    {
+        operationId: 'saveProjectFeedSettings',
+        confirm: true,
+        guidance:
+            'Turns feed polling on or off for one project. The installation switch still has to be on.',
+    },
+    { operationId: 'getFeedSettings' },
+    {
+        operationId: 'saveFeedSettings',
+        confirm: true,
+        guidance:
+            'Installation-wide feed switch, off by default. Installation administrators only. Turning it off stops polling everywhere and leaves stored items and drafts in place.',
+    },
+
     // Audit
     {
         operationId: 'listProjectActivity',
