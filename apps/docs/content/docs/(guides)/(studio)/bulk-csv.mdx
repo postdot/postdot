@@ -10,17 +10,18 @@ exports stored publications as one.
 ## Import posts from a CSV file
 
 Open the queue and choose **Import CSV**. The dialog only appears once the project
-has a channel. Pick a file, choose default channels for rows whose `channels` cell
-is empty, then read the preview. Nothing is created until you confirm.
+has a channel. Pick a file, match its columns, and choose default channels for
+rows with no channel. Review the preview before you confirm. For files from
+another scheduler, see [Moving to Postdot](/docs/moving-to-postdot).
 
-The file needs a `text` header. Three headers are optional.
+Use these headers to prepare a file for the canonical API or CLI import.
 
-| Header         | Value                                                                      |
-| -------------- | -------------------------------------------------------------------------- |
-| `text`         | The post text. Required, and every row needs a value.                      |
-| `channels`     | Channel names or IDs, separated by commas or semicolons.                   |
-| `scheduled_at` | ISO 8601 date and time. Postdot reads it as UTC when it carries no offset. |
-| `title`        | The internal post title, which Studio shows above the text.                |
+| Header         | Value                                                                                  |
+| -------------- | -------------------------------------------------------------------------------------- |
+| `text`         | The post text. Required, and every row needs a value.                                  |
+| `channels`     | Channel names or IDs, separated by commas or semicolons.                               |
+| `scheduled_at` | ISO 8601 date and time. The canonical API and CLI read times without an offset as UTC. |
+| `title`        | The internal post title, which Studio shows above the text.                            |
 
 A row without `scheduled_at` becomes a draft. A row with one becomes scheduled,
 and a channel that publishes automatically delivers it at that time. Name at least

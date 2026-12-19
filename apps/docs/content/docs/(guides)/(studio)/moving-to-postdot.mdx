@@ -1,126 +1,42 @@
 ---
 title: Moving to Postdot
-description: Bring your scheduled posts from another scheduling tool into Postdot.
+description: Import drafts and scheduled posts from a CSV file into a Postdot project.
 ---
 
-If you are leaving another scheduling tool, this page explains what can come
-with you, how to export from each tool, and what stays behind.
+Open the publishing queue for your project and choose **Import CSV**. Upload one
+file, match its columns to Postdot fields, then preview the rows before importing.
 
-## What the import reads
+## Check channels and times
 
-Postdot imports posts from a CSV file. The import reads four columns:
+Match the accounts in the file to channels in this project. For a file without
+accounts, choose the default channels. Each row needs at least one channel.
 
-| Column         | Value                                                      |
-| -------------- | ---------------------------------------------------------- |
-| `text`         | The post text. Required.                                   |
-| `channels`     | Channel names or IDs, separated by commas or semicolons.   |
-| `scheduled_at` | ISO 8601 date and time. A row without one becomes a draft. |
-| `title`        | The internal post title. Optional.                         |
+Choose the date format your file uses if Postdot asks. Dates without an offset
+use the project time zone in the mapping step. Check the preview for the channel
+and time of each scheduled post. Leave the date empty to create a draft. Use a
+future date to schedule a publication.
 
-When your file uses different column names, the import dialog detects them
-and lets you map each column to a Postdot field. It also detects the date
-format (ISO, US or EU) and lets you match account names from your old tool to
-channels in this project.
+## Map a file from another scheduler
 
-Media given as URLs are downloaded and attached to the post. When a URL has
-expired, the row reports the failure and the post is created without the
-media. Download the file from the source tool and attach it manually.
+- **Hootsuite** maps `Message` and `Date`. Choose the default channels for the
+  file. If it contains a `Link` column, move the links into the message text and
+  ignore the separate column.
+- **Metricool** maps `Text`, `Date`, and `Time`. Match the network columns to your
+  project channels. The preset reads the first picture URL.
+- **Custom file** lets you map your own headers. At minimum, choose a text column.
+  To bring tags across, create the tags in the project and map a column with their
+  names.
 
-## From Hootsuite
+A CSV import creates new drafts and scheduled posts. It carries no publication
+history or analytics.
 
-**What comes over:** scheduled and past scheduled posts, with text, date and
-link.
+## Review media and retry failed rows
 
-**How to export:** Publisher, then Content, then Scheduled or Past Scheduled.
-Select the posts and choose Export, then CSV. Hootsuite offers four CSV
-formats; the default includes Date, Message and Link columns.
+The preview checks rows without downloading media. During import, Postdot fetches
+the mapped media URL. If the fetch fails, that row reports an error and creates
+no post. Fix the URL and retry the failed row, or clear the URL and attach a
+downloaded copy to the post after import.
 
-**What stays behind:** media files (download them separately and attach them
-in Postdot), per-network text variants (the CSV flattens each post to one
-message), threads, and analytics.
-
-**Import:** choose the Hootsuite preset in the import dialog, or pass
-`--preset hootsuite` to the CLI. The preset maps Date, Message and Link and
-parses the US date format (MM/DD/YYYY HH:MM). If your export uses the EU
-format (DD/MM/YYYY), switch the date format picker to EU.
-
-## From Metricool
-
-**What comes over:** scheduled posts from the planning calendar, with text,
-date, time, target networks and media URLs.
-
-**How to export:** Planning, then Calendar, then Export CSV. The file
-includes Date, Time, Text, one column per network (TRUE or FALSE), and Picture
-Url columns.
-
-**What stays behind:** per-network text variants (the CSV has one Text
-column), post type settings, and analytics.
-
-**Import:** choose the Metricool preset in the import dialog, or pass
-`--preset metricool` to the CLI. The preset maps Date, Time, Text and Picture
-Url 1, and reads the network columns to assign channels. Match each network
-name to a project channel in the channel mapping step.
-
-## From Buffer
-
-**What comes over:** published posts and their metrics, as a CSV from the
-Analyze tab on paid plans.
-
-**How to export:** Analyze, select a channel and date range, then Export as
-CSV. For your full data (queue, drafts, sent history), submit a GDPR access
-request to Buffer's privacy team. The export arrives as a JSON archive within
-a few days.
-
-**What stays behind:** everything in the queue and drafts unless you request
-the GDPR export. Buffer has no self-service CSV export for scheduled posts.
-Media files are not included in any export.
-
-**Import:** convert the GDPR JSON archive to CSV first (text, channels,
-scheduled_at, title), then use the custom mapping. There is no Buffer preset
-because no documented CSV layout exists.
-
-## From Publer
-
-**What comes over:** analytics data as CSV from Post Insights. The scheduled
-queue and drafts cannot be exported.
-
-**How to export:** Post Insights, then Export, then Excel/CSV. This covers
-published post metrics only.
-
-**What stays behind:** scheduled posts, drafts and media. Publer offers no
-export for the content queue. Copy your scheduled posts manually or recreate
-them from your content calendar.
-
-**Import:** no preset. If you maintained a bulk-upload CSV for Publer, that
-file can be mapped through the custom column mapping.
-
-## From Later
-
-**What comes over:** media files from the Media Library (download them to
-your device). Instagram analytics as CSV on paid plans.
-
-**How to export:** Media Library, then select and download. Later offers no
-CSV export for scheduled posts.
-
-**What stays behind:** scheduled posts, drafts, captions and first comments.
-Copy them manually from the Later calendar.
-
-**Import:** no preset. Recreate posts from your content records using the
-Postdot template.
-
-## From Postiz or Mixpost
-
-Both are self-hosted and open source. Their data lives in a database you
-control.
-
-**Postiz:** query the PostgreSQL database directly, or use the public API at
-`/public/v1/posts` with an API key. Posts carry content, state, publishDate
-and integration references. Media files live in the uploads volume.
-
-**Mixpost:** use the REST API at `/api/{workspace}/posts` with a bearer token,
-or the CLI: `mixpost post list -o csv`. The API returns per-account content
-versions, media URLs and tags.
-
-**Import:** export to CSV using the source tool's API, then map the columns
-through the custom mapping. No preset ships because self-hosted layouts vary
-by version.
+The dialog keeps track of rows it imported successfully. Keep it open while you
+retry the remaining rows. After a lost connection, check the queue and drafts
+before running the file again, since some rows may already have been created.
