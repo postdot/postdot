@@ -1643,7 +1643,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'read_feed_items',
         description:
-            'Read what the RSS and Atom feeds of a project brought in, newest first: titles, links, summaries and the draft each item produced. Use it to summarise what a client published, or to suggest which drafts are worth a post.',
+            'Read what the RSS and Atom feeds of a project brought in, newest first: titles, links, summaries and the draft each item produced. Use it to summarize what a client published, or to suggest which drafts are worth a post.',
         parameters: {
             type: 'object',
             properties: {
