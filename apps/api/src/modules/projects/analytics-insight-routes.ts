@@ -16,6 +16,7 @@ import {
     providerMetricCatalog,
     type ProviderMetricAvailability,
 } from '../../providers/analytics-metrics'
+import { canReadProject } from './authorization'
 import { errorResponse, projectParams } from './models'
 import type { ManualStore } from './types'
 import type { AuthenticatedElysia } from './types'
@@ -91,21 +92,6 @@ function resolvePeriod(
         )
     }
     return { from, to }
-}
-
-/**
- * A project read needs a live project grant for the caller and, for an API key limited
- * to some projects, this project inside that key's scope. Either failure stays a
- * hidden 404, the same answer the stores give for a project the caller cannot see.
- */
-async function canReadProject(
-    access: AccessStore,
-    projectId: string,
-    userId: string,
-    apiKeyProjectIds: readonly string[] | null | undefined
-): Promise<boolean> {
-    if (apiKeyProjectIds != null && !apiKeyProjectIds.includes(projectId)) return false
-    return access.canAccessProject(projectId, userId, 'viewer')
 }
 
 const signalSchema = Type.Object({
@@ -347,12 +333,12 @@ export function registerAnalyticsInsightRoutes<const Routes extends Record<strin
             },
             async ({ params, query, status, user, apiKeyProjectIds }) => {
                 if (
-                    !(await canReadProject(
-                        options.access,
-                        params.projectId,
-                        user.id,
-                        apiKeyProjectIds
-                    ))
+                    !(await canReadProject({
+                        access: options.access,
+                        apiKeyProjectIds,
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
                 ) {
                     return status(404, {
                         error: { code: 'not_found', message: 'Project not found' },
@@ -400,12 +386,12 @@ export function registerAnalyticsInsightRoutes<const Routes extends Record<strin
             },
             async ({ params, query, status, user, apiKeyProjectIds }) => {
                 if (
-                    !(await canReadProject(
-                        options.access,
-                        params.projectId,
-                        user.id,
-                        apiKeyProjectIds
-                    ))
+                    !(await canReadProject({
+                        access: options.access,
+                        apiKeyProjectIds,
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
                 ) {
                     return status(404, {
                         error: { code: 'not_found', message: 'Project not found' },
@@ -455,12 +441,12 @@ export function registerAnalyticsInsightRoutes<const Routes extends Record<strin
             },
             async ({ params, query, status, user, apiKeyProjectIds }) => {
                 if (
-                    !(await canReadProject(
-                        options.access,
-                        params.projectId,
-                        user.id,
-                        apiKeyProjectIds
-                    ))
+                    !(await canReadProject({
+                        access: options.access,
+                        apiKeyProjectIds,
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
                 ) {
                     return status(404, {
                         error: { code: 'not_found', message: 'Project or channel not found' },

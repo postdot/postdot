@@ -13,6 +13,7 @@ import {
 } from '@postdot/core'
 
 import type { DatabaseHandle } from './client'
+import { liveProjectGrantVisibility } from './live-project-grant'
 import { chunksOf } from './sql/sequential'
 
 /**
@@ -303,35 +304,7 @@ export function createAnalyticsInsightsStore(
     const now = options.now ?? Date.now
     const groupRank = metricGroupCase()
 
-    /**
-     * A subject reads a project through a live grant, direct or by team. An actor row
-     * alone never grants a read: revoking a grant leaves the actor behind, and a grant
-     * can exist before its actor is created.
-     */
-    const liveGrantVisibility = String.raw`(
-        exists (
-            select 1
-            from project_user_grants as grants
-            where grants.project_id = projects.id
-              and grants.user_id = ?2
-        )
-        or exists (
-            select 1
-            from workspaces
-            inner join project_team_grants as team_grants
-                on team_grants.project_id = projects.id
-            inner join team
-                on team.id = team_grants.team_id
-               and team.organization_id = workspaces.organization_id
-            inner join team_member
-                on team_member.team_id = team.id
-               and team_member.user_id = ?2
-            inner join member
-                on member.organization_id = workspaces.organization_id
-               and member.user_id = team_member.user_id
-            where workspaces.id = projects.workspace_id
-        )
-    )`
+    const liveGrantVisibility = liveProjectGrantVisibility()
 
     const projectAccessStatement = sql.statement<
         ProjectAccessRow,

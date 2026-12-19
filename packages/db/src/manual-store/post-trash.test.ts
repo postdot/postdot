@@ -24,6 +24,18 @@ async function seedPost(database: Database, clock = { value: now }) {
         subjectId: 'user-1',
         displayName: 'Riley Chen',
     })
+    await database.sql
+        .statement(
+            `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+             values (?1, ?2, ?3, 1, ?4, ?4) on conflict do nothing`
+        )
+        .run('user-1', 'Riley Chen', 'user-1@postdot.local', now)
+    await database.sql
+        .statement(
+            `insert into project_user_grants (id, project_id, user_id, role, created_at, updated_at)
+             values (?1, ?2, ?3, 'owner', ?4, ?4)`
+        )
+        .run(`grant-${project.project.id}-user-1`, project.project.id, 'user-1', now)
     const projectId = project.project.id
     const channels = []
     for (const name of ['Product announcements', 'Community newsletter', 'Field notes']) {

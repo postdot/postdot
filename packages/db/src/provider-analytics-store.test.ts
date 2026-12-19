@@ -7,6 +7,28 @@ import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from './testin
 const now = 1_800_000_000_000
 const did = 'did:plc:provider-analytics'
 
+type TestDatabase = Awaited<ReturnType<typeof openTestDatabase>>['database']
+
+/** A live owner grant for the subject, the row the analytics stores admit on. */
+async function grantProjectAccess(
+    database: TestDatabase,
+    projectId: string,
+    userId: string
+): Promise<void> {
+    await database.sql
+        .statement(
+            `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+             values (?1, ?2, ?3, 1, ?4, ?4) on conflict do nothing`
+        )
+        .run(userId, `Member ${userId}`, `${userId}@postdot.local`, now)
+    await database.sql
+        .statement(
+            `insert into project_user_grants (id, project_id, user_id, role, created_at, updated_at)
+             values (?1, ?2, ?3, 'owner', ?4, ?4)`
+        )
+        .run(`grant-${projectId}-${userId}`, projectId, userId, now)
+}
+
 function observation(
     projectId: string,
     fetchedAt: number,
@@ -55,6 +77,8 @@ describe('provider analytics store', () => {
                 subjectId: 'user-2',
                 displayName: 'Second operator',
             })
+            await grantProjectAccess(database, first.project.id, 'user-1')
+            await grantProjectAccess(database, second.project.id, 'user-2')
             const store = createProviderAnalyticsStore(database, {
                 createId: (() => {
                     let sequence = 0
@@ -155,6 +179,8 @@ describe('provider analytics store', () => {
                 subjectId: 'user-2',
                 displayName: 'Other operator',
             })
+            await grantProjectAccess(database, project.id, 'user-1')
+            await grantProjectAccess(database, foreign.project.id, 'user-2')
             let sequence = 0
             const store = createProviderAnalyticsStore(database, {
                 createId: () => 'row-' + String(++sequence).padStart(6, '0'),
@@ -257,6 +283,7 @@ describe('provider analytics store', () => {
                 subjectId: 'user-1',
                 displayName: 'Operator',
             })
+            await grantProjectAccess(database, project.project.id, 'user-1')
             const channel = await manual.createChannel({
                 projectId: project.project.id,
                 subjectId: 'user-1',
@@ -323,6 +350,7 @@ it('paginates a publication metric deterministically through tied timestamps wit
             subjectId: 'owner',
             displayName: 'Owner',
         })
+        await grantProjectAccess(database, project.id, 'owner')
         let sequence = 0
         const store = createProviderAnalyticsStore(database, {
             createId: () => `history-${String(++sequence).padStart(4, '0')}`,
@@ -376,6 +404,52 @@ it('paginates a publication metric deterministically through tied timestamps wit
         await expect(store.listObservations({ ...input, cursor: 'invalid' })).rejects.toThrow(
             'Invalid provider analytics cursor'
         )
+    } finally {
+        await closeTestDatabase(database)
+    }
+})
+
+it('provider analytics admits a live grant without an actor and refuses a revoked grant whose actor remains', async () => {
+    const database = (await openTestDatabase()).database
+    try {
+        const manual = createManualStore(database, { now: () => now })
+        const { project } = await manual.createProject({
+            workspaceId: await seedTestWorkspace(database),
+            name: 'Grant access project',
+            subjectId: 'user-1',
+            displayName: 'Operator',
+        })
+        await grantProjectAccess(database, project.id, 'user-1')
+        const store = createProviderAnalyticsStore(database)
+
+        // A grant with no actor row admits on the grant alone.
+        await grantProjectAccess(database, project.id, 'grant-only-user')
+        expect(
+            await store.recordObservations({
+                projectId: project.id,
+                subjectId: 'grant-only-user',
+                observations: [observation(project.id, now, 3)],
+            })
+        ).not.toBeNull()
+        expect(
+            await store.listObservations({
+                projectId: project.id,
+                subjectId: 'grant-only-user',
+                provider: 'bluesky',
+            })
+        ).not.toBeNull()
+
+        // Revoking the fixture member's grant leaves the actor behind; it must not admit.
+        await database.sql
+            .statement('delete from project_user_grants where project_id = ?1 and user_id = ?2')
+            .run(project.id, 'user-1')
+        expect(
+            await store.listObservations({
+                projectId: project.id,
+                subjectId: 'user-1',
+                provider: 'bluesky',
+            })
+        ).toBeNull()
     } finally {
         await closeTestDatabase(database)
     }
