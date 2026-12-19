@@ -819,6 +819,40 @@ describe('publication recurrence', () => {
         }
     })
 
+    it('resumes a weekly automatic delivery in the project zone across the spring gap', async () => {
+        const { database, store, claim, setTime, projectId, publication } = await setupAutomatic(
+            Date.UTC(2027, 2, 21, 1, 30)
+        )
+        try {
+            await database.sql
+                .statement("update projects set time_zone = 'Europe/Paris' where id = ?1")
+                .run(projectId)
+            const target = {
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+            }
+            await store.setPublicationRecurrence({
+                ...target,
+                cadence: { kind: 'weekday', weekday: 0, time: '02:30' },
+                paused: true,
+            })
+            setTime(Date.UTC(2027, 2, 27, 12))
+            const resumed = await store.setPublicationRecurrence({ ...target, paused: false })
+            // Paris skips 02:30 on March 28. The worker must wait until 03:30 local.
+            const slot = Date.UTC(2027, 2, 28, 1, 30)
+            expect(resumed?.scheduledAt).toBe(slot)
+            expect(await claim('early', slot - 1)).toBeNull()
+            expect(await claim('on-time', slot)).toMatchObject({
+                publicationId: publication.id,
+                runAt: slot,
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('automatic resume preserves a still-future slot', async () => {
         const { database, store, claim, now, setTime, projectId, publication } =
             await setupAutomatic(1_800_000_000_000 + 10 * dayMs)
