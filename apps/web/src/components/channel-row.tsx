@@ -51,8 +51,9 @@ export function channelStatus({
     if (health === 'reconnect_required')
         return { label: m.publisher_reconnect_required_status(), tone: 'attention' }
     if (health === 'expires_soon')
-        return { label: m.channel_connection_expires_soon(), tone: 'attention' }
-    if (health === 'failing') return { label: m.channel_connection_failing(), tone: 'critical' }
+        return { label: m.channel_connection_expires_soon_label(), tone: 'attention' }
+    if (health === 'failing')
+        return { label: m.channel_connection_failing_label(), tone: 'critical' }
     if (connectionState === 'active') return { label: m.channel_connected(), tone: 'neutral' }
     if (connectionState === 'revoked')
         return { label: m.publisher_access_revoked(), tone: 'critical' }

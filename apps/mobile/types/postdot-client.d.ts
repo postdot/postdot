@@ -26,6 +26,7 @@ export interface Project {
     readonly id: string
     readonly name: string
     readonly timeZone: string
+    readonly workspaceId: string | null
 }
 
 export interface Channel {
@@ -1004,6 +1005,7 @@ export type PersonalNotificationEventKind =
     | 'manual_due'
     | 'client_review_decided'
     | 'post_comment_mention'
+    | 'connection_needs_attention'
     | 'post_assigned'
     | 'weekly_digest'
 
