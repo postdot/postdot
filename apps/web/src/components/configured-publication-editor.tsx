@@ -55,6 +55,7 @@ export function ConfiguredPublicationEditor({
     signatures,
     customEmojiSets,
     mentionTarget = null,
+    onSelectionChange,
 }: {
     readonly profile: EditorProfile
     readonly value: string
@@ -73,6 +74,8 @@ export function ConfiguredPublicationEditor({
     readonly customEmojiSets?: readonly ChannelCustomEmojiSet[]
     /** The channel whose connection suggests mention accounts, when it supports them. */
     readonly mentionTarget?: { readonly projectId: string; readonly channelId: string } | null
+    /** Reports the selected range in source mode; the rich document keeps its own selection. */
+    readonly onSelectionChange?: (selection: { readonly start: number; readonly end: number } | null) => void
 }) {
     const codec = useMemo(
         () => (profile === 'plain' ? undefined : markdownCodec(profile)),
@@ -638,6 +641,7 @@ export function ConfiguredPublicationEditor({
                         signatures={signatures}
                         customEmojiSets={customEmojiSets}
                         mentionTarget={mentionTarget}
+                        onSelectionChange={onSelectionChange}
                         aria-label={m.editor_lab_raw()}
                         aria-describedby={describedBy}
                         aria-invalid={invalid || undefined}

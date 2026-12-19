@@ -1,3 +1,5 @@
+import type { ComposerAssistProposal } from '@postdot/core'
+import { composerAssistApplyProposal, composerAssistTargetText } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -19,11 +21,18 @@ import {
     useDeferredValue,
     useEffect,
     useMemo,
+    useRef,
     useState,
     type ComponentProps,
     type ReactNode,
 } from 'react'
 
+import {
+    ComposerAssistMenu,
+    ComposerAssistProposalCard,
+    ComposerAssistWorking,
+    type ComposerAssistActionRequest,
+} from '@/components/composer-assist'
 import { DashboardFormField } from '@/components/dashboard-form-field'
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { PublicationComposer } from '@/components/publication-composer'
@@ -38,6 +47,12 @@ import {
 import { PublicationTextCount } from '@/components/publication-text-count'
 import { PublicationTextEditor } from '@/components/publication-text-editor'
 import { api, type ChannelListItem, type MediaReference, type PublisherConnection } from '@/lib/api'
+import {
+    ComposerAssistError,
+    requestComposerAssistProposal,
+    saveComposerAssistPreference,
+    useComposerAssistStatus,
+} from '@/lib/composer-assist'
 import {
     type ComposerBodyConstraint,
     strictestTextMeasure,
@@ -54,7 +69,7 @@ import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
 
 import { useThreadPreviewMedia } from './thread-preview-media'
-import type { PostComposition, PostCompositionTarget } from './use-post-composition'
+import { postSharedScopeId, type PostComposition, type PostCompositionTarget } from './use-post-composition'
 
 /**
  * The GIF surfaces load only when the composer shows them.
@@ -397,6 +412,167 @@ export function PostComposer({
         defaultDeliveryMode === 'manual' ||
         selectedChannels.some(channel => channel.executionMode === 'manual')
 
+    // Composer writing help: proposals only, applied through the same actions as typing.
+    const assistStatus = useComposerAssistStatus()
+    const assistAvailable =
+        assistStatus.data?.available === true && assistStatus.data?.optedOut === false
+    const [assistProposal, setAssistProposal] = useState<ComposerAssistProposal | null>(null)
+    const [assistPending, setAssistPending] = useState(false)
+    const [assistError, setAssistError] = useState<string | null>(null)
+    const [bodySelection, setBodySelection] = useState<{ start: number; end: number } | null>(null)
+    const lastAssist = useRef<{
+        field: 'title' | 'body'
+        scopeId: string
+        text: string
+        selection: { start: number; end: number } | undefined
+        request: ComposerAssistActionRequest
+    } | null>(null)
+
+    useEffect(() => {
+        setBodySelection(null)
+    }, [resolvedActiveContentScopeId])
+
+    const assistChannels = useMemo(
+        () =>
+            selectedChannels.flatMap(channel => {
+                const target = publicationTargets.find(item => item.channelId === channel.id)
+                if (target === undefined) return []
+                const profile = channelProfiles.get(channel.id)
+                const constraint =
+                    profile?.failed === false && profile.profile !== undefined
+                        ? getComposerTextFields(profile.profile, { media: sourceMedia }).body
+                        : null
+                return [
+                    {
+                        targetId: target.id,
+                        channelId: channel.id,
+                        channelName: channel.name,
+                        ...(constraint?.limit !== null && constraint?.limit !== undefined
+                            ? { maxLength: constraint.limit }
+                            : {}),
+                    },
+                ]
+            }),
+        [selectedChannels, publicationTargets, channelProfiles, sourceMedia]
+    )
+
+    async function runAssist(request: ComposerAssistActionRequest, field: 'title' | 'body') {
+        const text = field === 'title' ? postTitle : activeText
+        if (text.trim() === '') return
+        const scope =
+            field === 'body' && activeContentTarget !== undefined && activePreviewChannel !== undefined
+                ? {
+                      kind: 'channel' as const,
+                      targetId: activeContentTarget.id,
+                      channelId: activeContentTarget.channelId,
+                      channelName: activePreviewChannel.name,
+                  }
+                : { kind: 'shared' as const }
+        const selection = field === 'body' ? (bodySelection ?? undefined) : undefined
+        const activeChannel = assistChannels.find(
+            channel => channel.channelId === activePreviewChannel?.id
+        )
+        const channels =
+            request.action === 'adapt-channel'
+                ? assistChannels
+                : request.action === 'fit-channel' && activeChannel !== undefined
+                  ? [activeChannel]
+                  : undefined
+        setAssistPending(true)
+        setAssistError(null)
+        lastAssist.current = {
+            field,
+            scopeId: resolvedActiveContentScopeId,
+            text,
+            selection,
+            request,
+        }
+        try {
+            const proposal = await requestComposerAssistProposal({
+                action: request.action,
+                projectId: project.id,
+                scope,
+                field,
+                text,
+                ...(selection === undefined ? {} : { selection }),
+                ...(request.tone === undefined ? {} : { tone: request.tone }),
+                ...(request.targetLanguage === undefined
+                    ? {}
+                    : { targetLanguage: request.targetLanguage }),
+                ...(channels === undefined || channels.length === 0 ? {} : { channels }),
+            })
+            setAssistProposal(proposal)
+        } catch (error) {
+            setAssistError(
+                error instanceof ComposerAssistError ? error.message : m.composer_assist_failed()
+            )
+        } finally {
+            setAssistPending(false)
+        }
+    }
+
+    function currentScopeText(scopeId: string): string {
+        if (scopeId === postSharedScopeId) return postContent
+        const target = publicationTargets.find(item => item.id === scopeId)
+        return target !== undefined && customizedContentTargetIds.has(target.id)
+            ? target.content
+            : postContent
+    }
+
+    function acceptAssist(text: string) {
+        const last = lastAssist.current
+        if (last === null || assistProposal === null || assistProposal.kind !== 'single') return
+        const range = composerAssistTargetText(last.text, last.selection)
+        if (last.field === 'title') onPostTitleChange(composerAssistApplyProposal(postTitle, range, text))
+        else editScopeText(last.scopeId, composerAssistApplyProposal(currentScopeText(last.scopeId), range, text))
+        setAssistProposal(null)
+        setAssistError(null)
+        setBodySelection(null)
+    }
+
+    function acceptAssistVersion(targetId: string, text: string) {
+        editScopeText(targetId, text)
+        setAssistProposal(current =>
+            current !== null && current.kind === 'adapt'
+                ? {
+                      ...current,
+                      versions: current.versions.filter(version => version.targetId !== targetId),
+                  }
+                : current
+        )
+    }
+
+    function acceptAllAssistVersions() {
+        if (assistProposal === null || assistProposal.kind !== 'adapt') return
+        for (const version of assistProposal.versions) editScopeText(version.targetId, version.proposedText)
+        setAssistProposal(null)
+        setAssistError(null)
+    }
+
+    function retryAssist() {
+        const last = lastAssist.current
+        if (last !== null) void runAssist(last.request, last.field)
+    }
+
+    async function toggleAssistOptOut() {
+        const next = !(assistStatus.data?.optedOut ?? false)
+        await saveComposerAssistPreference(next)
+        await assistStatus.refetch()
+        setAssistProposal(null)
+    }
+
+    const assistUsageCount = Object.values(assistStatus.data?.usage ?? {}).reduce(
+        (total, count) => total + count,
+        0
+    )
+
+    const assistMenuProps = {
+        pending: assistPending,
+        optedOut: assistStatus.data?.optedOut === true,
+        onToggleOptOut: () => void toggleAssistOptOut(),
+        usageCount: assistUsageCount,
+    }
+
     function requestTargetRemoval(targetId: string) {
         const target = publicationTargets.find(item => item.id === targetId)
         if (target === undefined || target.locked || readOnly) return
@@ -480,6 +656,14 @@ export function PostComposer({
                                         onChange={event => onPostTitleChange(event.target.value)}
                                         placeholder={m.publication_new_post_title()}
                                     />
+                                    {assistAvailable && !contentReadOnly ? (
+                                        <div className="mt-1 flex justify-end">
+                                            <ComposerAssistMenu
+                                                {...assistMenuProps}
+                                                onAction={request => void runAssist(request, 'title')}
+                                            />
+                                        </div>
+                                    ) : null}
                                     {textFields?.headline &&
                                     textFields.headline.field.maxLength !== null &&
                                     headlineCount &&
@@ -530,6 +714,19 @@ export function PostComposer({
                                 </div>
                             ) : null}
 
+                            {assistAvailable && !contentReadOnly ? (
+                                <div className="mb-2 flex items-center gap-2">
+                                    <ComposerAssistMenu
+                                        {...assistMenuProps}
+                                        onAction={request => void runAssist(request, 'body')}
+                                    />
+                                    {bodySelection !== null ? (
+                                        <span className="text-xs text-muted-foreground">
+                                            {m.composer_assist_selection()}
+                                        </span>
+                                    ) : null}
+                                </div>
+                            ) : null}
                             <div
                                 data-new-publication-editor="true"
                                 className="overflow-hidden rounded-xl bg-surface-field shadow-surface focus-within:shadow-control">
@@ -657,6 +854,11 @@ export function PostComposer({
                                                                             text
                                                                         )
                                                                     }
+                                                                    onSelectionChange={
+                                                                        visible
+                                                                            ? setBodySelection
+                                                                            : undefined
+                                                                    }
                                                                 />
                                                             )}
                                                         </div>
@@ -688,6 +890,7 @@ export function PostComposer({
                                             value={activeText}
                                             disabled={pending || disabled || contentReadOnly}
                                             onValueChange={editActiveText}
+                                            onSelectionChange={setBodySelection}
                                             placeholder={m.publication_new_source_placeholder()}
                                             rows={9}
                                         />
@@ -765,6 +968,29 @@ export function PostComposer({
                                 {!activeContentTarget ? sharedContinuation : null}
                             </div>
                         </div>
+
+                        {assistPending ? <ComposerAssistWorking /> : null}
+                        {assistProposal !== null ? (
+                            <ComposerAssistProposalCard
+                                proposal={assistProposal}
+                                pending={assistPending}
+                                error={assistError}
+                                onAccept={text => acceptAssist(text)}
+                                onAcceptVersion={(targetId, text) =>
+                                    acceptAssistVersion(targetId, text)
+                                }
+                                onAcceptAll={() => acceptAllAssistVersions()}
+                                onRetry={() => retryAssist()}
+                                onDismiss={() => {
+                                    setAssistProposal(null)
+                                    setAssistError(null)
+                                }}
+                            />
+                        ) : assistError !== null ? (
+                            <p role="alert" className="mt-2 text-xs text-destructive">
+                                {assistError}
+                            </p>
+                        ) : null}
 
                         {postPanel}
                         {activeContentTarget && channelPanel
