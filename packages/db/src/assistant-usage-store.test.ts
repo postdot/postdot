@@ -125,4 +125,53 @@ describe('assistant usage store', () => {
             await closeTestDatabase(database)
         }
     })
+
+    test('concurrent budget patches keep both updates', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const store = createAssistantUsageStore(database, { now: () => june })
+            await Promise.all([
+                store.updateBudgetSettings({ automationsPaused: true }),
+                store.updateBudgetSettings({ monthlyUserTokenCap: 5000 }),
+            ])
+            expect(await store.readBudgetSettings()).toEqual({
+                monthlyInstallationTokenCap: null,
+                monthlyUserTokenCap: 5000,
+                perRunTokenCap: null,
+                automationsPaused: true,
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('a future-dated row counts only in its own month', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            await seedUsers(database)
+            const store = createAssistantUsageStore(database, { now: () => june })
+            await store.recordAssistantUsage({
+                userId: 'ada',
+                source: 'chat',
+                provider: 'openai',
+                model: 'gpt-5',
+                inputTokens: 70,
+                outputTokens: 30,
+                createdAt: Date.UTC(2026, 6, 1),
+            })
+
+            const juneSummary = await store.getAssistantUsageSummary({ userId: 'ada', now: june })
+            expect(juneSummary.installation.totalTokens).toBe(0)
+            expect(juneSummary.user?.totalTokens).toBe(0)
+
+            const julySummary = await store.getAssistantUsageSummary({
+                userId: 'ada',
+                now: Date.UTC(2026, 6, 15),
+            })
+            expect(julySummary.installation.totalTokens).toBe(100)
+            expect(julySummary.user?.totalTokens).toBe(100)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
 })

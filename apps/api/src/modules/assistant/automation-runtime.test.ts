@@ -571,4 +571,59 @@ describe('runtime automation executor', () => {
         expect(result.status).toBe('failed')
         expect(result.errorMessage).toBe('watch exploded')
     })
+
+    test('a frame at the per-run cap stops the conversation and settles budget_exceeded at once', async () => {
+        const stopped: [string, string][] = []
+        const runtime: AutomationRuntimeLike = {
+            enabled: () => true,
+            async create() {
+                return { id: 'conversation-budget' } as Awaited<
+                    ReturnType<AutomationRuntimeLike['create']>
+                >
+            },
+            async send() {
+                return { submissionId: 'sub-1' }
+            },
+            async stop(userId, id) {
+                stopped.push([userId, id])
+            },
+            async watch(_userId, _id, onFrame, signal) {
+                const aborted = new Promise<void>(resolve => {
+                    signal.addEventListener('abort', () => resolve(), { once: true })
+                })
+                onFrame({ running: true })
+                onFrame({
+                    entries: [{ id: '1', role: 'assistant', text: 'Working on it.' }],
+                    usage: {
+                        input: 60,
+                        output: 40,
+                        total: 100,
+                        contextTokens: null,
+                        contextWindow: null,
+                        compactedAt: null,
+                    },
+                })
+                // A second over-cap frame must not stop the conversation twice.
+                onFrame({
+                    usage: {
+                        input: 90,
+                        output: 60,
+                        total: 150,
+                        contextTokens: null,
+                        contextWindow: null,
+                        compactedAt: null,
+                    },
+                })
+                await aborted
+            },
+        }
+        const executor = createRuntimeAutomationExecutor({ runtime: () => runtime, waitMs: 60_000 })
+        const startedAt = performance.now()
+        const result = await executor.execute(executionContext({ effectivePerRunTokenCap: 100 }))
+        // Settled by the cap frame, not by the 60 s timeout.
+        expect(performance.now() - startedAt).toBeLessThan(5_000)
+        expect(stopped).toEqual([[ownerId, 'conversation-budget']])
+        expect(result.status).toBe('budget_exceeded')
+        expect(result.errorMessage).toContain('100 token budget')
+    })
 })
