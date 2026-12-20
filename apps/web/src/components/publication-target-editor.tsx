@@ -1,6 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@postdot/ui/components/tooltip'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { TargetFieldControl } from '@/components/publication-target-field-control'
@@ -31,6 +31,12 @@ interface PublicationTargetEditorProps {
     readonly disabled?: boolean
     readonly readOnly?: boolean
     readonly compact?: boolean
+    /**
+     * Writing-help spark for the headline field, rendered beside its label. Shown only
+     * on the headline field and only while the editor is editable; the caller owns the
+     * availability and opt-out gating, this editor owns locked/read-only suppression.
+     */
+    readonly headlineAssist?: ReactNode
 }
 
 export function PublicationTargetEditor({
@@ -46,6 +52,7 @@ export function PublicationTargetEditor({
     disabled = false,
     readOnly = false,
     compact = false,
+    headlineAssist,
 }: PublicationTargetEditorProps) {
     const { locale, catalogVersion } = useLanguage()
     const fields = useMemo(
@@ -134,6 +141,14 @@ export function PublicationTargetEditor({
                                 disabled={disabled || target === null}
                                 compact={compact}
                                 question={question}
+                                labelAccessory={
+                                    field.semantic === 'headline' &&
+                                    !readOnly &&
+                                    !disabled &&
+                                    target !== null
+                                        ? headlineAssist
+                                        : undefined
+                                }
                                 onChange={value => updateField(field, value)}
                             />
                         )

@@ -870,7 +870,13 @@ function ExistingPostEditor({
                         />
                     ) : null
                 }
-                channelTitle={target => {
+                assistRevisionKey={`${data.post.sourceRevision}:${data.editors
+                    .map(
+                        editor =>
+                            `${editor.publication.id}.${editor.draft.revision}.${editor.selectedTarget?.sequence ?? 0}`
+                    )
+                    .join(',')}`}
+                channelTitle={(target, headlineAssist) => {
                     if (!activeEditor || !previewContent) return null
                     const fields = getTargetEditorFields(activeEditor.profile.profile)
                     if (!fields.some(field => field.semantic === 'headline')) return null
@@ -887,6 +893,7 @@ function ExistingPostEditor({
                                 disabled={blocked || target.locked === true}
                                 readOnly={blocked || target.locked === true}
                                 compact
+                                headlineAssist={headlineAssist}
                             />
                         </div>
                     )

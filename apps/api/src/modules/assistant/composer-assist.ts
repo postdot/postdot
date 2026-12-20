@@ -6,9 +6,11 @@ import {
     type ComposerAssistField,
     type ComposerAssistProposal,
     type ComposerAssistRequest,
+    type ProjectGuideline,
 } from '@postdot/core'
 import type { AccessStore, AssistantComposerStore, AssistantUsageStore } from '@postdot/db'
 
+import { projectGuidelineSection } from './guideline-prompt'
 import { untrustedData } from './prompt'
 import { createModelAccess } from './provider'
 import {
@@ -68,6 +70,25 @@ export type ComposerAssistChannels = (
     projectId: string,
     userId: string
 ) => Promise<readonly ComposerAssistChannel[] | null>
+
+/**
+ * Active project guidelines, the same effective set the Assistant panel reads. Absent
+ * (or failing) loads degrade to no guideline section: a rewrite must never fail because
+ * the guideline read did.
+ */
+export interface ComposerAssistGuidelines {
+    effective(userId: string, projectId: string): Promise<readonly ProjectGuideline[]>
+    channels(projectId: string): Promise<readonly { readonly id: string; readonly name: string }[]>
+}
+
+/** The saved assistant instruction for one project channel, when the project keeps one. */
+export type ComposerAssistChannelInstruction = (
+    projectId: string,
+    channelId: string
+) => Promise<string | undefined>
+
+/** How many adapt versions are rewritten at once; one budget check still covers the request. */
+export const composerAssistAdaptConcurrencyLimit = 4
 
 interface ResolvedConstraint {
     readonly targetId: string
@@ -140,6 +161,42 @@ function actionPrompt(
     }
 }
 
+/**
+ * Runs `run` over `items` with at most `limit` calls in flight, keeping the output in
+ * input order. The first failure stops new work from starting and is rethrown once the
+ * in-flight calls settle, so a failed request keeps the sequential loop's contract:
+ * the proposal as a whole fails and every call that was made still counted its usage.
+ */
+async function mapBounded<T, R>(
+    items: readonly T[],
+    limit: number,
+    run: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+    const results: R[] = Array.from({ length: items.length })
+    let next = 0
+    let failure: unknown
+    let failed = false
+    async function worker(): Promise<void> {
+        for (;;) {
+            if (failed) return
+            const index = next++
+            if (index >= items.length) return
+            try {
+                results[index] = await run(items[index]!, index)
+            } catch (error) {
+                if (!failed) {
+                    failed = true
+                    failure = error
+                }
+                return
+            }
+        }
+    }
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()))
+    if (failed) throw failure
+    return results
+}
+
 async function defaultComplete(call: ComposerAssistModelCall): Promise<ComposerAssistCompletion> {
     const access = await createModelAccess(call.config)
     const result = await access.models.completeSimple(
@@ -174,6 +231,10 @@ export function createComposerAssistService(options: {
     readonly usage?: AssistantUsageStore
     readonly access: Pick<AccessStore, 'canAccessProject' | 'isInstanceAdmin'>
     readonly channels: ComposerAssistChannels
+    /** Active project guidelines for the prompt; absent keeps the generic prompt. */
+    readonly guidelines?: ComposerAssistGuidelines
+    /** A channel's saved assistant instruction, for prompts targeting that channel. */
+    readonly channelInstruction?: ComposerAssistChannelInstruction
     readonly complete?: ComposerAssistComplete
 }) {
     const complete = options.complete ?? defaultComplete
@@ -232,10 +293,11 @@ export function createComposerAssistService(options: {
     ): Promise<{
         readonly constraints: readonly ResolvedConstraint[]
         readonly scope: ComposerAssistRequest['scope']
+        readonly projectChannels: readonly ComposerAssistChannel[]
     }> {
         const named = request.channels ?? []
         if (named.length === 0 && request.scope.kind !== 'channel') {
-            return { constraints: [], scope: request.scope }
+            return { constraints: [], scope: request.scope, projectChannels: [] }
         }
         const projectChannels = await options.channels(request.projectId, userId)
         if (projectChannels === null) {
@@ -265,7 +327,52 @@ export function createComposerAssistService(options: {
             seen.add(channel.channelId)
             resolved.push(toConstraint(stored, channel.targetId, request.field))
         }
-        return { constraints: resolved, scope }
+        return { constraints: resolved, scope, projectChannels }
+    }
+
+    /**
+     * The project's active guidelines as one prompt section, or undefined when none are
+     * loaded, none apply, or the read fails. Guidelines shape the rewrite only; they are
+     * escaped by `projectGuidelineSection` and never authorize anything beyond style.
+     */
+    async function guidelineSection(
+        userId: string,
+        projectId: string,
+        loadedChannels: readonly ComposerAssistChannel[]
+    ): Promise<string | undefined> {
+        if (options.guidelines === undefined) return undefined
+        try {
+            const entries = await options.guidelines.effective(userId, projectId)
+            if (entries.length === 0) return undefined
+            let channels = loadedChannels
+            try {
+                channels = await options.guidelines.channels(projectId)
+            } catch {
+                // The already-resolved project channels still scope the entries.
+            }
+            return projectGuidelineSection(projectId, entries, channels)
+        } catch {
+            return undefined
+        }
+    }
+
+    /**
+     * One channel's saved assistant instruction, confined as untrusted data like every
+     * other piece of stored text that reaches the prompt. Undefined when the channel
+     * keeps none, the loader is absent, or the read fails.
+     */
+    async function channelInstructionSection(
+        projectId: string,
+        channelId: string | undefined
+    ): Promise<string | undefined> {
+        if (channelId === undefined || options.channelInstruction === undefined) return undefined
+        try {
+            const instruction = (await options.channelInstruction(projectId, channelId))?.trim()
+            if (instruction === undefined || instruction === '') return undefined
+            return `Channel assistant instruction: ${untrustedData('channel_assistant_instruction', instruction)}`
+        } catch {
+            return undefined
+        }
     }
 
     async function runOne(
@@ -343,32 +450,48 @@ export function createComposerAssistService(options: {
                     'You do not have editor access to this project'
                 )
             }
-            const { constraints, scope } = await resolveConstraints(userId, request)
+            const { constraints, scope, projectChannels } = await resolveConstraints(
+                userId,
+                request
+            )
             const target = composerAssistTargetText(request.text, request.selection)
+            const guidelines = await guidelineSection(userId, request.projectId, projectChannels)
 
             if (request.action === 'adapt-channel') {
                 if (constraints.length === 0) {
                     throw new ComposerAssistModelError('Choose at least one channel to adapt to')
                 }
-                const versions = []
-                for (const channel of constraints) {
-                    const proposedText = await runOne(
-                        userId,
-                        config,
-                        request,
-                        actionPrompt(request, [channel]),
-                        target.originalText
-                    )
-                    versions.push({
-                        targetId: channel.targetId,
-                        channelId: channel.channelId,
-                        channelName: channel.channelName,
-                        proposedText,
-                        warnings: composerAssistWarnings(target.originalText, proposedText, [
-                            channel,
-                        ]),
-                    })
-                }
+                // Bounded parallel rewrite: the budget above covers the whole request,
+                // each call still meters and counts its own usage in runOne, and the
+                // versions stay in the order the channels were named.
+                const versions = await mapBounded(
+                    constraints,
+                    composerAssistAdaptConcurrencyLimit,
+                    async channel => {
+                        const instruction = await channelInstructionSection(
+                            request.projectId,
+                            channel.channelId
+                        )
+                        const proposedText = await runOne(
+                            userId,
+                            config,
+                            request,
+                            [guidelines, instruction, actionPrompt(request, [channel])]
+                                .filter(Boolean)
+                                .join('\n\n'),
+                            target.originalText
+                        )
+                        return {
+                            targetId: channel.targetId,
+                            channelId: channel.channelId,
+                            channelName: channel.channelName,
+                            proposedText,
+                            warnings: composerAssistWarnings(target.originalText, proposedText, [
+                                channel,
+                            ]),
+                        }
+                    }
+                )
                 return {
                     kind: 'adapt',
                     action: 'adapt-channel',
@@ -379,11 +502,17 @@ export function createComposerAssistService(options: {
                 }
             }
 
+            const instruction = await channelInstructionSection(
+                request.projectId,
+                scope.kind === 'channel' ? scope.channelId : constraints[0]?.channelId
+            )
             const proposedText = await runOne(
                 userId,
                 config,
                 request,
-                actionPrompt(request, constraints),
+                [guidelines, instruction, actionPrompt(request, constraints)]
+                    .filter(Boolean)
+                    .join('\n\n'),
                 target.originalText
             )
             return {

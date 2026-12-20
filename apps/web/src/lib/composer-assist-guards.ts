@@ -37,6 +37,20 @@ export function composerAssistAdaptAvailable(input: {
 }
 
 /**
+ * Whether the server revisions behind an existing post moved since a proposal was asked
+ * for. The snapshot is the key the page derives from the post source revision and each
+ * channel draft revision; a text comparison alone cannot see a server refresh that
+ * landed on another channel (or refreshed this one) while the proposal was in flight.
+ * Without a snapshot (a new post carries no server revisions) the text guard decides.
+ */
+export function composerAssistRevisionMoved(
+    snapshotKey: string | undefined,
+    currentKey: string | undefined
+): boolean {
+    return snapshotKey !== undefined && snapshotKey !== currentKey
+}
+
+/**
  * Whether accepting one adapt version must be refused. Any doubt refuses: the target was
  * not in the request snapshot, is gone or not writable (missing or locked) now, its
  * effective text moved since the snapshot, or it already held its own words at request

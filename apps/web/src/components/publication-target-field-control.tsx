@@ -12,7 +12,7 @@ import {
 } from '@postdot/ui/components/select'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CloseIcon } from '@solar-icons/react/linear/close'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 
 import { LanguageCombobox } from '@/components/language-combobox'
 import { PublicationTextCount } from '@/components/publication-text-count'
@@ -51,6 +51,8 @@ interface TargetFieldControlProps {
     readonly disabled: boolean
     readonly compact?: boolean
     readonly question?: string
+    /** Rendered beside the field label, outside it, so its controls never act as the label. */
+    readonly labelAccessory?: ReactNode
     readonly onChange: (value: unknown | undefined) => void
 }
 
@@ -65,6 +67,7 @@ export function TargetFieldControl({
     disabled,
     compact = false,
     question = '',
+    labelAccessory,
     onChange,
 }: TargetFieldControlProps) {
     const { locale } = useLanguage()
@@ -150,17 +153,27 @@ export function TargetFieldControl({
         )
     }
 
+    const labelContent = (
+        <>
+            {field.label}
+            {field.semantic === 'headline' ? (
+                <span className="ms-2 font-normal text-muted-foreground">
+                    {field.required ? m.builder_required() : m.builder_optional()}
+                </span>
+            ) : null}
+        </>
+    )
     return (
         <div data-target-field={field.bindingId}>
             <Field className="min-w-0 gap-1.5">
-                <FieldLabel htmlFor={fieldId}>
-                    {field.label}
-                    {field.semantic === 'headline' ? (
-                        <span className="ms-2 font-normal text-muted-foreground">
-                            {field.required ? m.builder_required() : m.builder_optional()}
-                        </span>
-                    ) : null}
-                </FieldLabel>
+                {labelAccessory ? (
+                    <div className="flex items-center justify-between gap-2">
+                        <FieldLabel htmlFor={fieldId}>{labelContent}</FieldLabel>
+                        {labelAccessory}
+                    </div>
+                ) : (
+                    <FieldLabel htmlFor={fieldId}>{labelContent}</FieldLabel>
+                )}
                 {field.kind === 'text' ? (
                     field.semantic === 'primary_text' ? (
                         <div className="grid min-w-0 gap-1.5">
