@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { Dialog } from '@postdot/ui/components/dialog'
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { LanguageProvider } from '@/lib/i18n'
