@@ -5,6 +5,7 @@ import { registerAdminCommands } from './admin-commands'
 import { registerAnalyticsCommands } from './analytics-commands'
 import { registerAssistantConversationCommands } from './assistant-conversation-commands'
 import { registerAssistantMemoryCommands } from './assistant-memory-commands'
+import { registerAutomationCommands } from './automation-commands'
 import { registerBrowserCommands } from './browser-commands'
 import { registerChannelOperations } from './channel-operations'
 import { registerCompletionCommands } from './completion'
@@ -78,6 +79,7 @@ export function createProgram({
         await refreshProfileCredentialIfExpired(actionCommand.optsWithGlobals())
     })
 
+    registerAutomationCommands(program)
     registerAnalyticsCommands(program)
     registerExportCommands(program)
     registerFeedCommands(program)

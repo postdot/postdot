@@ -215,9 +215,18 @@ export function registerPublicationCommands(program: Command) {
                     row =>
                         `Row ${row.rowNumber}: ${row.error ?? (row.status === 'in_progress' ? 'still being imported by another request' : 'invalid')}`
                 )
-            const summary = dryRun
-                ? `${body.rows.length - body.failedCount} valid rows, ${body.failedCount} with errors. Nothing was created.`
-                : `${body.createdCount} posts imported, ${body.failedCount} rows failed.`
+            const replayedCount = body.rows.filter(
+                row => (row as { replayed?: boolean }).replayed === true
+            ).length
+            const replayNote =
+                !dryRun && replayedCount > 0
+                    ? ` ${replayedCount} row(s) replayed from the earlier attempt with this import id; no duplicate created.`
+                    : ''
+            const summary =
+                (dryRun
+                    ? `${body.rows.length - body.failedCount} valid rows, ${body.failedCount} with errors. Nothing was created.`
+                    : `${body.createdCount} posts imported, ${body.failedCount} rows failed.`) +
+                replayNote
             output(body, failed.length > 0 ? `${summary}\n${failed.join('\n')}` : summary, options)
         })
 

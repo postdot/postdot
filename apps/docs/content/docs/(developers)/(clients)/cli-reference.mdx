@@ -983,6 +983,60 @@ fields. A `409` response means the client must resolve the stated conflict and
 review the impact again. Session users and authorized keys can inspect pending
 retirements at `GET /api/resource-removals`.
 
+## Campaigns, feeds, project archives and automations
+
+### Campaigns and UTM links
+
+Marketing tools are opt-in per project and off by default. While they are off, the campaign
+commands answer not found. Turn them on with `postdot projects marketing set --enabled on
+--confirm`, then manage campaigns with `postdot projects campaigns list | create | update |
+delete`. A campaign is a label on posts (a name unique per project, with an optional color
+and date range). At publish time Postdot adds `utm_source` (the destination provider),
+`utm_medium=social` and `utm_campaign` (the campaign name) to links in published posts;
+the values are composed then, never stored. Assign a post with `postdot projects posts
+marketing set --post <id> --campaign <id>`, opt a post out with `--utm-opt-out on`, and
+preview the tracked URL with `postdot projects utm-preview --channel <id> --url <url>`.
+
+### RSS and Atom feeds
+
+`postdot feeds list|add|pause|resume|remove|items|switch` follows the RSS and Atom feeds of a
+project. The server polls them itself and turns new items into draft posts for a person to
+review; nothing here schedules or publishes. `feeds switch --enable|--disable` sets polling
+for one project, `feeds installation get|set` reads or changes the installation-wide switch,
+and `feeds items [--feed <id>] [--limit <count>]` reads what the feeds brought in.
+
+### Project archives
+
+`postdot exports list|start|get|download|import` exports a project as a zip archive or imports
+one as a new project. `exports start` requests the archive, `exports get --export <id>`
+reports its state and download URL, `exports download --download-url <url> --out <path>`
+writes the zip to a file, and `exports import --archive <path> [--workspace <id>] [--name
+
+<text>]` creates the imported project.
+
+### Agentic automations
+
+`postdot automations list|create|get|update|delete|run|runs` manages a project's agentic
+automations: a trigger, a plain-language mission and the actions the owner granted at setup
+(`draft`, `schedule`, `publish`, `reply_comments`). `--trigger manual|schedule|event` picks
+the trigger. A schedule takes `--days-of-week <days> --hour <hour> --minute <minute>
+--time-zone <zone>`; an event trigger takes `--event-kind
+comment_received|publication_failed|feed_item` and no schedule. `--channels <ids>` scopes
+the automation to channels (omit it for any channel of the project), `--max-actions <count>`
+caps actions per run and `--per-run-cap <tokens|none>` caps tokens per run. `update` changes
+the mission, trigger, grant or pause state (`--pause|--resume`). `delete` and `run` require
+`--confirm`; a paused automation answers 409 until resumed, and a run refused by the kill
+switch or a spent budget answers 429 and is recorded in `runs`.
+
+### Assistant usage and budgets
+
+Installation administrators read this month's assistant token usage with `postdot settings
+assistant usage`. `postdot settings assistant budgets set --confirm` saves the caps:
+`--monthly-installation-cap <tokens|none>`, `--monthly-user-cap <tokens|none>` and
+`--per-run-cap <tokens|none>` (`none` means unlimited), plus `--pause-automations` or
+`--resume-automations` for the automations kill switch. New turns are refused once a monthly
+cap is reached.
+
 ## Administer the installation, access, keys and settings
 
 Both `@postdot/cli` (`postdot`) and the source-checkout script (`bun run postdot`)

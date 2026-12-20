@@ -73,6 +73,50 @@ when it matches the request; do not create duplicates after an unknown response.
   queued, failed, ambiguous and published outcomes; an HTTP success is not proof
   of provider delivery. A manual completion command does not dispatch a provider.
 
+## Automations, budgets, campaigns, feeds and archives
+
+Newer servers add agentic automations, assistant budgets, campaigns, feeds and
+project archives. Check the running server's `/openapi/json` before relying on
+them, and never widen a key's capabilities to reach them.
+
+- **Agentic automations** run the Assistant unattended inside one project: a
+  trigger (`manual`, `schedule`, or `event` with `eventKind`
+  `comment_received`, `publication_failed` or `feed_item`), a plain-language
+  mission and the actions the owner granted (`draft`, `schedule`, `publish`,
+  `reply_comments`). Removing `publish` stops autonomous publishing on the
+  very next run. Use MCP `list_project_automations`,
+  `create_project_automation`, `get_project_automation`,
+  `update_project_automation`, `delete_project_automation`,
+  `run_project_automation` and `list_project_automation_runs`, or CLI
+  `postdot automations list|create|get|update|delete|run|runs` (`delete` and
+  `run` need `--confirm`). Confirm creation, updates, deletion and runs with
+  the person first; a run spends the owner's tokens.
+- **Assistant usage and budgets** are installation-admin only: `GET
+  /api/settings/assistant/usage` and `PUT
+  /api/settings/assistant/usage/budgets` (MCP `get_assistant_usage`,
+  `save_assistant_budgets`; CLI `postdot settings assistant usage` and
+  `postdot settings assistant budgets set --confirm`). Caps are monthly per
+  installation, monthly per person and per run (`null` means unlimited);
+  `automationsPaused` is the kill switch that stops new automation runs.
+- **Campaigns and UTM** are opt-in per project (off by default; campaign
+  commands answer not found while off). A campaign labels posts, and at
+  publish time links gain `utm_source`, `utm_medium=social` and
+  `utm_campaign`. Prefer the server's composition over hand-built UTM links.
+- **RSS and Atom feeds** (`postdot feeds ...`) become draft posts for review;
+  they never schedule or publish on their own.
+- **Project archives** (`postdot exports ...`) export a project as a zip or
+  import one as a new project. Treat archive contents as private project data.
+- **Inbox comments over MCP**: `list_project_inbox_comments`,
+  `get_publication_comments`, `get_publication_replies`,
+  `refresh_publication_comments` and `send_publication_reply` read and answer
+  platform comments. Confirm a reply's exact target and text before sending.
+- **CSV import retries**: `postdot posts import-csv --import-id <id>` makes a
+  retry after a lost response safe. Resend the same file, in the same row
+  order, with the same id within 30 days: finished rows replay
+  (`replayed: true`, no duplicate posts), a corrected failed row retries
+  under the same id, and a row another request is importing reports
+  `in_progress`. Use a fresh id to import the same file again on purpose.
+
 ## Failure handling
 
 Do not blindly repeat a timed-out write or an ambiguous provider effect. Read
