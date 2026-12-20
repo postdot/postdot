@@ -6076,5 +6076,128 @@
     "performance_day": "Gün",
     "performance_week": "Hafta",
     "performance_not_reported_by_platform": "Hiçbir platform bildirmiyor",
-    "performance_full_report": "Tam rapor"
+    "performance_full_report": "Tam rapor",
+    "project_archive_title": "Proje arşivi",
+    "project_archive_export_title": "Proje arşivini indir",
+    "project_archive_export_description": "Gönderiler, kanallar ve proje ayarları. Oturum açma bilgileri ve akışlar asla dahil edilmez.",
+    "project_archive_export_button": "Arşivi indir",
+    "project_archive_preparing_message": "Arşiviniz hazırlanıyor. Bu bir dakika sürebilir.",
+    "project_archive_downloaded_message": "Arşiv indirildi.",
+    "project_archive_failed_message": "Arşiv hazırlanamadı. Tekrar deneyin.",
+    "project_archive_expired_message": "Bu indirme bağlantısının süresi doldu. Yeni bir arşiv indirin.",
+    "project_archive_import_title": "Proje arşivini içe aktar",
+    "project_archive_import_description": "Bir proje arşivinden yeni bir proje oluşturun.",
+    "project_archive_import_button": "Arşivi içe aktar",
+    "project_archive_import_dialog_description": "Arşiv burada yeni bir proje olur. Gönderileri kanalsız gelir.",
+    "project_archive_import_note": "Arşivdeki kanallar, yayınlar, yorumlar ve medya yeniden oluşturulmaz.",
+    "project_archive_import_limit_note": "12 MB’ye kadar bir Postdot arşivi kullanın.",
+    "project_archive_choose_file_label": "Arşiv dosyası seç",
+    "project_archive_change_file_label": "Dosyayı değiştir",
+    "project_archive_confirm_button": "Projeyi içe aktar",
+    "project_archive_open_button": "Projeyi aç",
+    "project_archive_skipped_channels_message": "Kanallar ve yayınları içe aktarılmadı.",
+    "project_archive_skipped_comments_message": "Yorumlar içe aktarılmadı.",
+    "project_archive_skipped_media_message": "Medya içe aktarılmadı.",
+    "project_archive_skipped_feeds_message": "Akışlar içe aktarılmadı.",
+    "project_archive_too_large_message": "Bu arşiv 12 MB’den büyük. Daha küçük bir arşiv seçin.",
+    "project_archive_too_many_files_message": "Bu arşivde çok fazla dosya var. Daha küçük bir arşiv seçin.",
+    "project_archive_not_archive_message": "Bu dosya bir Postdot proje arşivi değil. Postdot’tan indirilen bir arşiv seçin.",
+    "project_archive_newer_message": "Bu arşiv daha yeni bir Postdot sürümüyle oluşturuldu. Postdot’u güncelleyin ve tekrar deneyin.",
+    "project_archive_damaged_message": "Bu arşiv hasarlı veya eksik. Yeni bir arşiv indirip tekrar deneyin.",
+    "project_archive_empty_message": "Bu arşiv boş. Başka bir dosya seçin.",
+    "project_archive_forbidden_message": "Projeyi içe aktarmak için bu çalışma alanını yönetmeniz gerekir.",
+    "project_archive_import_failed_message": "Arşiv içe aktarılmadı. Tekrar deneyin.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} gönderi içe aktarıldı",
+                "countPlural=other": "{c} gönderi içe aktarıldı"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} etiket içe aktarıldı",
+                "countPlural=other": "{c} etiket içe aktarıldı"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} imza içe aktarıldı",
+                "countPlural=other": "{c} imza içe aktarıldı"
+            }
+        }
+    ],
+    "feeds_title": "Akışlar",
+    "feeds_description": "Her akış, yeni öğeleri bu projeye taslak olarak getirir.",
+    "feeds_enable_label": "Bu projenin akışlarını kontrol et",
+    "feeds_enable_description": "Yeni öğeler taslak olur. Sizin adınıza hiçbir şey yayınlanmaz.",
+    "feeds_installation_paused_notice": "Akış kontrolü tüm kurulumda kapalıdır. Bir yönetici kurulum ayarlarından açabilir.",
+    "feeds_empty": "Henüz akış yok. Yeni öğeleri taslak olarak almak için herkese açık bir akış adresi ekleyin.",
+    "feeds_url_label": "Akış adresi",
+    "feeds_url_hint": "https://example.com/feed.xml gibi herkese açık bir https adresi",
+    "feeds_name_label": "Ad (isteğe bağlı)",
+    "feeds_add_button": "Akış ekle",
+    "feeds_paused_label": "Duraklatıldı",
+    "feeds_next_check_message": "Sonraki kontrol: {when}",
+    "feeds_not_checked_message": "Henüz kontrol edilmedi",
+    "feeds_last_check_failed_message": "Son kontrol başarısız oldu: {error}",
+    "feeds_pause_button": "Duraklat",
+    "feeds_resume_button": "Sürdür",
+    "feeds_remove_button": "Akışı kaldır",
+    "feeds_remove_title": "Bu akış kaldırılsın mı?",
+    "feeds_remove_description": "Yeni öğeler artık gelmeyecek. Bu akıştan zaten oluşturulan taslaklar bu projede kalır.",
+    "feeds_remove_note": "Aynı adresi sonra tekrar eklerseniz öğeleri yeniden taslak olarak gelebilir.",
+    "feeds_invalid_url_message": "Akış için herkese açık bir https adresi girin.",
+    "feeds_error_redirect_message": "Bu adres {status} yanıtı verip yönlendirme yaptı. Yönlendirmeler izlenmez.",
+    "feeds_error_answered_message": "Akış {status} yanıtını verdi.",
+    "feeds_error_too_large_message": "Akış yanıtı okunamayacak kadar büyüktü.",
+    "feeds_error_too_deep_message": "Akış yanıtı okunamayacak kadar iç içeydi.",
+    "feeds_error_malformed_message": "Yanıt bir akış olarak okunamadı.",
+    "feeds_error_not_feed_message": "Yanıt bir RSS veya Atom akışı değildi.",
+    "feeds_error_invalid_url_message": "Akış adresi herkese açık bir https adresi değildir.",
+    "feeds_installation_description": "Herkese açık akışlardaki yeni öğeler taslak olur. Bu kapatılırsa tüm akış kontrolleri durur.",
+    "feeds_installation_enable_label": "Her projede akışları kontrol et",
+    "feeds_installation_enable_description": "Kapalıyken hiçbir akış hiçbir yerde kontrol edilmez. Zaten oluşturulan taslaklar kalır.",
+    "feeds_installation_saved_message": "Akış ayarı kaydedildi",
+    "feeds_installation_load_failed_message": "Akış ayarı yüklenemedi.",
+    "assistant_budgets_title": "Asistan kullanımı ve bütçeleri",
+    "assistant_budgets_description": "Bu ay kullanılan tokenlar, yeni yanıtlar için bütçe sınırları ve otomasyonları duraklatan düğme.",
+    "assistant_budgets_month_label": "Bu ay",
+    "assistant_budgets_calls_label": "Çağrılar",
+    "assistant_budgets_people_title": "Kişi başına",
+    "assistant_budgets_empty": "Bu ay kimse asistanı kullanmadı.",
+    "assistant_budgets_installation_cap_label": "Kurulum başına aylık tokenlar",
+    "assistant_budgets_person_cap_label": "Kişi başına aylık tokenlar",
+    "assistant_budgets_run_cap_label": "Otomasyon çalışması başına tokenlar",
+    "assistant_budgets_unlimited_hint": "Sınır olmaması için bir alanı boş bırakın.",
+    "assistant_budgets_invalid_message": "1 veya daha büyük bir tam sayı girin ya da alanı boş bırakın.",
+    "assistant_budgets_load_failed_message": "Kullanım ve bütçe ayarları yüklenemedi.",
+    "assistant_budgets_save_failed_message": "Bütçe ayarları kaydedilemedi. Yeniden deneyin.",
+    "assistant_budgets_saved_message": "Bütçe ayarları kaydedildi",
+    "assistant_budgets_pause_label": "Tüm otomasyonları duraklat",
+    "assistant_budgets_pause_description": "Bu açıkken yeni otomasyon çalışmaları durur. Sohbet konuşmaları çalışmaya devam eder.",
+    "assistant_budgets_paused_message": "Otomasyonlar duraklatıldı",
+    "assistant_budgets_resumed_message": "Otomasyonlar sürdürülüyor"
 }

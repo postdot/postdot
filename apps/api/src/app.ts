@@ -22,6 +22,8 @@ import {
     type AssistantSearchStore,
     createAssistantComposerStore,
     type AssistantComposerStore,
+    createAssistantUsageStore,
+    type AssistantUsageStore,
     createAssistantMemoryStore,
     createProjectGuidelineStore,
     createProjectChannelSetStore,
@@ -392,6 +394,8 @@ export interface PostdotAppOptions {
     readonly gifSettings?: GifSettingsService
     /** Composer writing help storage; created from the database when absent. */
     readonly composerAssistStore?: AssistantComposerStore
+    /** Assistant token ledger and budget caps; created from the database when absent. */
+    readonly assistantUsageStore?: AssistantUsageStore
     readonly channelGifSettings?: ChannelGifSettingsStore
     /** Replaces the Klipy client in tests, so no request leaves the machine. */
     readonly gifClient?: (apiKey: string) => KlipyClient
@@ -551,6 +555,7 @@ function createDomainApp({
     channelGifSettings,
     gifClient,
     composerAssistStore: composerAssistStoreOption,
+    assistantUsageStore: assistantUsageStoreOption,
     updateSettings,
     updateStatus,
     usageTelemetry,
@@ -846,6 +851,8 @@ function createDomainApp({
 
     const resolvedComposerAssistStore =
         composerAssistStoreOption ?? createAssistantComposerStore(database)
+    const resolvedAssistantUsageStore =
+        assistantUsageStoreOption ?? createAssistantUsageStore(database)
 
     const app = new Elysia({ name: 'postdot-api' })
         .use(createHttpTracingPlugin(telemetry?.tracing === true))
@@ -1032,6 +1039,7 @@ function createDomainApp({
                 emailSettings,
                 oidcSettings,
                 ...(assistantSettings === undefined ? {} : { assistantSettings }),
+                assistantUsageStore: resolvedAssistantUsageStore,
                 ...(transcriptionSettings === undefined ? {} : { transcriptionSettings }),
                 ...(webSearch === undefined ? {} : { webSearch }),
                 ...(assistantMemory === undefined ? {} : { assistantMemory }),
@@ -1226,6 +1234,7 @@ export function createApp({
     mcp,
     assistant,
     composerAssistStore: composerAssistStoreOption,
+    assistantUsageStore: assistantUsageStoreOption,
     mediaUrlImporter,
     mediaPublicDelivery,
     manualStore: manualStoreOptions,
@@ -1328,6 +1337,7 @@ export function createApp({
     const lifecycle = createResourceLifecycleStore(database)
     const assistantSettingsService = assistant?.settings
     const composerAssistStore = composerAssistStoreOption ?? createAssistantComposerStore(database)
+    const assistantUsageStore = assistantUsageStoreOption ?? createAssistantUsageStore(database)
     const composerChannelStore = createManualStore(database, manualStoreOptions ?? {})
     const resolvedLabsSettings =
         labsSettings ??
@@ -1427,6 +1437,7 @@ export function createApp({
             origin: settings.origin,
             dispatch: (request): Promise<Response> => app.handle(request),
             settings: settings.settings,
+            usage: assistantUsageStore,
             labs: resolvedLabsSettings,
             onError: error => settings.onError?.(error),
             // On a cluster this host is the elected leader: turns admitted
@@ -1436,6 +1447,7 @@ export function createApp({
         wakeSharedAssistant = stopShared.wake
         return createAssistantRuntime({
             stopShared,
+            usage: assistantUsageStore,
             conversations: createAssistantConversationStore(database),
             expireSharedConversations:
                 createSharedAssistantConversationStore(database).expireBefore,
@@ -1620,6 +1632,7 @@ export function createApp({
         emailSettings,
         oidcSettings,
         ...(assistant === undefined ? {} : { assistantSettings: assistant.settings }),
+        assistantUsageStore,
         ...(assistant?.transcription === undefined
             ? {}
             : { transcriptionSettings: assistant.transcription }),
@@ -1746,6 +1759,7 @@ export function createApp({
                           service: createComposerAssistService({
                               settings: assistantSettingsService,
                               store: composerAssistStore,
+                              usage: assistantUsageStore,
                               access: assistantAccess,
                               channels: async (projectId, userId) => {
                                   const listed = await composerChannelStore.listChannels(

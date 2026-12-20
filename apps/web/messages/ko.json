@@ -6071,5 +6071,128 @@
     "performance_day": "일",
     "performance_week": "주",
     "performance_not_reported_by_platform": "어떤 플랫폼도 보고하지 않음",
-    "performance_full_report": "전체 보고서"
+    "performance_full_report": "전체 보고서",
+    "project_archive_title": "프로젝트 보관 파일",
+    "project_archive_export_title": "프로젝트 보관 파일 다운로드",
+    "project_archive_export_description": "게시물, 채널, 프로젝트 설정이 포함됩니다. 로그인 정보와 피드는 포함되지 않습니다.",
+    "project_archive_export_button": "보관 파일 다운로드",
+    "project_archive_preparing_message": "보관 파일을 준비 중입니다. 1분 정도 걸릴 수 있습니다.",
+    "project_archive_downloaded_message": "보관 파일을 다운로드했습니다.",
+    "project_archive_failed_message": "보관 파일을 준비하지 못했습니다. 다시 시도해 주세요.",
+    "project_archive_expired_message": "이 다운로드 링크가 만료되었습니다. 새 보관 파일을 다운로드하세요.",
+    "project_archive_import_title": "프로젝트 보관 파일 가져오기",
+    "project_archive_import_description": "프로젝트 보관 파일에서 새 프로젝트를 만듭니다.",
+    "project_archive_import_button": "보관 파일 가져오기",
+    "project_archive_import_dialog_description": "보관 파일은 여기에서 새 프로젝트가 됩니다. 게시물은 채널 없이 들어옵니다.",
+    "project_archive_import_note": "보관 파일 속 채널, 게시, 댓글, 미디어는 다시 만들어지지 않습니다.",
+    "project_archive_import_limit_note": "12 MB 이하의 Postdot 보관 파일을 사용하세요.",
+    "project_archive_choose_file_label": "보관 파일 선택",
+    "project_archive_change_file_label": "파일 변경",
+    "project_archive_confirm_button": "프로젝트 가져오기",
+    "project_archive_open_button": "프로젝트 열기",
+    "project_archive_skipped_channels_message": "채널과 그 게시물은 가져오지 않았습니다.",
+    "project_archive_skipped_comments_message": "댓글은 가져오지 않았습니다.",
+    "project_archive_skipped_media_message": "미디어는 가져오지 않았습니다.",
+    "project_archive_skipped_feeds_message": "피드는 가져오지 않았습니다.",
+    "project_archive_too_large_message": "이 보관 파일은 12 MB보다 큽니다. 더 작은 보관 파일을 선택하세요.",
+    "project_archive_too_many_files_message": "이 보관 파일에는 파일이 너무 많습니다. 더 작은 보관 파일을 선택하세요.",
+    "project_archive_not_archive_message": "이 파일은 Postdot 프로젝트 보관 파일이 아닙니다. Postdot에서 다운로드한 보관 파일을 선택하세요.",
+    "project_archive_newer_message": "이 보관 파일은 더 새로운 Postdot에서 만들었습니다. Postdot를 업데이트한 후 다시 시도하세요.",
+    "project_archive_damaged_message": "이 보관 파일이 손상되었거나 불완전합니다. 새 보관 파일을 다운로드하여 다시 시도하세요.",
+    "project_archive_empty_message": "이 보관 파일이 비어 있습니다. 다른 파일을 선택하세요.",
+    "project_archive_forbidden_message": "프로젝트를 가져오려면 이 워크스페이스를 관리해야 합니다.",
+    "project_archive_import_failed_message": "보관 파일을 가져오지 못했습니다. 다시 시도해 주세요.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "게시물 {c}개 가져옴",
+                "countPlural=other": "게시물 {c}개 가져옴"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "태그 {c}개 가져옴",
+                "countPlural=other": "태그 {c}개 가져옴"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "서명 {c}개 가져옴",
+                "countPlural=other": "서명 {c}개 가져옴"
+            }
+        }
+    ],
+    "feeds_title": "피드",
+    "feeds_description": "각 피드는 새 항목을 이 프로젝트에 초안으로 가져옵니다.",
+    "feeds_enable_label": "이 프로젝트의 피드 확인",
+    "feeds_enable_description": "새 항목은 초안이 됩니다. 대신 게시되는 것은 없습니다.",
+    "feeds_installation_paused_notice": "전체 설치에서 피드 확인이 꺼져 있습니다. 관리자는 설치 설정에서 켤 수 있습니다.",
+    "feeds_empty": "아직 피드가 없습니다. 공개 피드 주소를 추가하면 새 항목이 초안으로 들어옵니다.",
+    "feeds_url_label": "피드 주소",
+    "feeds_url_hint": "https://example.com/feed.xml 같은 공개 https 주소",
+    "feeds_name_label": "이름 (선택 사항)",
+    "feeds_add_button": "피드 추가",
+    "feeds_paused_label": "일시 중지됨",
+    "feeds_next_check_message": "다음 확인: {when}",
+    "feeds_not_checked_message": "아직 확인하지 않음",
+    "feeds_last_check_failed_message": "마지막 확인 실패: {error}",
+    "feeds_pause_button": "일시 중지",
+    "feeds_resume_button": "재개",
+    "feeds_remove_button": "피드 제거",
+    "feeds_remove_title": "이 피드를 제거할까요?",
+    "feeds_remove_description": "새 항목은 더 이상 들어오지 않습니다. 이 피드로 이미 만든 초안은 이 프로젝트에 남습니다.",
+    "feeds_remove_note": "나중에 같은 주소를 다시 추가하면 항목이 다시 초안으로 들어올 수 있습니다.",
+    "feeds_invalid_url_message": "피드의 공개 https 주소를 입력하세요.",
+    "feeds_error_redirect_message": "해당 주소는 {status}로 응답하며 리디렉션했는데, 리디렉션은 따르지 않습니다.",
+    "feeds_error_answered_message": "피드가 {status}로 응답했습니다.",
+    "feeds_error_too_large_message": "피드 응답이 너무 커서 읽을 수 없었습니다.",
+    "feeds_error_too_deep_message": "피드 응답의 중첩이 너무 깊어 읽을 수 없었습니다.",
+    "feeds_error_malformed_message": "응답을 피드로 읽을 수 없었습니다.",
+    "feeds_error_not_feed_message": "응답은 RSS 피드도 Atom 피드도 아니었습니다.",
+    "feeds_error_invalid_url_message": "피드 주소는 공개 https 주소가 아닙니다.",
+    "feeds_installation_description": "공개 피드의 새 항목은 초안이 됩니다. 끄면 모든 피드 확인이 중단됩니다.",
+    "feeds_installation_enable_label": "모든 프로젝트의 피드 확인",
+    "feeds_installation_enable_description": "꺼져 있으면 어디에서도 피드를 확인하지 않습니다. 이미 만든 초안은 남습니다.",
+    "feeds_installation_saved_message": "피드 설정을 저장했습니다",
+    "feeds_installation_load_failed_message": "피드 설정을 불러오지 못했습니다.",
+    "assistant_budgets_title": "어시스턴트 사용량과 예산",
+    "assistant_budgets_description": "이번 달 사용한 토큰, 새 답변의 예산 한도, 자동화를 일시 중지하는 스위치입니다.",
+    "assistant_budgets_month_label": "이번 달",
+    "assistant_budgets_calls_label": "호출",
+    "assistant_budgets_people_title": "사람별",
+    "assistant_budgets_empty": "이번 달에는 아무도 어시스턴트를 사용하지 않았습니다.",
+    "assistant_budgets_installation_cap_label": "설치당 월 토큰 한도",
+    "assistant_budgets_person_cap_label": "사람별 월 토큰 한도",
+    "assistant_budgets_run_cap_label": "자동화 실행 1회당 토큰 한도",
+    "assistant_budgets_unlimited_hint": "한도를 없애려면 칸을 비워 두세요.",
+    "assistant_budgets_invalid_message": "1 이상의 정수를 입력하거나 칸을 비워 두세요.",
+    "assistant_budgets_load_failed_message": "사용량과 예산 설정을 불러오지 못했습니다.",
+    "assistant_budgets_save_failed_message": "예산 설정을 저장하지 못했습니다. 다시 시도하세요.",
+    "assistant_budgets_saved_message": "예산 설정을 저장했습니다",
+    "assistant_budgets_pause_label": "모든 자동화 일시 중지",
+    "assistant_budgets_pause_description": "켜져 있는 동안 새 자동화 실행은 멈춥니다. 채팅 대화는 그대로 작동합니다.",
+    "assistant_budgets_paused_message": "자동화가 일시 중지됨",
+    "assistant_budgets_resumed_message": "자동화가 재개됨"
 }

@@ -6076,5 +6076,128 @@
     "performance_day": "دن",
     "performance_week": "ہفتہ",
     "performance_not_reported_by_platform": "کوئی پلیٹ فارم رپورٹ نہیں کرتا",
-    "performance_full_report": "مکمل رپورٹ"
+    "performance_full_report": "مکمل رپورٹ",
+    "project_archive_title": "پروجیکٹ آرکائیو",
+    "project_archive_export_title": "پروجیکٹ آرکائیو ڈاؤن لوڈ کریں",
+    "project_archive_export_description": "پوسٹس، چینلز اور پروجیکٹ کی ترتیبات۔ لاگ ان کی تفصیلات اور فیڈز کبھی شامل نہیں ہوتے۔",
+    "project_archive_export_button": "آرکائیو ڈاؤن لوڈ کریں",
+    "project_archive_preparing_message": "آپ کا آرکائیو تیار کیا جا رہا ہے۔ اس میں ایک منٹ لگ سکتا ہے۔",
+    "project_archive_downloaded_message": "آرکائیو ڈاؤن لوڈ ہو گیا۔",
+    "project_archive_failed_message": "آرکائیو تیار نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
+    "project_archive_expired_message": "یہ ڈاؤن لوڈ لنک ختم ہو چکا ہے۔ نیا آرکائیو ڈاؤن لوڈ کریں۔",
+    "project_archive_import_title": "پروجیکٹ آرکائیو درآمد کریں",
+    "project_archive_import_description": "پروجیکٹ آرکائیو سے نیا پروجیکٹ بنائیں۔",
+    "project_archive_import_button": "آرکائیو درآمد کریں",
+    "project_archive_import_dialog_description": "آرکائیو یہاں نیا پروجیکٹ بنتا ہے۔ اس کی پوسٹس چینلز کے بغیر آتی ہیں۔",
+    "project_archive_import_note": "آرکائیو کے چینلز، اشاعتیں، تبصرے اور میڈیا دوبارہ نہیں بنائے جاتے۔",
+    "project_archive_import_limit_note": "12 MB تک کا Postdot آرکائیو استعمال کریں۔",
+    "project_archive_choose_file_label": "آرکائیو فائل منتخب کریں",
+    "project_archive_change_file_label": "فائل تبدیل کریں",
+    "project_archive_confirm_button": "پروجیکٹ درآمد کریں",
+    "project_archive_open_button": "پروجیکٹ کھولیں",
+    "project_archive_skipped_channels_message": "چینلز اور ان کی اشاعتیں درآمد نہیں ہوئیں۔",
+    "project_archive_skipped_comments_message": "تبصرے درآمد نہیں ہوئے۔",
+    "project_archive_skipped_media_message": "میڈیا درآمد نہیں ہوا۔",
+    "project_archive_skipped_feeds_message": "فیڈز درآمد نہیں ہوئیں۔",
+    "project_archive_too_large_message": "یہ آرکائیو 12 MB سے بڑا ہے۔ چھوٹا آرکائیو منتخب کریں۔",
+    "project_archive_too_many_files_message": "اس آرکائیو میں بہت سی فائلیں ہیں۔ چھوٹا آرکائیو منتخب کریں۔",
+    "project_archive_not_archive_message": "یہ فائل Postdot پروجیکٹ آرکائیو نہیں ہے۔ Postdot سے ڈاؤن لوڈ شدہ آرکائیو منتخب کریں۔",
+    "project_archive_newer_message": "یہ آرکائیو Postdot کے نئے ورژن سے بنایا گیا ہے۔ Postdot اپ ڈیٹ کر کے دوبارہ کوشش کریں۔",
+    "project_archive_damaged_message": "یہ آرکائیو خراب یا نامکمل ہے۔ نیا آرکائیو ڈاؤن لوڈ کر کے دوبارہ کوشش کریں۔",
+    "project_archive_empty_message": "یہ آرکائیو خالی ہے۔ دوسری فائل منتخب کریں۔",
+    "project_archive_forbidden_message": "پروجیکٹ درآمد کرنے کے لیے آپ کو یہ ورک اسپیس منظم کرنا ہوگا۔",
+    "project_archive_import_failed_message": "آرکائیو درآمد نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} پوسٹ درآمد ہوئی",
+                "countPlural=other": "{c} پوسٹیں درآمد ہوئیں"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} ٹیگ درآمد ہوا",
+                "countPlural=other": "{c} ٹیگز درآمد ہوئے"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} دستخط درآمد ہوا",
+                "countPlural=other": "{c} دستخط درآمد ہوئے"
+            }
+        }
+    ],
+    "feeds_title": "فیڈز",
+    "feeds_description": "ہر فیڈ نئی اشیاء اس منصوبے میں مسودوں کے طور پر لاتا ہے۔",
+    "feeds_enable_label": "اس منصوبے کے فیڈز جانچیں",
+    "feeds_enable_description": "نئی اشیاء مسودے بن جاتی ہیں۔ آپ کی جانب سے کچھ شائع نہیں ہوتا۔",
+    "feeds_installation_paused_notice": "پورے انسٹالیشن میں فیڈ جانچ بند ہے۔ منتظم انسٹالیشن ترتیبات میں اسے آن کر سکتا ہے۔",
+    "feeds_empty": "ابھی کوئی فیڈ نہیں ہے۔ نئی اشیاء مسودوں کے طور پر پانے کے لیے عوامی فیڈ پتہ شامل کریں۔",
+    "feeds_url_label": "فیڈ پتہ",
+    "feeds_url_hint": "عوامی https پتہ، جیسے https://example.com/feed.xml",
+    "feeds_name_label": "نام (اختیاری)",
+    "feeds_add_button": "فیڈ شامل کریں",
+    "feeds_paused_label": "عارضی طور پر رکا ہوا",
+    "feeds_next_check_message": "اگلی جانچ: {when}",
+    "feeds_not_checked_message": "ابھی جانچ نہیں ہوئی",
+    "feeds_last_check_failed_message": "آخری جانچ کامیاب نہیں ہوئی: {error}",
+    "feeds_pause_button": "روکیں",
+    "feeds_resume_button": "دوبارہ شروع کریں",
+    "feeds_remove_button": "فیڈ ہٹائیں",
+    "feeds_remove_title": "یہ فیڈ ہٹائیں؟",
+    "feeds_remove_description": "نئی اشیاء اب نہیں آئیں گی۔ اس فیڈ سے پہلے بنائے گئے مسودے اس منصوبے میں رہیں گے۔",
+    "feeds_remove_note": "اگر آپ بعد میں وہی پتہ دوبارہ شامل کرتے ہیں تو اس کی اشیاء دوبارہ مسودوں کے طور پر آ سکتی ہیں۔",
+    "feeds_invalid_url_message": "فیڈ کے لیے عوامی https پتہ درج کریں۔",
+    "feeds_error_redirect_message": "اس پتے نے {status} کے ساتھ جواب دیا اور ری ڈائریکٹ کیا، اور ری ڈائریکٹ کی پیروی نہیں کی جاتی۔",
+    "feeds_error_answered_message": "فیڈ نے {status} جواب دیا۔",
+    "feeds_error_too_large_message": "فیڈ کا جواب پڑھنے کے لیے بہت بڑا تھا۔",
+    "feeds_error_too_deep_message": "فیڈ کا جواب پڑھنے کے لیے بہت گہرائی میں جڑا ہوا تھا۔",
+    "feeds_error_malformed_message": "جواب کو فیڈ کے طور پر نہیں پڑھا جا سکا۔",
+    "feeds_error_not_feed_message": "جواب RSS یا Atom فیڈ نہیں تھا۔",
+    "feeds_error_invalid_url_message": "فیڈ پتہ عوامی https پتہ نہیں ہے۔",
+    "feeds_installation_description": "عوامی فیڈز کی نئی اشیاء مسودے بن جاتی ہیں۔ اسے بند کرنے سے ہر فیڈ جانچ رک جاتی ہے۔",
+    "feeds_installation_enable_label": "ہر منصوبے میں فیڈز جانچیں",
+    "feeds_installation_enable_description": "بند ہونے پر کہیں بھی فیڈ جانچا نہیں جاتا۔ پہلے بنائے گئے مسودے رہتے ہیں۔",
+    "feeds_installation_saved_message": "فیڈ ترتیب محفوظ ہو گئی",
+    "feeds_installation_load_failed_message": "فیڈ ترتیب لوڈ نہیں ہو سکی۔",
+    "assistant_budgets_title": "اسسٹنٹ کا استعمال اور بجٹ",
+    "assistant_budgets_description": "اس مہینے استعمال شدہ ٹوکنز، نئے جوابات کے لیے بجٹ کی حدیں، اور آٹومیشن روکنے والا سوئچ۔",
+    "assistant_budgets_month_label": "اس مہینے",
+    "assistant_budgets_calls_label": "کالز",
+    "assistant_budgets_people_title": "فی شخص",
+    "assistant_budgets_empty": "اس مہینے کسی نے اسسٹنٹ استعمال نہیں کیا۔",
+    "assistant_budgets_installation_cap_label": "ماہانہ تنصیب ٹوکنز",
+    "assistant_budgets_person_cap_label": "فی شخص ماہانہ ٹوکنز",
+    "assistant_budgets_run_cap_label": "فی آٹومیشن رن ٹوکنز",
+    "assistant_budgets_unlimited_hint": "کوئی حد نہ رکھنے کے لیے ایک فیلڈ خالی چھوڑیں۔",
+    "assistant_budgets_invalid_message": "1 یا اس سے بڑا پورا نمبر درج کریں یا فیلڈ خالی چھوڑیں۔",
+    "assistant_budgets_load_failed_message": "استعمال اور بجٹ کی ترتیبات لوڈ نہیں ہو سکیں۔",
+    "assistant_budgets_save_failed_message": "بجٹ کی ترتیبات محفوظ نہیں ہو سکیں۔ دوبارہ کوشش کریں۔",
+    "assistant_budgets_saved_message": "بجٹ کی ترتیبات محفوظ ہو گئیں",
+    "assistant_budgets_pause_label": "تمام آٹومیشن روکیں",
+    "assistant_budgets_pause_description": "چالو ہونے پر نئی آٹومیشن رنز رک جاتی ہیں۔ چیٹ گفتگو کام کرتی رہتی ہے۔",
+    "assistant_budgets_paused_message": "آٹومیشن روک دی گئی",
+    "assistant_budgets_resumed_message": "آٹومیشن دوبارہ شروع ہو گئی"
 }

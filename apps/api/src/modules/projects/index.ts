@@ -20,6 +20,7 @@ import type {
     NotificationEmailStore,
     ProjectBrowserAccessStore,
     AssistantComposerStore,
+    AssistantUsageStore,
 } from '@postdot/db'
 import type {
     AgentOnboardingStore,
@@ -102,6 +103,7 @@ import type { WebSearchAdministration } from '../assistant/settings-routes'
 import { registerSharedAssistantDiscoveryRoutes } from '../assistant/shared-discovery-routes'
 import { registerSharedAssistantRoutes } from '../assistant/shared-routes'
 import type { TranscriptionSettingsService } from '../assistant/transcription'
+import { registerAssistantUsageRoutes } from '../assistant/usage-routes'
 import type { DiagnosticsChecksService } from '../diagnostics/checks'
 import type { DiagnosticsReportService } from '../diagnostics/report'
 import { registerDiagnosticsRoutes } from '../diagnostics/routes'
@@ -306,6 +308,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
     readonly composerAssistStore?: AssistantComposerStore
+    readonly assistantUsageStore?: AssistantUsageStore
     readonly transcriptionSettings?: TranscriptionSettingsService
     readonly webSearch?: WebSearchAdministration
     readonly guidelines: ProjectGuidelineService
@@ -567,11 +570,16 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.access,
         options.composerAssistStore
     )
-    const securitySettingsRoutes = registerAssistantMemoryRoutes(
+    const assistantMemoryRoutes = registerAssistantMemoryRoutes(
         widenAuthenticatedElysia(composerAssistSettingsRoutes),
         options.access,
         options.assistantMemory,
         options.guidelines
+    )
+    const securitySettingsRoutes = registerAssistantUsageRoutes(
+        widenAuthenticatedElysia(assistantMemoryRoutes),
+        options.access,
+        options.assistantUsageStore
     )
     const assistantSearchRoutes = registerAssistantSearchRoutes(
         widenAuthenticatedElysia(securitySettingsRoutes),
@@ -1115,6 +1123,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof diagnosticsRoutes)['~Routes'] &
                 (typeof assistantSettingsRoutes)['~Routes'] &
                 (typeof composerAssistSettingsRoutes)['~Routes'] &
+                (typeof assistantMemoryRoutes)['~Routes'] &
                 (typeof securitySettingsRoutes)['~Routes'] &
                 (typeof assistantSearchRoutes)['~Routes'] &
                 (typeof sharedAssistantRoutesInner)['~Routes'] &

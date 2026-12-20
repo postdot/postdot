@@ -6076,5 +6076,128 @@
     "performance_day": "Ngày",
     "performance_week": "Tuần",
     "performance_not_reported_by_platform": "Không nền tảng nào báo cáo",
-    "performance_full_report": "Báo cáo đầy đủ"
+    "performance_full_report": "Báo cáo đầy đủ",
+    "project_archive_title": "Lưu trữ dự án",
+    "project_archive_export_title": "Tải lưu trữ dự án",
+    "project_archive_export_description": "Bài đăng, kênh và cài đặt dự án. Thông tin đăng nhập và nguồn cấp dữ liệu không bao giờ được đưa vào.",
+    "project_archive_export_button": "Tải lưu trữ",
+    "project_archive_preparing_message": "Đang chuẩn bị lưu trữ của bạn. Việc này có thể mất một phút.",
+    "project_archive_downloaded_message": "Đã tải lưu trữ.",
+    "project_archive_failed_message": "Không thể chuẩn bị lưu trữ. Hãy thử lại.",
+    "project_archive_expired_message": "Liên kết tải xuống này đã hết hạn. Hãy tải một lưu trữ mới.",
+    "project_archive_import_title": "Nhập lưu trữ dự án",
+    "project_archive_import_description": "Tạo một dự án mới từ một lưu trữ dự án.",
+    "project_archive_import_button": "Nhập lưu trữ",
+    "project_archive_import_dialog_description": "Lưu trữ trở thành một dự án mới tại đây. Các bài đăng của nó đến mà không có kênh.",
+    "project_archive_import_note": "Kênh, bài đăng đã xuất bản, bình luận và phương tiện trong lưu trữ không được tạo lại.",
+    "project_archive_import_limit_note": "Hãy dùng một lưu trữ Postdot tối đa 12 MB.",
+    "project_archive_choose_file_label": "Chọn tệp lưu trữ",
+    "project_archive_change_file_label": "Đổi tệp",
+    "project_archive_confirm_button": "Nhập dự án",
+    "project_archive_open_button": "Mở dự án",
+    "project_archive_skipped_channels_message": "Kênh và các bài đăng của chúng đã không được nhập.",
+    "project_archive_skipped_comments_message": "Bình luận đã không được nhập.",
+    "project_archive_skipped_media_message": "Phương tiện đã không được nhập.",
+    "project_archive_skipped_feeds_message": "Nguồn cấp dữ liệu đã không được nhập.",
+    "project_archive_too_large_message": "Lưu trữ này lớn hơn 12 MB. Hãy chọn một lưu trữ nhỏ hơn.",
+    "project_archive_too_many_files_message": "Lưu trữ này có quá nhiều tệp. Hãy chọn một lưu trữ nhỏ hơn.",
+    "project_archive_not_archive_message": "Tệp này không phải là lưu trữ dự án Postdot. Hãy chọn một lưu trữ tải từ Postdot.",
+    "project_archive_newer_message": "Lưu trữ này được tạo bởi một Postdot mới hơn. Hãy cập nhật Postdot rồi thử lại.",
+    "project_archive_damaged_message": "Lưu trữ này bị hỏng hoặc không đầy đủ. Hãy tải một lưu trữ mới và thử lại.",
+    "project_archive_empty_message": "Lưu trữ này trống. Hãy chọn một tệp khác.",
+    "project_archive_forbidden_message": "Bạn cần quản lý không gian làm việc này để nhập một dự án.",
+    "project_archive_import_failed_message": "Không thể nhập lưu trữ. Hãy thử lại.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Đã nhập {c} bài đăng",
+                "countPlural=other": "Đã nhập {c} bài đăng"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Đã nhập {c} thẻ",
+                "countPlural=other": "Đã nhập {c} thẻ"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Đã nhập {c} chữ ký",
+                "countPlural=other": "Đã nhập {c} chữ ký"
+            }
+        }
+    ],
+    "feeds_title": "Feed",
+    "feeds_description": "Mỗi feed đưa các mục mới vào dự án này dưới dạng bản nháp.",
+    "feeds_enable_label": "Kiểm tra các feed của dự án này",
+    "feeds_enable_description": "Mục mới trở thành bản nháp. Không có gì được xuất bản thay bạn.",
+    "feeds_installation_paused_notice": "Việc kiểm tra feed đang tắt trên toàn bộ bản cài đặt. Quản trị viên có thể bật trong cài đặt bản cài đặt.",
+    "feeds_empty": "Chưa có feed nào. Thêm địa chỉ feed công khai để nhận mục mới dưới dạng bản nháp.",
+    "feeds_url_label": "Địa chỉ feed",
+    "feeds_url_hint": "Địa chỉ https công khai, như https://example.com/feed.xml",
+    "feeds_name_label": "Tên (không bắt buộc)",
+    "feeds_add_button": "Thêm feed",
+    "feeds_paused_label": "Đã tạm dừng",
+    "feeds_next_check_message": "Lần kiểm tra tiếp theo: {when}",
+    "feeds_not_checked_message": "Chưa kiểm tra",
+    "feeds_last_check_failed_message": "Lần kiểm tra gần nhất không thành công: {error}",
+    "feeds_pause_button": "Tạm dừng",
+    "feeds_resume_button": "Tiếp tục",
+    "feeds_remove_button": "Xóa feed",
+    "feeds_remove_title": "Xóa feed này?",
+    "feeds_remove_description": "Mục mới sẽ không đến nữa. Các bản nháp đã tạo từ feed này vẫn ở trong dự án.",
+    "feeds_remove_note": "Nếu bạn thêm lại cùng địa chỉ sau này, các mục của nó có thể đến lại dưới dạng bản nháp.",
+    "feeds_invalid_url_message": "Nhập địa chỉ https công khai cho feed.",
+    "feeds_error_redirect_message": "Địa chỉ đó đã trả lời {status} kèm chuyển hướng, và chuyển hướng không được làm theo.",
+    "feeds_error_answered_message": "Feed đã trả lời {status}.",
+    "feeds_error_too_large_message": "Phản hồi của feed quá lớn để đọc.",
+    "feeds_error_too_deep_message": "Phản hồi của feed lồng nhau quá sâu để đọc.",
+    "feeds_error_malformed_message": "Phản hồi không đọc được như một feed.",
+    "feeds_error_not_feed_message": "Phản hồi không phải feed RSS hay Atom.",
+    "feeds_error_invalid_url_message": "Địa chỉ feed không phải địa chỉ https công khai.",
+    "feeds_installation_description": "Mục mới từ các feed công khai trở thành bản nháp. Tắt tùy chọn này sẽ dừng mọi kiểm tra feed.",
+    "feeds_installation_enable_label": "Kiểm tra feed trong mọi dự án",
+    "feeds_installation_enable_description": "Khi tắt, feed không được kiểm tra ở đâu cả. Các bản nháp đã tạo vẫn còn.",
+    "feeds_installation_saved_message": "Đã lưu cài đặt feed",
+    "feeds_installation_load_failed_message": "Không tải được cài đặt feed.",
+    "assistant_budgets_title": "Mức sử dụng và ngân sách của trợ lý",
+    "assistant_budgets_description": "Số token đã dùng trong tháng này, giới hạn ngân sách cho câu trả lời mới và công tắc tạm dừng tự động hoá.",
+    "assistant_budgets_month_label": "Tháng này",
+    "assistant_budgets_calls_label": "Lượt gọi",
+    "assistant_budgets_people_title": "Theo người",
+    "assistant_budgets_empty": "Tháng này chưa ai dùng trợ lý.",
+    "assistant_budgets_installation_cap_label": "Token của bản cài đặt mỗi tháng",
+    "assistant_budgets_person_cap_label": "Token mỗi người mỗi tháng",
+    "assistant_budgets_run_cap_label": "Token mỗi lượt chạy tự động hoá",
+    "assistant_budgets_unlimited_hint": "Để trống một trường để không giới hạn.",
+    "assistant_budgets_invalid_message": "Nhập số nguyên từ 1 trở lên, hoặc để trống trường.",
+    "assistant_budgets_load_failed_message": "Không tải được cài đặt mức sử dụng và ngân sách.",
+    "assistant_budgets_save_failed_message": "Không lưu được cài đặt ngân sách. Hãy thử lại.",
+    "assistant_budgets_saved_message": "Đã lưu cài đặt ngân sách",
+    "assistant_budgets_pause_label": "Tạm dừng mọi tự động hoá",
+    "assistant_budgets_pause_description": "Khi bật, các lượt chạy tự động mới sẽ dừng. Cuộc trò chuyện vẫn hoạt động.",
+    "assistant_budgets_paused_message": "Đã tạm dừng tự động hoá",
+    "assistant_budgets_resumed_message": "Đã tiếp tục tự động hoá"
 }

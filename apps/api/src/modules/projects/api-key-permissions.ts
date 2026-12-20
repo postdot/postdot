@@ -445,6 +445,15 @@ export function requiredApiKeyCapability(
                 normalizedMethod === 'POST'
             )
                 return 'instance:admin'
+            if (segments.length === 4 && segments[3] === 'usage' && normalizedMethod === 'GET')
+                return 'instance:admin'
+            if (
+                segments.length === 5 &&
+                segments[3] === 'usage' &&
+                segments[4] === 'budgets' &&
+                normalizedMethod === 'PUT'
+            )
+                return 'instance:admin'
             return null
         }
         // The collection ladder is one installation-wide switch the assistant may

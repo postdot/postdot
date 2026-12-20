@@ -110,6 +110,9 @@ export function registerFeedRoutes<const Routes extends Record<string, unknown>>
                     200: Type.Object({
                         feeds: Type.Array(feedSchema),
                         enabled: Type.Boolean(),
+                        // Read-only: projects cannot change the installation
+                        // switch, but Studio needs it to explain a pause.
+                        installationEnabled: Type.Boolean(),
                         canManage: Type.Boolean(),
                     }),
                     ...errors,
@@ -118,7 +121,7 @@ export function registerFeedRoutes<const Routes extends Record<string, unknown>>
                     operationId: 'listProjectFeeds',
                     summary: 'List the RSS and Atom feeds of a project',
                     description:
-                        'Each feed carries its own switch and the backoff state of its last failure. enabled is the project switch: the installation switch and this one must both be on before any feed is polled.',
+                        'Each feed carries its own switch and the backoff state of its last failure. enabled is the project switch and installationEnabled the read-only installation switch: both must be on before any feed is polled.',
                     tags: ['Projects'],
                 },
             },
@@ -127,13 +130,15 @@ export function registerFeedRoutes<const Routes extends Record<string, unknown>>
                     return status(404, {
                         error: { code: 'not_found', message: 'Project not found' },
                     })
-                const [feeds, settings] = await Promise.all([
+                const [feeds, settings, installation] = await Promise.all([
                     options.store.list(params.projectId),
                     options.store.readProject(params.projectId),
+                    options.store.readSettings(),
                 ])
                 return {
                     feeds: feeds.map(feed => presentFeed(feed)),
                     enabled: settings.enabled,
+                    installationEnabled: installation.enabled,
                     canManage: await options.access.canAccessProject(
                         params.projectId,
                         user.id,

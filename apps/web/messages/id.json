@@ -6071,5 +6071,128 @@
     "performance_day": "Hari",
     "performance_week": "Pekan",
     "performance_not_reported_by_platform": "Tidak dilaporkan platform mana pun",
-    "performance_full_report": "Laporan lengkap"
+    "performance_full_report": "Laporan lengkap",
+    "project_archive_title": "Arsip proyek",
+    "project_archive_export_title": "Unduh arsip proyek",
+    "project_archive_export_description": "Postingan, saluran, dan pengaturan proyek. Detail masuk dan feed tidak pernah disertakan.",
+    "project_archive_export_button": "Unduh arsip",
+    "project_archive_preparing_message": "Menyiapkan arsip Anda. Ini bisa memakan waktu satu menit.",
+    "project_archive_downloaded_message": "Arsip diunduh.",
+    "project_archive_failed_message": "Arsip tidak dapat disiapkan. Coba lagi.",
+    "project_archive_expired_message": "Tautan unduhan ini sudah kedaluwarsa. Unduh arsip baru.",
+    "project_archive_import_title": "Impor arsip proyek",
+    "project_archive_import_description": "Buat proyek baru dari arsip proyek.",
+    "project_archive_import_button": "Impor arsip",
+    "project_archive_import_dialog_description": "Arsip menjadi proyek baru di sini. Postingannya tiba tanpa saluran.",
+    "project_archive_import_note": "Saluran, publikasi, komentar, dan media dalam arsip tidak dibuat ulang.",
+    "project_archive_import_limit_note": "Gunakan arsip Postdot hingga 12 MB.",
+    "project_archive_choose_file_label": "Pilih file arsip",
+    "project_archive_change_file_label": "Ganti file",
+    "project_archive_confirm_button": "Impor proyek",
+    "project_archive_open_button": "Buka proyek",
+    "project_archive_skipped_channels_message": "Saluran dan publikasinya tidak diimpor.",
+    "project_archive_skipped_comments_message": "Komentar tidak diimpor.",
+    "project_archive_skipped_media_message": "Media tidak diimpor.",
+    "project_archive_skipped_feeds_message": "Feed tidak diimpor.",
+    "project_archive_too_large_message": "Arsip ini lebih besar dari 12 MB. Pilih arsip yang lebih kecil.",
+    "project_archive_too_many_files_message": "Arsip ini berisi terlalu banyak file. Pilih arsip yang lebih kecil.",
+    "project_archive_not_archive_message": "File ini bukan arsip proyek Postdot. Pilih arsip yang diunduh dari Postdot.",
+    "project_archive_newer_message": "Arsip ini dibuat oleh Postdot yang lebih baru. Perbarui Postdot, lalu coba lagi.",
+    "project_archive_damaged_message": "Arsip ini rusak atau tidak lengkap. Unduh arsip baru dan coba lagi.",
+    "project_archive_empty_message": "Arsip ini kosong. Pilih file lain.",
+    "project_archive_forbidden_message": "Anda harus mengelola ruang kerja ini untuk mengimpor proyek.",
+    "project_archive_import_failed_message": "Arsip tidak dapat diimpor. Coba lagi.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} postingan diimpor",
+                "countPlural=other": "{c} postingan diimpor"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} tag diimpor",
+                "countPlural=other": "{c} tag diimpor"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} tanda tangan diimpor",
+                "countPlural=other": "{c} tanda tangan diimpor"
+            }
+        }
+    ],
+    "feeds_title": "Feed",
+    "feeds_description": "Setiap feed membawa item baru ke proyek ini sebagai draf.",
+    "feeds_enable_label": "Periksa feed proyek ini",
+    "feeds_enable_description": "Item baru menjadi draf. Tidak ada yang diterbitkan untuk Anda.",
+    "feeds_installation_paused_notice": "Pemeriksaan feed nonaktif di seluruh instalasi. Administrator dapat menyalakannya di pengaturan instalasi.",
+    "feeds_empty": "Belum ada feed. Tambahkan alamat feed publik untuk menerima item baru sebagai draf.",
+    "feeds_url_label": "Alamat feed",
+    "feeds_url_hint": "Alamat https publik, seperti https://example.com/feed.xml",
+    "feeds_name_label": "Nama (opsional)",
+    "feeds_add_button": "Tambah feed",
+    "feeds_paused_label": "Dijeda",
+    "feeds_next_check_message": "Pemeriksaan berikutnya: {when}",
+    "feeds_not_checked_message": "Belum diperiksa",
+    "feeds_last_check_failed_message": "Pemeriksaan terakhir gagal: {error}",
+    "feeds_pause_button": "Jeda",
+    "feeds_resume_button": "Lanjutkan",
+    "feeds_remove_button": "Hapus feed",
+    "feeds_remove_title": "Hapus feed ini?",
+    "feeds_remove_description": "Item baru tidak akan datang lagi. Draf yang sudah dibuat dari feed ini tetap ada di proyek ini.",
+    "feeds_remove_note": "Jika Anda menambahkan alamat yang sama lagi nanti, itemnya dapat datang lagi sebagai draf.",
+    "feeds_invalid_url_message": "Masukkan alamat https publik untuk feed.",
+    "feeds_error_redirect_message": "Alamat tersebut menjawab {status} dengan pengalihan, yang tidak diikuti.",
+    "feeds_error_answered_message": "Feed menjawab {status}.",
+    "feeds_error_too_large_message": "Balasan feed terlalu besar untuk dibaca.",
+    "feeds_error_too_deep_message": "Balasan feed terlalu bersarang untuk dibaca.",
+    "feeds_error_malformed_message": "Balasan tidak dapat dibaca sebagai feed.",
+    "feeds_error_not_feed_message": "Balasan bukan feed RSS atau Atom.",
+    "feeds_error_invalid_url_message": "Alamat feed bukan alamat https publik.",
+    "feeds_installation_description": "Item baru dari feed publik menjadi draf. Jika ini nonaktif, setiap pemeriksaan feed berhenti.",
+    "feeds_installation_enable_label": "Periksa feed di setiap proyek",
+    "feeds_installation_enable_description": "Saat nonaktif, feed tidak diperiksa di mana pun. Draf yang sudah dibuat tetap ada.",
+    "feeds_installation_saved_message": "Pengaturan feed disimpan",
+    "feeds_installation_load_failed_message": "Pengaturan feed tidak dapat dimuat.",
+    "assistant_budgets_title": "Penggunaan dan anggaran asisten",
+    "assistant_budgets_description": "Token yang dipakai bulan ini, batas untuk jawaban baru, dan sakelar untuk menjeda otomatisasi.",
+    "assistant_budgets_month_label": "Bulan ini",
+    "assistant_budgets_calls_label": "Panggilan",
+    "assistant_budgets_people_title": "Per orang",
+    "assistant_budgets_empty": "Belum ada yang memakai asisten bulan ini.",
+    "assistant_budgets_installation_cap_label": "Token instalasi per bulan",
+    "assistant_budgets_person_cap_label": "Token per orang setiap bulan",
+    "assistant_budgets_run_cap_label": "Token per proses otomatisasi",
+    "assistant_budgets_unlimited_hint": "Kosongkan kolom untuk tanpa batas.",
+    "assistant_budgets_invalid_message": "Masukkan bilangan bulat 1 atau lebih, atau kosongkan kolom.",
+    "assistant_budgets_load_failed_message": "Pengaturan penggunaan dan anggaran tidak dapat dimuat.",
+    "assistant_budgets_save_failed_message": "Pengaturan anggaran tidak dapat disimpan. Coba lagi.",
+    "assistant_budgets_saved_message": "Pengaturan anggaran disimpan",
+    "assistant_budgets_pause_label": "Jeda semua otomatisasi",
+    "assistant_budgets_pause_description": "Proses otomatisasi baru berhenti selagi ini aktif. Percakapan chat tetap berjalan.",
+    "assistant_budgets_paused_message": "Otomatisasi dijeda",
+    "assistant_budgets_resumed_message": "Otomatisasi dilanjutkan"
 }

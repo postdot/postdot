@@ -1829,6 +1829,8 @@ describe('Postdot API', () => {
                 '/api/assistant/memories/{memoryId}',
                 '/api/assistant/memory-settings',
                 '/api/settings/assistant/memories',
+                '/api/settings/assistant/usage',
+                '/api/settings/assistant/usage/budgets',
                 '/api/assistant/search',
                 '/api/assistant/shared/conversations',
                 '/api/assistant/shared/conversations/{conversationId}',

@@ -6076,5 +6076,128 @@
     "performance_day": "روز",
     "performance_week": "هفته",
     "performance_not_reported_by_platform": "هیچ پلتفرمی گزارش نمی‌دهد",
-    "performance_full_report": "گزارش کامل"
+    "performance_full_report": "گزارش کامل",
+    "project_archive_title": "بایگانی پروژه",
+    "project_archive_export_title": "دانلود بایگانی پروژه",
+    "project_archive_export_description": "پست‌ها، کانال‌ها و تنظیمات پروژه. جزئیات ورود و خوراک‌ها هرگز در آن نیستند.",
+    "project_archive_export_button": "دانلود بایگانی",
+    "project_archive_preparing_message": "بایگانی شما در حال آماده‌سازی است. ممکن است یک دقیقه طول بکشد.",
+    "project_archive_downloaded_message": "بایگانی دانلود شد.",
+    "project_archive_failed_message": "بایگانی آماده نشد. دوباره تلاش کنید.",
+    "project_archive_expired_message": "این پیوند دانلود منقضی شده است. یک بایگانی تازه دانلود کنید.",
+    "project_archive_import_title": "وارد کردن بایگانی پروژه",
+    "project_archive_import_description": "از یک بایگانی پروژه، پروژه‌ای تازه بسازید.",
+    "project_archive_import_button": "وارد کردن بایگانی",
+    "project_archive_import_dialog_description": "بایگانی در اینجا پروژه‌ای تازه می‌شود. پست‌های آن بدون کانال می‌رسند.",
+    "project_archive_import_note": "کانال‌ها، انتشارها، دیدگاه‌ها و رسانه‌های بایگانی دوباره ساخته نمی‌شوند.",
+    "project_archive_import_limit_note": "از یک بایگانی Postdot تا 12 MB استفاده کنید.",
+    "project_archive_choose_file_label": "انتخاب فایل بایگانی",
+    "project_archive_change_file_label": "تغییر فایل",
+    "project_archive_confirm_button": "وارد کردن پروژه",
+    "project_archive_open_button": "باز کردن پروژه",
+    "project_archive_skipped_channels_message": "کانال‌ها و انتشارهای آن‌ها وارد نشدند.",
+    "project_archive_skipped_comments_message": "دیدگاه‌ها وارد نشدند.",
+    "project_archive_skipped_media_message": "رسانه‌ها وارد نشدند.",
+    "project_archive_skipped_feeds_message": "خوراک‌ها وارد نشدند.",
+    "project_archive_too_large_message": "این بایگانی بزرگ‌تر از 12 MB است. یک بایگانی کوچک‌تر انتخاب کنید.",
+    "project_archive_too_many_files_message": "این بایگانی فایل‌های زیادی دارد. یک بایگانی کوچک‌تر انتخاب کنید.",
+    "project_archive_not_archive_message": "این فایل یک بایگانی پروژه Postdot نیست. یک بایگانی دانلودشده از Postdot انتخاب کنید.",
+    "project_archive_newer_message": "این بایگانی با نسخه تازه‌تری از Postdot ساخته شده است. Postdot را به‌روز کنید و دوباره تلاش کنید.",
+    "project_archive_damaged_message": "این بایگانی آسیب دیده یا ناقص است. یک بایگانی تازه دانلود کنید و دوباره تلاش کنید.",
+    "project_archive_empty_message": "این بایگانی خالی است. فایل دیگری انتخاب کنید.",
+    "project_archive_forbidden_message": "برای وارد کردن یک پروژه باید این فضای کاری را مدیریت کنید.",
+    "project_archive_import_failed_message": "بایگانی وارد نشد. دوباره تلاش کنید.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} پست وارد شد",
+                "countPlural=other": "{cE} پست وارد شد"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} برچسب وارد شد",
+                "countPlural=other": "{cE} برچسب وارد شد"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} امضا وارد شد",
+                "countPlural=other": "{cE} امضا وارد شد"
+            }
+        }
+    ],
+    "feeds_title": "فیدها",
+    "feeds_description": "هر فید موارد جدید را به‌صورت پیش‌نویس به این پروژه می‌آورد.",
+    "feeds_enable_label": "بررسی فیدهای این پروژه",
+    "feeds_enable_description": "موارد جدید پیش‌نویس می‌شوند. چیزی به جای شما منتشر نمی‌شود.",
+    "feeds_installation_paused_notice": "بررسی فیدها در کل نصب خاموش است. مدیر می‌تواند آن را در تنظیمات نصب روشن کند.",
+    "feeds_empty": "هنوز فیدی وجود ندارد. نشانی عمومی یک فید را اضافه کنید تا موارد جدید به‌صورت پیش‌نویس برسند.",
+    "feeds_url_label": "نشانی فید",
+    "feeds_url_hint": "نشانی https عمومی، مانند https://example.com/feed.xml",
+    "feeds_name_label": "نام (اختیاری)",
+    "feeds_add_button": "افزودن فید",
+    "feeds_paused_label": "متوقف شده",
+    "feeds_next_check_message": "بررسی بعدی: {when}",
+    "feeds_not_checked_message": "هنوز بررسی نشده",
+    "feeds_last_check_failed_message": "آخرین بررسی موفق نبود: {error}",
+    "feeds_pause_button": "توقف موقت",
+    "feeds_resume_button": "ادامه",
+    "feeds_remove_button": "حذف فید",
+    "feeds_remove_title": "این فید حذف شود؟",
+    "feeds_remove_description": "موارد جدید دیگر نخواهند رسید. پیش‌نویس‌هایی که از این فید ساخته شده‌اند در این پروژه می‌مانند.",
+    "feeds_remove_note": "اگر همان نشانی را بعداً دوباره اضافه کنید، موارد آن ممکن است دوباره به‌صورت پیش‌نویس برسند.",
+    "feeds_invalid_url_message": "یک نشانی https عمومی برای فید وارد کنید.",
+    "feeds_error_redirect_message": "آن نشانی با {status} و تغییر مسیر پاسخ داد و تغییر مسیرها دنبال نمی‌شوند.",
+    "feeds_error_answered_message": "فید با {status} پاسخ داد.",
+    "feeds_error_too_large_message": "پاسخ فید برای خواندن بیش از حد بزرگ بود.",
+    "feeds_error_too_deep_message": "پاسخ فید برای خواندن بیش از حد تودرتو بود.",
+    "feeds_error_malformed_message": "پاسخ به‌عنوان فید خوانده نشد.",
+    "feeds_error_not_feed_message": "پاسخ فید RSS یا Atom نبود.",
+    "feeds_error_invalid_url_message": "نشانی فید نشانی https عمومی نیست.",
+    "feeds_installation_description": "موارد جدید از فیدهای عمومی پیش‌نویس می‌شوند. خاموش کردن این گزینه همه بررسی‌های فید را متوقف می‌کند.",
+    "feeds_installation_enable_label": "بررسی فیدها در هر پروژه",
+    "feeds_installation_enable_description": "وقتی خاموش است، هیچ فیدی در هیچ‌جا بررسی نمی‌شود. پیش‌نویس‌های ساخته‌شده می‌مانند.",
+    "feeds_installation_saved_message": "تنظیم فید ذخیره شد",
+    "feeds_installation_load_failed_message": "تنظیم فید بارگیری نشد.",
+    "assistant_budgets_title": "مصرف و بودجه‌های دستیار",
+    "assistant_budgets_description": "توکن‌های استفاده‌شده در این ماه، محدودیت بودجه برای پاسخ‌های جدید و کلید توقف خودکارسازی.",
+    "assistant_budgets_month_label": "این ماه",
+    "assistant_budgets_calls_label": "فراخوانی‌ها",
+    "assistant_budgets_people_title": "برای هر نفر",
+    "assistant_budgets_empty": "این ماه کسی از دستیار استفاده نکرده است.",
+    "assistant_budgets_installation_cap_label": "توکن‌های نصب در هر ماه",
+    "assistant_budgets_person_cap_label": "توکن برای هر نفر در هر ماه",
+    "assistant_budgets_run_cap_label": "توکن برای هر اجرای خودکارسازی",
+    "assistant_budgets_unlimited_hint": "برای بدون محدودیت، یک بخش را خالی بگذارید.",
+    "assistant_budgets_invalid_message": "یک عدد صحیح 1 یا بزرگ‌تر وارد کنید یا بخش را خالی بگذارید.",
+    "assistant_budgets_load_failed_message": "تنظیمات مصرف و بودجه بارگیری نشد.",
+    "assistant_budgets_save_failed_message": "تنظیمات بودجه ذخیره نشد. دوباره تلاش کنید.",
+    "assistant_budgets_saved_message": "تنظیمات بودجه ذخیره شد",
+    "assistant_budgets_pause_label": "توقف همه خودکارسازی‌ها",
+    "assistant_budgets_pause_description": "وقتی روشن است، اجراهای جدید خودکارسازی متوقف می‌شوند. گفتگوهای چت همچنان کار می‌کنند.",
+    "assistant_budgets_paused_message": "خودکارسازی متوقف شد",
+    "assistant_budgets_resumed_message": "خودکارسازی از سر گرفته شد"
 }

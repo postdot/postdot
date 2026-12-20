@@ -6076,5 +6076,128 @@
     "performance_day": "Day",
     "performance_week": "Week",
     "performance_not_reported_by_platform": "Not reported by any platform",
-    "performance_full_report": "Full report"
+    "performance_full_report": "Full report",
+    "project_archive_title": "Project archive",
+    "project_archive_export_title": "Download project archive",
+    "project_archive_export_description": "Posts, channels and settings. Sign-in details and feeds are not included.",
+    "project_archive_export_button": "Download archive",
+    "project_archive_preparing_message": "Preparing your archive. This can take a minute.",
+    "project_archive_downloaded_message": "Archive downloaded.",
+    "project_archive_failed_message": "The archive could not be prepared. Try again.",
+    "project_archive_expired_message": "This download link has expired. Download a new archive.",
+    "project_archive_import_title": "Import project archive",
+    "project_archive_import_description": "Create a new project from a project archive.",
+    "project_archive_import_button": "Import archive",
+    "project_archive_import_dialog_description": "The archive becomes a new project here. Its posts arrive without channels.",
+    "project_archive_import_note": "Channels, publications, comments and media in the archive are not recreated.",
+    "project_archive_import_limit_note": "Use a Postdot archive up to 12 MB.",
+    "project_archive_choose_file_label": "Choose archive file",
+    "project_archive_change_file_label": "Change file",
+    "project_archive_confirm_button": "Import project",
+    "project_archive_open_button": "Open project",
+    "project_archive_skipped_channels_message": "Channels and their publications were not imported.",
+    "project_archive_skipped_comments_message": "Comments were not imported.",
+    "project_archive_skipped_media_message": "Media was not imported.",
+    "project_archive_skipped_feeds_message": "Feeds were not imported.",
+    "project_archive_too_large_message": "This archive is larger than 12 MB. Choose a smaller archive.",
+    "project_archive_too_many_files_message": "This archive has too many files. Choose a smaller archive.",
+    "project_archive_not_archive_message": "This file is not a Postdot project archive. Choose an archive downloaded from Postdot.",
+    "project_archive_newer_message": "This archive was made by a newer Postdot. Update Postdot, then try again.",
+    "project_archive_damaged_message": "This archive is damaged or incomplete. Download a fresh archive and try again.",
+    "project_archive_empty_message": "This archive is empty. Choose another file.",
+    "project_archive_forbidden_message": "You need to manage this workspace to import a project.",
+    "project_archive_import_failed_message": "The archive could not be imported. Try again.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post imported",
+                "countPlural=other": "{c} posts imported"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} tag imported",
+                "countPlural=other": "{c} tags imported"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} signature imported",
+                "countPlural=other": "{c} signatures imported"
+            }
+        }
+    ],
+    "feeds_title": "Feeds",
+    "feeds_description": "Each feed brings new items into this project as draft posts.",
+    "feeds_enable_label": "Check this project’s feeds",
+    "feeds_enable_description": "New items become drafts. Nothing is published for you.",
+    "feeds_installation_paused_notice": "Feed checks are off for the whole installation. An administrator can turn them on in installation settings.",
+    "feeds_empty": "No feeds yet. Add a public feed address to bring in new items as drafts.",
+    "feeds_url_label": "Feed address",
+    "feeds_url_hint": "A public https address, like https://example.com/feed.xml",
+    "feeds_name_label": "Name (optional)",
+    "feeds_add_button": "Add feed",
+    "feeds_paused_label": "Paused",
+    "feeds_next_check_message": "Next check: {when}",
+    "feeds_not_checked_message": "Not checked yet",
+    "feeds_last_check_failed_message": "Last check did not work: {error}",
+    "feeds_pause_button": "Pause",
+    "feeds_resume_button": "Resume",
+    "feeds_remove_button": "Remove feed",
+    "feeds_remove_title": "Remove this feed?",
+    "feeds_remove_description": "New items will stop coming in. Drafts already made from this feed stay in this project.",
+    "feeds_remove_note": "If you add the same address again later, its items may arrive again as drafts.",
+    "feeds_invalid_url_message": "Enter a public https address for the feed.",
+    "feeds_error_redirect_message": "That address answered {status} with a redirect, which is not followed.",
+    "feeds_error_answered_message": "The feed replied with {status}.",
+    "feeds_error_too_large_message": "The feed reply was too large to read.",
+    "feeds_error_too_deep_message": "The feed reply was nested too deeply to read.",
+    "feeds_error_malformed_message": "The reply was not readable as a feed.",
+    "feeds_error_not_feed_message": "The reply was not an RSS or Atom feed.",
+    "feeds_error_invalid_url_message": "The feed address is not a public https address.",
+    "feeds_installation_description": "New items from public feeds become draft posts. Turning this off stops every feed check.",
+    "feeds_installation_enable_label": "Check feeds in every project",
+    "feeds_installation_enable_description": "When off, no feed is checked anywhere. Drafts already made stay.",
+    "feeds_installation_saved_message": "Feed setting saved",
+    "feeds_installation_load_failed_message": "The feed setting could not be loaded.",
+    "assistant_budgets_title": "Assistant usage and budgets",
+    "assistant_budgets_description": "This month’s token use, the budget limits for new answers, and a switch to pause automations.",
+    "assistant_budgets_month_label": "This month",
+    "assistant_budgets_calls_label": "Calls",
+    "assistant_budgets_people_title": "Per person",
+    "assistant_budgets_empty": "No one has used the assistant this month.",
+    "assistant_budgets_installation_cap_label": "Installation tokens per month",
+    "assistant_budgets_person_cap_label": "Tokens per person each month",
+    "assistant_budgets_run_cap_label": "Tokens per automation run",
+    "assistant_budgets_unlimited_hint": "Leave a field empty for no limit.",
+    "assistant_budgets_invalid_message": "Enter a whole number of 1 or more, or leave the field empty.",
+    "assistant_budgets_load_failed_message": "The usage and budget settings could not be loaded.",
+    "assistant_budgets_save_failed_message": "The budget settings could not be saved. Try again.",
+    "assistant_budgets_saved_message": "Budget settings saved.",
+    "assistant_budgets_pause_label": "Pause all automations",
+    "assistant_budgets_pause_description": "New automation runs stop while this is on. Chat conversations keep working.",
+    "assistant_budgets_paused_message": "Automations paused",
+    "assistant_budgets_resumed_message": "Automations resumed"
 }

@@ -6078,5 +6078,128 @@
     "performance_day": "Tag",
     "performance_week": "Woche",
     "performance_not_reported_by_platform": "Von keiner Plattform gemeldet",
-    "performance_full_report": "Vollständiger Bericht"
+    "performance_full_report": "Vollständiger Bericht",
+    "project_archive_title": "Projektarchiv",
+    "project_archive_export_title": "Projektarchiv herunterladen",
+    "project_archive_export_description": "Posts, Kanäle und Projekteinstellungen. Anmeldedaten und Feeds sind niemals enthalten.",
+    "project_archive_export_button": "Archiv herunterladen",
+    "project_archive_preparing_message": "Ihr Archiv wird vorbereitet. Das kann eine Minute dauern.",
+    "project_archive_downloaded_message": "Archiv heruntergeladen.",
+    "project_archive_failed_message": "Das Archiv konnte nicht vorbereitet werden. Versuchen Sie es erneut.",
+    "project_archive_expired_message": "Dieser Download-Link ist abgelaufen. Laden Sie ein neues Archiv herunter.",
+    "project_archive_import_title": "Projektarchiv importieren",
+    "project_archive_import_description": "Erstellen Sie ein neues Projekt aus einem Projektarchiv.",
+    "project_archive_import_button": "Archiv importieren",
+    "project_archive_import_dialog_description": "Das Archiv wird hier zu einem neuen Projekt. Seine Posts kommen ohne Kanäle an.",
+    "project_archive_import_note": "Kanäle, Veröffentlichungen, Kommentare und Medien aus dem Archiv werden nicht neu erstellt.",
+    "project_archive_import_limit_note": "Verwenden Sie ein Postdot-Archiv bis zu 12 MB.",
+    "project_archive_choose_file_label": "Archivdatei auswählen",
+    "project_archive_change_file_label": "Datei ändern",
+    "project_archive_confirm_button": "Projekt importieren",
+    "project_archive_open_button": "Projekt öffnen",
+    "project_archive_skipped_channels_message": "Kanäle und ihre Veröffentlichungen wurden nicht importiert.",
+    "project_archive_skipped_comments_message": "Kommentare wurden nicht importiert.",
+    "project_archive_skipped_media_message": "Medien wurden nicht importiert.",
+    "project_archive_skipped_feeds_message": "Feeds wurden nicht importiert.",
+    "project_archive_too_large_message": "Dieses Archiv ist größer als 12 MB. Wählen Sie ein kleineres Archiv.",
+    "project_archive_too_many_files_message": "Dieses Archiv enthält zu viele Dateien. Wählen Sie ein kleineres Archiv.",
+    "project_archive_not_archive_message": "Diese Datei ist kein Postdot-Projektarchiv. Wählen Sie ein aus Postdot heruntergeladenes Archiv.",
+    "project_archive_newer_message": "Dieses Archiv stammt von einem neueren Postdot. Aktualisieren Sie Postdot und versuchen Sie es erneut.",
+    "project_archive_damaged_message": "Dieses Archiv ist beschädigt oder unvollständig. Laden Sie ein frisches Archiv herunter und versuchen Sie es erneut.",
+    "project_archive_empty_message": "Dieses Archiv ist leer. Wählen Sie eine andere Datei.",
+    "project_archive_forbidden_message": "Sie müssen diesen Arbeitsbereich verwalten, um ein Projekt zu importieren.",
+    "project_archive_import_failed_message": "Das Archiv konnte nicht importiert werden. Versuchen Sie es erneut.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} Beitrag importiert",
+                "countPlural=other": "{c} Beiträge importiert"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} Schlagwort importiert",
+                "countPlural=other": "{c} Schlagwörter importiert"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} Signatur importiert",
+                "countPlural=other": "{c} Signaturen importiert"
+            }
+        }
+    ],
+    "feeds_title": "RSS-Feeds",
+    "feeds_description": "Jeder Feed bringt neue Einträge als Entwürfe in dieses Projekt.",
+    "feeds_enable_label": "Feeds dieses Projekts prüfen",
+    "feeds_enable_description": "Neue Einträge werden Entwürfe. Für Sie wird nichts veröffentlicht.",
+    "feeds_installation_paused_notice": "Die Feed-Prüfung ist für die gesamte Installation aus. Ein Administrator kann sie in den Installationseinstellungen wieder einschalten.",
+    "feeds_empty": "Noch keine Feeds. Fügen Sie eine öffentliche Feed-Adresse hinzu, damit neue Einträge als Entwürfe ankommen.",
+    "feeds_url_label": "Feed-Adresse",
+    "feeds_url_hint": "Eine öffentliche https-Adresse, zum Beispiel https://example.com/feed.xml",
+    "feeds_name_label": "Titel (optional)",
+    "feeds_add_button": "Feed hinzufügen",
+    "feeds_paused_label": "Pausiert",
+    "feeds_next_check_message": "Nächste Prüfung: {when}",
+    "feeds_not_checked_message": "Noch nicht geprüft",
+    "feeds_last_check_failed_message": "Letzte Prüfung fehlgeschlagen: {error}",
+    "feeds_pause_button": "Pausieren",
+    "feeds_resume_button": "Fortsetzen",
+    "feeds_remove_button": "Feed entfernen",
+    "feeds_remove_title": "Diesen Feed entfernen?",
+    "feeds_remove_description": "Neue Einträge kommen nicht mehr an. Bereits erstellte Entwürfe aus diesem Feed bleiben in diesem Projekt.",
+    "feeds_remove_note": "Wenn Sie dieselbe Adresse später erneut hinzufügen, können ihre Einträge wieder als Entwürfe ankommen.",
+    "feeds_invalid_url_message": "Geben Sie eine öffentliche https-Adresse für den Feed ein.",
+    "feeds_error_redirect_message": "Diese Adresse antwortete mit {status} und einer Weiterleitung, der nicht gefolgt wird.",
+    "feeds_error_answered_message": "Der Feed antwortete mit {status}.",
+    "feeds_error_too_large_message": "Die Antwort des Feeds war zu groß zum Lesen.",
+    "feeds_error_too_deep_message": "Die Antwort des Feeds war zu tief verschachtelt zum Lesen.",
+    "feeds_error_malformed_message": "Die Antwort konnte nicht als Feed gelesen werden.",
+    "feeds_error_not_feed_message": "Die Antwort war weder ein RSS- noch ein Atom-Feed.",
+    "feeds_error_invalid_url_message": "Die Feed-Adresse ist keine öffentliche https-Adresse.",
+    "feeds_installation_description": "Neue Einträge aus öffentlichen Feeds werden Entwürfe. Wenn dies aus ist, stoppt jede Feed-Prüfung.",
+    "feeds_installation_enable_label": "Feeds in jedem Projekt prüfen",
+    "feeds_installation_enable_description": "Wenn aus, wird kein Feed irgendwo geprüft. Bereits erstellte Entwürfe bleiben.",
+    "feeds_installation_saved_message": "Feed-Einstellung gespeichert",
+    "feeds_installation_load_failed_message": "Die Feed-Einstellung konnte nicht geladen werden.",
+    "assistant_budgets_title": "Assistentnutzung und Budgets",
+    "assistant_budgets_description": "Die in diesem Monat genutzten Token, die Budgetlimits für neue Antworten und der Schalter, der Automatisierungen anhält.",
+    "assistant_budgets_month_label": "Dieser Monat",
+    "assistant_budgets_calls_label": "Anfragen",
+    "assistant_budgets_people_title": "Pro Person",
+    "assistant_budgets_empty": "Niemand hat den Assistenten diesen Monat genutzt.",
+    "assistant_budgets_installation_cap_label": "Tokens der Installation pro Monat",
+    "assistant_budgets_person_cap_label": "Tokens pro Person und Monat",
+    "assistant_budgets_run_cap_label": "Tokens pro Automatisierungslauf",
+    "assistant_budgets_unlimited_hint": "Lassen Sie ein Feld leer für kein Limit.",
+    "assistant_budgets_invalid_message": "Geben Sie eine ganze Zahl ab 1 ein oder lassen Sie das Feld leer.",
+    "assistant_budgets_load_failed_message": "Die Nutzungs- und Budgeteinstellungen konnten nicht geladen werden.",
+    "assistant_budgets_save_failed_message": "Die Budgeteinstellungen konnten nicht gespeichert werden. Versuchen Sie es erneut.",
+    "assistant_budgets_saved_message": "Budgeteinstellungen gespeichert",
+    "assistant_budgets_pause_label": "Alle Automatisierungen anhalten",
+    "assistant_budgets_pause_description": "Neue Automatisierungsläufe stoppen, solange dies eingeschaltet ist. Chatgespräche arbeiten weiter.",
+    "assistant_budgets_paused_message": "Automatisierungen angehalten",
+    "assistant_budgets_resumed_message": "Automatisierungen fortgesetzt"
 }

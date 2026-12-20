@@ -6071,5 +6071,128 @@
     "performance_day": "วัน",
     "performance_week": "สัปดาห์",
     "performance_not_reported_by_platform": "ไม่มีแพลตฟอร์มใดรายงาน",
-    "performance_full_report": "รายงานฉบับเต็ม"
+    "performance_full_report": "รายงานฉบับเต็ม",
+    "project_archive_title": "คลังโครงการ",
+    "project_archive_export_title": "ดาวน์โหลดคลังโครงการ",
+    "project_archive_export_description": "โพสต์ ช่อง และค่าการตั้งค่าโครงการ รายละเอียดการเข้าสู่ระบบและฟีดจะไม่ถูกใส่ไว้เสมอ",
+    "project_archive_export_button": "ดาวน์โหลดคลัง",
+    "project_archive_preparing_message": "กำลังเตรียมคลังของคุณ อาจใช้เวลาหนึ่งนาที",
+    "project_archive_downloaded_message": "ดาวน์โหลดคลังแล้ว",
+    "project_archive_failed_message": "ไม่สามารถเตรียมคลังได้ โปรดลองอีกครั้ง",
+    "project_archive_expired_message": "ลิงก์ดาวน์โหลดนี้หมดอายุแล้ว ดาวน์โหลดคลังใหม่",
+    "project_archive_import_title": "นำเข้าคลังโครงการ",
+    "project_archive_import_description": "สร้างโครงการใหม่จากคลังโครงการ",
+    "project_archive_import_button": "นำเข้าคลัง",
+    "project_archive_import_dialog_description": "คลังจะกลายเป็นโครงการใหม่ที่นี่ โพสต์ของมันมาถึงโดยไม่มีช่อง",
+    "project_archive_import_note": "ช่อง สิ่งพิมพ์ที่เผยแพร่ ความคิดเห็น และสื่อในคลังจะไม่ถูกสร้างใหม่",
+    "project_archive_import_limit_note": "ใช้คลัง Postdot ขนาดไม่เกิน 12 MB",
+    "project_archive_choose_file_label": "เลือกไฟล์คลัง",
+    "project_archive_change_file_label": "เปลี่ยนไฟล์",
+    "project_archive_confirm_button": "นำเข้าโครงการ",
+    "project_archive_open_button": "เปิดโครงการ",
+    "project_archive_skipped_channels_message": "ช่องและสิ่งพิมพ์ของมันไม่ได้ถูกนำเข้า",
+    "project_archive_skipped_comments_message": "ความคิดเห็นไม่ได้ถูกนำเข้า",
+    "project_archive_skipped_media_message": "สื่อไม่ได้ถูกนำเข้า",
+    "project_archive_skipped_feeds_message": "ฟีดไม่ได้ถูกนำเข้า",
+    "project_archive_too_large_message": "คลังนี้ใหญ่กว่า 12 MB โปรดเลือกคลังที่เล็กกว่า",
+    "project_archive_too_many_files_message": "คลังนี้มีไฟล์มากเกินไป โปรดเลือกคลังที่เล็กกว่า",
+    "project_archive_not_archive_message": "ไฟล์นี้ไม่ใช่คลังโครงการ Postdot โปรดเลือกคลังที่ดาวน์โหลดจาก Postdot",
+    "project_archive_newer_message": "คลังนี้สร้างโดย Postdot เวอร์ชันใหม่กว่า โปรดอัปเดต Postdot แล้วลองอีกครั้ง",
+    "project_archive_damaged_message": "คลังนี้เสียหายหรือไม่สมบูรณ์ ดาวน์โหลดคลังใหม่แล้วลองอีกครั้ง",
+    "project_archive_empty_message": "คลังนี้ว่างเปล่า โปรดเลือกไฟล์อื่น",
+    "project_archive_forbidden_message": "คุณต้องจัดการพื้นที่ทำงานนี้เพื่อนำเข้าโครงการ",
+    "project_archive_import_failed_message": "ไม่สามารถนำเข้าคลังได้ โปรดลองอีกครั้ง",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "นำเข้า {c} โพสต์แล้ว",
+                "countPlural=other": "นำเข้า {c} โพสต์แล้ว"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "นำเข้า {c} แท็กแล้ว",
+                "countPlural=other": "นำเข้า {c} แท็กแล้ว"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "นำเข้า {c} ลายเซ็นแล้ว",
+                "countPlural=other": "นำเข้า {c} ลายเซ็นแล้ว"
+            }
+        }
+    ],
+    "feeds_title": "ฟีด",
+    "feeds_description": "ฟีดแต่ละรายการนำรายการใหม่เข้ามาในโครงการนี้เป็นฉบับร่าง",
+    "feeds_enable_label": "ตรวจสอบฟีดของโครงการนี้",
+    "feeds_enable_description": "รายการใหม่กลายเป็นฉบับร่าง จะไม่มีอะไรเผยแพร่แทนคุณ",
+    "feeds_installation_paused_notice": "การตรวจสอบฟีดปิดอยู่ทั้งระบบติดตั้ง ผู้ดูแลระบบเปิดได้ในการตั้งค่าระบบติดตั้ง",
+    "feeds_empty": "ยังไม่มีฟีด เพิ่มที่อยู่ฟีดสาธารณะเพื่อรับรายการใหม่เป็นฉบับร่าง",
+    "feeds_url_label": "ที่อยู่ฟีด",
+    "feeds_url_hint": "ที่อยู่ https สาธารณะ เช่น https://example.com/feed.xml",
+    "feeds_name_label": "ชื่อ (ไม่บังคับ)",
+    "feeds_add_button": "เพิ่มฟีด",
+    "feeds_paused_label": "หยุดพักไว้",
+    "feeds_next_check_message": "การตรวจสอบครั้งต่อไป: {when}",
+    "feeds_not_checked_message": "ยังไม่ได้ตรวจสอบ",
+    "feeds_last_check_failed_message": "การตรวจสอบครั้งล่าสุดไม่สำเร็จ: {error}",
+    "feeds_pause_button": "หยุดพัก",
+    "feeds_resume_button": "ทำต่อ",
+    "feeds_remove_button": "ลบฟีด",
+    "feeds_remove_title": "ลบฟีดนี้?",
+    "feeds_remove_description": "รายการใหม่จะไม่มาอีก ฉบับร่างที่สร้างจากฟีดนี้แล้วจะยังคงอยู่ในโครงการนี้",
+    "feeds_remove_note": "หากเพิ่มที่อยู่เดิมอีกครั้งในภายหลัง รายการอาจกลับมาเป็นฉบับร่างอีกครั้ง",
+    "feeds_invalid_url_message": "ป้อนที่อยู่ https สาธารณะสำหรับฟีด",
+    "feeds_error_redirect_message": "ที่อยู่นั้นตอบ {status} พร้อมการเปลี่ยนเส้นทาง ซึ่งจะไม่ปฏิบัติตาม",
+    "feeds_error_answered_message": "ฟีดตอบ {status}",
+    "feeds_error_too_large_message": "การตอบกลับของฟีดใหญ่เกินกว่าจะอ่านได้",
+    "feeds_error_too_deep_message": "การตอบกลับของฟีดซ้อนลึกเกินกว่าจะอ่านได้",
+    "feeds_error_malformed_message": "อ่านการตอบกลับเป็นฟีดไม่ได้",
+    "feeds_error_not_feed_message": "การตอบกลับไม่ใช่ฟีด RSS หรือ Atom",
+    "feeds_error_invalid_url_message": "ที่อยู่ฟีดไม่ใช่ที่อยู่ https สาธารณะ",
+    "feeds_installation_description": "รายการใหม่จากฟีดสาธารณะกลายเป็นฉบับร่าง การปิดตัวเลือกนี้จะหยุดการตรวจสอบฟีดทั้งหมด",
+    "feeds_installation_enable_label": "ตรวจสอบฟีดในทุกโครงการ",
+    "feeds_installation_enable_description": "เมื่อปิด จะไม่มีการตรวจสอบฟีดที่ใดเลย ฉบับร่างที่สร้างไว้แล้วยังอยู่",
+    "feeds_installation_saved_message": "บันทึกการตั้งค่าฟีดแล้ว",
+    "feeds_installation_load_failed_message": "โหลดการตั้งค่าฟีดไม่ได้",
+    "assistant_budgets_title": "การใช้งานและงบประมาณของผู้ช่วย",
+    "assistant_budgets_description": "โทเคนที่ใช้ในเดือนนี้ ขีดจำกัดงบประมาณสำหรับคำตอบใหม่ และสวิตช์หยุดระบบอัตโนมัติชั่วคราว",
+    "assistant_budgets_month_label": "เดือนนี้",
+    "assistant_budgets_calls_label": "การเรียก",
+    "assistant_budgets_people_title": "ต่อคน",
+    "assistant_budgets_empty": "เดือนนี้ยังไม่มีใครใช้ผู้ช่วย",
+    "assistant_budgets_installation_cap_label": "โทเคนของการติดตั้งต่อเดือน",
+    "assistant_budgets_person_cap_label": "โทเคนต่อคนต่อเดือน",
+    "assistant_budgets_run_cap_label": "โทเคนต่อการรันระบบอัตโนมัติหนึ่งครั้ง",
+    "assistant_budgets_unlimited_hint": "เว้นช่องว่างไว้เพื่อไม่จำกัด",
+    "assistant_budgets_invalid_message": "กรอกจำนวนเต็มตั้งแต่ 1 ขึ้นไป หรือเว้นช่องว่างไว้",
+    "assistant_budgets_load_failed_message": "โหลดการตั้งค่าการใช้งานและงบประมาณไม่ได้",
+    "assistant_budgets_save_failed_message": "บันทึกการตั้งค่างบประมาณไม่ได้ ลองอีกครั้ง",
+    "assistant_budgets_saved_message": "บันทึกการตั้งค่างบประมาณแล้ว",
+    "assistant_budgets_pause_label": "หยุดระบบอัตโนมัติทั้งหมดชั่วคราว",
+    "assistant_budgets_pause_description": "การรันระบบอัตโนมัติใหม่จะหยุดขณะที่เปิดอยู่ ส่วนการสนทนาแชทยังทำงานได้",
+    "assistant_budgets_paused_message": "หยุดระบบอัตโนมัติชั่วคราวแล้ว",
+    "assistant_budgets_resumed_message": "เริ่มระบบอัตโนมัติอีกครั้งแล้ว"
 }

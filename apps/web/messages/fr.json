@@ -6176,5 +6176,131 @@
     "performance_day": "Jour",
     "performance_week": "Semaine",
     "performance_not_reported_by_platform": "Non remonté par les plateformes",
-    "performance_full_report": "Rapport complet"
+    "performance_full_report": "Rapport complet",
+    "project_archive_title": "Archive du projet",
+    "project_archive_export_title": "Télécharger l’archive du projet",
+    "project_archive_export_description": "Posts, canaux et réglages du projet. Les identifiants de connexion et les fils ne sont jamais inclus.",
+    "project_archive_export_button": "Télécharger l’archive",
+    "project_archive_preparing_message": "Préparation de votre archive. Cela peut prendre une minute.",
+    "project_archive_downloaded_message": "Archive téléchargée.",
+    "project_archive_failed_message": "L’archive n’a pas pu être préparée. Réessayez.",
+    "project_archive_expired_message": "Ce lien de téléchargement a expiré. Téléchargez une nouvelle archive.",
+    "project_archive_import_title": "Importer l’archive du projet",
+    "project_archive_import_description": "Créer un nouveau projet depuis une archive de projet.",
+    "project_archive_import_button": "Importer l’archive",
+    "project_archive_import_dialog_description": "L’archive devient un nouveau projet ici. Ses posts arrivent sans canaux.",
+    "project_archive_import_note": "Les canaux, publications, commentaires et médias de l’archive ne sont pas recréés.",
+    "project_archive_import_limit_note": "Utilisez une archive Postdot de 12 Mo maximum.",
+    "project_archive_choose_file_label": "Choisir le fichier d’archive",
+    "project_archive_change_file_label": "Changer de fichier",
+    "project_archive_confirm_button": "Importer le projet",
+    "project_archive_open_button": "Ouvrir le projet",
+    "project_archive_skipped_channels_message": "Les canaux et leurs publications n’ont pas été importés.",
+    "project_archive_skipped_comments_message": "Les commentaires n’ont pas été importés.",
+    "project_archive_skipped_media_message": "Les médias n’ont pas été importés.",
+    "project_archive_skipped_feeds_message": "Les fils n’ont pas été importés.",
+    "project_archive_too_large_message": "Cette archive dépasse 12 Mo. Choisissez une archive plus petite.",
+    "project_archive_too_many_files_message": "Cette archive contient trop de fichiers. Choisissez une archive plus petite.",
+    "project_archive_not_archive_message": "Ce fichier n’est pas une archive de projet Postdot. Choisissez une archive téléchargée depuis Postdot.",
+    "project_archive_newer_message": "Cette archive vient d’un Postdot plus récent. Mettez Postdot à jour, puis réessayez.",
+    "project_archive_damaged_message": "Cette archive est endommagée ou incomplète. Téléchargez une archive récente et réessayez.",
+    "project_archive_empty_message": "Cette archive est vide. Choisissez un autre fichier.",
+    "project_archive_forbidden_message": "Vous devez gérer cet espace de travail pour importer un projet.",
+    "project_archive_import_failed_message": "L’archive n’a pas pu être importée. Réessayez.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post importé",
+                "countPlural=many": "{c} posts importés",
+                "countPlural=other": "{c} posts importés"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} étiquette importée",
+                "countPlural=many": "{c} étiquettes importées",
+                "countPlural=other": "{c} étiquettes importées"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} signature importée",
+                "countPlural=many": "{c} signatures importées",
+                "countPlural=other": "{c} signatures importées"
+            }
+        }
+    ],
+    "feeds_title": "Flux",
+    "feeds_description": "Chaque flux apporte de nouveaux éléments à ce projet sous forme de brouillons.",
+    "feeds_enable_label": "Vérifier les flux de ce projet",
+    "feeds_enable_description": "Les nouveaux éléments deviennent des brouillons. Rien n’est publié pour vous.",
+    "feeds_installation_paused_notice": "La vérification des flux est désactivée pour toute l’installation. Un administrateur peut l’activer dans les paramètres d’installation.",
+    "feeds_empty": "Aucun flux pour le moment. Ajoutez l’adresse publique d’un flux pour recevoir de nouveaux éléments sous forme de brouillons.",
+    "feeds_url_label": "Adresse du flux",
+    "feeds_url_hint": "Une adresse https publique, comme https://example.com/feed.xml",
+    "feeds_name_label": "Nom (facultatif)",
+    "feeds_add_button": "Ajouter un flux",
+    "feeds_paused_label": "En pause",
+    "feeds_next_check_message": "Prochaine vérification : {when}",
+    "feeds_not_checked_message": "Pas encore vérifié",
+    "feeds_last_check_failed_message": "Dernière vérification échouée : {error}",
+    "feeds_pause_button": "Mettre en pause",
+    "feeds_resume_button": "Reprendre",
+    "feeds_remove_button": "Retirer le flux",
+    "feeds_remove_title": "Retirer ce flux ?",
+    "feeds_remove_description": "Les nouveaux éléments ne viendront plus. Les brouillons déjà créés à partir de ce flux restent dans ce projet.",
+    "feeds_remove_note": "Si vous ajoutez à nouveau la même adresse plus tard, ses éléments pourront arriver à nouveau sous forme de brouillons.",
+    "feeds_invalid_url_message": "Saisissez une adresse https publique pour le flux.",
+    "feeds_error_redirect_message": "Cette adresse a répondu {status} avec une redirection, qui n’est pas suivie.",
+    "feeds_error_answered_message": "Le flux a répondu {status}.",
+    "feeds_error_too_large_message": "La réponse du flux était trop volumineuse pour être lue.",
+    "feeds_error_too_deep_message": "La réponse du flux était trop imbriquée pour être lue.",
+    "feeds_error_malformed_message": "La réponse n’a pas pu être lue comme un flux.",
+    "feeds_error_not_feed_message": "La réponse n’était ni un flux RSS ni un flux Atom.",
+    "feeds_error_invalid_url_message": "L’adresse du flux n’est pas une adresse https publique.",
+    "feeds_installation_description": "Les nouveaux éléments des flux publics deviennent des brouillons. Désactiver ceci arrête toute vérification de flux.",
+    "feeds_installation_enable_label": "Vérifier les flux dans tous les projets",
+    "feeds_installation_enable_description": "Quand c’est désactivé, aucun flux n’est vérifié. Les brouillons déjà créés restent.",
+    "feeds_installation_saved_message": "Paramètre de flux enregistré",
+    "feeds_installation_load_failed_message": "Le paramètre de flux n’a pas pu être chargé.",
+    "assistant_budgets_title": "Utilisation et budgets de l’assistant",
+    "assistant_budgets_description": "Les jetons utilisés ce mois-ci, les limites pour les nouvelles réponses et l’interrupteur qui met les automatisations en pause.",
+    "assistant_budgets_month_label": "Ce mois-ci",
+    "assistant_budgets_calls_label": "Appels",
+    "assistant_budgets_people_title": "Par personne",
+    "assistant_budgets_empty": "Personne n’a utilisé l’assistant ce mois-ci.",
+    "assistant_budgets_installation_cap_label": "Jetons de l’installation par mois",
+    "assistant_budgets_person_cap_label": "Jetons par personne chaque mois",
+    "assistant_budgets_run_cap_label": "Jetons par exécution automatisée",
+    "assistant_budgets_unlimited_hint": "Laissez un champ vide pour aucune limite.",
+    "assistant_budgets_invalid_message": "Saisissez un nombre entier d’au moins 1, ou laissez le champ vide.",
+    "assistant_budgets_load_failed_message": "Les réglages d’utilisation et de budget n’ont pas pu être chargés.",
+    "assistant_budgets_save_failed_message": "Les réglages de budget n’ont pas pu être enregistrés. Réessayez.",
+    "assistant_budgets_saved_message": "Réglages de budget enregistrés",
+    "assistant_budgets_pause_label": "Mettre toutes les automatisations en pause",
+    "assistant_budgets_pause_description": "Les nouvelles exécutions automatisées s’arrêtent. Les conversations par chat continuent de fonctionner.",
+    "assistant_budgets_paused_message": "Automatisations en pause",
+    "assistant_budgets_resumed_message": "Automatisations reprises"
 }

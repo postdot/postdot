@@ -6076,5 +6076,128 @@
     "performance_day": "Dag",
     "performance_week": "Week",
     "performance_not_reported_by_platform": "Niet gerapporteerd door een platform",
-    "performance_full_report": "Volledig rapport"
+    "performance_full_report": "Volledig rapport",
+    "project_archive_title": "Projectarchief",
+    "project_archive_export_title": "Projectarchief downloaden",
+    "project_archive_export_description": "Posts, kanalen en projectinstellingen. Inloggegevens en feeds zijn nooit inbegrepen.",
+    "project_archive_export_button": "Archief downloaden",
+    "project_archive_preparing_message": "Je archief wordt voorbereid. Dit kan een minuut duren.",
+    "project_archive_downloaded_message": "Archief gedownload.",
+    "project_archive_failed_message": "Het archief kon niet worden voorbereid. Probeer het opnieuw.",
+    "project_archive_expired_message": "Deze downloadlink is verlopen. Download een nieuw archief.",
+    "project_archive_import_title": "Projectarchief importeren",
+    "project_archive_import_description": "Maak een nieuw project van een projectarchief.",
+    "project_archive_import_button": "Archief importeren",
+    "project_archive_import_dialog_description": "Het archief wordt hier een nieuw project. De posts komen zonder kanalen aan.",
+    "project_archive_import_note": "Kanalen, publicaties, reacties en media uit het archief worden niet opnieuw aangemaakt.",
+    "project_archive_import_limit_note": "Gebruik een Postdot-archief tot 12 MB.",
+    "project_archive_choose_file_label": "Archiefbestand kiezen",
+    "project_archive_change_file_label": "Bestand wijzigen",
+    "project_archive_confirm_button": "Project importeren",
+    "project_archive_open_button": "Project openen",
+    "project_archive_skipped_channels_message": "Kanalen en hun publicaties zijn niet geïmporteerd.",
+    "project_archive_skipped_comments_message": "Reacties zijn niet geïmporteerd.",
+    "project_archive_skipped_media_message": "Media is niet geïmporteerd.",
+    "project_archive_skipped_feeds_message": "Feeds zijn niet geïmporteerd.",
+    "project_archive_too_large_message": "Dit archief is groter dan 12 MB. Kies een kleiner archief.",
+    "project_archive_too_many_files_message": "Dit archief bevat te veel bestanden. Kies een kleiner archief.",
+    "project_archive_not_archive_message": "Dit bestand is geen Postdot-projectarchief. Kies er een dat uit Postdot is gedownload.",
+    "project_archive_newer_message": "Dit archief komt uit een nieuwere Postdot. Werk Postdot bij en probeer het opnieuw.",
+    "project_archive_damaged_message": "Dit archief is beschadigd of onvolledig. Download een nieuw archief en probeer het opnieuw.",
+    "project_archive_empty_message": "Dit archief is leeg. Kies een ander bestand.",
+    "project_archive_forbidden_message": "Je moet deze werkruimte beheren om een project te importeren.",
+    "project_archive_import_failed_message": "Het archief kon niet worden geïmporteerd. Probeer het opnieuw.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} bericht geïmporteerd",
+                "countPlural=other": "{c} berichten geïmporteerd"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} tag geïmporteerd",
+                "countPlural=other": "{c} tags geïmporteerd"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} handtekening geïmporteerd",
+                "countPlural=other": "{c} handtekeningen geïmporteerd"
+            }
+        }
+    ],
+    "feeds_title": "RSS-feeds",
+    "feeds_description": "Elke feed brengt nieuwe items als concepten naar dit project.",
+    "feeds_enable_label": "Feeds van dit project controleren",
+    "feeds_enable_description": "Nieuwe items worden concepten. Er wordt niets voor je gepubliceerd.",
+    "feeds_installation_paused_notice": "Het controleren van feeds staat voor de hele installatie uit. Een beheerder kan dit aanzetten in de installatie-instellingen.",
+    "feeds_empty": "Nog geen feeds. Voeg een openbaar feedadres toe om nieuwe items als concepten te ontvangen.",
+    "feeds_url_label": "Feedadres",
+    "feeds_url_hint": "Een openbaar https-adres, zoals https://example.com/feed.xml",
+    "feeds_name_label": "Naam (optioneel)",
+    "feeds_add_button": "Feed toevoegen",
+    "feeds_paused_label": "Gepauzeerd",
+    "feeds_next_check_message": "Volgende controle: {when}",
+    "feeds_not_checked_message": "Nog niet gecontroleerd",
+    "feeds_last_check_failed_message": "Laatste controle mislukt: {error}",
+    "feeds_pause_button": "Pauzeren",
+    "feeds_resume_button": "Hervatten",
+    "feeds_remove_button": "Feed verwijderen",
+    "feeds_remove_title": "Deze feed verwijderen?",
+    "feeds_remove_description": "Nieuwe items komen niet meer binnen. Concepten die al uit deze feed zijn gemaakt, blijven in dit project.",
+    "feeds_remove_note": "Als je later hetzelfde adres opnieuw toevoegt, kunnen de items opnieuw als concepten arriveren.",
+    "feeds_invalid_url_message": "Voer een openbaar https-adres voor de feed in.",
+    "feeds_error_redirect_message": "Dat adres antwoordde {status} met een omleiding, die niet wordt gevolgd.",
+    "feeds_error_answered_message": "De feed antwoordde met {status}.",
+    "feeds_error_too_large_message": "Het antwoord van de feed was te groot om te lezen.",
+    "feeds_error_too_deep_message": "Het antwoord van de feed was te diep genest om te lezen.",
+    "feeds_error_malformed_message": "Het antwoord kon niet als feed worden gelezen.",
+    "feeds_error_not_feed_message": "Het antwoord was geen RSS- of Atom-feed.",
+    "feeds_error_invalid_url_message": "Het feedadres is geen openbaar https-adres.",
+    "feeds_installation_description": "Nieuwe items uit openbare feeds worden concepten. Als dit uit staat, stopt elke feedcontrole.",
+    "feeds_installation_enable_label": "Feeds in elk project controleren",
+    "feeds_installation_enable_description": "Als dit uit staat, wordt nergens een feed gecontroleerd. Concepten die al zijn gemaakt blijven.",
+    "feeds_installation_saved_message": "Feedinstelling opgeslagen",
+    "feeds_installation_load_failed_message": "De feedinstelling kon niet worden geladen.",
+    "assistant_budgets_title": "Assistentgebruik en budgetten",
+    "assistant_budgets_description": "De tokens die deze maand zijn gebruikt, de limieten voor nieuwe antwoorden en de schakelaar die automatiseringen pauzeert.",
+    "assistant_budgets_month_label": "Deze maand",
+    "assistant_budgets_calls_label": "Aanroepen",
+    "assistant_budgets_people_title": "Per persoon",
+    "assistant_budgets_empty": "Niemand heeft deze maand de assistent gebruikt.",
+    "assistant_budgets_installation_cap_label": "Tokens van de installatie per maand",
+    "assistant_budgets_person_cap_label": "Tokens per persoon per maand",
+    "assistant_budgets_run_cap_label": "Tokens per geautomatiseerde uitvoering",
+    "assistant_budgets_unlimited_hint": "Laat een veld leeg voor geen limiet.",
+    "assistant_budgets_invalid_message": "Voer een heel getal van 1 of meer in, of laat het veld leeg.",
+    "assistant_budgets_load_failed_message": "De gebruiks- en budgetinstellingen konden niet worden geladen.",
+    "assistant_budgets_save_failed_message": "De budgetinstellingen konden niet worden opgeslagen. Probeer het opnieuw.",
+    "assistant_budgets_saved_message": "Budgetinstellingen opgeslagen",
+    "assistant_budgets_pause_label": "Alle automatiseringen pauzeren",
+    "assistant_budgets_pause_description": "Nieuwe geautomatiseerde uitvoeringen stoppen terwijl dit aan staat. Chatgesprekken blijven werken.",
+    "assistant_budgets_paused_message": "Automatiseringen gepauzeerd",
+    "assistant_budgets_resumed_message": "Automatiseringen hervat"
 }

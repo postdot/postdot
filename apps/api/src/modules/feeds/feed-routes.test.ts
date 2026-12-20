@@ -114,7 +114,11 @@ test('a feed can be added, paused, resumed and removed', async () => {
     await fixture(async ({ call, root }) => {
         const empty = await call(`${root}/feeds`)
         expect(empty.status).toBe(200)
-        expect(await empty.json()).toMatchObject({ feeds: [], enabled: false })
+        expect(await empty.json()).toMatchObject({
+            feeds: [],
+            enabled: false,
+            installationEnabled: false,
+        })
 
         const created = await call(`${root}/feeds`, 'POST', {
             url: 'https://example.com/feed.xml',
@@ -190,14 +194,22 @@ test('feed items list the drafts they produced, newest first', async () => {
 })
 
 test('the installation switch belongs to an installation administrator', async () => {
-    await fixture(async ({ call }) => {
+    await fixture(async ({ call, root }) => {
         const settings = await call('/api/settings/feeds')
         expect(settings.status).toBe(200)
         expect(await settings.json()).toMatchObject({ enabled: false })
+        // A project reader sees the installation switch read-only, so Studio
+        // can explain why polling is paused without administrator access.
+        expect(await (await call(`${root}/feeds`)).json()).toMatchObject({
+            installationEnabled: false,
+        })
 
         const enabled = await call('/api/settings/feeds', 'PUT', { enabled: true })
         expect(enabled.status).toBe(200)
         expect(await enabled.json()).toMatchObject({ enabled: true })
+        expect(await (await call(`${root}/feeds`)).json()).toMatchObject({
+            installationEnabled: true,
+        })
     })
 })
 
@@ -253,6 +265,10 @@ test('a viewer can read feeds but cannot change them, and the installation switc
             role: 'viewer',
         })
         expect((await viewer.call(`${root}/feeds`)).status).toBe(200)
+        expect(await (await viewer.call(`${root}/feeds`)).json()).toMatchObject({
+            canManage: false,
+            installationEnabled: false,
+        })
         expect((await viewer.call(`${root}/feeds/items`)).status).toBe(200)
         expect(
             (await viewer.call(`${root}/feeds`, 'POST', { url: 'https://example.com/other.xml' }))

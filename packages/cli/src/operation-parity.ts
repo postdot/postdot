@@ -448,6 +448,10 @@ export const cliCoveredOperationIds: readonly string[] = [
 
 /** Operations with no CLI command, each with the reason it stays out. */
 export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
+    getAssistantUsage:
+        'admin-console: assistant token usage and budget caps are administered from Studio, the HTTP API and MCP; the CLI has no budget command yet.',
+    saveAssistantBudgets:
+        'admin-console: assistant token budget caps and the automations kill switch are administered from Studio, the HTTP API and MCP; the CLI has no budget command yet.',
     configureChannelGif:
         'session-only: accepting the provider terms for a channel is an installation administrator decision made in the Studio channel menu.',
     getChannelGif:
