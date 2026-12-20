@@ -6520,5 +6520,11 @@
     "automations_run_actions_label": "Wykonane działania",
     "automations_run_no_actions_label": "Brak wykonanych działań",
     "automations_run_error_label": "Co poszło nie tak",
-    "automations_run_tokens_label": "Zużyte tokeny"
+    "automations_run_tokens_label": "Zużyte tokeny",
+    "demo_try_button": "Wypróbuj interaktywne demo",
+    "demo_mode_title": "Tryb demo",
+    "demo_mode_description": "Publikowanie jest symulowane lokalnie. Nic nie opuszcza tego serwera. Ten obszar roboczy wygasa automatycznie.",
+    "demo_reset_button": "Resetuj demo",
+    "demo_unavailable_message": "Nie udało się uruchomić interaktywnego dema. Spróbuj ponownie.",
+    "demo_reset_failed_message": "Nie udało się zresetować obszaru demo. Spróbuj ponownie."
 }

@@ -6416,5 +6416,11 @@
     "automations_run_actions_label": "Ações realizadas",
     "automations_run_no_actions_label": "Nenhuma ação realizada",
     "automations_run_error_label": "O que correu mal",
-    "automations_run_tokens_label": "Tokens usados"
+    "automations_run_tokens_label": "Tokens usados",
+    "demo_try_button": "Experimentar a demo interativa",
+    "demo_mode_title": "Modo demo",
+    "demo_mode_description": "A publicação é simulada localmente. Nada sai deste servidor. Este espaço expira automaticamente.",
+    "demo_reset_button": "Repor a demo",
+    "demo_unavailable_message": "Não foi possível iniciar a demo interativa. Tente novamente.",
+    "demo_reset_failed_message": "Não foi possível repor o espaço demo. Tente novamente."
 }

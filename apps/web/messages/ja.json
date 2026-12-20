@@ -6307,5 +6307,11 @@
     "automations_run_actions_label": "実行した操作",
     "automations_run_no_actions_label": "操作はありませんでした",
     "automations_run_error_label": "問題の内容",
-    "automations_run_tokens_label": "使用トークン数"
+    "automations_run_tokens_label": "使用トークン数",
+    "demo_try_button": "インタラクティブデモを試す",
+    "demo_mode_title": "デモモード",
+    "demo_mode_description": "公開はローカルでシミュレーションされ、このサーバーから外部送信されません。このワークスペースは自動的に期限切れになります。",
+    "demo_reset_button": "デモをリセット",
+    "demo_unavailable_message": "インタラクティブデモを開始できませんでした。もう一度お試しください。",
+    "demo_reset_failed_message": "デモワークスペースをリセットできませんでした。もう一度お試しください。"
 }

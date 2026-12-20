@@ -6728,5 +6728,11 @@
     "automations_run_actions_label": "الإجراءات المتخذة",
     "automations_run_no_actions_label": "لم تُتخذ إجراءات",
     "automations_run_error_label": "ما حدث خطأ",
-    "automations_run_tokens_label": "الرموز المستخدمة"
+    "automations_run_tokens_label": "الرموز المستخدمة",
+    "demo_try_button": "جرّب العرض التفاعلي",
+    "demo_mode_title": "وضع العرض",
+    "demo_mode_description": "يُحاكى النشر محليًا ولا يغادر هذا الخادم شيئًا. تنتهي مساحة العمل هذه تلقائيًا.",
+    "demo_reset_button": "إعادة تعيين العرض",
+    "demo_unavailable_message": "تعذّر بدء العرض التفاعلي. حاول مرة أخرى.",
+    "demo_reset_failed_message": "تعذّر إعادة تعيين مساحة العرض. حاول مرة أخرى."
 }

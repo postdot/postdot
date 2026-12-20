@@ -35,6 +35,8 @@ const instanceBootstrapModeSchema = Type.Union([
 ])
 const instanceSetupStatusSchema = Type.Object({
     setupAvailable: Type.Boolean(),
+    /** True only on official demo deployments (Track B); Studio shows the demo entry then. */
+    demoMode: Type.Boolean(),
     bootstrapMode: instanceBootstrapModeSchema,
     /** The installation's identity provider, offered on the sign-in page. */
     singleSignOn: Type.Union([
@@ -109,6 +111,7 @@ export function createPublicInstanceRoutes(
         readonly database: DatabaseHandle
         readonly allowAdditionalSignups?: boolean
         readonly bootstrap?: PostdotBootstrapController
+        readonly demoMode?: boolean
         readonly now?: () => number
         readonly singleSignOnLabel?: () => string | undefined
     }
@@ -137,6 +140,7 @@ export function createPublicInstanceRoutes(
                 const label = options.singleSignOnLabel?.()
                 return {
                     setupAvailable,
+                    demoMode: options.demoMode === true,
                     bootstrapMode: setupAvailable ? bootstrapModeConfig : ('claimed' as const),
                     singleSignOn:
                         label === undefined ? null : { providerId: postdotOidcProviderId, label },

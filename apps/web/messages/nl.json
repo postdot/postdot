@@ -6312,5 +6312,11 @@
     "automations_run_actions_label": "Uitgevoerde acties",
     "automations_run_no_actions_label": "Geen acties uitgevoerd",
     "automations_run_error_label": "Wat er misging",
-    "automations_run_tokens_label": "Gebruikte tokens"
+    "automations_run_tokens_label": "Gebruikte tokens",
+    "demo_try_button": "Probeer de interactieve demo",
+    "demo_mode_title": "Demomodus",
+    "demo_mode_description": "Publiceren wordt lokaal gesimuleerd. Niets verlaat deze server. Deze werkruimte verloopt automatisch.",
+    "demo_reset_button": "Demo resetten",
+    "demo_unavailable_message": "De interactieve demo kon niet starten. Probeer het opnieuw.",
+    "demo_reset_failed_message": "De demowerkruimte kon niet worden gereset. Probeer het opnieuw."
 }

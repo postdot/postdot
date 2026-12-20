@@ -6312,5 +6312,11 @@
     "automations_run_actions_label": "کیے گئے اقدامات",
     "automations_run_no_actions_label": "کوئی اقدام نہیں کیا گیا",
     "automations_run_error_label": "کیا غلط ہوا",
-    "automations_run_tokens_label": "استعمال شدہ ٹوکن"
+    "automations_run_tokens_label": "استعمال شدہ ٹوکن",
+    "demo_try_button": "انٹرایکٹو ڈیمو آزمائیں",
+    "demo_mode_title": "ڈیمو موڈ",
+    "demo_mode_description": "اشاعت مقامی طور پر نقل کی جاتی ہے؛ کچھ بھی اس سرور سے باہر نہیں جاتا۔ یہ ورک اسپیس خودکار طور پر ختم ہو جاتا ہے۔",
+    "demo_reset_button": "ڈیمو ری سیٹ کریں",
+    "demo_unavailable_message": "انٹرایکٹو ڈیمو شروع نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
+    "demo_reset_failed_message": "ڈیمو ورک اسپیس ری سیٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
 }

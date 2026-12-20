@@ -91,6 +91,15 @@ export interface PublicationWorkerOptions {
     readonly onRunCompleted?: (observation: PublicationWorkerRunObservation) => void
     /** Notified (best-effort) when a publication settles as failed; see the workflow store. */
     readonly onPublicationFailed?: (event: PublicationFailedEvent) => void | Promise<void>
+    /**
+     * Demo mode (Track B): when this returns a receipt, the publication is
+     * settled locally as published and no external network is contacted.
+     * Returning `null` keeps the real dispatch path.
+     */
+    readonly simulatePublication?: (input: {
+        readonly projectId: string
+        readonly publicationId: string
+    }) => Promise<{ readonly externalId: string; readonly externalUrl: string } | null>
 }
 
 export interface PublicationWorker {
@@ -257,6 +266,7 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
                                             threadStore,
                                             connectionHealthStore,
                                             publisherStore,
+                                            simulatePublication: options.simulatePublication,
                                             publisherCredentialStore:
                                                 options.publisherCredentialStore,
                                             media: options.media,
@@ -373,6 +383,7 @@ async function performExternalEffect(input: {
         context: { readonly projectId: string }
     ) => string | null | Promise<string | null>
     readonly customHttpTransport: CustomHttpTransport
+    readonly simulatePublication?: PublicationWorkerOptions['simulatePublication']
     readonly resolveCustomHttpMediaUrl?: (
         media: CustomHttpMediaDescriptor,
         context: { readonly projectId: string }
@@ -382,6 +393,23 @@ async function performExternalEffect(input: {
     const { job, builtInProviderRegistry, providerMediaDeliveryStore, publisherStore } = input
     if (job.claimToken === null) {
         return permanentFailure('The claimed publication has no execution fence')
+    }
+
+    // Demo simulation runs before execution-target resolution: demo channels
+    // intentionally have no publisher connections or credentials, and no
+    // external network is contacted for them.
+    if (input.simulatePublication !== undefined) {
+        const simulated = await input.simulatePublication({
+            projectId: job.projectId,
+            publicationId: job.publicationId,
+        })
+        if (simulated !== null) {
+            return {
+                type: 'published',
+                externalId: simulated.externalId,
+                externalUrl: simulated.externalUrl,
+            }
+        }
     }
 
     const target = await publisherStore.getPublisherExecutionTarget(job.id, job.claimToken)

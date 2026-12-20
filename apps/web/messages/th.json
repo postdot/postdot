@@ -6307,5 +6307,11 @@
     "automations_run_actions_label": "การดำเนินการที่ทำ",
     "automations_run_no_actions_label": "ไม่มีการดำเนินการ",
     "automations_run_error_label": "สิ่งที่ผิดพลาด",
-    "automations_run_tokens_label": "โทเค็นที่ใช้"
+    "automations_run_tokens_label": "โทเค็นที่ใช้",
+    "demo_try_button": "ทดลองสาธิตแบบโต้ตอบ",
+    "demo_mode_title": "โหมดสาธิต",
+    "demo_mode_description": "การเผยแพร่จำลองในเครื่อง ไม่มีอะไรออกจากเซิร์ฟเวอร์นี้ พื้นที่ทำงานนี้จะหมดอายุโดยอัตโนมัติ",
+    "demo_reset_button": "รีเซ็ตสาธิต",
+    "demo_unavailable_message": "เริ่มสาธิตแบบโต้ตอบไม่ได้ โปรดลองอีกครั้ง",
+    "demo_reset_failed_message": "รีเซ็ตพื้นที่สาธิตไม่ได้ โปรดลองอีกครั้ง"
 }

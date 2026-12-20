@@ -108,6 +108,7 @@ describe('Postdot configuration', () => {
                 trustedProxies: [],
             },
             mcp: { enabled: true },
+            demo: { enabled: false, ttlHours: 4, maxWorkspaceMediaBytes: 26_214_400 },
             trash: {},
             labs: { initialEnabledFeatures: [] },
             updates: { initialCheckForUpdates: true },

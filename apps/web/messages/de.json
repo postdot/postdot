@@ -6314,5 +6314,11 @@
     "automations_run_actions_label": "Ausgeführte Aktionen",
     "automations_run_no_actions_label": "Keine Aktionen ausgeführt",
     "automations_run_error_label": "Was schiefging",
-    "automations_run_tokens_label": "Verbrauchte Tokens"
+    "automations_run_tokens_label": "Verbrauchte Tokens",
+    "demo_try_button": "Interaktive Demo ausprobieren",
+    "demo_mode_title": "Demo-Modus",
+    "demo_mode_description": "Veröffentlichen wird lokal simuliert. Nichts verlässt diesen Server. Dieser Arbeitsbereich läuft automatisch ab.",
+    "demo_reset_button": "Demo zurücksetzen",
+    "demo_unavailable_message": "Die interaktive Demo konnte nicht gestartet werden. Versuchen Sie es erneut.",
+    "demo_reset_failed_message": "Der Demo-Arbeitsbereich konnte nicht zurückgesetzt werden. Versuchen Sie es erneut."
 }

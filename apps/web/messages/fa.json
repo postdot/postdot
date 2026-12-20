@@ -6312,5 +6312,11 @@
     "automations_run_actions_label": "اقدام‌های انجام‌شده",
     "automations_run_no_actions_label": "اقدامی انجام نشد",
     "automations_run_error_label": "چه چیزی نادرست بود",
-    "automations_run_tokens_label": "توکن‌های مصرف‌شده"
+    "automations_run_tokens_label": "توکن‌های مصرف‌شده",
+    "demo_try_button": "امتحان نمایشی تعاملی",
+    "demo_mode_title": "حالت نمایشی",
+    "demo_mode_description": "انتشار به‌صورت محلی شبیه‌سازی می‌شود و چیزی از این سرور خارج نمی‌شود. این فضای کاری به‌طور خودکار منقضی می‌شود.",
+    "demo_reset_button": "بازنشانی نمایش",
+    "demo_unavailable_message": "نمایش تعاملی شروع نشد. دوباره تلاش کنید.",
+    "demo_reset_failed_message": "بازنشانی فضای نمایشی ممکن نشد. دوباره تلاش کنید."
 }

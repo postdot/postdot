@@ -360,8 +360,18 @@ export type MediaImportSourceResponse = Static<typeof mediaImportSourceSchema>
 export type MediaImportSourcesResponse = Static<typeof mediaImportSourcesSchema>
 export type MediaUrlImportResponse = Static<typeof mediaUrlImportResponse>
 
+export interface DemoMediaQuota {
+    readonly maxWorkspaceMediaBytes: number
+    exceedsWorkspaceQuota(projectId: string, additionalBytes: number): Promise<boolean>
+}
+
 export interface MediaRouteOptions {
     readonly urlImporter?: MediaUrlImporter
+    /**
+     * Demo mode (Track B): a hard per-workspace media budget so one visitor
+     * cannot starve every other demo workspace on the shared instance.
+     */
+    readonly demoMediaQuota?: DemoMediaQuota
 }
 
 export function registerMediaRoutes<const Routes extends Record<string, unknown>>(
@@ -383,6 +393,7 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                     403: errorResponse,
                     404: errorResponse,
                     409: errorResponse,
+                    413: errorResponse,
                     503: errorResponse,
                 },
                 detail: {
@@ -403,6 +414,20 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                     }))
                 ) {
                     return status(403, forbiddenProjectMutation())
+                }
+                if (
+                    options.demoMediaQuota !== undefined &&
+                    (await options.demoMediaQuota.exceedsWorkspaceQuota(
+                        params.projectId,
+                        body.expectedSize ?? 0
+                    ))
+                ) {
+                    return status(413, {
+                        error: {
+                            code: 'demo_media_quota_exceeded',
+                            message: 'This demo workspace has reached its media storage allowance',
+                        },
+                    })
                 }
                 const reservation = await media.reserveUpload({
                     projectId: params.projectId,
@@ -592,6 +617,17 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                     }))
                 ) {
                     return status(403, forbiddenProjectMutation())
+                }
+                if (
+                    options.demoMediaQuota !== undefined &&
+                    (await options.demoMediaQuota.exceedsWorkspaceQuota(params.projectId, 0))
+                ) {
+                    return status(413, {
+                        error: {
+                            code: 'demo_media_quota_exceeded',
+                            message: 'This demo workspace has reached its media storage allowance',
+                        },
+                    })
                 }
 
                 try {

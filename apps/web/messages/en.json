@@ -6312,5 +6312,11 @@
     "automations_run_actions_label": "Actions taken",
     "automations_run_no_actions_label": "No actions taken",
     "automations_run_error_label": "What went wrong",
-    "automations_run_tokens_label": "Tokens used"
+    "automations_run_tokens_label": "Tokens used",
+    "demo_try_button": "Try the interactive demo",
+    "demo_mode_title": "Demo mode",
+    "demo_mode_description": "Publishing is simulated locally. Nothing leaves this server. This workspace expires automatically.",
+    "demo_reset_button": "Reset demo",
+    "demo_unavailable_message": "The interactive demo could not be started. Try again.",
+    "demo_reset_failed_message": "The demo workspace could not be reset. Try again."
 }

@@ -6312,5 +6312,11 @@
     "automations_run_actions_label": "की गई क्रियाएँ",
     "automations_run_no_actions_label": "कोई क्रिया नहीं की गई",
     "automations_run_error_label": "क्या गलत हुआ",
-    "automations_run_tokens_label": "प्रयुक्त टोकन"
+    "automations_run_tokens_label": "प्रयुक्त टोकन",
+    "demo_try_button": "इंटरैक्टिव डेमो आज़माएँ",
+    "demo_mode_title": "डेमो मोड",
+    "demo_mode_description": "प्रकाशन स्थानीय रूप से अनुकरण किया जाता है. कुछ भी इस सर्वर से बाहर नहीं जाता। यह वर्कस्पेस स्वतः समाप्त हो जाता है।",
+    "demo_reset_button": "डेमो रीसेट करें",
+    "demo_unavailable_message": "इंटरैक्टिव डेमो शुरू नहीं हो सका। कृपया फिर प्रयास करें।",
+    "demo_reset_failed_message": "डेमो वर्कस्पेस रीसेट नहीं हो सका। कृपया फिर प्रयास करें।"
 }

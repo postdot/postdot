@@ -6416,5 +6416,11 @@
     "automations_run_actions_label": "Actions effectuées",
     "automations_run_no_actions_label": "Aucune action effectuée",
     "automations_run_error_label": "Ce qui n’a pas fonctionné",
-    "automations_run_tokens_label": "Tokens utilisés"
+    "automations_run_tokens_label": "Tokens utilisés",
+    "demo_try_button": "Essayer la démo interactive",
+    "demo_mode_title": "Mode démo",
+    "demo_mode_description": "La publication est simulée localement. Rien ne quitte ce serveur. Cet espace expire automatiquement.",
+    "demo_reset_button": "Réinitialiser la démo",
+    "demo_unavailable_message": "La démo interactive n’a pas pu démarrer. Réessayez.",
+    "demo_reset_failed_message": "L’espace de démo n’a pas pu être réinitialisé. Réessayez."
 }

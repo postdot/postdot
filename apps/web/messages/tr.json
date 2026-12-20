@@ -6312,5 +6312,11 @@
     "automations_run_actions_label": "Yapılan eylemler",
     "automations_run_no_actions_label": "Eylem yapılmadı",
     "automations_run_error_label": "Ne yanlış gitti",
-    "automations_run_tokens_label": "Kullanılan belirteçler"
+    "automations_run_tokens_label": "Kullanılan belirteçler",
+    "demo_try_button": "Etkileşimli demoyu dene",
+    "demo_mode_title": "Demo modu",
+    "demo_mode_description": "Yayınlama yerel olarak simüle edilir. Hiçbir şey bu sunucudan ayrılmaz. Bu çalışma alanı otomatik olarak süresi dolar.",
+    "demo_reset_button": "Demoyu sıfırla",
+    "demo_unavailable_message": "Etkileşimli demo başlatılamadı. Tekrar dene.",
+    "demo_reset_failed_message": "Demo çalışma alanı sıfırlanamadı. Tekrar dene."
 }

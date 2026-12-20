@@ -1,6 +1,7 @@
 import { Button } from '@postdot/ui/components/button'
 import { FingerprintIcon } from '@solar-icons/react/linear/fingerprint'
 import { LoginIcon } from '@solar-icons/react/linear/login'
+import { PlayIcon } from '@solar-icons/react/linear/play'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { lazy, Suspense, useState } from 'react'
 
@@ -34,6 +35,7 @@ export const Route = createFileRoute('/login')({
             // unavailable; setup simply stays hidden until it can be confirmed.
             return {
                 setupAvailable: false,
+                demoMode: false,
                 bootstrapMode: 'claimed' as const,
                 singleSignOn: null,
             }
@@ -119,6 +121,21 @@ function LoginPage() {
         }
     }
 
+    async function handleDemo() {
+        setError(null)
+        setPending(true)
+        try {
+            // Loaded only on demand: the demo client stays out of the
+            // anonymous sign-in bundle entirely.
+            const { startDemoSession } = await import('@/lib/demo-api')
+            await startDemoSession()
+            await continueAfterAuthentication()
+        } catch {
+            setError({ credentials: false, message: m.demo_unavailable_message() })
+            setPending(false)
+        }
+    }
+
     async function handlePasskeySignIn() {
         setError(null)
         setPending(true)
@@ -171,8 +188,21 @@ function LoginPage() {
         <AuthShell>
             <AuthForm
                 alternative={
-                    passkeysSupported() || setupStatus.singleSignOn !== null ? (
+                    passkeysSupported() ||
+                    setupStatus.singleSignOn !== null ||
+                    (setupStatus.demoMode && !invitationFlow) ? (
                         <>
+                            {setupStatus.demoMode && !invitationFlow ? (
+                                <Button
+                                    className="h-11 w-full"
+                                    disabled={pending}
+                                    size="lg"
+                                    type="button"
+                                    onClick={() => void handleDemo()}>
+                                    <PlayIcon aria-hidden="true" />
+                                    {m.demo_try_button()}
+                                </Button>
+                            ) : null}
                             {setupStatus.singleSignOn !== null ? (
                                 <Button
                                     className="h-11 w-full"

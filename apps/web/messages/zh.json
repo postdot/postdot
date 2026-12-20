@@ -6307,5 +6307,11 @@
     "automations_run_actions_label": "已执行的操作",
     "automations_run_no_actions_label": "未执行任何操作",
     "automations_run_error_label": "出错内容",
-    "automations_run_tokens_label": "已用令牌"
+    "automations_run_tokens_label": "已用令牌",
+    "demo_try_button": "试用交互式演示",
+    "demo_mode_title": "演示模式",
+    "demo_mode_description": "发布在本地模拟进行，不会离开此服务器。此工作区将自动过期。",
+    "demo_reset_button": "重置演示",
+    "demo_unavailable_message": "无法启动交互式演示。请重试。",
+    "demo_reset_failed_message": "无法重置演示工作区。请重试。"
 }

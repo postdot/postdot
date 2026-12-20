@@ -6307,5 +6307,11 @@
     "automations_run_actions_label": "Tindakan yang diambil",
     "automations_run_no_actions_label": "Tidak ada tindakan yang diambil",
     "automations_run_error_label": "Apa yang salah",
-    "automations_run_tokens_label": "Token terpakai"
+    "automations_run_tokens_label": "Token terpakai",
+    "demo_try_button": "Coba demo interaktif",
+    "demo_mode_title": "Mode demo",
+    "demo_mode_description": "Publikasi disimulasikan secara lokal. Tidak ada yang keluar dari server ini. Ruang kerja ini kedaluwarsa otomatis.",
+    "demo_reset_button": "Atur ulang demo",
+    "demo_unavailable_message": "Demo interaktif tidak dapat dimulai. Coba lagi.",
+    "demo_reset_failed_message": "Ruang kerja demo tidak dapat diatur ulang. Coba lagi."
 }
