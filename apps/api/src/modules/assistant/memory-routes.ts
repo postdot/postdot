@@ -2,6 +2,7 @@ import { assistantMemoryLimitRanges } from '@postdot/core'
 import type { AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import { apiKeyHasCapability } from '../projects/api-key-permissions'
 import { guidelineSchema } from '../projects/guideline-routes'
 import { publicGuideline, type ProjectGuidelineService } from '../projects/guidelines'
@@ -143,7 +144,7 @@ export function registerAssistantMemoryRoutes<const Routes extends Record<string
     service?: AssistantMemoryService,
     guidelines?: ProjectGuidelineService
 ) {
-    return app
+    const routeGroup1 = app
         .get(
             '/api/assistant/memories',
             {
@@ -439,6 +440,7 @@ export function registerAssistantMemoryRoutes<const Routes extends Record<string
                 return { deleted: true as const }
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .get(
             '/api/assistant/memory-settings',
             {
@@ -557,4 +559,7 @@ export function registerAssistantMemoryRoutes<const Routes extends Record<string
                 return { deleted: await service.erase(user.id, query.userId ?? null) }
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] & (typeof routeGroup2)['~Routes']
+    >(routeGroup2)
 }

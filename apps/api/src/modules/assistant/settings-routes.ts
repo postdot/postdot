@@ -1,6 +1,7 @@
 import type { AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import { labsFeatureDisabledError } from '../labs/gate'
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
@@ -181,7 +182,7 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
     transcription?: TranscriptionSettingsService,
     webSearch?: WebSearchAdministration
 ) {
-    return app
+    const routeGroup1 = app
         .get(
             '/api/settings/assistant',
             {
@@ -372,6 +373,7 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                 }
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .post(
             '/api/settings/assistant/connections/test',
             {
@@ -553,6 +555,7 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                 return webSearch.settings.view()
             }
         )
+    const routeGroup3 = widenAuthenticatedElysia(routeGroup2)
         .put(
             '/api/settings/assistant/web-search',
             {
@@ -622,4 +625,9 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                 }
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] &
+            (typeof routeGroup2)['~Routes'] &
+            (typeof routeGroup3)['~Routes']
+    >(routeGroup3)
 }

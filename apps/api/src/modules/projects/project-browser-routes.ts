@@ -14,6 +14,7 @@ import {
 } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import { AssistantBrowserError } from '../assistant/browser'
 import type { BrowserArchivePurger } from '../assistant/browser-purge'
 import { requireLabsFeature } from '../labs/gate'
@@ -315,7 +316,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
         return (await input.conversations.read(userId, conversationId)) !== null
     }
 
-    return app
+    const routeGroup1 = app
         .get(
             '/api/projects/:projectId/browser',
             {
@@ -926,6 +927,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 }
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .post(
             '/api/projects/:projectId/browser/history/back',
             {
@@ -1324,6 +1326,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 return { ...toTabSet(activated.set), ...outcome }
             }
         )
+    const routeGroup3 = widenAuthenticatedElysia(routeGroup2)
         .delete(
             '/api/projects/:projectId/browser/tabs/:ordinal',
             {
@@ -1659,52 +1662,58 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 return toConversationTabSet(params.id, set)
             }
         )
-        .patch(
-            '/api/assistant/conversations/:id/browser/tabs/:ordinal',
-            {
-                auth: true,
-                params: conversationOrdinalParams,
-                body: recordNavigationBody,
-                response: {
-                    200: tabSchema,
-                    400: errorResponse,
-                    401: errorResponse,
-                    403: labsForbidden,
-                    404: errorResponse,
-                },
-                detail: { ...tabsDetail, operationId: 'browserRecordConversationTabNavigation' },
+    const routeGroup4 = widenAuthenticatedElysia(routeGroup3).patch(
+        '/api/assistant/conversations/:id/browser/tabs/:ordinal',
+        {
+            auth: true,
+            params: conversationOrdinalParams,
+            body: recordNavigationBody,
+            response: {
+                200: tabSchema,
+                400: errorResponse,
+                401: errorResponse,
+                403: labsForbidden,
+                404: errorResponse,
             },
-            async ({ params, body, status, user, authMethod }) => {
-                const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
-                if (blocked !== null) return status(403, blocked)
-                if (input.tabs === undefined || authMethod === 'user_api_key') {
-                    return status(403, forbiddenProjectMutation())
-                }
-                if (!(await ownedConversation(user.id, params.id))) {
-                    return status(404, conversationNotFound)
-                }
-                if (!isOpenableUrl(body.url)) {
-                    return status(400, {
-                        error: {
-                            code: 'invalid_url',
-                            message: 'Use an http or https address, or about:blank.',
-                        },
-                    })
-                }
-                const scope = conversationScope(user.id, params.id)
-                const existing = await input.tabs.readSet(scope)
-                if (
-                    existing.projectId !== null &&
-                    !(await input.browserAccess.canAccess(existing.projectId, user.id))
-                ) {
-                    return status(404, conversationNotFound)
-                }
-                const tab = await input.tabs.recordNavigation(scope, Number(params.ordinal), {
-                    url: body.url,
-                    title: body.title,
-                })
-                if (tab === null) return status(404, tabNotFound)
-                return { ...tab }
+            detail: { ...tabsDetail, operationId: 'browserRecordConversationTabNavigation' },
+        },
+        async ({ params, body, status, user, authMethod }) => {
+            const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
+            if (blocked !== null) return status(403, blocked)
+            if (input.tabs === undefined || authMethod === 'user_api_key') {
+                return status(403, forbiddenProjectMutation())
             }
-        )
+            if (!(await ownedConversation(user.id, params.id))) {
+                return status(404, conversationNotFound)
+            }
+            if (!isOpenableUrl(body.url)) {
+                return status(400, {
+                    error: {
+                        code: 'invalid_url',
+                        message: 'Use an http or https address, or about:blank.',
+                    },
+                })
+            }
+            const scope = conversationScope(user.id, params.id)
+            const existing = await input.tabs.readSet(scope)
+            if (
+                existing.projectId !== null &&
+                !(await input.browserAccess.canAccess(existing.projectId, user.id))
+            ) {
+                return status(404, conversationNotFound)
+            }
+            const tab = await input.tabs.recordNavigation(scope, Number(params.ordinal), {
+                url: body.url,
+                title: body.title,
+            })
+            if (tab === null) return status(404, tabNotFound)
+            return { ...tab }
+        }
+    )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] &
+            (typeof routeGroup2)['~Routes'] &
+            (typeof routeGroup3)['~Routes'] &
+            (typeof routeGroup4)['~Routes']
+    >(routeGroup4)
 }

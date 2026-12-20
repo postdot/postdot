@@ -13,6 +13,7 @@ import {
 } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import type { createQuoteValidation } from '../../providers/quote-validation'
 import type { MediaUrlImporter } from '../media/url-import'
 import { MediaUrlImportError } from '../media/url-import'
@@ -81,7 +82,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
     access: AccessStore,
     options: PostRouteOptions = {}
 ) {
-    return app
+    const routeGroup1 = app
         .get(
             '/api/projects/:projectId/posts/:postId',
             {
@@ -560,6 +561,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                       })
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .post(
             '/api/projects/:projectId/posts/import-csv/detect',
             {
@@ -1317,4 +1319,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 })
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] & (typeof routeGroup2)['~Routes']
+    >(routeGroup2)
 }

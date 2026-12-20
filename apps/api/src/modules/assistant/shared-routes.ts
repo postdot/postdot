@@ -7,6 +7,7 @@ import type {
 } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import { keepResponseAliveBeyondIdleTimeout } from '../../serving'
 import { labsFeatureDisabledError, requireLabsFeature } from '../labs/gate'
 import { errorResponse } from '../projects/models'
@@ -69,7 +70,7 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
     const missing = store === undefined || turns === undefined || approvals === undefined
     const gate = () => requireLabsFeature(options.labsSettings, feature)
 
-    return app
+    const routeGroup1 = app
         .get(
             '/api/assistant/shared/conversations',
             {
@@ -506,6 +507,7 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                 return { conversation: presentConversation(conversation) }
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .post(
             '/api/assistant/shared/conversations/:conversationId/lifecycle',
             {
@@ -789,6 +791,7 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                       })
             }
         )
+    const routeGroup3 = widenAuthenticatedElysia(routeGroup2)
         .post(
             '/api/assistant/shared/conversations/:conversationId/approvals/:callId/:decision',
             {
@@ -937,6 +940,11 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                 })
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] &
+            (typeof routeGroup2)['~Routes'] &
+            (typeof routeGroup3)['~Routes']
+    >(routeGroup3)
 }
 
 /** A card's pinned arguments are readable only by the author who must decide it. */

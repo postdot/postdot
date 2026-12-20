@@ -7,6 +7,7 @@ import type { AccessStore, AssistantDueStore, InstallationLabsSettingsStore } fr
 import { mapSequential } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import { requireLabsFeature } from '../labs/gate'
 import { apiKeyHasCapability } from './api-key-permissions'
 import { canAccessProjectRole, forbiddenProjectMutation } from './authorization'
@@ -189,7 +190,7 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
             message: 'Manage an active manual channel to set instructions',
         },
     }
-    return app
+    const routeGroup1 = app
         .get(
             duePath,
             {
@@ -532,6 +533,7 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
                 }
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .post(
             '/api/projects/:projectId/channels',
             {
@@ -847,6 +849,7 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
                 return { occupancy: [...occupancy] }
             }
         )
+    const routeGroup3 = widenAuthenticatedElysia(routeGroup2)
         .get(
             '/api/projects/:projectId/channels/:channelId/sharing',
             {
@@ -1086,4 +1089,9 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
                 return outcome.body
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] &
+            (typeof routeGroup2)['~Routes'] &
+            (typeof routeGroup3)['~Routes']
+    >(routeGroup3)
 }

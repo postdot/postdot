@@ -2,6 +2,7 @@ import type { AccessStore, OAuthGrantRecord, OAuthStore } from '@postdot/db'
 import { Type } from 'typebox'
 
 import type { AuthenticatedElysia } from '../../plugins/auth'
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import type { PostdotApiKeyCapability } from '../projects/api-key-permissions'
 import { capabilitiesWithinProjectRoles } from '../projects/authorization'
 import { createClientLookup, type ClientMetadataResolver } from './client-metadata-document'
@@ -227,7 +228,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
         }
     }
 
-    return app
+    const routeGroup1 = app
         .get(
             '/api/oauth/authorize/:requestId',
             {
@@ -637,6 +638,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                 return { ok: true }
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .get(
             '/api/oauth/grants',
             {
@@ -682,4 +684,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                 return { ok: true }
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] & (typeof routeGroup2)['~Routes']
+    >(routeGroup2)
 }

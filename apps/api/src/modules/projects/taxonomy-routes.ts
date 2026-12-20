@@ -1,6 +1,7 @@
 import type { AccessStore, TaxonomyStore } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import { canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import {
     categoryParams,
@@ -33,7 +34,7 @@ export function registerTaxonomyRoutes<const Routes extends Record<string, unkno
     taxonomy: TaxonomyStore,
     access: AccessStore
 ) {
-    return app
+    const routeGroup1 = app
         .get(
             '/api/categories',
             {
@@ -253,6 +254,7 @@ export function registerTaxonomyRoutes<const Routes extends Record<string, unkno
                 return project
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .get(
             '/api/projects/:projectId/tags',
             {
@@ -499,51 +501,56 @@ export function registerTaxonomyRoutes<const Routes extends Record<string, unkno
                 return { tags }
             }
         )
-        .put(
-            '/api/projects/:projectId/publications/:publicationId/tags',
-            {
-                auth: true,
-                body: replacePublicationTagsBody,
-                params: publicationTagParams,
-                response: {
-                    200: projectTagsSchema,
-                    400: errorResponse,
-                    401: errorResponse,
-                    403: errorResponse,
-                    404: errorResponse,
-                    409: errorResponse,
-                    422: errorResponse,
-                },
-                detail: {
-                    operationId: 'replacePublicationTags',
-                    summary: 'Replace a publication tag set',
-                    tags: ['Taxonomy'],
-                },
+    const routeGroup3 = widenAuthenticatedElysia(routeGroup2).put(
+        '/api/projects/:projectId/publications/:publicationId/tags',
+        {
+            auth: true,
+            body: replacePublicationTagsBody,
+            params: publicationTagParams,
+            response: {
+                200: projectTagsSchema,
+                400: errorResponse,
+                401: errorResponse,
+                403: errorResponse,
+                404: errorResponse,
+                409: errorResponse,
+                422: errorResponse,
             },
-            async ({ authMethod, body, params, status, user }) => {
-                if (
-                    !(await canAccessProjectRole({
-                        access,
-                        authMethod,
-                        minimumRole: 'editor',
-                        projectId: params.projectId,
-                        userId: user.id,
-                    }))
-                ) {
-                    return status(403, forbiddenProjectMutation())
-                }
-                const tags = await taxonomy.replacePublicationTags({
+            detail: {
+                operationId: 'replacePublicationTags',
+                summary: 'Replace a publication tag set',
+                tags: ['Taxonomy'],
+            },
+        },
+        async ({ authMethod, body, params, status, user }) => {
+            if (
+                !(await canAccessProjectRole({
+                    access,
+                    authMethod,
+                    minimumRole: 'editor',
                     projectId: params.projectId,
-                    publicationId: params.publicationId,
-                    subjectId: user.id,
-                    tagIds: body.tagIds,
-                })
-                if (tags === null) {
-                    return status(404, {
-                        error: { code: 'not_found', message: 'Publication not found' },
-                    })
-                }
-                return { tags }
+                    userId: user.id,
+                }))
+            ) {
+                return status(403, forbiddenProjectMutation())
             }
-        )
+            const tags = await taxonomy.replacePublicationTags({
+                projectId: params.projectId,
+                publicationId: params.publicationId,
+                subjectId: user.id,
+                tagIds: body.tagIds,
+            })
+            if (tags === null) {
+                return status(404, {
+                    error: { code: 'not_found', message: 'Publication not found' },
+                })
+            }
+            return { tags }
+        }
+    )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] &
+            (typeof routeGroup2)['~Routes'] &
+            (typeof routeGroup3)['~Routes']
+    >(routeGroup3)
 }

@@ -7,6 +7,7 @@ import {
 } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import { errorResponse } from './models'
 import type { AuthenticatedElysia, ManualStore } from './types'
 
@@ -132,7 +133,7 @@ export function registerPostTrashRoutes<const Routes extends Record<string, unkn
         return workspaceId !== null && (await access.canManageWorkspace(workspaceId, userId))
     }
 
-    return app
+    const routeGroup1 = app
         .delete(
             '/api/projects/:projectId/posts/:postId',
             {
@@ -407,6 +408,7 @@ export function registerPostTrashRoutes<const Routes extends Record<string, unkn
                 return { policy }
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .get(
             '/api/settings/trash',
             {
@@ -462,4 +464,7 @@ export function registerPostTrashRoutes<const Routes extends Record<string, unkn
                 return { postRetentionDays: saved.postRetentionDays }
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] & (typeof routeGroup2)['~Routes']
+    >(routeGroup2)
 }
