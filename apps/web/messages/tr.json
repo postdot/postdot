@@ -6327,5 +6327,11 @@
     "composer_bridge_handoff_intro_no_channels": "Bir gönderi üzerinde çalışıyorum. Bu taslağı iyileştirmeme yardım edin.",
     "composer_bridge_handoff_title_label": "Başlık",
     "composer_bridge_handoff_draft_label": "Taslak",
-    "composer_bridge_handoff_proposal_label": "Yazma yardımından öneri"
+    "composer_bridge_handoff_proposal_label": "Yazma yardımından öneri",
+    "demo_try_button": "Etkileşimli demoyu dene",
+    "demo_mode_title": "Demo modu",
+    "demo_mode_description": "Yayınlama yerel olarak simüle edilir. Hiçbir şey bu sunucudan ayrılmaz. Bu çalışma alanı otomatik olarak süresi dolar.",
+    "demo_reset_button": "Demoyu sıfırla",
+    "demo_unavailable_message": "Etkileşimli demo başlatılamadı. Tekrar dene.",
+    "demo_reset_failed_message": "Demo çalışma alanı sıfırlanamadı. Tekrar dene."
 }

@@ -6322,5 +6322,11 @@
     "composer_bridge_handoff_intro_no_channels": "ฉันกำลังเขียนโพสต์ ช่วยปรับปรุงร่างนี้ให้ฉันหน่อย",
     "composer_bridge_handoff_title_label": "หัวข้อ",
     "composer_bridge_handoff_draft_label": "ร่าง",
-    "composer_bridge_handoff_proposal_label": "คำแนะนำจากตัวช่วยเขียน"
+    "composer_bridge_handoff_proposal_label": "คำแนะนำจากตัวช่วยเขียน",
+    "demo_try_button": "ทดลองสาธิตแบบโต้ตอบ",
+    "demo_mode_title": "โหมดสาธิต",
+    "demo_mode_description": "การเผยแพร่จำลองในเครื่อง ไม่มีอะไรออกจากเซิร์ฟเวอร์นี้ พื้นที่ทำงานนี้จะหมดอายุโดยอัตโนมัติ",
+    "demo_reset_button": "รีเซ็ตสาธิต",
+    "demo_unavailable_message": "เริ่มสาธิตแบบโต้ตอบไม่ได้ โปรดลองอีกครั้ง",
+    "demo_reset_failed_message": "รีเซ็ตพื้นที่สาธิตไม่ได้ โปรดลองอีกครั้ง"
 }

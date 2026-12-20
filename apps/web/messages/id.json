@@ -6322,5 +6322,11 @@
     "composer_bridge_handoff_intro_no_channels": "Saya sedang mengerjakan postingan. Bantu saya menyempurnakan draf ini.",
     "composer_bridge_handoff_title_label": "Judul",
     "composer_bridge_handoff_draft_label": "Draf",
-    "composer_bridge_handoff_proposal_label": "Saran dari bantuan penulisan"
+    "composer_bridge_handoff_proposal_label": "Saran dari bantuan penulisan",
+    "demo_try_button": "Coba demo interaktif",
+    "demo_mode_title": "Mode demo",
+    "demo_mode_description": "Publikasi disimulasikan secara lokal. Tidak ada yang keluar dari server ini. Ruang kerja ini kedaluwarsa otomatis.",
+    "demo_reset_button": "Atur ulang demo",
+    "demo_unavailable_message": "Demo interaktif tidak dapat dimulai. Coba lagi.",
+    "demo_reset_failed_message": "Ruang kerja demo tidak dapat diatur ulang. Coba lagi."
 }

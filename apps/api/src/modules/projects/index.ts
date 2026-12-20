@@ -136,7 +136,7 @@ import type { GifSettingsService } from '../gif/settings'
 import type { IdentityImageResolver } from '../identity-images/resolver'
 import { registerIdentityImageRoutes } from '../identity-images/routes'
 import { registerLabsRoutes } from '../labs'
-import { registerMediaRoutes } from '../media/routes'
+import { registerMediaRoutes, type DemoMediaQuota } from '../media/routes'
 import type { MediaUrlImporter } from '../media/url-import'
 import { createAgentTokenAuthenticator } from '../oauth/authentication'
 import type { ClientMetadataResolver } from '../oauth/client-metadata-document'
@@ -288,6 +288,10 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     /** The object store an archive is written to, when the installation has one. */
     readonly mediaStore?: MediaStore
     readonly mediaUrlImporter?: MediaUrlImporter
+    /** Demo mode (Track B): per-workspace media budget for ephemeral workspaces. */
+    readonly demoMediaQuota?: DemoMediaQuota
+    /** Demo mode (Track B): outbound webhook/feed creation stays disabled. */
+    readonly demoMode?: boolean
     readonly logger?: Logger
     readonly onWorkScheduled?: () => void
     /**
@@ -1018,6 +1022,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.access,
         {
             urlImporter: options.mediaUrlImporter,
+            ...(options.demoMediaQuota === undefined
+                ? {}
+                : { demoMediaQuota: options.demoMediaQuota }),
         }
     )
     const identityImageRoutes = registerIdentityImageRoutes(widenAuthenticatedElysia(mediaRoutes), {
@@ -1059,6 +1066,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const feedRoutes = registerFeedRoutes(widenAuthenticatedElysia(insightRoutes), {
         store: feedStore,
         access: options.access,
+        ...(options.demoMode === true ? { demoMode: true } : {}),
         now: options.now,
         ...(options.feedResolveHostname === undefined
             ? {}
@@ -1175,6 +1183,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const webhookRoutes = registerWebhookRoutes(widenAuthenticatedElysia(auditRoutes), {
         webhooks: options.webhooks,
         access: options.access,
+        ...(options.demoMode === true ? { demoMode: true } : {}),
         privateDestinations: options.webhookPrivateDestinations,
         resolveHostname: options.webhookResolveHostname,
         sender: options.webhookSender,

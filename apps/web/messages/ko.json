@@ -6322,5 +6322,11 @@
     "composer_bridge_handoff_intro_no_channels": "게시물을 작성 중입니다. 이 초안을 다듬는 데 도움을 주세요.",
     "composer_bridge_handoff_title_label": "제목",
     "composer_bridge_handoff_draft_label": "초안",
-    "composer_bridge_handoff_proposal_label": "글쓰기 도움말의 제안"
+    "composer_bridge_handoff_proposal_label": "글쓰기 도움말의 제안",
+    "demo_try_button": "인터랙티브 데모 체험하기",
+    "demo_mode_title": "데모 모드",
+    "demo_mode_description": "게시물은 로컬에서 시뮬레이션되며 이 서버를 벗어나지 않습니다. 이 워크스페이스는 자동으로 만료됩니다.",
+    "demo_reset_button": "데모 재설정",
+    "demo_unavailable_message": "인터랙티브 데모를 시작할 수 없습니다. 다시 시도해 주세요.",
+    "demo_reset_failed_message": "데모 워크스페이스를 재설정할 수 없습니다. 다시 시도해 주세요."
 }

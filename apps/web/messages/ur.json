@@ -6327,5 +6327,11 @@
     "composer_bridge_handoff_intro_no_channels": "میں ایک پوسٹ پر کام کر رہا ہوں۔ اس مسودے کو بہتر بنانے میں میری مدد کریں۔",
     "composer_bridge_handoff_title_label": "عنوان",
     "composer_bridge_handoff_draft_label": "مسودہ",
-    "composer_bridge_handoff_proposal_label": "تحریری مدد کی تجویز"
+    "composer_bridge_handoff_proposal_label": "تحریری مدد کی تجویز",
+    "demo_try_button": "انٹرایکٹو ڈیمو آزمائیں",
+    "demo_mode_title": "ڈیمو موڈ",
+    "demo_mode_description": "اشاعت مقامی طور پر نقل کی جاتی ہے؛ کچھ بھی اس سرور سے باہر نہیں جاتا۔ یہ ورک اسپیس خودکار طور پر ختم ہو جاتا ہے۔",
+    "demo_reset_button": "ڈیمو ری سیٹ کریں",
+    "demo_unavailable_message": "انٹرایکٹو ڈیمو شروع نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
+    "demo_reset_failed_message": "ڈیمو ورک اسپیس ری سیٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
 }

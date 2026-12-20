@@ -6327,5 +6327,11 @@
     "composer_bridge_handoff_intro_no_channels": "Tôi đang viết một bài đăng. Hãy giúp tôi hoàn thiện bản nháp này.",
     "composer_bridge_handoff_title_label": "Tiêu đề",
     "composer_bridge_handoff_draft_label": "Bản nháp",
-    "composer_bridge_handoff_proposal_label": "Đề xuất từ trợ giúp viết"
+    "composer_bridge_handoff_proposal_label": "Đề xuất từ trợ giúp viết",
+    "demo_try_button": "Dùng thử bản demo tương tác",
+    "demo_mode_title": "Chế độ demo",
+    "demo_mode_description": "Việc xuất bản được mô phỏng cục bộ. Không có gì rời khỏi máy chủ này. Không gian làm việc tự hết hạn.",
+    "demo_reset_button": "Đặt lại demo",
+    "demo_unavailable_message": "Không khởi động được demo tương tác. Hãy thử lại.",
+    "demo_reset_failed_message": "Không đặt lại được không gian demo. Hãy thử lại."
 }

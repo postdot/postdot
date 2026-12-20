@@ -6535,5 +6535,11 @@
     "composer_bridge_handoff_intro_no_channels": "Pracuję nad postem. Pomóż mi dopracować ten szkic.",
     "composer_bridge_handoff_title_label": "Tytuł",
     "composer_bridge_handoff_draft_label": "Szkic",
-    "composer_bridge_handoff_proposal_label": "Sugestia pomocy przy pisaniu"
+    "composer_bridge_handoff_proposal_label": "Sugestia pomocy przy pisaniu",
+    "demo_try_button": "Wypróbuj interaktywne demo",
+    "demo_mode_title": "Tryb demo",
+    "demo_mode_description": "Publikowanie jest symulowane lokalnie. Nic nie opuszcza tego serwera. Ten obszar roboczy wygasa automatycznie.",
+    "demo_reset_button": "Resetuj demo",
+    "demo_unavailable_message": "Nie udało się uruchomić interaktywnego dema. Spróbuj ponownie.",
+    "demo_reset_failed_message": "Nie udało się zresetować obszaru demo. Spróbuj ponownie."
 }

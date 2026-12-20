@@ -6327,5 +6327,11 @@
     "composer_bridge_handoff_intro_no_channels": "Ik werk aan een bericht. Help me dit concept te verbeteren.",
     "composer_bridge_handoff_title_label": "Titel",
     "composer_bridge_handoff_draft_label": "Concept",
-    "composer_bridge_handoff_proposal_label": "Suggestie van de schrijfhulp"
+    "composer_bridge_handoff_proposal_label": "Suggestie van de schrijfhulp",
+    "demo_try_button": "Probeer de interactieve demo",
+    "demo_mode_title": "Demomodus",
+    "demo_mode_description": "Publiceren wordt lokaal gesimuleerd. Niets verlaat deze server. Deze werkruimte verloopt automatisch.",
+    "demo_reset_button": "Demo resetten",
+    "demo_unavailable_message": "De interactieve demo kon niet starten. Probeer het opnieuw.",
+    "demo_reset_failed_message": "De demowerkruimte kon niet worden gereset. Probeer het opnieuw."
 }

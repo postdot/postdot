@@ -6535,5 +6535,11 @@
     "composer_bridge_handoff_intro_no_channels": "Я работаю над публикацией. Помогите мне доработать этот черновик.",
     "composer_bridge_handoff_title_label": "Заголовок",
     "composer_bridge_handoff_draft_label": "Черновик",
-    "composer_bridge_handoff_proposal_label": "Предложение языкового помощника"
+    "composer_bridge_handoff_proposal_label": "Предложение языкового помощника",
+    "demo_try_button": "Попробовать интерактивное демо",
+    "demo_mode_title": "Демо-режим",
+    "demo_mode_description": "Публикация имитируется локально. Ничто не покидает этот сервер. Это рабочее пространство автоматически истекает.",
+    "demo_reset_button": "Сбросить демо",
+    "demo_unavailable_message": "Интерактивное демо не удалось запустить. Попробуйте снова.",
+    "demo_reset_failed_message": "Не удалось сбросить демо-пространство. Попробуйте снова."
 }

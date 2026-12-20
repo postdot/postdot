@@ -6322,5 +6322,11 @@
     "composer_bridge_handoff_intro_no_channels": "投稿を作成しています。この下書きを推敲するのを手伝ってください。",
     "composer_bridge_handoff_title_label": "タイトル",
     "composer_bridge_handoff_draft_label": "下書き",
-    "composer_bridge_handoff_proposal_label": "文章支援からの提案"
+    "composer_bridge_handoff_proposal_label": "文章支援からの提案",
+    "demo_try_button": "インタラクティブデモを試す",
+    "demo_mode_title": "デモモード",
+    "demo_mode_description": "公開はローカルでシミュレーションされ、このサーバーから外部送信されません。このワークスペースは自動的に期限切れになります。",
+    "demo_reset_button": "デモをリセット",
+    "demo_unavailable_message": "インタラクティブデモを開始できませんでした。もう一度お試しください。",
+    "demo_reset_failed_message": "デモワークスペースをリセットできませんでした。もう一度お試しください。"
 }

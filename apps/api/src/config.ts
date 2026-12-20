@@ -123,6 +123,15 @@ const environmentDefinitions = {
     POSTDOT_TRUSTED_PROXIES: env.optionalString(),
     POSTDOT_METRICS_ENABLED: env.boolean({ defaultValue: false }),
     POSTDOT_MCP_ENABLED: env.boolean({ defaultValue: true }),
+    // Official single-instance demo (Track B): when true, anonymous visitors
+    // receive an isolated ephemeral workspace. Defaults to false so a normal
+    // self-hosted installation is completely unaffected.
+    POSTDOT_DEMO_MODE: env.boolean({ defaultValue: false }),
+    POSTDOT_DEMO_TTL_HOURS: env.integer({ defaultValue: 4, minimum: 1, maximum: 72 }),
+    POSTDOT_DEMO_MAX_WORKSPACE_MEDIA_BYTES: env.integer({
+        defaultValue: 26_214_400,
+        minimum: 1,
+    }),
     // Initial update notice; Studio, the API, MCP and the CLI replace it once saved.
     POSTDOT_UPDATE_CHECKS: env.boolean({ defaultValue: true }),
     // Initial telemetry switch (SPEC-024); Studio, the API, MCP and the CLI replace
@@ -318,6 +327,17 @@ export interface PostdotConfig {
     }
     readonly mcp: {
         readonly enabled: boolean
+    }
+    /**
+     * Official demo mode (Track B). When enabled, the instance serves
+     * anonymous visitors ephemeral isolated workspaces: outbound mail and the
+     * project browser stay off, private egress destinations stay closed, and
+     * publishing is simulated locally.
+     */
+    readonly demo: {
+        readonly enabled: boolean
+        readonly ttlHours: number
+        readonly maxWorkspaceMediaBytes: number
     }
     /** Initial values only: administrators change the retention at runtime (ADR-107). */
     readonly trash: {
@@ -707,13 +727,25 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
                       handleResolver: environment.BLUESKY_HANDLE_RESOLVER,
                   }
               })()
-    const outboundPrivateDestinations = parsePrivateDestinationRules(
-        environment.POSTDOT_OUTBOUND_PRIVATE_DESTINATIONS,
-        'POSTDOT_OUTBOUND_PRIVATE_DESTINATIONS'
-    )
-    const email = createEmailConfig(environment)
+    const demoMode = environment.POSTDOT_DEMO_MODE
+    // Demo mode keeps the egress policy fully enforced but never widens it:
+    // configured private destinations are ignored, so SSRF protection stays
+    // at its strictest on a public demo instance.
+    const outboundPrivateDestinations = demoMode
+        ? []
+        : parsePrivateDestinationRules(
+              environment.POSTDOT_OUTBOUND_PRIVATE_DESTINATIONS,
+              'POSTDOT_OUTBOUND_PRIVATE_DESTINATIONS'
+          )
+    // Demo mode never sends outbound mail: SMTP configuration is ignored so
+    // invitations and password resets cannot leave the demo instance.
+    const email = demoMode ? undefined : createEmailConfig(environment)
     const oidc = createOidcConfig(environment)
-    if (environment.POSTDOT_REQUIRE_EMAIL_VERIFICATION_ON_INVITATION && email === undefined) {
+    if (
+        !demoMode &&
+        environment.POSTDOT_REQUIRE_EMAIL_VERIFICATION_ON_INVITATION &&
+        email === undefined
+    ) {
         throw new Error(
             'POSTDOT_REQUIRE_EMAIL_VERIFICATION_ON_INVITATION requires a configured email transport'
         )
@@ -772,6 +804,11 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
             ? { metrics: { bearerToken: environment.POSTDOT_METRICS_TOKEN! } }
             : {}),
         mcp: { enabled: environment.POSTDOT_MCP_ENABLED },
+        demo: {
+            enabled: demoMode,
+            ttlHours: environment.POSTDOT_DEMO_TTL_HOURS,
+            maxWorkspaceMediaBytes: environment.POSTDOT_DEMO_MAX_WORKSPACE_MEDIA_BYTES,
+        },
         trash:
             environment.POSTDOT_POST_TRASH_RETENTION_DAYS === undefined
                 ? {}

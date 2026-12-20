@@ -6431,5 +6431,11 @@
     "composer_bridge_handoff_intro_no_channels": "Je travaille sur une publication. Aidez-moi à améliorer ce brouillon.",
     "composer_bridge_handoff_title_label": "Titre",
     "composer_bridge_handoff_draft_label": "Brouillon",
-    "composer_bridge_handoff_proposal_label": "Suggestion de l’aide à la rédaction"
+    "composer_bridge_handoff_proposal_label": "Suggestion de l’aide à la rédaction",
+    "demo_try_button": "Essayer la démo interactive",
+    "demo_mode_title": "Mode démo",
+    "demo_mode_description": "La publication est simulée localement. Rien ne quitte ce serveur. Cet espace expire automatiquement.",
+    "demo_reset_button": "Réinitialiser la démo",
+    "demo_unavailable_message": "La démo interactive n’a pas pu démarrer. Réessayez.",
+    "demo_reset_failed_message": "L’espace de démo n’a pas pu être réinitialisé. Réessayez."
 }

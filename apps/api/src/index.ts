@@ -99,6 +99,7 @@ import { createAssistantSettingsService } from './modules/assistant/settings'
 import { createTranscriptionSettingsService } from './modules/assistant/transcription'
 import { createWebPageFetcher } from './modules/assistant/web-fetch'
 import { createWebSearcher, createWebSearchSettingsService } from './modules/assistant/web-search'
+import { createDemoService } from './modules/demo/demo-service'
 import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
@@ -755,8 +756,10 @@ export async function assembleProductionApp(
     // The browser presents in the project scheduling zone (SPEC-022); the
     // shared manual store reads it and the browser service caches the zone.
     const postTrash = createManualStore(database)
+    // Demo mode (Track B) never deploys the project browser: a remotely
+    // driven browser is the largest abuse surface on a public instance.
     const assistantBrowser =
-        config.assistant.browser === undefined
+        config.assistant.browser === undefined || config.demo.enabled
             ? undefined
             : createAssistantBrowser({
                   ...config.assistant.browser,
@@ -770,7 +773,7 @@ export async function assembleProductionApp(
                       (await postTrash.getProject(projectId))?.timeZone ?? null,
               })
     const browserPurger =
-        config.assistant.browser === undefined
+        config.assistant.browser === undefined || config.demo.enabled
             ? undefined
             : createBrowserArchivePurger({
                   sessions: browserSessions,
@@ -1067,8 +1070,41 @@ export async function assembleProductionApp(
     )
     const metricsConfiguration = config.metrics
     const metrics = metricsConfiguration === undefined ? undefined : createPostdotMetrics()
-    const publicationReplies = createPublicationRepliesService({ database, publisher })
-    const publicationFirstComments = createPublicationFirstCommentService({ database, publisher })
+    // Demo mode (Track B): ephemeral isolated workspaces. The in-process
+    // handle is bound after `createApp` below; seeding only runs while
+    // serving demo sessions, by then the app exists.
+    const demoAppHandle: { current?: (request: Request) => Promise<Response> } = {}
+    const demoService = config.demo.enabled
+        ? createDemoService({
+              database,
+              access,
+              auth,
+              handle: request => {
+                  if (demoAppHandle.current === undefined) {
+                      throw new Error('Demo app is not ready yet')
+                  }
+                  return demoAppHandle.current(request)
+              },
+              ttlMs: config.demo.ttlHours * 3_600_000,
+              maxWorkspaceMediaBytes: config.demo.maxWorkspaceMediaBytes,
+              mediaStore: objectStorage,
+              publisherEncryption: { keyId: secretKey.keyId, key: secretKey.key },
+              onError: error => console.error('[postdot-demo] cleanup failed', error),
+          })
+        : undefined
+    const isDemoProject = demoService
+        ? (projectId: string) => demoService.isDemoProject(projectId)
+        : undefined
+    const publicationReplies = createPublicationRepliesService({
+        database,
+        publisher,
+        ...(isDemoProject === undefined ? {} : { isDemoProject }),
+    })
+    const publicationFirstComments = createPublicationFirstCommentService({
+        database,
+        publisher,
+        ...(isDemoProject === undefined ? {} : { isDemoProject }),
+    })
     const postPublishChecks = providerPostPublishCheckFactories.flatMap(createChecks =>
         createChecks({ publisher, fetcher: mastodonFetcher })
     )
@@ -1106,6 +1142,22 @@ export async function assembleProductionApp(
             })
         },
         onRunCompleted: metrics?.observeWorkerRun,
+        // Demo publications settle locally with a simulated receipt; no
+        // external network is ever contacted for a demo workspace.
+        ...(demoService === undefined
+            ? {}
+            : {
+                  simulatePublication: async (input: {
+                      readonly projectId: string
+                      readonly publicationId: string
+                  }) =>
+                      (await demoService.isDemoProject(input.projectId))
+                          ? {
+                                externalId: `demo-${input.publicationId}`,
+                                externalUrl: `demo://postdot.demo/publications/${input.publicationId}`,
+                            }
+                          : null,
+              }),
         // Event automations (issue 573 lot 2): a settled failure wakes the
         // project's publication_failed automations. Fire-and-forget so the
         // worker never waits for an agent run.
@@ -1126,6 +1178,7 @@ export async function assembleProductionApp(
     })
     metrics?.bindScheduler(worker.scheduler)
     dependencies.stopWorker = async () => {
+        await demoService?.stopReaper().catch(() => {})
         await assistantBrowser?.flushTabs?.().catch(() => {})
         await assistantDueRuntime.stop()
         await automationScheduler.stop()
@@ -1247,7 +1300,8 @@ export async function assembleProductionApp(
             doNotTrack: config.usageTelemetry.doNotTrack,
         },
         updateNotice,
-        browserService: config.assistant.browser,
+        browserService: config.demo.enabled ? undefined : config.assistant.browser,
+        ...(demoService === undefined ? {} : { demo: { service: demoService } }),
         browserSessions,
         browserTabs,
         ...(assistantBrowser === undefined
@@ -1383,6 +1437,9 @@ export async function assembleProductionApp(
             notifications: notificationProjection,
         },
     })
+    if (demoService !== undefined) {
+        demoAppHandle.current = request => baseApp.handle(request)
+    }
     const app =
         config.environment === 'production' && config.web.enabled
             ? baseApp.use(await createWebAssets(config.web.assetsDirectory, errorReporting))
@@ -1416,6 +1473,7 @@ export async function assembleProductionApp(
         automationScheduler,
         usagePulseRuntime,
         mediaMaintenance,
+        demoService,
         problemRecorder,
         realtime,
         oidcSettings,
@@ -1485,19 +1543,27 @@ async function startServerWithRuntimeLock(
     const { app } = assembled
     // Start runtimes together, then recheck shutdown after their async setup.
     resumeRuntimes.current = async () => {
-        assembled.webhookRuntime.start()
-        assembled.getAnalyticsCollectionRuntime()?.start()
+        // Demo mode (Track B): outbound background runtimes never start on a
+        // public demo instance — no feed polling, analytics collection,
+        // post-publish checks, connection-health polling, webhook delivery
+        // or telemetry pulses leave the demo server.
+        const outboundEnabled = !config.demo.enabled
+        if (outboundEnabled) assembled.webhookRuntime.start()
+        if (outboundEnabled) assembled.getAnalyticsCollectionRuntime()?.start()
         void assembled.projectExportRuntime
             ?.start()
             .catch(error => console.error('[postdot-export] runtime start failed', error))
-        assembled.getConnectionHealthRuntime()?.start()
-        assembled.feedPollingRuntime.start()
-        assembled.usagePulseRuntime.start()
+        if (outboundEnabled) assembled.getConnectionHealthRuntime()?.start()
+        if (outboundEnabled) assembled.feedPollingRuntime.start()
+        if (outboundEnabled) assembled.usagePulseRuntime.start()
+        void assembled.demoService
+            ?.startReaper()
+            .catch(error => console.error('[postdot-demo] reaper start failed', error))
         assembled.assistantDueRuntime.start()
         assembled.automationScheduler.start()
         await Promise.all([
             assembled.worker.start(),
-            ...assembled.postPublishSchedulers.map(check => check.start()),
+            ...(outboundEnabled ? assembled.postPublishSchedulers.map(check => check.start()) : []),
             assembled.mediaMaintenance.start(),
             assembled.posterRuntime.start(),
             assembled.emailRuntime.start(),

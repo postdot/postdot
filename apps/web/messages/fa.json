@@ -6327,5 +6327,11 @@
     "composer_bridge_handoff_intro_no_channels": "دارم روی یک پست کار می‌کنم. به من کمک کنید این پیش‌نویس را بهتر کنم.",
     "composer_bridge_handoff_title_label": "عنوان",
     "composer_bridge_handoff_draft_label": "پیش‌نویس",
-    "composer_bridge_handoff_proposal_label": "پیشنهاد دستیار نوشتار"
+    "composer_bridge_handoff_proposal_label": "پیشنهاد دستیار نوشتار",
+    "demo_try_button": "امتحان نمایشی تعاملی",
+    "demo_mode_title": "حالت نمایشی",
+    "demo_mode_description": "انتشار به‌صورت محلی شبیه‌سازی می‌شود و چیزی از این سرور خارج نمی‌شود. این فضای کاری به‌طور خودکار منقضی می‌شود.",
+    "demo_reset_button": "بازنشانی نمایش",
+    "demo_unavailable_message": "نمایش تعاملی شروع نشد. دوباره تلاش کنید.",
+    "demo_reset_failed_message": "بازنشانی فضای نمایشی ممکن نشد. دوباره تلاش کنید."
 }

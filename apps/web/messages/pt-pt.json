@@ -6431,5 +6431,11 @@
     "composer_bridge_handoff_intro_no_channels": "Estou a trabalhar numa publicação. Ajude-me a melhorar este rascunho.",
     "composer_bridge_handoff_title_label": "Título",
     "composer_bridge_handoff_draft_label": "Rascunho",
-    "composer_bridge_handoff_proposal_label": "Sugestão da ajuda de escrita"
+    "composer_bridge_handoff_proposal_label": "Sugestão da ajuda de escrita",
+    "demo_try_button": "Experimentar a demo interativa",
+    "demo_mode_title": "Modo demo",
+    "demo_mode_description": "A publicação é simulada localmente. Nada sai deste servidor. Este espaço expira automaticamente.",
+    "demo_reset_button": "Repor a demo",
+    "demo_unavailable_message": "Não foi possível iniciar a demo interativa. Tente novamente.",
+    "demo_reset_failed_message": "Não foi possível repor o espaço demo. Tente novamente."
 }

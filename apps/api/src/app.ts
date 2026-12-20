@@ -190,6 +190,8 @@ import { loadAssistantMediaImage } from './modules/assistant/user-content'
 import type { WebPageFetcher } from './modules/assistant/web-fetch'
 import type { WebSearcher, WebSearchSettingsService } from './modules/assistant/web-search'
 import { createAssistantWebAccess, createWebUsage } from './modules/assistant/web-tools'
+import type { DemoService } from './modules/demo/demo-service'
+import { createDemoRoutes } from './modules/demo/routes'
 import {
     createDiagnosticsChecksService,
     type AssistantDiagnosticsState,
@@ -349,6 +351,14 @@ export interface PostdotAppOptions {
     }
     readonly media?: MediaAssetStore
     readonly mediaUrlImporter?: MediaUrlImporter
+    /**
+     * Official demo mode (Track B): present only when the deployment enables
+     * `POSTDOT_DEMO_MODE`. Mounts the demo session routes and the
+     * per-workspace media quota; absent everywhere else.
+     */
+    readonly demo?: {
+        readonly service: DemoService
+    }
     readonly mediaPublicDelivery?: MediaPublicDelivery
     readonly manualStore?: ManualStoreOptions
     readonly logging?: PostdotLoggingConfig
@@ -550,6 +560,7 @@ function createDomainApp({
     identityImageResolver,
     accountOrigins,
     mediaUrlImporter,
+    demo,
     mediaPublicDelivery,
     manualStore: manualStoreOptions,
     logging,
@@ -1012,6 +1023,7 @@ function createDomainApp({
                 database,
                 allowAdditionalSignups,
                 bootstrap,
+                demoMode: demo !== undefined,
                 now: manualStoreOptions?.now,
                 singleSignOnLabel: () => oidcSettings?.current()?.buttonLabel,
             })
@@ -1068,6 +1080,17 @@ function createDomainApp({
                 identityImageResolver: resolvedIdentityImageResolver,
                 media,
                 mediaUrlImporter,
+                ...(demo === undefined
+                    ? {}
+                    : {
+                          demoMediaQuota: {
+                              maxWorkspaceMediaBytes: demo.service.maxWorkspaceMediaBytes,
+                              exceedsWorkspaceQuota: demo.service.exceedsWorkspaceMediaQuota,
+                              uploadByteLimit: demo.service.uploadByteLimit,
+                              withWorkspaceQuota: demo.service.withWorkspaceQuota,
+                          },
+                          demoMode: true,
+                      }),
                 logger,
                 onWorkScheduled,
                 now: manualStoreOptions?.now,
@@ -1152,10 +1175,29 @@ function createDomainApp({
                 webhookSender,
                 webhookStudioOrigin: webhookStudioOrigin ?? accountOrigins?.[0] ?? null,
                 publicationReplies:
-                    publicationReplies ?? createPublicationRepliesService({ database, publisher }),
+                    publicationReplies ??
+                    createPublicationRepliesService({
+                        database,
+                        publisher,
+                        ...(demo === undefined
+                            ? {}
+                            : {
+                                  isDemoProject: (projectId: string) =>
+                                      demo.service.isDemoProject(projectId),
+                              }),
+                    }),
                 publicationFirstComments:
                     publicationFirstComments ??
-                    createPublicationFirstCommentService({ database, publisher }),
+                    createPublicationFirstCommentService({
+                        database,
+                        publisher,
+                        ...(demo === undefined
+                            ? {}
+                            : {
+                                  isDemoProject: (projectId: string) =>
+                                      demo.service.isDemoProject(projectId),
+                              }),
+                    }),
                 publicationRemoteEdit:
                     publicationRemoteEdit ??
                     createPublicationRemoteEditService({ database, publisher, onWorkScheduled }),
@@ -1254,6 +1296,7 @@ export function createApp({
     assistantUsageStore: assistantUsageStoreOption,
     automations,
     mediaUrlImporter,
+    demo,
     mediaPublicDelivery,
     manualStore: manualStoreOptions,
     logging,
@@ -1647,6 +1690,7 @@ export function createApp({
         identityImageResolver,
         accountOrigins,
         mediaUrlImporter,
+        demo,
         mediaPublicDelivery,
         manualStore: manualStoreOptions,
         logging,
@@ -1757,6 +1801,10 @@ export function createApp({
         micropubFetcher,
         wordpressFetcher,
     }).use(createAuthRoutes(auth))
+    // Demo routes exist only on demo deployments; elsewhere the paths 404.
+    if (demo !== undefined) {
+        app.use(createDemoRoutes({ service: demo.service, auth }))
+    }
     if (leadership !== undefined) cluster?.onLeadership(leadership)
     else if (assistant !== undefined && assistant.conversations !== false) {
         localAssistant = startAssistant(assistant)

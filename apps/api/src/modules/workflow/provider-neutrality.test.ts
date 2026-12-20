@@ -39,6 +39,10 @@ const apiComposition = new Set([
     // apps/web's identity-logos.ts plays for the Studio) while the share
     // routes and page only call its neutral lookup functions.
     'modules/share/marks.ts',
+    // The demo seed is sample composition data: it creates named sample
+    // channels through the public API while the demo service stays neutral
+    // and only receives opaque channel keys and endpoints.
+    'modules/demo/seed.ts',
 ])
 
 // Generated localization catalogs contain provider copy and message identifiers.

@@ -6322,5 +6322,11 @@
     "composer_bridge_handoff_intro_no_channels": "我正在写一篇文章。请帮我完善这篇草稿。",
     "composer_bridge_handoff_title_label": "标题",
     "composer_bridge_handoff_draft_label": "草稿",
-    "composer_bridge_handoff_proposal_label": "来自写作帮助的建议"
+    "composer_bridge_handoff_proposal_label": "来自写作帮助的建议",
+    "demo_try_button": "试用交互式演示",
+    "demo_mode_title": "演示模式",
+    "demo_mode_description": "发布在本地模拟进行，不会离开此服务器。此工作区将自动过期。",
+    "demo_reset_button": "重置演示",
+    "demo_unavailable_message": "无法启动交互式演示。请重试。",
+    "demo_reset_failed_message": "无法重置演示工作区。请重试。"
 }

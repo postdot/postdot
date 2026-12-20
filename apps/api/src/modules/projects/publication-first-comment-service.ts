@@ -34,6 +34,12 @@ export function createPublicationFirstCommentService(options: {
         work: PublicationFirstComment,
         signal: AbortSignal
     ) => Promise<ExternalEffectOutcome>
+    /**
+     * Demo mode (Track B): when this resolves true, first comments settle
+     * locally with a simulated receipt and no provider is ever contacted,
+     * regardless of the publication's external id format.
+     */
+    readonly isDemoProject?: (projectId: string) => Promise<boolean>
 }) {
     const store = createPublicationFirstCommentStore(options.database, {
         policies: providerCommentPolicies,
@@ -101,6 +107,16 @@ export function createPublicationFirstCommentService(options: {
     ): Promise<ExternalEffectOutcome> {
         let dispatched = false
         try {
+            if (
+                options.isDemoProject !== undefined &&
+                (await options.isDemoProject(work.projectId))
+            ) {
+                return {
+                    type: 'published',
+                    externalId: `demo-${work.id}`,
+                    externalUrl: `demo://postdot.demo/first-comments/${work.id}`,
+                }
+            }
             if (
                 !work.rootUri ||
                 !work.accountId ||

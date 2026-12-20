@@ -360,8 +360,63 @@ export type MediaImportSourceResponse = Static<typeof mediaImportSourceSchema>
 export type MediaImportSourcesResponse = Static<typeof mediaImportSourcesSchema>
 export type MediaUrlImportResponse = Static<typeof mediaUrlImportResponse>
 
+export interface DemoMediaQuota {
+    readonly maxWorkspaceMediaBytes: number
+    exceedsWorkspaceQuota(projectId: string, additionalBytes: number): Promise<boolean>
+    /** Hard stream cap for one upload intent, or null outside demo workspaces. */
+    uploadByteLimit?(projectId: string, intentId: string): Promise<number | null>
+    /**
+     * Serializes quota check + reservation per demo workspace so concurrent
+     * requests cannot race past the budget on a single-instance deployment.
+     */
+    withWorkspaceQuota?<T>(projectId: string, run: () => Promise<T>): Promise<T>
+}
+
+class DemoMediaQuotaExceededError extends Error {
+    constructor() {
+        super('The demo workspace media quota was exceeded during upload')
+        this.name = 'DemoMediaQuotaExceededError'
+    }
+}
+
+/** Removes an asset that landed over the demo quota: request, then purge. */
+async function deleteAssetForQuota(
+    media: MediaAssetStore,
+    projectId: string,
+    assetId: string,
+    subjectId: string
+): Promise<void> {
+    await media.requestDeletion(projectId, assetId, subjectId)
+    await media.permanentlyDeleteAsset(projectId, assetId, subjectId)
+}
+
+/** Aborts the stream as soon as more than `limit` bytes have been seen. */
+function limitStreamBytes(
+    source: ReadableStream<Uint8Array>,
+    limit: number
+): ReadableStream<Uint8Array> {
+    let total = 0
+    return source.pipeThrough(
+        new TransformStream<Uint8Array, Uint8Array>({
+            transform(chunk, controller) {
+                total += chunk.byteLength
+                if (total > limit) {
+                    controller.error(new DemoMediaQuotaExceededError())
+                    return
+                }
+                controller.enqueue(chunk)
+            },
+        })
+    )
+}
+
 export interface MediaRouteOptions {
     readonly urlImporter?: MediaUrlImporter
+    /**
+     * Demo mode (Track B): a hard per-workspace media budget so one visitor
+     * cannot starve every other demo workspace on the shared instance.
+     */
+    readonly demoMediaQuota?: DemoMediaQuota
 }
 
 export function registerMediaRoutes<const Routes extends Record<string, unknown>>(
@@ -383,6 +438,7 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                     403: errorResponse,
                     404: errorResponse,
                     409: errorResponse,
+                    413: errorResponse,
                     503: errorResponse,
                 },
                 detail: {
@@ -404,15 +460,41 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                 ) {
                     return status(403, forbiddenProjectMutation())
                 }
-                const reservation = await media.reserveUpload({
-                    projectId: params.projectId,
-                    subjectId: user.id,
-                    originalFilename: body.originalFilename,
-                    defaultAccessibilityText: body.defaultAccessibilityText,
-                    editorState: body.editorState ?? null,
-                    expectedSize: body.expectedSize,
-                    contentType: body.contentType,
-                })
+                const reserveWithinQuota = async () => {
+                    if (
+                        options.demoMediaQuota !== undefined &&
+                        (await options.demoMediaQuota.exceedsWorkspaceQuota(
+                            params.projectId,
+                            body.expectedSize ?? 0
+                        ))
+                    ) {
+                        return 'quota_exceeded' as const
+                    }
+                    return await media.reserveUpload({
+                        projectId: params.projectId,
+                        subjectId: user.id,
+                        originalFilename: body.originalFilename,
+                        defaultAccessibilityText: body.defaultAccessibilityText,
+                        editorState: body.editorState ?? null,
+                        expectedSize: body.expectedSize,
+                        contentType: body.contentType,
+                    })
+                }
+                const reservation =
+                    options.demoMediaQuota?.withWorkspaceQuota !== undefined
+                        ? await options.demoMediaQuota.withWorkspaceQuota(
+                              params.projectId,
+                              reserveWithinQuota
+                          )
+                        : await reserveWithinQuota()
+                if (reservation === 'quota_exceeded') {
+                    return status(413, {
+                        error: {
+                            code: 'demo_media_quota_exceeded',
+                            message: 'This demo workspace has reached its media storage allowance',
+                        },
+                    })
+                }
                 if (reservation === null) {
                     return status(404, {
                         error: { code: 'not_found', message: 'Project not found' },
@@ -464,12 +546,39 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                         },
                     })
                 }
-                const result = await media.upload({
-                    projectId: params.projectId,
-                    subjectId: user.id,
-                    intentId: params.intentId,
-                    source: request.body as ReadableStream<Uint8Array>,
-                })
+                const uploadByteLimit =
+                    options.demoMediaQuota?.uploadByteLimit === undefined
+                        ? null
+                        : await options.demoMediaQuota.uploadByteLimit(
+                              params.projectId,
+                              params.intentId
+                          )
+                let result: Awaited<ReturnType<typeof media.upload>>
+                try {
+                    result = await media.upload({
+                        projectId: params.projectId,
+                        subjectId: user.id,
+                        intentId: params.intentId,
+                        source:
+                            uploadByteLimit === null
+                                ? (request.body as ReadableStream<Uint8Array>)
+                                : limitStreamBytes(
+                                      request.body as ReadableStream<Uint8Array>,
+                                      uploadByteLimit
+                                  ),
+                    })
+                } catch (error) {
+                    if (error instanceof DemoMediaQuotaExceededError) {
+                        return status(413, {
+                            error: {
+                                code: 'demo_media_quota_exceeded',
+                                message:
+                                    'This demo workspace has reached its media storage allowance',
+                            },
+                        })
+                    }
+                    throw error
+                }
                 if (result.kind === 'not_found') {
                     return status(404, {
                         error: { code: 'not_found', message: 'Media upload not found' },
@@ -491,6 +600,23 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                         },
                     })
                 }
+                if (
+                    options.demoMediaQuota !== undefined &&
+                    (await options.demoMediaQuota.exceedsWorkspaceQuota(params.projectId, 0))
+                ) {
+                    await deleteAssetForQuota(
+                        media,
+                        params.projectId,
+                        result.reservation.asset.id,
+                        user.id
+                    )
+                    return status(413, {
+                        error: {
+                            code: 'demo_media_quota_exceeded',
+                            message: 'This demo workspace has reached its media storage allowance',
+                        },
+                    })
+                }
                 return {
                     status: result.kind,
                     media: toReservationResponse(result.reservation),
@@ -508,6 +634,7 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
+                    413: errorResponse,
                     503: errorResponse,
                 },
                 detail: {
@@ -537,6 +664,24 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                 if (result.kind === 'not_found') {
                     return status(404, {
                         error: { code: 'not_found', message: 'Media upload not found' },
+                    })
+                }
+                if (
+                    result.kind === 'ready' &&
+                    options.demoMediaQuota !== undefined &&
+                    (await options.demoMediaQuota.exceedsWorkspaceQuota(params.projectId, 0))
+                ) {
+                    await deleteAssetForQuota(
+                        media,
+                        params.projectId,
+                        result.reservation.asset.id,
+                        user.id
+                    )
+                    return status(413, {
+                        error: {
+                            code: 'demo_media_quota_exceeded',
+                            message: 'This demo workspace has reached its media storage allowance',
+                        },
                     })
                 }
                 const mediaResponse = toMediaReferenceResponse(result.reservation)
@@ -593,13 +738,56 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                 ) {
                     return status(403, forbiddenProjectMutation())
                 }
-
                 try {
-                    const result = await options.urlImporter.importUrl({
-                        projectId: params.projectId,
-                        subjectId: user.id,
-                        url: body.url,
-                    })
+                    const importWithinQuota = async () => {
+                        if (
+                            options.demoMediaQuota !== undefined &&
+                            (await options.demoMediaQuota.exceedsWorkspaceQuota(
+                                params.projectId,
+                                0
+                            ))
+                        ) {
+                            return 'quota_exceeded' as const
+                        }
+                        const imported = await options.urlImporter!.importUrl({
+                            projectId: params.projectId,
+                            subjectId: user.id,
+                            url: body.url,
+                        })
+                        if (
+                            imported.kind !== 'failed' &&
+                            options.demoMediaQuota !== undefined &&
+                            (await options.demoMediaQuota.exceedsWorkspaceQuota(
+                                params.projectId,
+                                0
+                            ))
+                        ) {
+                            await deleteAssetForQuota(
+                                media,
+                                params.projectId,
+                                imported.reservation.asset.id,
+                                user.id
+                            )
+                            return 'quota_exceeded' as const
+                        }
+                        return imported
+                    }
+                    const result =
+                        options.demoMediaQuota?.withWorkspaceQuota !== undefined
+                            ? await options.demoMediaQuota.withWorkspaceQuota(
+                                  params.projectId,
+                                  importWithinQuota
+                              )
+                            : await importWithinQuota()
+                    if (result === 'quota_exceeded') {
+                        return status(413, {
+                            error: {
+                                code: 'demo_media_quota_exceeded',
+                                message:
+                                    'This demo workspace has reached its media storage allowance',
+                            },
+                        })
+                    }
                     if (result.kind === 'pending') {
                         return status(202, {
                             status: 'pending',

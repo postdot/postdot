@@ -6327,5 +6327,11 @@
     "composer_bridge_handoff_intro_no_channels": "I’m working on a post. Help me refine this draft.",
     "composer_bridge_handoff_title_label": "Title",
     "composer_bridge_handoff_draft_label": "Draft",
-    "composer_bridge_handoff_proposal_label": "Suggestion from writing help"
+    "composer_bridge_handoff_proposal_label": "Suggestion from writing help",
+    "demo_try_button": "Try the interactive demo",
+    "demo_mode_title": "Demo mode",
+    "demo_mode_description": "Publishing is simulated locally. Nothing leaves this server. This workspace expires automatically.",
+    "demo_reset_button": "Reset demo",
+    "demo_unavailable_message": "The interactive demo could not be started. Try again.",
+    "demo_reset_failed_message": "The demo workspace could not be reset. Try again."
 }
