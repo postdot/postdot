@@ -44,6 +44,7 @@ import {
 import { MediaUploadRecoveryNotice } from '@/components/media-upload-recovery-notice'
 import { MediaWebcamDialog } from '@/components/media-webcam-dialog'
 import { MediaLibrarySkeleton } from '@/components/media/media-library-skeleton'
+import { GenerateAltTextButton } from '@/components/post-composer/generate-alt-text-button'
 import {
     ApiError,
     api,
@@ -144,6 +145,8 @@ export interface MediaAttachmentPickerProps {
     readonly disabled?: boolean
     readonly readOnly?: boolean
     readonly emptyDescription?: string
+    /** Post text the attachments belong to; context for generated alt text. */
+    readonly generateAltTextContext?: string
     readonly showAccessibilityText?: boolean
     readonly libraryFeatures?: MediaLibraryFeatureOptions
     readonly variant?: MediaAttachmentPickerVariant
@@ -195,6 +198,7 @@ function MediaAttachmentPickerView({
     disabled = false,
     readOnly = false,
     emptyDescription,
+    generateAltTextContext,
     showAccessibilityText,
     libraryFeatures,
     variant = 'library',
@@ -1963,6 +1967,7 @@ function MediaAttachmentPickerView({
                                                     readyRepresentation(asset)?.family === 'video'))
                                         }
                                         accessibilityBadge={inline}
+                                        generateAltTextContext={generateAltTextContext}
                                         onAccessibilityTextChange={updateAccessibilityText}
                                         onMove={moveSelection}
                                         onRemove={removeSelection}
@@ -2081,6 +2086,7 @@ function MediaAttachmentPickerView({
                                                             'video'))
                                             }
                                             accessibilityBadge={inline}
+                                            generateAltTextContext={generateAltTextContext}
                                             onAccessibilityTextChange={updateAccessibilityText}
                                             onMove={moveSelection}
                                             onRemove={removeSelection}
@@ -2374,6 +2380,7 @@ function CompactMediaPreview({
     disabled,
     dragging,
     dragHandleProps,
+    generateAltTextContext,
     index,
     projectId,
     selection,
@@ -2394,6 +2401,7 @@ function CompactMediaPreview({
         readonly onPointerUp: (event: ReactPointerEvent<HTMLButtonElement>) => void
         readonly onPointerCancel: (event: ReactPointerEvent<HTMLButtonElement>) => void
     }
+    readonly generateAltTextContext?: string
     readonly index: number
     readonly projectId: string
     readonly selection: MediaSelection
@@ -2409,6 +2417,11 @@ function CompactMediaPreview({
     const accessibilityInputId = useId()
     const filename = asset?.asset.originalFilename ?? m.media_file_type()
     const representation = asset === undefined ? undefined : readyRepresentation(asset)
+    const originalRepresentation = asset?.representations.find(item => item.kind === 'original')
+    const mimeType =
+        originalRepresentation?.detectedContentType ??
+        originalRepresentation?.declaredContentType ??
+        undefined
 
     return (
         <div
@@ -2489,6 +2502,20 @@ function CompactMediaPreview({
                         disabled={disabled}
                         filename={filename}
                         value={selection.accessibilityText ?? ''}
+                        generateAltText={
+                            <GenerateAltTextButton
+                                projectId={projectId}
+                                assetId={asset.asset.id}
+                                filename={asset.asset.originalFilename}
+                                {...(mimeType ? { mimeType } : {})}
+                                accessibilityText={selection.accessibilityText}
+                                postText={generateAltTextContext}
+                                disabled={disabled}
+                                onGenerated={text =>
+                                    onAccessibilityTextChange(asset.asset.id, text)
+                                }
+                            />
+                        }
                         onChange={text => onAccessibilityTextChange(asset.asset.id, text)}
                     />
                 ) : null}
@@ -2508,6 +2535,16 @@ function CompactMediaPreview({
                         placeholder={m.media_accessibility_placeholder()}
                         className="h-8 text-xs"
                     />
+                    <GenerateAltTextButton
+                        projectId={projectId}
+                        assetId={asset.asset.id}
+                        filename={asset.asset.originalFilename}
+                        {...(mimeType ? { mimeType } : {})}
+                        accessibilityText={selection.accessibilityText}
+                        postText={generateAltTextContext}
+                        disabled={disabled}
+                        onGenerated={text => onAccessibilityTextChange(asset.asset.id, text)}
+                    />
                 </Field>
             ) : null}
         </div>
@@ -2522,11 +2559,14 @@ function AccessibilityTextBadge({
     disabled,
     filename,
     value,
+    generateAltText,
     onChange,
 }: {
     readonly disabled: boolean
     readonly filename: string
     readonly value: string
+    /** The writing-help spark for this field, when writing help is available. */
+    readonly generateAltText?: ReactNode
     readonly onChange: (text: string) => void
 }) {
     const inputId = useId()
@@ -2560,6 +2600,7 @@ function AccessibilityTextBadge({
                         onChange={event => onChange(event.target.value)}
                     />
                 </Field>
+                {generateAltText}
             </PopoverContent>
         </Popover>
     )

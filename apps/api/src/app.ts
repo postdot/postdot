@@ -186,6 +186,7 @@ import type { AssistantSettingsService } from './modules/assistant/settings'
 import type { WebSearchAdministration } from './modules/assistant/settings-routes'
 import { startSharedAssistantWorker } from './modules/assistant/shared-worker'
 import type { TranscriptionSettingsService } from './modules/assistant/transcription'
+import { loadAssistantMediaImage } from './modules/assistant/user-content'
 import type { WebPageFetcher } from './modules/assistant/web-fetch'
 import type { WebSearcher, WebSearchSettingsService } from './modules/assistant/web-search'
 import { createAssistantWebAccess, createWebUsage } from './modules/assistant/web-tools'
@@ -1824,6 +1825,34 @@ export function createApp({
                               },
                               channelInstruction: async (projectId, channelId) =>
                                   (await composerDueStore.read(projectId, channelId))?.instruction,
+                              // Vision alt-text reads the image preview with the person's
+                              // own delegated access, like the panel's message images; when
+                              // it cannot, the service falls back to filename and context.
+                              ...(assistantCredentials && assistant
+                                  ? {
+                                        loadAltTextImage: async (
+                                            userId: string,
+                                            projectId: string,
+                                            assetId: string
+                                        ) => {
+                                            const token =
+                                                (await assistantCredentials.stored(userId)) ??
+                                                (await assistantCredentials.ensure(userId))
+                                            const load = await loadAssistantMediaImage(
+                                                {
+                                                    kind: 'media',
+                                                    projectId,
+                                                    id: assetId,
+                                                    title: '',
+                                                },
+                                                assistant.origin,
+                                                token,
+                                                request => app.handle(request)
+                                            )
+                                            return 'image' in load ? load.image : undefined
+                                        },
+                                    }
+                                  : {}),
                               channels: async (projectId, userId) => {
                                   const listed = await composerChannelStore.listChannels(
                                       projectId,

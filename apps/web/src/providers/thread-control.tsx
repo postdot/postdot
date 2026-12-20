@@ -10,6 +10,7 @@ import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
+import { InlineComposerAssist } from '@/components/post-composer/composer-assist-inline'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
@@ -146,6 +147,19 @@ function ThreadControl({
                                 }
                                 className="field-sizing-content block min-h-6 w-full resize-none bg-transparent py-0.5 text-base leading-6 outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed md:text-sm"
                             />
+                            <InlineComposerAssist
+                                projectId={context?.projectId ?? ''}
+                                text={message.text}
+                                disabled={disabled}
+                                testId={`composer-assist-thread-${number}`}
+                                onAccept={text =>
+                                    onChange(
+                                        messages.map((item, position) =>
+                                            position === index ? { ...item, text } : item
+                                        )
+                                    )
+                                }
+                            />
                             <div className="mt-1 flex min-h-7 items-center justify-between gap-2 text-xs">
                                 <div className="flex min-w-0 items-center gap-3">
                                     <span
@@ -211,6 +225,7 @@ function ThreadControl({
                             {maxMedia === undefined || context === undefined ? null : (
                                 <ThreadMessageMedia
                                     projectId={context.projectId}
+                                    postText={message.text}
                                     number={number}
                                     media={message.media ?? []}
                                     maxMedia={maxMedia}
@@ -265,6 +280,7 @@ interface ThreadMessage {
  */
 function ThreadMessageMedia({
     projectId,
+    postText,
     number,
     media,
     maxMedia,
@@ -274,6 +290,7 @@ function ThreadMessageMedia({
     onChange,
 }: {
     readonly projectId: string
+    readonly postText: string
     readonly number: number
     readonly media: readonly ThreadMediaItem[]
     readonly maxMedia: number
@@ -291,6 +308,7 @@ function ThreadMessageMedia({
                     <MediaAttachmentPicker
                         variant="publication-new-inline"
                         projectId={projectId}
+                        generateAltTextContext={postText}
                         value={media}
                         onChange={next =>
                             onChange(

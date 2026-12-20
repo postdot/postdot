@@ -1,7 +1,10 @@
 import type { PostdotAuth } from '@postdot/auth'
 import {
+    composerAssistAltTextProposalSchema,
+    composerAssistAltTextRequestSchema,
     composerAssistProposalSchema,
     composerAssistRequestSchema,
+    type ComposerAssistAltTextProposal,
     type ComposerAssistProposal,
 } from '@postdot/core'
 import type { AccessStore, AssistantComposerStore } from '@postdot/db'
@@ -15,6 +18,7 @@ import {
     ComposerAssistModelError,
     ComposerAssistOffError,
     ComposerAssistOptedOutError,
+    ComposerAssistValidationError,
     type ComposerAssistService,
 } from './composer-assist'
 import { assistantUnauthorized, assistantUserId } from './session'
@@ -78,6 +82,8 @@ export function createComposerAssistRoutes(options: ComposerAssistRoutesOptions)
     }
 
     function proposalError(error: unknown): Response {
+        if (error instanceof ComposerAssistValidationError)
+            return problem(400, 'composer_assist_invalid_request', error.message)
         if (error instanceof AssistantBudgetError)
             return problem(429, 'assistant_budget_exceeded', error.message)
         if (error instanceof ComposerAssistOffError)
@@ -98,6 +104,7 @@ export function createComposerAssistRoutes(options: ComposerAssistRoutesOptions)
                 body: composerAssistRequestSchema,
                 response: {
                     200: composerAssistProposalSchema,
+                    400: errorSchema,
                     401: errorSchema,
                     403: errorSchema,
                     404: errorSchema,
@@ -116,6 +123,38 @@ export function createComposerAssistRoutes(options: ComposerAssistRoutesOptions)
                 await guarded(request, async (userId, service) => {
                     try {
                         const proposal: ComposerAssistProposal = await service.propose(userId, body)
+                        return Response.json(proposal)
+                    } catch (error) {
+                        return proposalError(error)
+                    }
+                })
+        )
+        .post(
+            '/api/assistant/composer-assist/alt-text',
+            {
+                body: composerAssistAltTextRequestSchema,
+                response: {
+                    200: composerAssistAltTextProposalSchema,
+                    400: errorSchema,
+                    401: errorSchema,
+                    403: errorSchema,
+                    404: errorSchema,
+                    429: errorSchema,
+                    502: errorSchema,
+                },
+                detail: {
+                    operationId: 'generateComposerAssistAltText',
+                    summary: 'Ask the configured model for alt text for one attached image',
+                    description:
+                        'One stateless model call through the installation provider connection. The image rides along only when the selected model takes image input; otherwise the filename and post context carry the fallback. Returns a proposal only, for the person to review in the alt-text field. Session sign-in only: the Studio composer transport.',
+                    tags: ['Assistant'],
+                },
+            },
+            async ({ request, body }) =>
+                await guarded(request, async (userId, service) => {
+                    try {
+                        const proposal: ComposerAssistAltTextProposal =
+                            await service.generateAltText(userId, body)
                         return Response.json(proposal)
                     } catch (error) {
                         return proposalError(error)
