@@ -8,7 +8,7 @@ includes the 2026-12-13 installation inventory and supplementary upstream texts.
 
 ## Collected files
 
-- `JavaScript-dependencies.LICENSE`: full shipped notice files from 643 of 666
+- `JavaScript-dependencies.LICENSE`: full shipped notice files from 694 of 717
   installed production dependency packages (distinct name/version pairs).
   Collection starts at every workspace's `dependencies`, walks installed
   `dependencies` and `optionalDependencies` using the declaring package's actual

@@ -22,9 +22,20 @@ import { ChannelAvatar } from '@/components/identity-visuals'
 import { PageFrame } from '@/components/page-frame'
 import { QueryErrorState } from '@/components/query-error-state'
 import { api, ApiError, formatApiError } from '@/lib/api'
+import { useComposerAssistStatus } from '@/lib/composer-assist'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatDateTime, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import {
+    assistInboxComment,
+    inboxAssistErrorKind,
+    inboxAssistVisible,
+    type InboxAssistCategory,
+    type InboxAssistErrorKind,
+    type InboxAssistMode,
+    type InboxAssistPriority,
+    type InboxAssistResult,
+} from '@/lib/inbox-assist-api'
 import * as m from '@/paraglide/messages.js'
 
 type InboxStatus = 'all' | 'unreplied'
@@ -113,6 +124,45 @@ export function InboxPage({
         project.id,
         () => void queryClient.invalidateQueries({ queryKey: key })
     )
+    const assistStatus = useComposerAssistStatus()
+    const assistVisible = inboxAssistVisible({
+        canReply,
+        available: assistStatus.data?.available ?? false,
+        optedOut: assistStatus.data?.optedOut ?? false,
+    })
+    const [assistByKey, setAssistByKey] = useState<Readonly<Record<string, InboxAssistCardState>>>(
+        {}
+    )
+    const assist = useMutation({
+        mutationFn: (input: { comment: InboxComment; mode: InboxAssistMode }) =>
+            assistInboxComment(project.id, {
+                commentId: input.comment.id,
+                publicationId: input.comment.publicationId,
+                mode: input.mode,
+            }),
+        onSuccess: (result, input) => {
+            const cardKey = inboxCommentKey(input.comment)
+            setAssistByKey(previous => ({
+                ...previous,
+                [cardKey]: { result, errorKind: null },
+            }))
+            if (input.mode === 'draft_reply' && result.reply !== null) {
+                // The draft only pre-fills the composer; the person reviews and sends.
+                replies.compose(input.comment, result.reply)
+                toast.add({ title: m.inbox_assist_draft_ready_message(), type: 'success' })
+            }
+        },
+        onError: (error, input) => {
+            const cardKey = inboxCommentKey(input.comment)
+            setAssistByKey(previous => ({
+                ...previous,
+                [cardKey]: {
+                    result: previous[cardKey]?.result ?? null,
+                    errorKind: inboxAssistErrorKind(error),
+                },
+            }))
+        },
+    })
     // Counts cover the whole filter, so every page reports the same header numbers.
     const total = inbox.data?.pages[0]?.total ?? 0
     const unreplied = inbox.data?.pages[0]?.unrepliedCount ?? 0
@@ -265,11 +315,37 @@ export function InboxPage({
                         {comments.map(comment => (
                             <li key={inboxCommentKey(comment)}>
                                 <InboxCommentCard
+                                    assistErrorKind={
+                                        assistByKey[inboxCommentKey(comment)]?.errorKind ?? null
+                                    }
+                                    assistPendingMode={
+                                        assist.isPending &&
+                                        assist.variables !== undefined &&
+                                        inboxCommentKey(assist.variables.comment) ===
+                                            inboxCommentKey(comment)
+                                            ? assist.variables.mode
+                                            : null
+                                    }
+                                    assistResult={
+                                        assistByKey[inboxCommentKey(comment)]?.result ?? null
+                                    }
+                                    assistVisible={assistVisible}
                                     canReply={canReply}
                                     comment={comment}
+                                    draftText={
+                                        replies.composingKey === inboxCommentKey(comment)
+                                            ? replies.draftText
+                                            : ''
+                                    }
                                     projectId={project.id}
                                     composing={replies.composingKey === inboxCommentKey(comment)}
                                     locale={locale}
+                                    onAssistDraft={() =>
+                                        assist.mutate({ comment, mode: 'draft_reply' })
+                                    }
+                                    onAssistTriage={() =>
+                                        assist.mutate({ comment, mode: 'triage' })
+                                    }
                                     onCancel={() => replies.cancel()}
                                     onCompose={() => replies.compose(comment)}
                                     onSend={text => replies.send(comment, text)}
@@ -303,11 +379,18 @@ export function InboxPage({
 }
 
 function InboxCommentCard({
+    assistErrorKind,
+    assistPendingMode,
+    assistResult,
+    assistVisible,
     canReply,
     channel,
     comment,
     composing,
+    draftText,
     locale,
+    onAssistDraft,
+    onAssistTriage,
     onCancel,
     onCompose,
     onSend,
@@ -316,11 +399,18 @@ function InboxCommentCard({
     state,
     timeZone,
 }: {
+    readonly assistErrorKind: InboxAssistErrorKind | null
+    readonly assistPendingMode: InboxAssistMode | null
+    readonly assistResult: InboxAssistResult | null
+    readonly assistVisible: boolean
     readonly canReply: boolean
     readonly channel: ReturnType<typeof useProjectDashboard>['channels'][number] | undefined
     readonly comment: InboxComment
     readonly composing: boolean
+    readonly draftText: string
     readonly locale: string
+    readonly onAssistDraft: () => void
+    readonly onAssistTriage: () => void
     readonly onCancel: () => void
     readonly onCompose: () => void
     readonly onSend: (text: string) => void
@@ -369,8 +459,23 @@ function InboxCommentCard({
                     </Button>
                 ) : null}
             </div>
+            {assistVisible && !composing ? (
+                <InboxAssistActions
+                    onDraftReply={onAssistDraft}
+                    onTriage={onAssistTriage}
+                    pendingMode={assistPendingMode}
+                />
+            ) : null}
+            {assistResult !== null ? <InboxTriageResult result={assistResult} /> : null}
+            {assistErrorKind === null ? null : (
+                <p className="mt-2 text-xs text-state-failed" role="alert">
+                    {inboxAssistErrorMessage(assistErrorKind)}
+                </p>
+            )}
             {composing ? (
                 <ReplyComposer
+                    initialText={draftText}
+                    key={draftText}
                     onCancel={onCancel}
                     onSend={onSend}
                     sending={sending}
@@ -381,18 +486,128 @@ function InboxCommentCard({
     )
 }
 
-function ReplyComposer({
+function inboxAssistCategoryLabel(category: InboxAssistCategory): string {
+    switch (category) {
+        case 'question':
+            return m.inbox_assist_category_question_label()
+        case 'praise':
+            return m.inbox_assist_category_praise_label()
+        case 'feedback':
+            return m.inbox_assist_category_feedback_label()
+        case 'issue':
+            return m.inbox_assist_category_issue_label()
+        case 'spam':
+            return m.inbox_assist_category_spam_label()
+    }
+}
+
+function inboxAssistPriorityLabel(priority: InboxAssistPriority): string {
+    switch (priority) {
+        case 'high':
+            return m.inbox_assist_priority_high_label()
+        case 'normal':
+            return m.inbox_assist_priority_normal_label()
+        case 'low':
+            return m.inbox_assist_priority_low_label()
+    }
+}
+
+function inboxAssistErrorMessage(kind: InboxAssistErrorKind): string {
+    switch (kind) {
+        case 'budget':
+            return m.inbox_assist_budget_message()
+        case 'unavailable':
+            return m.inbox_assist_unavailable_message()
+        case 'failed':
+            return m.inbox_assist_failed_message()
+    }
+}
+
+const assistRevealClass =
+    'opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100'
+
+/**
+ * Triage and draft actions for one comment. Labels never change while a call is
+ * pending (DESIGN S19): the busy state rides on `aria-busy`, not on the text.
+ */
+export function InboxAssistActions({
+    onDraftReply,
+    onTriage,
+    pendingMode,
+}: {
+    readonly onDraftReply: () => void
+    readonly onTriage: () => void
+    readonly pendingMode: InboxAssistMode | null
+}) {
+    return (
+        <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1">
+            <Button
+                aria-busy={pendingMode === 'triage'}
+                className={assistRevealClass}
+                disabled={pendingMode !== null}
+                onClick={onTriage}
+                size="sm"
+                type="button"
+                variant="ghost">
+                {m.inbox_assist_triage_button()}
+            </Button>
+            <Button
+                aria-busy={pendingMode === 'draft_reply'}
+                className={assistRevealClass}
+                disabled={pendingMode !== null}
+                onClick={onDraftReply}
+                size="sm"
+                type="button"
+                variant="ghost">
+                {m.inbox_assist_draft_button()}
+            </Button>
+        </div>
+    )
+}
+
+/** The triage verdict for one comment: category, priority and a one-line summary. */
+export function InboxTriageResult({ result }: { readonly result: InboxAssistResult }) {
+    return (
+        <div
+            aria-label={m.inbox_assist_result_aria()}
+            className="mt-2 min-w-0 text-xs text-muted-foreground"
+            role="region">
+            <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-medium text-foreground">
+                    {inboxAssistCategoryLabel(result.category)}
+                </span>
+                <span>{inboxAssistPriorityLabel(result.priority)}</span>
+                {result.needsReply ? <span>{m.inbox_assist_needs_reply_label()}</span> : null}
+            </p>
+            {result.summary.length === 0 ? null : (
+                <p dir="auto" className="mt-1 min-w-0 whitespace-pre-wrap break-words">
+                    {result.summary}
+                </p>
+            )}
+        </div>
+    )
+}
+
+interface InboxAssistCardState {
+    readonly result: InboxAssistResult | null
+    readonly errorKind: InboxAssistErrorKind | null
+}
+
+export function ReplyComposer({
+    initialText = '',
     onCancel,
     onSend,
     sending,
     state,
 }: {
+    /** A drafted reply's opening text; the person edits it before sending. */
+    readonly initialText?: string
     readonly onCancel: () => void
     readonly onSend: (text: string) => void
     readonly sending: boolean
     readonly state: ReplyComposerState
 }) {
-    const [text, setText] = useState('')
+    const [text, setText] = useState(initialText)
     return (
         <div className="mt-3 space-y-2 border-t border-border/60 pt-3">
             <Textarea
@@ -445,6 +660,7 @@ interface ReplyRequest {
 /** One open composer at a time, with its own pending and failure state. */
 function useReplyComposer(projectId: string, onAnswered: () => void) {
     const [composingKey, setComposingKey] = useState<string | null>(null)
+    const [draftText, setDraftText] = useState('')
     const [state, setState] = useState<ReplyComposerState>({ error: null })
     const [request, setRequest] = useState<ReplyRequest | null>(null)
     const send = useMutation({
@@ -456,6 +672,7 @@ function useReplyComposer(projectId: string, onAnswered: () => void) {
             }),
         onSuccess: () => {
             setComposingKey(null)
+            setDraftText('')
             setRequest(null)
             setState({ error: null })
             toast.add({ title: m.inbox_reply_sent(), type: 'success' })
@@ -470,16 +687,19 @@ function useReplyComposer(projectId: string, onAnswered: () => void) {
     })
     return {
         composingKey,
+        draftText,
         // Pending is per comment, so only that card shows its sending state.
         sendingKey: send.isPending ? (request?.key ?? null) : null,
         state,
-        compose: (comment: InboxComment) => {
+        compose: (comment: InboxComment, draft = '') => {
             setComposingKey(inboxCommentKey(comment))
+            setDraftText(draft)
             setState({ error: null })
             send.reset()
         },
         cancel: () => {
             setComposingKey(null)
+            setDraftText('')
             setState({ error: null })
             // A discarded draft must not inherit the previous request id.
             setRequest(null)

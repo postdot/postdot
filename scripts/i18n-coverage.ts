@@ -32,6 +32,7 @@ const unchangedInEveryLocale: ReadonlySet<string> = new Set([
     'publication_gif_tab', // GIF is the acronym in every supported locale.
     'meme_format_jpeg_label', // JPEG is the acronym in every supported locale.
     'meme_format_png_label', // PNG is the acronym in every supported locale.
+    'inbox_assist_category_spam_label', // Spam is the loanword in every supported locale.
 ])
 
 const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
@@ -98,6 +99,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'misskey_visibility_public', // Public is spelled the same in French.
             'channel_discord_profile',
             'discord_poll_question_label', // Question is the native French noun too.
+            'inbox_assist_category_question_label', // Question is the native French noun too.
             'channel_instagram_profile',
             'channel_linkedin_profile',
             'channel_mastodon_profile',

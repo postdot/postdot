@@ -493,6 +493,7 @@ describe('user API-key capability policy', () => {
         ['POST', '/api/analytics/provider-metrics'],
         ['PUT', '/api/analytics/provider-metrics'],
         ['GET', '/api/unregistered-project-operation'],
+        ['POST', '/api/projects/project-1/inbox/assist'],
     ] as const)('keeps %s %s outside API-key access', (method, path) => {
         expect(requiredApiKeyCapability(method, path)).toBeNull()
         expect(canApiKeyAccessRequest(method, path, null)).toBe(false)

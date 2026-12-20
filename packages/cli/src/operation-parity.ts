@@ -482,6 +482,8 @@ export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
         'session-only: the Studio composer reads whether writing help is available to the signed-in person.',
     saveComposerAssistPreference:
         'session-only: the per-person writing help opt-out is a Studio preference.',
+    assistProjectInboxComment:
+        'session-only: the Studio inbox asks the configured model to triage a comment or draft a reply while a person reviews it; the CLI has no open inbox to draft into.',
     browserActivateConversationTab:
         'studio-only: these record the browser tabs of the Studio chat pane.',
     browserCloseConversationTab:
