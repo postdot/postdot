@@ -131,9 +131,7 @@ async function assembleEntryApp(
         ...(secretKey.readKeys === undefined
             ? {}
             : { publisherEncryptionReadKeys: secretKey.readKeys }),
-        ...(entryConfig.publishers.bluesky === undefined
-            ? {}
-            : { bluesky: entryConfig.publishers.bluesky }),
+        ...entryConfig.publishers,
     })
     const access = createAccessStore(database)
     const auth = createAuth(database, {
