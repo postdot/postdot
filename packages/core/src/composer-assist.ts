@@ -17,6 +17,7 @@ export const composerAssistActions = [
     'change-tone',
     'translate',
     'adapt-channel',
+    'custom',
 ] as const
 export type ComposerAssistAction = (typeof composerAssistActions)[number]
 
@@ -28,7 +29,14 @@ export const composerAssistActionSchema = Type.Union([
     Type.Literal('change-tone'),
     Type.Literal('translate'),
     Type.Literal('adapt-channel'),
+    Type.Literal('custom'),
 ])
+
+/** The longest freeform instruction a custom proposal accepts. */
+export const composerAssistCustomInstructionMaxLength = 500
+
+/** The longest generated alt text a proposal may carry. */
+export const composerAssistAltTextMaxLength = 1000
 
 export const composerAssistTones = ['professional', 'casual', 'enthusiastic', 'serious'] as const
 export type ComposerAssistTone = (typeof composerAssistTones)[number]
@@ -85,6 +93,14 @@ export const composerAssistRequestSchema = Type.Object({
     tone: Type.Optional(composerAssistToneSchema),
     /** translate only: a locale code such as `fr` or `ar`. */
     targetLanguage: Type.Optional(Type.String({ minLength: 2, maxLength: 12 })),
+    /**
+     * custom only: what the person asked the writing help to do with the text. The bound
+     * lives in the schema; the service also requires it (non-blank) for a custom request,
+     * because the schema alone cannot say "required when action is custom".
+     */
+    instruction: Type.Optional(
+        Type.String({ minLength: 1, maxLength: composerAssistCustomInstructionMaxLength })
+    ),
     /** fit-channel and adapt-channel: the channels whose limits the text must satisfy. */
     channels: Type.Optional(
         Type.Array(composerAssistChannelConstraintSchema, { minItems: 1, maxItems: 20 })
@@ -134,6 +150,10 @@ export const composerAssistProposalSchema = Type.Union([
         originalText: Type.String({ maxLength: 20000 }),
         proposedText: Type.String({ maxLength: 20000 }),
         warnings: Type.Array(composerAssistWarningSchema, { maxItems: 10 }),
+        /** custom only: the instruction the proposal followed, echoed for the card. */
+        instruction: Type.Optional(
+            Type.String({ minLength: 1, maxLength: composerAssistCustomInstructionMaxLength })
+        ),
     }),
     Type.Object({
         kind: Type.Literal('adapt'),
@@ -282,6 +302,48 @@ export function composerAssistChannelLimit(
         capability?.maxLength ?? undefined,
     ].filter((value): value is number => value !== undefined)
     return candidates.length === 0 ? undefined : Math.min(...candidates)
+}
+
+/**
+ * Asks for alt text for one attached project image. The filename, media type, any text
+ * already written and the post text are context for the fallback when the configured
+ * model cannot see the image; none of them is trusted as authoritative about the picture.
+ */
+export const composerAssistAltTextRequestSchema = Type.Object({
+    projectId: Type.String({ minLength: 1, maxLength: 100 }),
+    assetId: Type.String({ minLength: 1, maxLength: 100 }),
+    filename: Type.Optional(Type.String({ maxLength: 500 })),
+    mimeType: Type.Optional(Type.String({ maxLength: 100 })),
+    /** Alt text already written for this attachment, when the person asks to replace it. */
+    accessibilityText: Type.Optional(Type.String({ maxLength: 1000 })),
+    /** The post text the image attaches to, as context for the fallback description. */
+    postText: Type.Optional(Type.String({ maxLength: 20000 })),
+})
+export type ComposerAssistAltTextRequest = Static<typeof composerAssistAltTextRequestSchema>
+
+/** One generated alt text, returned for the person to review in the alt-text field. */
+export const composerAssistAltTextProposalSchema = Type.Object({
+    assetId: Type.String({ minLength: 1, maxLength: 100 }),
+    proposedText: Type.String({ minLength: 1, maxLength: composerAssistAltTextMaxLength }),
+})
+export type ComposerAssistAltTextProposal = Static<typeof composerAssistAltTextProposalSchema>
+
+/**
+ * Bounds a model's alt-text answer for the field: trimmed, one pair of wrapping quotes
+ * removed, whitespace runs collapsed, and cut at the alt-text limit on a word boundary
+ * when possible. An answer with nothing left answers as an empty string.
+ */
+export function composerAssistAltText(value: string): string {
+    let text = value.trim().replace(/\s+/gu, ' ')
+    if (text.length >= 2) {
+        const first = text[0]
+        const last = text[text.length - 1]
+        if ((first === '"' || first === "'") && last === first) text = text.slice(1, -1).trim()
+    }
+    if (text.length <= composerAssistAltTextMaxLength) return text
+    const cut = text.slice(0, composerAssistAltTextMaxLength)
+    const boundary = cut.lastIndexOf(' ')
+    return (boundary > 0 ? cut.slice(0, boundary) : cut).trim()
 }
 
 /** Splices a proposed text into the field at the range the request targeted. */

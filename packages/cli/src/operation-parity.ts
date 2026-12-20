@@ -478,6 +478,8 @@ export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
     bootstrapInstance: 'internal: the first-run setup form is served to a browser.',
     createComposerAssistProposal:
         'session-only: the Studio composer asks the configured model for a writing proposal while a person writes; the CLI has no open editor to propose into.',
+    generateComposerAssistAltText:
+        'session-only: the Studio composer asks the configured model for alt text for an attached image while a person writes; the CLI has no open editor to propose into.',
     getComposerAssistStatus:
         'session-only: the Studio composer reads whether writing help is available to the signed-in person.',
     saveComposerAssistPreference:

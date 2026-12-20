@@ -579,6 +579,7 @@ export function PostComposer({
                 ...(request.targetLanguage === undefined
                     ? {}
                     : { targetLanguage: request.targetLanguage }),
+                ...(request.instruction === undefined ? {} : { instruction: request.instruction }),
                 ...(channels === undefined || channels.length === 0 ? {} : { channels }),
             })
             if (runId !== assistRun.current) return
@@ -1151,6 +1152,7 @@ export function PostComposer({
                                     variant="publication-new-inline"
                                     triggerContainer={mediaToolbar}
                                     projectId={project.id}
+                                    generateAltTextContext={activeText}
                                     value={sourceMedia}
                                     onChange={onSourceMediaChange}
                                     onAssetsChange={setAvailableMedia}
