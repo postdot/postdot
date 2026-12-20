@@ -63,6 +63,8 @@ export function AssistantBlockView({
                 <PreviewBlock block={block} />
             ) : block.kind === 'performance-chart' ? (
                 <PerformanceBlock block={block} />
+            ) : block.kind === 'media-asset' ? (
+                <MediaAssetBlock block={block} />
             ) : block.kind === 'channel-list' ? (
                 <ChannelListBlock block={block} />
             ) : block.kind === 'analytics-overview' ? (
@@ -110,6 +112,20 @@ function WebSourcesBlock({ block }: { readonly block: WebSources }) {
             </ul>
             <p className="text-xs text-muted-foreground">{m.assistant_web_sources_note()}</p>
         </section>
+    )
+}
+
+/** A generated image now in the media library; the prompt and model name its generation. */
+function MediaAssetBlock({
+    block,
+}: {
+    readonly block: Extract<AssistantBlock, { kind: 'media-asset' }>
+}) {
+    return (
+        <BlockContent block={block}>
+            <p className="min-w-0 text-sm">{block.prompt}</p>
+            <p className="text-xs text-muted-foreground">{block.model}</p>
+        </BlockContent>
     )
 }
 

@@ -1,0 +1,259 @@
+import { describe, expect, test } from 'bun:test'
+
+import type { DatabaseHandle } from './client'
+import { createMediaGenerationStore } from './media-generation-store'
+import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from './testing'
+
+/**
+ * The generation job ledger: the submission fence must never let a recovered
+ * job spend twice, and the monthly cap must count every job that may have
+ * spent money. A regression here is a billing bug, not a cosmetic one.
+ */
+
+const june = Date.UTC(2026, 5, 15, 12)
+const may = Date.UTC(2026, 4, 20, 12)
+
+async function seed(database: DatabaseHandle) {
+    const projectId = 'project-gen'
+    await database.sql
+        .statement('insert into "projects" ("id", "name", "workspace_id") values (?1, ?2, ?3)')
+        .run(projectId, 'Project Gen', await seedTestWorkspace(database))
+    await database.sql
+        .statement(
+            `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+             values ('ada', 'Ada', 'ada@postdot.local', 0, 1, 1)`
+        )
+        .run()
+    await database.sql
+        .statement(
+            'insert into "actors" ("id", "project_id", "kind", "subject_id", "display_name") values (?1, ?2, ?3, ?4, ?5)'
+        )
+        .run('actor-gen', projectId, 'human', 'ada', 'Ada')
+    return { projectId }
+}
+
+async function seedAsset(database: DatabaseHandle, projectId: string, assetId: string) {
+    await database.sql
+        .statement(
+            `insert into media_assets (
+                id, project_id, original_filename, state, created_by_actor_id, created_at, updated_at
+             ) values (?1, ?2, ?3, 'ready', 'actor-gen', ?4, ?4)`
+        )
+        .run(assetId, projectId, `${assetId}.png`, june)
+}
+
+describe('media generation store', () => {
+    test('fences submission once, then completes only from an in-flight status', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { projectId } = await seed(database)
+            await seedAsset(database, projectId, 'asset-1')
+            const store = createMediaGenerationStore(database, { now: () => june })
+
+            const job = await store.createJob({
+                projectId,
+                userId: 'ada',
+                prompt: 'a glass koi poster',
+                modelId: 'test-image-model',
+                providerConnectionId: 'conn-1',
+            })
+            expect(job.status).toBe('queued')
+            expect(job.effectStartedAt).toBeNull()
+
+            // Completion from queued is refused: nothing was ever submitted.
+            expect(await store.completeJob({ id: job.id, mediaAssetId: 'asset-1', at: june })).toBe(
+                false
+            )
+
+            const fenced = await store.markSubmitting({
+                id: job.id,
+                leaseOwner: 'assistant:ada',
+                at: june,
+                leaseExpiresAt: june + 60_000,
+            })
+            expect(fenced).toBe(true)
+            const submitting = await store.getJob(projectId, job.id)
+            expect(submitting?.status).toBe('submitting')
+            expect(submitting?.effectStartedAt).toBe(june)
+
+            // The fence is written once: a second submit attempt cannot move it.
+            expect(
+                await store.markSubmitting({
+                    id: job.id,
+                    leaseOwner: 'assistant:ada',
+                    at: june + 1000,
+                    leaseExpiresAt: june + 61_000,
+                })
+            ).toBe(false)
+
+            expect(
+                await store.completeJob({ id: job.id, mediaAssetId: 'asset-1', at: june + 2000 })
+            ).toBe(true)
+            const completed = await store.getJob(projectId, job.id)
+            expect(completed?.status).toBe('completed')
+            expect(completed?.mediaAssetId).toBe('asset-1')
+            expect(completed?.completedAt).toBe(june + 2000)
+            expect(completed?.leaseOwner).toBeNull()
+
+            // A late failure from a superseded attempt cannot overwrite completion.
+            expect(
+                await store.failJob({ id: job.id, errorMessage: 'late failure', at: june + 3000 })
+            ).toBe(false)
+            expect((await store.getJob(projectId, job.id))?.status).toBe('completed')
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('recovery parks a fenced submission as submit_ambiguous and leaves a live lease alone', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { projectId } = await seed(database)
+            const store = createMediaGenerationStore(database, { now: () => june })
+
+            const interrupted = await store.createJob({ projectId, prompt: 'interrupted' })
+            await store.markSubmitting({
+                id: interrupted.id,
+                leaseOwner: 'worker-1',
+                at: june,
+                leaseExpiresAt: june + 1000,
+            })
+
+            const live = await store.createJob({ projectId, prompt: 'still running' })
+            await store.markSubmitting({
+                id: live.id,
+                leaseOwner: 'worker-2',
+                at: june,
+                leaseExpiresAt: june + 600_000,
+            })
+
+            const parked = await store.recoverInterruptedSubmissions({ at: june + 2000 })
+            expect(parked).toEqual([interrupted.id])
+            const recovered = await store.getJob(projectId, interrupted.id)
+            expect(recovered?.status).toBe('submit_ambiguous')
+            expect(recovered?.errorMessage).toContain('may have been charged')
+            expect(recovered?.leaseOwner).toBeNull()
+            // The parked fence blocks any re-submit through the normal path.
+            expect(
+                await store.markSubmitting({
+                    id: interrupted.id,
+                    leaseOwner: 'worker-3',
+                    at: june + 3000,
+                    leaseExpiresAt: june + 600_000,
+                })
+            ).toBe(false)
+            expect((await store.getJob(projectId, live.id))?.status).toBe('submitting')
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('monthly cap counts billable jobs this month and ignores the rest', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { projectId } = await seed(database)
+            await seedAsset(database, projectId, 'asset-cap')
+            const store = createMediaGenerationStore(database, { now: () => june })
+
+            // No cap row yet: unlimited.
+            expect(await store.monthlyCapStatus()).toMatchObject({
+                count: 0,
+                cap: null,
+                allowed: true,
+            })
+
+            await database.sql
+                .statement(
+                    `insert into "installation_assistant_config"
+                        ("id", "monthly_image_generation_cap", "updated_at")
+                     values ('default', 2, ?1)`
+                )
+                .run(june)
+
+            const completedNow = await store.createJob({ projectId, prompt: 'done', at: june })
+            await store.markSubmitting({
+                id: completedNow.id,
+                leaseOwner: 'w',
+                at: june,
+                leaseExpiresAt: june + 1000,
+            })
+            await store.completeJob({ id: completedNow.id, mediaAssetId: 'asset-cap', at: june })
+
+            const completedLastMonth = await store.createJob({ projectId, prompt: 'old', at: may })
+            await store.markSubmitting({
+                id: completedLastMonth.id,
+                leaseOwner: 'w',
+                at: may,
+                leaseExpiresAt: may + 1000,
+            })
+            await store.completeJob({
+                id: completedLastMonth.id,
+                mediaAssetId: 'asset-cap',
+                at: may,
+            })
+
+            const failedNow = await store.createJob({ projectId, prompt: 'failed', at: june })
+            await store.markSubmitting({
+                id: failedNow.id,
+                leaseOwner: 'w',
+                at: june,
+                leaseExpiresAt: june + 1000,
+            })
+            await store.failJob({ id: failedNow.id, errorMessage: 'nope', at: june })
+
+            expect(await store.monthlyCapStatus()).toMatchObject({
+                count: 1,
+                cap: 2,
+                allowed: true,
+            })
+
+            const submittingNow = await store.createJob({
+                projectId,
+                prompt: 'in flight',
+                at: june,
+            })
+            await store.markSubmitting({
+                id: submittingNow.id,
+                leaseOwner: 'w',
+                at: june,
+                leaseExpiresAt: june + 1000,
+            })
+            expect(await store.monthlyCapStatus()).toMatchObject({
+                count: 2,
+                cap: 2,
+                allowed: false,
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('lists one project newest first and never leaks another project job', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { projectId } = await seed(database)
+            await database.sql
+                .statement(
+                    'insert into "projects" ("id", "name", "workspace_id") values (?1, ?2, ?3)'
+                )
+                .run('project-other', 'Other', await seedTestWorkspace(database))
+            const store = createMediaGenerationStore(database, { now: () => june })
+
+            const first = await store.createJob({ projectId, prompt: 'first', at: june })
+            const second = await store.createJob({ projectId, prompt: 'second', at: june + 1000 })
+            await store.createJob({
+                projectId: 'project-other',
+                prompt: 'foreign',
+                at: june + 2000,
+            })
+
+            expect((await store.listJobs(projectId)).map(job => job.id)).toEqual([
+                second.id,
+                first.id,
+            ])
+            expect(await store.getJob(projectId, 'missing')).toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+})

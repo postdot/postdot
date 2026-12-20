@@ -25,6 +25,7 @@ import {
     type AssistantComposerStore,
     createAssistantUsageStore,
     type AssistantUsageStore,
+    createMediaGenerationStore,
     createAssistantMemoryStore,
     createProjectGuidelineStore,
     createProjectChannelSetStore,
@@ -170,6 +171,7 @@ import { createComposerAssistService } from './modules/assistant/composer-assist
 import { createComposerAssistRoutes } from './modules/assistant/composer-assist-routes'
 import { createAssistantCredentials } from './modules/assistant/credentials'
 import { createAssistantDueAuthorization } from './modules/assistant/due-authorization'
+import { createAssistantImageAccess } from './modules/assistant/image-tools'
 import type { InboxAssistComplete } from './modules/assistant/inbox-assist'
 import { createAssistantLeadership, type AssistantLeadership } from './modules/assistant/leadership'
 import {
@@ -1482,6 +1484,20 @@ export function createApp({
             browserEnabled: browserLabsEnabled,
             browserReadiness,
             guidelines,
+            ...(media === undefined
+                ? {}
+                : {
+                      images: createAssistantImageAccess({
+                          enabled: () =>
+                              isLabsFeatureEnabled(
+                                  resolvedLabsSettings,
+                                  'assistant-media-generation'
+                              ),
+                          settings: settings.settings,
+                          jobs: createMediaGenerationStore(database),
+                          media,
+                      }),
+                  }),
             ...(settings.webSearch === undefined
                 ? {}
                 : {

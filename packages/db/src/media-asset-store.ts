@@ -10,6 +10,7 @@ import {
     mediaFamilies,
     type MediaAsset,
     type MediaAssetState,
+    type MediaGenerationProvenance,
     type MediaFamily,
     type MediaInspectionLimits,
     type MediaInspection,
@@ -115,6 +116,8 @@ export interface ReserveMediaUploadInput {
     readonly editorState?: string | null
     readonly expectedSize?: number
     readonly contentType?: string
+    /** AI provenance, set only by the generation ingest; uploads leave it null. */
+    readonly generation?: MediaGenerationProvenance | null
 }
 
 export interface UploadMediaInput {
@@ -257,6 +260,10 @@ interface MediaAssetRow {
     readonly createdByActorId: string
     readonly createdAt: number
     readonly updatedAt: number
+    readonly generationOrigin: string | null
+    readonly generationModel: string | null
+    readonly generationPrompt: string | null
+    readonly generatedAt: string | null
 }
 
 interface MediaRepresentationRow {
@@ -461,7 +468,11 @@ const mediaListAssetColumns = `
     media_assets.failure_message as failureMessage,
     media_assets.created_by_actor_id as createdByActorId,
     media_assets.created_at as createdAt,
-    media_assets.updated_at as updatedAt
+    media_assets.updated_at as updatedAt,
+    media_assets.generation_origin as generationOrigin,
+    media_assets.generation_model as generationModel,
+    media_assets.generation_prompt as generationPrompt,
+    media_assets.generated_at as generatedAt
 `
 
 const representationColumns = `
@@ -930,12 +941,25 @@ export function createMediaAssetStore(
 
     const insertAssetStatement = sql.statement<
         void,
-        [string, string, string, string | null, string, number, string | null]
+        [
+            string,
+            string,
+            string,
+            string | null,
+            string,
+            number,
+            string | null,
+            string | null,
+            string | null,
+            string | null,
+            string | null,
+        ]
     >(`
         insert into media_assets (
             id, project_id, original_filename, default_accessibility_text,
-            state, created_by_actor_id, created_at, updated_at, editor_state
-        ) values (?1, ?2, ?3, ?4, 'reserved', ?5, ?6, ?6, ?7)
+            state, created_by_actor_id, created_at, updated_at, editor_state,
+            generation_origin, generation_model, generation_prompt, generated_at
+        ) values (?1, ?2, ?3, ?4, 'reserved', ?5, ?6, ?6, ?7, ?8, ?9, ?10, ?11)
     `)
     const insertRepresentationStatement = sql.statement<
         void,
@@ -1210,6 +1234,7 @@ export function createMediaAssetStore(
             readonly editorState: string | null
             readonly expectedSize: number | null
             readonly contentType: string | null
+            readonly generation: MediaGenerationProvenance | null
             readonly createdAt: number
             readonly expiresAt: number
         }): Promise<MediaUploadReservation> => {
@@ -1236,7 +1261,11 @@ export function createMediaAssetStore(
                 input.defaultAccessibilityText,
                 input.actorId,
                 input.createdAt,
-                input.editorState
+                input.editorState,
+                input.generation?.origin ?? null,
+                input.generation?.model ?? null,
+                input.generation?.prompt ?? null,
+                input.generation?.generatedAt ?? null
             )
             await insertRepresentationStatement.run(
                 representationId,
@@ -2604,6 +2633,7 @@ export function createMediaAssetStore(
                 editorState: normalizeEditorState(input.editorState),
                 expectedSize: normalizeExpectedSize(input.expectedSize, mediaStore.maxObjectBytes),
                 contentType: normalizeOptionalContentType(input.contentType),
+                generation: input.generation ?? null,
                 createdAt,
                 expiresAt: safeAdd(createdAt, uploadIntentTtlMs, 'upload intent expiry'),
             })
@@ -3693,6 +3723,15 @@ export function createSystemMediaReader(database: DatabaseHandle) {
 }
 
 function toMediaAsset(row: MediaAssetRow): MediaAsset {
+    const generation: MediaGenerationProvenance | null =
+        row.generationOrigin === 'ai-generated'
+            ? {
+                  origin: 'ai-generated',
+                  model: row.generationModel ?? '',
+                  prompt: row.generationPrompt ?? '',
+                  generatedAt: row.generatedAt ?? '',
+              }
+            : null
     return {
         id: row.id,
         projectId: row.projectId,
@@ -3708,6 +3747,7 @@ function toMediaAsset(row: MediaAssetRow): MediaAsset {
         createdByActorId: row.createdByActorId,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
+        ...(generation === null ? {} : { generation }),
     }
 }
 

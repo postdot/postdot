@@ -111,6 +111,16 @@ export const assistantBlockSchema = Type.Union([
         days: Type.Union([Type.Literal(7), Type.Literal(30), Type.Literal(90)]),
         channelId: Type.Optional(id),
     }),
+    // One image the assistant generated and approved. Studio reads the asset live with the
+    // person's access; the prompt and model name the generation that produced it.
+    Type.Object({
+        kind: Type.Literal('media-asset'),
+        projectId: id,
+        mediaAssetId: id,
+        jobId: id,
+        prompt: Type.String({ minLength: 1, maxLength: 2000 }),
+        model: Type.String({ minLength: 1, maxLength: 200 }),
+    }),
     // The person's notification inbox. Notifications stay session-only, so the tool stores no
     // selection: Studio reads the latest items live with the person's session.
     Type.Object({
