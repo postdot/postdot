@@ -52,6 +52,57 @@ describe('production dashboard asset verification', () => {
         ).rejects.toThrow('Dashboard asset /assets/runtime.js returned HTTP 404')
     })
 
+    // Regression for #621: most Studio chunks are lazy and never appear in
+    // the shell HTML, so acceptance must fetch the packaged asset list the
+    // harness enumerates from the image, not only referenced assets.
+    it('requests packaged lazy chunks that the shell does not reference', async () => {
+        const requests: string[] = []
+
+        const result = await verifyProductionDashboard(
+            'http://localhost:3000',
+            async url => {
+                requests.push(url.pathname)
+                if (url.pathname === '/') {
+                    return new Response(dashboardHtml, { headers: { 'content-type': 'text/html' } })
+                }
+                return new Response('asset', {
+                    headers: url.pathname.endsWith('.css') ? stylesheetHeaders : javascriptHeaders,
+                })
+            },
+            ['/assets/lazy-chunk.js', '/assets/lazy.css', '/assets/runtime.js']
+        )
+
+        expect(result).toEqual({ assetCount: 5, javascriptCount: 3, stylesheetCount: 2 })
+        expect(requests).toContain('/assets/lazy-chunk.js')
+        expect(requests).toContain('/assets/lazy.css')
+        // The packaged entry chunk is fetched once, not twice.
+        expect(requests.filter(path => path === '/assets/runtime.js')).toHaveLength(1)
+    })
+
+    it('rejects a packaged lazy chunk that fails to serve', async () => {
+        await expect(
+            verifyProductionDashboard(
+                'http://localhost:3000',
+                async url => {
+                    if (url.pathname === '/') {
+                        return new Response(dashboardHtml, {
+                            headers: { 'content-type': 'text/html' },
+                        })
+                    }
+                    if (url.pathname === '/assets/lazy-chunk.js') {
+                        return new Response('Internal Server Error', { status: 500 })
+                    }
+                    return new Response('asset', {
+                        headers: url.pathname.endsWith('.css')
+                            ? stylesheetHeaders
+                            : javascriptHeaders,
+                    })
+                },
+                ['/assets/lazy-chunk.js']
+            )
+        ).rejects.toThrow('Dashboard asset /assets/lazy-chunk.js returned HTTP 500')
+    })
+
     it('rejects an entrypoint that is not the Postdot dashboard shell', async () => {
         await expect(
             verifyProductionDashboard(

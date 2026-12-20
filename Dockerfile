@@ -119,11 +119,12 @@ RUN mkdir -p /out/migrations /out/public
 RUN cp -R packages/db/migrations/. /out/migrations/
 RUN cp -R apps/web/dist/. /out/public/
 # Compile the production binary (Bun 1.5 `--compile --aot` over the same
-# `index.ts` assembly the bundled build uses). Capture freezes the routes
-# including the Studio web-assets plugin resolving under
-# `/app/apps/web/dist` in this stage; the runtime image symlinks that path
-# to `/app/public` below. Compiling in-stage keeps the binary native to
-# each target platform (amd64 here, arm64 under the CI QEMU leg).
+# `index.ts` assembly the bundled build uses). Capture freezes two fixed
+# wildcard routes for Studio assets, which resolve files under the
+# runtime-configured directory per request, so the captured route set
+# cannot drift from the runtime one (#621). Compiling in-stage keeps the
+# binary native to each target platform (amd64 here, arm64 under the CI
+# QEMU leg).
 RUN bun run --cwd apps/api build:aot && cp apps/api/dist-aot/postdot /out/postdot && chmod 0755 /out/postdot
 # Mobile third-party notices ship with the mobile app, not the server image.
 RUN rm -f licenses/JavaScript-mobile-dependencies.LICENSE
@@ -145,8 +146,7 @@ COPY --from=build --chown=bun:bun /out/migrations ./migrations
 COPY --from=build --chown=bun:bun /out/public ./public
 COPY --from=build --chown=bun:bun /app/licenses/ ./licenses/
 
-RUN mkdir -p /app/apps/web && ln -s /app/public /app/apps/web/dist \
-    && dpkg-query -W -f '${binary:Package}\t${Version}\n' > /app/licenses/base-packages.tsv \
+RUN dpkg-query -W -f '${binary:Package}\t${Version}\n' > /app/licenses/base-packages.tsv \
     && cp /etc/os-release /app/licenses/base-os-release \
     && mkdir -p /data && chown bun:bun /data
 
@@ -173,6 +173,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD ["bun"
 # The compiled Bun 1.5 AOT binary is the entrypoint: `postdot.js` bundled
 # JS is gone from the image. Bun itself stays in the base image for the
 # healthcheck and operator `docker exec` probes. Studio assets are served
-# from `/app/public` on disk (see the `/app/apps/web/dist` symlink above),
-# not embedded in the binary.
+# from `/app/public` on disk (`POSTDOT_WEB_ASSETS_DIR` below), not embedded
+# in the binary.
 ENTRYPOINT ["/usr/local/bin/postdot"]

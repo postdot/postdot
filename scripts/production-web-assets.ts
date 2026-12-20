@@ -8,7 +8,12 @@ export type ProductionWebRequest = (url: URL) => Promise<Response>
 
 export async function verifyProductionDashboard(
     origin: string,
-    request: ProductionWebRequest = url => fetch(url, { signal: AbortSignal.timeout(5_000) })
+    request: ProductionWebRequest = url => fetch(url, { signal: AbortSignal.timeout(5_000) }),
+    // Every packaged asset pathname (for example `/assets/lazy-chunk.js`),
+    // including lazy chunks the shell HTML never references. The container
+    // acceptance harness enumerates these from the image so a chunk that
+    // exists on disk but fails to serve fails acceptance (#621).
+    assetPathnames: readonly string[] = []
 ): Promise<ProductionWebAssetCheck> {
     const baseUrl = new URL(origin)
     const shellUrl = new URL('/', baseUrl)
@@ -27,8 +32,12 @@ export async function verifyProductionDashboard(
         throw new Error('Dashboard shell is missing the Postdot title or application root')
     }
 
-    const assetUrls = Array.from(html.matchAll(/(?:src|href)=["']([^"']+)["']/gi))
-        .map(match => new URL(match[1]!, baseUrl))
+    const assetUrls = [
+        ...Array.from(html.matchAll(/(?:src|href)=["']([^"']+)["']/gi)).map(
+            match => new URL(match[1]!, baseUrl)
+        ),
+        ...assetPathnames.map(pathname => new URL(pathname, baseUrl)),
+    ]
         .filter(url => url.origin === baseUrl.origin && url.pathname.startsWith('/assets/'))
         .filter(
             (url, index, urls) => urls.findIndex(candidate => candidate.href === url.href) === index

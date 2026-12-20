@@ -394,6 +394,69 @@ describe('Postdot web assets', () => {
         })
     })
 
+    // Regression for #621: the compiled binary freezes the route table at
+    // build time, so the registered routes must not depend on which files a
+    // directory scan finds. One wildcard route resolves every asset from
+    // disk, whatever its name, count, or listing order.
+    it('registers one wildcard asset route and resolves files added after startup', async () => {
+        await withAssetFixture(async directory => {
+            await writeFile(join(directory, 'assets/lazy-one.js'), 'console.log("one")')
+            await writeFile(join(directory, 'assets/lazy-two.js'), 'console.log("two")')
+            const app = await createWebAssets(directory)
+
+            const assetRoutes = app.routes.filter(route => route.path.startsWith('/assets'))
+            expect(assetRoutes.map(route => route.path)).toEqual(['/assets/*'])
+
+            await writeFile(join(directory, 'assets/late-chunk.js'), 'console.log("late")')
+            const late = await app.handle(new Request('http://localhost/assets/late-chunk.js'))
+            expect(late.status).toBe(200)
+            expect(await late.text()).toBe('console.log("late")')
+        })
+    })
+
+    it('serves every asset file when the build has more files than the old static route cap', async () => {
+        await withAssetFixture(async directory => {
+            const names: string[] = []
+            // Write in reverse order so listing order cannot match creation order.
+            for (let index = 1099; index >= 0; index -= 1) {
+                const name = `chunk-${index}.js`
+                names.push(name)
+                await writeFile(join(directory, 'assets', name), `console.log("${name}")`)
+            }
+            const app = await createWebAssets(directory)
+
+            const failures: string[] = []
+            for (const name of names) {
+                const response = await app.handle(new Request(`http://localhost/assets/${name}`))
+                if (response.status !== 200 || (await response.text()) !== `console.log("${name}")`)
+                    failures.push(`${name}: ${response.status}`)
+            }
+            expect(failures).toEqual([])
+        })
+    }, 30_000)
+
+    it('refuses traversal and hidden segments instead of serving files outside the assets', async () => {
+        await withAssetFixture(async directory => {
+            await writeFile(join(directory, '.env'), 'SECRET=fixture')
+            await writeFile(join(directory, 'assets/.hidden.js'), 'console.log("hidden")')
+            const app = await createWebAssets(directory)
+
+            for (const path of [
+                `/assets/${encodeURIComponent('../index.html')}`,
+                `/assets/${encodeURIComponent('..\\index.html')}`,
+                '/assets/.hidden.js',
+                '/.env',
+                `/${encodeURIComponent('../.env')}`,
+            ]) {
+                const response = await app.handle(new Request(`http://localhost${path}`))
+                expect(response.status, path).toBe(404)
+                const body = await response.text()
+                expect(body, path).not.toContain('SECRET')
+                expect(body, path).not.toContain('hidden')
+            }
+        })
+    })
+
     it('leaves small assets without siblings uncompressed but varied', async () => {
         await withAssetFixture(async directory => {
             const app = await createWebAssets(directory)
