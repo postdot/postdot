@@ -6323,6 +6323,8 @@
     "automations_trigger_schedule_label": "Con horario",
     "automations_days_label": "Días",
     "automations_days_required_message": "Elige al menos un día.",
+    "automations_time_required_message": "Elige una hora para la programación.",
+    "automations_max_actions_invalid_message": "Introduce un número entero entre 1 y 1000.",
     "automations_time_label": "Hora",
     "automations_timezone_note": "Las horas programadas usan la zona horaria del proyecto: {timeZone}.",
     "automations_permissions_label": "Qué puede hacer",

@@ -6215,6 +6215,8 @@
     "automations_trigger_schedule_label": "ตามตารางเวลา",
     "automations_days_label": "วัน",
     "automations_days_required_message": "เลือกอย่างน้อยหนึ่งวัน",
+    "automations_time_required_message": "เลือกเวลาสำหรับกำหนดการ",
+    "automations_max_actions_invalid_message": "ป้อนจำนวนเต็มระหว่าง 1 ถึง 1000",
     "automations_time_label": "เวลา",
     "automations_timezone_note": "เวลาที่กำหนดใช้เขตเวลาของโครงการ: {timeZone}",
     "automations_permissions_label": "สิ่งที่ทำได้",

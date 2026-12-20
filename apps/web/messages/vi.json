@@ -6220,6 +6220,8 @@
     "automations_trigger_schedule_label": "Theo lịch",
     "automations_days_label": "Ngày trong tuần",
     "automations_days_required_message": "Chọn ít nhất một ngày.",
+    "automations_time_required_message": "Chọn thời gian cho lịch chạy.",
+    "automations_max_actions_invalid_message": "Nhập một số nguyên từ 1 đến 1000.",
     "automations_time_label": "Giờ",
     "automations_timezone_note": "Giờ đã lên lịch dùng múi giờ của dự án: {timeZone}.",
     "automations_permissions_label": "Những gì được phép làm",

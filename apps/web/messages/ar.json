@@ -6632,6 +6632,8 @@
     "automations_trigger_schedule_label": "وفق جدول",
     "automations_days_label": "الأيام",
     "automations_days_required_message": "اختر يومًا واحدًا على الأقل.",
+    "automations_time_required_message": "اختر وقتًا للجدول.",
+    "automations_max_actions_invalid_message": "أدخل عددًا صحيحًا بين 1 و1000.",
     "automations_time_label": "الوقت",
     "automations_timezone_note": "تستخدم الأوقات المجدولة المنطقة الزمنية للمشروع: {timeZone}.",
     "automations_permissions_label": "ما يمكنه فعله",

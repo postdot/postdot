@@ -6220,6 +6220,8 @@
     "automations_trigger_schedule_label": "समय-सारिणी पर",
     "automations_days_label": "दिन",
     "automations_days_required_message": "कम से कम एक दिन चुनें।",
+    "automations_time_required_message": "कार्यक्रम के लिए समय चुनें।",
+    "automations_max_actions_invalid_message": "1 और 1000 के बीच का पूर्णांक डालें।",
     "automations_time_label": "समय",
     "automations_timezone_note": "निर्धारित समय परियोजना समय क्षेत्र का उपयोग करते हैं: {timeZone}।",
     "automations_permissions_label": "यह क्या कर सकता है",

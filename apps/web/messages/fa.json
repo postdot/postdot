@@ -6220,6 +6220,8 @@
     "automations_trigger_schedule_label": "طبق برنامه",
     "automations_days_label": "روزها",
     "automations_days_required_message": "دست‌کم یک روز انتخاب کنید.",
+    "automations_time_required_message": "برای برنامه زمانی یک وقت انتخاب کنید.",
+    "automations_max_actions_invalid_message": "یک عدد صحیح بین 1 و 1000 وارد کنید.",
     "automations_time_label": "زمان",
     "automations_timezone_note": "زمان‌های برنامه‌ریزی‌شده از منطقه زمانی پروژه استفاده می‌کنند: {timeZone}.",
     "automations_permissions_label": "آنچه می‌تواند انجام دهد",

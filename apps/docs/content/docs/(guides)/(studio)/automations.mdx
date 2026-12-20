@@ -1,0 +1,91 @@
+---
+title: Automations
+description: Give Assistant a recurring job that runs on a schedule or when you ask, with the permissions and budgets you choose.
+---
+
+An automation is a plain-language mission your agent carries out in one
+project, on a schedule or when you choose **Run now**. Open **Automations**
+in the project sidebar and create one. An installation administrator must
+enable Assistant and connect a model first. See
+[Set up Assistant](/docs/assistant-setup) and the [Assistant guide](/docs/assistant).
+
+Project editors can create, edit, pause, delete, and run automations.
+Everyone else in the project can read the list and the run history. A run
+acts as the person who created the automation, with that person's project
+role, and charges that person's budget. If the creator is no longer an
+editor in the project, Postdot pauses the automation instead of running it.
+
+## Set one up
+
+1. Choose **New automation** and give it a name, such as "Morning comment
+   check".
+2. Write the mission: what the agent should check and write, and in what
+   order. For example, "Check new comments each morning. Draft a reply to
+   each one for review."
+3. Choose when it runs, what it may do, and which channels it may act in.
+4. Set how much one run may do, then save.
+
+## Choose when it runs
+
+**Manual only** runs when an editor chooses **Run now** on the automation.
+**On a schedule** runs on the days and at the time you pick. Scheduled times
+use the project time zone, which the form names beside the time field. The
+list shows the next run and the last run for each automation. Editors can
+also choose **Run now** on a scheduled automation to start a run early.
+
+## Choose what it may do
+
+A run may do only what you allow here, and only in the channels you select.
+Leave **All project channels** on, or turn it off and pick the channels this
+automation may act in.
+
+| Permission                                 | What a run may do                    |
+| ------------------------------------------ | ------------------------------------ |
+| **Create drafts**                          | Prepare drafts for your review.      |
+| **Schedule posts**                         | Put drafts on the schedule.          |
+| **Reply to comments**                      | Reply to comments on posts in scope. |
+| **Publish automatically without approval** | Post straight away, with no review.  |
+
+Publishing starts off. Turn it on only for work you trust: posts go live
+with no review, and the form warns you beside the permission while it is
+on. You can allow no permissions at all, in which case a run checks and
+reports back without acting. Changes apply from the next run, including
+runs that are already scheduled, so removing a permission stops it at once.
+
+## Limit one run
+
+**Max actions per run** caps the steps one run may take, from 1 to 1,000.
+The form starts at 5.
+
+**Per-run token cap** caps the tokens one run may use. Leave it empty to
+use the installation default from the budget settings below, or enter a
+whole number of 1 or more. An invalid entry blocks saving: a mistyped cap
+never silently becomes unlimited.
+
+## Read run history and failures
+
+Choose **Run history** on an automation to see each run's status, the
+summary it ended with, the actions it took, and the tokens it used. A
+failed run shows what went wrong.
+
+If a run fails three times in a row, Postdot pauses the automation and
+shows the reason on its row. Fix the cause, then choose **Resume** to run
+it again. A finished run clears the failure count.
+
+You can pause an automation yourself at any time with **Pause**. A paused
+automation does not run on its schedule or by hand until you resume it.
+
+## Budgets and the kill switch
+
+An installation administrator sets token budgets in
+**Settings → Installation → Assistant**, under **Assistant usage and
+budgets**. The installation and per-person monthly caps stop new work,
+including automation runs, once a month's total reaches the cap. The
+per-run cap there is the default an automation uses when its own token cap
+is empty. Studio tells you when a budget refused a run before it started.
+
+**Pause all automations** in the same settings view is the kill switch for
+every automation in the installation. While it is on, new runs stop and
+Assistant chat keeps working. Use it when an automation misbehaves and you
+need it stopped before you change its instructions. See
+[Usage and budgets](/docs/assistant-setup#usage-and-budgets) for the caps.

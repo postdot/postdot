@@ -6220,6 +6220,8 @@
     "automations_trigger_schedule_label": "On a schedule",
     "automations_days_label": "Days",
     "automations_days_required_message": "Choose at least one day.",
+    "automations_time_required_message": "Choose a time for the schedule.",
+    "automations_max_actions_invalid_message": "Enter a whole number between 1 and 1000.",
     "automations_time_label": "Time",
     "automations_timezone_note": "Scheduled times use the project time zone: {timeZone}.",
     "automations_permissions_label": "What it may do",

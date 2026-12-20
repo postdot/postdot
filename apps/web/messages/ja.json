@@ -6215,6 +6215,8 @@
     "automations_trigger_schedule_label": "スケジュール",
     "automations_days_label": "曜日",
     "automations_days_required_message": "曜日を1つ以上選んでください。",
+    "automations_time_required_message": "スケジュールの時刻を選んでください。",
+    "automations_max_actions_invalid_message": "1から1000の整数を入力してください。",
     "automations_time_label": "時刻",
     "automations_timezone_note": "予定時刻はプロジェクトのタイムゾーンを使います: {timeZone}。",
     "automations_permissions_label": "許可する操作",

@@ -6215,6 +6215,8 @@
     "automations_trigger_schedule_label": "Sesuai jadwal",
     "automations_days_label": "Hari",
     "automations_days_required_message": "Pilih minimal satu hari.",
+    "automations_time_required_message": "Pilih waktu untuk jadwal.",
+    "automations_max_actions_invalid_message": "Masukkan bilangan bulat antara 1 dan 1000.",
     "automations_time_label": "Waktu",
     "automations_timezone_note": "Waktu terjadwal menggunakan zona waktu proyek: {timeZone}.",
     "automations_permissions_label": "Apa yang boleh dilakukan",
