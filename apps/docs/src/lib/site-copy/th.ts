@@ -63,11 +63,11 @@ const copy: SiteCopy = {
         intro: 'เขียนโพสต์ถัดไปของคุณ หรือให้ agent เตรียมให้ ตรวจสอบเนื้อหา ปรับให้เข้ากับแต่ละปลายทาง และจัดการสิ่งที่เผยแพร่ออกไป',
         primaryCta: 'โฮสต์ Postdot ด้วยตัวเอง',
         secondaryCta: 'สำรวจเอกสาร',
-        releaseSuffix: ' อิมเมจ Docker สำหรับ Linux AMD64 และ ARM64',
+        releaseSuffix: 'อิมเมจ Docker สำหรับ Linux AMD64 และ ARM64',
         releasePillAria: (version, released) =>
             `บันทึกประจำรุ่น Postdot ${version}${released ? ` เผยแพร่เมื่อ ${released}` : ''}`,
         channelsAria: 'ช่องทางที่รองรับ',
-        channelsMore: '+16 ช่องทาง',
+        channelsMore: '+20 ช่องทาง',
     },
     steps: {
         heading: 'เริ่มต้นกับ Postdot',
@@ -92,7 +92,7 @@ const copy: SiteCopy = {
     },
     agent: {
         heading: 'นำเอเจนต์ของคุณมา',
-        description: 'เพิ่มที่อยู่ Postdot ของคุณในเอเจนต์ ลงชื่อเข้าใช้ และตรวจสอบทุกร่างก่อนเผยแพร่',
+        description: 'เชื่อมต่อเอเจนต์ของคุณและเลือกโครงการที่เอเจนต์สามารถเตรียมร่างให้ได้',
         linkLabel: 'เชื่อมต่อเอเจนต์ของคุณ',
         logosAria: 'เอเจนต์ที่คุณเชื่อมต่อได้',
         more: 'และอื่นๆ',
@@ -101,6 +101,12 @@ const copy: SiteCopy = {
         ariaLabel: 'สำรวจสามมุมมองของ Postdot Studio',
         exampleSuffix: ' โดยใช้โปรเจกต์ตัวอย่าง',
         darkExampleSuffix: ' ในโหมดมืด โดยใช้โปรเจกต์ตัวอย่าง',
+        tabs: {
+            label: 'มุมมอง Studio',
+            compose: 'เขียน',
+            queue: 'คิว',
+            calendar: 'ปฏิทิน',
+        },
         views: {
             compose: {
                 label: 'เตรียมการเผยแพร่ครั้งถัดไป',
@@ -230,6 +236,10 @@ const copy: SiteCopy = {
                 answer: 'อ่านบันทึกการอัปเดตก่อนอัปเดต สำรองฐานข้อมูล สื่อ และซีเคร็ตของการดีพลอย คู่มือการติดตั้งและคู่มือการดูแลระบบอธิบายขั้นตอนของแต่ละรูปแบบที่เก็บข้อมูล',
             },
         ],
+    },
+    closing: {
+        heading: 'รัน Postdot บนเซิร์ฟเวอร์ของคุณเอง',
+        text: 'อิมเมจ Docker เดียว พร้อม SQLite หรือ PostgreSQL และสื่อของคุณในวอลุ่มที่คุณสำรองข้อมูล CLI, API และ MCP พร้อมสำหรับเอเจนต์ของคุณ',
     },
 }
 

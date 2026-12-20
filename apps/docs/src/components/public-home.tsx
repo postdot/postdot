@@ -9,14 +9,10 @@ import ClaudeIcon from '~icons/logos/claude-icon'
 import CodexIcon from '~icons/logos/codex'
 import CodexDarkIcon from '~icons/logos/codex-dark'
 import CursorIcon from '~icons/logos/cursor-icon'
-import Discord from '~icons/logos/discord-icon'
 import Instagram from '~icons/logos/instagram-icon'
 import LinkedIn from '~icons/logos/linkedin-icon'
 import Mastodon from '~icons/logos/mastodon-icon'
 import OpenAIIcon from '~icons/logos/openai-icon'
-import Reddit from '~icons/logos/reddit-icon'
-import Threads from '~icons/logos/threads-icon'
-import TikTok from '~icons/logos/tiktok-icon'
 import X from '~icons/logos/x'
 import YouTube from '~icons/logos/youtube-icon'
 
@@ -63,10 +59,6 @@ const channels = [
     { name: 'LinkedIn', Icon: LinkedIn },
     { name: 'Instagram', Icon: Instagram },
     { name: 'YouTube', Icon: YouTube },
-    { name: 'TikTok', Icon: TikTok },
-    { name: 'Threads', Icon: Threads },
-    { name: 'Reddit', Icon: Reddit },
-    { name: 'Discord', Icon: Discord },
 ]
 
 export function PublicHome({ locale }: { locale: DocsLanguage }) {
@@ -102,7 +94,7 @@ export function PublicHome({ locale }: { locale: DocsLanguage }) {
                                 <br />
                                 {copy.hero.titleSecond}
                             </h1>
-                            <p>{copy.hero.intro}</p>
+                            <p className="home-intro-copy">{copy.hero.intro}</p>
                             <div className="home-actions">
                                 <Action href={docs('/docs/installation')}>
                                     {copy.hero.primaryCta}
@@ -158,10 +150,15 @@ export function PublicHome({ locale }: { locale: DocsLanguage }) {
                                 )
                             })}
                         </ol>
-                    </section>
-                    <section className="home-agent-band" aria-labelledby="agent-title">
-                        <div className="home-agent-panel">
-                            <h2 id="agent-title">{copy.agent.heading}</h2>
+                        <div className="home-agent-row" aria-labelledby="agent-title">
+                            <div className="home-agent-copy">
+                                <h3 id="agent-title">{copy.agent.heading}</h3>
+                                <p>{copy.agent.description}</p>
+                                <Link href={docs('/docs/mcp')} className="home-agent-link">
+                                    {copy.agent.linkLabel}
+                                    <ArrowRightIcon size={16} aria-hidden="true" />
+                                </Link>
+                            </div>
                             <ul
                                 className="home-agent-logos"
                                 role="list"
@@ -191,11 +188,6 @@ export function PublicHome({ locale }: { locale: DocsLanguage }) {
                                     <span>{copy.agent.more}</span>
                                 </li>
                             </ul>
-                            <p>{copy.agent.description}</p>
-                            <Link href={docs('/docs/mcp')} className="home-agent-link">
-                                {copy.agent.linkLabel}
-                                <ArrowRightIcon size={16} aria-hidden="true" />
-                            </Link>
                         </div>
                     </section>
                 </div>

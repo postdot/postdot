@@ -67,7 +67,7 @@ const copy: SiteCopy = {
         releasePillAria: (version, released) =>
             `ملاحظات إصدار Postdot ${version}${released ? `، الصادر في ${released}` : ''}`,
         channelsAria: 'القنوات المدعومة',
-        channelsMore: '+١٦ أخرى',
+        channelsMore: '+٢٠ أخرى',
     },
     steps: {
         heading: 'ابدأ مع Postdot.',
@@ -92,7 +92,7 @@ const copy: SiteCopy = {
     },
     agent: {
         heading: 'أحضر وكيلك.',
-        description: 'أضف عنوان Postdot إلى وكيلك، وسجّل الدخول، وراجع كل مسودة قبل نشرها.',
+        description: 'اربط وكيلك واختر المشاريع التي يمكنه إعداد المسودات لها.',
         linkLabel: 'اربط وكيلك',
         logosAria: 'الوكلاء الذين يمكنك ربطهم',
         more: 'وغيرهم',
@@ -101,6 +101,12 @@ const copy: SiteCopy = {
         ariaLabel: 'استكشف ثلاث شاشات من Postdot Studio',
         exampleSuffix: '، باستخدام مشروع مثال',
         darkExampleSuffix: '، في الوضع الداكن، باستخدام مشروع مثال',
+        tabs: {
+            label: 'عروض Studio',
+            compose: 'إنشاء',
+            queue: 'قائمة الانتظار',
+            calendar: 'التقويم',
+        },
         views: {
             compose: {
                 label: 'جهّز منشورك التالي.',
@@ -230,6 +236,10 @@ const copy: SiteCopy = {
                 answer: 'اقرأ ملاحظات الإصدار قبل التحديث. خذ نسخًا احتياطية من قاعدة البيانات والوسائط وأسرار النشر. يغطي دليلا التثبيت والتشغيل خطوات كل إعداد تخزين.',
             },
         ],
+    },
+    closing: {
+        heading: 'شغّل Postdot على خادمك الخاص.',
+        text: 'صورة Docker واحدة، مع SQLite أو PostgreSQL ووسائطك في وحدة تخزين تنسخها احتياطيًا. واجهات CLI وAPI وMCP جاهزة لوكلائك.',
     },
 }
 

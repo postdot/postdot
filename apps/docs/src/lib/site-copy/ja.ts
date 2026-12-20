@@ -63,11 +63,11 @@ const copy: SiteCopy = {
         intro: '次の投稿を書くか、エージェントに準備させます。内容を確認し、配信先ごとに調整して、公開されるものを管理します。',
         primaryCta: 'Postdotをセルフホストする',
         secondaryCta: 'ドキュメントを見る',
-        releaseSuffix: '。Linux AMD64およびARM64向けのDockerイメージです。',
+        releaseSuffix: 'Linux AMD64およびARM64向けのDockerイメージです。',
         releasePillAria: (version, released) =>
             `Postdot ${version} リリースノート${released ? `、${released} リリース` : ''}`,
         channelsAria: 'サポートされているチャンネル',
-        channelsMore: '他16件',
+        channelsMore: '他20件',
     },
     steps: {
         heading: 'Postdotを始めましょう。',
@@ -95,8 +95,7 @@ const copy: SiteCopy = {
     },
     agent: {
         heading: 'エージェントを連れてきてください。',
-        description:
-            'Postdotのアドレスをエージェントに追加し、サインインして、公開前にすべての下書きをレビューします。',
+        description: 'エージェントを接続し、下書きを作成できるプロジェクトを選択します。',
         linkLabel: 'エージェントを接続',
         logosAria: '接続できるエージェント',
         more: 'など',
@@ -105,6 +104,12 @@ const copy: SiteCopy = {
         ariaLabel: 'Postdot Studioの3つのビューを見る',
         exampleSuffix: '、サンプルプロジェクトを使用',
         darkExampleSuffix: '、ダークモード、サンプルプロジェクトを使用',
+        tabs: {
+            label: 'Studioビュー',
+            compose: '作成',
+            queue: 'キュー',
+            calendar: 'カレンダー',
+        },
         views: {
             compose: {
                 label: '次の公開を準備します。',
@@ -235,6 +240,10 @@ const copy: SiteCopy = {
                 answer: '更新前にリリースノートを読んでください。データベース、メディア、デプロイメントのシークレットをバックアップします。手順はストレージ構成ごとのインストールガイドと運用ガイドで説明します。',
             },
         ],
+    },
+    closing: {
+        heading: 'Postdotを自分のサーバーで実行します。',
+        text: 'Dockerイメージ1つに、SQLiteまたはPostgreSQL、そしてバックアップするボリューム内のメディアが含まれます。CLI、API、MCPはエージェント向けに用意されています。',
     },
 }
 

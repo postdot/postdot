@@ -67,7 +67,7 @@ const copy: SiteCopy = {
         releasePillAria: (version, released) =>
             `Catatan rilis Postdot ${version}${released ? `, dirilis ${released}` : ''}`,
         channelsAria: 'Kanal yang didukung',
-        channelsMore: '+16 lainnya',
+        channelsMore: '+20 lainnya',
     },
     steps: {
         heading: 'Mulai dengan Postdot.',
@@ -94,8 +94,7 @@ const copy: SiteCopy = {
     },
     agent: {
         heading: 'Bawa agen Anda.',
-        description:
-            'Tambahkan alamat Postdot ke agen Anda, masuk, dan tinjau setiap draf sebelum diterbitkan.',
+        description: 'Hubungkan agen Anda dan pilih proyek yang boleh dibuatkan draf olehnya.',
         linkLabel: 'Hubungkan agen Anda',
         logosAria: 'Agen yang dapat Anda hubungkan',
         more: 'dan lainnya',
@@ -104,6 +103,12 @@ const copy: SiteCopy = {
         ariaLabel: 'Jelajahi tiga tampilan Postdot Studio',
         exampleSuffix: ', menggunakan proyek contoh',
         darkExampleSuffix: ', dalam mode gelap, menggunakan proyek contoh',
+        tabs: {
+            label: 'Tampilan Studio',
+            compose: 'Tulis',
+            queue: 'Antrean',
+            calendar: 'Kalender',
+        },
         views: {
             compose: {
                 label: 'Siapkan publikasi Anda berikutnya.',
@@ -234,6 +239,10 @@ const copy: SiteCopy = {
                 answer: 'Baca catatan rilis sebelum memperbarui. Cadangkan basis data, media, dan rahasia penerapan Anda. Panduan instalasi dan operasional membahas langkah-langkah untuk setiap pengaturan penyimpanan.',
             },
         ],
+    },
+    closing: {
+        heading: 'Jalankan Postdot di server Anda sendiri.',
+        text: 'Satu image Docker, dengan SQLite atau PostgreSQL dan media Anda dalam volume yang Anda cadangkan. CLI, API, dan MCP siap untuk agen Anda.',
     },
 }
 

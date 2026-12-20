@@ -67,7 +67,7 @@ const copy: SiteCopy = {
         releasePillAria: (version, released) =>
             `Informacje o wydaniu Postdot ${version}${released ? `, opublikowano ${released}` : ''}`,
         channelsAria: 'Obsługiwane kanały',
-        channelsMore: '+16 więcej',
+        channelsMore: '+20 więcej',
     },
     steps: {
         heading: 'Zacznij z Postdot.',
@@ -97,7 +97,7 @@ const copy: SiteCopy = {
     agent: {
         heading: 'Zabierz swojego agenta.',
         description:
-            'Dodaj adres Postdot do swojego agenta, zaloguj się i przejrzyj każdą wersję roboczą przed publikacją.',
+            'Połącz swojego agenta i wybierz, dla których projektów może przygotowywać wersje robocze.',
         linkLabel: 'Połącz swojego agenta',
         logosAria: 'Agenci, których możesz połączyć',
         more: 'i inni',
@@ -106,6 +106,12 @@ const copy: SiteCopy = {
         ariaLabel: 'Przeglądaj trzy widoki Postdot Studio',
         exampleSuffix: ', z przykładowym projektem',
         darkExampleSuffix: ', w trybie ciemnym, z przykładowym projektem',
+        tabs: {
+            label: 'Widoki Studio',
+            compose: 'Tworzenie',
+            queue: 'Kolejka',
+            calendar: 'Kalendarz',
+        },
         views: {
             compose: {
                 label: 'Przygotuj następną publikację.',
@@ -236,6 +242,10 @@ const copy: SiteCopy = {
                 answer: 'Przed aktualizacją przeczytaj informacje o wydaniu. Wykonaj kopię zapasową bazy danych, mediów i sekretów wdrożenia. Przewodniki instalacji i obsługi opisują kroki dla każdej konfiguracji magazynu.',
             },
         ],
+    },
+    closing: {
+        heading: 'Uruchom Postdot na własnym serwerze.',
+        text: 'Jeden obraz Docker z SQLite lub PostgreSQL i mediami w wolumenie, który tworzysz kopie. CLI, API i MCP są gotowe dla Twoich agentów.',
     },
 }
 
