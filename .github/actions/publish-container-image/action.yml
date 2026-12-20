@@ -59,6 +59,7 @@ runs:
           with:
               context: .
               platforms: ${{ inputs.platforms }}
+              provenance: false
               build-args: |
                   POSTDOT_VERSION=${{ inputs.image_version }}
                   POSTDOT_REVISION=${{ inputs.source_sha }}
@@ -80,6 +81,7 @@ runs:
           with:
               context: .
               platforms: ${{ inputs.platforms }}
+              provenance: false
               build-args: |
                   POSTDOT_VERSION=${{ inputs.image_version }}
                   POSTDOT_REVISION=${{ inputs.source_sha }}

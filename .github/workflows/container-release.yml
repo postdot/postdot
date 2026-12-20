@@ -251,6 +251,7 @@ jobs:
         permissions:
             contents: read
             packages: write
+            pull-requests: read
         strategy:
             fail-fast: false
             matrix:

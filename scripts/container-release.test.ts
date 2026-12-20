@@ -9,7 +9,7 @@ const workflow = Bun.YAML.parse(
     jobs: {
         preflight: { steps: { name?: string; run?: string; with?: { script?: string } }[] }
         publish: {
-            permissions: { contents: string }
+            permissions: { contents: string; packages: string; 'pull-requests': string }
             strategy: {
                 'fail-fast': boolean
                 matrix: { include: { arch: string; platform: string; runner: string }[] }
@@ -29,7 +29,7 @@ const workflow = Bun.YAML.parse(
         }
         'merge-and-release': {
             needs: string[]
-            permissions: { contents: string }
+            permissions: { contents: string; packages: string; 'pull-requests': string }
             steps: { name: string; if?: string; run?: string; with?: { script?: string } }[]
         }
     }
@@ -278,7 +278,9 @@ it('tags the accepted source and marks preview images as prereleases', async () 
     expect(created[0]?.body).toContain(`ghcr.io/postdot/postdot@sha256:${'b'.repeat(64)}`)
     expect(created[0]?.body).toContain('/actions/runs/42')
     expect(workflow.jobs['merge-and-release'].permissions.contents).toBe('write')
+    expect(workflow.jobs['merge-and-release'].permissions['pull-requests']).toBe('read')
     expect(workflow.jobs.publish.permissions.contents).toBe('read')
+    expect(workflow.jobs.publish.permissions['pull-requests']).toBe('read')
     expect(releaseStep.if).toContain("steps.anonymous_pull.outcome == 'success'")
 })
 
