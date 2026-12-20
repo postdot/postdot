@@ -60,7 +60,7 @@ export interface AutomationExecutionContext {
 }
 
 export interface AutomationExecutionResult {
-    readonly status: 'completed' | 'failed' | 'waiting'
+    readonly status: 'completed' | 'failed' | 'waiting' | 'budget_exceeded'
     readonly summary: string
     readonly actionsTaken: readonly string[]
     readonly inputTokens: number
@@ -199,6 +199,7 @@ export function createRuntimeAutomationExecutor(options: {
             let usage = { input: 0, output: 0, total: 0 }
             let failure: string | null = null
             let waiting = false
+            let budgetExceeded = false
             let sawRunning = false
             let sawEntries = false
             let timedOut = false
@@ -245,7 +246,26 @@ export function createRuntimeAutomationExecutor(options: {
                         for (const call of entry.toolCalls ?? []) actions.set(call.id, call.name)
                     }
                 }
-                if (frame.usage !== undefined) usage = frame.usage
+                if (frame.usage !== undefined) {
+                    usage = frame.usage
+                    // Frame usage is cumulative for this fresh conversation,
+                    // so it is the run's spend so far. The moment it reaches
+                    // the per-run cap, stop the conversation itself — not
+                    // only the watch — so an unattended run cannot keep
+                    // burning tokens past its budget.
+                    if (
+                        !budgetExceeded &&
+                        context.effectivePerRunTokenCap !== null &&
+                        usage.total >= context.effectivePerRunTokenCap
+                    ) {
+                        budgetExceeded = true
+                        void runtime
+                            .stop(context.ownerUserId, conversationId)
+                            .catch(() => undefined)
+                        finish()
+                        return
+                    }
+                }
                 if (frame.failure) {
                     failure = frame.failure
                     finish()
@@ -281,6 +301,17 @@ export function createRuntimeAutomationExecutor(options: {
                     ...counts,
                     ...identity,
                     errorMessage: failure,
+                    meteredInLedger: true,
+                    conversationId,
+                }
+            if (budgetExceeded)
+                return {
+                    status: 'budget_exceeded',
+                    summary,
+                    actionsTaken: collected,
+                    ...counts,
+                    ...identity,
+                    errorMessage: `This run used ${usage.total} tokens, over its ${context.effectivePerRunTokenCap} token budget.`,
                     meteredInLedger: true,
                     conversationId,
                 }
@@ -575,7 +606,7 @@ export function createAutomationRunner(options: AutomationRunnerOptions) {
         if (
             status === 'completed' &&
             effectivePerRunTokenCap !== null &&
-            result.totalTokens > effectivePerRunTokenCap
+            result.totalTokens >= effectivePerRunTokenCap
         ) {
             status = 'budget_exceeded'
             errorMessage = `This run used ${result.totalTokens} tokens, over its ${effectivePerRunTokenCap} token budget.`

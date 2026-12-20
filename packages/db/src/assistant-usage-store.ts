@@ -121,32 +121,35 @@ export function createAssistantUsageStore(
         ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
     `)
 
-    const installationTotalsStatement = sql.statement<UsageTotalsRow, [number]>(`
+    const installationTotalsStatement = sql.statement<UsageTotalsRow, [number, number]>(`
         select coalesce(sum(input_tokens), 0) as "inputTokens",
                coalesce(sum(output_tokens), 0) as "outputTokens",
                coalesce(sum(total_tokens), 0) as "totalTokens",
                count(*) as "events"
         from assistant_usage_events
-        where created_at >= ?1
+        where created_at >= ?1 and created_at < ?2
     `)
 
-    const userTotalsStatement = sql.statement<UsageTotalsRow, [number, string]>(`
+    const userTotalsStatement = sql.statement<UsageTotalsRow, [number, number, string]>(`
         select coalesce(sum(input_tokens), 0) as "inputTokens",
                coalesce(sum(output_tokens), 0) as "outputTokens",
                coalesce(sum(total_tokens), 0) as "totalTokens",
                count(*) as "events"
         from assistant_usage_events
-        where created_at >= ?1 and user_id = ?2
+        where created_at >= ?1 and created_at < ?2 and user_id = ?3
     `)
 
-    const perUserStatement = sql.statement<UsageTotalsRow & { readonly userId: string }, [number]>(`
+    const perUserStatement = sql.statement<
+        UsageTotalsRow & { readonly userId: string },
+        [number, number]
+    >(`
         select user_id as "userId",
                coalesce(sum(input_tokens), 0) as "inputTokens",
                coalesce(sum(output_tokens), 0) as "outputTokens",
                coalesce(sum(total_tokens), 0) as "totalTokens",
                count(*) as "events"
         from assistant_usage_events
-        where created_at >= ?1
+        where created_at >= ?1 and created_at < ?2
         group by user_id
         order by user_id
     `)
@@ -234,15 +237,27 @@ export function createAssistantUsageStore(
             readonly now?: number
         }): Promise<AssistantUsageSummary> {
             const monthStart = monthStartOf(options?.now ?? now())
-            const installation = totalsOf(await installationTotalsStatement.get(monthStart))
-            const rows = await perUserStatement.all(monthStart)
+            // The upper bound keeps a future-dated row in its own month only,
+            // instead of counting it in every earlier month's summary too.
+            const startDate = new Date(monthStart)
+            const nextMonthStart = Date.UTC(
+                startDate.getUTCFullYear(),
+                startDate.getUTCMonth() + 1,
+                1
+            )
+            const installation = totalsOf(
+                await installationTotalsStatement.get(monthStart, nextMonthStart)
+            )
+            const rows = await perUserStatement.all(monthStart, nextMonthStart)
             const perUser = rows.map(row => ({ userId: row.userId, ...totalsOf(row) }))
             let user: AssistantUsageSummary['user'] = null
             if (options?.userId !== undefined) {
                 const found = perUser.find(row => row.userId === options.userId)
                 user = found ?? {
                     userId: options.userId,
-                    ...totalsOf(await userTotalsStatement.get(monthStart, options.userId)),
+                    ...totalsOf(
+                        await userTotalsStatement.get(monthStart, nextMonthStart, options.userId)
+                    ),
                 }
             }
             return { monthStart, installation, perUser, user }
@@ -253,37 +268,44 @@ export function createAssistantUsageStore(
             return decodeBudget(await readBudgetStatement.get())
         },
 
-        /** Merges a patch into the stored caps and kill switch. */
+        /**
+         * Merges a patch into the stored caps and kill switch. The read,
+         * merge and write run in one immediate transaction, so two
+         * concurrent admin patches cannot lose each other's fields — a
+         * cap update racing the `automationsPaused` kill switch keeps both.
+         */
         async updateBudgetSettings(
             patch: AssistantBudgetSettingsPatch
         ): Promise<AssistantBudgetSettings> {
-            const current = decodeBudget(await readBudgetStatement.get())
-            const next: AssistantBudgetSettings = {
-                monthlyInstallationTokenCap:
-                    patch.monthlyInstallationTokenCap !== undefined
-                        ? patch.monthlyInstallationTokenCap
-                        : current.monthlyInstallationTokenCap,
-                monthlyUserTokenCap:
-                    patch.monthlyUserTokenCap !== undefined
-                        ? patch.monthlyUserTokenCap
-                        : current.monthlyUserTokenCap,
-                perRunTokenCap:
-                    patch.perRunTokenCap !== undefined
-                        ? patch.perRunTokenCap
-                        : current.perRunTokenCap,
-                automationsPaused:
-                    patch.automationsPaused !== undefined
-                        ? patch.automationsPaused
-                        : current.automationsPaused,
-            }
-            await upsertBudgetStatement.run(
-                next.monthlyInstallationTokenCap,
-                next.monthlyUserTokenCap,
-                next.perRunTokenCap,
-                next.automationsPaused ? 1 : 0,
-                now()
-            )
-            return next
+            return sql.transaction(async () => {
+                const current = decodeBudget(await readBudgetStatement.get())
+                const next: AssistantBudgetSettings = {
+                    monthlyInstallationTokenCap:
+                        patch.monthlyInstallationTokenCap !== undefined
+                            ? patch.monthlyInstallationTokenCap
+                            : current.monthlyInstallationTokenCap,
+                    monthlyUserTokenCap:
+                        patch.monthlyUserTokenCap !== undefined
+                            ? patch.monthlyUserTokenCap
+                            : current.monthlyUserTokenCap,
+                    perRunTokenCap:
+                        patch.perRunTokenCap !== undefined
+                            ? patch.perRunTokenCap
+                            : current.perRunTokenCap,
+                    automationsPaused:
+                        patch.automationsPaused !== undefined
+                            ? patch.automationsPaused
+                            : current.automationsPaused,
+                }
+                await upsertBudgetStatement.run(
+                    next.monthlyInstallationTokenCap,
+                    next.monthlyUserTokenCap,
+                    next.perRunTokenCap,
+                    next.automationsPaused ? 1 : 0,
+                    now()
+                )
+                return next
+            }, 'immediate')
         },
     }
 }
