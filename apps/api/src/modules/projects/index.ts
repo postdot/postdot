@@ -602,7 +602,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.errorReporting,
         options.apiKeyUsage
     )
-    const labsRoutes = registerLabsRoutes(accessRoutes, {
+    const labsRoutes = registerLabsRoutes(widenAuthenticatedElysia(accessRoutes), {
         access: options.access,
         labsSettings: options.labsSettings,
         browserReadiness: options.browserReadiness,
@@ -672,7 +672,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         now: options.now,
     })
     const workspaceRoutes = registerWorkspaceRoutes(
-        oauthClientRoutes,
+        widenAuthenticatedElysia(oauthClientRoutes),
         options.auth,
         options.access,
         options.resourceLifecycle,
@@ -702,7 +702,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const channelProfilePresetRoutes = registerChannelProfilePresetRoutes(providerApplicationRoutes)
     const projectRoutes = registerProjectRoutes(
         registerResourceLifecycleRoutes(
-            channelProfilePresetRoutes,
+            widenAuthenticatedElysia(channelProfilePresetRoutes),
             options.access,
             options.resourceLifecycle
         ),
@@ -748,7 +748,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.resourceLifecycle
     )
     const projectMemberRoutes = registerProjectMemberRoutes(
-        searchRoutes,
+        widenAuthenticatedElysia(searchRoutes),
         options.auth,
         options.access
     )
@@ -779,7 +779,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.access
     )
     const channelRoutes = registerChannelRoutes(
-        marketingRoutes,
+        widenAuthenticatedElysia(marketingRoutes),
         options.manualStore,
         options.access,
         options.onWorkScheduled,
@@ -815,15 +815,20 @@ export function createProjectModule(input: ProjectModuleOptions) {
         registerPostCommentRoutes(
             registerPostTrashRoutes(
                 registerPostPendingQuoteRoutes(
-                    registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
-                        now: options.now,
-                        quotes: createQuoteValidation(options.manualStore, options.publisher),
-                        onWorkScheduled: options.onWorkScheduled,
-                        projectChanges: options.projectChanges,
-                        firstComments: options.publicationFirstComments,
-                        mediaUrlImporter: options.mediaUrlImporter,
-                        taxonomy: options.taxonomy,
-                    }),
+                    registerPostRoutes(
+                        widenAuthenticatedElysia(publisherRoutes),
+                        options.manualStore,
+                        options.access,
+                        {
+                            now: options.now,
+                            quotes: createQuoteValidation(options.manualStore, options.publisher),
+                            onWorkScheduled: options.onWorkScheduled,
+                            projectChanges: options.projectChanges,
+                            firstComments: options.publicationFirstComments,
+                            mediaUrlImporter: options.mediaUrlImporter,
+                            taxonomy: options.taxonomy,
+                        }
+                    ),
                     {
                         database: options.database,
                         manualStore: options.manualStore,
@@ -886,9 +891,14 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.manualStore,
         options.publicationRemotePin
     )
-    const mediaRoutes = registerMediaRoutes(platformReviewRoutes, options.media, options.access, {
-        urlImporter: options.mediaUrlImporter,
-    })
+    const mediaRoutes = registerMediaRoutes(
+        widenAuthenticatedElysia(platformReviewRoutes),
+        options.media,
+        options.access,
+        {
+            urlImporter: options.mediaUrlImporter,
+        }
+    )
     const identityImageRoutes = registerIdentityImageRoutes(mediaRoutes, {
         identityImages: options.identityImages,
         resolver: options.identityImageResolver,
@@ -925,7 +935,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         now: options.now,
     })
     const feedStore = options.feedStore ?? createFeedStore(options.database)
-    const feedRoutes = registerFeedRoutes(insightRoutes, {
+    const feedRoutes = registerFeedRoutes(widenAuthenticatedElysia(insightRoutes), {
         store: feedStore,
         access: options.access,
         now: options.now,
@@ -968,15 +978,18 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options,
         analyticsServices
     )
-    const commentRoutes = registerPublicationCommentsRoutes(providerAnalyticsRoutes, {
-        store: options.publicationComments,
-        manual: options.manualStore,
-        access: options.access,
-        publisher: options.publisher,
-        database: options.database,
-        readers: createProjectCommentsReaders(options),
-        now: options.now,
-    })
+    const commentRoutes = registerPublicationCommentsRoutes(
+        widenAuthenticatedElysia(providerAnalyticsRoutes),
+        {
+            store: options.publicationComments,
+            manual: options.manualStore,
+            access: options.access,
+            publisher: options.publisher,
+            database: options.database,
+            readers: createProjectCommentsReaders(options),
+            now: options.now,
+        }
+    )
     const replyRoutes = registerPublicationRepliesRoutes(commentRoutes, {
         replies: options.publicationReplies,
         access: options.access,
@@ -1036,27 +1049,16 @@ export function createProjectModule(input: ProjectModuleOptions) {
     options.onConnectionHealth?.(connectionHealth)
     return Object.assign(
         preserveAuthenticatedRoutes<
-            (typeof postRoutes)['~Routes'] &
-                (typeof publicationRoutes)['~Routes'] &
-                (typeof editRoutes)['~Routes'] &
-                (typeof pinRoutes)['~Routes'] &
-                (typeof engagementRoutes)['~Routes'] &
+            (typeof accessRoutes)['~Routes'] &
+                (typeof oauthClientRoutes)['~Routes'] &
+                (typeof channelProfilePresetRoutes)['~Routes'] &
+                (typeof searchRoutes)['~Routes'] &
+                (typeof marketingRoutes)['~Routes'] &
+                (typeof publisherRoutes)['~Routes'] &
+                (typeof postRoutes)['~Routes'] &
                 (typeof platformReviewRoutes)['~Routes'] &
-                (typeof mediaRoutes)['~Routes'] &
-                (typeof identityImageRoutes)['~Routes'] &
-                (typeof notificationRoutes)['~Routes'] &
-                (typeof analyticsRoutes)['~Routes'] &
-                (typeof bestTimeRoutes)['~Routes'] &
                 (typeof insightRoutes)['~Routes'] &
-                (typeof feedRoutes)['~Routes'] &
-                (typeof exportRoutes)['~Routes'] &
                 (typeof providerAnalyticsRoutes)['~Routes'] &
-                (typeof commentRoutes)['~Routes'] &
-                (typeof replyRoutes)['~Routes'] &
-                (typeof inboxRoutes)['~Routes'] &
-                (typeof firstCommentRoutes)['~Routes'] &
-                (typeof auditRoutes)['~Routes'] &
-                (typeof webhookRoutes)['~Routes'] &
                 (typeof routes)['~Routes']
         >(routes),
         { analyticsCollection, connectionHealth }
