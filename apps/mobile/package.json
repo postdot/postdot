@@ -19,7 +19,7 @@
         "clean": "rimraf node_modules .expo dist"
     },
     "dependencies": {
-        "@legendapp/list": "^3.9.4",
+        "@legendapp/list": "^3.10.0",
         "@postdot/client": "workspace:*",
         "@postdot/core": "workspace:*",
         "@react-native-community/datetimepicker": "8.4.4",
