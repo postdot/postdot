@@ -36,6 +36,7 @@ import { ApprovalCard } from '@/components/assistant-approval-card'
 import { AssistantDictation } from '@/components/assistant-dictation'
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
 import { EmptyState } from '@/components/empty-state'
 import { UserAvatar } from '@/components/identity-visuals'
 import { SharedScopeLabel, SharedScopePill, scopeReady } from '@/components/shared-assistant-scope'
@@ -663,6 +664,10 @@ export default function SharedAssistantPanel({
                                                     <p className="text-sm wrap-anywhere whitespace-pre-wrap">
                                                         {reply.content}
                                                     </p>
+                                                    <ApplyToComposerButton
+                                                        text={reply.content}
+                                                        projectId={projectId}
+                                                    />
                                                     {(reply.incomplete && !active) ||
                                                     reply.needsReview ? (
                                                         <p className="text-xs text-muted-foreground">
