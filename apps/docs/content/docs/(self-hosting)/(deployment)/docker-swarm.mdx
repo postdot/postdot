@@ -233,7 +233,7 @@ Execute the backup command inside the active Swarm container:
 ```sh
 CONTAINER_ID=$(docker ps -q -f name=postdot_postdot)
 docker exec "$CONTAINER_ID" mkdir -p /data/backups
-docker exec "$CONTAINER_ID" bun /app/postdot.js backup --media --output /data/backups/swarm-backup.bundle
+docker exec "$CONTAINER_ID" postdot backup --media --output /data/backups/swarm-backup.bundle
 docker cp "$CONTAINER_ID:/data/backups/swarm-backup.bundle" ./swarm-backup.bundle
 ```
 

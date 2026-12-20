@@ -1,4 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 export interface ReleaseInfo {
     readonly version: string | null
@@ -16,12 +18,21 @@ function isValidBuildVersion(version: unknown): version is string {
     )
 }
 
-// Packaged beside postdot.js; runtime environment variables cannot change identity.
-export function readReleaseInfo(
-    filename: URL = new URL('./release.json', import.meta.url)
-): ReleaseInfo {
-    if (!existsSync(filename)) return { version: null, revision: null }
-    const value: unknown = JSON.parse(readFileSync(filename, 'utf8'))
+// Packaged beside the entrypoint; runtime environment variables cannot change
+// identity. The bundled server reads `./release.json` beside its module. The
+// compiled binary's module URL is virtual, so it falls back to the
+// file beside the executable, where the production image packages it.
+export function readReleaseInfo(filename?: URL): ReleaseInfo {
+    const candidates =
+        filename !== undefined
+            ? [filename]
+            : [
+                  new URL('./release.json', import.meta.url),
+                  pathToFileURL(join(dirname(process.execPath), 'release.json')),
+              ]
+    const packaged = candidates.find(candidate => existsSync(candidate))
+    if (packaged === undefined) return { version: null, revision: null }
+    const value: unknown = JSON.parse(readFileSync(packaged, 'utf8'))
     if (!value || typeof value !== 'object') throw new Error('Invalid packaged release metadata')
     const { version, revision } = value as Record<string, unknown>
     if (

@@ -7,10 +7,12 @@
 // without running Elysia's JIT compilation (`new Function()`) on hot paths.
 //
 // Requires Bun >= 1.5.0 (the version CI and the Dockerfile already pin).
-// Output: `dist-aot/postdot` (plus `.exe` on Windows). The binary is the
-// API-only entry in `src/aot-entry.ts`; it still needs a migrations
-// directory at runtime (`POSTDOT_MIGRATIONS_DIR`) because compiled binaries
-// cannot read migrations relative to `import.meta.url`.
+// Output: `dist-aot/postdot` (plus `.exe` on Windows). The binary runs the
+// full production dispatch from `src/index.ts` (server, CLI commands, both
+// database engines); it still needs a migrations directory and the Studio
+// web build at runtime (`POSTDOT_MIGRATIONS_DIR`, `POSTDOT_WEB_ASSETS_DIR`)
+// because compiled binaries cannot read either relative to
+// `import.meta.url` — the Docker image ships both beside the binary.
 //
 // Usage: `bun run --cwd apps/api build:aot`
 

@@ -234,7 +234,7 @@ export type {
     NotificationResponse,
 } from './modules/projects/notification-models'
 
-async function startServer(config = createPostdotConfig()) {
+async function startServer(config = createPostdotConfig(), options: ProductionMainOptions = {}) {
     // The process signals are handled before the runtime marker exists, so a
     // termination during startup runs the same drain as a running server
     // instead of the platform default disposition. The default disposition
@@ -268,11 +268,17 @@ async function startServer(config = createPostdotConfig()) {
         const lock = acquireRuntimeQuiescenceLock(config.database.fileName, 'server')
         runtimeLock = lock
         try {
-            await startServerWithRuntimeLock(config, dependencies, () => shutdownRequested, {
-                coordination: createLocalCoordination(),
-                topology: { engine: 'sqlite', media, instances: 'single' },
-                lose,
-            })
+            await startServerWithRuntimeLock(
+                config,
+                dependencies,
+                () => shutdownRequested,
+                {
+                    coordination: createLocalCoordination(),
+                    topology: { engine: 'sqlite', media, instances: 'single' },
+                    lose,
+                },
+                options
+            )
         } catch (error) {
             lock.release()
             throw error
@@ -285,12 +291,18 @@ async function startServer(config = createPostdotConfig()) {
             onLost: () => lose('The single-server lock'),
         })
         try {
-            await startServerWithRuntimeLock(config, dependencies, () => shutdownRequested, {
-                coordination: createLocalCoordination(),
-                topology: { engine: 'postgres', media, instances: 'single' },
-                lose,
-                closeTopology: () => lock.close(),
-            })
+            await startServerWithRuntimeLock(
+                config,
+                dependencies,
+                () => shutdownRequested,
+                {
+                    coordination: createLocalCoordination(),
+                    topology: { engine: 'postgres', media, instances: 'single' },
+                    lose,
+                    closeTopology: () => lock.close(),
+                },
+                options
+            )
         } catch (error) {
             await lock.close()
             throw error
@@ -311,13 +323,19 @@ async function startServer(config = createPostdotConfig()) {
         }
     }
     try {
-        await startServerWithRuntimeLock(config, dependencies, () => shutdownRequested, {
-            coordination,
-            assistantCoordination: coordination,
-            topology: { engine: 'postgres', media, instances: 'multiple' },
-            lose,
-            closeTopology,
-        })
+        await startServerWithRuntimeLock(
+            config,
+            dependencies,
+            () => shutdownRequested,
+            {
+                coordination,
+                assistantCoordination: coordination,
+                topology: { engine: 'postgres', media, instances: 'multiple' },
+                lose,
+                closeTopology,
+            },
+            options
+        )
     } catch (error) {
         await closeTopology()
         throw error
@@ -351,49 +369,28 @@ async function openConfiguredDatabase(
     }
 }
 
-async function startServerWithRuntimeLock(
-    config: ReturnType<typeof createPostdotConfig>,
+interface AssembleProductionAppOptions {
+    readonly telemetry: Awaited<ReturnType<typeof initializeTelemetry>>
+    readonly shutdownRequested: () => boolean
+    readonly recovery: ReturnType<typeof createRecoveryService>
+}
+
+/**
+ * Assembles the full production app and its background runtimes from an opened
+ * database, exactly as the bundled-JS server does before it starts listening.
+ * The compiled-binary entry (`aot-entry.ts`) captures this same assembly at
+ * build time and serves it at runtime, so both entrypoints freeze and run
+ * identical routes.
+ */
+export async function assembleProductionApp(
+    config: PostdotConfig,
+    database: DatabaseHandle,
+    server: ServerTopology,
     dependencies: MutableShutdownDependencies,
-    shutdownRequested: () => boolean,
-    server: ServerTopology
+    options: AssembleProductionAppOptions
 ) {
-    // A signal that lands during synchronous startup cannot run its handler
-    // until the event loop turns: delivery waits for a macrotask turn, so
-    // microtask awaits in between still read a stale flag. Yield to the
-    // macrotask queue before every startup decision gated on the flag, so a
-    // stop sent any time after the runtime lock was acquired keeps the next
-    // step — opening the database, starting runtimes, or serving — from
-    // running at all.
-    const letPendingTerminationRun = async () => {
-        await new Promise(resolve => setTimeout(resolve, 0))
-    }
-    const telemetryReady = initializeTelemetry()
-    dependencies.flushTelemetry = async () => (await telemetryReady).shutdown()
-    const telemetry = await telemetryReady
-    await letPendingTerminationRun()
-    if (shutdownRequested()) return
+    const { telemetry, shutdownRequested, recovery } = options
     const { coordination } = server
-    let resumeRuntimes: (() => Promise<void>) | undefined
-    // Recovery holds are written by the SQLite restore command; PostgreSQL is
-    // restored with its own tooling and never starts in a recovery hold.
-    const recovery = createRecoveryService(
-        config.database.engine === 'sqlite' ? config.database.fileName : null,
-        () => {
-            void resumeRuntimes?.().catch(error =>
-                console.error('[postdot-recovery] runtime resume failed', error)
-            )
-        }
-    )
-    const opened = await openConfiguredDatabase(config.database, server.closeTopology)
-    const database = opened.database
-    dependencies.closeDatabase = opened.close
-    const migrations = await runMigrations(database, config.database.migrationsDirectory)
-    if (migrations.newer.length > 0) {
-        // Expand/contract: an older server keeps running on an expanded schema.
-        console.warn(
-            `[postdot-migrations] the database has migrations from a newer release: ${migrations.newer.join(', ')}`
-        )
-    }
     const secretKey = await initializeStoredSecretKey(
         database,
         loadStoredSecretKeys(config.security)
@@ -1348,27 +1345,6 @@ async function startServerWithRuntimeLock(
             : baseApp
     dependencies.stopServer = () => app.stop()
 
-    // Start runtimes together, then recheck shutdown after their async setup.
-    resumeRuntimes = async () => {
-        webhookRuntime?.start()
-        analyticsCollectionRuntime?.start()
-        void projectExportRuntime
-            ?.start()
-            .catch(error => console.error('[postdot-export] runtime start failed', error))
-        connectionHealthRuntime?.start()
-        feedPollingRuntime?.start()
-        usagePulseRuntime.start()
-        assistantDueRuntime.start()
-        automationScheduler.start()
-        await Promise.all([
-            worker.start(),
-            ...postPublishSchedulers.map(check => check.start()),
-            mediaMaintenance.start(),
-            posterRuntime?.start(),
-            emailRuntime?.start(),
-            personalRuntime?.start(),
-        ])
-    }
     const reloadAssistantSettings = async (notifyStatus = false) => {
         await Promise.all([
             assistantSettings.reload(),
@@ -1379,30 +1355,138 @@ async function startServerWithRuntimeLock(
         assistantLeadership?.acquired()
         await (assistantLeadership?.current() ?? assistantRuntime)?.reconfigure(notifyStatus)
     }
+    return {
+        app,
+        reconcileAtStart,
+        reloadAssistantSettings,
+        notificationProjection,
+        worker,
+        postPublishSchedulers,
+        posterRuntime,
+        emailRuntime,
+        personalRuntime,
+        webhookRuntime,
+        projectExportRuntime,
+        feedPollingRuntime,
+        assistantDueRuntime,
+        automationScheduler,
+        usagePulseRuntime,
+        mediaMaintenance,
+        problemRecorder,
+        realtime,
+        oidcSettings,
+        emailSettings,
+        rebuildAuth: () => rebuildAuth(),
+        getAnalyticsCollectionRuntime: () => analyticsCollectionRuntime,
+        getConnectionHealthRuntime: () => connectionHealthRuntime,
+        getAssistantLeadership: () => assistantLeadership,
+    }
+}
+
+export type AssembledProductionApp = Awaited<ReturnType<typeof assembleProductionApp>>
+
+async function startServerWithRuntimeLock(
+    config: ReturnType<typeof createPostdotConfig>,
+    dependencies: MutableShutdownDependencies,
+    shutdownRequested: () => boolean,
+    server: ServerTopology,
+    runOptions: ProductionMainOptions
+) {
+    // A signal that lands during synchronous startup cannot run its handler
+    // until the event loop turns: delivery waits for a macrotask turn, so
+    // microtask awaits in between still read a stale flag. Yield to the
+    // macrotask queue before every startup decision gated on the flag, so a
+    // stop sent any time after the runtime lock was acquired keeps the next
+    // step — opening the database, starting runtimes, or serving — from
+    // running at all.
+    const letPendingTerminationRun = async () => {
+        await new Promise(resolve => setTimeout(resolve, 0))
+    }
+    const telemetryReady = initializeTelemetry()
+    dependencies.flushTelemetry = async () => (await telemetryReady).shutdown()
+    const telemetry = await telemetryReady
+    await letPendingTerminationRun()
+    if (shutdownRequested()) return
+    const { coordination } = server
+    const resumeRuntimes: { current?: () => Promise<void> } = {}
+    // Recovery holds are written by the SQLite restore command; PostgreSQL is
+    // restored with its own tooling and never starts in a recovery hold.
+    const recovery = createRecoveryService(
+        config.database.engine === 'sqlite' ? config.database.fileName : null,
+        () => {
+            const resume = resumeRuntimes.current
+            if (resume !== undefined) {
+                void resume().catch(error =>
+                    console.error('[postdot-recovery] runtime resume failed', error)
+                )
+            }
+        }
+    )
+    const opened = await openConfiguredDatabase(config.database, server.closeTopology)
+    const database = opened.database
+    dependencies.closeDatabase = opened.close
+    const migrations = await runMigrations(database, config.database.migrationsDirectory)
+    if (migrations.newer.length > 0) {
+        // Expand/contract: an older server keeps running on an expanded schema.
+        console.warn(
+            `[postdot-migrations] the database has migrations from a newer release: ${migrations.newer.join(', ')}`
+        )
+    }
+    const assembled = await assembleProductionApp(config, database, server, dependencies, {
+        telemetry,
+        shutdownRequested,
+        recovery,
+    })
+    runOptions.onAssembled?.(assembled.app)
+    const { app } = assembled
+    // Start runtimes together, then recheck shutdown after their async setup.
+    resumeRuntimes.current = async () => {
+        assembled.webhookRuntime.start()
+        assembled.getAnalyticsCollectionRuntime()?.start()
+        void assembled.projectExportRuntime
+            ?.start()
+            .catch(error => console.error('[postdot-export] runtime start failed', error))
+        assembled.getConnectionHealthRuntime()?.start()
+        assembled.feedPollingRuntime.start()
+        assembled.usagePulseRuntime.start()
+        assembled.assistantDueRuntime.start()
+        assembled.automationScheduler.start()
+        await Promise.all([
+            assembled.worker.start(),
+            ...assembled.postPublishSchedulers.map(check => check.start()),
+            assembled.mediaMaintenance.start(),
+            assembled.posterRuntime.start(),
+            assembled.emailRuntime.start(),
+            assembled.personalRuntime.start(),
+        ])
+    }
     await coordination.subscribe({
         signal: signal => {
             const leader = coordination.isLeader()
             switch (signal.kind) {
                 case 'projects':
-                    void realtime.publish(signal.projectIds)
+                    void assembled.realtime.publish(signal.projectIds)
                     break
                 case 'work':
-                    if (leader) void worker.replan()
+                    if (leader) void assembled.worker.replan()
                     break
                 case 'media':
-                    if (leader) void posterRuntime?.rescan()
+                    if (leader) void assembled.posterRuntime.rescan()
                     break
                 case 'email-settings':
-                    void emailSettings
+                    void assembled.emailSettings
                         .reload()
                         .then(() =>
                             coordination.isLeader()
-                                ? Promise.all([emailRuntime?.replan(), personalRuntime?.replan()])
+                                ? Promise.all([
+                                      assembled.emailRuntime.replan(),
+                                      assembled.personalRuntime.replan(),
+                                  ])
                                 : undefined
                         )
                         .catch(error => {
                             console.error('[postdot-email] settings reload failed', error)
-                            problemRecorder.record({
+                            assembled.problemRecorder.record({
                                 source: 'email',
                                 code: 'email_settings_reload_failed',
                                 error,
@@ -1410,18 +1494,18 @@ async function startServerWithRuntimeLock(
                         })
                     break
                 case 'assistant-settings':
-                    void reloadAssistantSettings(true).catch(() => {
-                        assistantLeadership?.recordError()
+                    void assembled.reloadAssistantSettings(true).catch(() => {
+                        assembled.getAssistantLeadership()?.recordError()
                         console.error('[postdot-assistant] settings reload failed')
                     })
                     break
                 case 'sign-in-settings':
-                    void oidcSettings
+                    void assembled.oidcSettings
                         .reload()
-                        .then(rebuildAuth)
+                        .then(assembled.rebuildAuth)
                         .catch(error => {
                             console.error('[postdot-auth] sign-in settings reload failed', error)
-                            problemRecorder.record({
+                            assembled.problemRecorder.record({
                                 source: 'sign_in',
                                 code: 'oidc_settings_reload_failed',
                                 error,
@@ -1429,30 +1513,35 @@ async function startServerWithRuntimeLock(
                         })
                     break
                 case 'draft':
-                    realtime.hub.publishDraftChange?.(signal.change as unknown as DraftChangeSignal)
+                    assembled.realtime.hub.publishDraftChange?.(
+                        signal.change as unknown as DraftChangeSignal
+                    )
                     break
             }
         },
         // Reconnects and the periodic safety pass recover missed notifications.
         resync: async () => {
             if (shutdownRequested()) return
-            realtime.wakeAll()
+            assembled.realtime.wakeAll()
             const work: Promise<unknown>[] = [
-                oidcSettings.reload().then(rebuildAuth),
-                reloadAssistantSettings(),
-                emailSettings.reload().then(() => {
+                assembled.oidcSettings.reload().then(assembled.rebuildAuth),
+                assembled.reloadAssistantSettings(),
+                assembled.emailSettings.reload().then(() => {
                     if (coordination.isLeader() && !shutdownRequested())
-                        return Promise.all([emailRuntime?.replan(), personalRuntime?.replan()])
+                        return Promise.all([
+                            assembled.emailRuntime.replan(),
+                            assembled.personalRuntime.replan(),
+                        ])
                 }),
             ]
             if (coordination.isLeader()) {
                 work.push(
-                    notificationProjection.runNow(),
-                    personalRuntime?.runNow(),
-                    worker.replan()
+                    assembled.notificationProjection.runNow(),
+                    assembled.personalRuntime.runNow(),
+                    assembled.worker.replan()
                 )
-                if (webhookRuntime !== undefined) work.push(webhookRuntime.dispatchAll())
-                if (posterRuntime !== undefined) work.push(posterRuntime.rescan())
+                work.push(assembled.webhookRuntime.dispatchAll())
+                work.push(assembled.posterRuntime.rescan())
             }
             const results = await Promise.allSettled(work)
             const failures = results.flatMap(result =>
@@ -1477,13 +1566,13 @@ async function startServerWithRuntimeLock(
         await letPendingTerminationRun()
         if (shutdownRequested()) return
         if (!recovery.held()) {
-            await resumeRuntimes().catch(error =>
-                console.error('[postdot-runtime] start failed', error)
-            )
+            await resumeRuntimes
+                .current?.()
+                .catch(error => console.error('[postdot-runtime] start failed', error))
         }
         await letPendingTerminationRun()
         if (shutdownRequested()) return
-        notificationProjection.start()
+        assembled.notificationProjection.start()
         if (recovery.held())
             console.warn('[postdot-recovery] inspection only; resume from installation settings')
     } else {
@@ -1491,15 +1580,15 @@ async function startServerWithRuntimeLock(
         coordination.lead({
             acquired: () => {
                 console.info('[postdot-topology] this server now leads the background runtimes')
-                assistantLeadership?.acquired()
+                assembled.getAssistantLeadership()?.acquired()
                 void (async () => {
                     await letPendingTerminationRun()
                     if (shutdownRequested()) return
-                    await reconcileAtStart()
-                    await resumeRuntimes?.()
+                    await assembled.reconcileAtStart()
+                    await resumeRuntimes.current?.()
                     await letPendingTerminationRun()
                     if (shutdownRequested()) return
-                    notificationProjection.start()
+                    assembled.notificationProjection.start()
                 })().catch(error => console.error('[postdot-runtime] start failed', error))
             },
             lost: () => server.lose('Runtime leadership'),
@@ -1549,12 +1638,24 @@ async function startServerWithRuntimeLock(
             })
     }
 }
+export interface ProductionMainOptions {
+    /**
+     * Receives the assembled app before the server starts listening. The
+     * compiled-binary entry uses it to publish the runtime app as its
+     * exported `app`, which the AOT capture manifest binds frozen routes to.
+     */
+    readonly onAssembled?: (app: AssembledProductionApp['app']) => void
+}
 
-if (import.meta.main) {
-    const args = Bun.argv.slice(2)
+export async function runProductionMain(
+    args: readonly string[],
+    options: ProductionMainOptions = {}
+): Promise<void> {
     if (printReleaseVersion(args) || printMaintenanceHelp(args)) {
         // Help must not load configuration, open storage or start the server.
-    } else if (args[0] === 'secret-keys') {
+        return
+    }
+    if (args[0] === 'secret-keys') {
         try {
             await runStoredSecretCommand(args.slice(1), createPostdotConfig())
         } catch (error) {
@@ -1592,8 +1693,12 @@ if (import.meta.main) {
                 : {}),
         })
     } else {
-        await startServer()
+        await startServer(undefined, options)
     }
+}
+
+if (import.meta.main) {
+    await runProductionMain(Bun.argv.slice(2))
 }
 
 export type { SearchResponse } from './modules/projects/search-routes'

@@ -23,34 +23,34 @@ import {
 import { transferUsage } from './transfer'
 
 const maintenanceUsage = {
-    'secret-keys': `Usage: bun /app/postdot.js secret-keys verify
-       bun /app/postdot.js secret-keys rotate --to <key-id> [--max-batches <count>]
+    'secret-keys': `Usage: postdot secret-keys verify
+       postdot secret-keys rotate --to <key-id> [--max-batches <count>]
 
 Stop every Postdot server first. Load extra keys from POSTDOT_SECRET_KEYRING_FILE.
 Verify authenticates every stored secret and counts groups outside the active key.
 Repeat rotate with the same key ID to resume.`,
-    backup: `Usage: bun /app/postdot.js backup --output <path> [--media] [--database <path>]
+    backup: `Usage: postdot backup --output <path> [--media] [--database <path>]
 
 Create a database backup, or a database and media bundle with --media.
 The output path must not already exist. Backups may run while the server is running.
 Retain deployment secrets separately; the backup does not include them.`,
-    restore: `Usage: bun /app/postdot.js restore --input <path> [--media] [--database <path>]
+    restore: `Usage: postdot restore --input <path> [--media] [--database <path>]
 
 Restore a database backup, or a database and media bundle with --media.
 Stop the server first. Restoration enables recovery hold; review before resuming.`,
-    recovery: `Usage: bun /app/postdot.js recovery <hold|status|resume> [--database <path>] [--confirm]
+    recovery: `Usage: postdot recovery <hold|status|resume> [--database <path>] [--confirm]
 
 Inspect recovery hold with status. Stop the server before hold or resume.
 Offline resume requires --confirm after reviewing outstanding work.`,
-    'media-previews': `Usage: bun /app/postdot.js media-previews [--project <id>] [--dry-run] [--database <path>]
+    'media-previews': `Usage: postdot media-previews [--project <id>] [--dry-run] [--database <path>]
 
 Generate missing image previews against an existing offline database.
 Stop the server first. --dry-run reports work without generating previews.`,
-    account: `Usage: bun /app/postdot.js account bootstrap (--database <path> | --database-url <postgres-url>) --input <private-json-file> [--issue-api-key] [--api-key-name <name>] [--api-key-output <path>] [--json]
-       bun /app/postdot.js account recover-password --database <path>
-       bun /app/postdot.js account recover-password --database-url <postgres-url>
-       bun /app/postdot.js account reset-two-factor --email <address> --database <path>
-       bun /app/postdot.js account reset-two-factor --email <address> --database-url <postgres-url>
+    account: `Usage: postdot account bootstrap (--database <path> | --database-url <postgres-url>) --input <private-json-file> [--issue-api-key] [--api-key-name <name>] [--api-key-output <path>] [--json]
+       postdot account recover-password --database <path>
+       postdot account recover-password --database-url <postgres-url>
+       postdot account reset-two-factor --email <address> --database <path>
+       postdot account reset-two-factor --email <address> --database-url <postgres-url>
 
 Bootstrap creates the first administrator offline from a private JSON file with
 name, email and password, and optionally issues an unrestricted API key.
@@ -61,7 +61,7 @@ an interactive terminal.`,
 
 export function printMaintenanceHelp(args: readonly string[]): boolean {
     if (args[0] === '--help' || args[0] === '-h') {
-        console.log(`Usage: bun /app/postdot.js [command] [options]
+        console.log(`Usage: postdot [command] [options]
 
 Without a command, start the Postdot server using its environment configuration.
 

@@ -115,11 +115,16 @@ COPY --from=catalog /app/apps/web/.i18n apps/web/.i18n
 ARG POSTDOT_VERSION=
 ARG POSTDOT_REVISION=
 RUN POSTDOT_VERSION="$POSTDOT_VERSION" POSTDOT_REVISION="$POSTDOT_REVISION" bunx --no-install turbo run build --filter=@postdot/api --filter=@postdot/web
-RUN mkdir -p /out/bundle /out/migrations /out/public
-# The entry and the chunks it loads on demand (the assistant's libraries) stay side by side.
-RUN cp -R apps/api/dist/. /out/bundle/ && mv /out/bundle/index.js /out/bundle/postdot.js
+RUN mkdir -p /out/migrations /out/public
 RUN cp -R packages/db/migrations/. /out/migrations/
 RUN cp -R apps/web/dist/. /out/public/
+# Compile the production binary (Bun 1.5 `--compile --aot` over the same
+# `index.ts` assembly the bundled build uses). Capture freezes the routes
+# including the Studio web-assets plugin resolving under
+# `/app/apps/web/dist` in this stage; the runtime image symlinks that path
+# to `/app/public` below. Compiling in-stage keeps the binary native to
+# each target platform (amd64 here, arm64 under the CI QEMU leg).
+RUN bun run --cwd apps/api build:aot && cp apps/api/dist-aot/postdot /out/postdot && chmod 0755 /out/postdot
 # Mobile third-party notices ship with the mobile app, not the server image.
 RUN rm -f licenses/JavaScript-mobile-dependencies.LICENSE
 
@@ -135,18 +140,19 @@ COPY --from=poster /src/ffmpeg-9.1/config.h ./licenses/FFmpeg-config.h
 COPY --from=poster /src/ffmpeg-9.1/ffbuild/config.mak ./licenses/FFmpeg-config.mak
 COPY --from=build --chown=bun:bun /app/LICENSE ./LICENSE
 COPY --from=build --chown=bun:bun /app/THIRD_PARTY_NOTICES.md ./THIRD_PARTY_NOTICES.md
-COPY --from=build --chown=bun:bun /out/bundle/ ./
+COPY --from=build --chown=bun:bun /out/postdot /usr/local/bin/postdot
 COPY --from=build --chown=bun:bun /out/migrations ./migrations
 COPY --from=build --chown=bun:bun /out/public ./public
 COPY --from=build --chown=bun:bun /app/licenses/ ./licenses/
 
-RUN dpkg-query -W -f '${binary:Package}\t${Version}\n' > /app/licenses/base-packages.tsv \
+RUN mkdir -p /app/apps/web && ln -s /app/public /app/apps/web/dist \
+    && dpkg-query -W -f '${binary:Package}\t${Version}\n' > /app/licenses/base-packages.tsv \
     && cp /etc/os-release /app/licenses/base-os-release \
     && mkdir -p /data && chown bun:bun /data
 
 ARG POSTDOT_VERSION=
 ARG POSTDOT_REVISION=
-RUN POSTDOT_VERSION="$POSTDOT_VERSION" POSTDOT_REVISION="$POSTDOT_REVISION" bun -e 'await Bun.write("/app/release.json", JSON.stringify({version: process.env.POSTDOT_VERSION || null, revision: process.env.POSTDOT_REVISION || null}))'
+RUN POSTDOT_VERSION="$POSTDOT_VERSION" POSTDOT_REVISION="$POSTDOT_REVISION" bun -e 'await Bun.write("/usr/local/bin/release.json", JSON.stringify({version: process.env.POSTDOT_VERSION || null, revision: process.env.POSTDOT_REVISION || null}))'
 
 ENV NODE_ENV=production
 ENV PORT=3000
@@ -163,8 +169,9 @@ EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD ["bun", "-e", "if (!(await fetch('http://127.0.0.1:3000/health')).ok) process.exit(1)"]
 
-# The standalone Bun 1.5 AOT binary (`bun run --cwd apps/api build:aot`,
-# issue #572 Step 2) is API-only today: Studio web assets are not embedded,
-# and switching this image to the compiled binary still needs a container
-# size and backup/restore check. Until then the image ships bundled JS.
-ENTRYPOINT ["bun", "/app/postdot.js"]
+# The compiled Bun 1.5 AOT binary is the entrypoint: `postdot.js` bundled
+# JS is gone from the image. Bun itself stays in the base image for the
+# healthcheck and operator `docker exec` probes. Studio assets are served
+# from `/app/public` on disk (see the `/app/apps/web/dist` symlink above),
+# not embedded in the binary.
+ENTRYPOINT ["/usr/local/bin/postdot"]

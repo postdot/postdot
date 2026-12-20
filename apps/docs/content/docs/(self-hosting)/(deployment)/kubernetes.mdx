@@ -318,7 +318,7 @@ kubectl run postdot-bootstrap -n postdot --rm -i --restart=Never \
       "containers": [{
         "name": "bootstrap",
         "image": "ghcr.io/postdot/postdot:0.8.0",
-        "command": ["bun", "/app/postdot.js", "account", "bootstrap", "--database", "/data/postdot.sqlite"],
+        "command": ["/usr/local/bin/postdot", "account", "bootstrap", "--database", "/data/postdot.sqlite"],
         "stdin": true,
         "volumeMounts": [{"name": "data", "mountPath": "/data"}]
       }]
@@ -338,7 +338,7 @@ To create a consistent portable backup bundle on Kubernetes:
 # 1. Trigger the backup inside the running pod
 POD_NAME=$(kubectl get pod -n postdot -l app.kubernetes.io/name=postdot -o jsonpath='{.items[0].metadata.name}')
 kubectl exec -n postdot "$POD_NAME" -- mkdir -p /data/backups
-kubectl exec -n postdot "$POD_NAME" -- bun /app/postdot.js backup --media --output /data/backups/manual-backup.bundle
+kubectl exec -n postdot "$POD_NAME" -- postdot backup --media --output /data/backups/manual-backup.bundle
 
 # 2. Copy the bundle to your local administrative machine
 kubectl cp "postdot/$POD_NAME:/data/backups/manual-backup.bundle" ./manual-backup.bundle

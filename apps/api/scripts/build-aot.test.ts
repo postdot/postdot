@@ -12,7 +12,7 @@
 // Bun 1.4 stay green. Run it explicitly with the 1.5 binary to exercise it.
 
 import { describe, expect, test } from 'bun:test'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -59,6 +59,12 @@ describe('build:aot compiled binary', () => {
         expect(build.exitCode, tail(buildOutput)).toBe(0)
 
         const work = await mkdtemp(join(tmpdir(), 'postdot-aot-smoke-'))
+        const webDir = join(work, 'web')
+        await mkdir(join(webDir, 'assets'), { recursive: true })
+        await writeFile(
+            join(webDir, 'index.html'),
+            '<!doctype html><title>Postdot</title><div id="root"></div>'
+        )
         const port = await freePort()
         const origin = `http://localhost:${port}`
         const stdoutPath = join(work, 'stdout.log')
@@ -77,6 +83,8 @@ describe('build:aot compiled binary', () => {
                 BETTER_AUTH_SECRET: 'postdot-aot-smoke-secret-at-least-32-characters',
                 POSTDOT_MEDIA_PUBLIC_URL_SECRET: 'postdot-aot-smoke-media-secret-at-least-32-chars',
                 POSTDOT_PUBLISHER_ENCRYPTION_KEY: '09'.repeat(32),
+                POSTDOT_WEB_ASSETS_DIR: webDir,
+                POSTDOT_BOOTSTRAP_MODE: 'open',
             },
         })
         try {
