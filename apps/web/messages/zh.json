@@ -5336,7 +5336,7 @@
     "labs_feature_assistant_browser_name": "助手浏览器",
     "labs_feature_assistant_browser_description": "浏览网站、复用已保存的会话、按排期发布。页面不可信，开启即表示接受该风险。",
     "labs_feature_image_generation_title": "助手生成图片",
-    "labs_feature_image_generation_description": "在媒体库中生成图片。每张图片都需您批准；这会消耗提供商的额度。",
+    "labs_feature_image_generation_description": "在媒体库中生成图片。每张图片都需你批准，这会消耗提供商的额度。",
     "labs_browser_connected": "浏览器服务已连接",
     "labs_browser_not_configured": "浏览器未设置",
     "labs_browser_unreachable": "无法访问",

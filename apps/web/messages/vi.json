@@ -5341,7 +5341,7 @@
     "labs_feature_assistant_browser_name": "Trình duyệt của trợ lý",
     "labs_feature_assistant_browser_description": "Duyệt trang web, dùng lại phiên đã lưu, đăng theo lịch. Trang web không đáng tin. Bật nghĩa là chấp nhận rủi ro đó.",
     "labs_feature_image_generation_title": "Tạo ảnh bằng trợ lý",
-    "labs_feature_image_generation_description": "Tạo ảnh trong thư viện phương tiện. Bạn phê duyệt từng ảnh; điều này dùng tín dụng của nhà cung cấp.",
+    "labs_feature_image_generation_description": "Tạo ảnh trong thư viện phương tiện. Bạn phê duyệt từng ảnh và điều này dùng tín dụng của nhà cung cấp.",
     "labs_browser_connected": "Đã kết nối dịch vụ trình duyệt",
     "labs_browser_not_configured": "Chưa thiết lập trình duyệt",
     "labs_browser_unreachable": "Không kết nối được",

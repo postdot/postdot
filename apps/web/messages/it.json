@@ -5438,7 +5438,7 @@
     "labs_feature_assistant_browser_name": "Browser dell’assistente",
     "labs_feature_assistant_browser_description": "Navigare sui siti, riutilizzare le sessioni e pubblicare secondo un programma. Le pagine non sono attendibili. Attivarlo accetta questo rischio.",
     "labs_feature_image_generation_title": "Generazione di immagini dell’assistente",
-    "labs_feature_image_generation_description": "Genera immagini nella libreria multimediale. Approvi tu ogni immagine; consuma credito del fornitore.",
+    "labs_feature_image_generation_description": "Genera immagini nella libreria multimediale. Approvi tu ogni immagine e consuma credito del fornitore.",
     "labs_browser_connected": "Servizio del browser connesso",
     "labs_browser_not_configured": "Browser non configurato",
     "labs_browser_unreachable": "Non raggiungibile",

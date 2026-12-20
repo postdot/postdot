@@ -5343,7 +5343,7 @@
     "labs_feature_assistant_browser_name": "Assistenten-Browser",
     "labs_feature_assistant_browser_description": "Websites aufrufen, Sitzungen nutzen, nach Plan veröffentlichen. Seiten sind nicht vertrauenswürdig. Aktivieren akzeptiert dieses Risiko.",
     "labs_feature_image_generation_title": "Assistenten-Bilderzeugung",
-    "labs_feature_image_generation_description": "Bilder in der Medienbibliothek erzeugen. Sie geben jedes Bild frei; es verbraucht Anbieterguthaben.",
+    "labs_feature_image_generation_description": "Bilder in der Medienbibliothek erzeugen. Sie geben jedes Bild frei. Es verbraucht Anbieterguthaben.",
     "labs_browser_connected": "Browserdienst verbunden",
     "labs_browser_not_configured": "Browser nicht eingerichtet",
     "labs_browser_unreachable": "Nicht erreichbar",

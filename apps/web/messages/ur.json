@@ -5341,7 +5341,7 @@
     "labs_feature_assistant_browser_name": "معاون کا براؤزر",
     "labs_feature_assistant_browser_description": "ویب سائٹس دیکھیں، محفوظ سیشن دوبارہ استعمال کریں، شیڈول پر شائع کریں۔ صفحات ناقابل اعتماد ہیں۔ فعال کرنا اس خطرے کی قبولیت ہے۔",
     "labs_feature_image_generation_title": "اسسٹنٹ کی تصویری تخلیق",
-    "labs_feature_image_generation_description": "میڈیا لائبریری میں تصاویر بنائیں۔ آپ ہر تصویر کی منظوری دیتے ہیں؛ یہ فراہم کنندہ کے کریڈٹ استعمال کرتی ہے۔",
+    "labs_feature_image_generation_description": "میڈیا لائبریری میں تصاویر بنائیں۔ آپ ہر تصویر کی منظوری دیتے ہیں اور یہ فراہم کنندہ کے کریڈٹ استعمال کرتی ہے۔",
     "labs_browser_connected": "براؤزر سروس منسلک",
     "labs_browser_not_configured": "براؤزر ترتیب نہیں دیا گیا",
     "labs_browser_unreachable": "دسترس سے باہر",

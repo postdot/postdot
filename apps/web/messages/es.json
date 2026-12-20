@@ -5438,7 +5438,7 @@
     "labs_feature_assistant_browser_name": "Navegador del asistente",
     "labs_feature_assistant_browser_description": "Navegar por sitios, reutilizar sesiones y publicar según un calendario. Las páginas no son de confianza. Activarlo acepta ese riesgo.",
     "labs_feature_image_generation_title": "Generación de imágenes del asistente",
-    "labs_feature_image_generation_description": "Genera imágenes en la biblioteca multimedia. Apruebas cada una; gasta créditos del proveedor.",
+    "labs_feature_image_generation_description": "Genera imágenes en la biblioteca multimedia. Apruebas cada una y gasta créditos del proveedor.",
     "labs_browser_connected": "Servicio del navegador conectado",
     "labs_browser_not_configured": "Navegador sin configurar",
     "labs_browser_unreachable": "Inaccesible",

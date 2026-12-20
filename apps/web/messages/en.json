@@ -5341,7 +5341,7 @@
     "labs_feature_assistant_browser_name": "Assistant browser",
     "labs_feature_assistant_browser_description": "Browse websites, reuse saved sessions, publish on a schedule. Pages are untrusted. On means accepting that risk.",
     "labs_feature_image_generation_title": "Assistant image generation",
-    "labs_feature_image_generation_description": "Generate images into the media library. You approve each one; it spends provider credits.",
+    "labs_feature_image_generation_description": "Generate images into the media library. You approve each one. It spends provider credits.",
     "labs_browser_connected": "Browser service connected",
     "labs_browser_not_configured": "Browser not set up",
     "labs_browser_unreachable": "Unreachable",

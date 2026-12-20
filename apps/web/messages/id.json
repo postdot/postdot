@@ -5336,7 +5336,7 @@
     "labs_feature_assistant_browser_name": "Peramban Asisten",
     "labs_feature_assistant_browser_description": "Jelajahi situs, pakai ulang sesi tersimpan, publikasikan sesuai jadwal. Halaman tidak tepercaya. Aktif berarti menerima risiko itu.",
     "labs_feature_image_generation_title": "Pembuatan gambar oleh asisten",
-    "labs_feature_image_generation_description": "Buat gambar di pustaka media. Anda menyetujui setiap gambar; ini menghabiskan kredit penyedia.",
+    "labs_feature_image_generation_description": "Buat gambar di pustaka media. Anda menyetujui setiap gambar dan ini menghabiskan kredit penyedia.",
     "labs_browser_connected": "Layanan peramban terhubung",
     "labs_browser_not_configured": "Peramban belum disiapkan",
     "labs_browser_unreachable": "Tidak dapat dijangkau",
