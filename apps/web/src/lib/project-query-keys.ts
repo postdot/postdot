@@ -21,6 +21,7 @@ export const projectQueryKeys = {
     projectTagsCatalog: (projectId: string) =>
         [...projectQueryKeys.data(projectId), 'project-tags', 'catalog'] as const,
     campaigns: (projectId: string) => [...projectQueryKeys.data(projectId), 'campaigns'] as const,
+    feeds: (projectId: string) => [...projectQueryKeys.data(projectId), 'feeds'] as const,
     postPendingQuotes: (projectId: string, postId: string) =>
         [...projectQueryKeys.data(projectId), 'post-pending-quotes', postId] as const,
     trashedPosts: (projectId: string) => ['project', projectId, 'trashed-posts'] as const,

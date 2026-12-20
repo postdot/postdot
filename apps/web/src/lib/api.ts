@@ -1634,6 +1634,30 @@ export const api = {
         )
     },
 
+    async listProjectFeeds(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).feeds.get())
+    },
+
+    async createProjectFeed(projectId: string, input: { url: string; title?: string | null }) {
+        return unwrap(await client.api.projects({ projectId }).feeds.post(input))
+    },
+
+    async updateProjectFeed(
+        projectId: string,
+        feedId: string,
+        input: { title?: string | null; enabled?: boolean }
+    ) {
+        return unwrap(await client.api.projects({ projectId }).feeds({ feedId }).patch(input))
+    },
+
+    async deleteProjectFeed(projectId: string, feedId: string) {
+        return unwrap(await client.api.projects({ projectId }).feeds({ feedId }).delete())
+    },
+
+    async saveProjectFeedSettings(projectId: string, enabled: boolean) {
+        return unwrap(await client.api.projects({ projectId }).feeds.settings.put({ enabled }))
+    },
+
     async getChannelProfileState(projectId: string, channelId: string) {
         return unwrap(
             await client.api.projects({ projectId }).channels({ channelId }).profile.get()
@@ -2768,6 +2792,14 @@ export const api = {
                 ...(browserAccess === undefined ? {} : { browserAccess }),
             })
         )
+    },
+
+    async getFeedSettings() {
+        return unwrap(await client.api.settings.feeds.get())
+    },
+
+    async saveFeedSettings(enabled: boolean) {
+        return unwrap(await client.api.settings.feeds.put({ enabled }))
     },
 
     async getGifSettings() {
