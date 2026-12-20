@@ -7,6 +7,12 @@
 // stops exporting a buildable app, the plugin stops freezing routes, or the
 // compiled binary cannot run outside the workspace.
 //
+// The build captures from a web directory holding two asset files while the
+// runtime directory holds 1100, written in reverse order. That drift is
+// exactly issue #621: any route set derived from scanning the build
+// directory (per-file static routes) leaves runtime-only chunks answering
+// 500 from the stripped JIT compiler in the frozen binary.
+//
 // `build:aot` requires Bun >= 1.5.0, which CI and the package `engines`
 // already pin; on older Bun this test returns early so local suites on
 // Bun 1.4 stay green. Run it explicitly with the 1.5 binary to exercise it.
@@ -52,19 +58,39 @@ describe('build:aot compiled binary', () => {
     test('builds, boots, serves auth and projects, and shuts down cleanly', async () => {
         if (!supported) return
 
+        const work = await mkdtemp(join(tmpdir(), 'postdot-aot-smoke-'))
+        // Capture-time web directory: two assets, created in name order.
+        const captureDir = join(work, 'capture-web')
+        await mkdir(join(captureDir, 'assets'), { recursive: true })
+        await writeFile(
+            join(captureDir, 'index.html'),
+            '<!doctype html><title>Postdot</title><div id="root"></div>'
+        )
+        await writeFile(join(captureDir, 'assets/capture-a.js'), 'console.log("capture-a")')
+        await writeFile(join(captureDir, 'assets/capture-b.js'), 'console.log("capture-b")')
+
         const build = Bun.spawnSync([process.execPath, join(appRoot, 'scripts/build-aot.ts')], {
             cwd: appRoot,
+            env: { ...process.env, POSTDOT_WEB_ASSETS_DIR: captureDir },
         })
         const buildOutput = `${build.stdout.toString()}\n${build.stderr.toString()}`
         expect(build.exitCode, tail(buildOutput)).toBe(0)
 
-        const work = await mkdtemp(join(tmpdir(), 'postdot-aot-smoke-'))
+        // Runtime web directory: 1100 chunks the capture never saw, written
+        // in reverse order so directory listing order cannot coincide.
         const webDir = join(work, 'web')
         await mkdir(join(webDir, 'assets'), { recursive: true })
         await writeFile(
             join(webDir, 'index.html'),
             '<!doctype html><title>Postdot</title><div id="root"></div>'
         )
+        await writeFile(join(webDir, 'studio-build.json'), '{"version":"aot-smoke"}')
+        const chunkNames: string[] = []
+        for (let index = 1099; index >= 0; index -= 1) {
+            const name = `chunk-${index}.js`
+            chunkNames.push(name)
+            await writeFile(join(webDir, 'assets', name), `console.log("${name}")`)
+        }
         const port = await freePort()
         const origin = `http://localhost:${port}`
         const stdoutPath = join(work, 'stdout.log')
@@ -148,6 +174,18 @@ describe('build:aot compiled binary', () => {
 
             const openapi = await fetch(`${base}/openapi/json`)
             expect(openapi.status).toBe(200)
+
+            // #621: every runtime chunk must serve from the frozen binary,
+            // including chunks the capture-time directory never contained.
+            const buildInfo = await fetch(`${base}/studio-build.json`)
+            expect(buildInfo.status).toBe(200)
+            const assetFailures: string[] = []
+            for (const name of chunkNames) {
+                const response = await fetch(`${base}/assets/${name}`)
+                if (response.status !== 200 || (await response.text()) !== `console.log("${name}")`)
+                    assetFailures.push(`${name}: ${response.status}`)
+            }
+            expect(assetFailures.slice(0, 10)).toEqual([])
         } finally {
             server.kill('SIGTERM')
             const exitCode = await Promise.race([

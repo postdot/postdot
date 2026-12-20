@@ -19,17 +19,17 @@
 // plugin is part of the captured routes). The plugin sets
 // `ELYSIA_AOT_BUILD` itself; nothing else may rely on it.
 //
-// Studio web assets are served from the filesystem directory baked into the
-// captured routes at build time (the `@elysia/static` plugin resolves files
-// under the directory it scanned during capture), not embedded in the
-// binary. The production image therefore ships the web build at the same
-// absolute path the Docker builder captured from (`/app/apps/web/dist`,
-// symlinked to `/app/public`). A standalone binary built on a machine
-// without a web build captures a minimal fixture shell instead: API routes
-// are unaffected, but Studio assets then bake to the fixture path — build
-// `apps/web` first for a working Studio. Capture and runtime assemble the
-// identical app (including the plugin mount); routes added after the
-// freeze cannot be served by the frozen router, so neither side diverges.
+// Studio web assets are served from the filesystem directory configured at
+// runtime (`POSTDOT_WEB_ASSETS_DIR`), not embedded in the binary and not
+// baked in at capture time. The web-assets plugin registers two fixed
+// wildcard routes and resolves each file from that directory per request,
+// so the captured route set is identical at build and at runtime whatever
+// the build contains (#621). A standalone binary built on a machine
+// without a web build captures a minimal fixture shell for the capture
+// assembly only; at runtime it serves the configured directory. Capture
+// and runtime assemble the identical app (including the plugin mount);
+// routes added after the freeze cannot be served by the frozen router, so
+// neither side diverges.
 //
 // Runtime environment is the production server's (`createPostdotConfig` via
 // `runProductionMain`), plus `POSTDOT_MIGRATIONS_DIR` for the migrations

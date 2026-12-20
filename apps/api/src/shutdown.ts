@@ -80,9 +80,8 @@ export function createShutdownDependencies(
  * remaining drains are skipped, but the database close and the single
  * token-checked lock release are always attempted before exiting.
  *
- * The caller exits explicitly (rather than relying on natural event-loop
- * exit) because the dashboard asset cache in `@elysia/static` owns a TTL
- * sweep interval that is never cleared.
+ * The caller exits explicitly rather than relying on natural event-loop
+ * exit, because background runtimes may own timers that are never cleared.
  */
 export function createShutdownHandler(
     dependencies: ShutdownDependencies

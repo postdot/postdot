@@ -1,7 +1,6 @@
 import { stat } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve, sep } from 'node:path'
 
-import { staticPlugin } from '@elysia/static'
 import { parseErrorReportingDsn } from '@postdot/browser-errors/dsn'
 import type { InstallationErrorReportingStore } from '@postdot/db'
 import { Elysia } from 'elysia'
@@ -18,35 +17,9 @@ export async function createWebAssets(
         throw new Error(`Web assets are missing an index.html file: ${index.name}`)
     }
 
-    // Build output under assets/ is content hashed, so a year of caching is safe there.
-    // Files outside it (studio-build.json, the favicon) keep plain revalidation. The static
-    // plugin scans its directory when created, so mount it only when the directory exists.
-    const hashedAssetsDirectory = join(directory, 'assets')
-    const hashedAssets =
-        (await stat(hashedAssetsDirectory).catch(() => undefined))?.isDirectory() === true
-            ? await staticPlugin({
-                  alwaysStatic: true,
-                  assets: hashedAssetsDirectory,
-                  directive: 'immutable',
-                  indexHTML: false,
-                  maxAge: 31_536_000,
-                  prefix: '/assets',
-              })
-            : undefined
-    const assets = await staticPlugin({
-        alwaysStatic: true,
-        assets: directory,
-        indexHTML: false,
-        ignorePatterns: [
-            '.DS_Store',
-            '.git',
-            '.env',
-            /^[/\\]index\.html$/,
-            /^[/\\]assets([/\\]|$)/,
-        ],
-        maxAge: 0,
-        prefix: '',
-    })
+    const rootDirectory = resolve(directory)
+    const hashedAssetsDirectory = join(rootDirectory, 'assets')
+    const notFound = () => new Response('Not Found', { status: 404 })
 
     const serveIndex = async () => {
         const settings = await errorReporting?.read().catch(() => undefined)
@@ -70,21 +43,43 @@ export async function createWebAssets(
     // client accepts, inside this Studio instance only, merging the plain
     // response headers instead of rebuilding them. Nothing is compressed
     // per request.
-    const indexPath = join(directory, 'index.html')
+    const indexPath = join(rootDirectory, 'index.html')
     const etagCores = new Map<string, string>()
     const app = new Elysia().mapResponse('plugin', async context =>
         serveStudioVariant(context, indexPath, etagCores)
     )
-    if (hashedAssets !== undefined) app.use(hashedAssets)
-    app.use(assets)
 
+    // Assets resolve from disk per request under two fixed wildcard routes.
+    // Never register one route per file: the route set is frozen into the
+    // compiled binary at build time (`aot-entry.ts`), and a set derived from
+    // scanning the build directory depends on filesystem listing order and
+    // count, so the capture-time and runtime tables drift apart and every
+    // runtime-only route answers 500 from the stripped JIT compiler (#621).
+    // Build output under assets/ is content hashed, so a year of caching is
+    // safe there. Files outside it (studio-build.json, the favicon, emoji
+    // datasets) keep plain revalidation.
     return app
+        .get('/assets/*', async ({ params, set }) => {
+            const requested = params['*'] ?? ''
+            if (requested === '') return serveIndex()
+            const filePath = resolveInside(hashedAssetsDirectory, requested)
+            if (filePath === undefined || !(await isFile(filePath))) return notFound()
+            set.headers['cache-control'] = 'immutable, max-age=31536000'
+            return Bun.file(filePath)
+        })
         .get('/', serveIndex)
         .get('/index.html', serveIndex)
-        .get('/*', ({ path }) => {
-            if (isServerPath(path) || path.includes('.')) {
-                return new Response('Not Found', { status: 404 })
+        .get('/*', async ({ path, set }) => {
+            if (isServerPath(path)) return notFound()
+            if (path === '/index.html') return serveIndex()
+            if (path !== '/assets' && !path.startsWith('/assets/')) {
+                const filePath = resolveInside(rootDirectory, path.slice(1))
+                if (filePath !== undefined && (await isFile(filePath))) {
+                    set.headers['cache-control'] = 'public'
+                    return Bun.file(filePath)
+                }
             }
+            if (path.includes('.')) return notFound()
 
             return serveIndex()
         })
@@ -186,14 +181,14 @@ async function serveStudioVariant(
     let sourcePath: string
     if (responseValue instanceof Response) {
         for (const [name, value] of responseValue.headers) headers.append(name, value)
-        // The static plugin also leaves its validator in set.headers; merge.
+        // Handlers may also leave headers in set.headers; merge.
         for (const [name, value] of Object.entries(set.headers)) {
             if (value === undefined || headers.has(name)) continue
             headers.set(name, Array.isArray(value) ? value.join(', ') : String(value))
         }
         if (responseValue.status === 304) {
-            // The plugin's own 304 carries no validator; issue ours so the
-            // next revalidation can match it.
+            // A handler 304 may carry no validator; issue ours so the next
+            // revalidation can match it.
             if (!headers.has('etag')) {
                 headers.set('etag', `"${await etagCoreFor(await pathFor(), etagCores)}"`)
             }
@@ -214,7 +209,7 @@ async function serveStudioVariant(
         return undefined
     }
 
-    const pluginEtag = headers.get('etag') ?? undefined
+    const handlerEtag = headers.get('etag') ?? undefined
     headers.delete('content-length')
     headers.delete('content-encoding')
 
@@ -230,18 +225,16 @@ async function serveStudioVariant(
     }
     if (!(await variantFile.exists())) return undefined
 
-    // One quoted validator per variant, derived from the raw bytes. The
-    // plugin tag cannot be reused: it arrives unquoted and is dropped on
-    // plugin-generated 304 responses.
+    // One quoted validator per variant, derived from the raw bytes.
     const core = await etagCoreFor(sourcePath, etagCores)
     const etag = encoding === undefined ? `"${core}"` : `"${core}-${encoding}"`
     headers.set('etag', etag)
-    // Elysia applies set.headers after this hook, which would restore the
-    // plugin tag over ours; mark the set value to match instead.
+    // Elysia applies set.headers after this hook, which would restore a
+    // handler tag over ours; mark the set value to match instead.
     if (typeof set.headers.etag === 'string') set.headers.etag = etag
     addVary(headers)
 
-    if (ifNoneMatchMatches(request.headers.get('if-none-match'), etag, pluginEtag)) {
+    if (ifNoneMatchMatches(request.headers.get('if-none-match'), etag, handlerEtag)) {
         headers.delete('content-length')
         headers.delete('content-encoding')
         return new Response(null, { status: 304, headers })
@@ -250,6 +243,31 @@ async function serveStudioVariant(
     if (encoding !== undefined) headers.set('content-encoding', encoding)
     headers.set('content-length', String(variantFile.size))
     return new Response(variantFile, { status: 200, headers })
+}
+
+async function isFile(path: string): Promise<boolean> {
+    return (await stat(path).catch(() => undefined))?.isFile() === true
+}
+
+/**
+ * Resolves a request path inside `root`, or returns undefined when the path
+ * is malformed, escapes the root, or targets a hidden segment. Requested
+ * paths are decoded once here; encoded traversal still lands on a rejected
+ * segment or a missing file.
+ */
+function resolveInside(root: string, requested: string): string | undefined {
+    let decoded: string
+    try {
+        decoded = decodeURIComponent(requested)
+    } catch {
+        return undefined
+    }
+    if (decoded.includes('\0') || decoded.includes('\\')) return undefined
+    const segments = decoded.split('/').filter(segment => segment !== '')
+    if (segments.some(segment => segment === '.' || segment === '..' || segment.startsWith('.')))
+        return undefined
+    const resolved = resolve(root, ...segments)
+    return resolved === root || resolved.startsWith(`${root}${sep}`) ? resolved : undefined
 }
 
 function isServerPath(path: string) {
