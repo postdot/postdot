@@ -3,8 +3,8 @@ name: postdot-troubleshoot
 description: Investigate Postdot deployment, access, media and publication failures and produce a sanitized actionable report. Use for unhealthy startup, refused requests, failed or ambiguous publications, and operator feedback. Does not authorize restore, repeated publication or production code changes.
 metadata:
   version: "0.1.1"
-  application-version: "0.8.0"
-  source-compatibility: "0.8.0"
+  application-version: "0.9.0"
+  source-compatibility: "0.9.0"
 ---
 
 # Troubleshoot Postdot

@@ -152,7 +152,8 @@ RUN mkdir -p /app/apps/web && ln -s /app/public /app/apps/web/dist \
 
 ARG POSTDOT_VERSION=
 ARG POSTDOT_REVISION=
-RUN POSTDOT_VERSION="$POSTDOT_VERSION" POSTDOT_REVISION="$POSTDOT_REVISION" bun -e 'await Bun.write("/usr/local/bin/release.json", JSON.stringify({version: process.env.POSTDOT_VERSION || null, revision: process.env.POSTDOT_REVISION || null}))'
+RUN POSTDOT_VERSION="$POSTDOT_VERSION" POSTDOT_REVISION="$POSTDOT_REVISION" bun -e 'await Bun.write("/usr/local/bin/release.json", JSON.stringify({version: process.env.POSTDOT_VERSION || null, revision: process.env.POSTDOT_REVISION || null}))' \
+    && ln -s /usr/local/bin/release.json /app/release.json
 
 ENV NODE_ENV=production
 ENV PORT=3000
