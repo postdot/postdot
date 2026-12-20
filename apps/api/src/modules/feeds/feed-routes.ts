@@ -80,6 +80,11 @@ function presentFeed(feed: ProjectFeed) {
 export interface FeedRouteOptions {
     readonly store: FeedStore
     readonly access: AccessStore
+    /**
+     * Demo mode (Track B): adding feeds is refused so a public demo instance
+     * cannot be used as an outbound fetch proxy.
+     */
+    readonly demoMode?: boolean
     readonly now?: () => number
     /** Hostname resolution for the add-time egress check; tests inject a fake. */
     readonly resolveHostname?: CustomHttpEgressOptions['resolveHostname']
@@ -172,6 +177,14 @@ export function registerFeedRoutes<const Routes extends Record<string, unknown>>
                     return status(404, {
                         error: { code: 'not_found', message: 'Project not found' },
                     })
+                if (options.demoMode === true) {
+                    return status(403, {
+                        error: {
+                            code: 'demo_mode_disabled',
+                            message: 'Feeds are disabled in demo mode',
+                        },
+                    })
+                }
                 let parsed: URL
                 try {
                     parsed = new URL(body.url)

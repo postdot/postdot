@@ -50,6 +50,11 @@ import {
 export interface WebhookRoutesOptions {
     readonly webhooks: WebhookStore
     readonly access: AccessStore
+    /**
+     * Demo mode (Track B): creating subscriptions and sending test events is
+     * refused so a public demo instance cannot be used as an outbound proxy.
+     */
+    readonly demoMode?: boolean
     readonly privateDestinations?: readonly PrivateDestinationRule[]
     readonly resolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly sender?: WebhookEventSender
@@ -291,6 +296,14 @@ export function registerWebhookRoutes<const Routes extends Record<string, unknow
                     }))
                 ) {
                     return status(403, webhookAdminForbiddenResponse())
+                }
+                if (options.demoMode === true) {
+                    return status(403, {
+                        error: {
+                            code: 'demo_mode_disabled',
+                            message: 'Webhooks are disabled in demo mode',
+                        },
+                    })
                 }
                 const urlCheck = await authorizeWebhookUrl(body.url, authorizer)
                 if (!urlCheck.ok) {
@@ -685,6 +698,14 @@ export function registerWebhookRoutes<const Routes extends Record<string, unknow
                     return status(404, webhookNotFoundResponse())
                 }
                 const timestampMs = now()
+                if (options.demoMode === true) {
+                    return status(403, {
+                        error: {
+                            code: 'demo_mode_disabled',
+                            message: 'Webhooks are disabled in demo mode',
+                        },
+                    })
+                }
                 const secrets = await webhooks.resolveSigningSecrets(
                     params.projectId,
                     params.webhookId,
@@ -787,6 +808,14 @@ export function registerWebhookRoutes<const Routes extends Record<string, unknow
                 }
 
                 const timestampMs = now()
+                if (options.demoMode === true) {
+                    return status(403, {
+                        error: {
+                            code: 'demo_mode_disabled',
+                            message: 'Webhooks are disabled in demo mode',
+                        },
+                    })
+                }
                 const secrets = await webhooks.resolveSigningSecrets(
                     params.projectId,
                     params.webhookId,

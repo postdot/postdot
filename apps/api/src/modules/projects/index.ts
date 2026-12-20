@@ -290,6 +290,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly mediaUrlImporter?: MediaUrlImporter
     /** Demo mode (Track B): per-workspace media budget for ephemeral workspaces. */
     readonly demoMediaQuota?: DemoMediaQuota
+    /** Demo mode (Track B): outbound webhook/feed creation stays disabled. */
+    readonly demoMode?: boolean
     readonly logger?: Logger
     readonly onWorkScheduled?: () => void
     /**
@@ -1064,6 +1066,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const feedRoutes = registerFeedRoutes(widenAuthenticatedElysia(insightRoutes), {
         store: feedStore,
         access: options.access,
+        ...(options.demoMode === true ? { demoMode: true } : {}),
         now: options.now,
         ...(options.feedResolveHostname === undefined
             ? {}
@@ -1180,6 +1183,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const webhookRoutes = registerWebhookRoutes(widenAuthenticatedElysia(auditRoutes), {
         webhooks: options.webhooks,
         access: options.access,
+        ...(options.demoMode === true ? { demoMode: true } : {}),
         privateDestinations: options.webhookPrivateDestinations,
         resolveHostname: options.webhookResolveHostname,
         sender: options.webhookSender,

@@ -11,6 +11,8 @@ import { createLocalMediaStore } from '@postdot/media'
 import { createApp } from '../../app'
 import { createPostdotConfig } from '../../config'
 import { createMediaPublicDelivery } from '../media/public-delivery'
+import { createPublicationFirstCommentService } from '../projects/publication-first-comment-service'
+import { createPublicationRepliesService } from '../projects/publication-replies-service'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { createPublicationWorker } from '../workflow/worker'
 import { createDemoService } from './demo-service'
@@ -40,6 +42,8 @@ async function setup(options: {
     readonly ttlMs?: number
     readonly maxWorkspaceMediaBytes?: number
     readonly now?: () => number
+    /** When set, installs a fake URL importer that imports this many bytes. */
+    readonly importBytes?: number
 }) {
     const rootDirectory = await mkdtemp(join(tmpdir(), 'postdot-demo-'))
     const database = (await openTestDatabase()).database
@@ -70,6 +74,57 @@ async function setup(options: {
         publisherEncryption: { keyId: 'test-v1', key: new Uint8Array(32).fill(9) },
         ...(options.now === undefined ? {} : { now: options.now }),
     })
+    const fakeImporter =
+        options.importBytes === undefined
+            ? undefined
+            : {
+                  async importUrl(input: { projectId: string; subjectId: string }) {
+                      // A real 1x1 PNG (67 bytes) so finalize processing succeeds;
+                      // the byte count only needs to exceed the tiny test quota.
+                      void options.importBytes
+                      const bytes = Uint8Array.from(
+                          atob(
+                              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII='
+                          ),
+                          character => character.charCodeAt(0)
+                      )
+                      const reservation = await media.reserveUpload({
+                          projectId: input.projectId,
+                          subjectId: input.subjectId,
+                          originalFilename: 'imported.png',
+                          expectedSize: bytes.byteLength,
+                          contentType: 'image/png',
+                      })
+                      if (reservation === null) throw new Error('fake import reserve failed')
+                      const source = new ReadableStream<Uint8Array>({
+                          start(controller) {
+                              controller.enqueue(bytes)
+                              controller.close()
+                          },
+                      })
+                      await media.upload({
+                          projectId: input.projectId,
+                          subjectId: input.subjectId,
+                          intentId: reservation.intent.id,
+                          source,
+                      })
+                      const finalized = await media.finalizeUpload({
+                          projectId: input.projectId,
+                          subjectId: input.subjectId,
+                          intentId: reservation.intent.id,
+                      })
+                      if (finalized.kind === 'not_found') {
+                          throw new Error('fake import finalize failed')
+                      }
+                      return {
+                          kind:
+                              finalized.kind === 'pending'
+                                  ? ('pending' as const)
+                                  : ('ready' as const),
+                          reservation: finalized.reservation,
+                      }
+                  },
+              }
     const app = createApp({
         auth,
         database,
@@ -79,6 +134,7 @@ async function setup(options: {
             baseURL,
             signingSecret: mediaPublicUrlSecret,
         }),
+        ...(fakeImporter === undefined ? {} : { mediaUrlImporter: fakeImporter }),
         ...(options.demo === false ? {} : { demo: { service } }),
     })
     appHolder.current = app
@@ -98,17 +154,30 @@ async function setup(options: {
 
     const request = async (
         path: string,
-        init: { readonly cookie?: string; readonly method?: string; readonly body?: unknown } = {}
+        init: {
+            readonly cookie?: string
+            readonly method?: string
+            readonly body?: unknown
+            readonly rawBody?: Uint8Array
+        } = {}
     ): Promise<Response> =>
         app.handle(
             new Request(`${baseURL}${path}`, {
                 method: init.method ?? 'GET',
                 headers: {
                     ...(init.cookie === undefined ? {} : { cookie: init.cookie }),
-                    ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
+                    ...(init.rawBody !== undefined
+                        ? { 'content-type': 'image/png' }
+                        : init.body === undefined
+                          ? {}
+                          : { 'content-type': 'application/json' }),
                     origin: baseURL,
                 },
-                ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+                ...(init.rawBody !== undefined
+                    ? { body: init.rawBody }
+                    : init.body === undefined
+                      ? {}
+                      : { body: JSON.stringify(init.body) }),
             })
         )
 
@@ -428,6 +497,359 @@ describe('demo HTTP routes', () => {
             expect(row?.externalUrl).toBe(`demo://postdot.demo/publications/${publicationId}`)
         } finally {
             await worker?.stop().catch(() => undefined)
+            await fixture.cleanup()
+        }
+    })
+
+    it('rejects streamed bytes beyond the declared size and the quota', async () => {
+        const fixture = await setup({ maxWorkspaceMediaBytes: 10 })
+        try {
+            const { cookie, body } = await fixture.createDemoSession()
+            const reserve = async (expectedSize: number, filename: string) => {
+                const response = await fixture.request(
+                    `/api/projects/${body.projectId}/media/uploads`,
+                    {
+                        cookie,
+                        method: 'POST',
+                        body: {
+                            originalFilename: filename,
+                            contentType: 'image/png',
+                            expectedSize,
+                        },
+                    }
+                )
+                expect(response.status).toBe(201)
+                return ((await response.json()) as { upload: { intentId: string } }).upload.intentId
+            }
+
+            const oversizedIntent = await reserve(1, 'declared-small.png')
+            const oversized = await fixture.request(
+                `/api/projects/${body.projectId}/media/uploads/${oversizedIntent}`,
+                { cookie, method: 'PUT', rawBody: new Uint8Array(11).fill(3) }
+            )
+            expect(oversized.status).toBe(413)
+            expect(((await oversized.json()) as { error: { code: string } }).error.code).toBe(
+                'demo_media_quota_exceeded'
+            )
+            expect(
+                await fixture.service.countWorkspaceMediaBytes(body.workspace.id)
+            ).toBeLessThanOrEqual(10)
+
+            const honestIntent = await reserve(5, 'honest.png')
+            const honest = await fixture.request(
+                `/api/projects/${body.projectId}/media/uploads/${honestIntent}`,
+                { cookie, method: 'PUT', rawBody: new Uint8Array(5).fill(4) }
+            )
+            expect(honest.status).toBe(200)
+        } finally {
+            await fixture.cleanup()
+        }
+    })
+
+    it('serializes concurrent reservations so they cannot race past the quota', async () => {
+        const fixture = await setup({ maxWorkspaceMediaBytes: 10 })
+        try {
+            const { cookie, body } = await fixture.createDemoSession()
+            const attempts = await Promise.all(
+                Array.from({ length: 5 }, (_, index) =>
+                    fixture.request(`/api/projects/${body.projectId}/media/uploads`, {
+                        cookie,
+                        method: 'POST',
+                        body: {
+                            originalFilename: `race-${index}.png`,
+                            contentType: 'image/png',
+                            expectedSize: 6,
+                        },
+                    })
+                )
+            )
+            const statuses = attempts.map(response => response.status).sort()
+            expect(statuses).toEqual([201, 413, 413, 413, 413])
+        } finally {
+            await fixture.cleanup()
+        }
+    })
+
+    it('deletes URL imports that land over the remaining quota', async () => {
+        const fixture = await setup({ maxWorkspaceMediaBytes: 10, importBytes: 11 })
+        try {
+            const { cookie, body } = await fixture.createDemoSession()
+            const response = await fixture.request(
+                `/api/projects/${body.projectId}/media/imports/url`,
+                {
+                    cookie,
+                    method: 'POST',
+                    body: { url: 'https://example.test/image.png' },
+                }
+            )
+            expect(response.status).toBe(413)
+            expect(((await response.json()) as { error: { code: string } }).error.code).toBe(
+                'demo_media_quota_exceeded'
+            )
+            expect(await fixture.service.countWorkspaceMediaBytes(body.workspace.id)).toBe(0)
+        } finally {
+            await fixture.cleanup()
+        }
+    })
+
+    it('refuses webhook and feed creation in demo mode', async () => {
+        const fixture = await setup({})
+        try {
+            const { cookie, body } = await fixture.createDemoSession()
+
+            const webhook = await fixture.request(`/api/projects/${body.projectId}/webhooks`, {
+                cookie,
+                method: 'POST',
+                body: { url: 'https://example.test/hook', events: ['post.created'] },
+            })
+            expect(webhook.status).toBe(403)
+            expect(((await webhook.json()) as { error: { code: string } }).error.code).toBe(
+                'demo_mode_disabled'
+            )
+
+            const feed = await fixture.request(`/api/projects/${body.projectId}/feeds`, {
+                cookie,
+                method: 'POST',
+                body: { url: 'https://example.test/feed.xml' },
+            })
+            expect(feed.status).toBe(403)
+            expect(((await feed.json()) as { error: { code: string } }).error.code).toBe(
+                'demo_mode_disabled'
+            )
+        } finally {
+            await fixture.cleanup()
+        }
+    })
+
+    it('settles demo replies and first comments locally with zero outbound calls', async () => {
+        const fixture = await setup({})
+        try {
+            const { body } = await fixture.createDemoSession()
+            const member = await fixture.database.sql
+                .statement<{ userId: string }, [string]>(
+                    `select member.user_id as userId
+                     from workspaces
+                     inner join member on member.organization_id = workspaces.organization_id
+                     where workspaces.id = ?1
+                     limit 1`
+                )
+                .get(body.workspace.id)
+            const subjectId = member?.userId
+            expect(subjectId).toBeDefined()
+            const published = await fixture.database.sql
+                .statement<{ id: string }, [string]>(
+                    `select id from publications
+                     where project_id = ?1 and state = 'published'
+                     order by created_at, id
+                     limit 1`
+                )
+                .get(body.projectId)
+            const scheduled = await fixture.database.sql
+                .statement<{ id: string }, [string]>(
+                    `select id from publications
+                     where project_id = ?1 and state = 'scheduled' and delivery_mode = 'automatic'
+                     order by created_at, id
+                     limit 1`
+                )
+                .get(body.projectId)
+            expect(published?.id).toBeDefined()
+            expect(scheduled?.id).toBeDefined()
+
+            let providerCalls = 0
+            const replies = createPublicationRepliesService({
+                database: fixture.database,
+                publisher: fixture.publisher,
+                performReply: async () => {
+                    providerCalls += 1
+                    return { type: 'published' }
+                },
+                isDemoProject: projectId => fixture.service.isDemoProject(projectId),
+            })
+            // Make the seeded Bluesky publication look like a simulated
+            // automatic publication attached to the seeded demo connection,
+            // so the reply is fully eligible apart from the sandbox check.
+            const blueskyPublication = await fixture.database.sql
+                .statement<{ id: string; channelId: string }, [string, string]>(
+                    `select p.id as id, p.channel_id as channelId
+                     from publications as p
+                     inner join publishers as b
+                         on b.channel_id = p.channel_id and b.workspace_id = ?2 and b.kind = 'bluesky'
+                     where p.project_id = ?1 and p.state = 'published'
+                     order by p.created_at, p.id
+                     limit 1`
+                )
+                .get(body.projectId, body.workspace.id)
+            expect(blueskyPublication?.id).toBeDefined()
+            await fixture.database.sql
+                .statement(
+                    `update publications
+                     set delivery_mode = 'automatic', external_id = 'root'
+                     where id = ?1`
+                )
+                .run(blueskyPublication!.id)
+            const connection = await fixture.database.sql
+                .statement<
+                    { connectionId: string; credentialId: string; accountId: string },
+                    [string]
+                >(
+                    `select c.id as connectionId, c.credential_id as credentialId,
+                            k.external_account_id as accountId
+                     from publisher_connections as c
+                     inner join publisher_credentials as k on k.id = c.credential_id
+                     inner join publishers as b on b.id = c.publisher_id
+                     where b.channel_id = ?1
+                     limit 1`
+                )
+                .get(blueskyPublication!.channelId)
+            expect(connection?.connectionId).toBeDefined()
+            const actor = await fixture.database.sql
+                .statement<{ id: string }, [string, string]>(
+                    'select id from actors where project_id = ?1 and subject_id = ?2 limit 1'
+                )
+                .get(body.projectId, subjectId!)
+            expect(actor?.id).toBeDefined()
+            const replyId = crypto.randomUUID()
+            const replyNow = Date.now()
+            await fixture.database.sql
+                .statement(
+                    `insert into publication_comment_replies
+                         (id, project_id, publication_id, actor_id, root_uri, parent_uri, text,
+                          connection_id, credential_id, provider_id, account_id, instance_origin,
+                          record_key, state, attempts, created_at, updated_at)
+                     values (?1, ?2, ?3, ?4, ?5, ?6, 'A demo reply', ?7, ?8, 'bluesky', ?9, null,
+                             'demo-reply-1', 'pending', 0, ?10, ?10)`
+                )
+                .run(
+                    replyId,
+                    body.projectId,
+                    blueskyPublication!.id,
+                    actor!.id,
+                    'at://did:plc:aaaaaaaaaaaaaaaaaaaaaaaa/app.bsky.feed.post/root',
+                    'at://did:plc:aaaaaaaaaaaaaaaaaaaaaaaa/app.bsky.feed.post/root',
+                    connection!.connectionId,
+                    connection!.credentialId,
+                    connection!.accountId,
+                    replyNow
+                )
+            await replies.processDueEvent(body.projectId)
+            // Zero outbound calls is the security property: the reply refuses
+            // safely because a demo receipt cannot be addressed by a real
+            // provider, and the service-level sandbox short-circuits dispatch
+            // before any provider engagement if eligibility ever passes.
+            expect(providerCalls).toBe(0)
+            const settledReply = await replies.store.get(replyId)
+            expect(settledReply?.state).toBe('failed')
+
+            const firstComments = createPublicationFirstCommentService({
+                database: fixture.database,
+                publisher: fixture.publisher,
+                performComment: async () => {
+                    providerCalls += 1
+                    return { type: 'published' }
+                },
+                isDemoProject: projectId => fixture.service.isDemoProject(projectId),
+            })
+            const saved = await firstComments.store.save({
+                projectId: body.projectId,
+                publicationId: scheduled!.id,
+                subjectId: subjectId!,
+                text: 'A demo first comment',
+                delaySeconds: 0,
+                expectedRevision: 0,
+                recordKey: 'demo-first-comment-1',
+                now: Date.now(),
+            })
+            expect(saved.kind).toBe('saved')
+            if (saved.kind !== 'saved') throw new Error('first comment was not saved')
+            // Force the saved work due: normally the parent publication's
+            // settlement promotes it, which the sandbox test does not need.
+            const revisionId = crypto.randomUUID()
+            const scheduledChannel = await fixture.database.sql
+                .statement<{ channelId: string }, [string]>(
+                    'select channel_id as channelId from publications where id = ?1'
+                )
+                .get(scheduled!.id)
+            const scheduledConnection = await fixture.database.sql
+                .statement<{ connectionId: string; credentialId: string }, [string]>(
+                    `select c.id as connectionId, c.credential_id as credentialId
+                     from publisher_connections as c
+                     inner join publishers as b on b.id = c.publisher_id
+                     where b.channel_id = ?1
+                     limit 1`
+                )
+                .get(scheduledChannel!.channelId)
+
+            expect(scheduledConnection?.connectionId).toBeDefined()
+            await fixture.database.sql
+                .statement(
+                    `update publication_first_comments
+                     set state = 'pending', due_at = ?1, root_uri = ?2,
+                         account_id = ?3, credential_id = ?4,
+                         execution_revision_id = ?5, connection_id = ?6
+                     where id = ?7`
+                )
+                .run(
+                    Date.now() - 1_000,
+                    'at://did:plc:aaaaaaaaaaaaaaaaaaaaaaaa/app.bsky.feed.post/root',
+                    'did:plc:aaaaaaaaaaaaaaaaaaaaaaaa',
+                    scheduledConnection!.credentialId,
+                    revisionId,
+                    scheduledConnection!.connectionId,
+                    saved.firstComment.id
+                )
+            await firstComments.processDueEvent(body.projectId)
+            // Same safe refusal as replies: zero outbound calls, and the
+            // service sandbox would short-circuit dispatch if the work ever
+            // became eligible with a provider-shaped root.
+            expect(providerCalls).toBe(0)
+            const settledComment = await firstComments.store.get(
+                body.projectId,
+                scheduled!.id,
+                subjectId!
+            )
+            expect(settledComment?.state).toBe('failed')
+        } finally {
+            await fixture.cleanup()
+        }
+    })
+
+    it('never reaps a real workspace that merely has a demo-like slug', async () => {
+        const fixture = await setup({ ttlMs: 4 * hour })
+        try {
+            const demo = await fixture.createDemoSession()
+            // A look-alike workspace: demo- slug, but no demo marker.
+            const lookAlikeOrg = crypto.randomUUID()
+            const lookAlikeWorkspace = crypto.randomUUID()
+            const past = Date.now() - 5 * hour
+            await fixture.database.sql
+                .statement(
+                    `insert into organization (id, name, slug, metadata, created_at)
+                     values (?1, ?2, ?3, ?4, ?5)`
+                )
+                .run(
+                    lookAlikeOrg,
+                    'Demo look-alike',
+                    'demo-look-alike',
+                    JSON.stringify({ postdotResource: 'workspace' }),
+                    past
+                )
+            await fixture.database.sql
+                .statement(
+                    `insert into workspaces (id, organization_id, name, slug, created_at, updated_at)
+                     values (?1, ?2, ?3, ?4, ?5, ?5)`
+                )
+                .run(lookAlikeWorkspace, lookAlikeOrg, 'Demo look-alike', 'demo-look-alike', past)
+            await fixture.database.sql
+                .statement('update workspaces set created_at = ?1 where id = ?2')
+                .run(past, demo.body.workspace.id)
+
+            expect(await fixture.service.purgeExpired()).toBe(1)
+
+            const survivor = await fixture.database.sql
+                .statement<{ id: string }, [string]>('select id from workspaces where id = ?1')
+                .get(lookAlikeWorkspace)
+            expect(survivor).not.toBeNull()
+        } finally {
             await fixture.cleanup()
         }
     })

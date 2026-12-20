@@ -1062,12 +1062,6 @@ export async function assembleProductionApp(
     )
     const metricsConfiguration = config.metrics
     const metrics = metricsConfiguration === undefined ? undefined : createPostdotMetrics()
-    const publicationReplies = createPublicationRepliesService({ database, publisher })
-    const publicationFirstComments = createPublicationFirstCommentService({ database, publisher })
-    const postPublishChecks = providerPostPublishCheckFactories.flatMap(createChecks =>
-        createChecks({ publisher, fetcher: mastodonFetcher })
-    )
-    const postPublishSchedulers = createPostPublishCheckSchedulers(postPublishChecks)
     // Demo mode (Track B): ephemeral isolated workspaces. The in-process
     // handle is bound after `createApp` below; seeding only runs while
     // serving demo sessions, by then the app exists.
@@ -1090,6 +1084,23 @@ export async function assembleProductionApp(
               onError: error => console.error('[postdot-demo] cleanup failed', error),
           })
         : undefined
+    const isDemoProject = demoService
+        ? (projectId: string) => demoService.isDemoProject(projectId)
+        : undefined
+    const publicationReplies = createPublicationRepliesService({
+        database,
+        publisher,
+        ...(isDemoProject === undefined ? {} : { isDemoProject }),
+    })
+    const publicationFirstComments = createPublicationFirstCommentService({
+        database,
+        publisher,
+        ...(isDemoProject === undefined ? {} : { isDemoProject }),
+    })
+    const postPublishChecks = providerPostPublishCheckFactories.flatMap(createChecks =>
+        createChecks({ publisher, fetcher: mastodonFetcher })
+    )
+    const postPublishSchedulers = createPostPublishCheckSchedulers(postPublishChecks)
     const worker = createPublicationWorker({
         publicationGifStore: createPublicationGifStore(database),
         gifDownloader: createGifDownloader({ fetcher: gifMediaFetcher }),
@@ -1524,14 +1535,19 @@ async function startServerWithRuntimeLock(
     const { app } = assembled
     // Start runtimes together, then recheck shutdown after their async setup.
     resumeRuntimes.current = async () => {
-        assembled.webhookRuntime.start()
-        assembled.getAnalyticsCollectionRuntime()?.start()
+        // Demo mode (Track B): outbound background runtimes never start on a
+        // public demo instance — no feed polling, analytics collection,
+        // post-publish checks, connection-health polling, webhook delivery
+        // or telemetry pulses leave the demo server.
+        const outboundEnabled = !config.demo.enabled
+        if (outboundEnabled) assembled.webhookRuntime.start()
+        if (outboundEnabled) assembled.getAnalyticsCollectionRuntime()?.start()
         void assembled.projectExportRuntime
             ?.start()
             .catch(error => console.error('[postdot-export] runtime start failed', error))
-        assembled.getConnectionHealthRuntime()?.start()
-        assembled.feedPollingRuntime.start()
-        assembled.usagePulseRuntime.start()
+        if (outboundEnabled) assembled.getConnectionHealthRuntime()?.start()
+        if (outboundEnabled) assembled.feedPollingRuntime.start()
+        if (outboundEnabled) assembled.usagePulseRuntime.start()
         void assembled.demoService
             ?.startReaper()
             .catch(error => console.error('[postdot-demo] reaper start failed', error))
@@ -1539,7 +1555,7 @@ async function startServerWithRuntimeLock(
         assembled.automationScheduler.start()
         await Promise.all([
             assembled.worker.start(),
-            ...assembled.postPublishSchedulers.map(check => check.start()),
+            ...(outboundEnabled ? assembled.postPublishSchedulers.map(check => check.start()) : []),
             assembled.mediaMaintenance.start(),
             assembled.posterRuntime.start(),
             assembled.emailRuntime.start(),

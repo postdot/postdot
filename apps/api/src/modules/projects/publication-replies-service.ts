@@ -26,6 +26,12 @@ export function createPublicationRepliesService(options: {
         work: PublicationReplyWork,
         signal: AbortSignal
     ) => Promise<ExternalEffectOutcome>
+    /**
+     * Demo mode (Track B): when this resolves true, replies settle locally
+     * with a simulated receipt and no provider is ever contacted, regardless
+     * of the publication's external id format.
+     */
+    readonly isDemoProject?: (projectId: string) => Promise<boolean>
 }) {
     const store = createPublicationReplyStore(options.database, {
         policies: providerReplyPolicies,
@@ -106,6 +112,16 @@ export function createPublicationRepliesService(options: {
     ): Promise<ExternalEffectOutcome> {
         let dispatched = false
         try {
+            if (
+                options.isDemoProject !== undefined &&
+                (await options.isDemoProject(work.projectId))
+            ) {
+                return {
+                    type: 'published',
+                    externalId: `demo-${work.id}`,
+                    externalUrl: `demo://postdot.demo/replies/${work.id}`,
+                }
+            }
             const author = await options.database.sql
                 .statement<{ subjectId: string | null }, [string, string]>(
                     'select subject_id as subjectId from actors where project_id = ?1 and id = ?2'

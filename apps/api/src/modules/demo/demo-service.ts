@@ -22,9 +22,32 @@ import { seedDemoWorkspace } from './seed'
  * visibility joins through the `member` table on `organization_id`, and the
  * demo user is an instance `member`, never an administrator, so every
  * `/api/settings/*` surface and `POST /api/workspaces` already refuse them.
+ *
+ * Demo ownership is carried by an explicit `postdotDemo` marker in the
+ * organization metadata, never by the slug alone: a real workspace that
+ * merely happens to be named `demo-foo` must never be treated as ephemeral.
  */
 
 export const demoWorkspaceSlugPrefix = 'demo-'
+
+const demoMetadataMarkerKey = 'postdotDemo'
+
+function hasDemoMarker(metadata: unknown): boolean {
+    if (metadata === null || metadata === undefined) return false
+    let parsed: unknown = metadata
+    if (typeof metadata === 'string') {
+        try {
+            parsed = JSON.parse(metadata)
+        } catch {
+            return false
+        }
+    }
+    return (
+        typeof parsed === 'object' &&
+        parsed !== null &&
+        (parsed as Record<string, unknown>)[demoMetadataMarkerKey] === true
+    )
+}
 
 export interface DemoWorkspace {
     readonly id: string
@@ -89,6 +112,18 @@ export interface DemoService {
     isDemoProject(projectId: string): Promise<boolean>
     countWorkspaceMediaBytes(workspaceId: string): Promise<number>
     exceedsWorkspaceMediaQuota(projectId: string, additionalBytes: number): Promise<boolean>
+    /** Bytes left under the demo workspace quota, or null outside demo workspaces. */
+    remainingWorkspaceMediaBytes(projectId: string): Promise<number | null>
+    /**
+     * Hard byte limit for one streamed upload: the remaining workspace quota
+     * plus this intent's declared size (already counted in the used total).
+     */
+    uploadByteLimit(projectId: string, intentId: string): Promise<number | null>
+    /**
+     * Runs `run` serialized per demo workspace so concurrent check-then-
+     * reserve sequences cannot race past the quota on this single instance.
+     */
+    withWorkspaceQuota<T>(projectId: string, run: () => Promise<T>): Promise<T>
     startReaper(): Promise<void>
     stopReaper(): Promise<void>
 }
@@ -103,31 +138,46 @@ export function createDemoService(options: DemoServiceOptions): DemoService {
     const lifecycle = createResourceLifecycleStore(database)
     const reconcileStore: MediaStore = options.mediaStore ?? unusedMediaStore
 
-    const findDemoWorkspaceForUser = async (userId: string): Promise<DemoWorkspace | null> => {
+    const isDemoWorkspace = async (workspaceId: string): Promise<boolean> => {
         const row = await database.sql
-            .statement<DemoWorkspaceRow, [string, string]>(
+            .statement<{ metadata: string | null }, [string]>(
+                `select organization.metadata as metadata
+                 from workspaces
+                 inner join organization on organization.id = workspaces.organization_id
+                 where workspaces.id = ?1`
+            )
+            .get(workspaceId)
+        return row !== null && hasDemoMarker(row.metadata)
+    }
+
+    const findDemoWorkspaceForUser = async (userId: string): Promise<DemoWorkspace | null> => {
+        const rows = await database.sql
+            .statement<DemoWorkspaceRow & { metadata: string | null }, [string, string]>(
                 `select w.id as id, w.organization_id as organizationId, w.name as name,
-                        w.slug as slug, w.created_at as createdAt
+                        w.slug as slug, w.created_at as createdAt, organization.metadata as metadata
                  from workspaces as w
+                 inner join organization on organization.id = w.organization_id
                  inner join member on member.organization_id = w.organization_id
                  where member.user_id = ?1 and w.slug like ?2
                  order by w.created_at desc, w.id desc
-                 limit 1`
+                 limit 5`
             )
-            .get(userId, `${demoWorkspaceSlugPrefix}%`)
-        return row === null ? null : toDemoWorkspace(row)
+            .all(userId, `${demoWorkspaceSlugPrefix}%`)
+        const marked = rows.find(row => hasDemoMarker(row.metadata))
+        return marked === undefined ? null : toDemoWorkspace(marked)
     }
 
     const isDemoProject = async (projectId: string): Promise<boolean> => {
         const row = await database.sql
-            .statement<{ slug: string | null }, [string]>(
-                `select w.slug as slug
+            .statement<{ metadata: string | null }, [string]>(
+                `select organization.metadata as metadata
                  from projects
-                 left join workspaces as w on w.id = projects.workspace_id
+                 inner join workspaces as w on w.id = projects.workspace_id
+                 inner join organization on organization.id = w.organization_id
                  where projects.id = ?1`
             )
             .get(projectId)
-        return row?.slug?.startsWith(demoWorkspaceSlugPrefix) === true
+        return row !== null && hasDemoMarker(row.metadata)
     }
 
     const countWorkspaceMediaBytes = async (workspaceId: string): Promise<number> => {
@@ -155,12 +205,50 @@ export function createDemoService(options: DemoServiceOptions): DemoService {
     ): Promise<boolean> => {
         const workspaceId = await access.getProjectWorkspaceId(projectId)
         if (workspaceId === null) return false
-        const workspace = await database.sql
-            .statement<{ slug: string }, [string]>('select slug from workspaces where id = ?1')
-            .get(workspaceId)
-        if (workspace?.slug.startsWith(demoWorkspaceSlugPrefix) !== true) return false
+        if (!(await isDemoWorkspace(workspaceId))) return false
         const used = await countWorkspaceMediaBytes(workspaceId)
         return used + Math.max(0, additionalBytes) > options.maxWorkspaceMediaBytes
+    }
+
+    const remainingWorkspaceMediaBytes = async (projectId: string): Promise<number | null> => {
+        const workspaceId = await access.getProjectWorkspaceId(projectId)
+        if (workspaceId === null) return null
+        if (!(await isDemoWorkspace(workspaceId))) return null
+        const used = await countWorkspaceMediaBytes(workspaceId)
+        return Math.max(0, options.maxWorkspaceMediaBytes - used)
+    }
+
+    const uploadByteLimit = async (projectId: string, intentId: string): Promise<number | null> => {
+        const remaining = await remainingWorkspaceMediaBytes(projectId)
+        if (remaining === null) return null
+        const intent = await database.sql
+            .statement<{ declared: number | null }, [string, string]>(
+                `select coalesce(expected_size, max_bytes) as declared
+                 from media_upload_intents
+                 where project_id = ?1 and id = ?2`
+            )
+            .get(projectId, intentId)
+        return remaining + (intent?.declared ?? 0)
+    }
+
+    const quotaChains = new Map<string, Promise<void>>()
+    const withWorkspaceQuota = async <T>(projectId: string, run: () => Promise<T>): Promise<T> => {
+        const workspaceId = await access.getProjectWorkspaceId(projectId)
+        if (workspaceId === null || !(await isDemoWorkspace(workspaceId))) return run()
+        const previous = quotaChains.get(workspaceId) ?? Promise.resolve()
+        let release!: () => void
+        const current = new Promise<void>(resolve => {
+            release = resolve
+        })
+        const chained = previous.then(() => current)
+        quotaChains.set(workspaceId, chained)
+        await previous
+        try {
+            return await run()
+        } finally {
+            release()
+            if (quotaChains.get(workspaceId) === chained) quotaChains.delete(workspaceId)
+        }
     }
 
     const purgeProject = async (projectId: string, actorId: string): Promise<boolean> => {
@@ -230,16 +318,33 @@ export function createDemoService(options: DemoServiceOptions): DemoService {
     }
 
     const deleteDemoUser = async (userId: string): Promise<void> => {
+        // The instance membership references the user, so it goes first;
+        // otherwise the auth user deletion below fails on the foreign key.
+        try {
+            await database.sql
+                .statement('delete from instance_memberships where user_id = ?1')
+                .run(userId)
+        } catch (error) {
+            console.error('[postdot-demo] failed to delete membership', error)
+            options.onError?.(error)
+        }
         try {
             await serverActions.deleteUser({ userId })
-        } catch {
-            // The workspace purge already removed the visible data; a leftover
-            // auth row is retried by the next cleanup pass.
+        } catch (error) {
+            console.error('[postdot-demo] server action user deletion failed', error)
+            options.onError?.(error)
         }
-        await database.sql
-            .statement('delete from instance_memberships where user_id = ?1')
-            .run(userId)
-            .catch(() => undefined)
+        // Belt and braces: remove any auth rows the server action left behind
+        // (sessions, accounts, organization memberships), logging rather
+        // than swallowing failures.
+        for (const table of ['session', 'account', 'member'] as const) {
+            try {
+                await database.sql.statement(`delete from ${table} where user_id = ?1`).run(userId)
+            } catch (error) {
+                console.error(`[postdot-demo] failed to delete ${table} rows`, error)
+                options.onError?.(error)
+            }
+        }
     }
 
     const seedFor = async (
@@ -379,7 +484,7 @@ export function createDemoService(options: DemoServiceOptions): DemoService {
                     name: demoWorkspaceName,
                     slug,
                     userId,
-                    metadata: { postdotResource: 'workspace' },
+                    metadata: { postdotResource: 'workspace', postdotDemo: true },
                 },
             })
             organizationId = organization.id
@@ -449,38 +554,44 @@ export function createDemoService(options: DemoServiceOptions): DemoService {
 
     const purgeExpired = async (): Promise<number> => {
         const cutoff = now() - options.ttlMs
+        // Prefilter by age and non-null metadata in SQL (portable across
+        // SQLite and PostgreSQL), then require the explicit demo marker in
+        // TypeScript so a real workspace can never be reaped by slug alone.
         const rows = await database.sql
-            .statement<ExpiredDemoWorkspaceRow, [number, string]>(
+            .statement<ExpiredDemoWorkspaceRow, [number]>(
                 `select w.id as id, w.organization_id as organizationId, w.created_at as createdAt,
-                        coalesce(member.user_id, '') as ownerUserId
+                        coalesce(member.user_id, '') as memberUserId,
+                        organization.metadata as metadata
                  from workspaces as w
+                 inner join organization on organization.id = w.organization_id
                  left join member on member.organization_id = w.organization_id
-                 where w.slug like ?2 and w.created_at < ?1
+                 where organization.metadata is not null and w.created_at < ?1
                  order by w.created_at, w.id`
             )
-            .all(cutoff, `${demoWorkspaceSlugPrefix}%`)
+            .all(cutoff)
+            .then(all => all.filter(row => hasDemoMarker(row.metadata)))
 
         const workspaceIds = [...new Set(rows.map(row => row.id))]
-        const ownerByWorkspace = new Map<string, Set<string>>()
+        const memberByWorkspace = new Map<string, Set<string>>()
         for (const row of rows) {
-            if (row.ownerUserId.length === 0) continue
-            const owners = ownerByWorkspace.get(row.id) ?? new Set<string>()
-            owners.add(row.ownerUserId)
-            ownerByWorkspace.set(row.id, owners)
+            if (row.memberUserId.length === 0) continue
+            const members = memberByWorkspace.get(row.id) ?? new Set<string>()
+            members.add(row.memberUserId)
+            memberByWorkspace.set(row.id, members)
         }
 
         let purged = 0
         for (const workspaceId of workspaceIds) {
-            const owners = [...(ownerByWorkspace.get(workspaceId) ?? [])]
-            const actorId = owners[0] ?? 'demo-reaper'
+            const members = [...(memberByWorkspace.get(workspaceId) ?? [])]
+            const actorId = members[0] ?? 'demo-reaper'
             try {
                 if (await purgeWorkspaceById(workspaceId, actorId)) purged += 1
             } catch (error) {
                 options.onError?.(error)
                 continue
             }
-            for (const ownerUserId of owners) {
-                await deleteDemoUser(ownerUserId)
+            for (const memberUserId of members) {
+                await deleteDemoUser(memberUserId)
             }
         }
         return purged
@@ -509,6 +620,9 @@ export function createDemoService(options: DemoServiceOptions): DemoService {
         isDemoProject,
         countWorkspaceMediaBytes,
         exceedsWorkspaceMediaQuota,
+        remainingWorkspaceMediaBytes,
+        uploadByteLimit,
+        withWorkspaceQuota,
         startReaper,
         stopReaper,
     }
@@ -526,7 +640,8 @@ interface ExpiredDemoWorkspaceRow {
     readonly id: string
     readonly organizationId: string
     readonly createdAt: number
-    readonly ownerUserId: string
+    readonly memberUserId: string
+    readonly metadata: string | null
 }
 
 function toDemoWorkspace(workspace: DemoWorkspaceRow): DemoWorkspace {

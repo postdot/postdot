@@ -1082,12 +1082,11 @@ function createDomainApp({
                     : {
                           demoMediaQuota: {
                               maxWorkspaceMediaBytes: demo.service.maxWorkspaceMediaBytes,
-                              exceedsWorkspaceQuota: (projectId: string, additionalBytes: number) =>
-                                  demo.service.exceedsWorkspaceMediaQuota(
-                                      projectId,
-                                      additionalBytes
-                                  ),
+                              exceedsWorkspaceQuota: demo.service.exceedsWorkspaceMediaQuota,
+                              uploadByteLimit: demo.service.uploadByteLimit,
+                              withWorkspaceQuota: demo.service.withWorkspaceQuota,
                           },
+                          demoMode: true,
                       }),
                 logger,
                 onWorkScheduled,
@@ -1173,10 +1172,29 @@ function createDomainApp({
                 webhookSender,
                 webhookStudioOrigin: webhookStudioOrigin ?? accountOrigins?.[0] ?? null,
                 publicationReplies:
-                    publicationReplies ?? createPublicationRepliesService({ database, publisher }),
+                    publicationReplies ??
+                    createPublicationRepliesService({
+                        database,
+                        publisher,
+                        ...(demo === undefined
+                            ? {}
+                            : {
+                                  isDemoProject: (projectId: string) =>
+                                      demo.service.isDemoProject(projectId),
+                              }),
+                    }),
                 publicationFirstComments:
                     publicationFirstComments ??
-                    createPublicationFirstCommentService({ database, publisher }),
+                    createPublicationFirstCommentService({
+                        database,
+                        publisher,
+                        ...(demo === undefined
+                            ? {}
+                            : {
+                                  isDemoProject: (projectId: string) =>
+                                      demo.service.isDemoProject(projectId),
+                              }),
+                    }),
                 publicationRemoteEdit:
                     publicationRemoteEdit ??
                     createPublicationRemoteEditService({ database, publisher, onWorkScheduled }),
