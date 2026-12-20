@@ -2194,6 +2194,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/events',
                 '/api/notifications/events',
                 '/api/assistant/composer-assist',
+                '/api/assistant/composer-assist/alt-text',
                 '/api/assistant/composer-assist/status',
                 '/api/assistant/composer-assist/preference',
             ])
