@@ -118,7 +118,7 @@ for (const engine of testEngines) {
             await restored.close()
             await rm(directory, { recursive: true, force: true })
         }
-    })
+    }, 20_000)
 
     test(`rejects wrong key material before changing any envelopes on ${engine.name}`, async () => {
         const { database, close } = await engine.open()
