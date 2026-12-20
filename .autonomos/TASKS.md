@@ -55,6 +55,8 @@
 
 - [x] **[MEDIA-STRIP]** Strip image metadata on every server-side upload through the existing `packages/media` stripper `Priority: 🟠` `Complexity: M` Completed: 2026-12-15 (PR #428)
 
+- [/] **[ARCHIVE-UI-1]** Studio project archives: download and import a project archive from Project settings, on the #571 API `Priority: 🟠` `Complexity: M`
+
 - [/] **[DOCS-709]** Add upgrade, troubleshooting and browser service guidance for self-hosting `Priority: 🔵` `Complexity: M`
 
 - [/] **[TELEMETRY-1]** Cloudflare Worker receiver for telemetry pulses (`services/telemetry`)
