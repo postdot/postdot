@@ -84,6 +84,13 @@ import {
     runGuidelineTool,
     type GuidelineUndo,
 } from './guideline-tools'
+import {
+    generateImageToolDeclaration,
+    generateImageToolName,
+    generateImageToolSpec,
+    runGenerateImageTool,
+    type AssistantImageAccess,
+} from './image-tools'
 import { AssistantMemoryError, type AssistantMemoryService } from './memory'
 import {
     assistantMemorySection,
@@ -184,6 +191,8 @@ export interface AssistantRuntimeOptions {
     readonly guidelines?: ProjectGuidelineService
     /** Web search and page reading (SPEC-019): offered only while its Labs switch is on. */
     readonly web?: AssistantWebAccess
+    /** Image generation (Track A1): offered only while its Labs switch is on; every call parks for approval. */
+    readonly images?: AssistantImageAccess
     readonly browser?: AssistantBrowser
     /** Labs gate for the Assistant browser: checked before offering tools and on every call. */
     readonly browserEnabled?: () => Promise<boolean>
@@ -302,6 +311,7 @@ const preferenceWriteTools = new Set([...assistantMemoryWriteToolNames, guidelin
 const approvalToolNames: ReadonlySet<string> = new Set([
     ...assistantApprovalToolNames,
     ...preferenceWriteTools,
+    generateImageToolName,
     'browser_submit',
     'browser_click',
     'browser_press',
@@ -744,6 +754,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const lib = await loadedPi()
         const access = await createModelAccess(settings)
         const byName = new Map(assistantAllTools.map(tool => [tool.name, tool]))
+        // Image generation parks through the same approval flow, keyed by its spec here;
+        // its definition is installed separately below, only while Labs allows it.
+        if (options.images !== undefined) byName.set(generateImageToolName, generateImageToolSpec)
         // Set by background automation turns (issue 573 step 4) and cleared by
         // ordinary turns, so the hooks below enforce the run's grant mid-turn.
         const automationGuardRef: { current: AutomationPolicyGuard | null } = { current: null }
@@ -905,6 +918,93 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           },
                       })
                   )
+        // Image generation (Track A1): like the web tools it exists only while its Labs
+        // switch is on, but unlike them it writes and spends, so the approvals extension
+        // parks every call (`generateImageToolSpec` in `byName` above) and this execute
+        // refuses to run without the pinned snapshot. Scheduled due turns never offer it.
+        const images = options.images
+        let imageTools = (await images?.current({ connectionId, chatModel: model })) ?? false
+        const imageToolDefinitions =
+            images === undefined
+                ? []
+                : [
+                      lib.durable.defineTool({
+                          name: generateImageToolDeclaration.name,
+                          description: generateImageToolDeclaration.description,
+                          parameters: generateImageToolDeclaration.parameters as unknown as Record<
+                              string,
+                              unknown
+                          >,
+                          async execute(
+                              args: Record<string, unknown>,
+                              execApi,
+                              context
+                          ): Promise<ToolExecutionResult> {
+                              const rawSnapshot = await execApi.memo(
+                                  APPROVAL_SNAPSHOT_MEMO,
+                                  context
+                              )
+                              const snapshot = isApprovalSnapshot(rawSnapshot)
+                                  ? rawSnapshot
+                                  : undefined
+                              if (snapshot === undefined)
+                                  return toolText(
+                                      'Not done: approval details are missing. Ask again.'
+                                  )
+                              const client = await createAssistantApi(userId)
+                              if (client === null)
+                                  return toolText(
+                                      'Not done: the assistant has no access for this person. They can send a new message to restore it.'
+                                  )
+                              try {
+                                  const result = await runGenerateImageTool(
+                                      args,
+                                      client.api,
+                                      snapshot,
+                                      images,
+                                      {
+                                          userId,
+                                          connectionId,
+                                          chatModel: model,
+                                          callId: execApi.callId,
+                                      },
+                                      now
+                                  )
+                                  return {
+                                      output: [
+                                          {
+                                              type: 'text' as const,
+                                              text: untrustedData(
+                                                  generateImageToolName,
+                                                  result.text
+                                              ),
+                                          },
+                                      ],
+                                      details: { block: result.block },
+                                  }
+                              } catch (error) {
+                                  if (client.isRevoked()) {
+                                      await options.credentials.invalidate(userId)
+                                      return toolText(
+                                          'Not done: the assistant’s access key was revoked. The person can send a new message to restore it.'
+                                      )
+                                  }
+                                  if (error instanceof AssistantToolError) {
+                                      return {
+                                          ...toolText(
+                                              `Not done: ${untrustedData(generateImageToolName, error.message)}`
+                                          ),
+                                          details: {
+                                              displayError: `Not done: ${error.message.slice(0, 400)}`,
+                                          },
+                                      }
+                                  }
+                                  report(error)
+                                  return toolText('Not done: Postdot could not generate the image.')
+                              }
+                          },
+                      }),
+                  ]
         const browser = options.browser
         const browserProfiles = new Set<string>()
         let browserSignedOut = false
@@ -2428,21 +2528,26 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         tool => memoryTools || tool.name === guidelineToolName
                     ),
                     ...(webTools ? webToolDefinitions : []),
+                    ...(due ? [] : imageTools ? imageToolDefinitions : []),
                 ],
             })
         }
         async function refreshMemoryTools() {
             const enabled = await canOfferMemoryTools()
             const webEnabled = (await web?.current()) !== undefined
+            const imagesEnabled =
+                (await images?.current({ connectionId, chatModel: model })) ?? false
             const nextBrowserAvailability = await browserState()
             if (
                 enabled === memoryTools &&
                 webEnabled === webTools &&
+                imagesEnabled === imageTools &&
                 nextBrowserAvailability === browserAvailability
             )
                 return
             memoryTools = enabled
             webTools = webEnabled
+            imageTools = imagesEnabled
             browserAvailability = nextBrowserAvailability
             browserToolsEnabled = browser !== undefined && browserAvailability === 'connected'
             installPostdot()

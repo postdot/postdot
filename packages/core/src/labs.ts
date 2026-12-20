@@ -49,6 +49,13 @@ export const labsFeatures = [
         status: 'experimental',
     },
     {
+        id: 'assistant-media-generation',
+        name: 'Assistant image generation',
+        description:
+            'The Studio assistant can generate images with the configured provider connection. The person approves every generation, and generated images are recorded as AI-generated in the media library. Image generation spends the provider credits of the connection it uses.',
+        status: 'experimental',
+    },
+    {
         id: 'shared-assistant-conversations',
         name: 'Shared Assistant conversations',
         description:
