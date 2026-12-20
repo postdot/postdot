@@ -603,6 +603,25 @@ function useWorkspace(userId: string) {
         setPaneOpen(open => !open)
     }
 
+    /** The scope a fresh conversation for this project starts in: the remembered channel
+     * scope when one was chosen for it, else the project itself. */
+    function projectScope(projectId: string): SharedScope {
+        let scope: SharedScope = { kind: 'project', projectId }
+        try {
+            const raw = localStorage.getItem(`postdot:assistant-scope:${userId}:${projectId}`)
+            const previous = raw === null ? null : (JSON.parse(raw) as SharedScope)
+            if (
+                previous?.kind === 'channel' &&
+                previous.projectId === projectId &&
+                previous.channelId
+            )
+                scope = previous
+        } catch {
+            // Use the explicitly chosen project when the preference is unavailable.
+        }
+        return scope
+    }
+
     return {
         availability,
         enabled,
@@ -710,23 +729,31 @@ function useWorkspace(userId: string) {
             }
         },
         startSharedConversation(projectId: string) {
-            let scope: SharedScope = { kind: 'project', projectId }
-            try {
-                const raw = localStorage.getItem(`postdot:assistant-scope:${userId}:${projectId}`)
-                const previous = raw === null ? null : (JSON.parse(raw) as SharedScope)
-                if (
-                    previous?.kind === 'channel' &&
-                    previous.projectId === projectId &&
-                    previous.channelId
-                )
-                    scope = previous
-            } catch {
-                // Use the explicitly chosen project when the preference is unavailable.
-            }
             setSharedSelection(undefined)
-            setNewScope(scope)
+            setNewScope(projectScope(projectId))
             setNewConversation(true)
             setHistorySearch('')
+        },
+        /**
+         * Hand a composer draft over to the Assistant: a fresh project-scoped conversation
+         * with the prompt prefilled in its draft input. Nothing is sent; the person reviews
+         * the prefill and sends it (or edits it away) themselves. On a phone the pane cannot
+         * sit beside the composer, so the full-page Assistant opens instead.
+         */
+        openComposerHandoff(projectId: string, prompt: string) {
+            setSharedSelection(undefined)
+            setNewScope(projectScope(projectId))
+            setNewConversation(true)
+            setHistorySearch('')
+            setMessageTarget(undefined)
+            readingPosition.current = Infinity
+            setDrafts(current => ({ ...current, '': prompt }))
+            setVisited(true)
+            if (mobile) {
+                void showAssistant()
+                return
+            }
+            setPaneOpen(true)
         },
         selectSharedConversation(id: string, messageId?: string) {
             setNewConversation(false)
@@ -804,4 +831,10 @@ export function useAssistantWorkspace() {
     const workspace = useContext(AssistantWorkspaceContext)
     if (!workspace) throw new Error('Assistant workspace requires the dashboard session')
     return workspace
+}
+
+/** The workspace when a dashboard session provides one, else null. Composer surfaces use
+ * this so their Assistant actions simply stay hidden outside the dashboard. */
+export function useAssistantWorkspaceOptional() {
+    return useContext(AssistantWorkspaceContext)
 }

@@ -27,12 +27,14 @@ import {
     type ReactNode,
 } from 'react'
 
+import { useAssistantWorkspaceOptional } from '@/components/assistant-workspace-context'
 import {
     ComposerAssistMenu,
     ComposerAssistProposalCard,
     ComposerAssistWorking,
     type ComposerAssistActionRequest,
 } from '@/components/composer-assist'
+import { ContinueInAssistantButton } from '@/components/composer-assistant-actions'
 import { DashboardFormField } from '@/components/dashboard-form-field'
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { PublicationComposer } from '@/components/publication-composer'
@@ -59,6 +61,10 @@ import {
     composerAssistTargetAcceptRefused,
     hasComposerAssistSelection,
 } from '@/lib/composer-assist-guards'
+import {
+    buildComposerAssistantHandoffPrompt,
+    registerComposerBridgeComposer,
+} from '@/lib/composer-assistant-bridge'
 import {
     type ComposerBodyConstraint,
     strictestTextMeasure,
@@ -434,6 +440,7 @@ export function PostComposer({
         selectedChannels.some(channel => channel.executionMode === 'manual')
 
     // Composer writing help: proposals only, applied through the same actions as typing.
+    const assistantWorkspace = useAssistantWorkspaceOptional()
     const assistStatus = useComposerAssistStatus()
     const assistAvailable =
         assistStatus.data?.available === true && assistStatus.data?.optedOut === false
@@ -748,6 +755,78 @@ export function PostComposer({
         usageCount: assistUsageCount,
     }
 
+    // The Composer ↔ Assistant bridge. Continuing hands the current draft to a fresh
+    // project-scoped Assistant conversation as a prefilled (never sent) prompt; applying
+    // lands assistant text through this composer's own editScopeText, with the replaced
+    // text kept one Undo away. Both stay hidden unless the Assistant is enabled and this
+    // editor can accept text.
+    const continueAvailable = assistantWorkspace?.enabled === true && !contentReadOnly
+
+    function continueInAssistant(proposalText?: string) {
+        if (assistantWorkspace === null) return
+        const channels = selectedChannels.map(channel => channel.name).join(', ')
+        assistantWorkspace.openComposerHandoff(
+            project.id,
+            buildComposerAssistantHandoffPrompt({
+                intro:
+                    channels !== ''
+                        ? m.composer_bridge_handoff_intro({ channels })
+                        : m.composer_bridge_handoff_intro_no_channels(),
+                ...(postTitle.trim() !== ''
+                    ? {
+                          titleLabel: m.composer_bridge_handoff_title_label(),
+                          title: postTitle.trim(),
+                      }
+                    : {}),
+                ...(activeText.trim() !== ''
+                    ? {
+                          draftLabel: m.composer_bridge_handoff_draft_label(),
+                          body: activeText.trim(),
+                      }
+                    : {}),
+                ...(proposalText !== undefined && proposalText.trim() !== ''
+                    ? {
+                          proposalLabel: m.composer_bridge_handoff_proposal_label(),
+                          proposalText: proposalText.trim(),
+                      }
+                    : {}),
+            })
+        )
+    }
+
+    const [bridgeUndo, setBridgeUndo] = useState<{ scopeId: string; text: string } | null>(null)
+    const bridgeBodyRef = useRef(activeText)
+    bridgeBodyRef.current = activeText
+    const bridgeApplyRef = useRef<(text: string) => void>(() => undefined)
+    bridgeApplyRef.current = (text: string) => {
+        const previous = bridgeBodyRef.current
+        if (previous.trim() !== '')
+            setBridgeUndo({ scopeId: resolvedActiveContentScopeId, text: previous })
+        editScopeText(resolvedActiveContentScopeId, text)
+    }
+    const bridgeUnlocked = !contentReadOnly && !disabled && !pending && readView === null
+    useEffect(() => {
+        if (!bridgeUnlocked) return
+        return registerComposerBridgeComposer({
+            projectId: project.id,
+            unlocked: true,
+            getBody: () => bridgeBodyRef.current,
+            applyBody: text => bridgeApplyRef.current(text),
+        })
+    }, [bridgeUnlocked, project.id])
+
+    function undoBridgeApply() {
+        if (bridgeUndo === null || readOnly || disabled || pending) return
+        if (bridgeUndo.scopeId === postSharedScopeId) {
+            if (sharedReadOnly) return
+        } else {
+            const target = publicationTargets.find(item => item.id === bridgeUndo.scopeId)
+            if (target === undefined || target.locked === true) return
+        }
+        editScopeText(bridgeUndo.scopeId, bridgeUndo.text)
+        setBridgeUndo(null)
+    }
+
     // The channel title spark lives inside the caller's channel title editor, so the
     // composer hands it over instead of rendering it: the title it rewrites is the post
     // title this composition already maps onto that channel's headline. Locked and
@@ -918,24 +997,36 @@ export function PostComposer({
                                 </div>
                             ) : null}
 
-                            {assistAvailable && !contentReadOnly && mediaToolbar === null ? (
-                                <div
-                                    className="mb-2 flex items-center gap-2"
-                                    data-testid="composer-assist-body">
-                                    <ComposerAssistMenu
-                                        {...assistMenuProps}
-                                        adaptAvailable={composerAssistAdaptAvailable({
-                                            field: 'body',
-                                            selection: bodySelection ?? undefined,
-                                            channelCount: assistChannels.length,
-                                        })}
-                                        onAction={request => void runAssist(request, 'body')}
-                                    />
-                                    {bodySelection !== null ? (
-                                        <span className="text-xs text-muted-foreground">
-                                            {m.composer_assist_selection()}
+                            {(assistAvailable || continueAvailable) &&
+                            !contentReadOnly &&
+                            mediaToolbar === null ? (
+                                <div className="mb-2 flex items-center gap-2">
+                                    {assistAvailable ? (
+                                        <span
+                                            className="contents"
+                                            data-testid="composer-assist-body">
+                                            <ComposerAssistMenu
+                                                {...assistMenuProps}
+                                                adaptAvailable={composerAssistAdaptAvailable({
+                                                    field: 'body',
+                                                    selection: bodySelection ?? undefined,
+                                                    channelCount: assistChannels.length,
+                                                })}
+                                                onAction={request =>
+                                                    void runAssist(request, 'body')
+                                                }
+                                            />
+                                            {bodySelection !== null ? (
+                                                <span className="text-xs text-muted-foreground">
+                                                    {m.composer_assist_selection()}
+                                                </span>
+                                            ) : null}
                                         </span>
                                     ) : null}
+                                    <ContinueInAssistantButton
+                                        visible={continueAvailable}
+                                        onContinue={() => continueInAssistant()}
+                                    />
                                 </div>
                             ) : null}
                             <div
@@ -1219,11 +1310,48 @@ export function PostComposer({
                                     setBodySelection(null)
                                     lastAssist.current = null
                                 }}
+                                onContinueInAssistant={
+                                    continueAvailable
+                                        ? () =>
+                                              continueInAssistant(
+                                                  assistProposal.kind === 'single'
+                                                      ? assistProposal.proposedText
+                                                      : assistProposal.versions
+                                                            .map(
+                                                                version =>
+                                                                    `${version.channelName}: ${version.proposedText}`
+                                                            )
+                                                            .join('\n\n')
+                                              )
+                                        : undefined
+                                }
                             />
                         ) : assistError !== null ? (
                             <p role="alert" className="mt-2 text-xs text-destructive">
                                 {assistError}
                             </p>
+                        ) : null}
+                        {bridgeUndo !== null ? (
+                            <div
+                                role="status"
+                                className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-surface-field p-3 shadow-surface">
+                                <p className="text-sm">{m.composer_bridge_replaced_message()}</p>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={readOnly || disabled || pending}
+                                    onClick={undoBridgeApply}>
+                                    {m.common_undo()}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => setBridgeUndo(null)}>
+                                    {m.composer_assist_dismiss()}
+                                </Button>
+                            </div>
                         ) : null}
 
                         {postPanel}

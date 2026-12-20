@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 
 import { AssistantChoices } from '@/components/assistant-choices'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
 import { PublicationRow } from '@/components/dashboard-publication-parts'
 import { EngagementHistoryChart } from '@/components/engagement-history-chart'
 import { ChannelAvatar } from '@/components/identity-visuals'
@@ -25,6 +26,7 @@ import { notificationContent } from '@/lib/notification-content'
 import { notificationQueryKeys, projectQueryKeys } from '@/lib/project-query-keys'
 import { calendarDateFromKey, formatCalendarTitle } from '@/lib/publication-calendar'
 import { canEditPublication } from '@/lib/publication-lifecycle'
+import { getTargetPreviewBody } from '@/lib/publication-preview'
 import { defaultPublicationQueueSort } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
@@ -208,9 +210,16 @@ function PreviewBlock({
     const content = locked
         ? (editor.selectedTarget?.content ?? editor.draft.content)
         : editor.draft.content
+    const profile = locked
+        ? (editor.selectedTargetProfile ?? editor.profile).profile
+        : editor.profile.profile
     return (
         <BlockContent block={block}>
             <PostChannelPreview editor={editor} content={content} locked={locked} />
+            <ApplyToComposerButton
+                text={getTargetPreviewBody(profile, content)}
+                projectId={block.projectId}
+            />
         </BlockContent>
     )
 }

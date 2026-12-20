@@ -45,12 +45,14 @@ import {
 import { AssistantUserMessage } from '@/components/assistant-message-parts'
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
 import { EmptyState } from '@/components/empty-state'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
 import { SharedScopePill } from '@/components/shared-assistant-scope'
 import { assistantTranscriptRows, type EntryView } from '@/lib/assistant-conversation'
 import type { AssistantReasoningLevel } from '@/lib/assistant-history'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
+import { composerBridgeCandidateText } from '@/lib/composer-assistant-bridge'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
@@ -623,6 +625,7 @@ export function AssistantConversation({
                                     return (
                                         <EntryRow
                                             entry={entry}
+                                            projectId={projectId}
                                             key={entry.id}
                                             choice={
                                                 choices.get(entry.id) ??
@@ -856,12 +859,14 @@ export function AssistantConversation({
 
 function EntryRow({
     entry,
+    projectId,
     choice,
     choiceDisabled,
     onChoose,
     onUndoMemory,
 }: {
     readonly entry: EntryView
+    readonly projectId: string | null
     readonly choice?: string
     readonly choiceDisabled: boolean
     readonly onChoose: (option: string) => void
@@ -916,6 +921,10 @@ function EntryRow({
     return (
         <motion.li layout data-assistant-message={entry.id} tabIndex={-1}>
             <AssistantMarkdown text={displayAssistantReferences(entry.text)} />
+            <ApplyToComposerButton
+                text={composerBridgeCandidateText(displayAssistantReferences(entry.text))}
+                projectId={projectId}
+            />
         </motion.li>
     )
 }
