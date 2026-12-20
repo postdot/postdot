@@ -273,8 +273,9 @@ function EmailSettingsFields({
                             type="button"
                             variant="outline"
                             disabled={pending !== null || dirty || !saved.enabled}
+                            aria-busy={pending === 'test'}
                             onClick={() => void test()}>
-                            {pending === 'test' ? m.common_loading() : m.smtp_test()}
+                            {m.smtp_test()}
                         </Button>
                     </div>
                 ) : null}

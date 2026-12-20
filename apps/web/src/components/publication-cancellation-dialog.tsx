@@ -52,9 +52,10 @@ export function PublicationCancellationDialog({
                         variant="destructive"
                         data-publication-cancel-confirm="true"
                         onClick={handleCancel}
-                        disabled={pending}>
+                        disabled={pending}
+                        aria-busy={pending}>
                         <TrashBinMinimalisticIcon aria-hidden="true" />
-                        {pending ? m.common_loading() : m.publication_cancel_submit()}
+                        {m.publication_cancel_submit()}
                     </Button>
                 </DialogFooter>
             </DialogContent>
