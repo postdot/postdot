@@ -145,6 +145,14 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         job: 'Capture ideas for future posts',
     },
     {
+        id: 'project-automations',
+        path: ({ projectId }) => `/dashboard/projects/${projectId}/automations`,
+        scope: 'project',
+        shell: 'product',
+        widthClass: 'management-column',
+        job: 'Manage agentic automations and their run history',
+    },
+    {
         id: 'project-activity',
         path: ({ projectId }) => `/dashboard/projects/${projectId}/activity`,
         scope: 'project',

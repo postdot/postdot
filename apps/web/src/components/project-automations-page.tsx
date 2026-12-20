@@ -1,0 +1,1100 @@
+import { Badge } from '@postdot/ui/components/badge'
+import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@postdot/ui/components/dialog'
+import { Input } from '@postdot/ui/components/input'
+import { Textarea } from '@postdot/ui/components/textarea'
+import { toast } from '@postdot/ui/components/toast'
+import { AddIcon } from '@solar-icons/react/linear/add'
+import { Pen2Icon } from '@solar-icons/react/linear/pen-2'
+import { PlayIcon } from '@solar-icons/react/linear/play'
+import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type FormEvent, type ReactNode } from 'react'
+
+import { EmptyState } from '@/components/empty-state'
+import { SettingsErrorState, SettingsLoadingState } from '@/components/settings-layout'
+import { api, ApiError, formatApiError } from '@/lib/api'
+import {
+    automationQueryKeys,
+    createProjectAutomation,
+    deleteProjectAutomation,
+    listProjectAutomationRuns,
+    listProjectAutomations,
+    runProjectAutomation,
+    updateProjectAutomation,
+    type AutomationAction,
+    type AutomationSchedule,
+    type CreateAutomationInput,
+    type ProjectAutomation,
+    type ProjectAutomationRun,
+    type UpdateAutomationInput,
+} from '@/lib/automations-api'
+import { useProjectDashboard } from '@/lib/dashboard-context'
+import { clockHourStyle, formatDateTime, formatWeekdayName } from '@/lib/format'
+import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
+import { projectQueryKeys } from '@/lib/project-query-keys'
+import * as m from '@/paraglide/messages.js'
+
+/**
+ * A project's agentic automations (issue 573 step 3): each automation is a
+ * plain-language mission with the actions its owner granted at setup. Reading
+ * is open to every project role; creating, editing, pausing, deleting and
+ * running need an editor, because a run acts as its owner. The server answers
+ * `canManage`; the client also asks the project access helper, so a stale
+ * membership cannot show controls the API would refuse.
+ */
+
+export interface AutomationChannelOption {
+    readonly id: string
+    readonly name: string
+}
+
+export interface ProjectAutomationsData {
+    readonly automations: readonly ProjectAutomation[]
+    readonly canManage: boolean
+    readonly channels: readonly AutomationChannelOption[]
+}
+
+const ACTION_LABELS: Record<AutomationAction, () => string> = {
+    draft: () => m.automations_action_draft_label(),
+    schedule: () => m.automations_action_schedule_label(),
+    publish: () => m.automations_action_publish_label(),
+    reply_comments: () => m.automations_action_reply_label(),
+}
+
+const ALL_ACTIONS: readonly AutomationAction[] = ['draft', 'schedule', 'publish', 'reply_comments']
+
+/** Weekdays in the order a picker reads them: Monday first, Sunday last. */
+const WEEKDAY_ORDER: readonly number[] = [1, 2, 3, 4, 5, 6, 0]
+
+/** A schedule wall time in the reader's hour style ("9:00 AM" or "09:00"). */
+export function formatScheduleTime(hour: number, minute: number, locale: string): string {
+    const formatter = new Intl.DateTimeFormat(locale, {
+        hour: clockHourStyle(locale),
+        minute: '2-digit',
+        timeZone: 'UTC',
+    })
+    return formatter.format(Date.UTC(2024, 0, 7, hour, minute))
+}
+
+function sortedWeekdays(daysOfWeek: readonly number[]): readonly number[] {
+    return WEEKDAY_ORDER.filter(day => daysOfWeek.includes(day))
+}
+
+/** The one-line trigger summary: manual, or weekdays with their time and zone. */
+export function automationTriggerSummary(automation: ProjectAutomation, locale: string): string {
+    const { schedule } = automation
+    if (automation.triggerKind !== 'schedule' || schedule === null) {
+        return m.automations_trigger_manual_label()
+    }
+    const days = sortedWeekdays(schedule.daysOfWeek)
+        .map(day => formatWeekdayName(day, locale))
+        .join(', ')
+    return m.automations_schedule_summary_message({
+        days,
+        time: formatScheduleTime(schedule.hour, schedule.minute, locale),
+        timeZone: schedule.timeZone,
+    })
+}
+
+/** The granted actions as one readable line, or the words for an empty grant. */
+export function automationAllowedActionsSummary(automation: ProjectAutomation): string {
+    if (automation.allowedActions.length === 0) return m.automations_actions_none_label()
+    return automation.allowedActions.map(action => ACTION_LABELS[action]()).join(', ')
+}
+
+function automationChannelsSummary(
+    automation: ProjectAutomation,
+    channels: readonly AutomationChannelOption[]
+): string {
+    if (automation.channelIds === null) return m.automations_channels_all_label()
+    const nameById = new Map(channels.map(channel => [channel.id, channel.name]))
+    return automation.channelIds.map(channelId => nameById.get(channelId) ?? channelId).join(', ')
+}
+
+/**
+ * The plain message for a refused "run now". The API answers 429 when the
+ * kill switch or a budget refused the run before any spend, and 409 while
+ * the automation is paused; both deserve words, not the raw server line.
+ */
+export function automationRunErrorMessage(error: unknown): string {
+    if (error instanceof ApiError) {
+        if (error.status === 429 && error.code === 'budget_exceeded') {
+            return m.automations_run_budget_message()
+        }
+        if (
+            error.status === 409 ||
+            error.code === 'automation_paused' ||
+            error.code === 'automations_paused'
+        ) {
+            return m.automations_run_paused_message()
+        }
+        if (error.status === 429) return m.automations_run_refused_message()
+    }
+    return formatApiError(error)
+}
+
+export function ProjectAutomationsPage() {
+    const { locale } = useLanguage()
+    const queryClient = useQueryClient()
+    const { access, project } = useProjectDashboard()
+    const queryKey = automationQueryKeys.list(project.id)
+
+    const query = useQuery({
+        queryKey,
+        queryFn: () => listProjectAutomations(project.id),
+    })
+    const channelsQuery = useQuery({
+        queryKey: projectQueryKeys.channels(project.id),
+        queryFn: () => api.listChannels(project.id),
+    })
+
+    async function invalidate() {
+        await queryClient.invalidateQueries({ queryKey })
+    }
+
+    if (query.isPending) {
+        return <SettingsLoadingState label={m.common_loading()} rows={3} />
+    }
+    if (query.isError) {
+        return (
+            <SettingsErrorState
+                message={formatApiError(query.error)}
+                onRetry={() => void query.refetch()}
+                retryLabel={m.common_retry()}
+            />
+        )
+    }
+    const data = query.data
+    if (!data) return null
+
+    return (
+        <ProjectAutomationsView
+            data={{
+                automations: data.automations,
+                canManage: data.canManage && access.canWrite(),
+                channels: (channelsQuery.data?.channels ?? []).map(channel => ({
+                    id: channel.id,
+                    name: channel.name,
+                })),
+            }}
+            locale={locale}
+            timeZone={project.timeZone}
+            onRefusal={caught => access.reportRefusal(caught)}
+            onCreate={async input => {
+                await createProjectAutomation(project.id, input)
+                await invalidate()
+            }}
+            onUpdate={async (automationId, input) => {
+                await updateProjectAutomation(project.id, automationId, input)
+                await invalidate()
+            }}
+            onDelete={async automationId => {
+                await deleteProjectAutomation(project.id, automationId)
+                await invalidate()
+            }}
+            onRunNow={async automationId => {
+                const run = await runProjectAutomation(project.id, automationId)
+                await invalidate()
+                return run
+            }}
+            onListRuns={async automationId => {
+                const result = await listProjectAutomationRuns(project.id, automationId, 20)
+                return result.runs
+            }}
+        />
+    )
+}
+
+type FormTarget =
+    | { readonly kind: 'create' }
+    | { readonly kind: 'edit'; readonly automation: ProjectAutomation }
+    | null
+
+interface RunsState {
+    readonly pending: boolean
+    readonly error: string | null
+    readonly runs: readonly ProjectAutomationRun[]
+}
+
+export function ProjectAutomationsView({
+    data,
+    locale,
+    timeZone,
+    onRefusal,
+    onCreate,
+    onUpdate,
+    onDelete,
+    onRunNow,
+    onListRuns,
+}: {
+    readonly data: ProjectAutomationsData
+    readonly locale: string
+    readonly timeZone: string
+    readonly onRefusal: (caught: unknown) => void
+    readonly onCreate: (input: CreateAutomationInput) => Promise<unknown>
+    readonly onUpdate: (automationId: string, input: UpdateAutomationInput) => Promise<unknown>
+    readonly onDelete: (automationId: string) => Promise<unknown>
+    readonly onRunNow: (automationId: string) => Promise<ProjectAutomationRun>
+    readonly onListRuns: (automationId: string) => Promise<readonly ProjectAutomationRun[]>
+}) {
+    const [busyKey, setBusyKey] = useState<string | null>(null)
+    const [error, setError] = useState<string | null>(null)
+    const [formTarget, setFormTarget] = useState<FormTarget>(null)
+    const [removeTarget, setRemoveTarget] = useState<ProjectAutomation | null>(null)
+    const [runsTarget, setRunsTarget] = useState<ProjectAutomation | null>(null)
+    const [runsState, setRunsState] = useState<RunsState>({
+        pending: false,
+        error: null,
+        runs: [],
+    })
+
+    async function guarded(key: string, action: () => Promise<void>) {
+        if (busyKey !== null) return
+        setBusyKey(key)
+        setError(null)
+        try {
+            await action()
+        } catch (caught) {
+            onRefusal(caught)
+            setError(formatApiError(caught))
+        } finally {
+            setBusyKey(null)
+        }
+    }
+
+    async function runNow(automation: ProjectAutomation) {
+        if (busyKey !== null) return
+        setBusyKey(`run:${automation.id}`)
+        setError(null)
+        try {
+            const run = await onRunNow(automation.id)
+            if (run.status === 'completed') {
+                toast.add({ title: m.automations_run_done_message(), type: 'success' })
+            } else if (run.status === 'failed') {
+                toast.add({ title: m.automations_run_failed_message(), type: 'error' })
+            } else if (run.status === 'budget_exceeded') {
+                setError(m.automations_run_budget_message())
+            } else if (run.status === 'paused') {
+                setError(m.automations_run_paused_message())
+            }
+        } catch (caught) {
+            onRefusal(caught)
+            setError(automationRunErrorMessage(caught))
+        } finally {
+            setBusyKey(null)
+        }
+    }
+
+    function openRuns(automation: ProjectAutomation) {
+        setRunsTarget(automation)
+        setRunsState({ pending: true, error: null, runs: [] })
+        void onListRuns(automation.id)
+            .then(runs => setRunsState({ pending: false, error: null, runs }))
+            .catch((caught: unknown) => {
+                onRefusal(caught)
+                setRunsState({
+                    pending: false,
+                    error: formatApiError(caught),
+                    runs: [],
+                })
+            })
+    }
+
+    const formBusy = busyKey === 'save'
+    const removeBusy = removeTarget !== null && busyKey === `delete:${removeTarget.id}`
+
+    return (
+        <div className="mx-auto w-full max-w-3xl">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">{m.automations_description()}</p>
+                {data.canManage ? (
+                    <Button
+                        disabled={busyKey !== null}
+                        onClick={() => {
+                            setError(null)
+                            setFormTarget({ kind: 'create' })
+                        }}
+                        type="button">
+                        <AddIcon aria-hidden="true" />
+                        {m.automations_create_button()}
+                    </Button>
+                ) : null}
+            </div>
+            {!data.canManage ? (
+                <p className="mt-3 text-sm text-muted-foreground">{m.automations_viewer_note()}</p>
+            ) : null}
+            {error !== null ? (
+                <p className="mt-4 text-sm text-state-failed" role="alert">
+                    {error}
+                </p>
+            ) : null}
+
+            {data.automations.length === 0 ? (
+                <EmptyState className="mt-8" title={m.automations_empty()} />
+            ) : (
+                <ul className="mt-6 divide-y divide-border rounded-lg bg-surface-raised">
+                    {data.automations.map(automation => (
+                        <AutomationRowItem
+                            key={automation.id}
+                            automation={automation}
+                            busy={busyKey !== null && busyKey.endsWith(`:${automation.id}`)}
+                            canManage={data.canManage}
+                            channels={data.channels}
+                            locale={locale}
+                            timeZone={timeZone}
+                            onDelete={() => setRemoveTarget(automation)}
+                            onEdit={() => {
+                                setError(null)
+                                setFormTarget({ kind: 'edit', automation })
+                            }}
+                            onPauseToggle={() =>
+                                void guarded(`status:${automation.id}`, async () => {
+                                    const next =
+                                        automation.status === 'active' ? 'paused' : 'active'
+                                    await onUpdate(automation.id, { status: next })
+                                    toast.add({
+                                        title:
+                                            next === 'paused'
+                                                ? m.automations_paused_message()
+                                                : m.automations_resumed_message(),
+                                        type: 'success',
+                                    })
+                                })
+                            }
+                            onRunNow={() => void runNow(automation)}
+                            onViewRuns={() => openRuns(automation)}
+                        />
+                    ))}
+                </ul>
+            )}
+
+            <Dialog
+                open={formTarget !== null}
+                onOpenChange={open => {
+                    if (!open) setFormTarget(null)
+                }}>
+                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+                    {formTarget !== null ? (
+                        <AutomationFormContent
+                            channels={data.channels}
+                            initial={formTarget.kind === 'edit' ? formTarget.automation : null}
+                            locale={locale}
+                            pending={formBusy}
+                            timeZone={timeZone}
+                            onCancel={() => setFormTarget(null)}
+                            onSubmit={values =>
+                                void guarded('save', async () => {
+                                    if (formTarget.kind === 'edit') {
+                                        await onUpdate(formTarget.automation.id, values)
+                                        toast.add({
+                                            title: m.automations_updated_message(),
+                                            type: 'success',
+                                        })
+                                    } else {
+                                        await onCreate(values)
+                                        toast.add({
+                                            title: m.automations_created_message(),
+                                            type: 'success',
+                                        })
+                                    }
+                                    setFormTarget(null)
+                                })
+                            }
+                        />
+                    ) : null}
+                </DialogContent>
+            </Dialog>
+
+            <Dialog
+                open={removeTarget !== null}
+                onOpenChange={open => {
+                    if (!open) setRemoveTarget(null)
+                }}>
+                <DialogContent>
+                    {removeTarget !== null ? (
+                        <RemoveAutomationDialogContent
+                            automationName={removeTarget.name}
+                            error={error}
+                            pending={removeBusy}
+                            onCancel={() => {
+                                setRemoveTarget(null)
+                                setError(null)
+                            }}
+                            onConfirm={() =>
+                                void guarded(`delete:${removeTarget.id}`, async () => {
+                                    await onDelete(removeTarget.id)
+                                    toast.add({
+                                        title: m.automations_deleted_message(),
+                                        type: 'success',
+                                    })
+                                    setRemoveTarget(null)
+                                })
+                            }
+                        />
+                    ) : null}
+                </DialogContent>
+            </Dialog>
+
+            <Dialog
+                open={runsTarget !== null}
+                onOpenChange={open => {
+                    if (!open) setRunsTarget(null)
+                }}>
+                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>{m.automations_runs_title()}</DialogTitle>
+                        {runsTarget !== null ? (
+                            <DialogDescription className="break-words" dir="auto">
+                                {runsTarget.name}
+                            </DialogDescription>
+                        ) : null}
+                    </DialogHeader>
+                    <AutomationRunsContent
+                        error={runsState.error}
+                        locale={locale}
+                        pending={runsState.pending}
+                        runs={runsState.runs}
+                        timeZone={timeZone}
+                    />
+                </DialogContent>
+            </Dialog>
+        </div>
+    )
+}
+
+export function AutomationRowItem({
+    automation,
+    busy,
+    canManage,
+    channels,
+    locale,
+    timeZone,
+    onDelete,
+    onEdit,
+    onPauseToggle,
+    onRunNow,
+    onViewRuns,
+}: {
+    readonly automation: ProjectAutomation
+    readonly busy: boolean
+    readonly canManage: boolean
+    readonly channels: readonly AutomationChannelOption[]
+    readonly locale: string
+    readonly timeZone: string
+    readonly onDelete: () => void
+    readonly onEdit: () => void
+    readonly onPauseToggle: () => void
+    readonly onRunNow: () => void
+    readonly onViewRuns: () => void
+}) {
+    const paused = automation.status === 'paused'
+    return (
+        <li className="px-4 py-4">
+            <div className="flex flex-wrap items-center gap-2">
+                <p className="min-w-0 font-medium" dir="auto">
+                    {automation.name}
+                </p>
+                <Badge variant={paused ? 'outline' : 'secondary'}>
+                    {paused ? m.automations_status_paused_label() : m.common_active()}
+                </Badge>
+            </div>
+            {paused && automation.pausedReason !== null ? (
+                <p className="mt-1 text-sm text-muted-foreground" dir="auto">
+                    {m.automations_paused_reason_label({ reason: automation.pausedReason })}
+                </p>
+            ) : null}
+            <p className="mt-1 text-sm text-muted-foreground">
+                {automationTriggerSummary(automation, locale)}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+                {automationAllowedActionsSummary(automation)}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+                {m.automations_channels_label()}: {automationChannelsSummary(automation, channels)}
+            </p>
+            <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                {automation.nextRunAt !== null ? (
+                    <span>
+                        {m.automations_next_run_label()}:{' '}
+                        {formatDateTime(automation.nextRunAt, timeZone, locale)}
+                    </span>
+                ) : null}
+                {automation.lastRunAt !== null ? (
+                    <span>
+                        {m.automations_last_run_label()}:{' '}
+                        {formatDateTime(automation.lastRunAt, timeZone, locale)}
+                    </span>
+                ) : null}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+                <Button onClick={onViewRuns} size="sm" type="button" variant="outline">
+                    {m.automations_runs_button()}
+                </Button>
+                {canManage ? (
+                    <>
+                        <Button
+                            aria-busy={busy}
+                            disabled={busy || paused}
+                            onClick={onRunNow}
+                            size="sm"
+                            type="button">
+                            <PlayIcon aria-hidden="true" />
+                            {m.automations_run_button()}
+                        </Button>
+                        <Button
+                            disabled={busy}
+                            onClick={onPauseToggle}
+                            size="sm"
+                            type="button"
+                            variant="outline">
+                            {paused ? m.automations_resume_button() : m.automations_pause_button()}
+                        </Button>
+                        <Button onClick={onEdit} size="sm" type="button" variant="outline">
+                            <Pen2Icon aria-hidden="true" />
+                            {m.common_edit()}
+                        </Button>
+                        <Button onClick={onDelete} size="sm" type="button" variant="ghost">
+                            <TrashBinMinimalisticIcon aria-hidden="true" />
+                            {m.common_delete()}
+                        </Button>
+                    </>
+                ) : null}
+            </div>
+        </li>
+    )
+}
+
+function FieldLabel({
+    children,
+    htmlFor,
+}: {
+    readonly children: ReactNode
+    readonly htmlFor: string
+}) {
+    return (
+        <label className="text-sm font-medium" htmlFor={htmlFor}>
+            {children}
+        </label>
+    )
+}
+
+export interface AutomationFormValues {
+    readonly name: string
+    readonly instructions: string
+    readonly triggerKind: 'manual' | 'schedule'
+    readonly schedule: AutomationSchedule | null
+    readonly allowedActions: readonly AutomationAction[]
+    readonly channelIds: readonly string[] | null
+    readonly maxActionsPerRun: number
+    readonly perRunTokenCap: number | null
+}
+
+function pad2(value: number): string {
+    return String(value).padStart(2, '0')
+}
+
+/**
+ * The create and edit form body on its own, so its defaults render without a
+ * portal. The `publish` grant starts unchecked for a new automation: posting
+ * without review is the one permission an owner must choose on purpose, and
+ * the caution beside it appears only once it is on.
+ */
+export function AutomationFormContent({
+    channels,
+    initial,
+    locale,
+    pending,
+    timeZone,
+    onCancel,
+    onSubmit,
+}: {
+    readonly channels: readonly AutomationChannelOption[]
+    readonly initial: ProjectAutomation | null
+    readonly locale: string
+    readonly pending: boolean
+    readonly timeZone: string
+    readonly onCancel: () => void
+    readonly onSubmit: (values: AutomationFormValues) => void
+}) {
+    const editing = initial !== null
+    const [name, setName] = useState(initial?.name ?? '')
+    const [instructions, setInstructions] = useState(initial?.instructions ?? '')
+    const [triggerKind, setTriggerKind] = useState<'manual' | 'schedule'>(
+        initial?.triggerKind ?? 'manual'
+    )
+    const [daysOfWeek, setDaysOfWeek] = useState<readonly number[]>(
+        initial?.schedule?.daysOfWeek ?? []
+    )
+    const [time, setTime] = useState(
+        initial?.schedule
+            ? `${pad2(initial.schedule.hour)}:${pad2(initial.schedule.minute)}`
+            : '09:00'
+    )
+    const [allowedActions, setAllowedActions] = useState<readonly AutomationAction[]>(
+        initial?.allowedActions ?? []
+    )
+    const [allChannels, setAllChannels] = useState(initial === null || initial.channelIds === null)
+    const [selectedChannels, setSelectedChannels] = useState<readonly string[]>(
+        initial?.channelIds ?? []
+    )
+    const [maxActions, setMaxActions] = useState(String(initial?.maxActionsPerRun ?? 5))
+    const [tokenCap, setTokenCap] = useState(
+        initial?.perRunTokenCap === null || initial?.perRunTokenCap === undefined
+            ? ''
+            : String(initial.perRunTokenCap)
+    )
+    const [errors, setErrors] = useState<readonly string[]>([])
+
+    const publishAllowed = allowedActions.includes('publish')
+
+    function toggleAction(action: AutomationAction, checked: boolean) {
+        setAllowedActions(current =>
+            checked ? [...current, action] : current.filter(item => item !== action)
+        )
+    }
+
+    function toggleDay(day: number, checked: boolean) {
+        setDaysOfWeek(current =>
+            checked ? [...current, day] : current.filter(item => item !== day)
+        )
+    }
+
+    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault()
+        if (pending) return
+        const problems: string[] = []
+        if (name.trim().length === 0) problems.push(m.common_name_required())
+        if (instructions.trim().length === 0)
+            problems.push(m.automations_mission_required_message())
+        if (triggerKind === 'schedule' && daysOfWeek.length === 0) {
+            problems.push(m.automations_days_required_message())
+        }
+        if (problems.length > 0) {
+            setErrors(problems)
+            return
+        }
+        setErrors([])
+        const [hourText, minuteText] = time.split(':')
+        const parsedMax = Number.parseInt(maxActions, 10)
+        const parsedCap = tokenCap.trim() === '' ? null : Number.parseInt(tokenCap, 10)
+        onSubmit({
+            name: name.trim(),
+            instructions: instructions.trim(),
+            triggerKind,
+            schedule:
+                triggerKind === 'schedule'
+                    ? {
+                          daysOfWeek: sortedWeekdays(daysOfWeek),
+                          hour: Number(hourText ?? 9),
+                          minute: Number(minuteText ?? 0),
+                          timeZone,
+                      }
+                    : null,
+            allowedActions: ALL_ACTIONS.filter(action => allowedActions.includes(action)),
+            channelIds: allChannels ? null : [...selectedChannels],
+            maxActionsPerRun: Number.isSafeInteger(parsedMax) && parsedMax >= 1 ? parsedMax : 5,
+            perRunTokenCap:
+                parsedCap !== null && Number.isSafeInteger(parsedCap) && parsedCap >= 1
+                    ? parsedCap
+                    : null,
+        })
+    }
+
+    return (
+        <form className="flex flex-col gap-5" noValidate onSubmit={handleSubmit}>
+            <DialogHeader>
+                <DialogTitle>
+                    {editing ? m.automations_edit_title() : m.automations_create_title()}
+                </DialogTitle>
+                <DialogDescription>{m.automations_description()}</DialogDescription>
+            </DialogHeader>
+
+            {errors.length > 0 ? (
+                <div className="flex flex-col gap-1" role="alert">
+                    {errors.map(message => (
+                        <p className="text-sm text-state-failed" key={message}>
+                            {message}
+                        </p>
+                    ))}
+                </div>
+            ) : null}
+
+            <div className="flex flex-col gap-1.5">
+                <FieldLabel htmlFor="automation-name">{m.automations_name_label()}</FieldLabel>
+                <Input
+                    autoComplete="off"
+                    disabled={pending}
+                    id="automation-name"
+                    maxLength={200}
+                    onChange={event => setName(event.target.value)}
+                    placeholder={m.automations_name_placeholder()}
+                    value={name}
+                />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+                <FieldLabel htmlFor="automation-mission">
+                    {m.automations_mission_label()}
+                </FieldLabel>
+                <p className="text-xs text-muted-foreground" id="automation-mission-hint">
+                    {m.automations_mission_description()}
+                </p>
+                <Textarea
+                    aria-describedby="automation-mission-hint"
+                    disabled={pending}
+                    id="automation-mission"
+                    maxLength={8000}
+                    onChange={event => setInstructions(event.target.value)}
+                    placeholder={m.automations_mission_placeholder()}
+                    rows={5}
+                    value={instructions}
+                />
+            </div>
+
+            <fieldset className="flex flex-col gap-2">
+                <legend className="text-sm font-medium">{m.automations_trigger_label()}</legend>
+                <label className="flex items-center gap-2 text-sm">
+                    <input
+                        checked={triggerKind === 'manual'}
+                        disabled={pending}
+                        name="automation-trigger"
+                        onChange={() => setTriggerKind('manual')}
+                        type="radio"
+                        value="manual"
+                    />
+                    {m.automations_trigger_manual_label()}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                    <input
+                        checked={triggerKind === 'schedule'}
+                        disabled={pending}
+                        name="automation-trigger"
+                        onChange={() => setTriggerKind('schedule')}
+                        type="radio"
+                        value="schedule"
+                    />
+                    {m.automations_trigger_schedule_label()}
+                </label>
+                {triggerKind === 'schedule' ? (
+                    <div className="flex flex-col gap-3 ps-6">
+                        <div className="flex flex-wrap gap-2">
+                            {WEEKDAY_ORDER.map(day => (
+                                <label
+                                    className="flex items-center gap-1.5 text-sm"
+                                    key={day}
+                                    htmlFor={`automation-day-${day}`}>
+                                    <Checkbox
+                                        checked={daysOfWeek.includes(day)}
+                                        disabled={pending}
+                                        id={`automation-day-${day}`}
+                                        onCheckedChange={checked => toggleDay(day, checked)}
+                                    />
+                                    {formatWeekdayName(day, locale)}
+                                </label>
+                            ))}
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                            <FieldLabel htmlFor="automation-time">
+                                {m.automations_time_label()}
+                            </FieldLabel>
+                            <Input
+                                disabled={pending}
+                                id="automation-time"
+                                onChange={event => setTime(event.target.value)}
+                                type="time"
+                                value={time}
+                            />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            {m.automations_timezone_note({ timeZone })}
+                        </p>
+                    </div>
+                ) : null}
+            </fieldset>
+
+            <fieldset className="flex flex-col gap-2">
+                <legend className="text-sm font-medium">{m.automations_permissions_label()}</legend>
+                <p className="text-xs text-muted-foreground">
+                    {m.automations_permissions_description()}
+                </p>
+                {ALL_ACTIONS.map(action => (
+                    <div className="flex flex-col gap-1" key={action}>
+                        <label
+                            className="flex items-center gap-2 text-sm"
+                            htmlFor={`automation-action-${action}`}>
+                            <Checkbox
+                                checked={allowedActions.includes(action)}
+                                disabled={pending}
+                                id={`automation-action-${action}`}
+                                onCheckedChange={checked => toggleAction(action, checked)}
+                            />
+                            {ACTION_LABELS[action]()}
+                        </label>
+                        {action === 'publish' && publishAllowed ? (
+                            <p
+                                className="rounded-md border border-border bg-surface-inset/45 px-3 py-2 text-sm text-muted-foreground ps-8"
+                                role="note">
+                                {m.automations_publish_warning()}
+                            </p>
+                        ) : null}
+                    </div>
+                ))}
+            </fieldset>
+
+            <fieldset className="flex flex-col gap-2">
+                <legend className="text-sm font-medium">{m.automations_channels_label()}</legend>
+                <p className="text-xs text-muted-foreground">
+                    {m.automations_channels_description()}
+                </p>
+                <label
+                    className="flex items-center gap-2 text-sm"
+                    htmlFor="automation-channels-all">
+                    <Checkbox
+                        checked={allChannels}
+                        disabled={pending}
+                        id="automation-channels-all"
+                        onCheckedChange={checked => setAllChannels(checked)}
+                    />
+                    {m.automations_channels_all_label()}
+                </label>
+                {!allChannels
+                    ? channels.map(channel => (
+                          <label
+                              className="flex items-center gap-2 ps-6 text-sm"
+                              key={channel.id}
+                              htmlFor={`automation-channel-${channel.id}`}>
+                              <Checkbox
+                                  checked={selectedChannels.includes(channel.id)}
+                                  disabled={pending}
+                                  id={`automation-channel-${channel.id}`}
+                                  onCheckedChange={checked =>
+                                      setSelectedChannels(current =>
+                                          checked
+                                              ? [...current, channel.id]
+                                              : current.filter(id => id !== channel.id)
+                                      )
+                                  }
+                              />
+                              <span dir="auto">{channel.name}</span>
+                          </label>
+                      ))
+                    : null}
+            </fieldset>
+
+            <div className="flex flex-wrap gap-4">
+                <div className="flex min-w-36 flex-1 flex-col gap-1.5">
+                    <FieldLabel htmlFor="automation-max-actions">
+                        {m.automations_max_actions_label()}
+                    </FieldLabel>
+                    <Input
+                        disabled={pending}
+                        id="automation-max-actions"
+                        inputMode="numeric"
+                        min={1}
+                        onChange={event => setMaxActions(event.target.value)}
+                        type="number"
+                        value={maxActions}
+                    />
+                    <p className="text-xs text-muted-foreground" id="automation-max-actions-hint">
+                        {m.automations_max_actions_hint()}
+                    </p>
+                </div>
+                <div className="flex min-w-36 flex-1 flex-col gap-1.5">
+                    <FieldLabel htmlFor="automation-token-cap">
+                        {m.automations_token_cap_label()}
+                    </FieldLabel>
+                    <Input
+                        aria-describedby="automation-token-cap-hint"
+                        disabled={pending}
+                        id="automation-token-cap"
+                        inputMode="numeric"
+                        min={1}
+                        onChange={event => setTokenCap(event.target.value)}
+                        type="number"
+                        value={tokenCap}
+                    />
+                    <p className="text-xs text-muted-foreground" id="automation-token-cap-hint">
+                        {m.automations_token_cap_hint()}
+                    </p>
+                </div>
+            </div>
+
+            <DialogFooter>
+                <Button disabled={pending} onClick={onCancel} type="button" variant="ghost">
+                    {m.common_cancel()}
+                </Button>
+                <Button aria-busy={pending} disabled={pending} type="submit">
+                    {editing ? m.common_save() : m.automations_create_submit_button()}
+                </Button>
+            </DialogFooter>
+        </form>
+    )
+}
+
+function automationRunStatusLabel(status: ProjectAutomationRun['status']): string {
+    switch (status) {
+        case 'completed':
+            return m.automations_run_completed_label()
+        case 'failed':
+            return m.automations_run_failed_label()
+        case 'running':
+            return m.automations_run_running_label()
+        case 'budget_exceeded':
+            return m.automations_run_budget_label()
+        case 'paused':
+            return m.automations_run_paused_label()
+    }
+}
+
+/** The run history body on its own, so settled runs render without a fetch. */
+export function AutomationRunsContent({
+    error,
+    locale,
+    pending,
+    runs,
+    timeZone,
+}: {
+    readonly error: string | null
+    readonly locale: string
+    readonly pending: boolean
+    readonly runs: readonly ProjectAutomationRun[]
+    readonly timeZone: string
+}) {
+    if (pending) return <SettingsLoadingState label={m.common_loading()} rows={2} />
+    if (error !== null) {
+        return (
+            <p className="text-sm text-state-failed" role="alert">
+                {error}
+            </p>
+        )
+    }
+    if (runs.length === 0) {
+        return <p className="text-sm text-muted-foreground">{m.automations_runs_empty()}</p>
+    }
+    return (
+        <ul className="flex flex-col gap-4">
+            {runs.map(run => (
+                <li
+                    className="border-t border-border pt-3 first:border-t-0 first:pt-0"
+                    key={run.id}>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Badge
+                            variant={
+                                run.status === 'failed' || run.status === 'budget_exceeded'
+                                    ? 'destructive'
+                                    : 'secondary'
+                            }>
+                            {automationRunStatusLabel(run.status)}
+                        </Badge>
+                        <span className="text-sm text-muted-foreground">
+                            {run.triggeredBy === 'manual'
+                                ? m.automations_run_manual_label()
+                                : m.automations_run_scheduled_label()}
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                            {formatDateTime(run.startedAt, timeZone, locale)}
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                            {m.automations_run_tokens_label()}:{' '}
+                            {formatMessageNumber(run.totalTokens, locale)}
+                        </span>
+                    </div>
+                    {run.summary !== null && run.summary.trim().length > 0 ? (
+                        <div className="mt-2">
+                            <p className="text-xs font-medium text-muted-foreground">
+                                {m.automations_run_summary_label()}
+                            </p>
+                            <p className="mt-0.5 text-sm" dir="auto">
+                                {run.summary}
+                            </p>
+                        </div>
+                    ) : null}
+                    <div className="mt-2">
+                        <p className="text-xs font-medium text-muted-foreground">
+                            {m.automations_run_actions_label()}
+                        </p>
+                        {run.actionsTaken.length > 0 ? (
+                            <ul className="mt-0.5 list-disc ps-5 text-sm">
+                                {run.actionsTaken.map((action, index) => (
+                                    <li dir="auto" key={`${run.id}:${index}`}>
+                                        {action}
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="mt-0.5 text-sm text-muted-foreground">
+                                {m.automations_run_no_actions_label()}
+                            </p>
+                        )}
+                    </div>
+                    {run.errorMessage !== null && run.errorMessage.trim().length > 0 ? (
+                        <div className="mt-2">
+                            <p className="text-xs font-medium text-muted-foreground">
+                                {m.automations_run_error_label()}
+                            </p>
+                            <p className="mt-0.5 text-sm text-state-failed" dir="auto">
+                                {run.errorMessage}
+                            </p>
+                        </div>
+                    ) : null}
+                </li>
+            ))}
+        </ul>
+    )
+}
+
+/** The delete confirmation body on its own, so its copy renders without a portal. */
+export function RemoveAutomationDialogContent({
+    automationName,
+    error,
+    pending,
+    onCancel,
+    onConfirm,
+}: {
+    readonly automationName: string
+    readonly error: string | null
+    readonly pending: boolean
+    readonly onCancel: () => void
+    readonly onConfirm: () => void
+}) {
+    return (
+        <>
+            <DialogHeader>
+                <DialogTitle>{m.automations_delete_title()}</DialogTitle>
+                <DialogDescription className="break-words" dir="auto">
+                    {automationName}
+                </DialogDescription>
+            </DialogHeader>
+            <p className="text-sm text-muted-foreground">{m.automations_delete_description()}</p>
+            {error ? (
+                <p className="text-sm text-state-failed" role="alert">
+                    {error}
+                </p>
+            ) : null}
+            <DialogFooter>
+                <Button disabled={pending} onClick={onCancel} type="button" variant="ghost">
+                    {m.common_cancel()}
+                </Button>
+                <Button
+                    aria-busy={pending}
+                    disabled={pending}
+                    onClick={onConfirm}
+                    type="button"
+                    variant="destructive">
+                    <TrashBinMinimalisticIcon aria-hidden="true" />
+                    {m.automations_delete_button()}
+                </Button>
+            </DialogFooter>
+        </>
+    )
+}
