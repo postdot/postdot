@@ -24,7 +24,7 @@
         "@tala-tools/tsconfig": "0.2.0",
         "@types/bun": "1.5.0",
         "rimraf": "^6.1.5",
-        "typescript": "7.0.2",
+        "typescript": "7.1.2",
         "wrangler": "4.176.0"
     },
     "engines": {
