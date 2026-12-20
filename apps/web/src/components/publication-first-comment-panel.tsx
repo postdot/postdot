@@ -13,6 +13,7 @@ import { Textarea } from '@postdot/ui/components/textarea'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
+import { InlineComposerAssist } from '@/components/post-composer/composer-assist-inline'
 import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, ApiError, type Publication } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
@@ -413,6 +414,18 @@ export function PublicationFirstCommentPanel({
                                         firstCommentEdited(current, live, {
                                             text: event.target.value,
                                         })
+                                    )
+                                }}
+                            />
+                            <InlineComposerAssist
+                                projectId={projectId}
+                                text={text}
+                                disabled={busy}
+                                testId="composer-assist-first-comment"
+                                onAccept={accepted => {
+                                    setNotice(null)
+                                    setEdit(current =>
+                                        firstCommentEdited(current, live, { text: accepted })
                                     )
                                 }}
                             />
