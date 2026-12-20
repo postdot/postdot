@@ -18,6 +18,10 @@ import { Link } from '@tanstack/react-router'
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { publicationStateLabel } from '@/components/dashboard-publication-parts'
+import {
+    isAiGeneratedMediaAsset,
+    MediaAiGeneratedBadge,
+} from '@/components/media-ai-generated-badge'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaAssetUsage, type MediaReference } from '@/lib/api'
 import { formatViewerDateTime, getBrowserTimeZone } from '@/lib/date-time'
@@ -97,6 +101,11 @@ export function MediaInformationDialog({
         (representation.durationMs !== null ||
             representation.pageCount !== null ||
             representation.isAnimated !== null)
+    const generation = isAiGeneratedMediaAsset(asset.asset) ? asset.asset.generation : undefined
+    const generatedAtMs =
+        generation?.generatedAt !== undefined && generation.generatedAt !== ''
+            ? Date.parse(generation.generatedAt)
+            : Number.NaN
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -109,6 +118,7 @@ export function MediaInformationDialog({
                 <DialogHeader className="px-5 pt-5 pb-3 sm:px-6">
                     <DialogTitle className="flex min-w-0 items-center gap-2 pe-8">
                         {m.media_info_title()}
+                        {isAiGeneratedMediaAsset(asset.asset) ? <MediaAiGeneratedBadge /> : null}
                     </DialogTitle>
                     <DialogDescription className="truncate">
                         {asset.asset.originalFilename}
@@ -191,6 +201,28 @@ export function MediaInformationDialog({
                                     <InfoRow
                                         label={m.media_accessibility_text()}
                                         value={asset.asset.defaultAccessibilityText ?? '-'}
+                                    />
+                                ) : null}
+                                {generation?.model ? (
+                                    <InfoRow
+                                        label={m.media_info_ai_model_label()}
+                                        value={generation.model}
+                                    />
+                                ) : null}
+                                {generation?.prompt ? (
+                                    <InfoRow
+                                        label={m.media_info_ai_prompt_label()}
+                                        value={generation.prompt}
+                                    />
+                                ) : null}
+                                {Number.isFinite(generatedAtMs) ? (
+                                    <InfoRow
+                                        label={m.media_info_ai_generated_at_label()}
+                                        value={formatViewerDateTime(
+                                            generatedAtMs,
+                                            locale,
+                                            timeZone
+                                        )}
                                     />
                                 ) : null}
                             </dl>

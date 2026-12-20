@@ -8,6 +8,7 @@ import {
     createAssistantComposerStore,
     createAssistantUsageStore,
     createBestTimeStore,
+    createMediaGenerationStore,
     createConnectionHealthStore,
     createFeedStore,
     createOAuthStore,
@@ -48,6 +49,7 @@ import type {
     InstallationTrashSettingsStore,
     InstallationUpdateSettingsStore,
     MediaAssetStore,
+    MediaGenerationStore,
     NotificationStore,
     OnboardingChecklistStore,
     ProjectArchiveStore,
@@ -328,6 +330,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly assistantSettings?: AssistantSettingsService
     readonly composerAssistStore?: AssistantComposerStore
     readonly assistantUsageStore?: AssistantUsageStore
+    /** AI generation jobs; created from the database when absent. */
+    readonly mediaGenerationStore?: MediaGenerationStore
     /**
      * Agentic automations (issue 573 step 2). The store is created from the
      * database when absent; `runNow` is the app-level runner bound to the
@@ -616,7 +620,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const securitySettingsRoutes = registerAssistantUsageRoutes(
         widenAuthenticatedElysia(assistantMemoryRoutes),
         options.access,
-        options.assistantUsageStore
+        options.assistantUsageStore,
+        options.mediaGenerationStore ?? createMediaGenerationStore(options.database)
     )
     const assistantSearchRoutes = registerAssistantSearchRoutes(
         widenAuthenticatedElysia(securitySettingsRoutes),

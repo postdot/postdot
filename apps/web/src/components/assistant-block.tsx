@@ -8,11 +8,17 @@ import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { PublicationRow } from '@/components/dashboard-publication-parts'
 import { EngagementHistoryChart } from '@/components/engagement-history-chart'
 import { ChannelAvatar } from '@/components/identity-visuals'
+import {
+    isAiGeneratedMediaAsset,
+    MediaAiGeneratedBadge,
+} from '@/components/media-ai-generated-badge'
+import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { PostChannelPreview } from '@/components/post-composer/post-channel-preview'
 import { PublicationCalendar } from '@/components/publication-calendar'
 import { api } from '@/lib/api'
 import type {
     ChannelListItem,
+    MediaReference,
     Notification,
     ProjectAnalytics,
     PublisherConnection,
@@ -115,17 +121,99 @@ function WebSourcesBlock({ block }: { readonly block: WebSources }) {
     )
 }
 
-/** A generated image now in the media library; the prompt and model name its generation. */
-function MediaAssetBlock({
-    block,
-}: {
-    readonly block: Extract<AssistantBlock, { kind: 'media-asset' }>
-}) {
+type MediaAssetBlockData = Extract<AssistantBlock, { kind: 'media-asset' }>
+
+/**
+ * A generated image now in the media library, read live with the person's
+ * access. The stored prompt and model stay readable while the asset loads
+ * or when it is gone, so the block never goes blank over a missing file.
+ */
+function MediaAssetBlock({ block }: { readonly block: MediaAssetBlockData }) {
+    const { locale } = useLanguage()
+    const query = useQuery({
+        queryKey: [
+            ...projectQueryKeys.data(block.projectId),
+            'media',
+            block.mediaAssetId,
+            'assistant-display',
+            block.jobId,
+        ],
+        queryFn: () => api.getMedia(block.projectId, block.mediaAssetId),
+        retry: false,
+        refetchOnMount: 'always',
+    })
     return (
         <BlockContent block={block}>
-            <p className="min-w-0 text-sm">{block.prompt}</p>
-            <p className="text-xs text-muted-foreground">{block.model}</p>
+            {query.data !== undefined ? (
+                <MediaAssetBlockView block={block} asset={query.data} locale={locale} />
+            ) : (
+                <MediaAssetBlockFallback block={block} />
+            )}
         </BlockContent>
+    )
+}
+
+/** The generation record alone: prompt, model and the AI mark the block itself proves. */
+function MediaAssetBlockFallback({ block }: { readonly block: MediaAssetBlockData }) {
+    return (
+        <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+                <p className="min-w-0 text-sm">{block.prompt}</p>
+                <MediaAiGeneratedBadge />
+            </div>
+            <p className="text-xs text-muted-foreground">
+                <bdi>{block.model}</bdi>
+            </p>
+        </div>
+    )
+}
+
+/**
+ * The generated image with its file name, dimensions and provenance. Every
+ * asset field is optional here: a missing representation or dimension simply
+ * drops that line instead of failing the block.
+ */
+export function MediaAssetBlockView({
+    asset,
+    block,
+    locale,
+}: {
+    readonly asset: MediaReference
+    readonly block: MediaAssetBlockData
+    readonly locale: string
+}) {
+    const representation = readyRepresentation(asset)
+    const dimensions =
+        representation?.width !== null &&
+        representation?.width !== undefined &&
+        representation.height !== null &&
+        representation.height !== undefined
+            ? `${formatNumber(representation.width, locale)} × ${formatNumber(representation.height, locale)}`
+            : null
+    return (
+        <div className="min-w-0 space-y-2">
+            <MediaPreview
+                projectId={block.projectId}
+                asset={asset}
+                representation={representation}
+                variant="preview"
+                alt={asset.asset.originalFilename}
+                className="w-full max-h-72 rounded-md bg-surface-inset object-contain"
+            />
+            <div className="flex flex-wrap items-center gap-2">
+                <p className="min-w-0 text-sm font-medium">
+                    <bdi>{asset.asset.originalFilename}</bdi>
+                </p>
+                {isAiGeneratedMediaAsset(asset.asset) ? <MediaAiGeneratedBadge /> : null}
+            </div>
+            {dimensions !== null ? (
+                <p className="text-xs text-muted-foreground">{dimensions}</p>
+            ) : null}
+            <p className="min-w-0 text-sm">{block.prompt}</p>
+            <p className="text-xs text-muted-foreground">
+                <bdi>{block.model}</bdi>
+            </p>
+        </div>
     )
 }
 
