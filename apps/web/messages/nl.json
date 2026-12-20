@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "Gereed",
     "csv_import_status_created": "Geïmporteerd",
     "csv_import_status_error": "Fout",
+    "csv_import_status_in_progress_label": "Bezig",
     "csv_import_draft": "Concept",
     "csv_import_import_button": [
         {

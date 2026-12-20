@@ -589,6 +589,7 @@
     "csv_import_status_valid_label": "Prêt",
     "csv_import_status_created": "Importé",
     "csv_import_status_error": "Erreur",
+    "csv_import_status_in_progress_label": "En cours",
     "csv_import_draft": "Brouillon",
     "csv_import_import_button": [
         {

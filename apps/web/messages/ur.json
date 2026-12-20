@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "تیار",
     "csv_import_status_created": "درآمد شدہ",
     "csv_import_status_error": "خرابی",
+    "csv_import_status_in_progress_label": "جاری ہے",
     "csv_import_draft": "مسودہ",
     "csv_import_import_button": [
         {

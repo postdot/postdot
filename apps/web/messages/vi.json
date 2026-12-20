@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "Sẵn sàng",
     "csv_import_status_created": "Đã nhập",
     "csv_import_status_error": "Lỗi",
+    "csv_import_status_in_progress_label": "Đang xử lý",
     "csv_import_draft": "Bản nháp",
     "csv_import_import_button": [
         {

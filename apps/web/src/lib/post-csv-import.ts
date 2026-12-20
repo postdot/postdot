@@ -1,11 +1,13 @@
 export interface CsvImportRowResult {
     readonly rowNumber: number
-    readonly status: 'valid' | 'created' | 'error'
+    readonly status: 'valid' | 'created' | 'error' | 'in_progress'
     readonly error?: string
     readonly resolvedChannels: readonly { readonly id: string; readonly name: string }[]
     readonly scheduledAt: number | null
     readonly textPreview: string
     readonly postId?: string
+    /** The row was already created by an earlier attempt under the same import id. */
+    readonly replayed?: boolean
 }
 
 export interface CsvImportResult {

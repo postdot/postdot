@@ -628,6 +628,7 @@
     "csv_import_status_valid_label": "جاهز",
     "csv_import_status_created": "مستورد",
     "csv_import_status_error": "خطأ",
+    "csv_import_status_in_progress_label": "قيد التنفيذ",
     "csv_import_draft": "مسودة",
     "csv_import_import_button": [
         {

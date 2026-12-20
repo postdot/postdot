@@ -5,7 +5,12 @@ import {
     normalizeTaxonomyLabel,
     type CsvColumnMapping,
 } from '@postdot/core'
-import { PostCompositionConflictError, type AccessStore, type TaxonomyStore } from '@postdot/db'
+import {
+    CsvImportReceiptConflictError,
+    PostCompositionConflictError,
+    type AccessStore,
+    type TaxonomyStore,
+} from '@postdot/db'
 import { Type } from 'typebox'
 
 import type { createQuoteValidation } from '../../providers/quote-validation'
@@ -636,7 +641,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     summary: 'Import posts from CSV content as drafts or scheduled posts',
                     tags: ['Posts'],
                     description:
-                        'Creates one post per valid row through the normal creation rules. The CSV needs a text header. The optional channels header names channels by name or ID, separated by commas or semicolons. Rows without a channels value use defaultChannelIds. The optional scheduled_at header holds an ISO 8601 date and time, read as UTC when it has no offset. A row with scheduled_at is scheduled; without it the post is a draft. Channels that publish automatically deliver at the scheduled time; channels published by hand stay manual. Every row needs at least one channel. At most 100 rows and 512 KiB per import. API keys need publication:manage; creating scheduled rows also requires publication:dispatch. With dryRun true, every row is validated and nothing is created. A failed row never stops the other rows, and the response reports each row.',
+                        'Creates one post per valid row through the normal creation rules. The CSV needs a text header. The optional channels header names channels by name or ID, separated by commas or semicolons. Rows without a channels value use defaultChannelIds. The optional scheduled_at header holds an ISO 8601 date and time, read as UTC when it has no offset. A row with scheduled_at is scheduled; without it the post is a draft. Channels that publish automatically deliver at the scheduled time; channels published by hand stay manual. Every row needs at least one channel. At most 100 rows and 512 KiB per import. API keys need publication:manage; creating scheduled rows also requires publication:dispatch. With dryRun true, every row is validated and nothing is created. A failed row never stops the other rows, and the response reports each row. Pass importId to make a retry after a lost response safe: resend the same CSV in the same row order with the same importId within 30 days and each finished row reports the post its first attempt created instead of creating a second one, a row another request is importing right now reports status in_progress, and a corrected failed row retries under the same id. A fresh importId imports the same file again on purpose.',
                 },
             },
             async ({ apiKeyPermissions, authMethod, body, params, status, user }) => {
@@ -666,6 +671,17 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 if (channels === null) {
                     return status(404, {
                         error: { code: 'not_found', message: 'Project not found' },
+                    })
+                }
+
+                const importId = body.importId?.trim() ?? ''
+                if (body.importId !== undefined && importId === '') {
+                    return status(400, {
+                        error: {
+                            code: 'invalid_input',
+                            message:
+                                'importId must not be blank. Send a stable id for this import, or omit it.',
+                        },
                     })
                 }
 
@@ -838,6 +854,13 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     })
                 }
                 const dryRun = body.dryRun ?? false
+                // Receipts make a lost response safe to retry: each row is
+                // claimed under the import id before any external work, and
+                // its success commits inside the post-creation transaction.
+                // A preview claims nothing, and without an import id the
+                // import keeps its remembered-nothing behaviour.
+                const receiptsActive = importId !== '' && !dryRun
+                if (receiptsActive) await manualStore.purgeExpiredCsvImportReceipts()
                 const scheduledRows = validated.rows.filter(
                     row => 'prepared' in row && row.prepared.scheduledAt !== null
                 )
@@ -860,13 +883,14 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
 
                 const rows: {
                     rowNumber: number
-                    status: 'valid' | 'created' | 'error'
+                    status: 'valid' | 'created' | 'error' | 'in_progress'
                     error?: string
                     errorCode?: string
                     resolvedChannels: { id: string; name: string }[]
                     scheduledAt: number | null
                     textPreview: string
                     postId?: string
+                    replayed?: boolean
                 }[] = []
                 let createdCount = 0
                 let failedCount = 0
@@ -934,31 +958,92 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 }
 
                 for (const row of validated.rows as readonly ValidatedCsvImportRow[]) {
-                    if (!('prepared' in row)) {
-                        failedCount++
-                        rows.push({
-                            ...row,
-                            resolvedChannels: row.resolvedChannels.map(channel => ({
-                                ...channel,
-                            })),
-                            status: 'error',
+                    const base =
+                        'prepared' in row
+                            ? {
+                                  rowNumber: row.prepared.rowNumber,
+                                  resolvedChannels: row.prepared.channels.map(({ id, name }) => ({
+                                      id,
+                                      name,
+                                  })),
+                                  scheduledAt: row.prepared.scheduledAt,
+                                  textPreview: csvImportTextPreview(row.prepared.text),
+                              }
+                            : {
+                                  rowNumber: row.rowNumber,
+                                  resolvedChannels: row.resolvedChannels.map(({ id, name }) => ({
+                                      id,
+                                      name,
+                                  })),
+                                  scheduledAt: row.scheduledAt,
+                                  textPreview: row.textPreview,
+                              }
+                    // Claim the row before anything else. A receipt from an
+                    // earlier attempt that committed replays its post; a row
+                    // another live request owns reports in progress. Either
+                    // way this request creates nothing for the row.
+                    let ownershipToken: string | null = null
+                    if (receiptsActive) {
+                        const claim = await manualStore.claimCsvImportReceipt({
+                            projectId: params.projectId,
+                            importId,
+                            rowIndex: row.rowNumber - 2,
                         })
+                        if (claim.kind === 'succeeded') {
+                            createdCount++
+                            rows.push({
+                                ...base,
+                                status: 'created',
+                                postId: claim.postId,
+                                replayed: true,
+                            })
+                            continue
+                        }
+                        if (claim.kind === 'in_progress') {
+                            failedCount++
+                            rows.push({ ...base, status: 'in_progress' })
+                            continue
+                        }
+                        ownershipToken = claim.ownershipToken
+                    }
+                    // Records this attempt's failure on its receipt, fenced
+                    // by the claim token. If the row was taken over meanwhile,
+                    // the newer attempt owns the outcome and this row reports
+                    // in progress instead of the stale error.
+                    const failClaimedRow = async (error: string, errorCode?: string) => {
+                        failedCount++
+                        if (ownershipToken !== null) {
+                            const recorded = await manualStore.failCsvImportReceipt({
+                                projectId: params.projectId,
+                                importId,
+                                rowIndex: row.rowNumber - 2,
+                                ownershipToken,
+                                error,
+                            })
+                            if (!recorded) {
+                                rows.push({ ...base, status: 'in_progress' })
+                                return
+                            }
+                        }
+                        rows.push({
+                            ...base,
+                            status: 'error',
+                            error,
+                            ...(errorCode === undefined ? {} : { errorCode }),
+                        })
+                    }
+
+                    if (!('prepared' in row)) {
+                        await failClaimedRow(row.error)
                         continue
                     }
                     const { prepared } = row
-                    const base = {
-                        rowNumber: prepared.rowNumber,
-                        resolvedChannels: prepared.channels.map(({ id, name }) => ({ id, name })),
-                        scheduledAt: prepared.scheduledAt,
-                        textPreview: csvImportTextPreview(prepared.text),
-                    }
 
                     let tagIds: readonly string[] = []
                     if (prepared.tagNames !== undefined && prepared.tagNames.length > 0) {
                         const resolvedTags = resolveTagIds(prepared.tagNames)
                         if ('error' in resolvedTags) {
-                            failedCount++
-                            rows.push({ ...base, status: 'error', error: resolvedTags.error })
+                            await failClaimedRow(resolvedTags.error)
                             continue
                         }
                         tagIds = resolvedTags.tagIds
@@ -986,8 +1071,10 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     const mediaAssetIds: string[] = []
                     if (prepared.mediaUrl !== undefined) {
                         if (options.mediaUrlImporter === undefined) {
-                            failedCount++
-                            rows.push({ ...base, status: 'error', ...mediaImporterMissing })
+                            await failClaimedRow(
+                                mediaImporterMissing.error,
+                                mediaImporterMissing.errorCode
+                            )
                             continue
                         }
                         try {
@@ -997,50 +1084,54 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                                 url: prepared.mediaUrl,
                             })
                             if (imported.kind === 'pending') {
-                                failedCount++
-                                rows.push({
-                                    ...base,
-                                    status: 'error',
-                                    error: 'The media at this URL is still being imported. Import the row again once it is ready.',
-                                    errorCode: 'media_url_pending',
-                                })
+                                await failClaimedRow(
+                                    'The media at this URL is still being imported. Import the row again once it is ready.',
+                                    'media_url_pending'
+                                )
                                 continue
                             }
                             if (imported.kind === 'failed') {
-                                failedCount++
-                                rows.push({
-                                    ...base,
-                                    status: 'error',
-                                    error:
-                                        imported.reservation.asset.failureMessage ??
+                                await failClaimedRow(
+                                    imported.reservation.asset.failureMessage ??
                                         'The media URL could not be imported.',
-                                    errorCode: 'media_url_failed',
-                                })
+                                    'media_url_failed'
+                                )
                                 continue
                             }
                             mediaAssetIds.push(imported.reservation.asset.id)
                         } catch (error) {
-                            failedCount++
                             if (error instanceof MediaUrlImportError) {
                                 const message =
                                     error.code === 'media_url_unavailable' ||
                                     error.code === 'media_url_http_error'
                                         ? 'The media URL has expired or is no longer reachable. Download the file from the source tool and attach it manually.'
                                         : error.message
-                                rows.push({
-                                    ...base,
-                                    status: 'error',
-                                    error: message,
-                                    errorCode: error.code,
-                                })
+                                await failClaimedRow(message, error.code)
                             } else {
-                                rows.push({
-                                    ...base,
-                                    status: 'error',
-                                    error: importRowErrorMessage(error),
-                                    errorCode: 'media_import_failed',
-                                })
+                                await failClaimedRow(
+                                    importRowErrorMessage(error),
+                                    'media_import_failed'
+                                )
                             }
+                            continue
+                        }
+                    }
+
+                    // The media fetch above ran outside any transaction and
+                    // may have outlived the claim lease. Renew the lease,
+                    // fenced by the claim token, before creating: a lapsed
+                    // lease means the row is reclaimable and this attempt
+                    // must stop instead of racing its replacement.
+                    if (ownershipToken !== null) {
+                        const renewed = await manualStore.touchCsvImportReceipt({
+                            projectId: params.projectId,
+                            importId,
+                            rowIndex: prepared.rowNumber - 2,
+                            ownershipToken,
+                        })
+                        if (!renewed) {
+                            failedCount++
+                            rows.push({ ...base, status: 'in_progress' })
                             continue
                         }
                     }
@@ -1061,17 +1152,29 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                                 scheduledAt: prepared.scheduledAt,
                                 ...(tagIds.length > 0 ? { tagIds } : {}),
                             })),
+                            ...(ownershipToken === null
+                                ? {}
+                                : {
+                                      importReceipt: {
+                                          importId,
+                                          rowIndex: prepared.rowNumber - 2,
+                                          ownershipToken,
+                                      },
+                                  }),
                         })
                         if (created === null) throw new Error('Project not found')
                         createdCount++
                         rows.push({ ...base, status: 'created', postId: created.post.id })
                     } catch (error) {
-                        failedCount++
-                        rows.push({
-                            ...base,
-                            status: 'error',
-                            error: importRowErrorMessage(error),
-                        })
+                        if (error instanceof CsvImportReceiptConflictError) {
+                            // Taken over mid-creation: the transaction rolled
+                            // this attempt's post back, so nothing duplicated
+                            // and the newer owner decides the row.
+                            failedCount++
+                            rows.push({ ...base, status: 'in_progress' })
+                            continue
+                        }
+                        await failClaimedRow(importRowErrorMessage(error))
                     }
                 }
                 if (createdCount > 0) options.onWorkScheduled?.()

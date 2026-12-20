@@ -602,6 +602,7 @@
     "csv_import_status_valid_label": "Готово",
     "csv_import_status_created": "Импортировано",
     "csv_import_status_error": "Ошибка",
+    "csv_import_status_in_progress_label": "В процессе",
     "csv_import_draft": "Черновик",
     "csv_import_import_button": [
         {

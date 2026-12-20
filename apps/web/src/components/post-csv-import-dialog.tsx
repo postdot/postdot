@@ -107,10 +107,13 @@ export function PostCsvImportDialog({
     const [presetId, setPresetId] = useState<string | null>(null)
     const [channelNameToId, setChannelNameToId] = useState<Record<string, string>>({})
     const [detecting, setDetecting] = useState(false)
-    // Rows a finished import already created, by source row number. Retries
-    // send only the remaining rows so a partial import never duplicates.
+    // Rows a finished import already created, by source row number, kept so
+    // the preview skips them. Real imports resend the whole file under one
+    // stable import id per session: the server replays its receipts for
+    // these rows instead of creating them again.
     const [createdRowNumbers, setCreatedRowNumbers] = useState<number[]>([])
     const [importedRows, setImportedRows] = useState<readonly CsvImportRowResult[]>([])
+    const [importId, setImportId] = useState(() => crypto.randomUUID())
 
     const previewRun = useRef(0)
 
@@ -132,6 +135,7 @@ export function PostCsvImportDialog({
         setDetecting(false)
         setCreatedRowNumbers([])
         setImportedRows([])
+        setImportId(crypto.randomUUID())
     }, [open])
 
     async function chooseFile(file: File | undefined) {
@@ -143,6 +147,9 @@ export function PostCsvImportDialog({
         const text = await file.text()
         setFileName(file.name)
         setCsv(text)
+        // A new file starts a new import session, so importing the same
+        // file again on purpose gets a fresh id and creates new posts.
+        setImportId(crypto.randomUUID())
         setDetecting(true)
         setPreviewError(null)
         try {
@@ -258,10 +265,13 @@ export function PostCsvImportDialog({
         if (csv === null || validCount === 0 || importing) return
         setImporting(true)
         try {
-            const filtered = excludeCsvRows(csv, new Set(createdRowNumbers))
+            // Send the whole file under this session's stable import id.
+            // Rows an earlier attempt already created replay their post
+            // instead of duplicating, so a lost response stays safe to retry.
             const result = await api.importPostsCsv(projectId, {
-                csv: filtered.csv,
+                csv,
                 dryRun: false,
+                importId,
                 defaultChannelIds,
                 preset: presetId ?? undefined,
                 mapping: mapping ?? undefined,
@@ -270,17 +280,22 @@ export function PostCsvImportDialog({
                 channelNameToId:
                     Object.keys(channelNameToId).length > 0 ? channelNameToId : undefined,
             })
-            const remappedRows = remapCsvRowNumbers(result.rows, filtered.keptRowNumbers)
-            const createdRows = remappedRows.filter(row => row.status === 'created')
+            const createdRows = result.rows.filter(row => row.status === 'created')
+            const settledRows = [
+                ...createdRows,
+                ...result.rows.filter(row => row.status === 'in_progress'),
+            ]
             if (createdRows.length > 0) {
                 setCreatedRowNumbers(current => [
                     ...new Set([...current, ...createdRows.map(row => row.rowNumber)]),
                 ])
+            }
+            if (settledRows.length > 0) {
                 setImportedRows(current => [
                     ...current.filter(
-                        row => !createdRows.some(created => created.rowNumber === row.rowNumber)
+                        row => !settledRows.some(settled => settled.rowNumber === row.rowNumber)
                     ),
-                    ...createdRows,
+                    ...settledRows,
                 ])
             }
             await refreshPublicationResources(queryClient, projectId)
@@ -639,7 +654,9 @@ export function PostCsvImportDialog({
                                                             ? m.csv_import_status_error()
                                                             : row.status === 'created'
                                                               ? m.csv_import_status_created()
-                                                              : m.csv_import_status_valid_label()}
+                                                              : row.status === 'in_progress'
+                                                                ? m.csv_import_status_in_progress_label()
+                                                                : m.csv_import_status_valid_label()}
                                                     </td>
                                                 </tr>
                                             ))}

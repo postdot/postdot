@@ -121,6 +121,10 @@ export function registerPublicationCommands(program: Command) {
             'Map a source column to a Postdot field (text, scheduledAt, title, channels, mediaUrl, link, tags). Repeatable.',
             (value: string, previous: string[] = []) => [...previous, value]
         )
+        .option(
+            '--import-id <id>',
+            'Stable id for this import attempt. Resending the same file with the same id retries safely after a lost response instead of duplicating posts. Use a fresh id to import the same file again on purpose.'
+        )
         .addHelpText(
             'after',
             '\nExample:\n  postdot posts import-csv --file posts.csv --dry-run\n  postdot posts import-csv --file posts.csv --confirm\n  postdot posts import-csv --file export.csv --preset hootsuite --dry-run\n  postdot posts import-csv --file export.csv --map text=Message --map scheduledAt=Date --date-format us --dry-run\nThe CSV needs a text header. Optional headers: channels, scheduled_at and title. At most 100 rows. A failed row does not stop the other rows.'
@@ -135,6 +139,7 @@ export function registerPublicationCommands(program: Command) {
                     preset?: string
                     dateFormat?: string
                     map?: string[]
+                    importId?: string
                 }
             >()
             const dryRun = options.dryRun ?? false
@@ -201,11 +206,15 @@ export function registerPublicationCommands(program: Command) {
                     preset: options.preset,
                     mapping: mapping as never,
                     dateFormat,
+                    importId: options.importId,
                 })
             )
             const failed = body.rows
-                .filter(row => row.status === 'error')
-                .map(row => `Row ${row.rowNumber}: ${row.error ?? 'invalid'}`)
+                .filter(row => row.status === 'error' || row.status === 'in_progress')
+                .map(
+                    row =>
+                        `Row ${row.rowNumber}: ${row.error ?? (row.status === 'in_progress' ? 'still being imported by another request' : 'invalid')}`
+                )
             const summary = dryRun
                 ? `${body.rows.length - body.failedCount} valid rows, ${body.failedCount} with errors. Nothing was created.`
                 : `${body.createdCount} posts imported, ${body.failedCount} rows failed.`

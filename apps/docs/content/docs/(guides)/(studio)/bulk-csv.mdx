@@ -45,6 +45,17 @@ postdot posts import-csv --project "$PROJECT_ID" --file posts.csv --confirm
 `--dry-run` validates every row and creates nothing. Creating rows needs
 `--confirm`.
 
+## Retry an import without duplicates
+
+Studio keeps one import session while its dialog stays open, so retrying there
+is safe after a lost response (see [Moving to Postdot](/docs/moving-to-postdot)).
+API and CLI callers get the same safety from an explicit id. Pass `importId` to
+the API, or `--import-id` to the CLI, and resend the same file in the same row
+order with the same id. Postdot remembers each row for 30 days: finished rows
+return their original post, a row another request is importing reports
+`in_progress`, and a corrected failed row retries under the same id. Use a
+fresh id to import the same file again on purpose.
+
 ## Export publications
 
 The export returns one row per publication, including drafts, cancelled work and

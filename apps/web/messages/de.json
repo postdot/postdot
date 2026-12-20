@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "Bereit",
     "csv_import_status_created": "Importiert",
     "csv_import_status_error": "Fehler",
+    "csv_import_status_in_progress_label": "In Bearbeitung",
     "csv_import_draft": "Entwurf",
     "csv_import_import_button": [
         {

@@ -824,6 +824,16 @@ export {
 } from './channel-destination'
 
 export { PostCompositionConflictError } from './manual-store/post-composition-conflict'
+export {
+    createCsvImportReceiptStore,
+    CsvImportReceiptConflictError,
+    csvImportReceiptLeaseMs,
+    csvImportReceiptRetentionMs,
+    type CsvImportReceiptClaim,
+    type CsvImportReceiptKey,
+    type CsvImportReceiptStore,
+    type CsvImportReceiptStoreOptions,
+} from './manual-store/csv-import-receipt-store'
 
 export {
     createAssistantConversationStore,

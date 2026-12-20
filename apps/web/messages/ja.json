@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "準備完了",
     "csv_import_status_created": "取り込み済み",
     "csv_import_status_error": "エラー",
+    "csv_import_status_in_progress_label": "処理中",
     "csv_import_draft": "下書き",
     "csv_import_import_button": [
         {

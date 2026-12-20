@@ -2132,6 +2132,7 @@ export const api = {
             timeColumn?: string | null
             channelNameToId?: Record<string, string>
             timeZone?: string
+            importId?: string
         }
     ) {
         const requestBody = {
@@ -2145,6 +2146,7 @@ export const api = {
             timeColumn: input.timeColumn,
             channelNameToId: input.channelNameToId,
             ...(input.timeZone === undefined ? {} : { timeZone: input.timeZone }),
+            ...(input.importId === undefined ? {} : { importId: input.importId }),
         }
         return unwrap(
             await client.api.projects({ projectId }).posts['import-csv'].post(requestBody)

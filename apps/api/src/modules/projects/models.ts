@@ -1542,6 +1542,14 @@ export const importPostsCsvBody = Type.Object(
             })
         ),
         expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
+        importId: Type.Optional(
+            Type.String({
+                minLength: 1,
+                maxLength: 128,
+                description:
+                    'Stable id for one attempt at importing one file, unique per project (a client-generated UUID works). Resend the same CSV in the same row order with the same importId to retry after a lost response: each row then reports the post its first attempt created (status created, replayed true) instead of creating a second one. Receipts stay replayable for 30 days. A failed row may be corrected and resent under the same importId. A row another request is importing right now reports status in_progress. Use a fresh importId to import the same file again on purpose. Ignored with dryRun. Without an importId, nothing is remembered between requests and a retry may duplicate posts.',
+            })
+        ),
     },
     {
         example: {
@@ -1553,7 +1561,12 @@ export const importPostsCsvBody = Type.Object(
 
 export const importPostsCsvRowSchema = Type.Object({
     rowNumber: Type.Integer({ minimum: 2 }),
-    status: Type.Union([Type.Literal('valid'), Type.Literal('created'), Type.Literal('error')]),
+    status: Type.Union([
+        Type.Literal('valid'),
+        Type.Literal('created'),
+        Type.Literal('error'),
+        Type.Literal('in_progress'),
+    ]),
     error: Type.Optional(Type.String()),
     errorCode: Type.Optional(
         Type.String({
@@ -1565,6 +1578,12 @@ export const importPostsCsvRowSchema = Type.Object({
     scheduledAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     textPreview: Type.String(),
     postId: Type.Optional(Type.String()),
+    replayed: Type.Optional(
+        Type.Boolean({
+            description:
+                'True when this row was already created by an earlier request carrying the same importId, so postId names that first post and nothing new was created for this row.',
+        })
+    ),
 })
 
 export const importPostsCsvResponseSchema = Type.Object({

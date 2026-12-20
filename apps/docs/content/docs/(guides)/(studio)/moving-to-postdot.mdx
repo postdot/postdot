@@ -37,6 +37,9 @@ the mapped media URL. If the fetch fails, that row reports an error and creates
 no post. Fix the URL and retry the failed row, or clear the URL and attach a
 downloaded copy to the post after import.
 
-The dialog keeps track of rows it imported successfully. Keep it open while you
-retry the remaining rows. After a lost connection, check the queue and drafts
-before running the file again, since some rows may already have been created.
+The dialog holds one import session while it stays open. If a response is lost
+or some rows fail, retry from the open dialog: Postdot returns the posts it
+already created for finished rows and only creates the rest, so a retry cannot
+double them. You can correct a failed row's channel mapping or date choice and
+retry it in the same session. Closing the dialog or choosing a new file starts
+a new import, and importing the same file then creates new posts on purpose.

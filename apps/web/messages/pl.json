@@ -602,6 +602,7 @@
     "csv_import_status_valid_label": "Gotowe",
     "csv_import_status_created": "Zaimportowano",
     "csv_import_status_error": "Błąd",
+    "csv_import_status_in_progress_label": "W toku",
     "csv_import_draft": "Wersja robocza",
     "csv_import_import_button": [
         {

@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "준비됨",
     "csv_import_status_created": "가져옴",
     "csv_import_status_error": "오류",
+    "csv_import_status_in_progress_label": "진행 중",
     "csv_import_draft": "초안",
     "csv_import_import_button": [
         {

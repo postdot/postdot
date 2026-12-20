@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "Siap",
     "csv_import_status_created": "Diimpor",
     "csv_import_status_error": "Kesalahan",
+    "csv_import_status_in_progress_label": "Berlangsung",
     "csv_import_draft": "Draf",
     "csv_import_import_button": [
         {

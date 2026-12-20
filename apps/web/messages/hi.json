@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "तैयार",
     "csv_import_status_created": "आयात हुआ",
     "csv_import_status_error": "त्रुटि",
+    "csv_import_status_in_progress_label": "प्रगति पर है",
     "csv_import_draft": "ड्राफ़्ट",
     "csv_import_import_button": [
         {

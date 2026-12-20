@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "Hazır",
     "csv_import_status_created": "İçe aktarıldı",
     "csv_import_status_error": "Hata",
+    "csv_import_status_in_progress_label": "Devam ediyor",
     "csv_import_draft": "Taslak",
     "csv_import_import_button": [
         {
