@@ -81,7 +81,7 @@ test('weekly cadence previews next repeats and pause persists', async ({ page })
     const panel = page.locator(`[data-publication-recurrence="${publicationId}"]`)
     await expect(panel).toBeVisible()
 
-    await panel.getByRole('switch', { name: 'Repeat automatically (Evergreen)' }).click()
+    await panel.getByRole('switch', { name: 'Repeat automatically' }).click()
     await panel.getByRole('combobox', { name: 'Repeats' }).click()
     await page.getByRole('option', { name: 'Weekly on a weekday' }).click()
     // The weekday and time defaults (Monday 09:00) already preview three dates.
@@ -106,10 +106,8 @@ test('weekly cadence previews next repeats and pause persists', async ({ page })
     // A saved paused scheduled occurrence keeps repetition on: the repeat
     // switch locks with a resume-or-cancel note, and the pause switch stays
     // free so the resume itself can be saved.
-    await expect(
-        panel.getByRole('switch', { name: 'Repeat automatically (Evergreen)' })
-    ).toBeDisabled()
-    await expect(panel.getByText(/Resume first to turn repetition off/)).toBeVisible()
+    await expect(panel.getByRole('switch', { name: 'Repeat automatically' })).toBeDisabled()
+    await expect(panel.getByText(/This post is already scheduled/)).toBeVisible()
     await panel.getByRole('switch', { name: 'Paused' }).click()
     await panel.getByRole('button', { name: 'Save repetition' }).click()
     await expect(panel.getByRole('button', { name: 'Save repetition' })).toBeDisabled()
@@ -118,7 +116,5 @@ test('weekly cadence previews next repeats and pause persists', async ({ page })
         paused: false,
     })
     // After the resume saves, repetition can be switched off again.
-    await expect(
-        panel.getByRole('switch', { name: 'Repeat automatically (Evergreen)' })
-    ).toBeEnabled()
+    await expect(panel.getByRole('switch', { name: 'Repeat automatically' })).toBeEnabled()
 })
