@@ -93,9 +93,10 @@ async function openService(options: {
         store,
         usage,
         access: {
-            canAccessProject: async (_projectId, userId, minimumRole = 'viewer') => {
+            canAccessProject: async (_projectId, userId, minimumRole?: Role) => {
                 const role = roles[userId]
-                return role !== undefined && roleRank[role] >= roleRank[minimumRole]
+                const required = minimumRole ?? 'viewer'
+                return role !== undefined && roleRank[role] >= roleRank[required]
             },
         },
         loadComment: async input => {
