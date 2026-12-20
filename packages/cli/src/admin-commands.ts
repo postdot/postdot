@@ -1672,6 +1672,119 @@ export function registerAdminCommands(program: Command) {
             )
             output(body, `Deleted ${body.deleted} saved preferences.`, options)
         })
+
+    const parseTokenCap = (value: string): number | 'none' => {
+        if (value === 'none') return 'none'
+        const parsed = nonnegativeInteger(value)
+        if (parsed < 1)
+            throw new InvalidArgumentError('Expected a token cap of at least 1, or none.')
+        return parsed
+    }
+    const capText = (value: number | null) => (value === null ? 'unlimited' : `${value} tokens`)
+    const describeAssistantUsage = (body: {
+        monthStart: number
+        installation: {
+            inputTokens: number
+            outputTokens: number
+            totalTokens: number
+            events: number
+        }
+        perUser: readonly { userId: string; totalTokens: number }[]
+        budgets: {
+            monthlyInstallationTokenCap: number | null
+            monthlyUserTokenCap: number | null
+            perRunTokenCap: number | null
+            automationsPaused: boolean
+        }
+    }) =>
+        [
+            `Assistant usage since ${new Date(body.monthStart).toISOString().slice(0, 10)}: ${body.installation.totalTokens} tokens (${body.installation.inputTokens} in, ${body.installation.outputTokens} out, ${body.installation.events} events).`,
+            `Monthly installation cap: ${capText(body.budgets.monthlyInstallationTokenCap)}`,
+            `Monthly per-person cap: ${capText(body.budgets.monthlyUserTokenCap)}`,
+            `Per-run cap: ${capText(body.budgets.perRunTokenCap)}`,
+            `Automations: ${body.budgets.automationsPaused ? 'paused (kill switch on)' : 'active'}`,
+            ...body.perUser.map(user => `${user.userId}\t${user.totalTokens} tokens`),
+        ].join('\n')
+    assistant
+        .command('usage')
+        .description(
+            'Show this month’s assistant token usage and budget caps (administrators only).'
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.assistant.usage.get())
+            output(body, describeAssistantUsage(body), options)
+        })
+    const assistantBudgets = assistant
+        .command('budgets')
+        .description('Set assistant token budget caps and pause or resume automations.')
+    assistantBudgets
+        .command('set')
+        .description(
+            'Save budget caps or the automations kill switch; omitted flags keep their value. Pass none for a cap to make it unlimited.'
+        )
+        .requiredOption('--confirm', 'Confirm saving the budget caps')
+        .option(
+            '--monthly-installation-cap <tokens|none>',
+            'Monthly installation token cap, or none for unlimited',
+            parseTokenCap
+        )
+        .option(
+            '--monthly-user-cap <tokens|none>',
+            'Monthly per-person token cap, or none for unlimited',
+            parseTokenCap
+        )
+        .option(
+            '--per-run-cap <tokens|none>',
+            'Per-run token cap, or none for unlimited',
+            parseTokenCap
+        )
+        .option('--pause-automations', 'Pause automations (kill switch on)')
+        .option('--resume-automations', 'Resume automations (kill switch off)')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & {
+                    monthlyInstallationCap?: number | 'none'
+                    monthlyUserCap?: number | 'none'
+                    perRunCap?: number | 'none'
+                    pauseAutomations?: boolean
+                    resumeAutomations?: boolean
+                }
+            >()
+            if (options.pauseAutomations && options.resumeAutomations)
+                throw new CliError(
+                    'Pass --pause-automations or --resume-automations, not both.',
+                    'invalid_input',
+                    2
+                )
+            if (
+                options.monthlyInstallationCap === undefined &&
+                options.monthlyUserCap === undefined &&
+                options.perRunCap === undefined &&
+                !options.pauseAutomations &&
+                !options.resumeAutomations
+            )
+                throw new CliError(
+                    'Pass a cap flag or --pause-automations/--resume-automations.',
+                    'invalid_input',
+                    2
+                )
+            const capValue = (value: number | 'none' | undefined) =>
+                value === undefined ? undefined : value === 'none' ? null : value
+            const body = await result(
+                connection(options).api.settings.assistant.usage.budgets.put({
+                    monthlyInstallationTokenCap: capValue(options.monthlyInstallationCap),
+                    monthlyUserTokenCap: capValue(options.monthlyUserCap),
+                    perRunTokenCap: capValue(options.perRunCap),
+                    ...(options.pauseAutomations
+                        ? { automationsPaused: true }
+                        : options.resumeAutomations
+                          ? { automationsPaused: false }
+                          : {}),
+                })
+            )
+            output(body, describeAssistantUsage(body), options)
+        })
     assistant
         .command('models')
         .description('List the models Postdot knows for a provider, with their context window.')

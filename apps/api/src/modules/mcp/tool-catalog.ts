@@ -375,7 +375,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'createProjectAutomation',
         confirm: true,
         guidance:
-            'Creates an automation owned by the caller: its runs charge the caller’s budget and act within the caller’s project role. Include publish in allowedActions only when the person explicitly chose autonomous publishing for this automation and its channel scope.',
+            "Creates an automation owned by the caller: its runs charge the caller’s budget and act within the caller’s project role. triggerKind is manual, schedule (with a schedule) or event; an event automation sets triggerKind: 'event' with eventKind comment_received, publication_failed or feed_item, and takes no schedule. Include publish in allowedActions only when the person explicitly chose autonomous publishing for this automation and its channel scope.",
     },
     {
         operationId: 'getProjectAutomation',
@@ -385,7 +385,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'updateProjectAutomation',
         confirm: true,
         guidance:
-            'Changes an automation’s mission, schedule, grant or pause state. Removing publish takes effect on the very next run.',
+            "Changes an automation’s mission, trigger, grant or pause state. Switching triggerKind to 'event' needs eventKind comment_received, publication_failed or feed_item; a schedule belongs to triggerKind schedule only. Removing publish takes effect on the very next run.",
     },
     {
         operationId: 'deleteProjectAutomation',

@@ -97,6 +97,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'createIdea',
     'createPost',
     'createPostComment',
+    'createProjectAutomation',
     'createProject',
     'createProjectCategory',
     'createProjectChannel',
@@ -128,6 +129,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'deleteDraftPublication',
     'deletePost',
     'deletePostComment',
+    'deleteProjectAutomation',
     'deleteProject',
     'deleteProjectChannel',
     'deleteProjectGuideline',
@@ -150,6 +152,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'findFreeChannelSlots',
     'getAssistantMemorySettings',
     'getAssistantSettings',
+    'getAssistantUsage',
     'getComposerAssistSettings',
     'getBlueskyProviderAnalytics',
     'getChannelAssistantInstruction',
@@ -179,6 +182,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'getMediaSettings',
     'getPersonalNotificationSettings',
     'getPostMarketing',
+    'getProjectAutomation',
     'getProjectAnalytics',
     'getProjectChannelSharing',
     'getProjectGuidelineLimits',
@@ -251,6 +255,8 @@ export const cliCoveredOperationIds: readonly string[] = [
     'listMemberApiKeys',
     'listPostComments',
     'listPostPendingQuotes',
+    'listProjectAutomationRuns',
+    'listProjectAutomations',
     'listProjectActivity',
     'listProjectAuditEvents',
     'listProjectCategories',
@@ -351,9 +357,11 @@ export const cliCoveredOperationIds: readonly string[] = [
     'revokeProjectShareLink',
     'rotatePushInstallationKey',
     'rotateWebhookSecret',
+    'runProjectAutomation',
     'runDiagnosticChecks',
     'saveAssistantMemory',
     'saveAssistantMemorySettings',
+    'saveAssistantBudgets',
     'saveAssistantSettings',
     'saveComposerAssistSettings',
     'saveChannelProfileDraft',
@@ -418,6 +426,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'updatePersonalNotificationPreference',
     'updatePostComment',
     'updatePostMarketing',
+    'updateProjectAutomation',
     'updateProjectGuideline',
     'updateProjectMarketing',
     'updateProjectMemberRole',
@@ -448,24 +457,6 @@ export const cliCoveredOperationIds: readonly string[] = [
 
 /** Operations with no CLI command, each with the reason it stays out. */
 export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
-    getAssistantUsage:
-        'admin-console: assistant token usage and budget caps are administered from Studio, the HTTP API and MCP; the CLI has no budget command yet.',
-    saveAssistantBudgets:
-        'admin-console: assistant token budget caps and the automations kill switch are administered from Studio, the HTTP API and MCP; the CLI has no budget command yet.',
-    listProjectAutomations:
-        'admin-console: agentic automations are managed from Studio, the HTTP API and MCP; the CLI has no automation command yet.',
-    createProjectAutomation:
-        'admin-console: agentic automations are managed from Studio, the HTTP API and MCP; the CLI has no automation command yet.',
-    getProjectAutomation:
-        'admin-console: agentic automations are managed from Studio, the HTTP API and MCP; the CLI has no automation command yet.',
-    updateProjectAutomation:
-        'admin-console: agentic automations are managed from Studio, the HTTP API and MCP; the CLI has no automation command yet.',
-    deleteProjectAutomation:
-        'admin-console: agentic automations are managed from Studio, the HTTP API and MCP; the CLI has no automation command yet.',
-    runProjectAutomation:
-        'admin-console: agentic automations are managed from Studio, the HTTP API and MCP; the CLI has no automation command yet.',
-    listProjectAutomationRuns:
-        'admin-console: agentic automations are managed from Studio, the HTTP API and MCP; the CLI has no automation command yet.',
     configureChannelGif:
         'session-only: accepting the provider terms for a channel is an installation administrator decision made in the Studio channel menu.',
     getChannelGif:

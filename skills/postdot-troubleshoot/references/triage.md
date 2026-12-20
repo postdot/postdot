@@ -81,6 +81,17 @@ inspect available remote evidence with authorized access. Do not blindly retry.
 A later empty/failed read is not proof no remote effect occurred. Separate a
 cached analytics read from an active provider refresh, which makes a real call.
 
+## Automation runs refused
+
+An automation run that never spends tokens is a refusal, not a silent pass.
+Read the run history first (`postdot automations runs` or MCP
+`list_project_automation_runs`): refused runs appear there with their reason.
+A `429` means the automations kill switch is on (`automationsPaused`) or a
+token budget cap is spent (check `postdot settings assistant usage`); only an
+installation administrator can resume automations or raise a cap. A `409`
+means the automation itself is paused or another run is already in progress.
+Do not keep re-running to test a refusal; fix the named cause first.
+
 ## Restored installation
 
 A restored database may predate remote effects. Recovery hold deliberately pauses

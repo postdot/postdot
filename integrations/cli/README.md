@@ -357,6 +357,24 @@ need `--confirm`. A key needs `conversation:read`, `conversation:write`,
 `conversation:manage` or `conversation:approve` for the matching command; a key limited to
 some projects uses the project-qualified route with `--project`.
 
+## Campaigns, feeds, archives, automations and budgets
+
+Marketing tools are opt-in per project. With them on (`postdot projects marketing set
+--enabled on --confirm`), `postdot projects campaigns list|create|update|delete` manages
+campaigns whose names feed `utm_campaign` at publish time, and `postdot projects utm-preview`
+previews a tracked link. `postdot feeds list|add|pause|resume|remove|items|switch` follows a
+project's RSS and Atom feeds; new items become draft posts and nothing publishes on its own.
+`postdot exports list|start|get|download|import` exports a project as a zip archive or imports
+one as a new project.
+
+`postdot automations list|create|get|update|delete|run|runs` manages agentic automations
+(manual, scheduled or event triggers; `--trigger event --event-kind
+comment_received|publication_failed|feed_item` for event triggers). `delete` and `run`
+require `--confirm`, and a run refused by the kill switch or a spent budget is recorded in
+the run history. Installation administrators read this month's assistant token usage with
+`postdot settings assistant usage` and save caps or the automations kill switch with
+`postdot settings assistant budgets set --confirm`.
+
 ## Help and license
 
 This package follows Postdot's 0.x [stability](https://postdot.app/docs/stability) rules. See the [CLI reference](https://postdot.app/docs/cli-reference/)

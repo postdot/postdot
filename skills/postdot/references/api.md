@@ -113,3 +113,53 @@ capabilities. Confirm the exact target and content before dispatch. Reuse an
 action's request ID after an uncertain result when its contract supports that.
 The legacy single-provider Assistant fields and test alias were removed in alpha.15.
 Use the connection APIs above.
+
+## Automations, budgets, campaigns, feeds, archives and inbox
+
+Newer servers add these surfaces. Confirm the running server offers them in
+`/openapi/json` before calling.
+
+- Agentic automations live under `/api/projects/:projectId/automations`
+  (`GET`/`POST` to list and create, `GET`/`PATCH`/`DELETE` one, `POST
+  .../run` to run now, `GET .../runs` for history). `triggerKind` is
+  `manual`, `schedule` (with `schedule`: `daysOfWeek`, `hour`, `minute`,
+  `timeZone`) or `event` (with `eventKind` `comment_received`,
+  `publication_failed` or `feed_item`, and no schedule). MCP tools are
+  `list_project_automations`, `create_project_automation`,
+  `get_project_automation`, `update_project_automation`,
+  `delete_project_automation`, `run_project_automation` and
+  `list_project_automation_runs`; the CLI is `postdot automations
+  list|create|get|update|delete|run|runs` (`--trigger`, `--event-kind`,
+  schedule flags, `--allowed-actions`, `--channels`, `--max-actions`,
+  `--per-run-cap`; `delete` and `run` need `--confirm`). `allowedActions` is
+  the owner's setup grant (`draft`, `schedule`, `publish`, `reply_comments`),
+  re-read before every run. A paused automation answers `409`; a run refused
+  by the kill switch or a spent budget answers `429` and is recorded in the
+  run history without model spend.
+- Assistant usage and budgets: `GET /api/settings/assistant/usage` and `PUT
+  /api/settings/assistant/usage/budgets`, MCP `get_assistant_usage` and
+  `save_assistant_budgets`, CLI `postdot settings assistant usage` and
+  `postdot settings assistant budgets set --confirm` (installation
+  administrators only). Budget fields are `monthlyInstallationTokenCap`,
+  `monthlyUserTokenCap`, `perRunTokenCap` (`null` means unlimited; omitted
+  fields keep their value) and `automationsPaused`, the kill switch.
+- Campaigns and UTM: opt-in per project (`projects marketing set`); while off,
+  campaign routes answer not found. Campaigns label posts and feed
+  `utm_campaign` at publish time alongside `utm_source` and
+  `utm_medium=social`, composed by the server and never stored.
+- RSS and Atom feeds: `postdot feeds list|add|pause|resume|remove|items|
+  switch` and `feeds installation get|set`. New items become draft posts;
+  nothing schedules or publishes automatically.
+- Project archives: `postdot exports list|start|get|download|import` exports
+  a project as a zip archive or imports one as a new project.
+- Inbox comments over MCP: `list_project_inbox_comments`,
+  `get_publication_comments`, `get_publication_replies`,
+  `refresh_publication_comments` and `send_publication_reply`. Confirm the
+  exact reply target and text before sending.
+- CSV import receipts: `postdot posts import-csv --import-id <id>` sends a
+  stable id for one attempt at one file. Resending the same CSV in the same
+  row order with the same id within 30 days replays finished rows
+  (`replayed: true`, `postId` names the first post, nothing new created), a
+  corrected failed row retries under the same id, and a row another request
+  is importing reports `in_progress`. A fresh id imports the same file again
+  on purpose; without an id, nothing is remembered between requests.

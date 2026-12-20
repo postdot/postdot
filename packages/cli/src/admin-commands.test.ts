@@ -69,6 +69,7 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'usage-telemetry',
     ])
     expect(completionCandidates(program, ['postdot', 'settings', 'assistant', ''], 3)).toEqual([
+        'budgets',
         'connections',
         'get',
         'guideline-limits',
@@ -77,6 +78,7 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'models',
         'set',
         'transcription',
+        'usage',
         'web-search',
     ])
     expect(
@@ -1526,6 +1528,103 @@ test('api-keys list keeps one sanitized TSV row per key', async () => {
                 expect(rows[0]).toBe(
                     `key-1\tClaude Code (quick start)\tpostdot_pat_\tall-projects\tevil client 1.0\t${new Date(1_800_000_060_000).toISOString()}`
                 )
+            }
+        )
+    } finally {
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+        rmSync(dir, { recursive: true, force: true })
+    }
+})
+
+test('settings assistant usage reads the month totals and budgets set saves caps with --confirm', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-assistant-usage-'))
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_admin_key'
+    const usageBody = {
+        monthStart: 1_800_000_000_000,
+        installation: { inputTokens: 300, outputTokens: 200, totalTokens: 500, events: 4 },
+        perUser: [
+            { userId: 'user-1', inputTokens: 300, outputTokens: 200, totalTokens: 500, events: 4 },
+        ],
+        budgets: {
+            monthlyInstallationTokenCap: 100000,
+            monthlyUserTokenCap: null,
+            perRunTokenCap: null,
+            automationsPaused: false,
+        },
+    }
+    const calls: { method: string; path: string; body: unknown }[] = []
+    try {
+        await withMockServer(
+            async (request, url) => {
+                const body =
+                    request.method === 'GET' ? null : await request.json().catch(() => null)
+                calls.push({ method: request.method, path: url.pathname, body })
+                if (url.pathname === '/api/settings/assistant/usage' && request.method === 'GET')
+                    return jsonResponse(usageBody)
+                if (
+                    url.pathname === '/api/settings/assistant/usage/budgets' &&
+                    request.method === 'PUT'
+                )
+                    return jsonResponse({
+                        ...usageBody,
+                        budgets: {
+                            ...((body as { automationsPaused?: boolean })?.automationsPaused ===
+                            undefined
+                                ? usageBody.budgets
+                                : { ...usageBody.budgets, automationsPaused: true }),
+                        },
+                    })
+                return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
+            },
+            async origin => {
+                const run = (args: string[]) =>
+                    createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                        ['--config-dir', dir, '--base-url', origin, ...args],
+                        { from: 'user' }
+                    )
+                const usageOut = await captureStdout(() => run(['settings', 'assistant', 'usage']))
+                expect(usageOut).toContain('500 tokens')
+                expect(usageOut).toContain('Monthly installation cap: 100000 tokens')
+                expect(usageOut).toContain('Monthly per-person cap: unlimited')
+                expect(usageOut).toContain('Automations: active')
+
+                await run([
+                    'settings',
+                    'assistant',
+                    'budgets',
+                    'set',
+                    '--confirm',
+                    '--monthly-installation-cap',
+                    '100000',
+                    '--monthly-user-cap',
+                    '20000',
+                    '--per-run-cap',
+                    'none',
+                    '--pause-automations',
+                ])
+                expect(calls).toEqual([
+                    { method: 'GET', path: '/api/settings/assistant/usage', body: null },
+                    {
+                        method: 'PUT',
+                        path: '/api/settings/assistant/usage/budgets',
+                        body: {
+                            monthlyInstallationTokenCap: 100000,
+                            monthlyUserTokenCap: 20000,
+                            perRunTokenCap: null,
+                            automationsPaused: true,
+                        },
+                    },
+                ])
+
+                await expect(
+                    run(['settings', 'assistant', 'budgets', 'set', '--pause-automations'])
+                ).rejects.toThrow(/confirm/i)
+                await expect(
+                    run(['settings', 'assistant', 'budgets', 'set', '--confirm'])
+                ).rejects.toThrow(/Pass a cap flag/)
+                expect(calls).toHaveLength(2)
             }
         )
     } finally {

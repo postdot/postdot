@@ -126,3 +126,54 @@ test('posts import-csv --confirm reports the created count', async () => {
     expect(requests[0]?.body).toMatchObject({ dryRun: false })
     expect(output).toContain('1 posts imported, 0 rows failed.')
 })
+
+test('posts import-csv sends --import-id and reports replayed rows', async () => {
+    const { requests, output } = await runImport(['--confirm', '--import-id', 'import-42'], {
+        dryRun: false,
+        createdCount: 2,
+        failedCount: 0,
+        rows: [
+            {
+                rowNumber: 2,
+                status: 'created',
+                resolvedChannels: [{ id: 'main-1', name: 'Main channel' }],
+                scheduledAt: null,
+                textPreview: 'Hello',
+                postId: 'post-1',
+                replayed: true,
+            },
+            {
+                rowNumber: 3,
+                status: 'created',
+                resolvedChannels: [{ id: 'main-1', name: 'Main channel' }],
+                scheduledAt: null,
+                textPreview: 'World',
+                postId: 'post-2',
+                replayed: true,
+            },
+        ],
+    })
+    expect(requests[0]?.body).toMatchObject({ dryRun: false, importId: 'import-42' })
+    expect(output).toContain('2 posts imported, 0 rows failed.')
+    expect(output).toContain('2 row(s) replayed')
+})
+
+test('posts import-csv without --import-id sends none and reports no replay', async () => {
+    const { requests, output } = await runImport(['--confirm'], {
+        dryRun: false,
+        createdCount: 1,
+        failedCount: 0,
+        rows: [
+            {
+                rowNumber: 2,
+                status: 'created',
+                resolvedChannels: [{ id: 'main-1', name: 'Main channel' }],
+                scheduledAt: null,
+                textPreview: 'Hello',
+                postId: 'post-1',
+            },
+        ],
+    })
+    expect(requests[0]?.body).not.toHaveProperty('importId')
+    expect(output).not.toContain('replayed')
+})

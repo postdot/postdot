@@ -101,7 +101,7 @@ and recorded outcome come from Postdot; it does not trigger a new delivery.
 ## Postdot Trigger
 
 This node requires Postdot alpha.10 or later and an npm package release that
-includes **Postdot Trigger**. Version `0.1.0-alpha.4` contains the action node.
+includes **Postdot Trigger**. Version `0.1.1` contains the action node and **Postdot Trigger**.
 
 Add **Postdot Trigger** to start an n8n workflow when project or publication events happen in Postdot. When you activate the workflow, the node creates a project webhook subscription in Postdot and stores the subscription ID and signing secret in n8n's workflow static data. When you deactivate the workflow, the node deletes that subscription. If activation finds the same subscription already registered but paused, it resumes it.
 
@@ -141,4 +141,4 @@ The webhook carries identifiers and links.
 
 The current package for self-hosted n8n is `0.1.1` on npm's `latest`
 tag. It builds against `n8n-workflow` **2.49.6**. We tested
-node version `0.1.0-alpha.4` on n8n **2.45.6**.
+node version `0.1.1` on n8n **2.49.6**.
