@@ -24,7 +24,7 @@ const texts: AlternativesTexts = {
         review: 'مراجعة المسودات في Studio، وجدولة صريحة، ونشر يتحكم فيه الأذن.',
         networks:
             'Bluesky وMastodon وDEV.to وDiscord وX وLinkedIn وTelegram وFacebook وInstagram؛ وتختلف الصيغ بحسب المزوّد.',
-        languages: 'الإنجليزية والفرنسية والإسبانية والألمانية والإيطالية في Studio.',
+        languages: '21 لغة واجهة في Studio، منها العربية والفارسية والأردية من اليمين إلى اليسار.',
         agents: 'واجهة سطر الأوامر وواجهة HTTP البرمجية وMCP ومهارات وكلاء قابلة للتثبيت.',
         n8n: 'عقدة مجتمعية لـ n8n مستضاف ذاتيًا: سرد المشاريع والقنوات، وإنشاء مسودات نصية، وقراءة المنشورات.',
         insights:

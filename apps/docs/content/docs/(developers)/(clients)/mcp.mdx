@@ -26,6 +26,13 @@ flow itself:
    drafts. Publishing stays off unless you allow it on the approval screen.
 4. Return to the agent. It renews the connection before it expires.
 
+Clients that publish a client metadata document, such as ChatGPT, sign in the same
+way. Postdot reads a document that can act as a public client even when it prefers a
+confidential token method, and it ignores grants Postdot does not run, such as
+`jwt-bearer`, as long as the document supports the authorization code flow. A client
+that cannot act as a public client keeps its secret with dynamic registration or with
+an operator who registered it by hand.
+
 You manage these connections in Studio under **Settings > API keys > Connected
 agents**. Revoking one ends its access at the next call.
 

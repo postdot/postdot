@@ -193,9 +193,9 @@ const copy: SiteCopy = {
         },
         languages: {
             ariaLabel:
-                'Verfügbar auf Englisch, Französisch, Spanisch, Deutsch, Italienisch, Portugiesisch, Niederländisch, Polnisch, Japanisch, vereinfachtes Chinesisch, Koreanisch und Indonesisch',
+                'Verfügbar in 21 Sprachen. Arabisch, Persisch und Urdu werden von rechts nach links gelesen',
             caption:
-                'Englisch, Französisch, Spanisch, Deutsch, Italienisch, Portugiesisch, Niederländisch, Polnisch, Japanisch, vereinfachtes Chinesisch, Koreanisch und Indonesisch.',
+                '21 Sprachen. Arabisch, Persisch und Urdu werden von rechts nach links gelesen.',
         },
     },
     faq: {
@@ -203,7 +203,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: 'Welche Ziele kann ich verbinden?',
-                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse und Micropub, plus manuelle und eigene HTTP-Ziele. Lesen Sie in den Verbindungsanleitungen nach, welche Inhalte und Kontoanforderungen unterstützt werden.',
+                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse, Pixelfed, TikTok, Threads, Reddit, Medium, Pinterest, Lemmy, Nostr und Micropub, plus manuelle und eigene HTTP-Ziele. Lesen Sie in den Verbindungsanleitungen nach, welche Inhalte und Kontoanforderungen unterstützt werden.',
             },
             {
                 question: 'Brauche ich Entwicklerkonten für die Netzwerke?',

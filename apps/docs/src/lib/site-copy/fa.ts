@@ -189,10 +189,8 @@ const copy: SiteCopy = {
             caption: 'متن، شکلک و رسانه. ابزارها با هر شبکه سازگار می‌شوند.',
         },
         languages: {
-            ariaLabel:
-                'در دسترس به انگلیسی، فرانسوی، اسپانیایی، آلمانی، ایتالیایی، پرتغالی، هلندی، لهستانی، ژاپنی، چینی ساده‌شده، کره‌ای و اندونزیایی',
-            caption:
-                'انگلیسی، فرانسوی، اسپانیایی، آلمانی، ایتالیایی، پرتغالی، هلندی، لهستانی، ژاپنی، چینی ساده‌شده، کره‌ای و اندونزیایی.',
+            ariaLabel: 'در دسترس به 21 زبان. عربی، فارسی و اردو از راست به چپ نوشته می‌شوند',
+            caption: '21 زبان. عربی، فارسی و اردو از راست به چپ نوشته می‌شوند.',
         },
     },
     faq: {
@@ -200,7 +198,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: 'کدام مقصدها را می‌توانم وصل کنم؟',
-                answer: 'Bluesky و Mastodon و Misskey و X و LinkedIn و Facebook و Instagram و YouTube و Telegram و Discord و Slack و DEV.to و Ghost و Hashnode و WordPress و Matrix و Discourse و Micropub، به‌همراه مقصدهای دستی و مقصدهای HTTP دلخواه. برای دیدن محتوای پشتیبانی‌شده و نیازهای حساب، راهنماهای اتصال را ببینید.',
+                answer: 'Bluesky و Mastodon و Misskey و X و LinkedIn و Facebook و Instagram و YouTube و Telegram و Discord و Slack و DEV.to و Ghost و Hashnode و WordPress و Matrix و Discourse و Pixelfed و TikTok و Threads و Reddit و Medium و Pinterest و Lemmy و Nostr و Micropub، به‌همراه مقصدهای دستی و مقصدهای HTTP دلخواه. برای دیدن محتوای پشتیبانی‌شده و نیازهای حساب، راهنماهای اتصال را ببینید.',
             },
             {
                 question: 'آیا به حساب توسعه‌دهنده در شبکه‌ها نیاز دارم؟',

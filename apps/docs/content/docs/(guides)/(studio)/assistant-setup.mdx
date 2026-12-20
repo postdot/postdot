@@ -76,6 +76,32 @@ memory** from that member's menu.
 Preferences live in the Postdot database and its backups. If your installation serves other
 people, include Assistant memory in your privacy information.
 
+## Usage and budgets
+
+Open **Settings → Installation → Assistant** and find **Assistant usage and budgets**.
+The section shows this month's token use per person, with each person's call count.
+Postdot records every model's reported input and output tokens in a durable ledger,
+so the totals survive restarts and cover chat and automation runs alike.
+
+Set the caps that fit your installation:
+
+| Cap                               | Effect                                                           |
+| --------------------------------- | ---------------------------------------------------------------- |
+| **Installation tokens per month** | Stops new turns for everyone once this month's total reaches it. |
+| **Tokens per person each month**  | Stops new turns for one person once their month reaches it.      |
+| **Tokens per automation run**     | Meters each automation run against this many tokens.             |
+
+Leave a field empty for no limit. Enter a whole number of 1 or more to set one.
+Postdot checks the monthly caps before a new turn starts. A turn that would exceed
+a cap never reaches the model. The person gets a message that an administrator can
+raise the budget in settings.
+
+**Pause all automations** is the kill switch for automated runs. While it is on, new
+automation runs stop and chat conversations keep working. Use it when an automation
+misbehaves and you need it stopped before you change its instructions. Members see
+their own use in the conversation header. See [Assistant](/docs/assistant)
+for the per-conversation panel.
+
 ## Limits
 
 These settings apply across the installation:

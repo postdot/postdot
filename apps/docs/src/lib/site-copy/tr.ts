@@ -190,10 +190,8 @@ const copy: SiteCopy = {
             caption: 'Metin, emoji ve medya. Araçlar ağa göre uyarlanır.',
         },
         languages: {
-            ariaLabel:
-                'İngilizce, Fransızca, İspanyolca, Almanca, İtalyanca, Portekizce, Felemenkçe, Lehçe, Japonca, Basitleştirilmiş Çince, Korece ve Endonezce dillerinde kullanılabilir',
-            caption:
-                'İngilizce, Fransızca, İspanyolca, Almanca, İtalyanca, Portekizce, Felemenkçe, Lehçe, Japonca, Basitleştirilmiş Çince, Korece ve Endonezce.',
+            ariaLabel: '21 dilde kullanılabilir. Arapça, Farsça ve Urduca sağdan sola yazılır',
+            caption: '21 dil. Arapça, Farsça ve Urduca sağdan sola yazılır.',
         },
     },
     faq: {
@@ -201,7 +199,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: 'Hangi hedefleri bağlayabilirim?',
-                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse ve Micropub, ayrıca elle yönetilen ve özel HTTP hedefleri. Desteklenen içerik ve hesap gereksinimleri için bağlantı kılavuzlarına bakın.',
+                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse, Pixelfed, TikTok, Threads, Reddit, Medium, Pinterest, Lemmy, Nostr ve Micropub, ayrıca elle yönetilen ve özel HTTP hedefleri. Desteklenen içerik ve hesap gereksinimleri için bağlantı kılavuzlarına bakın.',
             },
             {
                 question: 'Ağlar için geliştirici hesabı gerekiyor mu?',

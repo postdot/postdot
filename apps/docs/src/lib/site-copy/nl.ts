@@ -191,9 +191,9 @@ const copy: SiteCopy = {
         },
         languages: {
             ariaLabel:
-                'Beschikbaar in het Engels, Frans, Spaans, Duits, Italiaans, Portugees, Nederlands, Pools, Japans, vereenvoudigd Chinees, Koreaans en Indonesisch',
+                'Beschikbaar in 21 talen. Arabisch, Perzisch en Urdu worden van rechts naar links geschreven',
             caption:
-                'Engels, Frans, Spaans, Duits, Italiaans, Portugees, Nederlands, Pools, Japans, vereenvoudigd Chinees, Koreaans en Indonesisch.',
+                '21 talen. Arabisch, Perzisch en Urdu worden van rechts naar links geschreven.',
         },
     },
     faq: {
@@ -201,7 +201,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: 'Welke bestemmingen kan ik verbinden?',
-                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse en Micropub, plus handmatige en aangepaste HTTP-bestemmingen. Raadpleeg de verbindingsgidsen voor ondersteunde inhoud en accountvereisten.',
+                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse, Pixelfed, TikTok, Threads, Reddit, Medium, Pinterest, Lemmy, Nostr en Micropub, plus handmatige en aangepaste HTTP-bestemmingen. Raadpleeg de verbindingsgidsen voor ondersteunde inhoud en accountvereisten.',
             },
             {
                 question: 'Heb ik ontwikkelaarsaccounts nodig voor de netwerken?',

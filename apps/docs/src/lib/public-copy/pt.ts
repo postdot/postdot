@@ -45,7 +45,7 @@ const copy: PublicCopy = {
         methodFirst:
             'Cada comparação cobre projetos e equipes, canais compartilhados e manuais, suporte a plataformas, idiomas, automação, propriedade e operação. A análise examina então o que essas diferenças mudam para o seu trabalho.',
         methodSecond:
-            'O Postdot reúne espaços de trabalho, projetos e canais reutilizáveis em um só plano de publicação. Colaboradores podem trabalhar em inglês, francês, espanhol ou alemão, preparar rascunhos com agentes ou n8n e concluir publicações manuais ao lado das automatizadas.',
+            'O Postdot reúne espaços de trabalho, projetos e canais reutilizáveis em um só plano de publicação. Colaboradores podem trabalhar em 21 idiomas, preparar rascunhos com agentes ou n8n e concluir publicações manuais ao lado das automatizadas.',
         methodTryBefore: 'Leia o ',
         methodGuideLink: 'guia de primeira publicação',
         methodTryMiddle: ' para experimentar o fluxo, ou ',

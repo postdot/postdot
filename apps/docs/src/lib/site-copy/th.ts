@@ -186,10 +186,8 @@ const copy: SiteCopy = {
             caption: 'ข้อความ อีโมจิ และสื่อ เครื่องมือจะปรับให้เข้ากับเครือข่าย',
         },
         languages: {
-            ariaLabel:
-                'มีให้ใช้ในภาษา อังกฤษ ฝรั่งเศส สเปน เยอรมัน อิตาลี โปรตุเกส ดัตช์ โปแลนด์ ญี่ปุ่น จีนตัวย่อ เกาหลี และอินโดนีเซีย',
-            caption:
-                'อังกฤษ ฝรั่งเศส สเปน เยอรมัน อิตาลี โปรตุเกส ดัตช์ โปแลนด์ ญี่ปุ่น จีนตัวย่อ เกาหลี และอินโดนีเซีย',
+            ariaLabel: 'มีให้ใช้ใน 21 ภาษา อาหรับ เปอร์เซีย และอูรดูเขียนจากขวาไปซ้าย',
+            caption: '21 ภาษา อาหรับ เปอร์เซีย และอูรดูเขียนจากขวาไปซ้าย',
         },
     },
     faq: {
@@ -197,7 +195,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: 'เชื่อมต่อปลายทางใดได้บ้าง',
-                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse และ Micropub รวมถึงปลายทางที่ทำด้วยตนเองและปลายทาง HTTP ที่กำหนดเอง ดูคู่มือการเชื่อมต่อสำหรับเนื้อหาที่รองรับและข้อกำหนดของบัญชี',
+                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse, Pixelfed, TikTok, Threads, Reddit, Medium, Pinterest, Lemmy, Nostr และ Micropub รวมถึงปลายทางที่ทำด้วยตนเองและปลายทาง HTTP ที่กำหนดเอง ดูคู่มือการเชื่อมต่อสำหรับเนื้อหาที่รองรับและข้อกำหนดของบัญชี',
             },
             {
                 question: 'ต้องมีบัญชีนักพัฒนาสำหรับเครือข่ายเหล่านั้นไหม',

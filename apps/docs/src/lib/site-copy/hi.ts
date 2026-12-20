@@ -187,10 +187,8 @@ const copy: SiteCopy = {
             caption: 'टेक्स्ट, इमोजी और मीडिया। टूल नेटवर्क के हिसाब से ढल जाते हैं।',
         },
         languages: {
-            ariaLabel:
-                'अंग्रेज़ी, फ़्रेंच, स्पेनिश, जर्मन, इतालवी, पुर्तगाली, डच, पोलिश, जापानी, सरलीकृत चीनी, कोरियाई और इंडोनेशियाई में उपलब्ध',
-            caption:
-                'अंग्रेज़ी, फ़्रेंच, स्पेनिश, जर्मन, इतालवी, पुर्तगाली, डच, पोलिश, जापानी, सरलीकृत चीनी, कोरियाई और इंडोनेशियाई।',
+            ariaLabel: '21 भाषाओं में उपलब्ध। अरबी, फ़ारसी और उर्दू दाएँ से बाएँ लिखी जाती हैं',
+            caption: '21 भाषाएँ। अरबी, फ़ारसी और उर्दू दाएँ से बाएँ लिखी जाती हैं।',
         },
     },
     faq: {
@@ -198,7 +196,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: 'आप किन गंतव्यों को जोड़ सकते हैं?',
-                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse और Micropub, साथ ही मैन्युअल और कस्टम HTTP गंतव्य। सपोर्टेड कंटेंट और अकाउंट की शर्तों के लिए कनेक्शन गाइड देखें।',
+                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse, Pixelfed, TikTok, Threads, Reddit, Medium, Pinterest, Lemmy, Nostr और Micropub, साथ ही मैन्युअल और कस्टम HTTP गंतव्य। सपोर्टेड कंटेंट और अकाउंट की शर्तों के लिए कनेक्शन गाइड देखें।',
             },
             {
                 question: 'क्या नेटवर्क के लिए डेवलपर अकाउंट चाहिए?',

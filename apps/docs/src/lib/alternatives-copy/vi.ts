@@ -25,7 +25,8 @@ const texts: AlternativesTexts = {
         review: 'Duyệt bản nháp trong Studio, lên lịch rõ ràng và đăng bài theo quyền được kiểm soát.',
         networks:
             'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook và Instagram; định dạng tùy từng nhà cung cấp.',
-        languages: 'Tiếng Anh, tiếng Pháp, tiếng Tây Ban Nha, tiếng Đức và tiếng Ý trong Studio.',
+        languages:
+            '21 ngôn ngữ giao diện trong Studio, bao gồm tiếng Ả Rập, tiếng Ba Tư và tiếng Urdu trong bố cục từ phải sang trái.',
         agents: 'CLI, HTTP API, MCP và các kỹ năng agent cài đặt được.',
         n8n: 'Node cộng đồng cho n8n tự lưu trữ: liệt kê dự án và kênh, tạo bản nháp văn bản và đọc bản đăng.',
         insights:

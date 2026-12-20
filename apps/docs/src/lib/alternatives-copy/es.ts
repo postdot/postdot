@@ -29,7 +29,8 @@ const texts: AlternativesTexts = {
         review: 'Revisión de borradores en Studio, programación explícita y publicación controlada por permisos.',
         networks:
             'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook e Instagram; los formatos varían según el proveedor.',
-        languages: 'Inglés, francés, español, alemán e italiano en Studio.',
+        languages:
+            '21 idiomas de interfaz en Studio, incluidos árabe, persa y urdu en diseños de derecha a izquierda.',
         agents: 'CLI, API HTTP, MCP y habilidades de agente instalables.',
         n8n: 'Nodo comunitario para n8n autoalojado: listar proyectos y canales, crear borradores de texto y leer publicaciones.',
         insights:

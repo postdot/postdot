@@ -25,7 +25,7 @@ const texts: AlternativesTexts = {
         review: 'Studio içinde taslak incelemesi, açık zamanlama ve izinle denetlenen yayınlama.',
         networks:
             'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook ve Instagram; biçimler sağlayıcıya göre değişir.',
-        languages: 'Studio içinde İngilizce, Fransızca, İspanyolca, Almanca ve İtalyanca.',
+        languages: "Studio'de 21 arayüz dili; Arapça, Farsça ve Urduca sağdan sola düzenlerle.",
         agents: 'CLI, HTTP API, MCP ve kurulabilir ajan becerileri.',
         n8n: 'Kendi sunucunuzdaki n8n için topluluk düğümü: projeleri ve kanalları listeler, metin taslakları oluşturur, yayınları okur.',
         insights:

@@ -25,7 +25,8 @@ const texts: AlternativesTexts = {
         review: 'Studio میں ڈرافٹ کا جائزہ، واضح شیڈیولنگ اور اجازت سے کنٹرول شدہ اشاعت۔',
         networks:
             'Bluesky، Mastodon، DEV.to، Discord، X، LinkedIn، Telegram، Facebook اور Instagram؛ فارمیٹ فراہم کنندہ کے حساب سے بدلتے ہیں۔',
-        languages: 'Studio میں انگریزی، فرانسیسی، ہسپانوی، جرمن اور اطالوی۔',
+        languages:
+            'Studio میں 21 انٹرفیس زبانیں، بشمول عربی، فارسی اور اردو دائیں سے بائیں ترتیب میں۔',
         agents: 'CLI، HTTP API، MCP اور قابلِ انسٹال ایجنٹ مہارتیں۔',
         n8n: 'خود میزبان n8n کے لیے کمیونٹی نوڈ: منصوبے اور چینل کی فہرست، متنی ڈرافٹ بنانا اور اشاعتیں پڑھنا۔',
         insights:

@@ -45,7 +45,7 @@ const copy: PublicCopy = {
         methodFirst:
             'Every comparison covers projects and teams, shared and manual channels, platform support, languages, automation, ownership and operation. The analysis then looks at what those differences change for your work.',
         methodSecond:
-            'Postdot brings workspaces, projects and reusable channels into one publishing plan. Collaborators can work in English, French, Spanish or German, prepare drafts with agents or n8n, and finish manual publications alongside automated ones.',
+            'Postdot brings workspaces, projects and reusable channels into one publishing plan. Collaborators can work in 21 languages, prepare drafts with agents or n8n, and finish manual publications alongside automated ones.',
         methodTryBefore: 'Read the ',
         methodGuideLink: 'first-publication guide',
         methodTryMiddle: ' to try the workflow, or ',

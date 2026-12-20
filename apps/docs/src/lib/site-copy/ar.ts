@@ -186,10 +186,8 @@ const copy: SiteCopy = {
             caption: 'نص ورموز تعبيرية ووسائط. تتكيّف الأدوات مع كل شبكة.',
         },
         languages: {
-            ariaLabel:
-                'متاح بالإنجليزية والفرنسية والإسبانية والألمانية والإيطالية والبرتغالية والهولندية والبولندية واليابانية والصينية المبسطة والكورية والإندونيسية',
-            caption:
-                'الإنجليزية والفرنسية والإسبانية والألمانية والإيطالية والبرتغالية والهولندية والبولندية واليابانية والصينية المبسطة والكورية والإندونيسية.',
+            ariaLabel: 'متاح بـ21 لغة. العربية والفارسية والأردية تُكتب من اليمين إلى اليسار',
+            caption: '21 لغة. العربية والفارسية والأردية تُكتب من اليمين إلى اليسار.',
         },
     },
     faq: {
@@ -197,7 +195,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: 'أي الوجهات يمكنني ربطها؟',
-                answer: 'Bluesky وMastodon وMisskey وX وLinkedIn وFacebook وInstagram وYouTube وTelegram وDiscord وSlack وDEV.to وGhost وHashnode وWordPress وMatrix وDiscourse وMicropub، إضافة إلى وجهات يدوية ووجهات HTTP مخصصة. راجع أدلة الربط لمعرفة المحتوى المدعوم ومتطلبات الحساب.',
+                answer: 'Bluesky وMastodon وMisskey وX وLinkedIn وFacebook وInstagram وYouTube وTelegram وDiscord وSlack وDEV.to وGhost وHashnode وWordPress وMatrix وDiscourse وPixelfed وTikTok وThreads وReddit وMedium وPinterest وLemmy وNostr وMicropub، إضافة إلى وجهات يدوية ووجهات HTTP مخصصة. راجع أدلة الربط لمعرفة المحتوى المدعوم ومتطلبات الحساب.',
             },
             {
                 question: 'هل أحتاج إلى حسابات مطوّر في الشبكات؟',

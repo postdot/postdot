@@ -190,9 +190,8 @@ const copy: SiteCopy = {
         },
         languages: {
             ariaLabel:
-                'Tersedia dalam bahasa Inggris, Prancis, Spanyol, Jerman, Italia, Portugis, Belanda, Polandia, Jepang, Tionghoa Sederhana, Korea, dan Indonesia',
-            caption:
-                'Inggris, Prancis, Spanyol, Jerman, Italia, Portugis, Belanda, Polandia, Jepang, Tionghoa Sederhana, Korea, dan Indonesia.',
+                'Tersedia dalam 21 bahasa. Arab, Persia, dan Urdu ditulis dari kanan ke kiri',
+            caption: '21 bahasa. Arab, Persia, dan Urdu ditulis dari kanan ke kiri.',
         },
     },
     faq: {
@@ -200,7 +199,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: 'Tujuan apa saja yang dapat saya hubungkan?',
-                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse, dan Micropub, plus tujuan HTTP manual dan khusus. Periksa panduan koneksi untuk konten yang didukung dan persyaratan akun.',
+                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse, Pixelfed, TikTok, Threads, Reddit, Medium, Pinterest, Lemmy, Nostr, dan Micropub, plus tujuan HTTP manual dan khusus. Periksa panduan koneksi untuk konten yang didukung dan persyaratan akun.',
             },
             {
                 question: 'Apakah saya perlu akun pengembang untuk jaringan tersebut?',

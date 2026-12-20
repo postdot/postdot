@@ -45,7 +45,7 @@ const copy: PublicCopy = {
         methodFirst:
             'Mọi so sánh đều xem xét dự án và đội ngũ, kênh dùng chung và kênh thủ công, hỗ trợ nền tảng, ngôn ngữ, tự động hóa, quyền sở hữu và vận hành. Phần phân tích sau đó nêu những khác biệt ấy thay đổi điều gì trong công việc của bạn.',
         methodSecond:
-            'Postdot gom không gian làm việc, dự án và kênh dùng lại được vào một kế hoạch đăng bài. Cộng sự có thể làm việc bằng tiếng Anh, tiếng Pháp, tiếng Tây Ban Nha hoặc tiếng Đức, chuẩn bị bản nháp bằng agent hoặc n8n, và hoàn tất những lần đăng thủ công song song với những lần đăng tự động.',
+            'Postdot gom không gian làm việc, dự án và kênh dùng lại được vào một kế hoạch đăng bài. Cộng sự có thể làm việc bằng 21 ngôn ngữ, chuẩn bị bản nháp bằng agent hoặc n8n, và hoàn tất những lần đăng thủ công song song với những lần đăng tự động.',
         methodTryBefore: 'Đọc ',
         methodGuideLink: 'hướng dẫn đăng bài đầu tiên',
         methodTryMiddle: ' để thử quy trình, hoặc ',

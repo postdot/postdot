@@ -25,7 +25,8 @@ const texts: AlternativesTexts = {
         review: 'Revisão de rascunhos no Studio, agendamento explícito e publicação controlada por permissões.',
         networks:
             'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook e Instagram; os formatos variam por provedor.',
-        languages: 'Inglês, francês, espanhol, alemão e italiano no Studio.',
+        languages:
+            '21 idiomas de interface no Studio, incluindo árabe, persa e urdu em layouts da direita para a esquerda.',
         agents: 'CLI, API HTTP, MCP e skills de agentes instaláveis.',
         n8n: 'Nó da comunidade para n8n auto-hospedado: listar projetos e canais, criar rascunhos de texto e ler publicações.',
         insights:
