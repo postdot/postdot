@@ -8,6 +8,7 @@
     },
     "scripts": {
         "build": "rm -rf dist && bun build ./src/index.ts --outdir ./dist --target bun --minify --splitting",
+        "build:aot": "bun scripts/build-aot.ts",
         "dev": "bun ../../scripts/dev-api.ts",
         "lint": "oxlint --type-aware --deny-warnings .",
         "lint:fix": "oxlint --fix .",

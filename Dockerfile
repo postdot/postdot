@@ -163,4 +163,8 @@ EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD ["bun", "-e", "if (!(await fetch('http://127.0.0.1:3000/health')).ok) process.exit(1)"]
 
+# The standalone Bun 1.5 AOT binary (`bun run --cwd apps/api build:aot`,
+# issue #572 Step 2) is API-only today: Studio web assets are not embedded,
+# and switching this image to the compiled binary still needs a container
+# size and backup/restore check. Until then the image ships bundled JS.
 ENTRYPOINT ["bun", "/app/postdot.js"]

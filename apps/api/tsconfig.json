@@ -5,6 +5,6 @@
         "declarationMap": false,
         "types": ["bun"]
     },
-    "include": ["src/**/*.ts"],
+    "include": ["src/**/*.ts", "scripts/**/*.ts"],
     "exclude": ["dist", "node_modules", ".turbo"]
 }
