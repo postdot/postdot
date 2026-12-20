@@ -6181,5 +6181,7 @@
     "feeds_installation_enable_label": "Check feeds in every project",
     "feeds_installation_enable_description": "When off, no feed is checked anywhere. Drafts already made stay.",
     "feeds_installation_saved_message": "Feed setting saved",
-    "feeds_installation_load_failed_message": "The feed setting could not be loaded."
+    "feeds_installation_load_failed_message": "The feed setting could not be loaded.",
+    "api_keys_action_read_automations_label": "Read automations",
+    "api_keys_action_write_automations_label": "Manage automations"
 }

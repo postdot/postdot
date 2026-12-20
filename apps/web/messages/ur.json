@@ -6181,5 +6181,7 @@
     "feeds_installation_enable_label": "ہر منصوبے میں فیڈز جانچیں",
     "feeds_installation_enable_description": "بند ہونے پر کہیں بھی فیڈ جانچا نہیں جاتا۔ پہلے بنائے گئے مسودے رہتے ہیں۔",
     "feeds_installation_saved_message": "فیڈ ترتیب محفوظ ہو گئی",
-    "feeds_installation_load_failed_message": "فیڈ ترتیب لوڈ نہیں ہو سکی۔"
+    "feeds_installation_load_failed_message": "فیڈ ترتیب لوڈ نہیں ہو سکی۔",
+    "api_keys_action_read_automations_label": "آٹومیشن پڑھیں",
+    "api_keys_action_write_automations_label": "آٹومیشن کا انتظام کریں"
 }

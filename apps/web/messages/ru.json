@@ -6387,5 +6387,7 @@
     "feeds_installation_enable_label": "Проверять ленты в каждом проекте",
     "feeds_installation_enable_description": "Когда проверка отключена, ленты нигде не проверяются. Созданные черновики остаются.",
     "feeds_installation_saved_message": "Настройка лент сохранена",
-    "feeds_installation_load_failed_message": "Не удалось загрузить настройку лент."
+    "feeds_installation_load_failed_message": "Не удалось загрузить настройку лент.",
+    "api_keys_action_read_automations_label": "Чтение автоматизаций",
+    "api_keys_action_write_automations_label": "Управление автоматизациями"
 }

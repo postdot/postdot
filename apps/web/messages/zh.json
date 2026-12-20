@@ -6176,5 +6176,7 @@
     "feeds_installation_enable_label": "检查每个项目中的订阅源",
     "feeds_installation_enable_description": "关闭后，任何地方都不会检查订阅源。已生成的草稿会保留。",
     "feeds_installation_saved_message": "订阅源设置已保存",
-    "feeds_installation_load_failed_message": "无法加载订阅源设置。"
+    "feeds_installation_load_failed_message": "无法加载订阅源设置。",
+    "api_keys_action_read_automations_label": "读取自动化",
+    "api_keys_action_write_automations_label": "管理自动化"
 }

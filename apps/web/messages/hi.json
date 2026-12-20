@@ -6181,5 +6181,7 @@
     "feeds_installation_enable_label": "हर प्रोजेक्ट में फ़ीड जांचें",
     "feeds_installation_enable_description": "बंद होने पर कहीं भी फ़ीड जांचा नहीं जाता। पहले बनाए गए ड्राफ़्ट बने रहते हैं।",
     "feeds_installation_saved_message": "फ़ीड सेटिंग सहेजी गई",
-    "feeds_installation_load_failed_message": "फ़ीड सेटिंग लोड नहीं हो सकी।"
+    "feeds_installation_load_failed_message": "फ़ीड सेटिंग लोड नहीं हो सकी।",
+    "api_keys_action_read_automations_label": "ऑटोमेशन पढ़ें",
+    "api_keys_action_write_automations_label": "ऑटोमेशन प्रबंधित करें"
 }

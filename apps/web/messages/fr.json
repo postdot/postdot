@@ -6284,5 +6284,7 @@
     "feeds_installation_enable_label": "Vérifier les flux dans tous les projets",
     "feeds_installation_enable_description": "Quand c’est désactivé, aucun flux n’est vérifié. Les brouillons déjà créés restent.",
     "feeds_installation_saved_message": "Paramètre de flux enregistré",
-    "feeds_installation_load_failed_message": "Le paramètre de flux n’a pas pu être chargé."
+    "feeds_installation_load_failed_message": "Le paramètre de flux n’a pas pu être chargé.",
+    "api_keys_action_read_automations_label": "Lire les automatisations",
+    "api_keys_action_write_automations_label": "Gérer les automatisations"
 }

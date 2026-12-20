@@ -6284,5 +6284,7 @@
     "feeds_installation_enable_label": "Comprobar feeds en todos los proyectos",
     "feeds_installation_enable_description": "Cuando está desactivado, no se comprueba ningún feed. Los borradores ya creados se quedan.",
     "feeds_installation_saved_message": "Ajuste de feeds guardado",
-    "feeds_installation_load_failed_message": "No se pudo cargar el ajuste de feeds."
+    "feeds_installation_load_failed_message": "No se pudo cargar el ajuste de feeds.",
+    "api_keys_action_read_automations_label": "Leer automatizaciones",
+    "api_keys_action_write_automations_label": "Gestionar automatizaciones"
 }

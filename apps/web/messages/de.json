@@ -6183,5 +6183,7 @@
     "feeds_installation_enable_label": "Feeds in jedem Projekt prüfen",
     "feeds_installation_enable_description": "Wenn aus, wird kein Feed irgendwo geprüft. Bereits erstellte Entwürfe bleiben.",
     "feeds_installation_saved_message": "Feed-Einstellung gespeichert",
-    "feeds_installation_load_failed_message": "Die Feed-Einstellung konnte nicht geladen werden."
+    "feeds_installation_load_failed_message": "Die Feed-Einstellung konnte nicht geladen werden.",
+    "api_keys_action_read_automations_label": "Automatisierungen lesen",
+    "api_keys_action_write_automations_label": "Automatisierungen verwalten"
 }

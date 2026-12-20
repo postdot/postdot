@@ -6181,5 +6181,7 @@
     "feeds_installation_enable_label": "بررسی فیدها در هر پروژه",
     "feeds_installation_enable_description": "وقتی خاموش است، هیچ فیدی در هیچ‌جا بررسی نمی‌شود. پیش‌نویس‌های ساخته‌شده می‌مانند.",
     "feeds_installation_saved_message": "تنظیم فید ذخیره شد",
-    "feeds_installation_load_failed_message": "تنظیم فید بارگیری نشد."
+    "feeds_installation_load_failed_message": "تنظیم فید بارگیری نشد.",
+    "api_keys_action_read_automations_label": "خواندن خودکارسازی‌ها",
+    "api_keys_action_write_automations_label": "مدیریت خودکارسازی‌ها"
 }

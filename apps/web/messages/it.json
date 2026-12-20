@@ -6284,5 +6284,7 @@
     "feeds_installation_enable_label": "Controlla i feed in ogni progetto",
     "feeds_installation_enable_description": "Quando è disattivato, nessun feed viene controllato. Le bozze già create restano.",
     "feeds_installation_saved_message": "Impostazione dei feed salvata",
-    "feeds_installation_load_failed_message": "L’impostazione dei feed non è stata caricata."
+    "feeds_installation_load_failed_message": "L’impostazione dei feed non è stata caricata.",
+    "api_keys_action_read_automations_label": "Leggi automazioni",
+    "api_keys_action_write_automations_label": "Gestisci automazioni"
 }

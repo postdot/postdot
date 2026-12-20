@@ -6181,5 +6181,7 @@
     "feeds_installation_enable_label": "Feeds in elk project controleren",
     "feeds_installation_enable_description": "Als dit uit staat, wordt nergens een feed gecontroleerd. Concepten die al zijn gemaakt blijven.",
     "feeds_installation_saved_message": "Feedinstelling opgeslagen",
-    "feeds_installation_load_failed_message": "De feedinstelling kon niet worden geladen."
+    "feeds_installation_load_failed_message": "De feedinstelling kon niet worden geladen.",
+    "api_keys_action_read_automations_label": "Automatiseringen lezen",
+    "api_keys_action_write_automations_label": "Automatiseringen beheren"
 }

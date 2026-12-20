@@ -6176,5 +6176,7 @@
     "feeds_installation_enable_label": "Periksa feed di setiap proyek",
     "feeds_installation_enable_description": "Saat nonaktif, feed tidak diperiksa di mana pun. Draf yang sudah dibuat tetap ada.",
     "feeds_installation_saved_message": "Pengaturan feed disimpan",
-    "feeds_installation_load_failed_message": "Pengaturan feed tidak dapat dimuat."
+    "feeds_installation_load_failed_message": "Pengaturan feed tidak dapat dimuat.",
+    "api_keys_action_read_automations_label": "Baca otomatisasi",
+    "api_keys_action_write_automations_label": "Kelola otomatisasi"
 }

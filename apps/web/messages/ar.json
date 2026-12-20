@@ -6593,5 +6593,7 @@
     "feeds_installation_enable_label": "التحقق من الخلاصات في كل مشروع",
     "feeds_installation_enable_description": "عند الإيقاف، لا يتم التحقق من أي خلاصة في أي مكان. المسودات المنشأة تبقى.",
     "feeds_installation_saved_message": "تم حفظ إعداد الخلاصات",
-    "feeds_installation_load_failed_message": "تعذّر تحميل إعداد الخلاصات."
+    "feeds_installation_load_failed_message": "تعذّر تحميل إعداد الخلاصات.",
+    "api_keys_action_read_automations_label": "قراءة الأتمتة",
+    "api_keys_action_write_automations_label": "إدارة الأتمتة"
 }

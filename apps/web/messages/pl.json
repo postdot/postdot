@@ -6387,5 +6387,7 @@
     "feeds_installation_enable_label": "Sprawdzaj kanały w każdym projekcie",
     "feeds_installation_enable_description": "Gdy jest wyłączone, żaden kanał nie jest sprawdzany. Utworzone szkice zostają.",
     "feeds_installation_saved_message": "Zapisano ustawienie kanałów",
-    "feeds_installation_load_failed_message": "Nie można załadować ustawienia kanałów."
+    "feeds_installation_load_failed_message": "Nie można załadować ustawienia kanałów.",
+    "api_keys_action_read_automations_label": "Odczyt automatyzacji",
+    "api_keys_action_write_automations_label": "Zarządzanie automatyzacjami"
 }

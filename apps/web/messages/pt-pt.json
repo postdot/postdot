@@ -6284,5 +6284,7 @@
     "feeds_installation_enable_label": "Verificar feeds em todos os projetos",
     "feeds_installation_enable_description": "Quando desativado, nenhum feed é verificado. Os rascunhos já criados ficam.",
     "feeds_installation_saved_message": "Definição de feeds guardada",
-    "feeds_installation_load_failed_message": "A definição de feeds não pôde ser carregada."
+    "feeds_installation_load_failed_message": "A definição de feeds não pôde ser carregada.",
+    "api_keys_action_read_automations_label": "Ler automatizações",
+    "api_keys_action_write_automations_label": "Gerir automatizações"
 }

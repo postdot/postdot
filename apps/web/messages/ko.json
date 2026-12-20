@@ -6176,5 +6176,7 @@
     "feeds_installation_enable_label": "모든 프로젝트의 피드 확인",
     "feeds_installation_enable_description": "꺼져 있으면 어디에서도 피드를 확인하지 않습니다. 이미 만든 초안은 남습니다.",
     "feeds_installation_saved_message": "피드 설정을 저장했습니다",
-    "feeds_installation_load_failed_message": "피드 설정을 불러오지 못했습니다."
+    "feeds_installation_load_failed_message": "피드 설정을 불러오지 못했습니다.",
+    "api_keys_action_read_automations_label": "자동화 읽기",
+    "api_keys_action_write_automations_label": "자동화 관리"
 }

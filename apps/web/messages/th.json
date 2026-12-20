@@ -6176,5 +6176,7 @@
     "feeds_installation_enable_label": "ตรวจสอบฟีดในทุกโครงการ",
     "feeds_installation_enable_description": "เมื่อปิด จะไม่มีการตรวจสอบฟีดที่ใดเลย ฉบับร่างที่สร้างไว้แล้วยังอยู่",
     "feeds_installation_saved_message": "บันทึกการตั้งค่าฟีดแล้ว",
-    "feeds_installation_load_failed_message": "โหลดการตั้งค่าฟีดไม่ได้"
+    "feeds_installation_load_failed_message": "โหลดการตั้งค่าฟีดไม่ได้",
+    "api_keys_action_read_automations_label": "อ่านระบบอัตโนมัติ",
+    "api_keys_action_write_automations_label": "จัดการระบบอัตโนมัติ"
 }

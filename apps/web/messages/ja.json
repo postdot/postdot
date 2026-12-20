@@ -6176,5 +6176,7 @@
     "feeds_installation_enable_label": "すべてのプロジェクトのフィードを確認する",
     "feeds_installation_enable_description": "オフの場合、どこでもフィードは確認されません。既に作られた下書きは残ります。",
     "feeds_installation_saved_message": "フィード設定を保存しました",
-    "feeds_installation_load_failed_message": "フィード設定を読み込めませんでした。"
+    "feeds_installation_load_failed_message": "フィード設定を読み込めませんでした。",
+    "api_keys_action_read_automations_label": "自動化を読み取る",
+    "api_keys_action_write_automations_label": "自動化を管理する"
 }

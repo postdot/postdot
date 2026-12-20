@@ -6181,5 +6181,7 @@
     "feeds_installation_enable_label": "Kiểm tra feed trong mọi dự án",
     "feeds_installation_enable_description": "Khi tắt, feed không được kiểm tra ở đâu cả. Các bản nháp đã tạo vẫn còn.",
     "feeds_installation_saved_message": "Đã lưu cài đặt feed",
-    "feeds_installation_load_failed_message": "Không tải được cài đặt feed."
+    "feeds_installation_load_failed_message": "Không tải được cài đặt feed.",
+    "api_keys_action_read_automations_label": "Đọc tự động hóa",
+    "api_keys_action_write_automations_label": "Quản lý tự động hóa"
 }

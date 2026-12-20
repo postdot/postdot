@@ -6181,5 +6181,7 @@
     "feeds_installation_enable_label": "Her projede akışları kontrol et",
     "feeds_installation_enable_description": "Kapalıyken hiçbir akış hiçbir yerde kontrol edilmez. Zaten oluşturulan taslaklar kalır.",
     "feeds_installation_saved_message": "Akış ayarı kaydedildi",
-    "feeds_installation_load_failed_message": "Akış ayarı yüklenemedi."
+    "feeds_installation_load_failed_message": "Akış ayarı yüklenemedi.",
+    "api_keys_action_read_automations_label": "Otomasyonları oku",
+    "api_keys_action_write_automations_label": "Otomasyonları yönet"
 }
