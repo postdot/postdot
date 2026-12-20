@@ -13,7 +13,8 @@ import { useId } from 'react'
 import { EmptyState } from '@/components/empty-state'
 import { ExistingPostPage } from '@/components/post-composer/existing-post-page'
 import { loadExistingPost } from '@/components/post-composer/load-existing-post'
-import { api, ApiError } from '@/lib/api'
+import { ApiError } from '@/lib/api-error'
+import { authApi } from '@/lib/auth-api'
 import { useLanguage } from '@/lib/i18n'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { isCalendarDateKey } from '@/lib/publication-calendar'
@@ -39,8 +40,10 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/publication
         ...(isPublicationCalendarView(search.view) ? { view: search.view } : {}),
     }),
     loader: async ({ params }) => {
-        if ((await api.getSession()) === null)
+        if ((await authApi.getSession()) === null)
             throw redirect({ to: '/login', search: { continue: undefined } })
+        // Loaders run in the application entry, so the authenticated client loads on demand.
+        const { api } = await import('@/lib/api')
         const { editor } = await api.getPublicationEditor(params.projectId, params.publicationId)
         return loadExistingPost(params.projectId, editor.post.id, editor)
     },

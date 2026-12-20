@@ -1,9 +1,9 @@
-import { api, type Post, type PublicationEditorState, type PublicationSummary } from '@/lib/api'
+import type { Post, PublicationEditorState, PublicationSummary } from '@/lib/api'
 import { loadPostPublications } from '@/lib/post-publications'
 
 /**
  * Kept apart from the editor: route loaders import it, and a loader belongs to the
- * application entry, which must not carry the editor.
+ * application entry, which must not carry the editor or the authenticated client.
  */
 export interface ExistingPostData {
     readonly post: Post
@@ -17,6 +17,7 @@ export async function loadExistingPost(
     initialEditor?: PublicationEditorState,
     expectedUserId?: string
 ): Promise<ExistingPostData> {
+    const { api } = await import('@/lib/api')
     const [{ post }, publications] = await Promise.all([
         api.getPost(projectId, postId),
         loadPostPublications(projectId, postId),

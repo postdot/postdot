@@ -8,7 +8,7 @@ import {
     ProjectLifecycleBoundary,
     useProjectLifecycle,
 } from '@/components/resource-lifecycle-section'
-import { api, ApiError } from '@/lib/api'
+import { ApiError } from '@/lib/api-error'
 import { ChannelIdentityProvider } from '@/lib/channel-identity-context'
 import {
     ProjectDashboardProvider,
@@ -21,6 +21,8 @@ import { PublicationComposerProvider } from '@/lib/publication-composer-context'
 
 export const Route = createFileRoute('/dashboard/projects/$projectId')({
     loader: async ({ location, params }) => {
+        // Loaders run in the application entry, so the authenticated client loads on demand.
+        const { api } = await import('@/lib/api')
         // The project list and the project's own shell are independent reads. Awaiting them in
         // sequence put two round trips before the first project paint on a 4G phone; a shell
         // read for a project the person cannot see resolves to null and takes the redirect.

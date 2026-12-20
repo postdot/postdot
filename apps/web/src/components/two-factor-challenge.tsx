@@ -4,7 +4,8 @@ import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/fiel
 import { Input } from '@postdot/ui/components/input'
 import { useId, useState, type FormEvent } from 'react'
 
-import { api, ApiError, formatApiError } from '@/lib/api'
+import { ApiError, formatApiError } from '@/lib/api-error'
+import { authApi } from '@/lib/auth-api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -43,9 +44,9 @@ export function TwoFactorChallenge({
         setPending(true)
         try {
             if (isApp) {
-                await api.verifyTwoFactorCode(code, { trustDevice })
+                await authApi.verifyTwoFactorCode(code, { trustDevice })
             } else {
-                await api.verifyTwoFactorBackupCode(code, { trustDevice })
+                await authApi.verifyTwoFactorBackupCode(code, { trustDevice })
             }
             await onVerified()
         } catch (caught) {
