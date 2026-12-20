@@ -28,7 +28,13 @@ import {
     type ChannelLifecycleAction,
 } from '@/components/channel-lifecycle-dialog'
 import { ChannelManagingProjectDialog } from '@/components/channel-managing-project-dialog'
-import { ChannelRow, ChannelActionsMenu, channelStatus } from '@/components/channel-row'
+import {
+    ChannelRow,
+    ChannelActionsMenu,
+    channelHealthExpiresAt,
+    channelHealthNeedsReconnect,
+    channelStatus,
+} from '@/components/channel-row'
 import { ChannelScopeSwitch } from '@/components/channel-scope-switch'
 import { ChannelSharingDialog } from '@/components/channel-sharing-dialog'
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
@@ -45,6 +51,7 @@ import {
     type ChannelCreationOutcome,
 } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { formatProjectDate } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import { useProviderSetup } from '@/lib/use-provider-setup'
@@ -102,6 +109,7 @@ function WorkspaceChannelContent({
     readonly workspaceName: string | null
     projectId?: string
 }) {
+    const { locale } = useLanguage()
     const [includeArchived, setIncludeArchived] = useState(false)
     const [clientFilter, setClientFilter] = useState('__all__')
     const [pickerOpen, setPickerOpen] = useState(false)
@@ -133,8 +141,10 @@ function WorkspaceChannelContent({
         staleTime: 30_000,
         queryFn: () => api.getConnectionHealth(workspaceId),
     })
+    // The full entry, not only its state word: the row names the date the
+    // connection stops working and offers the reconnect that prevents it.
     const healthByChannel = new Map(
-        (healthQuery.data?.channels ?? []).map(entry => [entry.channelId, entry.health.state])
+        (healthQuery.data?.channels ?? []).map(entry => [entry.channelId, entry.health])
     )
     const clientsQuery = useQuery({
         queryKey: ['workspace-clients', workspaceId],
@@ -436,6 +446,33 @@ function WorkspaceChannelContent({
                                             }),
                                         ]
                                       : []
+                            const health = healthByChannel.get(channel.id) ?? null
+                            const healthExpiresAt = channelHealthExpiresAt(health)
+                            const healthNote =
+                                healthExpiresAt === null
+                                    ? null
+                                    : m.common_expires_on({
+                                          date: formatProjectDate(
+                                              healthExpiresAt,
+                                              Intl.DateTimeFormat().resolvedOptions().timeZone,
+                                              locale
+                                          ),
+                                      })
+                            const setupNote =
+                                needsSetup && !isInstanceAdmin
+                                    ? m.channel_setup_waiting({
+                                          platform: channelProfileLabel(channel.profileId),
+                                      })
+                                    : null
+                            const rowNotes = [setupNote, healthNote].filter(
+                                (note): note is string => note !== null
+                            )
+                            const reconnectProjectId =
+                                channel.canManage &&
+                                channel.state !== 'archived' &&
+                                channelHealthNeedsReconnect(health)
+                                    ? actionProjectId(channel)
+                                    : undefined
                             return (
                                 <ChannelRow
                                     key={channel.id}
@@ -443,7 +480,7 @@ function WorkspaceChannelContent({
                                     status={channelStatus({
                                         archived: channel.state === 'archived',
                                         connectionState: channel.connectionState,
-                                        health: healthByChannel.get(channel.id) ?? null,
+                                        health,
                                         manual,
                                         needsSetup,
                                     })}
@@ -459,11 +496,13 @@ function WorkspaceChannelContent({
                                         ...usage,
                                     ]}
                                     note={
-                                        needsSetup && !isInstanceAdmin
-                                            ? m.channel_setup_waiting({
-                                                  platform: channelProfileLabel(channel.profileId),
-                                              })
-                                            : null
+                                        rowNotes.length > 0 ? (
+                                            <>
+                                                {rowNotes.map(note => (
+                                                    <span key={note}>{note}</span>
+                                                ))}
+                                            </>
+                                        ) : null
                                     }
                                     action={
                                         needsSetup && isInstanceAdmin ? (
@@ -483,6 +522,17 @@ function WorkspaceChannelContent({
                                                         channel.profileId
                                                     ),
                                                 })}
+                                            </Link>
+                                        ) : reconnectProjectId !== undefined ? (
+                                            <Link
+                                                className={buttonVariants({
+                                                    size: 'sm',
+                                                    variant: 'outline',
+                                                })}
+                                                to="/dashboard/projects/$projectId/channels"
+                                                params={{ projectId: reconnectProjectId }}
+                                                hash={`publisher-connection-${channel.id}`}>
+                                                {m.publication_reconnect_channel()}
                                             </Link>
                                         ) : undefined
                                     }

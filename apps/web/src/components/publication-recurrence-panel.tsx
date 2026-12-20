@@ -24,11 +24,63 @@ import {
     weekdayLongName,
 } from '@/lib/recurrence'
 import * as m from '@/paraglide/messages.js'
+import type { Locale } from '@/paraglide/runtime.js'
 
 type Publication = PublicationEditorState['publication']
 
-const recurrencePresetDays = [7, 14, 30, 90, 180, 365] as const
 const editableStates = ['draft', 'scheduled', 'ready', 'failed']
+
+/**
+ * The project time zone, named where a wall-clock choice is made (COH-04): the
+ * weekly time and the end date are both read in this zone, so a person whose
+ * browser zone differs never sets them believing their own zone. The words are
+ * the date-time picker's own, reused rather than recopied.
+ */
+export function RecurrenceZoneNote({
+    timeZone,
+    locale,
+}: {
+    readonly timeZone: string
+    readonly locale: Locale
+}) {
+    return (
+        <p className="text-xs text-muted-foreground" data-recurrence-time-zone="true">
+            {m.date_time_picker_time_zone({ timeZone }, { locale })}
+        </p>
+    )
+}
+
+/**
+ * The one interval control (COH-03): a single numeric field, so the number on
+ * screen is always the value that will be saved. The range is stated beside it
+ * instead of a second preset control that could disagree with the field.
+ */
+export function RecurrenceIntervalField({
+    value,
+    onChange,
+}: {
+    readonly value: string
+    readonly onChange: (value: string) => void
+}) {
+    return (
+        <div className="grid gap-1">
+            <label className="grid gap-1 text-sm text-muted-foreground">
+                {m.publication_recurrence_every_label()}
+                <span className="flex items-center gap-1.5">
+                    <Input
+                        className="w-20"
+                        inputMode="numeric"
+                        onChange={event => onChange(event.target.value)}
+                        value={value}
+                    />
+                    <span>{m.publication_recurrence_days()}</span>
+                </span>
+            </label>
+            <p className="text-xs text-muted-foreground">{m.publication_recurrence_invalid()}</p>
+        </div>
+    )
+}
+
 const weekdayOptions = [1, 2, 3, 4, 5, 6, 0] as const
 
 interface RecurrenceDraft {
@@ -253,112 +305,60 @@ export function PublicationRecurrencePanel({
                         </Select>
                     </div>
                     {draft.cadenceKind === 'interval' ? (
+                        <RecurrenceIntervalField
+                            value={draft.intervalDaysText}
+                            onChange={value =>
+                                setDraft(current => ({ ...current, intervalDaysText: value }))
+                            }
+                        />
+                    ) : (
                         <>
                             <div className="flex flex-wrap items-end gap-2">
                                 <label className="grid gap-1 text-sm text-muted-foreground">
-                                    {m.publication_recurrence_every_label()}
-                                    <span className="flex items-center gap-1.5">
-                                        <Input
-                                            className="w-20"
-                                            inputMode="numeric"
-                                            onChange={event =>
-                                                setDraft(current => ({
-                                                    ...current,
-                                                    intervalDaysText: event.target.value,
-                                                }))
-                                            }
-                                            value={draft.intervalDaysText}
-                                        />
-                                        <span>{m.publication_recurrence_days()}</span>
-                                    </span>
+                                    {m.publication_recurrence_weekday_label()}
+                                    <Select
+                                        value={draft.weekdayText}
+                                        onValueChange={value =>
+                                            setDraft(current => ({
+                                                ...current,
+                                                weekdayText: value ?? '1',
+                                            }))
+                                        }>
+                                        <SelectTrigger
+                                            aria-label={m.publication_recurrence_weekday_label()}
+                                            className="w-44">
+                                            <SelectValue>
+                                                {(value: string | null) =>
+                                                    value === null
+                                                        ? ''
+                                                        : weekdayLongName(Number(value), locale)
+                                                }
+                                            </SelectValue>
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {weekdayOptions.map(weekday => (
+                                                <SelectItem key={weekday} value={String(weekday)}>
+                                                    {weekdayLongName(weekday, locale)}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </label>
-                                <Select
-                                    value={
-                                        intervalDays !== null &&
-                                        (recurrencePresetDays as readonly number[]).includes(
-                                            intervalDays
-                                        )
-                                            ? String(intervalDays)
-                                            : undefined
+                                <Input
+                                    aria-label={m.publication_recurrence_time_label()}
+                                    className="w-28"
+                                    onChange={event =>
+                                        setDraft(current => ({
+                                            ...current,
+                                            timeText: event.target.value,
+                                        }))
                                     }
-                                    onValueChange={value =>
-                                        setDraft(current => ({
-                                            ...current,
-                                            intervalDaysText: value ?? current.intervalDaysText,
-                                        }))
-                                    }>
-                                    <SelectTrigger
-                                        aria-label={m.publication_recurrence_preset_label({
-                                            days: '',
-                                        })}
-                                        className="w-44">
-                                        <SelectValue>
-                                            {(value: string | null) =>
-                                                value === null
-                                                    ? ''
-                                                    : m.publication_recurrence_preset_label({
-                                                          days: formatMessageNumber(Number(value)),
-                                                      })
-                                            }
-                                        </SelectValue>
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {recurrencePresetDays.map(days => (
-                                            <SelectItem key={days} value={String(days)}>
-                                                {m.publication_recurrence_preset_label({
-                                                    days: formatMessageNumber(days),
-                                                })}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                    type="time"
+                                    value={draft.timeText}
+                                />
                             </div>
+                            <RecurrenceZoneNote timeZone={timeZone} locale={locale} />
                         </>
-                    ) : (
-                        <div className="flex flex-wrap items-end gap-2">
-                            <label className="grid gap-1 text-sm text-muted-foreground">
-                                {m.publication_recurrence_weekday_label()}
-                                <Select
-                                    value={draft.weekdayText}
-                                    onValueChange={value =>
-                                        setDraft(current => ({
-                                            ...current,
-                                            weekdayText: value ?? '1',
-                                        }))
-                                    }>
-                                    <SelectTrigger
-                                        aria-label={m.publication_recurrence_weekday_label()}
-                                        className="w-44">
-                                        <SelectValue>
-                                            {(value: string | null) =>
-                                                value === null
-                                                    ? ''
-                                                    : weekdayLongName(Number(value), locale)
-                                            }
-                                        </SelectValue>
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {weekdayOptions.map(weekday => (
-                                            <SelectItem key={weekday} value={String(weekday)}>
-                                                {weekdayLongName(weekday, locale)}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </label>
-                            <Input
-                                aria-label={m.publication_recurrence_time_label()}
-                                className="w-28"
-                                onChange={event =>
-                                    setDraft(current => ({
-                                        ...current,
-                                        timeText: event.target.value,
-                                    }))
-                                }
-                                type="time"
-                                value={draft.timeText}
-                            />
-                        </div>
                     )}
                     <div className="flex flex-wrap items-end gap-2">
                         <label className="grid gap-1 text-sm text-muted-foreground">
@@ -391,6 +391,7 @@ export function PublicationRecurrencePanel({
                             />
                         </label>
                     </div>
+                    <RecurrenceZoneNote timeZone={timeZone} locale={locale} />
                     <div className="flex items-center justify-between gap-3">
                         <span className="text-sm">{m.publication_recurrence_paused_label()}</span>
                         <Switch
