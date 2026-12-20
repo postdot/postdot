@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "तैयार",
     "csv_import_status_created": "आयात हुआ",
     "csv_import_status_error": "त्रुटि",
+    "csv_import_status_in_progress_label": "प्रगति पर है",
     "csv_import_draft": "ड्राफ़्ट",
     "csv_import_import_button": [
         {
@@ -5653,6 +5654,34 @@
     ],
     "queue_sort_scheduled_time": "शेड्यूल का समय",
     "csv_import_template_help": "टेम्पलेट के कॉलम हैं शीर्षक, टेक्स्ट, चैनल और शेड्यूल का समय। बिना समय वाली पंक्ति ड्राफ़्ट बन जाती है।",
+    "csv_import_mapping_title": "कॉलम मैप करें",
+    "csv_import_mapping_description": "फ़ाइल के प्रत्येक कॉलम को Postdot फ़ील्ड से मिलाएँ।",
+    "csv_import_mapping_preset_label": "प्रीसेट",
+    "csv_import_mapping_preset_custom_label": "कस्टम फ़ाइल",
+    "csv_import_mapping_field_text_label": "पाठ",
+    "csv_import_mapping_field_date_label": "तिथि और समय",
+    "csv_import_mapping_field_title": "शीर्षक",
+    "csv_import_mapping_field_channel_label": "चैनल",
+    "csv_import_mapping_field_media_label": "मीडिया URL",
+    "csv_import_mapping_field_link_label": "लिंक",
+    "csv_import_mapping_field_tags_label": "टैग",
+    "csv_import_mapping_field_ignore_label": "यह कॉलम अनदेखा करें",
+    "csv_import_mapping_date_format_label": "तिथि प्रारूप",
+    "csv_import_mapping_date_format_iso_label": "ISO (2026-02-25)",
+    "csv_import_mapping_date_format_us_label": "अमेरिका (02/25/2026)",
+    "csv_import_mapping_date_format_eu_label": "यूरोप (25/02/2026)",
+    "csv_import_mapping_date_ambiguous_hint": "इस फ़ाइल की कुछ तिथियों को दो तरीकों से पढ़ा जा सकता है। वह प्रारूप चुनें जो आपका टूल उपयोग करता है।",
+    "csv_import_mapping_channel_mapping_title": "चैनल मैपिंग",
+    "csv_import_mapping_channel_mapping_help": "फ़ाइल में प्रत्येक खाता नाम को इस प्रोजेक्ट के चैनल से मिलाएँ।",
+    "csv_import_mapping_no_channel_match_label": "कोई मेल खाता चैनल नहीं",
+    "csv_import_mapping_continue_button": "जारी रखें",
+    "csv_import_mapping_back_button": "वापस",
+    "csv_import_mapping_detected_preset_label": "पहचाना गया: {name}",
+    "csv_import_media_expired_warning": "मीडिया URL समाप्त हो गया है। फ़ाइल डाउनलोड करें और मैन्युअल रूप से संलग्न करें।",
+    "csv_import_mapping_date_format_choose_label": "प्रारूप चुनें",
+    "csv_import_mapping_timezone_hint": "बिना समयक्षेत्र वाली तिथियाँ {timeZone} में पढ़ी जाती हैं।",
+    "csv_import_mapping_network_flags_help": "प्रत्येक नेटवर्क कॉलम को इस प्रोजेक्ट के चैनल से मिलाएँ।",
+    "csv_import_preview_media_warning": "मीडिया लिंक पूर्वावलोकन के लिए डाउनलोड नहीं होते। वे आयात के दौरान लाए जाते हैं।",
     "calendar_strip_earlier": "पिछले दिन",
     "calendar_strip_later": "अगले दिन",
     "calendar_jump_previous_year_label": "पिछला वर्ष",
@@ -6048,6 +6077,78 @@
     "performance_week": "सप्ताह",
     "performance_not_reported_by_platform": "कोई प्लेटफ़ॉर्म रिपोर्ट नहीं करता",
     "performance_full_report": "पूरी रिपोर्ट",
+    "project_archive_title": "प्रोजेक्ट संग्रह",
+    "project_archive_export_title": "प्रोजेक्ट संग्रह डाउनलोड करें",
+    "project_archive_export_description": "पोस्ट, चैनल और प्रोजेक्ट सेटिंग्स। लॉग इन विवरण और फ़ीड कभी शामिल नहीं होते।",
+    "project_archive_export_button": "संग्रह डाउनलोड करें",
+    "project_archive_preparing_message": "आपका संग्रह तैयार किया जा रहा है। इसमें एक मिनट लग सकता है।",
+    "project_archive_downloaded_message": "संग्रह डाउनलोड हुआ।",
+    "project_archive_failed_message": "संग्रह तैयार नहीं हो सका। फिर से प्रयास करें।",
+    "project_archive_expired_message": "यह डाउनलोड लिंक समाप्त हो चुका है। नया संग्रह डाउनलोड करें।",
+    "project_archive_import_title": "प्रोजेक्ट संग्रह आयात करें",
+    "project_archive_import_description": "प्रोजेक्ट संग्रह से नया प्रोजेक्ट बनाएँ।",
+    "project_archive_import_button": "संग्रह आयात करें",
+    "project_archive_import_dialog_description": "संग्रह यहाँ नया प्रोजेक्ट बनता है। उसकी पोस्ट चैनल के बिना आती हैं।",
+    "project_archive_import_note": "संग्रह के चैनल, प्रकाशन, टिप्पणियाँ और मीडिया फिर से नहीं बनाए जाते।",
+    "project_archive_import_limit_note": "12 MB तक का Postdot संग्रह उपयोग करें।",
+    "project_archive_choose_file_label": "संग्रह फ़ाइल चुनें",
+    "project_archive_change_file_label": "फ़ाइल बदलें",
+    "project_archive_confirm_button": "प्रोजेक्ट आयात करें",
+    "project_archive_open_button": "प्रोजेक्ट खोलें",
+    "project_archive_skipped_channels_message": "चैनल और उनके प्रकाशन आयात नहीं हुए।",
+    "project_archive_skipped_comments_message": "टिप्पणियाँ आयात नहीं हुईं।",
+    "project_archive_skipped_media_message": "मीडिया आयात नहीं हुआ।",
+    "project_archive_skipped_feeds_message": "फ़ीड आयात नहीं हुए।",
+    "project_archive_too_large_message": "यह संग्रह 12 MB से बड़ा है। छोटा संग्रह चुनें।",
+    "project_archive_too_many_files_message": "इस संग्रह में बहुत सी फ़ाइलें हैं। छोटा संग्रह चुनें।",
+    "project_archive_not_archive_message": "यह फ़ाइल Postdot प्रोजेक्ट संग्रह नहीं है। Postdot से डाउनलोड किया संग्रह चुनें।",
+    "project_archive_newer_message": "यह संग्रह नए Postdot से बना है। Postdot अपडेट करके फिर प्रयास करें।",
+    "project_archive_damaged_message": "यह संग्रह क्षतिग्रस्त या अधूरा है। नया संग्रह डाउनलोड करके फिर प्रयास करें।",
+    "project_archive_empty_message": "यह संग्रह खाली है। दूसरी फ़ाइल चुनें।",
+    "project_archive_forbidden_message": "प्रोजेक्ट आयात करने के लिए आपको यह कार्यक्षेत्र प्रबंधित करना होगा।",
+    "project_archive_import_failed_message": "संग्रह आयात नहीं हो सका। फिर से प्रयास करें।",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} पोस्ट आयात हुआ",
+                "countPlural=other": "{c} पोस्ट आयात हुए"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} टैग आयात हुआ",
+                "countPlural=other": "{c} टैग आयात हुए"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} हस्ताक्षर आयात हुआ",
+                "countPlural=other": "{c} हस्ताक्षर आयात हुए"
+            }
+        }
+    ],
     "feeds_title": "फ़ीड",
     "feeds_description": "हर फ़ीड नए आइटम इस प्रोजेक्ट में ड्राफ़्ट के रूप में लाता है।",
     "feeds_enable_label": "इस प्रोजेक्ट के फ़ीड जांचें",

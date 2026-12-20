@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "Siap",
     "csv_import_status_created": "Diimpor",
     "csv_import_status_error": "Kesalahan",
+    "csv_import_status_in_progress_label": "Berlangsung",
     "csv_import_draft": "Draf",
     "csv_import_import_button": [
         {
@@ -5648,6 +5649,34 @@
     ],
     "queue_sort_scheduled_time": "Waktu terjadwal",
     "csv_import_template_help": "Kolom templat adalah Judul, Teks, Saluran, dan Waktu terjadwal. Baris tanpa waktu menjadi draf.",
+    "csv_import_mapping_title": "Petakan kolom",
+    "csv_import_mapping_description": "Cocokkan setiap kolom dalam file dengan bidang Postdot.",
+    "csv_import_mapping_preset_label": "Preset",
+    "csv_import_mapping_preset_custom_label": "File khusus",
+    "csv_import_mapping_field_text_label": "Teks",
+    "csv_import_mapping_field_date_label": "Tanggal dan waktu",
+    "csv_import_mapping_field_title": "Judul",
+    "csv_import_mapping_field_channel_label": "Saluran",
+    "csv_import_mapping_field_media_label": "URL media",
+    "csv_import_mapping_field_link_label": "Tautan",
+    "csv_import_mapping_field_tags_label": "Tag",
+    "csv_import_mapping_field_ignore_label": "Abaikan kolom ini",
+    "csv_import_mapping_date_format_label": "Format tanggal",
+    "csv_import_mapping_date_format_iso_label": "ISO (2026-02-25)",
+    "csv_import_mapping_date_format_us_label": "US (02/25/2026)",
+    "csv_import_mapping_date_format_eu_label": "EU (25/02/2026)",
+    "csv_import_mapping_date_ambiguous_hint": "Beberapa tanggal dalam file ini dapat dibaca dengan dua cara. Pilih format yang digunakan alat Anda.",
+    "csv_import_mapping_channel_mapping_title": "Pemetaan saluran",
+    "csv_import_mapping_channel_mapping_help": "Cocokkan setiap nama akun dalam file dengan saluran di proyek ini.",
+    "csv_import_mapping_no_channel_match_label": "Tidak ada saluran yang cocok",
+    "csv_import_mapping_continue_button": "Lanjutkan",
+    "csv_import_mapping_back_button": "Kembali",
+    "csv_import_mapping_detected_preset_label": "Terdeteksi: {name}",
+    "csv_import_media_expired_warning": "URL media telah kedaluwarsa. Unduh file dan lampirkan secara manual.",
+    "csv_import_mapping_date_format_choose_label": "Pilih format",
+    "csv_import_mapping_timezone_hint": "Tanggal tanpa zona waktu dibaca dalam {timeZone}.",
+    "csv_import_mapping_network_flags_help": "Cocokkan setiap kolom jaringan dengan saluran di proyek ini.",
+    "csv_import_preview_media_warning": "Tautan media tidak diunduh untuk pratinjau. Tautan diunduh selama impor.",
     "calendar_strip_earlier": "Hari sebelumnya",
     "calendar_strip_later": "Hari berikutnya",
     "calendar_jump_previous_year_label": "Tahun sebelumnya",
@@ -6043,6 +6072,78 @@
     "performance_week": "Pekan",
     "performance_not_reported_by_platform": "Tidak dilaporkan platform mana pun",
     "performance_full_report": "Laporan lengkap",
+    "project_archive_title": "Arsip proyek",
+    "project_archive_export_title": "Unduh arsip proyek",
+    "project_archive_export_description": "Postingan, saluran, dan pengaturan proyek. Detail masuk dan feed tidak pernah disertakan.",
+    "project_archive_export_button": "Unduh arsip",
+    "project_archive_preparing_message": "Menyiapkan arsip Anda. Ini bisa memakan waktu satu menit.",
+    "project_archive_downloaded_message": "Arsip diunduh.",
+    "project_archive_failed_message": "Arsip tidak dapat disiapkan. Coba lagi.",
+    "project_archive_expired_message": "Tautan unduhan ini sudah kedaluwarsa. Unduh arsip baru.",
+    "project_archive_import_title": "Impor arsip proyek",
+    "project_archive_import_description": "Buat proyek baru dari arsip proyek.",
+    "project_archive_import_button": "Impor arsip",
+    "project_archive_import_dialog_description": "Arsip menjadi proyek baru di sini. Postingannya tiba tanpa saluran.",
+    "project_archive_import_note": "Saluran, publikasi, komentar, dan media dalam arsip tidak dibuat ulang.",
+    "project_archive_import_limit_note": "Gunakan arsip Postdot hingga 12 MB.",
+    "project_archive_choose_file_label": "Pilih file arsip",
+    "project_archive_change_file_label": "Ganti file",
+    "project_archive_confirm_button": "Impor proyek",
+    "project_archive_open_button": "Buka proyek",
+    "project_archive_skipped_channels_message": "Saluran dan publikasinya tidak diimpor.",
+    "project_archive_skipped_comments_message": "Komentar tidak diimpor.",
+    "project_archive_skipped_media_message": "Media tidak diimpor.",
+    "project_archive_skipped_feeds_message": "Feed tidak diimpor.",
+    "project_archive_too_large_message": "Arsip ini lebih besar dari 12 MB. Pilih arsip yang lebih kecil.",
+    "project_archive_too_many_files_message": "Arsip ini berisi terlalu banyak file. Pilih arsip yang lebih kecil.",
+    "project_archive_not_archive_message": "File ini bukan arsip proyek Postdot. Pilih arsip yang diunduh dari Postdot.",
+    "project_archive_newer_message": "Arsip ini dibuat oleh Postdot yang lebih baru. Perbarui Postdot, lalu coba lagi.",
+    "project_archive_damaged_message": "Arsip ini rusak atau tidak lengkap. Unduh arsip baru dan coba lagi.",
+    "project_archive_empty_message": "Arsip ini kosong. Pilih file lain.",
+    "project_archive_forbidden_message": "Anda harus mengelola ruang kerja ini untuk mengimpor proyek.",
+    "project_archive_import_failed_message": "Arsip tidak dapat diimpor. Coba lagi.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} postingan diimpor",
+                "countPlural=other": "{c} postingan diimpor"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} tag diimpor",
+                "countPlural=other": "{c} tag diimpor"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} tanda tangan diimpor",
+                "countPlural=other": "{c} tanda tangan diimpor"
+            }
+        }
+    ],
     "feeds_title": "Feed",
     "feeds_description": "Setiap feed membawa item baru ke proyek ini sebagai draf.",
     "feeds_enable_label": "Periksa feed proyek ini",

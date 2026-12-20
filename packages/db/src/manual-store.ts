@@ -25,6 +25,7 @@ import { recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { createChannelLifecycleStore } from './manual-store/channel-lifecycle-store'
 import { createChannelProfileStore } from './manual-store/channel-profile-store'
 import { parseProfile } from './manual-store/content-codec'
+import { createCsvImportReceiptStore } from './manual-store/csv-import-receipt-store'
 import { toAuditEvent, toProfileVersion, toPublication, toPublisher } from './manual-store/mappers'
 import { createMarketingReader, createMarketingStore } from './manual-store/marketing-store'
 import { createPostCommentStore } from './manual-store/post-comment-store'
@@ -309,7 +310,24 @@ export interface CreatePostInput {
         readonly expectedRevision: number
         readonly expectedDraftId: string
     }
+    /**
+     * The CSV import receipt this creation must complete in its own
+     * transaction. The caller claims the row first and passes the claim's
+     * ownership token; completion is fenced by that token, so an attempt
+     * superseded mid-creation rolls back instead of duplicating the post.
+     * `rowIndex` is the zero-based data row position in the submitted CSV.
+     */
+    readonly importReceipt?: {
+        readonly importId: string
+        readonly rowIndex: number
+        readonly ownershipToken: string
+    }
 }
+
+export type {
+    CsvImportReceiptClaim,
+    CsvImportReceiptKey,
+} from './manual-store/csv-import-receipt-store'
 
 export interface AddPostDestinationsInput {
     readonly projectId: string
@@ -1354,10 +1372,12 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         },
     })
 
+    const csvImportReceiptStore = createCsvImportReceiptStore(database, { now, createId })
     const publicationCreationStore = createPublicationCreationStore(database, {
         now,
         createId,
         profileCompiler,
+        completeCsvImportReceipt: csvImportReceiptStore.completeCsvImportReceipt,
         loadApprovalPolicy,
         loadActor: async (projectId, subjectId) =>
             await loadActorStatement.get(projectId, subjectId),
@@ -1603,6 +1623,10 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         ...channelLifecycleStore,
         ...channelProfileStore,
         createPost: publicationCreationStore.createPost,
+        claimCsvImportReceipt: csvImportReceiptStore.claimCsvImportReceipt,
+        touchCsvImportReceipt: csvImportReceiptStore.touchCsvImportReceipt,
+        failCsvImportReceipt: csvImportReceiptStore.failCsvImportReceipt,
+        purgeExpiredCsvImportReceipts: csvImportReceiptStore.purgeExpiredCsvImportReceipts,
         getPost: publicationCreationStore.getPost,
         addPostDestinations: publicationCreationStore.addPostDestinations,
         savePostSource: publicationCreationStore.savePostSource,

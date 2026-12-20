@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "準備完了",
     "csv_import_status_created": "取り込み済み",
     "csv_import_status_error": "エラー",
+    "csv_import_status_in_progress_label": "処理中",
     "csv_import_draft": "下書き",
     "csv_import_import_button": [
         {
@@ -5648,6 +5649,34 @@
     ],
     "queue_sort_scheduled_time": "予定日時",
     "csv_import_template_help": "テンプレートの列はタイトル、本文、チャンネル、予定日時です。日時がない行は下書きになります。",
+    "csv_import_mapping_title": "列をマッピング",
+    "csv_import_mapping_description": "ファイルの各列を Postdot のフィールドに割り当てます。",
+    "csv_import_mapping_preset_label": "プリセット",
+    "csv_import_mapping_preset_custom_label": "カスタムファイル",
+    "csv_import_mapping_field_text_label": "テキスト",
+    "csv_import_mapping_field_date_label": "日時",
+    "csv_import_mapping_field_title": "タイトル",
+    "csv_import_mapping_field_channel_label": "チャネル",
+    "csv_import_mapping_field_media_label": "メディア URL",
+    "csv_import_mapping_field_link_label": "リンク",
+    "csv_import_mapping_field_tags_label": "タグ",
+    "csv_import_mapping_field_ignore_label": "この列を無視",
+    "csv_import_mapping_date_format_label": "日付の形式",
+    "csv_import_mapping_date_format_iso_label": "ISO (2026-02-25)",
+    "csv_import_mapping_date_format_us_label": "US 形式 (02/25/2026)",
+    "csv_import_mapping_date_format_eu_label": "EU 形式 (25/02/2026)",
+    "csv_import_mapping_date_ambiguous_hint": "このファイルの日付の一部は 2 通りに読めます。使用しているツールの形式を選んでください。",
+    "csv_import_mapping_channel_mapping_title": "チャネルのマッピング",
+    "csv_import_mapping_channel_mapping_help": "ファイル内の各アカウント名を、このプロジェクトのチャネルに割り当てます。",
+    "csv_import_mapping_no_channel_match_label": "一致するチャネルなし",
+    "csv_import_mapping_continue_button": "続行",
+    "csv_import_mapping_back_button": "戻る",
+    "csv_import_mapping_detected_preset_label": "検出: {name}",
+    "csv_import_media_expired_warning": "メディア URL の有効期限が切れています。ファイルをダウンロードして手動で添付してください。",
+    "csv_import_mapping_date_format_choose_label": "形式を選択",
+    "csv_import_mapping_timezone_hint": "タイムゾーンのない日付は {timeZone} で読み取られます。",
+    "csv_import_mapping_network_flags_help": "各ネットワーク列を、このプロジェクトのチャネルに割り当てます。",
+    "csv_import_preview_media_warning": "メディアリンクはプレビューではダウンロードされません。インポート時に取得されます。",
     "calendar_strip_earlier": "前の日",
     "calendar_strip_later": "次の日",
     "calendar_jump_previous_year_label": "前の年",
@@ -6043,6 +6072,78 @@
     "performance_week": "週",
     "performance_not_reported_by_platform": "どのプラットフォームも報告しません",
     "performance_full_report": "詳細レポート",
+    "project_archive_title": "プロジェクトアーカイブ",
+    "project_archive_export_title": "プロジェクトアーカイブをダウンロード",
+    "project_archive_export_description": "投稿、チャンネル、プロジェクト設定を含みます。サインイン情報とフィードは含まれません。",
+    "project_archive_export_button": "アーカイブをダウンロード",
+    "project_archive_preparing_message": "アーカイブを準備しています。1分ほどかかる場合があります。",
+    "project_archive_downloaded_message": "アーカイブをダウンロードしました。",
+    "project_archive_failed_message": "アーカイブを準備できませんでした。もう一度お試しください。",
+    "project_archive_expired_message": "このダウンロードリンクは期限切れです。新しいアーカイブをダウンロードしてください。",
+    "project_archive_import_title": "プロジェクトアーカイブをインポート",
+    "project_archive_import_description": "プロジェクトアーカイブから新しいプロジェクトを作成します。",
+    "project_archive_import_button": "アーカイブをインポート",
+    "project_archive_import_dialog_description": "アーカイブはここで新しいプロジェクトになります。投稿はチャンネルなしで取り込まれます。",
+    "project_archive_import_note": "アーカイブ内のチャンネル、公開、コメント、メディアは再作成されません。",
+    "project_archive_import_limit_note": "12 MBまでのPostdotアーカイブを使用してください。",
+    "project_archive_choose_file_label": "アーカイブファイルを選択",
+    "project_archive_change_file_label": "ファイルを変更",
+    "project_archive_confirm_button": "プロジェクトをインポート",
+    "project_archive_open_button": "プロジェクトを開く",
+    "project_archive_skipped_channels_message": "チャンネルとその公開はインポートされませんでした。",
+    "project_archive_skipped_comments_message": "コメントはインポートされませんでした。",
+    "project_archive_skipped_media_message": "メディアはインポートされませんでした。",
+    "project_archive_skipped_feeds_message": "フィードはインポートされませんでした。",
+    "project_archive_too_large_message": "このアーカイブは12 MBを超えています。小さいアーカイブを選んでください。",
+    "project_archive_too_many_files_message": "このアーカイブにはファイルが多すぎます。小さいアーカイブを選んでください。",
+    "project_archive_not_archive_message": "このファイルはPostdotのプロジェクトアーカイブではありません。Postdotからダウンロードしたアーカイブを選んでください。",
+    "project_archive_newer_message": "このアーカイブは新しいPostdotで作成されました。Postdotを更新してからもう一度お試しください。",
+    "project_archive_damaged_message": "このアーカイブは破損しているか不完全です。新しいアーカイブをダウンロードして、もう一度お試しください。",
+    "project_archive_empty_message": "このアーカイブは空です。別のファイルを選んでください。",
+    "project_archive_forbidden_message": "プロジェクトをインポートするには、このワークスペースの管理権限が必要です。",
+    "project_archive_import_failed_message": "アーカイブをインポートできませんでした。もう一度お試しください。",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}件の投稿を取り込みました",
+                "countPlural=other": "{c}件の投稿を取り込みました"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}件のタグを取り込みました",
+                "countPlural=other": "{c}件のタグを取り込みました"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}件の署名を取り込みました",
+                "countPlural=other": "{c}件の署名を取り込みました"
+            }
+        }
+    ],
     "feeds_title": "フィード",
     "feeds_description": "各フィードが新しい項目をこのプロジェクトに下書きとして取り込みます。",
     "feeds_enable_label": "このプロジェクトのフィードを確認する",

@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "تیار",
     "csv_import_status_created": "درآمد شدہ",
     "csv_import_status_error": "خرابی",
+    "csv_import_status_in_progress_label": "جاری ہے",
     "csv_import_draft": "مسودہ",
     "csv_import_import_button": [
         {
@@ -5653,6 +5654,34 @@
     ],
     "queue_sort_scheduled_time": "شیڈول کا وقت",
     "csv_import_template_help": "ٹیمپلیٹ کے کالم ہیں عنوان، متن، چینلز اور شیڈول کا وقت۔ بغیر وقت والی سطر ڈرافٹ بن جاتی ہے۔",
+    "csv_import_mapping_title": "کالم میپنگ",
+    "csv_import_mapping_description": "فائل کے ہر کالم کو Postdot فیلڈ سے ملائیں۔",
+    "csv_import_mapping_preset_label": "پری سیٹ",
+    "csv_import_mapping_preset_custom_label": "حسب ضرورت فائل",
+    "csv_import_mapping_field_text_label": "متن",
+    "csv_import_mapping_field_date_label": "تاریخ اور وقت",
+    "csv_import_mapping_field_title": "عنوان",
+    "csv_import_mapping_field_channel_label": "چینل",
+    "csv_import_mapping_field_media_label": "میڈیا URL",
+    "csv_import_mapping_field_link_label": "لنک",
+    "csv_import_mapping_field_tags_label": "ٹیگز",
+    "csv_import_mapping_field_ignore_label": "یہ کالم نظرانداز کریں",
+    "csv_import_mapping_date_format_label": "تاریخ کی فارمیٹ",
+    "csv_import_mapping_date_format_iso_label": "ISO (2026-02-25)",
+    "csv_import_mapping_date_format_us_label": "امریکہ (02/25/2026)",
+    "csv_import_mapping_date_format_eu_label": "یورپ (25/02/2026)",
+    "csv_import_mapping_date_ambiguous_hint": "اس فائل کی کچھ تاریخوں کو دو طرح سے پڑھا جا سکتا ہے۔ وہ فارمیٹ منتخب کریں جو آپ کا ٹول استعمال کرتا ہے۔",
+    "csv_import_mapping_channel_mapping_title": "چینل میپنگ",
+    "csv_import_mapping_channel_mapping_help": "فائل میں ہر اکاؤنٹ نام کو اس پروجیکٹ کے چینل سے ملائیں۔",
+    "csv_import_mapping_no_channel_match_label": "کوئی مماثل چینل نہیں",
+    "csv_import_mapping_continue_button": "جاری رکھیں",
+    "csv_import_mapping_back_button": "واپس",
+    "csv_import_mapping_detected_preset_label": "شناخت ہوا: {name}",
+    "csv_import_media_expired_warning": "میڈیا URL ختم ہو گیا ہے۔ فائل ڈاؤن لوڈ کریں اور دستی طور پر منسلک کریں۔",
+    "csv_import_mapping_date_format_choose_label": "فارمیٹ منتخب کریں",
+    "csv_import_mapping_timezone_hint": "بغیر ٹائم زون والی تاریخیں {timeZone} میں پڑھی جاتی ہیں۔",
+    "csv_import_mapping_network_flags_help": "ہر نیٹ ورک کالم کو اس پروجیکٹ کے چینل سے ملائیں۔",
+    "csv_import_preview_media_warning": "میڈیا لنکس پیش منظر کے لیے ڈاؤن لوڈ نہیں ہوتے۔ درآمد کے دوران حاصل کیے جاتے ہیں۔",
     "calendar_strip_earlier": "پچھلے دن",
     "calendar_strip_later": "اگلے دن",
     "calendar_jump_previous_year_label": "پچھلا سال",
@@ -6048,6 +6077,78 @@
     "performance_week": "ہفتہ",
     "performance_not_reported_by_platform": "کوئی پلیٹ فارم رپورٹ نہیں کرتا",
     "performance_full_report": "مکمل رپورٹ",
+    "project_archive_title": "پروجیکٹ آرکائیو",
+    "project_archive_export_title": "پروجیکٹ آرکائیو ڈاؤن لوڈ کریں",
+    "project_archive_export_description": "پوسٹس، چینلز اور پروجیکٹ کی ترتیبات۔ لاگ ان کی تفصیلات اور فیڈز کبھی شامل نہیں ہوتے۔",
+    "project_archive_export_button": "آرکائیو ڈاؤن لوڈ کریں",
+    "project_archive_preparing_message": "آپ کا آرکائیو تیار کیا جا رہا ہے۔ اس میں ایک منٹ لگ سکتا ہے۔",
+    "project_archive_downloaded_message": "آرکائیو ڈاؤن لوڈ ہو گیا۔",
+    "project_archive_failed_message": "آرکائیو تیار نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
+    "project_archive_expired_message": "یہ ڈاؤن لوڈ لنک ختم ہو چکا ہے۔ نیا آرکائیو ڈاؤن لوڈ کریں۔",
+    "project_archive_import_title": "پروجیکٹ آرکائیو درآمد کریں",
+    "project_archive_import_description": "پروجیکٹ آرکائیو سے نیا پروجیکٹ بنائیں۔",
+    "project_archive_import_button": "آرکائیو درآمد کریں",
+    "project_archive_import_dialog_description": "آرکائیو یہاں نیا پروجیکٹ بنتا ہے۔ اس کی پوسٹس چینلز کے بغیر آتی ہیں۔",
+    "project_archive_import_note": "آرکائیو کے چینلز، اشاعتیں، تبصرے اور میڈیا دوبارہ نہیں بنائے جاتے۔",
+    "project_archive_import_limit_note": "12 MB تک کا Postdot آرکائیو استعمال کریں۔",
+    "project_archive_choose_file_label": "آرکائیو فائل منتخب کریں",
+    "project_archive_change_file_label": "فائل تبدیل کریں",
+    "project_archive_confirm_button": "پروجیکٹ درآمد کریں",
+    "project_archive_open_button": "پروجیکٹ کھولیں",
+    "project_archive_skipped_channels_message": "چینلز اور ان کی اشاعتیں درآمد نہیں ہوئیں۔",
+    "project_archive_skipped_comments_message": "تبصرے درآمد نہیں ہوئے۔",
+    "project_archive_skipped_media_message": "میڈیا درآمد نہیں ہوا۔",
+    "project_archive_skipped_feeds_message": "فیڈز درآمد نہیں ہوئیں۔",
+    "project_archive_too_large_message": "یہ آرکائیو 12 MB سے بڑا ہے۔ چھوٹا آرکائیو منتخب کریں۔",
+    "project_archive_too_many_files_message": "اس آرکائیو میں بہت سی فائلیں ہیں۔ چھوٹا آرکائیو منتخب کریں۔",
+    "project_archive_not_archive_message": "یہ فائل Postdot پروجیکٹ آرکائیو نہیں ہے۔ Postdot سے ڈاؤن لوڈ شدہ آرکائیو منتخب کریں۔",
+    "project_archive_newer_message": "یہ آرکائیو Postdot کے نئے ورژن سے بنایا گیا ہے۔ Postdot اپ ڈیٹ کر کے دوبارہ کوشش کریں۔",
+    "project_archive_damaged_message": "یہ آرکائیو خراب یا نامکمل ہے۔ نیا آرکائیو ڈاؤن لوڈ کر کے دوبارہ کوشش کریں۔",
+    "project_archive_empty_message": "یہ آرکائیو خالی ہے۔ دوسری فائل منتخب کریں۔",
+    "project_archive_forbidden_message": "پروجیکٹ درآمد کرنے کے لیے آپ کو یہ ورک اسپیس منظم کرنا ہوگا۔",
+    "project_archive_import_failed_message": "آرکائیو درآمد نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} پوسٹ درآمد ہوئی",
+                "countPlural=other": "{c} پوسٹیں درآمد ہوئیں"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} ٹیگ درآمد ہوا",
+                "countPlural=other": "{c} ٹیگز درآمد ہوئے"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} دستخط درآمد ہوا",
+                "countPlural=other": "{c} دستخط درآمد ہوئے"
+            }
+        }
+    ],
     "feeds_title": "فیڈز",
     "feeds_description": "ہر فیڈ نئی اشیاء اس منصوبے میں مسودوں کے طور پر لاتا ہے۔",
     "feeds_enable_label": "اس منصوبے کے فیڈز جانچیں",

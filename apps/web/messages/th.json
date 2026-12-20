@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "พร้อม",
     "csv_import_status_created": "นำเข้าแล้ว",
     "csv_import_status_error": "ข้อผิดพลาด",
+    "csv_import_status_in_progress_label": "กำลังดำเนินการ",
     "csv_import_draft": "ฉบับร่าง",
     "csv_import_import_button": [
         {
@@ -5648,6 +5649,34 @@
     ],
     "queue_sort_scheduled_time": "เวลาที่ตั้งไว้",
     "csv_import_template_help": "คอลัมน์ของแม่แบบคือ หัวข้อ ข้อความ ช่องทาง และเวลาที่ตั้งไว้ แถวที่ไม่มีเวลาจะกลายเป็นฉบับร่าง",
+    "csv_import_mapping_title": "จับคู่คอลัมน์",
+    "csv_import_mapping_description": "จับคู่แต่ละคอลัมน์ในไฟล์กับฟิลด์ของ Postdot",
+    "csv_import_mapping_preset_label": "ค่าที่ตั้งไว้ล่วงหน้า",
+    "csv_import_mapping_preset_custom_label": "ไฟล์แบบกำหนดเอง",
+    "csv_import_mapping_field_text_label": "ข้อความ",
+    "csv_import_mapping_field_date_label": "วันที่และเวลา",
+    "csv_import_mapping_field_title": "ชื่อเรื่อง",
+    "csv_import_mapping_field_channel_label": "ช่อง",
+    "csv_import_mapping_field_media_label": "URL สื่อ",
+    "csv_import_mapping_field_link_label": "ลิงก์",
+    "csv_import_mapping_field_tags_label": "แท็ก",
+    "csv_import_mapping_field_ignore_label": "ไม่สนใจคอลัมน์นี้",
+    "csv_import_mapping_date_format_label": "รูปแบบวันที่",
+    "csv_import_mapping_date_format_iso_label": "ISO (2026-02-25)",
+    "csv_import_mapping_date_format_us_label": "สหรัฐฯ (02/25/2026)",
+    "csv_import_mapping_date_format_eu_label": "ยุโรป (25/02/2026)",
+    "csv_import_mapping_date_ambiguous_hint": "วันที่บางรายการในไฟล์นี้อ่านได้สองแบบ เลือกรูปแบบที่เครื่องมือของคุณใช้",
+    "csv_import_mapping_channel_mapping_title": "การจับคู่ช่อง",
+    "csv_import_mapping_channel_mapping_help": "จับคู่ชื่อบัญชีแต่ละรายการในไฟล์กับช่องในโครงการนี้",
+    "csv_import_mapping_no_channel_match_label": "ไม่มีช่องที่ตรงกัน",
+    "csv_import_mapping_continue_button": "ดำเนินการต่อ",
+    "csv_import_mapping_back_button": "ย้อนกลับ",
+    "csv_import_mapping_detected_preset_label": "ตรวจพบ: {name}",
+    "csv_import_media_expired_warning": "URL สื่อหมดอายุแล้ว ดาวน์โหลดไฟล์และแนบด้วยตนเอง",
+    "csv_import_mapping_date_format_choose_label": "เลือกรูปแบบ",
+    "csv_import_mapping_timezone_hint": "วันที่ไม่มีเขตเวลาจะอ่านตาม {timeZone}",
+    "csv_import_mapping_network_flags_help": "จับคู่คอลัมน์เครือข่ายแต่ละรายการกับช่องในโครงการนี้",
+    "csv_import_preview_media_warning": "ลิงก์สื่อจะไม่ถูกดาวน์โหลดสำหรับตัวอย่าง จะดึงเมื่อนำเข้า",
     "calendar_strip_earlier": "วันก่อนหน้า",
     "calendar_strip_later": "วันถัดไป",
     "calendar_jump_previous_year_label": "ปีก่อนหน้า",
@@ -6043,6 +6072,78 @@
     "performance_week": "สัปดาห์",
     "performance_not_reported_by_platform": "ไม่มีแพลตฟอร์มใดรายงาน",
     "performance_full_report": "รายงานฉบับเต็ม",
+    "project_archive_title": "คลังโครงการ",
+    "project_archive_export_title": "ดาวน์โหลดคลังโครงการ",
+    "project_archive_export_description": "โพสต์ ช่อง และค่าการตั้งค่าโครงการ รายละเอียดการเข้าสู่ระบบและฟีดจะไม่ถูกใส่ไว้เสมอ",
+    "project_archive_export_button": "ดาวน์โหลดคลัง",
+    "project_archive_preparing_message": "กำลังเตรียมคลังของคุณ อาจใช้เวลาหนึ่งนาที",
+    "project_archive_downloaded_message": "ดาวน์โหลดคลังแล้ว",
+    "project_archive_failed_message": "ไม่สามารถเตรียมคลังได้ โปรดลองอีกครั้ง",
+    "project_archive_expired_message": "ลิงก์ดาวน์โหลดนี้หมดอายุแล้ว ดาวน์โหลดคลังใหม่",
+    "project_archive_import_title": "นำเข้าคลังโครงการ",
+    "project_archive_import_description": "สร้างโครงการใหม่จากคลังโครงการ",
+    "project_archive_import_button": "นำเข้าคลัง",
+    "project_archive_import_dialog_description": "คลังจะกลายเป็นโครงการใหม่ที่นี่ โพสต์ของมันมาถึงโดยไม่มีช่อง",
+    "project_archive_import_note": "ช่อง สิ่งพิมพ์ที่เผยแพร่ ความคิดเห็น และสื่อในคลังจะไม่ถูกสร้างใหม่",
+    "project_archive_import_limit_note": "ใช้คลัง Postdot ขนาดไม่เกิน 12 MB",
+    "project_archive_choose_file_label": "เลือกไฟล์คลัง",
+    "project_archive_change_file_label": "เปลี่ยนไฟล์",
+    "project_archive_confirm_button": "นำเข้าโครงการ",
+    "project_archive_open_button": "เปิดโครงการ",
+    "project_archive_skipped_channels_message": "ช่องและสิ่งพิมพ์ของมันไม่ได้ถูกนำเข้า",
+    "project_archive_skipped_comments_message": "ความคิดเห็นไม่ได้ถูกนำเข้า",
+    "project_archive_skipped_media_message": "สื่อไม่ได้ถูกนำเข้า",
+    "project_archive_skipped_feeds_message": "ฟีดไม่ได้ถูกนำเข้า",
+    "project_archive_too_large_message": "คลังนี้ใหญ่กว่า 12 MB โปรดเลือกคลังที่เล็กกว่า",
+    "project_archive_too_many_files_message": "คลังนี้มีไฟล์มากเกินไป โปรดเลือกคลังที่เล็กกว่า",
+    "project_archive_not_archive_message": "ไฟล์นี้ไม่ใช่คลังโครงการ Postdot โปรดเลือกคลังที่ดาวน์โหลดจาก Postdot",
+    "project_archive_newer_message": "คลังนี้สร้างโดย Postdot เวอร์ชันใหม่กว่า โปรดอัปเดต Postdot แล้วลองอีกครั้ง",
+    "project_archive_damaged_message": "คลังนี้เสียหายหรือไม่สมบูรณ์ ดาวน์โหลดคลังใหม่แล้วลองอีกครั้ง",
+    "project_archive_empty_message": "คลังนี้ว่างเปล่า โปรดเลือกไฟล์อื่น",
+    "project_archive_forbidden_message": "คุณต้องจัดการพื้นที่ทำงานนี้เพื่อนำเข้าโครงการ",
+    "project_archive_import_failed_message": "ไม่สามารถนำเข้าคลังได้ โปรดลองอีกครั้ง",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "นำเข้า {c} โพสต์แล้ว",
+                "countPlural=other": "นำเข้า {c} โพสต์แล้ว"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "นำเข้า {c} แท็กแล้ว",
+                "countPlural=other": "นำเข้า {c} แท็กแล้ว"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "นำเข้า {c} ลายเซ็นแล้ว",
+                "countPlural=other": "นำเข้า {c} ลายเซ็นแล้ว"
+            }
+        }
+    ],
     "feeds_title": "ฟีด",
     "feeds_description": "ฟีดแต่ละรายการนำรายการใหม่เข้ามาในโครงการนี้เป็นฉบับร่าง",
     "feeds_enable_label": "ตรวจสอบฟีดของโครงการนี้",

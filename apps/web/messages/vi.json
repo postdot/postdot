@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "Sẵn sàng",
     "csv_import_status_created": "Đã nhập",
     "csv_import_status_error": "Lỗi",
+    "csv_import_status_in_progress_label": "Đang xử lý",
     "csv_import_draft": "Bản nháp",
     "csv_import_import_button": [
         {
@@ -5653,6 +5654,34 @@
     ],
     "queue_sort_scheduled_time": "Thời gian đã lên lịch",
     "csv_import_template_help": "Các cột của mẫu là Tiêu đề, Nội dung, Kênh và Thời gian đã lên lịch. Dòng không có thời gian sẽ thành bản nháp.",
+    "csv_import_mapping_title": "Ánh xạ cột",
+    "csv_import_mapping_description": "Khớp mỗi cột trong tệp với một trường Postdot.",
+    "csv_import_mapping_preset_label": "Mẫu có sẵn",
+    "csv_import_mapping_preset_custom_label": "Tệp tùy chỉnh",
+    "csv_import_mapping_field_text_label": "Văn bản",
+    "csv_import_mapping_field_date_label": "Ngày và giờ",
+    "csv_import_mapping_field_title": "Tiêu đề",
+    "csv_import_mapping_field_channel_label": "Kênh",
+    "csv_import_mapping_field_media_label": "URL phương tiện",
+    "csv_import_mapping_field_link_label": "Liên kết",
+    "csv_import_mapping_field_tags_label": "Thẻ",
+    "csv_import_mapping_field_ignore_label": "Bỏ qua cột này",
+    "csv_import_mapping_date_format_label": "Định dạng ngày",
+    "csv_import_mapping_date_format_iso_label": "ISO (2026-02-25)",
+    "csv_import_mapping_date_format_us_label": "Mỹ (02/25/2026)",
+    "csv_import_mapping_date_format_eu_label": "Châu Âu (25/02/2026)",
+    "csv_import_mapping_date_ambiguous_hint": "Một số ngày trong tệp này có thể đọc theo hai cách. Hãy chọn định dạng công cụ của bạn sử dụng.",
+    "csv_import_mapping_channel_mapping_title": "Ánh xạ kênh",
+    "csv_import_mapping_channel_mapping_help": "Khớp mỗi tên tài khoản trong tệp với một kênh trong dự án này.",
+    "csv_import_mapping_no_channel_match_label": "Không có kênh khớp",
+    "csv_import_mapping_continue_button": "Tiếp tục",
+    "csv_import_mapping_back_button": "Quay lại",
+    "csv_import_mapping_detected_preset_label": "Đã phát hiện: {name}",
+    "csv_import_media_expired_warning": "URL phương tiện đã hết hạn. Hãy tải tệp xuống và đính kèm thủ công.",
+    "csv_import_mapping_date_format_choose_label": "Chọn định dạng",
+    "csv_import_mapping_timezone_hint": "Ngày không có múi giờ được đọc theo {timeZone}.",
+    "csv_import_mapping_network_flags_help": "Khớp mỗi cột mạng với một kênh trong dự án này.",
+    "csv_import_preview_media_warning": "Liên kết phương tiện không được tải xuống cho bản xem trước. Chúng được lấy khi nhập.",
     "calendar_strip_earlier": "Ngày trước",
     "calendar_strip_later": "Ngày sau",
     "calendar_jump_previous_year_label": "Năm trước",
@@ -6048,6 +6077,78 @@
     "performance_week": "Tuần",
     "performance_not_reported_by_platform": "Không nền tảng nào báo cáo",
     "performance_full_report": "Báo cáo đầy đủ",
+    "project_archive_title": "Lưu trữ dự án",
+    "project_archive_export_title": "Tải lưu trữ dự án",
+    "project_archive_export_description": "Bài đăng, kênh và cài đặt dự án. Thông tin đăng nhập và nguồn cấp dữ liệu không bao giờ được đưa vào.",
+    "project_archive_export_button": "Tải lưu trữ",
+    "project_archive_preparing_message": "Đang chuẩn bị lưu trữ của bạn. Việc này có thể mất một phút.",
+    "project_archive_downloaded_message": "Đã tải lưu trữ.",
+    "project_archive_failed_message": "Không thể chuẩn bị lưu trữ. Hãy thử lại.",
+    "project_archive_expired_message": "Liên kết tải xuống này đã hết hạn. Hãy tải một lưu trữ mới.",
+    "project_archive_import_title": "Nhập lưu trữ dự án",
+    "project_archive_import_description": "Tạo một dự án mới từ một lưu trữ dự án.",
+    "project_archive_import_button": "Nhập lưu trữ",
+    "project_archive_import_dialog_description": "Lưu trữ trở thành một dự án mới tại đây. Các bài đăng của nó đến mà không có kênh.",
+    "project_archive_import_note": "Kênh, bài đăng đã xuất bản, bình luận và phương tiện trong lưu trữ không được tạo lại.",
+    "project_archive_import_limit_note": "Hãy dùng một lưu trữ Postdot tối đa 12 MB.",
+    "project_archive_choose_file_label": "Chọn tệp lưu trữ",
+    "project_archive_change_file_label": "Đổi tệp",
+    "project_archive_confirm_button": "Nhập dự án",
+    "project_archive_open_button": "Mở dự án",
+    "project_archive_skipped_channels_message": "Kênh và các bài đăng của chúng đã không được nhập.",
+    "project_archive_skipped_comments_message": "Bình luận đã không được nhập.",
+    "project_archive_skipped_media_message": "Phương tiện đã không được nhập.",
+    "project_archive_skipped_feeds_message": "Nguồn cấp dữ liệu đã không được nhập.",
+    "project_archive_too_large_message": "Lưu trữ này lớn hơn 12 MB. Hãy chọn một lưu trữ nhỏ hơn.",
+    "project_archive_too_many_files_message": "Lưu trữ này có quá nhiều tệp. Hãy chọn một lưu trữ nhỏ hơn.",
+    "project_archive_not_archive_message": "Tệp này không phải là lưu trữ dự án Postdot. Hãy chọn một lưu trữ tải từ Postdot.",
+    "project_archive_newer_message": "Lưu trữ này được tạo bởi một Postdot mới hơn. Hãy cập nhật Postdot rồi thử lại.",
+    "project_archive_damaged_message": "Lưu trữ này bị hỏng hoặc không đầy đủ. Hãy tải một lưu trữ mới và thử lại.",
+    "project_archive_empty_message": "Lưu trữ này trống. Hãy chọn một tệp khác.",
+    "project_archive_forbidden_message": "Bạn cần quản lý không gian làm việc này để nhập một dự án.",
+    "project_archive_import_failed_message": "Không thể nhập lưu trữ. Hãy thử lại.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Đã nhập {c} bài đăng",
+                "countPlural=other": "Đã nhập {c} bài đăng"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Đã nhập {c} thẻ",
+                "countPlural=other": "Đã nhập {c} thẻ"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Đã nhập {c} chữ ký",
+                "countPlural=other": "Đã nhập {c} chữ ký"
+            }
+        }
+    ],
     "feeds_title": "Feed",
     "feeds_description": "Mỗi feed đưa các mục mới vào dự án này dưới dạng bản nháp.",
     "feeds_enable_label": "Kiểm tra các feed của dự án này",

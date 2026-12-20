@@ -576,6 +576,7 @@
     "csv_import_status_valid_label": "就绪",
     "csv_import_status_created": "已导入",
     "csv_import_status_error": "错误",
+    "csv_import_status_in_progress_label": "进行中",
     "csv_import_draft": "草稿",
     "csv_import_import_button": [
         {
@@ -5648,6 +5649,34 @@
     ],
     "queue_sort_scheduled_time": "排期时间",
     "csv_import_template_help": "模板的列是标题、正文、渠道和排期时间。没有时间的行会成为草稿。",
+    "csv_import_mapping_title": "映射列",
+    "csv_import_mapping_description": "将文件中的每一列与 Postdot 字段匹配。",
+    "csv_import_mapping_preset_label": "预设",
+    "csv_import_mapping_preset_custom_label": "自定义文件",
+    "csv_import_mapping_field_text_label": "文本",
+    "csv_import_mapping_field_date_label": "日期和时间",
+    "csv_import_mapping_field_title": "标题",
+    "csv_import_mapping_field_channel_label": "频道",
+    "csv_import_mapping_field_media_label": "媒体 URL",
+    "csv_import_mapping_field_link_label": "链接",
+    "csv_import_mapping_field_tags_label": "标签",
+    "csv_import_mapping_field_ignore_label": "忽略此列",
+    "csv_import_mapping_date_format_label": "日期格式",
+    "csv_import_mapping_date_format_iso_label": "ISO (2026-02-25)",
+    "csv_import_mapping_date_format_us_label": "美国 (02/25/2026)",
+    "csv_import_mapping_date_format_eu_label": "欧洲 (25/02/2026)",
+    "csv_import_mapping_date_ambiguous_hint": "此文件中的某些日期有两种读法。请选择你的工具使用的格式。",
+    "csv_import_mapping_channel_mapping_title": "频道映射",
+    "csv_import_mapping_channel_mapping_help": "将文件中的每个账号名称与此项目中的频道匹配。",
+    "csv_import_mapping_no_channel_match_label": "没有匹配的频道",
+    "csv_import_mapping_continue_button": "继续",
+    "csv_import_mapping_back_button": "返回",
+    "csv_import_mapping_detected_preset_label": "已检测到：{name}",
+    "csv_import_media_expired_warning": "媒体 URL 已过期。请下载文件并手动附加。",
+    "csv_import_mapping_date_format_choose_label": "选择一种格式",
+    "csv_import_mapping_timezone_hint": "没有时区标记的日期将按 {timeZone} 读取。",
+    "csv_import_mapping_network_flags_help": "将每个网络列与此项目中的频道匹配。",
+    "csv_import_preview_media_warning": "预览时不会下载媒体链接。导入时再获取。",
     "calendar_strip_earlier": "较早的日期",
     "calendar_strip_later": "较晚的日期",
     "calendar_jump_previous_year_label": "上一年",
@@ -6043,6 +6072,78 @@
     "performance_week": "周",
     "performance_not_reported_by_platform": "没有平台报告",
     "performance_full_report": "完整报告",
+    "project_archive_title": "项目档案",
+    "project_archive_export_title": "下载项目档案",
+    "project_archive_export_description": "包含帖子、频道和项目设置。登录信息和订阅源不会包含在内。",
+    "project_archive_export_button": "下载档案",
+    "project_archive_preparing_message": "正在准备你的档案。这可能需要一分钟。",
+    "project_archive_downloaded_message": "档案已下载。",
+    "project_archive_failed_message": "无法准备档案。请重试。",
+    "project_archive_expired_message": "此下载链接已过期。请下载新档案。",
+    "project_archive_import_title": "导入项目档案",
+    "project_archive_import_description": "从项目档案创建新项目。",
+    "project_archive_import_button": "导入档案",
+    "project_archive_import_dialog_description": "此档案将在此成为新项目。其帖子不带频道导入。",
+    "project_archive_import_note": "档案中的频道、发布、评论和媒体不会重新创建。",
+    "project_archive_import_limit_note": "请使用不超过 12 MB 的 Postdot 档案。",
+    "project_archive_choose_file_label": "选择档案文件",
+    "project_archive_change_file_label": "更换文件",
+    "project_archive_confirm_button": "导入项目",
+    "project_archive_open_button": "打开项目",
+    "project_archive_skipped_channels_message": "频道及其发布未被导入。",
+    "project_archive_skipped_comments_message": "评论未被导入。",
+    "project_archive_skipped_media_message": "媒体未被导入。",
+    "project_archive_skipped_feeds_message": "订阅源未被导入。",
+    "project_archive_too_large_message": "此档案超过 12 MB。请选一个较小的档案。",
+    "project_archive_too_many_files_message": "此档案文件太多。请选一个较小的档案。",
+    "project_archive_not_archive_message": "此文件不是 Postdot 项目档案。请选一个从 Postdot 下载的档案。",
+    "project_archive_newer_message": "此档案由更新的 Postdot 创建。请更新 Postdot 后重试。",
+    "project_archive_damaged_message": "此档案已损坏或不完整。请下载一个新的档案后重试。",
+    "project_archive_empty_message": "此档案为空。请另选一个文件。",
+    "project_archive_forbidden_message": "你需要管理此工作区才能导入项目。",
+    "project_archive_import_failed_message": "无法导入档案。请重试。",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "已导入 {c} 篇帖子",
+                "countPlural=other": "已导入 {c} 篇帖子"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "已导入 {c} 个标签",
+                "countPlural=other": "已导入 {c} 个标签"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "已导入 {c} 个签名",
+                "countPlural=other": "已导入 {c} 个签名"
+            }
+        }
+    ],
     "feeds_title": "订阅源",
     "feeds_description": "每个订阅源都会把新条目作为草稿带入此项目。",
     "feeds_enable_label": "检查此项目的订阅源",

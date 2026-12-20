@@ -589,6 +589,7 @@
     "csv_import_status_valid_label": "Pronto",
     "csv_import_status_created": "Importato",
     "csv_import_status_error": "Errore",
+    "csv_import_status_in_progress_label": "In corso",
     "csv_import_draft": "Bozza",
     "csv_import_import_button": [
         {
@@ -5752,6 +5753,34 @@
     ],
     "queue_sort_scheduled_time": "Data prevista",
     "csv_import_template_help": "Le colonne del modello sono Titolo, Testo, Canali e Data prevista. Una riga senza data diventa una bozza.",
+    "csv_import_mapping_title": "Mappa le colonne",
+    "csv_import_mapping_description": "Associa ogni colonna del file a un campo Postdot.",
+    "csv_import_mapping_preset_label": "Preset",
+    "csv_import_mapping_preset_custom_label": "File personalizzato",
+    "csv_import_mapping_field_text_label": "Testo",
+    "csv_import_mapping_field_date_label": "Data e ora",
+    "csv_import_mapping_field_title": "Titolo",
+    "csv_import_mapping_field_channel_label": "Canale",
+    "csv_import_mapping_field_media_label": "URL del media",
+    "csv_import_mapping_field_link_label": "Link",
+    "csv_import_mapping_field_tags_label": "Tag",
+    "csv_import_mapping_field_ignore_label": "Ignora questa colonna",
+    "csv_import_mapping_date_format_label": "Formato data",
+    "csv_import_mapping_date_format_iso_label": "ISO (2026-02-25)",
+    "csv_import_mapping_date_format_us_label": "US (02/25/2026)",
+    "csv_import_mapping_date_format_eu_label": "UE (25/02/2026)",
+    "csv_import_mapping_date_ambiguous_hint": "Alcune date in questo file possono essere lette in due modi. Scegli il formato usato dal tuo strumento.",
+    "csv_import_mapping_channel_mapping_title": "Mappatura dei canali",
+    "csv_import_mapping_channel_mapping_help": "Associa ogni nome account nel file a un canale di questo progetto.",
+    "csv_import_mapping_no_channel_match_label": "Nessun canale corrispondente",
+    "csv_import_mapping_continue_button": "Continua",
+    "csv_import_mapping_back_button": "Indietro",
+    "csv_import_mapping_detected_preset_label": "Rilevato: {name}",
+    "csv_import_media_expired_warning": "L’URL del media è scaduto. Scarica il file e allegalo manualmente.",
+    "csv_import_mapping_date_format_choose_label": "Scegli un formato",
+    "csv_import_mapping_timezone_hint": "Le date senza fuso orario sono lette in {timeZone}.",
+    "csv_import_mapping_network_flags_help": "Associa ogni colonna di rete a un canale di questo progetto.",
+    "csv_import_preview_media_warning": "I link ai media non vengono scaricati per l’anteprima. Vengono recuperati durante l’importazione.",
     "calendar_strip_earlier": "Giorni precedenti",
     "calendar_strip_later": "Giorni successivi",
     "calendar_jump_previous_year_label": "Anno precedente",
@@ -6148,6 +6177,81 @@
     "performance_week": "Settimana",
     "performance_not_reported_by_platform": "Non riportato da nessuna piattaforma",
     "performance_full_report": "Report completo",
+    "project_archive_title": "Archivio del progetto",
+    "project_archive_export_title": "Scarica archivio del progetto",
+    "project_archive_export_description": "Post, canali e impostazioni del progetto. Credenziali di accesso e feed non sono mai inclusi.",
+    "project_archive_export_button": "Scarica archivio",
+    "project_archive_preparing_message": "Preparazione dell’archivio in corso. Può richiedere un minuto.",
+    "project_archive_downloaded_message": "Archivio scaricato.",
+    "project_archive_failed_message": "Impossibile preparare l’archivio. Riprova.",
+    "project_archive_expired_message": "Questo collegamento di download è scaduto. Scarica un nuovo archivio.",
+    "project_archive_import_title": "Importa archivio del progetto",
+    "project_archive_import_description": "Crea un nuovo progetto da un archivio di progetto.",
+    "project_archive_import_button": "Importa archivio",
+    "project_archive_import_dialog_description": "L’archivio diventa un nuovo progetto qui. I suoi post arrivano senza canali.",
+    "project_archive_import_note": "Canali, pubblicazioni, commenti e media dell’archivio non vengono ricreati.",
+    "project_archive_import_limit_note": "Usa un archivio Postdot fino a 12 MB.",
+    "project_archive_choose_file_label": "Scegli file di archivio",
+    "project_archive_change_file_label": "Cambia file",
+    "project_archive_confirm_button": "Importa progetto",
+    "project_archive_open_button": "Apri progetto",
+    "project_archive_skipped_channels_message": "Canali e relative pubblicazioni non sono stati importati.",
+    "project_archive_skipped_comments_message": "I commenti non sono stati importati.",
+    "project_archive_skipped_media_message": "I media non sono stati importati.",
+    "project_archive_skipped_feeds_message": "I feed non sono stati importati.",
+    "project_archive_too_large_message": "Questo archivio supera i 12 MB. Scegli un archivio più piccolo.",
+    "project_archive_too_many_files_message": "Questo archivio contiene troppi file. Scegli un archivio più piccolo.",
+    "project_archive_not_archive_message": "Questo file non è un archivio di progetto Postdot. Scegline uno scaricato da Postdot.",
+    "project_archive_newer_message": "Questo archivio proviene da un Postdot più recente. Aggiorna Postdot e riprova.",
+    "project_archive_damaged_message": "Questo archivio è danneggiato o incompleto. Scarica un archivio nuovo e riprova.",
+    "project_archive_empty_message": "Questo archivio è vuoto. Scegli un altro file.",
+    "project_archive_forbidden_message": "Devi gestire questo spazio di lavoro per importare un progetto.",
+    "project_archive_import_failed_message": "Impossibile importare l’archivio. Riprova.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post importato",
+                "countPlural=many": "{c} post importati",
+                "countPlural=other": "{c} post importati"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} tag importato",
+                "countPlural=many": "{c} tag importati",
+                "countPlural=other": "{c} tag importati"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} firma importata",
+                "countPlural=many": "{c} firme importate",
+                "countPlural=other": "{c} firme importate"
+            }
+        }
+    ],
     "feeds_title": "Feed",
     "feeds_description": "Ogni feed porta nuovi elementi in questo progetto come bozze.",
     "feeds_enable_label": "Controlla i feed di questo progetto",

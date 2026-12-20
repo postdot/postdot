@@ -602,6 +602,7 @@
     "csv_import_status_valid_label": "Готово",
     "csv_import_status_created": "Импортировано",
     "csv_import_status_error": "Ошибка",
+    "csv_import_status_in_progress_label": "В процессе",
     "csv_import_draft": "Черновик",
     "csv_import_import_button": [
         {
@@ -5851,6 +5852,34 @@
     ],
     "queue_sort_scheduled_time": "Время публикации",
     "csv_import_template_help": "Столбцы шаблона: заголовок, текст, каналы и время публикации. Строка без времени станет черновиком.",
+    "csv_import_mapping_title": "Сопоставить столбцы",
+    "csv_import_mapping_description": "Сопоставьте каждый столбец файла полю Postdot.",
+    "csv_import_mapping_preset_label": "Пресет",
+    "csv_import_mapping_preset_custom_label": "Пользовательский файл",
+    "csv_import_mapping_field_text_label": "Текст",
+    "csv_import_mapping_field_date_label": "Дата и время",
+    "csv_import_mapping_field_title": "Заголовок",
+    "csv_import_mapping_field_channel_label": "Канал",
+    "csv_import_mapping_field_media_label": "URL медиа",
+    "csv_import_mapping_field_link_label": "Ссылка",
+    "csv_import_mapping_field_tags_label": "Теги",
+    "csv_import_mapping_field_ignore_label": "Игнорировать этот столбец",
+    "csv_import_mapping_date_format_label": "Формат даты",
+    "csv_import_mapping_date_format_iso_label": "ISO (2026-02-25)",
+    "csv_import_mapping_date_format_us_label": "США (02/25/2026)",
+    "csv_import_mapping_date_format_eu_label": "ЕС (25/02/2026)",
+    "csv_import_mapping_date_ambiguous_hint": "Некоторые даты в этом файле можно прочитать двумя способами. Выберите формат вашего инструмента.",
+    "csv_import_mapping_channel_mapping_title": "Сопоставление каналов",
+    "csv_import_mapping_channel_mapping_help": "Сопоставьте каждое имя аккаунта в файле каналу в этом проекте.",
+    "csv_import_mapping_no_channel_match_label": "Нет подходящего канала",
+    "csv_import_mapping_continue_button": "Продолжить",
+    "csv_import_mapping_back_button": "Назад",
+    "csv_import_mapping_detected_preset_label": "Обнаружено: {name}",
+    "csv_import_media_expired_warning": "Срок действия URL медиа истёк. Скачайте файл и прикрепите вручную.",
+    "csv_import_mapping_date_format_choose_label": "Выберите формат",
+    "csv_import_mapping_timezone_hint": "Даты без часового пояса читаются в {timeZone}.",
+    "csv_import_mapping_network_flags_help": "Сопоставьте каждый столбец сети каналу в этом проекте.",
+    "csv_import_preview_media_warning": "Ссылки на медиа не скачиваются для предпросмотра. Они загружаются при импорте.",
     "calendar_strip_earlier": "Предыдущие дни",
     "calendar_strip_later": "Следующие дни",
     "calendar_jump_previous_year_label": "Предыдущий год",
@@ -6248,6 +6277,84 @@
     "performance_week": "Неделя",
     "performance_not_reported_by_platform": "Не сообщается ни одной платформой",
     "performance_full_report": "Полный отчёт",
+    "project_archive_title": "Архив проекта",
+    "project_archive_export_title": "Скачать архив проекта",
+    "project_archive_export_description": "Посты, каналы и настройки проекта. Данные входа и ленты никогда не включаются.",
+    "project_archive_export_button": "Скачать архив",
+    "project_archive_preparing_message": "Ваш архив готовится. Это может занять минуту.",
+    "project_archive_downloaded_message": "Архив скачан.",
+    "project_archive_failed_message": "Не удалось подготовить архив. Попробуйте ещё раз.",
+    "project_archive_expired_message": "Эта ссылка загрузки истекла. Скачайте новый архив.",
+    "project_archive_import_title": "Импортировать архив проекта",
+    "project_archive_import_description": "Создайте новый проект из архива проекта.",
+    "project_archive_import_button": "Импортировать архив",
+    "project_archive_import_dialog_description": "Архив становится здесь новым проектом. Его посты приходят без каналов.",
+    "project_archive_import_note": "Каналы, публикации, комментарии и медиа из архива не пересоздаются.",
+    "project_archive_import_limit_note": "Используйте архив Postdot объёмом до 12 МБ.",
+    "project_archive_choose_file_label": "Выбрать файл архива",
+    "project_archive_change_file_label": "Сменить файл",
+    "project_archive_confirm_button": "Импортировать проект",
+    "project_archive_open_button": "Открыть проект",
+    "project_archive_skipped_channels_message": "Каналы и их публикации не были импортированы.",
+    "project_archive_skipped_comments_message": "Комментарии не были импортированы.",
+    "project_archive_skipped_media_message": "Медиа не были импортированы.",
+    "project_archive_skipped_feeds_message": "Ленты не были импортированы.",
+    "project_archive_too_large_message": "Этот архив больше 12 МБ. Выберите архив меньшего размера.",
+    "project_archive_too_many_files_message": "В этом архиве слишком много файлов. Выберите архив меньшего размера.",
+    "project_archive_not_archive_message": "Этот файл не является архивом проекта Postdot. Выберите архив, скачанный из Postdot.",
+    "project_archive_newer_message": "Этот архив создан в более новой версии Postdot. Обновите Postdot и попробуйте снова.",
+    "project_archive_damaged_message": "Этот архив повреждён или неполон. Скачайте свежий архив и попробуйте снова.",
+    "project_archive_empty_message": "Этот архив пуст. Выберите другой файл.",
+    "project_archive_forbidden_message": "Чтобы импортировать проект, нужно управлять этим рабочим пространством.",
+    "project_archive_import_failed_message": "Не удалось импортировать архив. Попробуйте ещё раз.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Импортирован {c} пост",
+                "countPlural=few": "Импортировано {c} поста",
+                "countPlural=many": "Импортировано {c} постов",
+                "countPlural=other": "Импортировано {c} поста"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Импортирован {c} тег",
+                "countPlural=few": "Импортировано {c} тегов",
+                "countPlural=many": "Импортировано {c} тегов",
+                "countPlural=other": "Импортировано {c} тегов"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Импортирована {c} подпись",
+                "countPlural=few": "Импортировано {c} подписей",
+                "countPlural=many": "Импортировано {c} подписей",
+                "countPlural=other": "Импортировано {c} подписей"
+            }
+        }
+    ],
     "feeds_title": "Ленты",
     "feeds_description": "Каждая лента приносит новые элементы в этот проект как черновики.",
     "feeds_enable_label": "Проверять ленты этого проекта",

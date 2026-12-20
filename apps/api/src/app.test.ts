@@ -2027,6 +2027,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/posts/{postId}/cancel',
                 '/api/projects/{projectId}/posts/{postId}/duplicate',
                 '/api/projects/{projectId}/posts/{postId}/destinations',
+                '/api/projects/{projectId}/posts/import-csv/detect',
                 '/api/projects/{projectId}/posts/import-csv',
                 '/api/projects/{projectId}/posts/import/template.csv',
                 '/api/projects/{projectId}/posts',
