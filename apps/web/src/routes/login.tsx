@@ -6,7 +6,8 @@ import { lazy, Suspense, useState } from 'react'
 
 import { AuthForm, type AuthFormValues, type AuthMode } from '@/components/auth-form'
 import { AuthShell } from '@/components/auth-shell'
-import { api, ApiError, formatApiError } from '@/lib/api'
+import { ApiError, formatApiError } from '@/lib/api-error'
+import { authApi } from '@/lib/auth-api'
 import { useLanguage } from '@/lib/i18n'
 import { passkeySignInFailureMessage, passkeysSupported } from '@/lib/passkeys'
 import * as m from '@/paraglide/messages.js'
@@ -27,7 +28,7 @@ interface SignInError {
 export const Route = createFileRoute('/login')({
     loader: async () => {
         try {
-            return await api.getInstanceSetupStatus()
+            return await authApi.getInstanceSetupStatus()
         } catch {
             // Login remains usable if the discovery endpoint is temporarily
             // unavailable; setup simply stays hidden until it can be confirmed.
@@ -76,9 +77,9 @@ function LoginPage() {
 
         try {
             if (mode === 'sign-up') {
-                await api.signUp(name ?? '', email, password)
+                await authApi.signUp(name ?? '', email, password)
             } else {
-                const result = await api.signIn(email, password)
+                const result = await authApi.signIn(email, password)
                 if ('twoFactorRedirect' in result && result.twoFactorRedirect) {
                     setTwoFactorStep(true)
                     return
@@ -103,7 +104,7 @@ function LoginPage() {
         setPending(true)
         try {
             const continuation = search.continue ?? '/dashboard'
-            const { url } = await api.startSingleSignOn({
+            const { url } = await authApi.startSingleSignOn({
                 providerId,
                 callbackURL: continuation,
                 errorCallbackURL:
@@ -122,7 +123,7 @@ function LoginPage() {
         setError(null)
         setPending(true)
         try {
-            await api.signInWithPasskey()
+            await authApi.signInWithPasskey()
             await continueAfterAuthentication()
         } catch (caughtError) {
             setError({ credentials: false, message: passkeySignInFailureMessage(caughtError) })

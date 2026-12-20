@@ -25,7 +25,7 @@ const texts: AlternativesTexts = {
         review: 'بازبینی پیش‌نویس در Studio، زمان‌بندی صریح و انتشاری که با مجوز کنترل می‌شود.',
         networks:
             'Bluesky و Mastodon و DEV.to و Discord و X و LinkedIn و Telegram و Facebook و Instagram؛ قالب‌ها بر پایه‌ی فراهم‌کننده فرق می‌کنند.',
-        languages: 'انگلیسی، فرانسوی، اسپانیایی، آلمانی و ایتالیایی در Studio.',
+        languages: '21 زبان رابط در Studio، از جمله عربی، فارسی و اردو در چیدمان راست‌به‌چپ.',
         agents: 'CLI، API مبتنی بر HTTP، MCP و مهارت‌های عامل قابل نصب.',
         n8n: 'گره‌ی انجمنی برای n8n خودمیزبان: فهرست پروژه‌ها و کانال‌ها، ساخت پیش‌نویس متنی و خواندن انتشارها.',
         insights:

@@ -298,6 +298,8 @@ export type InferredUserApiKeyContracts = [
             | 'browser:read'
             | 'browser:write'
             | 'browser:manage'
+            | 'automation:read'
+            | 'automation:write'
         >
     >,
     Assert<

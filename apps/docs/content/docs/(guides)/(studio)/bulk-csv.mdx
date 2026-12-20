@@ -33,6 +33,37 @@ other rows, and the preview reports every row with its own reason.
 **Download template** gives you the headers above plus one example row naming a
 channel of this project. Edit it, then import it unchanged or replace the example.
 
+## Map columns from another scheduler
+
+A file from another scheduler rarely uses these headers. After you pick the file,
+**Map columns** lets you match each column in your file to a Postdot field: **Text**,
+**Date and time**, **Title**, **Channel**, **Media URL**, **Link**, **Tags**, or
+**Ignore this column**. Change the match and the preview updates before anything
+is created.
+
+Postdot detects exports from **Hootsuite** and **Metricool** by their headers and
+applies the matching preset, which the dialog names as **Detected: Hootsuite** or
+**Detected: Metricool**. You can also pick a preset yourself. **Custom file** starts
+from the canonical headers above. A preset covers the columns its source uses, so a
+Hootsuite export maps its **Message**, **Date** and **Link** columns, and a Metricool
+export maps **Text**, **Date**, **Time** and its first **Picture Url** column. Neither
+export names a Postdot channel, so rows use the default channels you picked, unless
+the next step matches them.
+
+**Channel mapping** matches each account or network name in your file to a channel in
+this project. Metricool files carry one TRUE or FALSE column per network instead.
+Match each network column to a channel, and rows set that column to TRUE deliver to
+the channels you matched.
+
+Dates need one format for the whole file. Postdot detects ISO (`2026-02-25`), US
+(`02/25/2026`) and EU (`25/02/2026`) dates. When a date can be read two ways, the
+dialog asks you to choose the format your tool uses. In Studio, dates without a time
+zone are read in the project time zone.
+
+A **Media URL** column is not downloaded for the preview. Postdot fetches each media
+file during the import, and warns in the preview when a link has expired and the file
+needs to be attached by hand.
+
 Two clients offer the same import outside Studio. The API takes `csv`,
 `dryRun`, `defaultChannelIds` and returns a per-row report at
 `POST /api/projects/{projectId}/posts/import-csv`. The CLI reads the file for you:

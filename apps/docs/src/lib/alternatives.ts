@@ -60,17 +60,20 @@ export const postdotComparison: Record<ComparisonKey, ComparisonValue> = {
         '/docs/automation#create-a-draft-for-review'
     ),
     networks: value(
-        'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook and Instagram; formats vary by provider.',
+        '26 built-in networks, from Bluesky, Mastodon and X to blogs, forums, feeds and chat, plus manual and custom HTTP destinations; formats vary by provider.',
         '/docs/providers/provider-capabilities'
     ),
-    languages: value('English, French, Spanish, German and Italian in Studio.', '/docs/releases'),
+    languages: value(
+        '21 interface languages in Studio, including Arabic, Persian and Urdu in right-to-left layouts.',
+        '/docs/releases'
+    ),
     agents: value('CLI, HTTP API, MCP and installable agent skills.', '/docs/automation'),
     n8n: value(
         'Community node for self-hosted n8n: list projects/channels, create text drafts and read publications.',
         '/docs/n8n'
     ),
     insights: value(
-        'Saved provider observations for Bluesky, Mastodon and DEV.to; Bluesky/Mastodon conversations.',
+        'Delivery history for every publication, plus saved engagement where a platform reports it, such as Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram and DEV.to.',
         '/docs/providers/provider-capabilities'
     ),
     model: value(
@@ -107,7 +110,7 @@ export const alternatives: Alternative[] = [
         postdotFit: [
             'Reuse one destination across several projects without duplicating its connection.',
             'Plan manual submissions alongside automated publications.',
-            'Give collaborators scoped access and use Studio in English, French, Spanish, German or Italian.',
+            'Give collaborators scoped access and use Studio in 21 languages.',
         ],
         otherFit: [
             'Publish to a wider network catalog, including YouTube, TikTok and Pinterest.',
@@ -189,9 +192,9 @@ export const alternatives: Alternative[] = [
         summary:
             'See which capabilities belong to Mixpost Lite, which require Pro, and how Postdot handles teams, providers and integrations.',
         postdotFit: [
-            'Use all nine documented provider connections in the same free application.',
+            'Use 26 built-in networks plus manual and custom HTTP destinations in the same free application.',
             'Keep projects, shared destinations and manual channels together.',
-            'Use four Studio languages and CLI/API/MCP access without buying a feature edition.',
+            'Use Studio in 21 languages and CLI/API/MCP access without buying a feature edition.',
         ],
         otherFit: [
             'Use Pro’s approval workflows, engagement inbox and advanced reporting.',

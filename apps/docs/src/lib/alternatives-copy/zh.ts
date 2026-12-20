@@ -24,7 +24,7 @@ const texts: AlternativesTexts = {
         review: '在 Studio 中审阅草稿，显式排期，并按权限控制发布。',
         networks:
             'Bluesky、Mastodon、DEV.to、Discord、X、LinkedIn、Telegram、Facebook 和 Instagram；格式因提供方而异。',
-        languages: 'Studio 提供英语、法语、西班牙语、德语和意大利语。',
+        languages: 'Studio 提供 21 种界面语言，包括从右向左布局的阿拉伯语、波斯语和乌尔都语。',
         agents: 'CLI、HTTP API、MCP 和可安装的智能体技能。',
         n8n: '面向自托管 n8n 的社区节点：列出项目和渠道，创建文本草稿并读取发布。',
         insights: '记录了 Bluesky、Mastodon 和 DEV.to 的提供方观察数据；Bluesky 和 Mastodon 对话。',

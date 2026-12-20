@@ -189,9 +189,8 @@ const copy: SiteCopy = {
         },
         languages: {
             ariaLabel:
-                'Available in English, French, Spanish, German, Italian, Portuguese, Dutch, Polish, Japanese, Simplified Chinese, Korean and Indonesian',
-            caption:
-                'English, French, Spanish, German, Italian, Portuguese, Dutch, Polish, Japanese, Simplified Chinese, Korean and Indonesian.',
+                'Available in 21 languages: English, French, Spanish, German, Italian, Portuguese, European Portuguese, Dutch, Polish, Japanese, Simplified Chinese, Korean, Indonesian, Russian, Turkish, Vietnamese, Thai, Hindi, Arabic, Persian and Urdu. Arabic, Persian and Urdu are right to left',
+            caption: '21 languages. Arabic, Persian and Urdu read right to left.',
         },
     },
     faq: {
@@ -199,7 +198,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: 'Which destinations can I connect?',
-                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse and Micropub, plus manual and custom HTTP destinations. Check the connection guides for supported content and account requirements.',
+                answer: 'Bluesky, Mastodon, Misskey, Pixelfed, X, LinkedIn, Facebook, Instagram, YouTube, TikTok, Threads, Telegram, Discord, Slack, Matrix, Reddit, Medium, Pinterest, DEV.to, Ghost, Hashnode, WordPress, Discourse, Lemmy, Micropub and Nostr, plus manual and custom HTTP destinations. Check the connection guides for supported content and account requirements.',
             },
             {
                 question: 'Do I need developer accounts for the networks?',

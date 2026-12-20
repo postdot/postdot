@@ -191,9 +191,8 @@ const copy: SiteCopy = {
         },
         languages: {
             ariaLabel:
-                '利用可能: 英語、フランス語、スペイン語、ドイツ語、イタリア語、ポルトガル語、オランダ語、ポーランド語、日本語、簡体字中国語、韓国語、インドネシア語',
-            caption:
-                '英語、フランス語、スペイン語、ドイツ語、イタリア語、ポルトガル語、オランダ語、ポーランド語、日本語、簡体字中国語、韓国語、インドネシア語。',
+                '21言語で利用可能。アラビア語、ペルシア語、ウルドゥー語は右から左に書かれます',
+            caption: '21言語。アラビア語、ペルシア語、ウルドゥー語は右から左に書かれます。',
         },
     },
     faq: {
@@ -201,7 +200,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: 'どの配信先を接続できますか。',
-                answer: 'Bluesky、Mastodon、Misskey、X、LinkedIn、Facebook、Instagram、YouTube、Telegram、Discord、Slack、DEV.to、Ghost、Hashnode、WordPress、Matrix、Discourse、Micropubに加え、手動配信先とカスタムHTTP配信先を接続できます。対応するコンテンツとアカウント要件は接続ガイドで確認してください。',
+                answer: 'Bluesky、Mastodon、Misskey、X、LinkedIn、Facebook、Instagram、YouTube、Telegram、Discord、Slack、DEV.to、Ghost、Hashnode、WordPress、Matrix、Discourse、Pixelfed、TikTok、Threads、Reddit、Medium、Pinterest、Lemmy、Nostr、Micropubに加え、手動配信先とカスタムHTTP配信先を接続できます。対応するコンテンツとアカウント要件は接続ガイドで確認してください。',
             },
             {
                 question: 'ネットワークごとに開発者アカウントが必要ですか。',

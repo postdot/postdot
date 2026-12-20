@@ -189,10 +189,8 @@ const copy: SiteCopy = {
             caption: 'متن، ایموجی اور میڈیا۔ اوزار ہر نیٹ ورک کے مطابق ڈھل جاتے ہیں۔',
         },
         languages: {
-            ariaLabel:
-                'انگریزی، فرانسیسی، ہسپانوی، جرمن، اطالوی، پرتگالی، ڈچ، پولش، جاپانی، آسان چینی، کورین اور انڈونیشیائی میں دستیاب',
-            caption:
-                'انگریزی، فرانسیسی، ہسپانوی، جرمن، اطالوی، پرتگالی، ڈچ، پولش، جاپانی، آسان چینی، کورین اور انڈونیشیائی۔',
+            ariaLabel: '21 زبانوں میں دستیاب۔ عربی، فارسی اور اردو دائیں سے بائیں لکھی جاتی ہیں',
+            caption: '21 زبانیں۔ عربی، فارسی اور اردو دائیں سے بائیں لکھی جاتی ہیں۔',
         },
     },
     faq: {
@@ -200,7 +198,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: 'کون سی منزلیں جوڑ سکتا ہوں؟',
-                answer: 'Bluesky، Mastodon، Misskey، X، LinkedIn، Facebook، Instagram، YouTube، Telegram، Discord، Slack، DEV.to، Ghost، Hashnode، WordPress، Matrix، Discourse اور Micropub، نیز دستی اور اپنی مرضی کی HTTP منزلیں۔ معاون مواد اور اکاؤنٹ کی شرائط کے لیے کنکشن رہنما دیکھیں۔',
+                answer: 'Bluesky، Mastodon، Misskey، X، LinkedIn، Facebook، Instagram، YouTube، Telegram، Discord، Slack، DEV.to، Ghost، Hashnode، WordPress، Matrix، Discourse، Pixelfed، TikTok، Threads، Reddit، Medium، Pinterest، Lemmy، Nostr اور Micropub، نیز دستی اور اپنی مرضی کی HTTP منزلیں۔ معاون مواد اور اکاؤنٹ کی شرائط کے لیے کنکشن رہنما دیکھیں۔',
             },
             {
                 question: 'کیا مجھے نیٹ ورکس پر ڈویلپر اکاؤنٹ چاہیے؟',

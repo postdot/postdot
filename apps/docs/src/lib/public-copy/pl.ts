@@ -45,7 +45,7 @@ const copy: PublicCopy = {
         methodFirst:
             'Każde porównanie obejmuje projekty i zespoły, kanały udostępnione i ręczne, obsługę platform, języki, automatyzację, własność i działanie. Analiza bada następnie, co te różnice zmieniają w Twojej pracy.',
         methodSecond:
-            'Postdot łączy obszary robocze, projekty i kanały wielokrotnego użytku w jednym planie publikacji. Współpracownicy mogą pracować po angielsku, francusku, hiszpańsku lub niemiecku, przygotowywać szkice z agentami lub n8n i kończyć ręczne publikacje obok automatycznych.',
+            'Postdot łączy obszary robocze, projekty i kanały wielokrotnego użytku w jednym planie publikacji. Współpracownicy mogą pracować w 21 językach, przygotowywać szkice z agentami lub n8n i kończyć ręczne publikacje obok automatycznych.',
         methodTryBefore: 'Przeczytaj ',
         methodGuideLink: 'przewodnik po pierwszej publikacji',
         methodTryMiddle: ', aby wypróbować przepływ, albo ',

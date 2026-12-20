@@ -14,6 +14,7 @@ import {
     type PrivateDestinationRule,
 } from '@postdot/custom-http'
 import {
+    createAgenticAutomationStore,
     createAssistantConversationStore,
     createAssistantDueStore,
     createProjectBrowserAccessStore,
@@ -154,6 +155,10 @@ import type { ApiKeyFirstUse } from './modules/access/user-api-key-authenticatio
 import { createAccountRoutes } from './modules/account/routes'
 import type { AnalyticsCollectionRuntime } from './modules/analytics/collection-runtime'
 import { assistantKeyCapabilities } from './modules/assistant/assistant-tools'
+import {
+    createAutomationRunner,
+    createRuntimeAutomationExecutor,
+} from './modules/assistant/automation-runtime'
 import type { AssistantBrowser } from './modules/assistant/browser'
 import type { BrowserArchivePurger } from './modules/assistant/browser-purge'
 import {
@@ -396,6 +401,8 @@ export interface PostdotAppOptions {
     readonly composerAssistStore?: AssistantComposerStore
     /** Assistant token ledger and budget caps; created from the database when absent. */
     readonly assistantUsageStore?: AssistantUsageStore
+    /** Agentic automations (issue 573 step 2); store and runner are built here when absent. */
+    readonly automations?: ProjectModuleOptions['automations']
     readonly channelGifSettings?: ChannelGifSettingsStore
     /** Replaces the Klipy client in tests, so no request leaves the machine. */
     readonly gifClient?: (apiKey: string) => KlipyClient
@@ -556,6 +563,7 @@ function createDomainApp({
     gifClient,
     composerAssistStore: composerAssistStoreOption,
     assistantUsageStore: assistantUsageStoreOption,
+    automations,
     updateSettings,
     updateStatus,
     usageTelemetry,
@@ -1040,6 +1048,7 @@ function createDomainApp({
                 oidcSettings,
                 ...(assistantSettings === undefined ? {} : { assistantSettings }),
                 assistantUsageStore: resolvedAssistantUsageStore,
+                ...(automations === undefined ? {} : { automations }),
                 ...(transcriptionSettings === undefined ? {} : { transcriptionSettings }),
                 ...(webSearch === undefined ? {} : { webSearch }),
                 ...(assistantMemory === undefined ? {} : { assistantMemory }),
@@ -1235,6 +1244,7 @@ export function createApp({
     assistant,
     composerAssistStore: composerAssistStoreOption,
     assistantUsageStore: assistantUsageStoreOption,
+    automations,
     mediaUrlImporter,
     mediaPublicDelivery,
     manualStore: manualStoreOptions,
@@ -1530,10 +1540,27 @@ export function createApp({
     }
     // Set by startAssistant while the shared worker runs; routes wake through it.
     let wakeSharedAssistant: (() => void) | undefined
+    // Agentic automations (issue 573 step 2): the runner executes through
+    // the live Assistant runtime (leadership or the local one), so manual
+    // runs and the scheduler in the server entrypoint share one behaviour.
+    const automationStore = automations?.store ?? createAgenticAutomationStore(database)
+    const automationRunner = createAutomationRunner({
+        store: automationStore,
+        usage: assistantUsageStore,
+        access: assistantAccess,
+        executor: createRuntimeAutomationExecutor({
+            runtime: () => leadership?.current() ?? localAssistant,
+        }),
+        ...(assistant?.onError === undefined ? {} : { onError: assistant.onError }),
+    })
     const app = createDomainApp({
         onAnalyticsCollection,
         onConnectionHealth,
         sharedAssistantWake: () => wakeSharedAssistant?.(),
+        automations: {
+            store: automationStore,
+            runNow: automations?.runNow ?? (input => automationRunner.runNow(input)),
+        },
         composerAssistStore,
         browserAccess: browserAccessGate,
         browserQueue,

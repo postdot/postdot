@@ -48,6 +48,8 @@ const allCapabilities = [
     'browser:read',
     'browser:write',
     'browser:manage',
+    'automation:read',
+    'automation:write',
 ] as const satisfies readonly UserApiKeyCapability[]
 
 const capabilitySet = new Set<string>(allCapabilities)

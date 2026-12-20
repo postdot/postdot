@@ -29,7 +29,8 @@ const texts: AlternativesTexts = {
         review: 'Conceptbeoordeling in Studio, expliciete planning en publicatie met machtigingscontrole.',
         networks:
             'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook en Instagram; formaten verschillen per aanbieder.',
-        languages: 'Engels, Frans, Spaans, Duits en Italiaans in Studio.',
+        languages:
+            '21 interfacetalen in Studio, waaronder Arabisch, Perzisch en Urdu in rechts-naar-links-layouts.',
         agents: 'CLI, HTTP-API, MCP en installeerbare agentskills.',
         n8n: 'Communitynode voor zelfgehoste n8n: projecten en kanalen opsommen, tekstconcepten maken en publicaties lezen.',
         insights:

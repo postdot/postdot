@@ -23,7 +23,9 @@ import { GettingStartedProvider } from '@/components/first-run-checklist'
 import { ChannelAvatar, ResourceAvatar } from '@/components/identity-visuals'
 import { PageColumn } from '@/components/page-column'
 import { ProjectCreationDialog } from '@/components/project-creation-dialog'
-import { api, formatApiError, type Project, type ProjectListItem } from '@/lib/api'
+import { api, type Project, type ProjectListItem } from '@/lib/api'
+import { formatApiError } from '@/lib/api-error'
+import { authApi } from '@/lib/auth-api'
 import type { ChannelIdentityPeer } from '@/lib/channel-identity'
 import { ChannelIdentityProvider } from '@/lib/channel-identity-context'
 import {
@@ -32,17 +34,13 @@ import {
     type DashboardGlobalContextValue,
 } from '@/lib/dashboard-context'
 import {
-    readDashboardScope,
     rememberDashboardScope,
-    resolveDashboardRootProjectId,
     resolveDashboardScope,
     resolveDashboardScopeToRemember,
-    resolveStaleRememberedScope,
 } from '@/lib/dashboard-scope'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
 import { isChecklistVisible, onboardingChecklistQueryKey } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
-import { installationSettings } from '@/lib/installation-settings'
 import { ProjectRealtimeProvider } from '@/lib/project-realtime'
 import { studioRelease } from '@/lib/studio-release'
 import { useActionError } from '@/lib/use-action-error'
@@ -80,11 +78,25 @@ export const Route = createFileRoute('/dashboard')({
         workspaceId: search.workspaceId,
     }),
     loader: async ({ location, deps }) => {
+        // Loaders run in the application entry, so the authenticated client loads on demand;
+        // the session read (plain fetch) starts first so it overlaps that load.
+        const sessionPromise = authApi.getSession()
+        const [{ api: authenticatedApi }, scopeReaders] = await Promise.all([
+            import('@/lib/api'),
+            import('@/lib/dashboard-scope'),
+        ])
+        const {
+            readDashboardScope,
+            rememberDashboardScope,
+            resolveDashboardRootProjectId,
+            resolveDashboardScope,
+            resolveStaleRememberedScope,
+        } = scopeReaders
         // Session and instance access are independent reads: asking for them one after the other
         // put two round trips before any dashboard data on a 4G phone.
         const [session, instanceAccess] = await Promise.all([
-            api.getSession(),
-            api.getInstanceAccess(),
+            sessionPromise,
+            authenticatedApi.getInstanceAccess(),
         ])
         if (session === null) {
             const continuation = createLoginContinuation(
@@ -103,9 +115,9 @@ export const Route = createFileRoute('/dashboard')({
             throw redirect({ to: '/two-factor-setup' })
         }
         const [{ projects }, { categories }, workspaceResponse] = await Promise.all([
-            api.listProjects(),
-            api.listCategories({ includeArchived: true }),
-            api.listWorkspaces(),
+            authenticatedApi.listProjects(),
+            authenticatedApi.listCategories({ includeArchived: true }),
+            authenticatedApi.listWorkspaces(),
         ])
         const { workspaces, canCreateWorkspace } = workspaceResponse
         const remembered = readDashboardScope(session.user.id)
@@ -132,7 +144,11 @@ export const Route = createFileRoute('/dashboard')({
                       params: { projectId: scope.projectId },
                       replace: true,
                   })
-        if (isInstanceAdminSettingsPath(location.pathname) && !instanceAccess.isAdmin) {
+        const { installationSettings } = await import('@/lib/installation-settings')
+        if (
+            isInstanceAdminSettingsPath(location.pathname, installationSettings) &&
+            !instanceAccess.isAdmin
+        ) {
             throw returnToScope()
         }
         if (isWorkspaceSettingsPath(location.pathname)) {
@@ -492,7 +508,10 @@ function isSettingsPath(pathname: string) {
     return pathname === '/dashboard/settings' || pathname.startsWith('/dashboard/settings/')
 }
 
-function isInstanceAdminSettingsPath(pathname: string) {
+function isInstanceAdminSettingsPath(
+    pathname: string,
+    installationSettings: readonly { readonly path: string }[]
+) {
     return (
         pathname.replace(/\/$/, '') === '/dashboard/settings' ||
         installationSettings.some(page => page.path === pathname.replace(/\/$/, '')) ||

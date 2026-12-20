@@ -1,0 +1,43 @@
+---
+title: Campaigns and link tracking
+description: Group posts into campaigns and add tracking parameters to published links.
+---
+
+Marketing tools are off until you turn them on. While they are off, nothing about
+campaigns or link tracking shows in Studio, and published links send exactly the
+text you wrote.
+
+## Turn on marketing tools
+
+Project owners and editors open **Project settings**, find **Marketing tools**, and
+turn on **Enable marketing tools**. Published links then carry tracking parameters,
+and posts can be grouped into campaigns. Turning the switch off again hides the
+campaigns without deleting them or the posts in them.
+
+## Group posts into campaigns
+
+While marketing tools are on, **Campaigns** in the same settings section lists the
+project's campaigns. Add one with a name, which is unique in the project, and an
+optional color and start and end dates. Pick a campaign on a post to group it with
+the others in that campaign. Deleting a campaign unassigns its posts. The posts
+themselves stay.
+
+Filter the queue, the calendar and the publishing view in **Performance** by
+campaign to read one campaign's work at a time.
+
+## Track published links
+
+When a post with links publishes to an automatic channel, Postdot adds three
+tracking parameters when the link does not already carry them:
+
+- `utm_source`: the destination's provider, such as `bluesky` or `mastodon`
+- `utm_medium`: `social`
+- `utm_campaign`: the name of the post's campaign, when it has one
+
+A link that already has a parameter keeps your value. The parameters are fixed when
+the publication is pinned for delivery, so a retry sends the same link. In the post
+editor, **Preview tracked link** shows the link for the current channel, campaign
+and choices before it publishes.
+
+One post can opt out. Turn on **Do not track links in this post** in the editor and
+its links publish unchanged, even while the project switch is on.

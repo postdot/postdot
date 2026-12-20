@@ -190,9 +190,8 @@ const copy: SiteCopy = {
         },
         languages: {
             ariaLabel:
-                'Có sẵn bằng tiếng Anh, tiếng Pháp, tiếng Tây Ban Nha, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha, tiếng Hà Lan, tiếng Ba Lan, tiếng Nhật, tiếng Trung giản thể, tiếng Hàn và tiếng Indonesia',
-            caption:
-                'Tiếng Anh, tiếng Pháp, tiếng Tây Ban Nha, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha, tiếng Hà Lan, tiếng Ba Lan, tiếng Nhật, tiếng Trung giản thể, tiếng Hàn và tiếng Indonesia.',
+                'Có sẵn bằng 21 ngôn ngữ. Tiếng Ả Rập, tiếng Ba Tư và tiếng Urdu đọc từ phải sang trái',
+            caption: '21 ngôn ngữ. Tiếng Ả Rập, tiếng Ba Tư và tiếng Urdu đọc từ phải sang trái.',
         },
     },
     faq: {
@@ -200,7 +199,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: 'Có thể kết nối những nơi đăng nào?',
-                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse và Micropub, cùng các nơi đăng thủ công và HTTP tùy chỉnh. Xem hướng dẫn kết nối để biết nội dung được hỗ trợ và yêu cầu tài khoản.',
+                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse, Pixelfed, TikTok, Threads, Reddit, Medium, Pinterest, Lemmy, Nostr và Micropub, cùng các nơi đăng thủ công và HTTP tùy chỉnh. Xem hướng dẫn kết nối để biết nội dung được hỗ trợ và yêu cầu tài khoản.',
             },
             {
                 question: 'Các mạng có bắt buộc tài khoản nhà phát triển không?',

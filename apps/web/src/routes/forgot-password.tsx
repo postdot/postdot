@@ -5,7 +5,8 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useId, useRef, useState, type FormEvent } from 'react'
 
 import { AuthShell } from '@/components/auth-shell'
-import { ApiError, api, formatApiError } from '@/lib/api'
+import { ApiError, formatApiError } from '@/lib/api-error'
+import { authApi } from '@/lib/auth-api'
 import { emailFieldError } from '@/lib/auth-validation'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -38,7 +39,10 @@ function ForgotPasswordPage() {
         setPending(true)
 
         try {
-            await api.requestPasswordReset(email.trim(), `${window.location.origin}/reset-password`)
+            await authApi.requestPasswordReset(
+                email.trim(),
+                `${window.location.origin}/reset-password`
+            )
             setSubmitted(true)
         } catch (caughtError) {
             setError(

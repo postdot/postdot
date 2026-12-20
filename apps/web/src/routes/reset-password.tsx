@@ -5,7 +5,8 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useId, useRef, useState, type FormEvent } from 'react'
 
 import { AuthShell } from '@/components/auth-shell'
-import { ApiError, api, formatApiError } from '@/lib/api'
+import { ApiError, formatApiError } from '@/lib/api-error'
+import { authApi } from '@/lib/auth-api'
 import { passwordFieldError } from '@/lib/auth-validation'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -64,7 +65,7 @@ function ResetPasswordPage() {
 
         setPending(true)
         try {
-            await api.resetPassword(search.token, password)
+            await authApi.resetPassword(search.token, password)
             setComplete(true)
         } catch (caughtError) {
             setError(

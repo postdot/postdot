@@ -45,7 +45,7 @@ const copy: PublicCopy = {
         methodFirst:
             'Her karşılaştırma projeleri ve ekipleri, paylaşılan ve elle yönetilen kanalları, platform desteğini, dilleri, otomasyonu, sahipliği ve işletimi ele alır. Ardından analiz, bu farkların sizin işinizde neyi değiştirdiğine bakar.',
         methodSecond:
-            'Postdot çalışma alanlarını, projeleri ve yeniden kullanılabilir kanalları tek bir yayın planında bir araya getirir. Ekip arkadaşları İngilizce, Fransızca, İspanyolca veya Almanca çalışabilir, ajanlarla ya da n8n ile taslak hazırlayabilir ve elle yapılan yayınları otomatik olanların yanında tamamlayabilir.',
+            'Postdot çalışma alanlarını, projeleri ve yeniden kullanılabilir kanalları tek bir yayın planında bir araya getirir. Ekip arkadaşları 21 dilde çalışabilir, ajanlarla ya da n8n ile taslak hazırlayabilir ve elle yapılan yayınları otomatik olanların yanında tamamlayabilir.',
         methodTryBefore: 'İş akışını denemek için ',
         methodGuideLink: 'ilk yayın kılavuzunu',
         methodTryMiddle: ' okuyun ya da ',

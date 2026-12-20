@@ -36,6 +36,8 @@ export const postdotApiKeyCapabilities = [
     'browser:read',
     'browser:write',
     'browser:manage',
+    'automation:read',
+    'automation:write',
 ] as const
 
 export type PostdotApiKeyCapability = (typeof postdotApiKeyCapabilities)[number]
@@ -85,6 +87,8 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'browser:read': ['browser', 'read'],
     'browser:write': ['browser', 'write'],
     'browser:manage': ['browser', 'manage'],
+    'automation:read': ['automation', 'read'],
+    'automation:write': ['automation', 'write'],
 }
 
 export function permissionsForCapabilities(
@@ -692,6 +696,19 @@ export function requiredApiKeyCapability(
         if (detail.length === 0 && normalizedMethod === 'POST') return 'guidelines:write'
         if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
             return 'guidelines:write'
+        return null
+    }
+
+    if (resource === 'automations') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'automation:read'
+        if (detail.length === 0 && normalizedMethod === 'POST') return 'automation:write'
+        if (detail.length === 1 && normalizedMethod === 'GET') return 'automation:read'
+        if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
+            return 'automation:write'
+        if (detail.length === 2 && detail[1] === 'run' && normalizedMethod === 'POST')
+            return 'automation:write'
+        if (detail.length === 2 && detail[1] === 'runs' && normalizedMethod === 'GET')
+            return 'automation:read'
         return null
     }
 

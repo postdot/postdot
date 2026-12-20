@@ -3,6 +3,7 @@ import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { AuthShell } from '@/components/auth-shell'
 import { TwoFactorSetupFlow } from '@/components/two-factor-setup'
 import { api } from '@/lib/api'
+import { authApi } from '@/lib/auth-api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -10,9 +11,11 @@ import * as m from '@/paraglide/messages.js'
 // every other Studio call until they do, so this page stands outside the dashboard.
 export const Route = createFileRoute('/two-factor-setup')({
     loader: async () => {
-        const session = await api.getSession()
+        const session = await authApi.getSession()
         if (session === null) throw redirect({ to: '/login', search: { continue: undefined } })
-        const access = await api.getInstanceAccess()
+        // Loaders run in the application entry, so the authenticated client loads on demand.
+        const { api: authenticatedApi } = await import('@/lib/api')
+        const access = await authenticatedApi.getInstanceAccess()
         if (!access.twoFactorSetupRequired) throw redirect({ to: '/dashboard' })
         return null
     },

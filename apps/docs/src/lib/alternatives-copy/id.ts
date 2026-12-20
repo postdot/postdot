@@ -29,7 +29,8 @@ const texts: AlternativesTexts = {
         review: 'Peninjauan draf di Studio, penjadwalan eksplisit, dan penerbitan yang dikontrol oleh izin.',
         networks:
             'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook, dan Instagram; format bervariasi menurut penyedia.',
-        languages: 'Bahasa Inggris, Prancis, Spanyol, Jerman, dan Italia di Studio.',
+        languages:
+            '21 bahasa antarmuka di Studio, termasuk Arab, Persia, dan Urdu dalam tata letak kanan ke kiri.',
         agents: 'CLI, API HTTP, MCP, dan keterampilan agen yang dapat diinstal.',
         n8n: 'Node komunitas untuk n8n yang dihosting sendiri: daftar proyek dan kanal, buat draf teks, dan baca publikasi.',
         insights:

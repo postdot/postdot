@@ -30,7 +30,8 @@ const texts: AlternativesTexts = {
         review: 'Relecture des brouillons dans Studio, planification explicite et publication contrôlée par les permissions.',
         networks:
             'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook et Instagram ; les formats varient selon le fournisseur.',
-        languages: 'Anglais, français, espagnol, allemand et italien dans Studio.',
+        languages:
+            '21 langues d’interface dans Studio, dont l’arabe, le persan et l’ourdou en mise en page de droite à gauche.',
         agents: 'CLI, API HTTP, MCP et compétences d’agent installables.',
         n8n: 'Nœud communautaire pour n8n auto-hébergé : lister projets et canaux, créer des brouillons texte et lire les publications.',
         insights:

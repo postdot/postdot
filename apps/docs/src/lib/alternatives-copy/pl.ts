@@ -26,7 +26,8 @@ const texts: AlternativesTexts = {
         review: 'Przegląd szkiców w Studio, jawne planowanie i publikacja kontrolowana uprawnieniami.',
         networks:
             'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook i Instagram; formaty różnią się według dostawcy.',
-        languages: 'Angielski, francuski, hiszpański, niemiecki i włoski w Studio.',
+        languages:
+            '21 języków interfejsu w Studio, w tym arabski, perski i urdu w układach od prawej do lewej.',
         agents: 'CLI, API HTTP, MCP i instalowalne skille agentów.',
         n8n: 'Węzeł społeczności dla self-hosted n8n: listowanie projektów i kanałów, tworzenie szkiców tekstowych i odczyt publikacji.',
         insights:

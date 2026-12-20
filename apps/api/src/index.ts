@@ -18,8 +18,10 @@ import {
     createBrowserTabStore,
     createProjectBrowserAccessStore,
     createProjectBrowserSessionsStore,
+    createAgenticAutomationStore,
     createAssistantConnectionsStore,
     createAssistantDueStore,
+    createAssistantUsageStore,
     createAssistantMemoryStore,
     createAssistantPeopleStore,
     createInstallationAssistantSettingsStore,
@@ -85,6 +87,7 @@ import {
 } from './config'
 import { printMaintenanceHelp, runMaintenanceCommand } from './maintenance'
 import type { AnalyticsCollectionRuntime } from './modules/analytics/collection-runtime'
+import { createAutomationScheduler } from './modules/assistant/automation-runtime'
 import { createAssistantBrowser } from './modules/assistant/browser'
 import { createBrowserArchivePurger } from './modules/assistant/browser-purge'
 import { createAssistantDueRuntime } from './modules/assistant/due-runtime'
@@ -451,6 +454,17 @@ async function startServerWithRuntimeLock(
             (await isLabsFeatureEnabled(labsSettings, 'assistant-browser')),
         onError: () => console.error('[postdot-assistant] due publication runtime error'),
         instanceId: assistantInstanceId,
+    })
+    // Agentic automations (issue 573 step 2): the same leadership runtime
+    // executes claimed occurrences; while the assistant is unconfigured a
+    // pass claims nothing and due instants coalesce to the next one.
+    const automationScheduler = createAutomationScheduler({
+        store: createAgenticAutomationStore(database),
+        usage: createAssistantUsageStore(database),
+        access,
+        current: () => assistantLeadership?.current() ?? assistantRuntime,
+        enabled: () => assistantSettings.current() !== undefined,
+        onError: () => console.error('[postdot-assistant] automation runtime error'),
     })
     let assistantLeadership: AssistantLeadership | undefined
     const assistantCipher = createSecretCipher({
@@ -1092,6 +1106,7 @@ async function startServerWithRuntimeLock(
     dependencies.stopWorker = async () => {
         await assistantBrowser?.flushTabs?.().catch(() => {})
         await assistantDueRuntime.stop()
+        await automationScheduler.stop()
         await assistantLeadership?.stop()
         await assistantRuntime?.close()
         await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
@@ -1344,6 +1359,7 @@ async function startServerWithRuntimeLock(
         feedPollingRuntime?.start()
         usagePulseRuntime.start()
         assistantDueRuntime.start()
+        automationScheduler.start()
         await Promise.all([
             worker.start(),
             ...postPublishSchedulers.map(check => check.start()),
