@@ -6311,5 +6311,16 @@
     "automations_run_actions_label": "実行した操作",
     "automations_run_no_actions_label": "操作はありませんでした",
     "automations_run_error_label": "問題の内容",
-    "automations_run_tokens_label": "使用トークン数"
+    "automations_run_tokens_label": "使用トークン数",
+    "composer_bridge_continue_in_assistant": "アシスタントで続ける",
+    "composer_bridge_apply_to_composer": "投稿に適用",
+    "composer_bridge_apply_replace_description": "現在の投稿テキストを置き換えますか？",
+    "composer_bridge_apply_replace_text": "テキストを置き換え",
+    "composer_bridge_applied_message": "投稿に適用しました。",
+    "composer_bridge_replaced_message": "アシスタントのテキストに置き換えました。",
+    "composer_bridge_handoff_intro": "{channels} 向けの投稿を作成しています。この下書きを推敲するのを手伝ってください。",
+    "composer_bridge_handoff_intro_no_channels": "投稿を作成しています。この下書きを推敲するのを手伝ってください。",
+    "composer_bridge_handoff_title_label": "タイトル",
+    "composer_bridge_handoff_draft_label": "下書き",
+    "composer_bridge_handoff_proposal_label": "文章支援からの提案"
 }

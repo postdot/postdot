@@ -6316,5 +6316,16 @@
     "automations_run_actions_label": "की गई क्रियाएँ",
     "automations_run_no_actions_label": "कोई क्रिया नहीं की गई",
     "automations_run_error_label": "क्या गलत हुआ",
-    "automations_run_tokens_label": "प्रयुक्त टोकन"
+    "automations_run_tokens_label": "प्रयुक्त टोकन",
+    "composer_bridge_continue_in_assistant": "असिस्टेंट में जारी रखें",
+    "composer_bridge_apply_to_composer": "पोस्ट पर लागू करें",
+    "composer_bridge_apply_replace_description": "वर्तमान पोस्ट टेक्स्ट बदलें?",
+    "composer_bridge_apply_replace_text": "टेक्स्ट बदलें",
+    "composer_bridge_applied_message": "पोस्ट पर लागू किया गया।",
+    "composer_bridge_replaced_message": "असिस्टेंट के टेक्स्ट से बदला गया।",
+    "composer_bridge_handoff_intro": "मैं {channels} के लिए एक पोस्ट पर काम कर रहा हूँ। इस मसौदे को सुधारने में मेरी मदद करें।",
+    "composer_bridge_handoff_intro_no_channels": "मैं एक पोस्ट पर काम कर रहा हूँ। इस मसौदे को सुधारने में मेरी मदद करें।",
+    "composer_bridge_handoff_title_label": "शीर्षक",
+    "composer_bridge_handoff_draft_label": "मसौदा",
+    "composer_bridge_handoff_proposal_label": "लेखन सहायता का सुझाव"
 }

@@ -6316,5 +6316,16 @@
     "automations_run_actions_label": "کیے گئے اقدامات",
     "automations_run_no_actions_label": "کوئی اقدام نہیں کیا گیا",
     "automations_run_error_label": "کیا غلط ہوا",
-    "automations_run_tokens_label": "استعمال شدہ ٹوکن"
+    "automations_run_tokens_label": "استعمال شدہ ٹوکن",
+    "composer_bridge_continue_in_assistant": "اسسٹنٹ میں جاری رکھیں",
+    "composer_bridge_apply_to_composer": "پوسٹ پر لاگو کریں",
+    "composer_bridge_apply_replace_description": "موجودہ پوسٹ کا متن تبدیل کریں؟",
+    "composer_bridge_apply_replace_text": "متن تبدیل کریں",
+    "composer_bridge_applied_message": "پوسٹ پر لاگو کر دیا گیا۔",
+    "composer_bridge_replaced_message": "اسسٹنٹ کے متن سے تبدیل کر دیا گیا۔",
+    "composer_bridge_handoff_intro": "میں {channels} کے لیے ایک پوسٹ پر کام کر رہا ہوں۔ اس مسودے کو بہتر بنانے میں میری مدد کریں۔",
+    "composer_bridge_handoff_intro_no_channels": "میں ایک پوسٹ پر کام کر رہا ہوں۔ اس مسودے کو بہتر بنانے میں میری مدد کریں۔",
+    "composer_bridge_handoff_title_label": "عنوان",
+    "composer_bridge_handoff_draft_label": "مسودہ",
+    "composer_bridge_handoff_proposal_label": "تحریری مدد کی تجویز"
 }

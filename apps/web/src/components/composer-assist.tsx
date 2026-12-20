@@ -378,6 +378,7 @@ export function ComposerAssistProposalCard({
     onAcceptAll,
     onRetry,
     onDismiss,
+    onContinueInAssistant,
 }: {
     readonly proposal: ComposerAssistProposal
     readonly pending: boolean
@@ -387,6 +388,8 @@ export function ComposerAssistProposalCard({
     readonly onAcceptAll?: () => void
     readonly onRetry: () => void
     readonly onDismiss: () => void
+    /** Carries this proposal into the Assistant; absent when the Assistant is unavailable. */
+    readonly onContinueInAssistant?: () => void
 }) {
     const [editing, setEditing] = useState(false)
     const [edited, setEdited] = useState('')
@@ -464,6 +467,16 @@ export function ComposerAssistProposalCard({
                     <Button type="button" variant="ghost" size="sm" onClick={onDismiss}>
                         {m.composer_assist_dismiss()}
                     </Button>
+                    {onContinueInAssistant ? (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={pending}
+                            onClick={onContinueInAssistant}>
+                            {m.composer_bridge_continue_in_assistant()}
+                        </Button>
+                    ) : null}
                 </div>
             </div>
         )
@@ -533,6 +546,16 @@ export function ComposerAssistProposalCard({
                 <Button type="button" variant="ghost" size="sm" onClick={onDismiss}>
                     {m.composer_assist_dismiss()}
                 </Button>
+                {onContinueInAssistant ? (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={pending}
+                        onClick={onContinueInAssistant}>
+                        {m.composer_bridge_continue_in_assistant()}
+                    </Button>
+                ) : null}
             </div>
         </div>
     )

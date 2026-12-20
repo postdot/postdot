@@ -6311,5 +6311,16 @@
     "automations_run_actions_label": "Tindakan yang diambil",
     "automations_run_no_actions_label": "Tidak ada tindakan yang diambil",
     "automations_run_error_label": "Apa yang salah",
-    "automations_run_tokens_label": "Token terpakai"
+    "automations_run_tokens_label": "Token terpakai",
+    "composer_bridge_continue_in_assistant": "Lanjutkan di Asisten",
+    "composer_bridge_apply_to_composer": "Terapkan ke postingan",
+    "composer_bridge_apply_replace_description": "Ganti teks postingan saat ini?",
+    "composer_bridge_apply_replace_text": "Ganti teks",
+    "composer_bridge_applied_message": "Diterapkan ke postingan.",
+    "composer_bridge_replaced_message": "Diganti dengan teks dari Asisten.",
+    "composer_bridge_handoff_intro": "Saya sedang mengerjakan postingan untuk {channels}. Bantu saya menyempurnakan draf ini.",
+    "composer_bridge_handoff_intro_no_channels": "Saya sedang mengerjakan postingan. Bantu saya menyempurnakan draf ini.",
+    "composer_bridge_handoff_title_label": "Judul",
+    "composer_bridge_handoff_draft_label": "Draf",
+    "composer_bridge_handoff_proposal_label": "Saran dari bantuan penulisan"
 }

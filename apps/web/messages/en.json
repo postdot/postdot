@@ -6316,5 +6316,16 @@
     "automations_run_actions_label": "Actions taken",
     "automations_run_no_actions_label": "No actions taken",
     "automations_run_error_label": "What went wrong",
-    "automations_run_tokens_label": "Tokens used"
+    "automations_run_tokens_label": "Tokens used",
+    "composer_bridge_continue_in_assistant": "Continue in Assistant",
+    "composer_bridge_apply_to_composer": "Apply to composer",
+    "composer_bridge_apply_replace_description": "Replace the current composer text?",
+    "composer_bridge_apply_replace_text": "Replace text",
+    "composer_bridge_applied_message": "Applied to composer.",
+    "composer_bridge_replaced_message": "Replaced with text from the Assistant.",
+    "composer_bridge_handoff_intro": "I’m working on a post for {channels}. Help me refine this draft.",
+    "composer_bridge_handoff_intro_no_channels": "I’m working on a post. Help me refine this draft.",
+    "composer_bridge_handoff_title_label": "Title",
+    "composer_bridge_handoff_draft_label": "Draft",
+    "composer_bridge_handoff_proposal_label": "Suggestion from writing help"
 }

@@ -6420,5 +6420,16 @@
     "automations_run_actions_label": "Azioni eseguite",
     "automations_run_no_actions_label": "Nessuna azione eseguita",
     "automations_run_error_label": "Cos’è andato storto",
-    "automations_run_tokens_label": "Token usati"
+    "automations_run_tokens_label": "Token usati",
+    "composer_bridge_continue_in_assistant": "Continua nell’assistente",
+    "composer_bridge_apply_to_composer": "Applica alla pubblicazione",
+    "composer_bridge_apply_replace_description": "Sostituire il testo attuale della pubblicazione?",
+    "composer_bridge_apply_replace_text": "Sostituisci il testo",
+    "composer_bridge_applied_message": "Applicato alla pubblicazione.",
+    "composer_bridge_replaced_message": "Sostituito con il testo dell’assistente.",
+    "composer_bridge_handoff_intro": "Sto lavorando a un post per {channels}. Aiutami a migliorare questa bozza.",
+    "composer_bridge_handoff_intro_no_channels": "Sto lavorando a un post. Aiutami a migliorare questa bozza.",
+    "composer_bridge_handoff_title_label": "Titolo",
+    "composer_bridge_handoff_draft_label": "Bozza",
+    "composer_bridge_handoff_proposal_label": "Suggerimento dell’aiuto alla scrittura"
 }

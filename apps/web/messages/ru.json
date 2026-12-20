@@ -6524,5 +6524,16 @@
     "automations_run_actions_label": "Выполненные действия",
     "automations_run_no_actions_label": "Действия не выполнялись",
     "automations_run_error_label": "Что пошло не так",
-    "automations_run_tokens_label": "Использовано токенов"
+    "automations_run_tokens_label": "Использовано токенов",
+    "composer_bridge_continue_in_assistant": "Продолжить в Ассистенте",
+    "composer_bridge_apply_to_composer": "Применить к публикации",
+    "composer_bridge_apply_replace_description": "Заменить текущий текст публикации?",
+    "composer_bridge_apply_replace_text": "Заменить текст",
+    "composer_bridge_applied_message": "Применено к публикации.",
+    "composer_bridge_replaced_message": "Заменено текстом из Ассистента.",
+    "composer_bridge_handoff_intro": "Я работаю над публикацией для {channels}. Помогите мне доработать этот черновик.",
+    "composer_bridge_handoff_intro_no_channels": "Я работаю над публикацией. Помогите мне доработать этот черновик.",
+    "composer_bridge_handoff_title_label": "Заголовок",
+    "composer_bridge_handoff_draft_label": "Черновик",
+    "composer_bridge_handoff_proposal_label": "Предложение языкового помощника"
 }
