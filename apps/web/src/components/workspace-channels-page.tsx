@@ -465,7 +465,7 @@ function WorkspaceChannelContent({
                                       })
                                     : null
                             const rowNotes = [setupNote, healthNote].filter(
-                                (note): note is string => note !== null
+                                (note): note is NonNullable<typeof note> => note !== null
                             )
                             const reconnectProjectId =
                                 channel.canManage &&
