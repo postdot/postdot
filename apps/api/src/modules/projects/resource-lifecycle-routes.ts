@@ -6,6 +6,7 @@ import {
 } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import { errorResponse } from './models'
 import type { AuthenticatedElysia } from './types'
 
@@ -109,7 +110,7 @@ export function registerResourceLifecycleRoutes<const Routes extends Record<stri
             throw error
         }
     }
-    return app
+    const routeGroup1 = app
         .get(
             '/api/resource-removals',
             {
@@ -258,6 +259,7 @@ export function registerResourceLifecycleRoutes<const Routes extends Record<stri
                     : result
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .get(
             '/api/workspaces/:workspaceId/lifecycle',
             {
@@ -363,4 +365,7 @@ export function registerResourceLifecycleRoutes<const Routes extends Record<stri
                     : result
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] & (typeof routeGroup2)['~Routes']
+    >(routeGroup2)
 }

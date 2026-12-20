@@ -2,6 +2,7 @@ import { DomainInvariantError, publishedLinkDecision } from '@postdot/core'
 import type { AccessStore, PublicationDestinationState } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import type { createQuoteValidation } from '../../providers/quote-validation'
 import { apiKeyHasCapability } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
@@ -101,7 +102,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
         reason: Type.Union([Type.Literal('minimum_interval'), Type.Null()]),
         confirmation: Type.String(),
     })
-    return app
+    const withCadence = app
         .post(
             '/api/projects/:projectId/publications/:publicationId/move',
             {
@@ -437,6 +438,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 return { destination }
             }
         )
+    const withComposerDrafts = widenAuthenticatedElysia(withCadence)
         .get(
             '/api/projects/:projectId/publication-composer-draft',
             {
@@ -749,6 +751,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 return { publications }
             }
         )
+    const withScheduling = widenAuthenticatedElysia(withComposerDrafts)
         .get(
             '/api/projects/:projectId/publications/approval-requests',
             {
@@ -1116,6 +1119,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 return status(201, { post: result.post, publication: result.publication })
             }
         )
+    const withApprovalRequests = widenAuthenticatedElysia(withScheduling)
         .post(
             '/api/projects/:projectId/publications/:publicationId/approval-request',
             {
@@ -1491,6 +1495,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     : { adoptions }
             }
         )
+    const withDraftsAndPublishing = widenAuthenticatedElysia(withApprovalRequests)
         .post(
             '/api/projects/:projectId/publications/:publicationId/draft/assess-adoption',
             {
@@ -1830,6 +1835,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 return { publication }
             }
         )
+    const withPublicationRetry = widenAuthenticatedElysia(withDraftsAndPublishing)
         .post(
             '/api/projects/:projectId/publications/:publicationId/retry',
             {
@@ -1961,4 +1967,12 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 return { publication: result.publication }
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof withCadence)['~Routes'] &
+            (typeof withComposerDrafts)['~Routes'] &
+            (typeof withScheduling)['~Routes'] &
+            (typeof withApprovalRequests)['~Routes'] &
+            (typeof withDraftsAndPublishing)['~Routes'] &
+            (typeof withPublicationRetry)['~Routes']
+    >(withPublicationRetry)
 }

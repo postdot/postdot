@@ -20,6 +20,7 @@ import {
 } from '@postdot/db'
 
 import type { AuthenticatedElysia } from '../../plugins/auth'
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import {
     invokeWebhookSender,
     redactSecretsFromExcerpt,
@@ -217,7 +218,7 @@ export function registerWebhookRoutes<const Routes extends Record<string, unknow
             now,
         })
 
-    return app
+    const routeGroup1 = app
         .get(
             '/api/projects/:projectId/webhooks',
             {
@@ -519,6 +520,7 @@ export function registerWebhookRoutes<const Routes extends Record<string, unknow
                 return { webhook: toWebhookResponse(resumed) }
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .post(
             '/api/projects/:projectId/webhooks/:webhookId/rotate-secret',
             {
@@ -869,4 +871,7 @@ export function registerWebhookRoutes<const Routes extends Record<string, unknow
                 return { delivery: toDeliveryResponse(recorded) }
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] & (typeof routeGroup2)['~Routes']
+    >(routeGroup2)
 }

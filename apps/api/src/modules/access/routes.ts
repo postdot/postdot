@@ -18,6 +18,8 @@ import {
     sessionSecurity,
     type AuthenticatedElysia,
     type PostdotAuthenticationMethod,
+    preserveAuthenticatedRoutes,
+    widenAuthenticatedElysia,
 } from '../../plugins/auth'
 import {
     apiKeyHasCapability,
@@ -189,7 +191,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
 ) {
     const serverActions = createPostdotAuthServerActions(auth)
 
-    return app
+    const routeGroup1 = app
         .get(
             '/api/access',
             {
@@ -646,6 +648,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 }
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .delete(
             '/api/access/members/:userId/api-keys/:keyId',
             {
@@ -839,6 +842,9 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 return result
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] & (typeof routeGroup2)['~Routes']
+    >(routeGroup2)
 }
 
 export type AccessSummaryResponse = {

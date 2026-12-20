@@ -38,7 +38,7 @@ export function createErrorHandler(logger?: Logger, reportServerFailure?: Server
 
     const app = new Elysia({ name: 'postdot-error-handler' })
 
-    app.request(({ request, set }) => {
+    app.onRequest(({ request, set }) => {
         if (logger === undefined) return
 
         const requestId = randomUUID()
@@ -46,7 +46,7 @@ export function createErrorHandler(logger?: Logger, reportServerFailure?: Server
         set.headers['x-request-id'] = requestId
     })
 
-    app.error('global', ({ error, request, path, route, set }) => {
+    app.onError('global', ({ error, request, path, route, set }) => {
         if (error instanceof ResourceLifecycleError || isResourceReadOnlyTriggerError(error)) {
             set.status = 409
             return {
@@ -162,7 +162,7 @@ export function createErrorHandler(logger?: Logger, reportServerFailure?: Server
         }
     })
 
-    app.afterResponse(({ request, path, route, set }) => {
+    app.onAfterResponse(({ request, path, route, set }) => {
         const status = typeof set.status === 'number' ? set.status : 200
         if (status < 500 || logger === undefined) return
 

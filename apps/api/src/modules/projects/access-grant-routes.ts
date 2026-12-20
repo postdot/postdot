@@ -1,6 +1,7 @@
 import type { AccessProjectRole, AccessStore } from '@postdot/db'
 
 import type { AuthenticatedElysia } from '../../plugins/auth'
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import {
     errorResponse,
     projectMemberRemovedSchema,
@@ -76,7 +77,7 @@ export function registerProjectAccessGrantRoutes<const Routes extends Record<str
     app: AuthenticatedElysia<Routes>,
     access: AccessStore
 ) {
-    return app
+    const routeGroup1 = app
         .get(
             '/api/projects/:projectId/user-grants',
             {
@@ -314,6 +315,7 @@ export function registerProjectAccessGrantRoutes<const Routes extends Record<str
                 return status(201, { grant })
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .patch(
             '/api/projects/:projectId/team-grants/:teamId',
             {
@@ -394,4 +396,7 @@ export function registerProjectAccessGrantRoutes<const Routes extends Record<str
                 return { removed: true as const }
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] & (typeof routeGroup2)['~Routes']
+    >(routeGroup2)
 }

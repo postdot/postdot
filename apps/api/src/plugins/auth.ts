@@ -176,7 +176,7 @@ export function createAuthenticatedElysia(
         error: { code: 'post_in_trash', message: 'This post is in the trash' },
     }
     const authenticated = new Elysia()
-        .afterResponse(({ request }) => {
+        .onAfterResponse(({ request }) => {
             releases.get(request)?.()
             releases.delete(request)
         })
@@ -369,7 +369,7 @@ export function createAuthenticatedElysia(
 // inference without making every module depend on the exact previous module.
 export type AuthenticatedElysia<Routes extends Record<string, unknown> = {}> = Elysia<
     AuthenticatedElysiaBase['~Prefix'],
-    AuthenticatedElysiaBase['~Scope'],
+    Exclude<NonNullable<AuthenticatedElysiaBase['~config']>['as'], undefined>,
     AuthenticatedElysiaBase['~Singleton'],
     AuthenticatedElysiaBase['~Definitions'],
     AuthenticatedElysiaBase['~Metadata'],
@@ -377,3 +377,30 @@ export type AuthenticatedElysia<Routes extends Record<string, unknown> = {}> = E
     AuthenticatedElysiaBase['~Ephemeral'],
     AuthenticatedElysiaBase['~Volatile']
 >
+
+/**
+ * Reset the route accumulator at a seam inside one long segment chain.
+ *
+ * rc.10's `Elysia` carries `Routes` as an invariant, and every route call resolves
+ * used-route errors over the accumulated type, so one chain threading dozens
+ * of register steps produces a union too complex to represent (TS2590).
+ * Starting each segment from a fresh `AuthenticatedElysia` bounds its
+ * inference to that segment's own routes. The runtime instance is unchanged:
+ * segments keep registering on the same app, in the same order.
+ */
+export function widenAuthenticatedElysia(app: unknown): AuthenticatedElysia {
+    return app as AuthenticatedElysia
+}
+
+/**
+ * Reattach every segment's route type at a compositor's return boundary.
+ *
+ * Eden Treaty reads the final app's `~Routes`, so the widened segments must
+ * be intersected back into one `AuthenticatedElysia` here. The cast is
+ * type-only: the returned runtime app already carries every segment's routes.
+ */
+export function preserveAuthenticatedRoutes<Routes extends Record<string, unknown>>(
+    app: unknown
+): AuthenticatedElysia<Routes> {
+    return app as AuthenticatedElysia<Routes>
+}

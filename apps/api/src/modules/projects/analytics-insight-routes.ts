@@ -12,6 +12,7 @@ import type {
 } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import {
     providerMetricCatalog,
     type ProviderMetricAvailability,
@@ -303,7 +304,7 @@ export function registerAnalyticsInsightRoutes<const Routes extends Record<strin
 ) {
     const now = options.now ?? Date.now
 
-    return app
+    const routeGroup1 = app
         .get(
             '/api/projects/:projectId/analytics/top-publications',
             {
@@ -577,39 +578,42 @@ export function registerAnalyticsInsightRoutes<const Routes extends Record<strin
                 }
             }
         )
-        .put(
-            '/api/settings/analytics',
-            {
-                auth: true,
-                body: saveAnalyticsSettingsBody,
-                response: {
-                    200: analyticsSettingsSchema,
-                    401: errorResponse,
-                    403: errorResponse,
-                    422: errorResponse,
-                },
-                detail: {
-                    operationId: 'saveAnalyticsSettings',
-                    summary: 'Save the scheduled engagement collection setting',
-                    description:
-                        'Saves the installation ladder and switch. Omitted fields keep their saved value. Installation administrators only. API keys need instance:admin.',
-                    tags: ['Configuration'],
-                },
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1).put(
+        '/api/settings/analytics',
+        {
+            auth: true,
+            body: saveAnalyticsSettingsBody,
+            response: {
+                200: analyticsSettingsSchema,
+                401: errorResponse,
+                403: errorResponse,
+                422: errorResponse,
             },
-            async ({ body, status, user }) => {
-                if (!(await options.access.isInstanceAdmin(user.id))) {
-                    return status(403, adminRequired)
-                }
-                await options.settings.write({
-                    enabled: body.enabled,
-                    stepsHours: body.stepsHours,
-                })
-                options.onSettingsWrite?.()
-                const setting = await options.settings.read()
-                return {
-                    ...setting,
-                    channels: await options.settings.listChannels(),
-                }
+            detail: {
+                operationId: 'saveAnalyticsSettings',
+                summary: 'Save the scheduled engagement collection setting',
+                description:
+                    'Saves the installation ladder and switch. Omitted fields keep their saved value. Installation administrators only. API keys need instance:admin.',
+                tags: ['Configuration'],
+            },
+        },
+        async ({ body, status, user }) => {
+            if (!(await options.access.isInstanceAdmin(user.id))) {
+                return status(403, adminRequired)
             }
-        )
+            await options.settings.write({
+                enabled: body.enabled,
+                stepsHours: body.stepsHours,
+            })
+            options.onSettingsWrite?.()
+            const setting = await options.settings.read()
+            return {
+                ...setting,
+                channels: await options.settings.listChannels(),
+            }
+        }
+    )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] & (typeof routeGroup2)['~Routes']
+    >(routeGroup2)
 }

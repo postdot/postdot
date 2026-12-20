@@ -4,7 +4,11 @@ import type { createManualStore, AccessStore } from '@postdot/db'
 import type { Logger } from 'pino'
 import { Type } from 'typebox'
 
-import { type AuthenticatedElysia } from '../../plugins/auth'
+import {
+    preserveAuthenticatedRoutes,
+    widenAuthenticatedElysia,
+    type AuthenticatedElysia,
+} from '../../plugins/auth'
 import { readOAuthReadiness } from '../../providers/application-presentation'
 import {
     registerProviderPublisherRoutes,
@@ -242,11 +246,12 @@ export function registerPublisherRoutes<const Routes extends Record<string, unkn
         },
     }
 
-    const withDisconnect = registerProviderPublisherRoutes(
-        routes,
+    const withProviderRoutes = registerProviderPublisherRoutes(
+        widenAuthenticatedElysia(routes),
         publisher,
         providerOptions
-    ).delete(
+    )
+    const withDisconnect = widenAuthenticatedElysia(withProviderRoutes).delete(
         '/api/projects/:projectId/channels/:channelId/publisher',
         {
             auth: true,
@@ -304,12 +309,22 @@ export function registerPublisherRoutes<const Routes extends Record<string, unkn
         }
     )
 
-    return registerChannelComposerRoutes(withDisconnect, publisher, {
-        access: options.access,
-        channels: options.channels,
-        ...(options.composerFetcher === undefined
-            ? {}
-            : { composerFetcher: options.composerFetcher }),
-        ...(options.now === undefined ? {} : { now: options.now }),
-    })
+    const withComposerRoutes = registerChannelComposerRoutes(
+        widenAuthenticatedElysia(withDisconnect),
+        publisher,
+        {
+            access: options.access,
+            channels: options.channels,
+            ...(options.composerFetcher === undefined
+                ? {}
+                : { composerFetcher: options.composerFetcher }),
+            ...(options.now === undefined ? {} : { now: options.now }),
+        }
+    )
+    return preserveAuthenticatedRoutes<
+        (typeof routes)['~Routes'] &
+            (typeof withProviderRoutes)['~Routes'] &
+            (typeof withDisconnect)['~Routes'] &
+            (typeof withComposerRoutes)['~Routes']
+    >(withComposerRoutes)
 }

@@ -33,10 +33,10 @@ export function createRequestLogger(options: PostdotLoggingConfig | undefined, l
     const requestStartTimes = new WeakMap<Request, number>()
     return new Elysia({ name: 'postdot-request-logger' })
         .decorate('log', requestLogger)
-        .request(({ request }) => {
+        .onRequest(({ request }) => {
             requestStartTimes.set(request, performance.now())
         })
-        .afterResponse(({ request, path, route, set }) => {
+        .onAfterResponse(({ request, path, route, set }) => {
             const status = typeof set.status === 'number' ? set.status : 200
             if (status >= 500 && typeof set.headers['x-request-id'] === 'string') {
                 requestDuration(request, requestStartTimes)

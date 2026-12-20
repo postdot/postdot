@@ -15,6 +15,7 @@ import type { MastodonThreadReader, MastodonAnalyticsReader } from '@postdot/mas
 
 import type { ProjectModuleOptions } from '../modules/projects'
 import type { AuthenticatedElysia } from '../modules/projects/types'
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../plugins/auth'
 import { createBlueskyAnalyticsService, type BlueskyAnalyticsService } from './bluesky/analytics'
 import { registerBlueskyAnalyticsRoutes } from './bluesky/analytics-routes'
 import { createProviderCommentsReaders } from './comments-readers'
@@ -43,22 +44,37 @@ function registerProviderAnalyticsRoutes<const Routes extends Record<string, unk
     instagram: InstagramAnalyticsService,
     access: AccessStore
 ) {
-    return registerInstagramAnalyticsRoutes(
-        registerFacebookAnalyticsRoutes(
-            registerDevtoAnalyticsRoutes(
-                registerBlueskyAnalyticsRoutes(app, store, bluesky, access),
-                store,
-                devto,
-                access
-            ),
-            store,
-            facebook,
-            access
-        ),
+    const withBluesky = registerBlueskyAnalyticsRoutes(
+        widenAuthenticatedElysia(app),
+        store,
+        bluesky,
+        access
+    )
+    const withDevto = registerDevtoAnalyticsRoutes(
+        widenAuthenticatedElysia(withBluesky),
+        store,
+        devto,
+        access
+    )
+    const withFacebook = registerFacebookAnalyticsRoutes(
+        widenAuthenticatedElysia(withDevto),
+        store,
+        facebook,
+        access
+    )
+    const withInstagram = registerInstagramAnalyticsRoutes(
+        widenAuthenticatedElysia(withFacebook),
         store,
         instagram,
         access
     )
+    return preserveAuthenticatedRoutes<
+        Routes &
+            (typeof withBluesky)['~Routes'] &
+            (typeof withDevto)['~Routes'] &
+            (typeof withFacebook)['~Routes'] &
+            (typeof withInstagram)['~Routes']
+    >(withInstagram)
 }
 
 export interface ProjectProviderOptions extends ProviderConnectionFetchers {
@@ -136,7 +152,7 @@ export function registerProjectProviderAnalytics<const Routes extends Record<str
     services: ProviderAnalyticsServices = createProviderAnalyticsServices(options)
 ) {
     const providerAnalyticsRoutes = registerProviderAnalyticsRoutes(
-        analyticsRoutes,
+        widenAuthenticatedElysia(analyticsRoutes),
         options.providerAnalytics,
         services.bluesky,
         services.devto,
@@ -145,21 +161,22 @@ export function registerProjectProviderAnalytics<const Routes extends Record<str
         options.access
     )
     const mastodon = registerMastodonAnalyticsRoutes(
-        providerAnalyticsRoutes,
+        widenAuthenticatedElysia(providerAnalyticsRoutes),
         options.providerAnalytics,
         services.mastodon,
         options.access
     )
-    return registerConnectedAnalyticsRoutes(
-        registerConnectedAnalyticsRoutes(
-            mastodon,
-            options.providerAnalytics,
-            options.access,
-            'x',
-            'X',
-            'X',
-            services.x.collect
-        ),
+    const withX = registerConnectedAnalyticsRoutes(
+        widenAuthenticatedElysia(mastodon),
+        options.providerAnalytics,
+        options.access,
+        'x',
+        'X',
+        'X',
+        services.x.collect
+    )
+    const withLinkedIn = registerConnectedAnalyticsRoutes(
+        widenAuthenticatedElysia(withX),
         options.providerAnalytics,
         options.access,
         'linkedin',
@@ -167,6 +184,13 @@ export function registerProjectProviderAnalytics<const Routes extends Record<str
         'LinkedIn',
         services.linkedin.collect
     )
+    return preserveAuthenticatedRoutes<
+        Routes &
+            (typeof providerAnalyticsRoutes)['~Routes'] &
+            (typeof mastodon)['~Routes'] &
+            (typeof withX)['~Routes'] &
+            (typeof withLinkedIn)['~Routes']
+    >(withLinkedIn)
 }
 
 export function createProjectCommentsReaders(options: ProjectProviderOptions) {

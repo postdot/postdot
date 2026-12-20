@@ -94,13 +94,14 @@ export function registerWebhookCommands(program: Command) {
             const route = client.api.projects({ projectId }).webhooks({
                 webhookId: options.webhook,
             })
-            const body = await result(
+            const body =
                 action === 'pause'
-                    ? route.pause.post(
-                          options.reason === undefined ? undefined : { reason: options.reason }
+                    ? await result(
+                          route.pause.post(
+                              options.reason === undefined ? undefined : { reason: options.reason }
+                          )
                       )
-                    : route.resume.post()
-            )
+                    : await result(route.resume.post())
             output(body, `Webhook ${options.webhook}: ${body.webhook.state}.`, options)
         })
     }

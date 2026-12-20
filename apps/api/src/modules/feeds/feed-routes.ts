@@ -7,6 +7,7 @@ import {
 import type { AccessStore, FeedStore, ProjectFeed } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
 
@@ -99,7 +100,7 @@ export function registerFeedRoutes<const Routes extends Record<string, unknown>>
             ? {}
             : { resolveHostname: options.resolveHostname }),
     })
-    return app
+    const routeGroup1 = app
         .get(
             '/api/projects/:projectId/feeds',
             {
@@ -388,6 +389,7 @@ export function registerFeedRoutes<const Routes extends Record<string, unknown>>
                 return { enabled: settings.enabled, updatedAt: settings.updatedAt }
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .get(
             '/api/settings/feeds',
             {
@@ -447,4 +449,7 @@ export function registerFeedRoutes<const Routes extends Record<string, unknown>>
                 return { enabled: settings.enabled, updatedAt: settings.updatedAt }
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] & (typeof routeGroup2)['~Routes']
+    >(routeGroup2)
 }

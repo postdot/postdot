@@ -8,7 +8,12 @@ import type { AccessStore } from '@postdot/db'
 import { filterSequential } from '@postdot/db'
 import { Type } from 'typebox'
 
-import { sessionSecurity, type AuthenticatedElysia } from '../../plugins/auth'
+import {
+    sessionSecurity,
+    type AuthenticatedElysia,
+    preserveAuthenticatedRoutes,
+    widenAuthenticatedElysia,
+} from '../../plugins/auth'
 import { hasWorkspaceRole } from './people-access'
 import { workspaceSchema } from './workspace-schema'
 
@@ -295,7 +300,7 @@ export function registerWorkspaceRoutes<const Routes extends Record<string, unkn
 ) {
     const serverActions = createPostdotAuthServerActions(auth)
 
-    return app
+    const routeGroup1 = app
         .post(
             '/api/workspaces',
             {
@@ -692,6 +697,7 @@ export function registerWorkspaceRoutes<const Routes extends Record<string, unkn
                 }
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .patch(
             '/api/workspaces/:workspaceId/teams/:teamId',
             {
@@ -1010,6 +1016,7 @@ export function registerWorkspaceRoutes<const Routes extends Record<string, unkn
                 }
             }
         )
+    const routeGroup3 = widenAuthenticatedElysia(routeGroup2)
         .post(
             '/api/workspaces/:workspaceId/invitations',
             {
@@ -1164,4 +1171,9 @@ export function registerWorkspaceRoutes<const Routes extends Record<string, unkn
                 }
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] &
+            (typeof routeGroup2)['~Routes'] &
+            (typeof routeGroup3)['~Routes']
+    >(routeGroup3)
 }

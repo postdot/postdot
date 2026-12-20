@@ -85,7 +85,7 @@ export function createHttpTracingPlugin(enabled: boolean) {
                 }
             )
         })
-        .transform(({ request, route }) => {
+        .onTransform(({ request, route }) => {
             if (!route) return
             const span = trace.getActiveSpan()
             if (span === undefined) return

@@ -7,6 +7,7 @@ import {
 import type { AccessProjectMembership, AccessStore } from '@postdot/db'
 
 import type { AuthenticatedElysia } from '../../plugins/auth'
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import {
     canManageProjectInvitations,
     canViewProjectAccess,
@@ -176,7 +177,7 @@ export function registerProjectMemberRoutes<const Routes extends Record<string, 
 ) {
     const serverActions = createPostdotAuthServerActions(auth)
 
-    return app
+    const routeGroup1 = app
         .get(
             '/api/projects/:projectId/membership',
             {
@@ -498,6 +499,7 @@ export function registerProjectMemberRoutes<const Routes extends Record<string, 
                 }
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .patch(
             '/api/projects/:projectId/members/:memberId',
             {
@@ -617,4 +619,7 @@ export function registerProjectMemberRoutes<const Routes extends Record<string, 
                 })
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] & (typeof routeGroup2)['~Routes']
+    >(routeGroup2)
 }

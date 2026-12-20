@@ -3,6 +3,7 @@ import type { AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
 import type { PostdotAuthenticationMethod } from '../../plugins/auth'
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import { canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import {
     campaignListSchema,
@@ -64,7 +65,7 @@ export function registerMarketingRoutes<const Routes extends Record<string, unkn
         return marketing !== null && marketing.enabled
     }
 
-    return app
+    const routeGroup1 = app
         .get(
             '/api/projects/:projectId/marketing',
             {
@@ -304,6 +305,7 @@ export function registerMarketingRoutes<const Routes extends Record<string, unkn
                 return { campaign: result.campaign }
             }
         )
+    const routeGroup2 = widenAuthenticatedElysia(routeGroup1)
         .get(
             '/api/projects/:projectId/posts/:postId/marketing',
             {
@@ -470,4 +472,7 @@ export function registerMarketingRoutes<const Routes extends Record<string, unkn
                 return { url: tracked, tracked: tracked !== body.url }
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof routeGroup1)['~Routes'] & (typeof routeGroup2)['~Routes']
+    >(routeGroup2)
 }
