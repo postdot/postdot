@@ -5,6 +5,7 @@ import {
     m,
     MotionLazy,
     useIsPresent,
+    useMotionFeaturesReady,
     useMotionPrefs,
 } from '@postdot/ui/motion'
 
@@ -68,7 +69,14 @@ function RollWord({
  * Loaded lazy by PublicationStatus (Suspense falls back to the plain
  * StatusText), so the Motion runtime and AnimatePresence stay out of every
  * static closure that renders a status mark; until the chunk arrives the word
- * simply swaps without the roll.
+ * simply swaps without the roll. No AnimatePresence is mounted until the async
+ * domMax features signal ready (useMotionFeaturesReady, as in queue-agenda,
+ * publication-target-list and media-viewer): a word mounted inside
+ * AnimatePresence before the features register has no presence child to hold
+ * its exit, so the swap would evict it in the same commit and strand the roll.
+ * The cold path renders the same inline-block word in the same slot, so the
+ * gate opening changes nothing on screen (AnimatePresence starts with
+ * initial={false}).
  */
 export function StatusWordRoll({
     word,
@@ -83,6 +91,7 @@ export function StatusWordRoll({
 }) {
     const { reduce } = useMotionPrefs()
     const roll = statusWordRollMotion(reduce)
+    const featuresReady = useMotionFeaturesReady()
     return (
         <MotionLazy>
             <span
@@ -94,9 +103,13 @@ export function StatusWordRoll({
                     variant === 'chip' && ['rounded-full px-2 py-0.5 leading-4', chipClass[tone]],
                     className
                 )}>
-                <AnimatePresence initial={false} mode="popLayout">
-                    <RollWord key={word} word={word} roll={roll} />
-                </AnimatePresence>
+                {featuresReady ? (
+                    <AnimatePresence initial={false} mode="popLayout">
+                        <RollWord key={word} word={word} roll={roll} />
+                    </AnimatePresence>
+                ) : (
+                    <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>{word}</span>
+                )}
             </span>
         </MotionLazy>
     )

@@ -109,6 +109,7 @@ describe('portable schema parity (ADR-097 §6)', () => {
                     '0092_csv_import_receipts',
                     '0093_assistant_usage_budgets',
                     '0094_agentic_automations',
+                    '0095_agentic_automations_indexes',
                 ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {
