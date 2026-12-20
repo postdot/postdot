@@ -18,6 +18,7 @@ import {
     type ComposerAssistService,
 } from './composer-assist'
 import { assistantUnauthorized, assistantUserId } from './session'
+import { AssistantBudgetError } from './usage'
 
 /**
  * Composer writing help routes.
@@ -77,6 +78,8 @@ export function createComposerAssistRoutes(options: ComposerAssistRoutesOptions)
     }
 
     function proposalError(error: unknown): Response {
+        if (error instanceof AssistantBudgetError)
+            return problem(429, 'assistant_budget_exceeded', error.message)
         if (error instanceof ComposerAssistOffError)
             return problem(404, 'composer_assist_off', error.message)
         if (error instanceof ComposerAssistOptedOutError)
@@ -98,6 +101,7 @@ export function createComposerAssistRoutes(options: ComposerAssistRoutesOptions)
                     401: errorSchema,
                     403: errorSchema,
                     404: errorSchema,
+                    429: errorSchema,
                     502: errorSchema,
                 },
                 detail: {

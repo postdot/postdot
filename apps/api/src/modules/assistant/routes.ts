@@ -24,6 +24,7 @@ import {
     transcriptionMaxBytes,
     type TranscriptionConfig,
 } from './transcription'
+import { AssistantBudgetError } from './usage'
 
 /**
  * Conversation routes behind the Studio panel. Session sign-in only: API keys already have
@@ -86,6 +87,8 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
             if (error instanceof AssistantStoppingError) return assistantUnavailable('handover')
             if (error instanceof AssistantRuntimeUnavailableError)
                 return assistantUnavailable('runtime_unavailable')
+            if (error instanceof AssistantBudgetError)
+                return problem(429, 'assistant_budget_exceeded', error.message)
             if (error instanceof AssistantBusyError)
                 return problem(429, 'assistant_busy', error.message)
             if (error instanceof AssistantChoiceError)

@@ -20,6 +20,7 @@ import type {
     NotificationEmailStore,
     ProjectBrowserAccessStore,
     AssistantComposerStore,
+    AssistantUsageStore,
 } from '@postdot/db'
 import type {
     AgentOnboardingStore,
@@ -98,6 +99,7 @@ import type { WebSearchAdministration } from '../assistant/settings-routes'
 import { registerSharedAssistantDiscoveryRoutes } from '../assistant/shared-discovery-routes'
 import { registerSharedAssistantRoutes } from '../assistant/shared-routes'
 import type { TranscriptionSettingsService } from '../assistant/transcription'
+import { registerAssistantUsageRoutes } from '../assistant/usage-routes'
 import type { DiagnosticsChecksService } from '../diagnostics/checks'
 import type { DiagnosticsReportService } from '../diagnostics/report'
 import { registerDiagnosticsRoutes } from '../diagnostics/routes'
@@ -302,6 +304,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
     readonly composerAssistStore?: AssistantComposerStore
+    readonly assistantUsageStore?: AssistantUsageStore
     readonly transcriptionSettings?: TranscriptionSettingsService
     readonly webSearch?: WebSearchAdministration
     readonly guidelines: ProjectGuidelineService
@@ -512,53 +515,57 @@ export function createProjectModule(input: ProjectModuleOptions) {
             )
         },
     })
-    const securitySettingsRoutes = registerAssistantMemoryRoutes(
-        registerComposerAssistSettingsRoutes(
-            registerAssistantSettingsRoutes(
-                registerDiagnosticsRoutes(
-                    registerOidcSettingsRoutes(
-                        registerUpdateNoticeRoutes(
-                            registerUpdateSettingsRoutes(
-                                registerSecuritySettingsRoutes(
-                                    registerEmailSettingsRoutes(
-                                        registerRecoveryRoutes(
-                                            authenticated,
+    const securitySettingsRoutes = registerAssistantUsageRoutes(
+        registerAssistantMemoryRoutes(
+            registerComposerAssistSettingsRoutes(
+                registerAssistantSettingsRoutes(
+                    registerDiagnosticsRoutes(
+                        registerOidcSettingsRoutes(
+                            registerUpdateNoticeRoutes(
+                                registerUpdateSettingsRoutes(
+                                    registerSecuritySettingsRoutes(
+                                        registerEmailSettingsRoutes(
+                                            registerRecoveryRoutes(
+                                                authenticated,
+                                                options.access,
+                                                options.recovery
+                                            ),
                                             options.access,
-                                            options.recovery
+                                            options.emailSettings
                                         ),
                                         options.access,
-                                        options.emailSettings
+                                        options.securitySettings
                                     ),
                                     options.access,
-                                    options.securitySettings
+                                    options.updateSettings,
+                                    options.updateStatus
                                 ),
-                                options.access,
-                                options.updateSettings,
-                                options.updateStatus
+                                options.updateNotice
                             ),
-                            options.updateNotice
+                            options.access,
+                            options.oidcSettings
                         ),
                         options.access,
-                        options.oidcSettings
+                        {
+                            checks: options.diagnosticsChecks,
+                            installationProblems: options.installationProblems,
+                            report: options.diagnosticsReport,
+                        }
                     ),
                     options.access,
-                    {
-                        checks: options.diagnosticsChecks,
-                        installationProblems: options.installationProblems,
-                        report: options.diagnosticsReport,
-                    }
+                    options.assistantSettings,
+                    options.transcriptionSettings,
+                    options.webSearch
                 ),
                 options.access,
-                options.assistantSettings,
-                options.transcriptionSettings,
-                options.webSearch
+                options.composerAssistStore
             ),
             options.access,
-            options.composerAssistStore
+            options.assistantMemory,
+            options.guidelines
         ),
         options.access,
-        options.assistantMemory,
-        options.guidelines
+        options.assistantUsageStore
     )
     const assistantSearchRoutes = registerAssistantSearchRoutes(
         securitySettingsRoutes,

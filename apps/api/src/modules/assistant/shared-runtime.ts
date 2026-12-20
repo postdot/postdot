@@ -9,6 +9,7 @@ import {
     type SharedConversationScope,
 } from '@postdot/core'
 import type {
+    AssistantUsageStore,
     SharedAssistantApprovalStore,
     SharedAssistantPrincipal,
     SharedAssistantTurnStore,
@@ -33,6 +34,7 @@ import {
     sharedToolIsEffect,
     type SharedToolScope,
 } from './shared-tools'
+import { AssistantBudgetError, checkAssistantBudget, usageFromModelResponse } from './usage'
 
 /** How many tool rounds one shared answer may take before it is cut off. */
 const maxToolRounds = 4
@@ -46,6 +48,8 @@ const leaseRenewMs = 10_000
 /** What the model port returns. The runtime never talks to a provider itself. */
 export interface SharedModelReply {
     readonly text: string
+    /** The provider response's usage block, when it reports one. */
+    readonly usage?: unknown
     readonly toolCalls?: readonly {
         readonly callId: string
         readonly name: string
@@ -119,6 +123,8 @@ export function createSharedAssistantRuntime(options: {
     readonly approvals: SharedAssistantApprovalStore
     readonly settings: { current(): AssistantActiveConfig | undefined }
     readonly model: SharedModelPort
+    /** Token ledger and budget caps; absent disables metering and caps. */
+    readonly usage?: AssistantUsageStore
     /** Reads the conversation for its author; the turn store has already reauthorized it. */
     readonly conversation: (
         author: SharedAssistantPrincipal,
@@ -442,6 +448,19 @@ export function createSharedAssistantRuntime(options: {
                 return { kind: 'model_unavailable', conversationId }
             }
 
+            // Budget caps gate the turn before any model spend (ADR-105 Phase 2).
+            if (options.usage !== undefined) {
+                try {
+                    await checkAssistantBudget(options.usage, principal.userId, {
+                        source: 'chat',
+                    })
+                } catch (error) {
+                    if (!(error instanceof AssistantBudgetError)) throw error
+                    await options.turns.complete(run, error.message)
+                    return { kind: 'completed', conversationId, text: error.message }
+                }
+            }
+
             const projects = await options.projects(sharedScopeProjectIds(conversation.scope))
             const channelId =
                 conversation.scope.kind === 'channel' ? conversation.scope.channelId : null
@@ -496,6 +515,27 @@ export function createSharedAssistantRuntime(options: {
                 } catch {
                     await options.turns.fail(run)
                     return { kind: 'stopped', conversationId }
+                }
+                if (options.usage !== undefined && reply.usage !== undefined) {
+                    const counts = usageFromModelResponse(reply.usage)
+                    if (counts.totalTokens > 0) {
+                        await options.usage
+                            .recordAssistantUsage({
+                                userId: principal.userId,
+                                projectId:
+                                    conversation.scope.kind === 'private'
+                                        ? null
+                                        : conversation.scope.kind === 'cross_project'
+                                          ? (conversation.scope.projectIds[0] ?? null)
+                                          : conversation.scope.projectId,
+                                conversationId,
+                                source: 'chat',
+                                provider: selection.provider,
+                                model: selection.model,
+                                ...counts,
+                            })
+                            .catch(() => undefined)
+                    }
                 }
                 const calls = reply.toolCalls ?? []
                 if (calls.length === 0) {

@@ -41,6 +41,7 @@ import type {
     AssistantDueRecoverableRun,
     AssistantDueStore,
     AssistantSearchStore,
+    AssistantUsageStore,
 } from '@postdot/db'
 
 import { GuidelineError, type ProjectGuidelineService } from '../projects/guidelines'
@@ -124,6 +125,7 @@ import {
     type AssistantProviderKind,
     type AssistantReasoningLevel,
 } from './settings'
+import { checkAssistantBudget, recordAssistantTurnUsage, usageFromModelResponse } from './usage'
 import {
     assistantMessageMedia,
     buildAssistantUserContent,
@@ -159,6 +161,8 @@ import {
 export interface AssistantRuntimeOptions {
     readonly settings: { current(): AssistantActiveConfig | undefined }
     readonly conversations: AssistantConversationStore
+    /** Token ledger and budget caps (ADR-105 Phase 2); absent disables metering and caps. */
+    readonly usage?: AssistantUsageStore
     readonly stopShared?: () => Promise<void>
     readonly expireSharedConversations?: (cutoff: number) => Promise<number>
     readonly search?: AssistantSearchStore
@@ -205,6 +209,8 @@ const sideEffectingBrowserActions: ReadonlySet<string> = new Set([
     'type',
     'upload',
 ])
+
+export { AssistantBudgetError } from './usage'
 
 export class AssistantBusyError extends Error {}
 export class AssistantNotFoundError extends Error {}
@@ -2117,6 +2123,23 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 .join('\n')
                                 .trim()
                             if (text.length === 0) return { kind: 'decline' as const }
+                            if (options.usage !== undefined) {
+                                try {
+                                    const counts = usageFromModelResponse(response.usage)
+                                    if (counts.totalTokens > 0) {
+                                        await options.usage.recordAssistantUsage({
+                                            userId,
+                                            conversationId: id,
+                                            source: 'chat',
+                                            provider: access.model.provider,
+                                            model: access.model.id,
+                                            ...counts,
+                                        })
+                                    }
+                                } catch (usageError) {
+                                    report(usageError)
+                                }
+                            }
                             return {
                                 kind: 'summary' as const,
                                 summary: sanitizeCompactionSummary(text),
@@ -2798,6 +2821,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 throw new AssistantModelError(
                     'This model was disabled. Choose an enabled model to continue.'
                 )
+            // Budget caps gate a new turn before any model spend (ADR-105 Phase 2).
+            if (options.usage !== undefined) {
+                await checkAssistantBudget(options.usage, userId, {
+                    source: background ? 'automation' : 'chat',
+                })
+            }
             if (!background) await options.credentials.ensure(userId)
             const assistant = await open(userId, id)
             if ((await runningCount(keyFor(userId, id))) >= settings.limits.maxRunning)
@@ -2850,11 +2879,55 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 reply,
                 images,
             })
+            const turnStartedAt = Date.now()
             try {
                 const submission = await assistant.conversation.submit(
                     { type: 'input', content, whenBusy: 'reject' },
                     lib.chord.BACKGROUND_CONTEXT
                 )
+                // Meter the turn once it settles: the stored assistant messages
+                // carry the provider-reported usage for every model response.
+                if (options.usage !== undefined) {
+                    const usageStore = options.usage
+                    const source = background ? ('automation' as const) : ('chat' as const)
+                    void submission
+                        .wait(lib.chord.BACKGROUND_CONTEXT)
+                        .then(async () => {
+                            const collected: {
+                                readonly kind: string
+                                readonly model?: readonly unknown[]
+                            }[] = []
+                            let cursor: Parameters<typeof assistant.conversation.entries>[2]
+                            for (let page = 0; page < 5; page++) {
+                                const result = await assistant.conversation.entries(
+                                    { order: 'descending' },
+                                    200,
+                                    cursor,
+                                    lib.chord.BACKGROUND_CONTEXT
+                                )
+                                for (const entry of result.items) {
+                                    const message = entry.model?.[0]
+                                    if (
+                                        isRecord(message) &&
+                                        typeof message.timestamp === 'number' &&
+                                        message.timestamp >= turnStartedAt
+                                    ) {
+                                        collected.push(entry)
+                                    }
+                                }
+                                if (result.next === undefined) break
+                                cursor = result.next
+                            }
+                            await recordAssistantTurnUsage(usageStore, {
+                                userId,
+                                projectId: projectId ?? null,
+                                conversationId: id,
+                                source,
+                                entries: collected,
+                            })
+                        })
+                        .catch(report)
+                }
                 await index.activity(userId, id, now())
                 if (!record.title) {
                     await index.provisionalTitle(userId, id, conversationTitle(text))

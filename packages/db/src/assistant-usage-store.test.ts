@@ -1,0 +1,128 @@
+import { describe, expect, test } from 'bun:test'
+
+import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+
+import { createAssistantUsageStore } from './assistant-usage-store'
+
+async function seedUsers(database: Awaited<ReturnType<typeof openTestDatabase>>['database']) {
+    await database.sql
+        .statement(
+            `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+             values ('ada', 'Ada', 'ada@postdot.local', 0, 1, 1),
+                    ('grace', 'Grace', 'grace@postdot.local', 0, 1, 1)`
+        )
+        .run()
+}
+
+const june = Date.UTC(2026, 5, 15, 12)
+const may = Date.UTC(2026, 4, 31, 23)
+
+describe('assistant usage store', () => {
+    test('records usage and rolls up the calendar month per installation and per user', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            await seedUsers(database)
+            const store = createAssistantUsageStore(database, { now: () => june })
+            await store.recordAssistantUsage({
+                userId: 'ada',
+                conversationId: 'conv-1',
+                source: 'chat',
+                provider: 'openai',
+                model: 'gpt-5',
+                inputTokens: 100,
+                outputTokens: 40,
+                createdAt: june,
+            })
+            await store.recordAssistantUsage({
+                userId: 'ada',
+                source: 'composer',
+                provider: 'openai',
+                model: 'gpt-5',
+                inputTokens: 10,
+                outputTokens: 5,
+                totalTokens: 99,
+                createdAt: june + 1000,
+            })
+            await store.recordAssistantUsage({
+                userId: 'grace',
+                source: 'automation',
+                provider: 'anthropic',
+                model: 'claude',
+                inputTokens: 20,
+                outputTokens: 7,
+                createdAt: june,
+            })
+            // Last month's spend stays out of this month's totals.
+            await store.recordAssistantUsage({
+                userId: 'ada',
+                source: 'chat',
+                provider: 'openai',
+                model: 'gpt-5',
+                inputTokens: 1000,
+                outputTokens: 1000,
+                createdAt: may,
+            })
+
+            const summary = await store.getAssistantUsageSummary({ userId: 'ada' })
+            expect(summary.monthStart).toBe(Date.UTC(2026, 5, 1))
+            expect(summary.installation).toEqual({
+                inputTokens: 130,
+                outputTokens: 52,
+                totalTokens: 266,
+                events: 3,
+            })
+            expect(summary.perUser).toEqual([
+                { userId: 'ada', inputTokens: 110, outputTokens: 45, totalTokens: 239, events: 2 },
+                { userId: 'grace', inputTokens: 20, outputTokens: 7, totalTokens: 27, events: 1 },
+            ])
+            expect(summary.user).toEqual({
+                userId: 'ada',
+                inputTokens: 110,
+                outputTokens: 45,
+                totalTokens: 239,
+                events: 2,
+            })
+
+            const anonymous = await store.getAssistantUsageSummary()
+            expect(anonymous.user).toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('budget settings default to unlimited and not paused, then round-trip a patch', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const store = createAssistantUsageStore(database, { now: () => june })
+            expect(await store.readBudgetSettings()).toEqual({
+                monthlyInstallationTokenCap: null,
+                monthlyUserTokenCap: null,
+                perRunTokenCap: null,
+                automationsPaused: false,
+            })
+
+            const updated = await store.updateBudgetSettings({
+                monthlyUserTokenCap: 5000,
+                automationsPaused: true,
+            })
+            expect(updated).toEqual({
+                monthlyInstallationTokenCap: null,
+                monthlyUserTokenCap: 5000,
+                perRunTokenCap: null,
+                automationsPaused: true,
+            })
+            expect(await store.readBudgetSettings()).toEqual(updated)
+
+            // A later patch keeps the fields it does not name.
+            await store.updateBudgetSettings({ monthlyUserTokenCap: null, perRunTokenCap: 800 })
+            expect(await store.readBudgetSettings()).toEqual({
+                monthlyInstallationTokenCap: null,
+                monthlyUserTokenCap: null,
+                perRunTokenCap: 800,
+                automationsPaused: true,
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+})
