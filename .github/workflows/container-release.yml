@@ -242,12 +242,113 @@ jobs:
             previous_image: ${{ inputs.previous_image }}
 
     publish:
-        name: Build and publish GHCR image
+        name: Build and publish ${{ matrix.platform }} image by digest
         needs:
             - preflight
             - accept
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 60
+        permissions:
+            contents: read
+            packages: write
+            pull-requests: read
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - arch: amd64
+                      platform: linux/amd64
+                      runner: ubuntu-24.04
+                    - arch: arm64
+                      platform: linux/arm64
+                      runner: ubuntu-24.04-arm
+        steps:
+            - name: Check out the accepted source
+              uses: actions/checkout@v7.0.1
+              with:
+                  ref: ${{ inputs.source_sha }}
+                  persist-credentials: false
+
+            - name: Check that main and the release head stayed fixed during acceptance
+              if: needs.preflight.outputs.origin == 'release'
+              env:
+                  BASE_SHA: ${{ needs.preflight.outputs.base_sha }}
+                  GH_TOKEN: ${{ github.token }}
+                  PULL_NUMBER: ${{ needs.preflight.outputs.pull_number }}
+                  SOURCE_SHA: ${{ inputs.source_sha }}
+                  IMAGE_TAG: ${{ inputs.image_tag }}
+              run: |
+                  state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_NUMBER" --jq .state)
+                  test "$state" = open
+                  refs=$(git ls-remote --exit-code origin refs/heads/main "refs/heads/release/$IMAGE_TAG")
+                  test "$(awk '$2 == "refs/heads/main" { print $1 }' <<< "$refs")" = "$BASE_SHA"
+                  test "$(awk -v branch="refs/heads/release/$IMAGE_TAG" '$2 == branch { print $1 }' <<< "$refs")" = "$SOURCE_SHA"
+
+            - name: Verify native Docker architecture
+              env:
+                  EXPECTED_ARCH: ${{ matrix.arch }}
+              run: test "$(docker version --format '{{.Server.Arch}}')" = "$EXPECTED_ARCH"
+
+            - name: Build and push the ${{ matrix.platform }} image by digest
+              id: build
+              uses: ./.github/actions/publish-container-image
+              with:
+                  image_version: ${{ inputs.image_tag }}
+                  source_sha: ${{ inputs.source_sha }}
+                  actor: ${{ github.actor }}
+                  token: ${{ secrets.GITHUB_TOKEN }}
+                  platforms: ${{ matrix.platform }}
+                  push_by_digest: 'true'
+                  image: ghcr.io/postdot/postdot
+
+            - name: Export the ${{ matrix.arch }} image digest
+              env:
+                  ARCH: ${{ matrix.arch }}
+                  DIGEST: ${{ steps.build.outputs.digest }}
+              run: |
+                  if ! grep -Eq '^sha256:[0-9a-f]{64}$' <<< "$DIGEST"; then
+                      echo "::error::The $ARCH build did not report an immutable sha256 image digest."
+                      exit 1
+                  fi
+                  mkdir -p digests
+                  printf '%s\n' "$DIGEST" > "digests/$ARCH"
+
+            - name: Upload the ${{ matrix.arch }} image digest
+              uses: actions/upload-artifact@v7.0.2
+              with:
+                  name: digests-${{ matrix.arch }}
+                  path: digests/${{ matrix.arch }}
+                  if-no-files-found: error
+                  retention-days: 1
+
+            - name: Record the ${{ matrix.platform }} image build
+              if: always()
+              env:
+                  PLATFORM: ${{ matrix.platform }}
+                  IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+                  BUILD_OUTCOME: ${{ steps.build.outcome }}
+              run: |
+                  docker logout ghcr.io
+                  {
+                    echo "## $PLATFORM image"
+                    echo
+                    echo "Build outcome: ${BUILD_OUTCOME:-not completed}"
+                    if [ -n "$IMAGE_DIGEST" ]; then
+                      echo "Image digest: $IMAGE_DIGEST"
+                    else
+                      echo 'Image digest: unavailable; check the build logs.'
+                    fi
+                    echo 'The versioned multi-platform tag and GitHub Release are published only after both platform builds succeed.'
+                  } >> "$GITHUB_STEP_SUMMARY"
+
+    merge-and-release:
+        name: Merge platforms and publish GitHub Release
+        needs:
+            - preflight
+            - accept
+            - publish
         runs-on: ubuntu-24.04
-        timeout-minutes: 120
+        timeout-minutes: 30
         permissions:
             contents: write
             packages: write
@@ -274,15 +375,57 @@ jobs:
                   test "$(awk '$2 == "refs/heads/main" { print $1 }' <<< "$refs")" = "$BASE_SHA"
                   test "$(awk -v branch="refs/heads/release/$IMAGE_TAG" '$2 == branch { print $1 }' <<< "$refs")" = "$SOURCE_SHA"
 
-            - name: Build and publish the versioned multi-platform image
-              id: build
-              uses: ./.github/actions/publish-container-image
+            - name: Log in to GHCR
+              uses: docker/login-action@v4.8.0
               with:
-                  image_version: ${{ inputs.image_tag }}
-                  source_sha: ${{ inputs.source_sha }}
-                  actor: ${{ github.actor }}
-                  token: ${{ secrets.GITHUB_TOKEN }}
-                  tags: ghcr.io/postdot/postdot:${{ inputs.image_tag }}
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Download the amd64 image digest
+              uses: actions/download-artifact@v8.0.2
+              with:
+                  name: digests-amd64
+                  path: digests/amd64
+
+            - name: Download the arm64 image digest
+              uses: actions/download-artifact@v8.0.2
+              with:
+                  name: digests-arm64
+                  path: digests/arm64
+
+            - name: Read the platform image digests
+              id: digests
+              run: |
+                  amd64_digest="$(cat digests/amd64/amd64)"
+                  arm64_digest="$(cat digests/arm64/arm64)"
+                  if ! grep -Eq '^sha256:[0-9a-f]{64}$' <<< "$amd64_digest"; then
+                      echo "::error::The amd64 image digest is missing or invalid."
+                      exit 1
+                  fi
+                  if ! grep -Eq '^sha256:[0-9a-f]{64}$' <<< "$arm64_digest"; then
+                      echo "::error::The arm64 image digest is missing or invalid."
+                      exit 1
+                  fi
+                  echo "amd64=$amd64_digest" >> "$GITHUB_OUTPUT"
+                  echo "arm64=$arm64_digest" >> "$GITHUB_OUTPUT"
+
+            - name: Create and push the multi-platform manifest
+              id: merge
+              env:
+                  IMAGE: ghcr.io/postdot/postdot:${{ inputs.image_tag }}
+                  AMD64_DIGEST: ${{ steps.digests.outputs.amd64 }}
+                  ARM64_DIGEST: ${{ steps.digests.outputs.arm64 }}
+              run: |
+                  docker buildx imagetools create -t "$IMAGE" \
+                      "ghcr.io/postdot/postdot@${AMD64_DIGEST}" \
+                      "ghcr.io/postdot/postdot@${ARM64_DIGEST}"
+                  digest="$(docker buildx imagetools inspect "$IMAGE" --format '{{.Manifest.Digest}}')"
+                  if ! grep -Eq '^sha256:[0-9a-f]{64}$' <<< "$digest"; then
+                      echo "::error::The merged manifest did not report an immutable sha256 digest."
+                      exit 1
+                  fi
+                  echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
             - name: Verify both platforms in the published manifest
               id: manifest
@@ -330,7 +473,7 @@ jobs:
               env:
                   IMAGE_TAG: ${{ inputs.image_tag }}
                   SOURCE_SHA: ${{ inputs.source_sha }}
-                  IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+                  IMAGE_DIGEST: ${{ steps.merge.outputs.digest }}
               run: |
                   image="ghcr.io/postdot/postdot@${IMAGE_DIGEST}"
                   docker pull --platform linux/amd64 "$image"
@@ -342,7 +485,7 @@ jobs:
               env:
                   IMAGE_TAG: ${{ inputs.image_tag }}
                   SOURCE_SHA: ${{ inputs.source_sha }}
-                  IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+                  IMAGE_DIGEST: ${{ steps.merge.outputs.digest }}
                   RELEASE_NOTES: ${{ inputs.release_notes }}
                   PREVIOUS_IMAGE: ${{ inputs.previous_image }}
               with:
@@ -399,7 +542,7 @@ jobs:
               env:
                   IMAGE: ghcr.io/postdot/postdot:${{ inputs.image_tag }}
                   IMAGE_TAG: ${{ inputs.image_tag }}
-                  IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+                  IMAGE_DIGEST: ${{ steps.merge.outputs.digest }}
                   RELEASE_NOTES: ${{ inputs.release_notes }}
                   SOURCE_SHA: ${{ inputs.source_sha }}
                   PACKAGE_VISIBILITY: ${{ steps.visibility.outputs.visibility }}

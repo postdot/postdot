@@ -57,6 +57,29 @@ export function composerAssistRevisionMoved(
  * time (its snapshot differs from the text the versions were adapted from, so the
  * proposal diff never showed what accepting would replace).
  */
+/**
+ * Whether accepting an inline (thread reply / first-comment) proposal must be refused:
+ * the field changed since the proposal was asked for, the proposal no longer matches
+ * the snapshot it was asked from, writing help was opted out of in the meantime, or the
+ * field is not writable now. Any doubt refuses, like the composer's own accept.
+ */
+export function composerAssistInlineAcceptRefused(input: {
+    /** The field text at request time. */
+    readonly snapshotText: string
+    /** The field text now. */
+    readonly currentText: string
+    /** The text the proposal replaces, from the proposal itself. */
+    readonly proposalOriginalText: string
+    /** Writing help was turned off for this person since the request. */
+    readonly optedOut: boolean
+    /** The field exists and can be edited now. */
+    readonly writable: boolean
+}): boolean {
+    if (!input.writable || input.optedOut) return true
+    if (input.currentText !== input.snapshotText) return true
+    return input.proposalOriginalText !== input.snapshotText
+}
+
 export function composerAssistTargetAcceptRefused(input: {
     /** The target effective text at request time; undefined when not snapshotted. */
     readonly snapshotText: string | undefined

@@ -5,7 +5,11 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [/] **[GENIMG-1]** AI image generation Phase 1: migration 0097 (media provenance, leased `media_generation_jobs` with submission fence, monthly image cap), media generation store, Labs-gated `generate_image` assistant tool on `pi-ai` with approval and automation refusal `Priority: 🟠` `Complexity: L`
+
 - [x] **[ASTRA-091]** Astra 0.9.0 technical consolidation: MCP text-only catalog excludes the binary ZIP download, project archive import gets one honest 128 MiB binary ceiling (JSON base64 kept for small archives), Studio Diagnostics pages problems by cursor, Docker healthcheck respects `PORT`, MCP response reads are bounded, and CLI `exports download` refuses to overwrite without `--force` `Priority: 🟠` `Complexity: M` Completed: 2026-12-20
+
+- [/] **[RELEASE-1004]** Track D: native parallel multi-platform container release, each platform built on its native runner and pushed by digest, then merged into the version tag before the GitHub Release `Priority: 🔵` `Complexity: S`
 
 - [x] **[MOBPUB-1]** Mobile publication sheet: pressable queue and calendar rows, copy channel text, mark published with undo, reschedule, cancel and retry `Priority: 🟠` `Complexity: M` Completed: 2026-12-15 (PR #426)
 

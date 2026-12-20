@@ -9,8 +9,8 @@ inputs:
         description: Full 40-character Git commit SHA baked into the image
         required: true
     tags:
-        description: Newline-separated GHCR image tags to push
-        required: true
+        description: Newline-separated GHCR image tags to push (unused when push_by_digest is true)
+        required: false
     actor:
         description: Registry username used for GHCR login
         required: true
@@ -21,16 +21,25 @@ inputs:
         description: Target platforms for the multi-architecture build
         required: false
         default: linux/amd64,linux/arm64
+    push_by_digest:
+        description: Push the image by digest without a tag, for a later merge job to assemble the multi-platform manifest
+        required: false
+        default: 'false'
+    image:
+        description: Image name without a tag, used as the push-by-digest target
+        required: false
+        default: ghcr.io/postdot/postdot
 
 outputs:
     digest:
-        description: Published multi-platform manifest digest
-        value: ${{ steps.build.outputs.digest }}
+        description: Published image manifest digest
+        value: ${{ steps.build.outputs.digest || steps.build-by-digest.outputs.digest }}
 
 runs:
     using: composite
     steps:
         - name: Set up QEMU for the multi-platform image build
+          if: inputs.push_by_digest != 'true'
           uses: docker/setup-qemu-action@v4.4.0
 
         - name: Set up Docker Buildx
@@ -45,15 +54,38 @@ runs:
 
         - name: Build and push the multi-platform image
           id: build
+          if: inputs.push_by_digest != 'true'
           uses: docker/build-push-action@v7.4.0
           with:
               context: .
               platforms: ${{ inputs.platforms }}
+              provenance: false
               build-args: |
                   POSTDOT_VERSION=${{ inputs.image_version }}
                   POSTDOT_REVISION=${{ inputs.source_sha }}
               push: true
               tags: ${{ inputs.tags }}
+              labels: |
+                  org.opencontainers.image.title=Postdot
+                  org.opencontainers.image.description=Self-hosted social publishing for you and your agents.
+                  org.opencontainers.image.url=https://postdot.app
+                  org.opencontainers.image.source=https://github.com/postdot/postdot
+                  org.opencontainers.image.revision=${{ inputs.source_sha }}
+                  org.opencontainers.image.version=${{ inputs.image_version }}
+                  org.opencontainers.image.licenses=AGPL-3.0-only
+
+        - name: Build and push the image by digest
+          id: build-by-digest
+          if: inputs.push_by_digest == 'true'
+          uses: docker/build-push-action@v7.4.0
+          with:
+              context: .
+              platforms: ${{ inputs.platforms }}
+              provenance: false
+              build-args: |
+                  POSTDOT_VERSION=${{ inputs.image_version }}
+                  POSTDOT_REVISION=${{ inputs.source_sha }}
+              outputs: type=image,name=${{ inputs.image }},push-by-digest=true,name-canonical=true,push=true
               labels: |
                   org.opencontainers.image.title=Postdot
                   org.opencontainers.image.description=Self-hosted social publishing for you and your agents.

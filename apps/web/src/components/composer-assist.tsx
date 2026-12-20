@@ -6,6 +6,7 @@ import type {
 } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { Input } from '@postdot/ui/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { cn } from '@postdot/ui/lib/utils'
@@ -29,6 +30,8 @@ export interface ComposerAssistActionRequest {
     readonly action: ComposerAssistAction
     readonly tone?: ComposerAssistTone
     readonly targetLanguage?: string
+    /** custom only: what the person asked for, in their own words. */
+    readonly instruction?: string
 }
 
 const toneOptions: readonly ComposerAssistTone[] = [
@@ -100,11 +103,19 @@ export function ComposerAssistMenu({
     const { locale } = useLanguage()
     const [open, setOpen] = useState(false)
     const [view, setView] = useState<'main' | 'tone' | 'translate'>('main')
+    const [customInstruction, setCustomInstruction] = useState('')
 
     function act(request: ComposerAssistActionRequest) {
         setOpen(false)
         setView('main')
+        setCustomInstruction('')
         onAction(request)
+    }
+
+    function submitCustom() {
+        const instruction = customInstruction.trim()
+        if (instruction === '') return
+        act({ action: 'custom', instruction })
     }
 
     const languages = listLanguageOptions(locale).slice(0, 40)
@@ -114,7 +125,10 @@ export function ComposerAssistMenu({
             open={open}
             onOpenChange={next => {
                 setOpen(next)
-                if (!next) setView('main')
+                if (!next) {
+                    setView('main')
+                    setCustomInstruction('')
+                }
             }}>
             <PopoverTrigger
                 render={
@@ -168,6 +182,30 @@ export function ComposerAssistMenu({
                                 onClick={() => act({ action: 'adapt-channel' })}
                             />
                         ) : null}
+                        <form
+                            className="mt-1 border-t border-border px-3 pt-2"
+                            onSubmit={event => {
+                                event.preventDefault()
+                                submitCustom()
+                            }}>
+                            <div className="flex items-center gap-1.5">
+                                <Input
+                                    aria-label={m.composer_assist_custom_placeholder()}
+                                    value={customInstruction}
+                                    disabled={pending}
+                                    maxLength={500}
+                                    placeholder={m.composer_assist_custom_placeholder()}
+                                    onChange={event => setCustomInstruction(event.target.value)}
+                                    className="h-8 min-w-0 flex-1 text-sm"
+                                />
+                                <Button
+                                    type="submit"
+                                    size="sm"
+                                    disabled={pending || customInstruction.trim() === ''}>
+                                    {m.composer_assist_custom_submit()}
+                                </Button>
+                            </div>
+                        </form>
                         <div className="mt-1 border-t border-border pt-1">
                             <MenuItem
                                 label={
@@ -453,6 +491,11 @@ export function ComposerAssistProposalCard({
                 <p className="text-sm font-medium">{m.composer_assist_proposal_title()}</p>
                 {viewToggle}
             </div>
+            {proposal.instruction ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                    {m.composer_assist_your_instruction({ instruction: proposal.instruction })}
+                </p>
+            ) : null}
             {editing ? (
                 <Textarea
                     aria-label={m.composer_assist_suggestion_label()}
