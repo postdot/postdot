@@ -17,6 +17,7 @@ import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { BellIcon } from '@solar-icons/react/linear/bell'
 import { BookIcon } from '@solar-icons/react/linear/book'
+import { BotIcon } from '@solar-icons/react/linear/bot'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { ChatDotsIcon } from '@solar-icons/react/linear/chat-dots'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
@@ -72,6 +73,7 @@ export type DashboardSection =
     | 'performance'
     | 'activity'
     | 'ideas'
+    | 'automations'
     | 'new-publication'
     | 'queue'
     | 'channels'
@@ -521,6 +523,14 @@ export function DashboardSidebar({
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
                                         />
+                                        <WorkspaceMenuItem
+                                            active={activeSection === 'automations'}
+                                            destination="automations"
+                                            icon={<BotIcon aria-hidden="true" />}
+                                            label={m.automations_title()}
+                                            projectId={selectedProjectId}
+                                            workspaceId={selectedWorkspaceId}
+                                        />
                                     </SidebarMenu>
                                 </nav>
                             </SidebarGroupContent>
@@ -682,6 +692,7 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
     if (pathname.includes('/performance')) return 'performance'
     if (pathname.includes('/activity')) return 'activity'
     if (pathname.includes('/ideas')) return 'ideas'
+    if (pathname.includes('/automations')) return 'automations'
     if (pathname.includes('/queue')) return 'queue'
     if (pathname.includes('/channels')) return 'channels'
     if (pathname.includes('/media')) return 'media'
@@ -697,6 +708,7 @@ export function workspaceSectionLabel(section: DashboardSection) {
     if (section === 'performance') return m.nav_performance()
     if (section === 'activity') return m.activity_feed_title()
     if (section === 'ideas') return m.ideas_title()
+    if (section === 'automations') return m.automations_title()
     if (section === 'queue') return m.nav_queue()
     if (section === 'channels') return m.nav_channels()
     if (section === 'media') return m.nav_media()
@@ -741,6 +753,7 @@ function WorkspaceMenuItem({
             destination === 'inbox' ||
             destination === 'activity' ||
             destination === 'ideas' ||
+            destination === 'automations' ||
             destination === 'queue' ||
             (destination === 'channels' && workspaceId === null) ||
             destination === 'media' ||
