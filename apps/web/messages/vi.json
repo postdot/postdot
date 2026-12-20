@@ -6026,7 +6026,7 @@
     "composer_assist_settings_enabled": "Trợ giúp khi soạn bài",
     "composer_bridge_continue_in_assistant": "Tiếp tục trong Trợ lý",
     "composer_bridge_apply_to_composer": "Áp dụng vào bài đăng",
-    "composer_bridge_apply_replace_question": "Thay thế văn bản bài đăng hiện tại?",
+    "composer_bridge_apply_replace_description": "Thay thế văn bản bài đăng hiện tại?",
     "composer_bridge_apply_replace_text": "Thay thế văn bản",
     "composer_bridge_applied_message": "Đã áp dụng vào bài đăng.",
     "composer_bridge_replaced_message": "Đã thay bằng văn bản từ Trợ lý.",

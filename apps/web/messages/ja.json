@@ -6021,7 +6021,7 @@
     "composer_assist_settings_enabled": "作成時の執筆ヘルプ",
     "composer_bridge_continue_in_assistant": "アシスタントで続ける",
     "composer_bridge_apply_to_composer": "投稿に適用",
-    "composer_bridge_apply_replace_question": "現在の投稿テキストを置き換えますか？",
+    "composer_bridge_apply_replace_description": "現在の投稿テキストを置き換えますか？",
     "composer_bridge_apply_replace_text": "テキストを置き換え",
     "composer_bridge_applied_message": "投稿に適用しました。",
     "composer_bridge_replaced_message": "アシスタントのテキストに置き換えました。",

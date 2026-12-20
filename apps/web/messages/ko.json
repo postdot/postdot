@@ -6021,7 +6021,7 @@
     "composer_assist_settings_enabled": "작성 시 도움",
     "composer_bridge_continue_in_assistant": "어시스턴트에서 계속하기",
     "composer_bridge_apply_to_composer": "게시물에 적용",
-    "composer_bridge_apply_replace_question": "현재 게시물 텍스트를 교체할까요?",
+    "composer_bridge_apply_replace_description": "현재 게시물 텍스트를 교체할까요?",
     "composer_bridge_apply_replace_text": "텍스트 교체",
     "composer_bridge_applied_message": "게시물에 적용했습니다.",
     "composer_bridge_replaced_message": "어시스턴트의 텍스트로 교체했습니다.",

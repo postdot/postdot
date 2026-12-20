@@ -6228,7 +6228,7 @@
     "composer_assist_settings_enabled": "Помощь при создании",
     "composer_bridge_continue_in_assistant": "Продолжить в Ассистенте",
     "composer_bridge_apply_to_composer": "Применить к публикации",
-    "composer_bridge_apply_replace_question": "Заменить текущий текст публикации?",
+    "composer_bridge_apply_replace_description": "Заменить текущий текст публикации?",
     "composer_bridge_apply_replace_text": "Заменить текст",
     "composer_bridge_applied_message": "Применено к публикации.",
     "composer_bridge_replaced_message": "Заменено текстом из Ассистента.",

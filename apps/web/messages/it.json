@@ -6127,7 +6127,7 @@
     "composer_assist_settings_enabled": "Assistenza di scrittura in redazione",
     "composer_bridge_continue_in_assistant": "Continua nell’assistente",
     "composer_bridge_apply_to_composer": "Applica alla pubblicazione",
-    "composer_bridge_apply_replace_question": "Sostituire il testo attuale della pubblicazione?",
+    "composer_bridge_apply_replace_description": "Sostituire il testo attuale della pubblicazione?",
     "composer_bridge_apply_replace_text": "Sostituisci il testo",
     "composer_bridge_applied_message": "Applicato alla pubblicazione.",
     "composer_bridge_replaced_message": "Sostituito con il testo dell’assistente.",

@@ -6026,7 +6026,7 @@
     "composer_assist_settings_enabled": "Schrijfhulp bij het opstellen",
     "composer_bridge_continue_in_assistant": "Doorgaan in de assistent",
     "composer_bridge_apply_to_composer": "Toepassen op het bericht",
-    "composer_bridge_apply_replace_question": "Huidige berichttekst vervangen?",
+    "composer_bridge_apply_replace_description": "Huidige berichttekst vervangen?",
     "composer_bridge_apply_replace_text": "Tekst vervangen",
     "composer_bridge_applied_message": "Toegepast op het bericht.",
     "composer_bridge_replaced_message": "Vervangen door tekst van de assistent.",

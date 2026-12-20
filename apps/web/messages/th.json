@@ -6021,7 +6021,7 @@
     "composer_assist_settings_enabled": "ตัวช่วยขณะสร้างโพสต์",
     "composer_bridge_continue_in_assistant": "ทำต่อในผู้ช่วย",
     "composer_bridge_apply_to_composer": "นำไปใช้กับโพสต์",
-    "composer_bridge_apply_replace_question": "แทนที่ข้อความโพสต์ปัจจุบันหรือไม่?",
+    "composer_bridge_apply_replace_description": "แทนที่ข้อความโพสต์ปัจจุบันหรือไม่?",
     "composer_bridge_apply_replace_text": "แทนที่ข้อความ",
     "composer_bridge_applied_message": "นำไปใช้กับโพสต์แล้ว",
     "composer_bridge_replaced_message": "แทนที่ด้วยข้อความจากผู้ช่วยแล้ว",

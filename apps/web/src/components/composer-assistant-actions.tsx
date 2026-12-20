@@ -56,7 +56,7 @@ export function ApplyToComposerButton({
         return (
             <div className="mt-2 flex flex-wrap items-center gap-2">
                 <p className="text-xs text-muted-foreground">
-                    {m.composer_bridge_apply_replace_question()}
+                    {m.composer_bridge_apply_replace_description()}
                 </p>
                 <Button type="button" size="sm" onClick={apply}>
                     {m.composer_bridge_apply_replace_text()}

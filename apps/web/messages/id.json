@@ -6021,7 +6021,7 @@
     "composer_assist_settings_enabled": "Bantuan menulis saat menyusun",
     "composer_bridge_continue_in_assistant": "Lanjutkan di Asisten",
     "composer_bridge_apply_to_composer": "Terapkan ke postingan",
-    "composer_bridge_apply_replace_question": "Ganti teks postingan saat ini?",
+    "composer_bridge_apply_replace_description": "Ganti teks postingan saat ini?",
     "composer_bridge_apply_replace_text": "Ganti teks",
     "composer_bridge_applied_message": "Diterapkan ke postingan.",
     "composer_bridge_replaced_message": "Diganti dengan teks dari Asisten.",
