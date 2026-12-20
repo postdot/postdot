@@ -14,6 +14,18 @@ import {
 } from './publication-comments-models'
 import type { AuthenticatedElysia, ManualStore } from './types'
 
+/** One newly seen comment on a publication, offered to automation event triggers. */
+export interface CommentReceivedEvent {
+    readonly projectId: string
+    readonly publicationId: string
+    /** The platform comment identity; stable across refreshes. */
+    readonly commentId: string
+    readonly authorHandle: string | null
+    readonly text: string
+    readonly externalUrl: string | null
+    readonly publishedAt: number | null
+}
+
 export function registerPublicationCommentsRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
     options: {
@@ -24,6 +36,12 @@ export function registerPublicationCommentsRoutes<const Routes extends Record<st
         database?: DatabaseHandle
         readers: ReturnType<typeof createProviderCommentsReaders>
         now?: () => number
+        /**
+         * Notified (best-effort) for each comment a refresh sees for the
+         * first time. Failures are swallowed: a refresh must never fail
+         * because automation dispatch did.
+         */
+        onCommentReceived?: (event: CommentReceivedEvent) => void | Promise<void>
     }
 ) {
     const { readers } = options
@@ -172,6 +190,29 @@ export function registerPublicationCommentsRoutes<const Routes extends Record<st
                     )
                 }
                 const attemptedAt = now()
+                const previousIds = new Set<string>()
+                if (options.onCommentReceived !== undefined) {
+                    const previous = await options.store.read(input).catch(() => undefined)
+                    if (
+                        previous !== undefined &&
+                        previous !== null &&
+                        previous.snapshotJson !== null
+                    ) {
+                        try {
+                            const decoded: unknown = JSON.parse(previous.snapshotJson)
+                            if (
+                                decoded !== null &&
+                                typeof decoded === 'object' &&
+                                Value.Check(publicationCommentSnapshotSchema, decoded)
+                            ) {
+                                for (const comment of decoded.comments) previousIds.add(comment.id)
+                            }
+                        } catch {
+                            // An unreadable previous snapshot just means every
+                            // readable comment looks new; duplicate suppression still applies.
+                        }
+                    }
+                }
                 const refreshed = await input.refresh(attemptedAt)
                 const { read, snapshot } = refreshed
                 const keepSnapshot =
@@ -184,6 +225,27 @@ export function registerPublicationCommentsRoutes<const Routes extends Record<st
                     lastError:
                         keepSnapshot && read.kind === 'unavailable' ? read.availability : null,
                 })
+                if (saved && !keepSnapshot && options.onCommentReceived !== undefined) {
+                    for (const comment of snapshot.comments) {
+                        if (previousIds.has(comment.id)) continue
+                        if (comment.availability !== 'available') continue
+                        const text = comment.text?.trim() ?? ''
+                        if (text.length === 0) continue
+                        try {
+                            await options.onCommentReceived({
+                                projectId: params.projectId,
+                                publicationId: params.publicationId,
+                                commentId: comment.id,
+                                authorHandle: comment.authorHandle,
+                                text,
+                                externalUrl: comment.externalUrl,
+                                publishedAt: comment.createdAt,
+                            })
+                        } catch {
+                            // Automation dispatch must never fail the refresh.
+                        }
+                    }
+                }
                 const result = saved ? await stored(input) : null
                 return (
                     result ??

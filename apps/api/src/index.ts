@@ -1098,6 +1098,23 @@ export async function assembleProductionApp(
             })
         },
         onRunCompleted: metrics?.observeWorkerRun,
+        // Event automations (issue 573 lot 2): a settled failure wakes the
+        // project's publication_failed automations. Fire-and-forget so the
+        // worker never waits for an agent run.
+        onPublicationFailed: event => {
+            void automationScheduler.runner
+                .triggerEventAutomations({
+                    projectId: event.projectId,
+                    eventKind: 'publication_failed',
+                    eventId: `${event.publicationId}:${event.jobId}`,
+                    summary: `Publication ${event.publicationId} failed to publish.`,
+                    payload: {
+                        publicationId: event.publicationId,
+                        error: event.errorMessage ?? '',
+                    },
+                })
+                .catch(() => undefined)
+        },
     })
     metrics?.bindScheduler(worker.scheduler)
     dependencies.stopWorker = async () => {
@@ -1138,6 +1155,25 @@ export async function assembleProductionApp(
     feedPollingRuntime = createFeedRuntime({
         store: createFeedStore(database),
         fetcher: createFeedFetcher(),
+        // Event automations (issue 573 lot 2): a newly ingested item wakes
+        // the project's feed_item automations. Fire-and-forget so polling
+        // never waits for an agent run.
+        onItemIngested: event => {
+            void automationScheduler.runner
+                .triggerEventAutomations({
+                    projectId: event.projectId,
+                    eventKind: 'feed_item',
+                    eventId: event.itemId,
+                    summary: `New item in a project feed: ${event.title}`,
+                    payload: {
+                        feedId: event.feedId,
+                        title: event.title,
+                        link: event.link,
+                        summary: event.summary ?? '',
+                    },
+                })
+                .catch(() => undefined)
+        },
         onError: (error, context) => {
             console.error('[postdot-feeds] feed poll failed', context.feedId ?? '', error)
             problemRecorder.record({

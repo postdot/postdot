@@ -53,6 +53,7 @@ describe('agentic automations store', () => {
                 name: 'Morning fixer',
                 instructions: 'Check failed channels and get them moving again.',
                 triggerKind: 'schedule',
+                eventKind: null,
                 schedule,
                 allowedActions: ['draft', 'schedule', 'publish'],
                 channelIds: ['channel-1'],
@@ -394,6 +395,94 @@ describe('agentic automations store', () => {
                     triggeredByUserId: 'ada',
                 })
             ).not.toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('lists active event automations and runs each happening once per identity', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            await seed(database)
+            const store = createAgenticAutomationStore(database, { now: () => 1_000 })
+            const listener = await store.createAutomation({
+                projectId: 'project-a',
+                ownerUserId: 'ada',
+                name: 'Comment watcher',
+                instructions: 'Draft a reply.',
+                triggerKind: 'event',
+                eventKind: 'comment_received',
+            })
+            expect(listener).toMatchObject({ triggerKind: 'event', eventKind: 'comment_received' })
+            await store.createAutomation({
+                projectId: 'project-a',
+                ownerUserId: 'ada',
+                name: 'Feed watcher',
+                instructions: 'Summarize.',
+                triggerKind: 'event',
+                eventKind: 'feed_item',
+            })
+            const pausedListener = await store.createAutomation({
+                projectId: 'project-a',
+                ownerUserId: 'ada',
+                name: 'Paused watcher',
+                instructions: 'Draft a reply.',
+                triggerKind: 'event',
+                eventKind: 'comment_received',
+            })
+            await store.setAutomationStatus('project-a', pausedListener.id, 'paused', 'Paused.')
+
+            const listed = await store.listActiveEventAutomations('project-a', 'comment_received')
+            expect(listed.map(item => item.id)).toEqual([listener.id])
+            expect(
+                (await store.listActiveEventAutomations('project-b', 'comment_received')).map(
+                    item => item.id
+                )
+            ).toEqual([])
+
+            const first = await store.startAutomationRun({
+                automationId: listener.id,
+                projectId: 'project-a',
+                triggeredBy: 'event',
+                eventKind: 'comment_received',
+                eventKey: 'pub-1:comment-1',
+            })
+            expect(first).toMatchObject({
+                triggeredBy: 'event',
+                eventKind: 'comment_received',
+                eventKey: 'pub-1:comment-1',
+            })
+            // The same happening never claims a second run, even while the
+            // first is still running.
+            expect(
+                await store.startAutomationRun({
+                    automationId: listener.id,
+                    projectId: 'project-a',
+                    triggeredBy: 'event',
+                    eventKind: 'comment_received',
+                    eventKey: 'pub-1:comment-1',
+                })
+            ).toBeNull()
+            // A distinct happening claims its own run alongside it.
+            expect(
+                await store.startAutomationRun({
+                    automationId: listener.id,
+                    projectId: 'project-a',
+                    triggeredBy: 'event',
+                    eventKind: 'comment_received',
+                    eventKey: 'pub-1:comment-2',
+                })
+            ).not.toBeNull()
+            // An event automation without an event kind is refused.
+            await expect(
+                store.createAutomation({
+                    projectId: 'project-a',
+                    ownerUserId: 'ada',
+                    name: 'Broken',
+                    instructions: 'Run.',
+                    triggerKind: 'event',
+                })
+            ).rejects.toThrow('An event automation needs an event kind')
         } finally {
             await closeTestDatabase(database)
         }

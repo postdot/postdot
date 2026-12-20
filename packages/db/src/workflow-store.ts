@@ -115,6 +115,13 @@ export type ReadConfirmedPublicationReceipt = (
     jobId: string
 ) => Promise<Extract<ExternalEffectOutcome, { type: 'published' }> | null>
 
+export interface PublicationFailedEvent {
+    readonly projectId: string
+    readonly publicationId: string
+    readonly jobId: string
+    readonly errorMessage: string | null
+}
+
 export function createWorkflowStore(
     database: DatabaseHandle,
     options: {
@@ -122,6 +129,12 @@ export function createWorkflowStore(
         readonly problems?: InstallationProblemsStore
         readonly readConfirmedReceipt?: ReadConfirmedPublicationReceipt
         readonly omitExternalReceiptInAudit?: (provider: string | null) => boolean
+        /**
+         * Notified after a publication settles as failed (never for a retry
+         * or an ambiguous outcome). Best-effort: a throwing listener is
+         * swallowed so notification can never break publication completion.
+         */
+        readonly onPublicationFailed?: (event: PublicationFailedEvent) => void | Promise<void>
     } = {}
 ) {
     const cadence = createChannelCadenceStore(database)
@@ -1035,6 +1048,7 @@ export function createWorkflowStore(
         readonly persisted: PersistedEffectOutcome
         readonly projectId: string
         readonly publicationId: string
+        readonly jobId: string
         readonly completedAt: number
         readonly errorMessage?: string
     }
@@ -1243,6 +1257,7 @@ export function createWorkflowStore(
                 persisted,
                 projectId: job.projectId,
                 publicationId: job.publicationId,
+                jobId: job.id,
                 completedAt,
                 ...(recordedErrorMessage === undefined
                     ? {}
@@ -1791,6 +1806,18 @@ export function createWorkflowStore(
                     })
                 } catch {
                     // Recording a diagnostic problem must never break publication completion.
+                }
+            }
+            if (completed.persisted === 'failed' && options.onPublicationFailed !== undefined) {
+                try {
+                    await options.onPublicationFailed({
+                        projectId: completed.projectId,
+                        publicationId: completed.publicationId,
+                        jobId: completed.jobId,
+                        errorMessage: completed.errorMessage ?? null,
+                    })
+                } catch {
+                    // Notifying about the failure must never break publication completion.
                 }
             }
             return completed.persisted

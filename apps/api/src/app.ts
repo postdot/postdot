@@ -1552,6 +1552,7 @@ export function createApp({
             runtime: () => leadership?.current() ?? localAssistant,
         }),
         ...(assistant?.onError === undefined ? {} : { onError: assistant.onError }),
+        isActive: () => (leadership?.current() ?? localAssistant)?.enabled() === true,
     })
     const app = createDomainApp({
         onAnalyticsCollection,
@@ -1560,6 +1561,9 @@ export function createApp({
         automations: {
             store: automationStore,
             runNow: automations?.runNow ?? (input => automationRunner.runNow(input)),
+            triggerEvent:
+                automations?.triggerEvent ??
+                (input => automationRunner.triggerEventAutomations(input)),
         },
         composerAssistStore,
         browserAccess: browserAccessGate,

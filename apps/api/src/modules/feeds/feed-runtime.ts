@@ -85,9 +85,26 @@ export function createFeedFetcher(
     }
 }
 
+/** One newly ingested feed item, offered to automation event triggers. */
+export interface FeedItemIngestedEvent {
+    readonly projectId: string
+    readonly feedId: string
+    /** The stored feed item row id; stable across poll retries. */
+    readonly itemId: string
+    readonly title: string
+    readonly link: string
+    readonly summary: string | null
+    readonly publishedAt: number | null
+}
+
 export interface FeedRuntimeOptions {
     readonly store: FeedStore
     readonly fetcher: FeedFetcher
+    /**
+     * Notified (best-effort, never blocking the poll) for each item this
+     * poll inserted; a throwing listener is reported through `onError`.
+     */
+    readonly onItemIngested?: (event: FeedItemIngestedEvent) => void | Promise<void>
     readonly now?: () => number
     readonly intervalMs?: number
     readonly batchSize?: number
@@ -224,10 +241,11 @@ export function createFeedRuntime(options: FeedRuntimeOptions) {
         // starts again with the item whose transaction failed.
         let drafts = 0
         for (const item of parsed.items) {
+            const itemId = newId()
             const inserted = await options.store.insertItemWithDraft({
                 projectId: feed.projectId,
                 feedId: feed.id,
-                itemId: newId(),
+                itemId,
                 postId: newId(),
                 actorId: feed.createdByActorId,
                 item,
@@ -235,7 +253,24 @@ export function createFeedRuntime(options: FeedRuntimeOptions) {
                 draftText: draftTextFor(item),
                 seenAt: at,
             })
-            if (inserted !== null) drafts += 1
+            if (inserted !== null) {
+                drafts += 1
+                if (options.onItemIngested !== undefined) {
+                    try {
+                        await options.onItemIngested({
+                            projectId: feed.projectId,
+                            feedId: feed.id,
+                            itemId: inserted.id,
+                            title: inserted.title,
+                            link: inserted.link,
+                            summary: inserted.summary,
+                            publishedAt: inserted.publishedAt,
+                        })
+                    } catch (error) {
+                        options.onError?.(error, { feedId: feed.id })
+                    }
+                }
+            }
         }
         await record({
             etag: response.headers.etag ?? feed.etag,
