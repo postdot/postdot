@@ -4671,6 +4671,25 @@
     "diagnostics_problems_title": "أحدث المشكلات",
     "diagnostics_problems_description": "الإخفاقات خلال آخر 14 يومًا، الأحدث أولًا.",
     "diagnostics_problems_empty": "لا مشكلات خلال آخر 14 يومًا.",
+    "diagnostics_problems_load_older": "عرض المشكلات الأقدم",
+    "diagnostics_problems_shown_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "عُرضت {cA} مشكلات.",
+                "countPlural=one": "عُرضت {cA} مشكلة.",
+                "countPlural=two": "عُرضت مشكلتان.",
+                "countPlural=few": "عُرضت {cA} مشكلات.",
+                "countPlural=many": "عُرضت {cA} مشكلة.",
+                "countPlural=other": "عُرضت {cA} مشكلة."
+            }
+        }
+    ],
     "diagnostics_source_publication": "منشور",
     "diagnostics_source_webhook": "Webhook",
     "diagnostics_source_email": "البريد الإلكتروني",
@@ -6506,7 +6525,7 @@
     "project_archive_import_button": "استيراد الأرشيف",
     "project_archive_import_dialog_description": "يصبح الأرشيف مشروعا جديدا هنا. تصل منشوراته بدون قنوات.",
     "project_archive_import_note": "لا تُعاد إنشاء القنوات والمنشورات المنشورة والتعليقات والوسائط في الأرشيف.",
-    "project_archive_import_limit_note": "استخدم أرشيف Postdot بحجم يصل إلى 12 MB.",
+    "project_archive_import_limit_note": "استخدم أرشيف Postdot بحجم يصل إلى 128 MB.",
     "project_archive_choose_file_label": "اختيار ملف الأرشيف",
     "project_archive_change_file_label": "تغيير الملف",
     "project_archive_confirm_button": "استيراد المشروع",
@@ -6515,7 +6534,7 @@
     "project_archive_skipped_comments_message": "لم تُستورد التعليقات.",
     "project_archive_skipped_media_message": "لم تُستورد الوسائط.",
     "project_archive_skipped_feeds_message": "لم تُستورد الخلاصات.",
-    "project_archive_too_large_message": "هذا الأرشيف أكبر من 12 MB. اختر أرشيفا أصغر.",
+    "project_archive_too_large_message": "هذا الأرشيف أكبر من 128 MB. اختر أرشيفا أصغر.",
     "project_archive_too_many_files_message": "يحتوي هذا الأرشيف على ملفات كثيرة جدا. اختر أرشيفا أصغر.",
     "project_archive_not_archive_message": "هذا الملف ليس أرشيف مشروع Postdot. اختر أرشيفا تم تنزيله من Postdot.",
     "project_archive_newer_message": "أُنشئ هذا الأرشيف بواسطة Postdot أحدث. حدّث Postdot ثم حاول مرة أخرى.",

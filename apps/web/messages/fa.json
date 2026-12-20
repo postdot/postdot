@@ -4347,6 +4347,21 @@
     "diagnostics_problems_title": "مشکلات اخیر",
     "diagnostics_problems_description": "خطاهای 14 روز گذشته، با تازه‌ترین در ابتدا.",
     "diagnostics_problems_empty": "در 14 روز گذشته مشکلی نبود.",
+    "diagnostics_problems_load_older": "بارگیری مشکلات قدیمی‌تر",
+    "diagnostics_problems_shown_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} مشکل نمایش داده شد.",
+                "countPlural=other": "{cE} مشکل نمایش داده شد."
+            }
+        }
+    ],
     "diagnostics_source_publication": "انتشار",
     "diagnostics_source_webhook": "وب‌هوک",
     "diagnostics_source_email": "ایمیل",
@@ -6106,7 +6121,7 @@
     "project_archive_import_button": "وارد کردن بایگانی",
     "project_archive_import_dialog_description": "بایگانی در اینجا پروژه‌ای تازه می‌شود. پست‌های آن بدون کانال می‌رسند.",
     "project_archive_import_note": "کانال‌ها، انتشارها، دیدگاه‌ها و رسانه‌های بایگانی دوباره ساخته نمی‌شوند.",
-    "project_archive_import_limit_note": "از یک بایگانی Postdot تا 12 MB استفاده کنید.",
+    "project_archive_import_limit_note": "از یک بایگانی Postdot تا 128 MB استفاده کنید.",
     "project_archive_choose_file_label": "انتخاب فایل بایگانی",
     "project_archive_change_file_label": "تغییر فایل",
     "project_archive_confirm_button": "وارد کردن پروژه",
@@ -6115,7 +6130,7 @@
     "project_archive_skipped_comments_message": "دیدگاه‌ها وارد نشدند.",
     "project_archive_skipped_media_message": "رسانه‌ها وارد نشدند.",
     "project_archive_skipped_feeds_message": "خوراک‌ها وارد نشدند.",
-    "project_archive_too_large_message": "این بایگانی بزرگ‌تر از 12 MB است. یک بایگانی کوچک‌تر انتخاب کنید.",
+    "project_archive_too_large_message": "این بایگانی بزرگ‌تر از 128 MB است. یک بایگانی کوچک‌تر انتخاب کنید.",
     "project_archive_too_many_files_message": "این بایگانی فایل‌های زیادی دارد. یک بایگانی کوچک‌تر انتخاب کنید.",
     "project_archive_not_archive_message": "این فایل یک بایگانی پروژه Postdot نیست. یک بایگانی دانلودشده از Postdot انتخاب کنید.",
     "project_archive_newer_message": "این بایگانی با نسخه تازه‌تری از Postdot ساخته شده است. Postdot را به‌روز کنید و دوباره تلاش کنید.",

@@ -12,7 +12,7 @@ import { CheckIcon } from '@solar-icons/react/linear/check'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
 import { MinusIcon } from '@solar-icons/react/linear/minus'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 
@@ -269,11 +269,24 @@ function ProblemLink({ problem }: { readonly problem: Problem }): ReactNode {
 function ProblemsSection() {
     const { locale } = useLanguage()
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-    const problems = useQuery({
+    const problems = useInfiniteQuery({
         queryKey: ['diagnostics', 'problems'],
-        queryFn: () => api.listDiagnosticProblems({ limit: 50 }),
+        initialPageParam: undefined as string | undefined,
+        queryFn: ({ pageParam }) =>
+            api.listDiagnosticProblems({
+                limit: 50,
+                ...(pageParam === undefined ? {} : { before: pageParam }),
+            }),
+        getNextPageParam: lastPage => lastPage.nextCursor ?? undefined,
     })
-    const items = problems.data?.items ?? []
+    const items = [
+        ...new Map(
+            (problems.data?.pages.flatMap(page => page.items) ?? []).map(item => [item.id, item])
+        ).values(),
+    ]
+    // Captured before the pending/error branches narrow the query result: a
+    // failed next-page fetch keeps the loaded pages and surfaces here.
+    const pageError: unknown = problems.error
 
     return (
         <SettingsSection
@@ -295,31 +308,54 @@ function ProblemsSection() {
                     title={m.diagnostics_problems_empty()}
                 />
             ) : (
-                <SettingsCard>
-                    <ul
-                        aria-label={m.diagnostics_problems_title()}
-                        className="divide-y divide-border">
-                        {items.map(problem => (
-                            <li key={problem.id} className="px-4 py-3">
-                                <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                                    <span className="text-sm font-medium">
-                                        {sourceLabel(problem.source)}
+                <>
+                    <SettingsCard>
+                        <ul
+                            aria-label={m.diagnostics_problems_title()}
+                            className="divide-y divide-border">
+                            {items.map(problem => (
+                                <li key={problem.id} className="px-4 py-3">
+                                    <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                                        <span className="text-sm font-medium">
+                                            {sourceLabel(problem.source)}
+                                        </span>
+                                        <span className="text-xs text-muted-foreground">
+                                            {formatDateTime(problem.occurredAt, timeZone, locale)}
+                                        </span>
                                     </span>
-                                    <span className="text-xs text-muted-foreground">
-                                        {formatDateTime(problem.occurredAt, timeZone, locale)}
+                                    <span className="mt-0.5 block text-sm">{problem.message}</span>
+                                    <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                                        <code className="text-xs text-muted-foreground">
+                                            {problem.code}
+                                        </code>
+                                        <ProblemLink problem={problem} />
                                     </span>
-                                </span>
-                                <span className="mt-0.5 block text-sm">{problem.message}</span>
-                                <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                                    <code className="text-xs text-muted-foreground">
-                                        {problem.code}
-                                    </code>
-                                    <ProblemLink problem={problem} />
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                </SettingsCard>
+                                </li>
+                            ))}
+                        </ul>
+                    </SettingsCard>
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                        <p role="status" className="text-sm text-muted-foreground">
+                            {m.diagnostics_problems_shown_message({ count: items.length })}
+                        </p>
+                        {problems.hasNextPage ? (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={problems.isFetchingNextPage}
+                                onClick={() => void problems.fetchNextPage()}>
+                                {problems.isFetchingNextPage
+                                    ? m.common_loading()
+                                    : m.diagnostics_problems_load_older()}
+                            </Button>
+                        ) : null}
+                    </div>
+                    {pageError !== null ? (
+                        <p role="alert" className="mt-2 text-sm text-destructive">
+                            {formatApiError(pageError)}
+                        </p>
+                    ) : null}
+                </>
             )}
         </SettingsSection>
     )

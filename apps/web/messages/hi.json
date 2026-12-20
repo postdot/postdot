@@ -4347,6 +4347,21 @@
     "diagnostics_problems_title": "हाल की समस्याएँ",
     "diagnostics_problems_description": "पिछले 14 दिन की विफलताएँ, नई पहले।",
     "diagnostics_problems_empty": "पिछले 14 दिन में कोई समस्या नहीं।",
+    "diagnostics_problems_load_older": "पुरानी समस्याएँ लोड करें",
+    "diagnostics_problems_shown_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} समस्या दिखाई गई।",
+                "countPlural=other": "{c} समस्याएँ दिखाई गईं।"
+            }
+        }
+    ],
     "diagnostics_source_publication": "प्रकाशन",
     "diagnostics_source_webhook": "वेबहुक",
     "diagnostics_source_email": "ईमेल",
@@ -6106,7 +6121,7 @@
     "project_archive_import_button": "संग्रह आयात करें",
     "project_archive_import_dialog_description": "संग्रह यहाँ नया प्रोजेक्ट बनता है। उसकी पोस्ट चैनल के बिना आती हैं।",
     "project_archive_import_note": "संग्रह के चैनल, प्रकाशन, टिप्पणियाँ और मीडिया फिर से नहीं बनाए जाते।",
-    "project_archive_import_limit_note": "12 MB तक का Postdot संग्रह उपयोग करें।",
+    "project_archive_import_limit_note": "128 MB तक का Postdot संग्रह उपयोग करें।",
     "project_archive_choose_file_label": "संग्रह फ़ाइल चुनें",
     "project_archive_change_file_label": "फ़ाइल बदलें",
     "project_archive_confirm_button": "प्रोजेक्ट आयात करें",
@@ -6115,7 +6130,7 @@
     "project_archive_skipped_comments_message": "टिप्पणियाँ आयात नहीं हुईं।",
     "project_archive_skipped_media_message": "मीडिया आयात नहीं हुआ।",
     "project_archive_skipped_feeds_message": "फ़ीड आयात नहीं हुए।",
-    "project_archive_too_large_message": "यह संग्रह 12 MB से बड़ा है। छोटा संग्रह चुनें।",
+    "project_archive_too_large_message": "यह संग्रह 128 MB से बड़ा है। छोटा संग्रह चुनें।",
     "project_archive_too_many_files_message": "इस संग्रह में बहुत सी फ़ाइलें हैं। छोटा संग्रह चुनें।",
     "project_archive_not_archive_message": "यह फ़ाइल Postdot प्रोजेक्ट संग्रह नहीं है। Postdot से डाउनलोड किया संग्रह चुनें।",
     "project_archive_newer_message": "यह संग्रह नए Postdot से बना है। Postdot अपडेट करके फिर प्रयास करें।",

@@ -1364,24 +1364,23 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'listProjectExports',
         guidance:
-            'Archives requested for a project, newest first. downloadUrl is present only while the archive is ready and its link has not expired.',
+            'Archives requested for a project, newest first. downloadUrl is present only while the archive is ready and its link has not expired. downloadUrl is an authenticated link for the person’s browser or for `postdot exports download` in the CLI; there is deliberately no MCP download tool, because ZIP bytes corrupt and truncate in text results. Fetch the archive outside MCP and never try to pull its bytes through a tool.',
     },
     {
         operationId: 'createProjectExport',
         guidance:
             'Starts a zip of the whole project: its documents, its media files, and nothing secret. A leader-run job writes it; poll getProjectExport until status is ready, then hand the person downloadUrl.',
     },
-    { operationId: 'getProjectExport' },
     {
-        operationId: 'downloadProjectExport',
+        operationId: 'getProjectExport',
         guidance:
-            'Returns the archive bytes for an expiring link. Call it only to fetch a file for the person; never paste the bytes into a message.',
+            'Reads one archive request. While it is ready, downloadUrl is the authenticated link to hand the person or use with `postdot exports download` in the CLI; the ZIP bytes themselves never come back through MCP, so do not ask for them here.',
     },
     {
         operationId: 'importProjectExport',
         confirm: true,
         guidance:
-            'Creates a new project from a Postdot archive, validated against the archive schema version. Recreates the project and its writing (tags, signatures, posts, post tags); channels, publications, comments and media are reported in skipped instead of recreated. Ask which workspace to import into when the person has more than one.',
+            'Creates a new project from a Postdot archive, validated against the archive schema version. Recreates the project and its writing (tags, signatures, posts, post tags); channels, publications, comments and media are reported in skipped instead of recreated. Ask which workspace to import into when the person has more than one. This tool carries the archive as base64 JSON, so it suits small archives; larger ones (up to the 128 MiB limit) go through Studio or `postdot exports import` as a binary upload instead.',
     },
 
     // Feeds

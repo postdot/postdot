@@ -8,7 +8,7 @@ import type { MediaStore } from '@postdot/media'
 import { createAuthenticatedElysia } from '../../plugins/auth'
 import { canApiKeyAccessRequest } from '../projects/api-key-permissions'
 import { decodedBase64Length, registerExportRoutes, type ExportRouteOptions } from './export-routes'
-import { ProjectArchiveImportError, type ImportArchiveInput } from './project-archive'
+import { ProjectArchiveImportError } from './project-archive'
 
 const baseURL = 'http://localhost:3000'
 const archiveBase64 = Buffer.from('archive-bytes').toString('base64')
@@ -46,7 +46,8 @@ function record(overrides: Partial<ProjectExportRecord>): ProjectExportRecord {
 
 function setup(
     options: {
-        readonly importer?: (input: ImportArchiveInput) => Promise<never>
+        readonly importer?: ExportRouteOptions['importer']
+        readonly maxImportArchiveBytes?: number
     } = {}
 ) {
     const memberships = new Map<string, Map<string, Role>>([
@@ -195,6 +196,9 @@ function setup(
         now: () => now,
         newId: () => `new-${++counter}`,
         ...(options.importer === undefined ? {} : { importer: options.importer }),
+        ...(options.maxImportArchiveBytes === undefined
+            ? {}
+            : { maxImportArchiveBytes: options.maxImportArchiveBytes }),
     } satisfies ExportRouteOptions)
     return { app, memberships }
 }
@@ -419,6 +423,83 @@ describe('project archive import boundary', () => {
         )
         expect(response.status).toBe(403)
         expect(called).toBe(false)
+    })
+
+    it('imports a binary zip body and hands its bytes to the importer', async () => {
+        const seen: string[] = []
+        const { app } = setup({
+            importer: async input => {
+                for await (const chunk of input.source) seen.push(new TextDecoder().decode(chunk))
+                return { projectId: 'project-new', counts: { posts: 1 }, skipped: ['channels'] }
+            },
+        })
+        const response = await app.handle(
+            new Request(`${baseURL}/api/exports/import?workspaceId=ws-1&name=Imported`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/zip', ...asUser('editor-1') },
+                body: 'archive-bytes',
+            })
+        )
+        expect(response.status).toBe(201)
+        expect(seen.join('')).toBe('archive-bytes')
+        const body = (await response.json()) as { readonly projectId: string }
+        expect(body.projectId).toBe('project-new')
+    })
+
+    it('refuses a binary zip past the import ceiling before the importer runs', async () => {
+        let called = false
+        const { app } = setup({
+            maxImportArchiveBytes: 8,
+            importer: async () => {
+                called = true
+                throw new Error('unreachable')
+            },
+        })
+        const response = await app.handle(
+            new Request(`${baseURL}/api/exports/import?workspaceId=ws-1`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/zip', ...asUser('editor-1') },
+                body: 'archive-bytes-past-eight',
+            })
+        )
+        expect(response.status).toBe(413)
+        const body = (await response.json()) as { readonly error: { readonly code: string } }
+        expect(body.error.code).toBe('payload_too_large')
+        expect(called).toBe(false)
+    })
+
+    it('requires a workspace manager for a binary import too', async () => {
+        let called = false
+        const { app } = setup({
+            importer: async () => {
+                called = true
+                throw new Error('unreachable')
+            },
+        })
+        const response = await app.handle(
+            new Request(`${baseURL}/api/exports/import?workspaceId=ws-1`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/zip', ...asUser('viewer-1') },
+                body: 'archive-bytes',
+            })
+        )
+        expect(response.status).toBe(403)
+        expect(called).toBe(false)
+    })
+
+    it('keeps the JSON base64 form working for small archives', async () => {
+        const seen: string[] = []
+        const { app } = setup({
+            importer: async input => {
+                for await (const chunk of input.source) seen.push(new TextDecoder().decode(chunk))
+                return { projectId: 'project-json', counts: {}, skipped: [] }
+            },
+        })
+        const response = await app.handle(
+            postImport({ archive: archiveBase64, workspaceId: 'ws-1' }, asUser('editor-1'))
+        )
+        expect(response.status).toBe(201)
+        expect(seen.join('')).toBe('archive-bytes')
     })
 
     it('bounds the decoded archive by the base64 length alone', () => {

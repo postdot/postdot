@@ -4112,6 +4112,21 @@
     "diagnostics_problems_title": "Recente problemen",
     "diagnostics_problems_description": "Mislukkingen van de laatste 14 dagen, nieuwste eerst.",
     "diagnostics_problems_empty": "Geen probleem in de laatste 14 dagen.",
+    "diagnostics_problems_load_older": "Oudere problemen laden",
+    "diagnostics_problems_shown_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} probleem weergegeven.",
+                "countPlural=other": "{c} problemen weergegeven."
+            }
+        }
+    ],
     "diagnostics_source_publication": "Publicatie",
     "diagnostics_source_webhook": "Webhook",
     "diagnostics_source_email": "E-mail",
@@ -6106,7 +6121,7 @@
     "project_archive_import_button": "Archief importeren",
     "project_archive_import_dialog_description": "Het archief wordt hier een nieuw project. De posts komen zonder kanalen aan.",
     "project_archive_import_note": "Kanalen, publicaties, reacties en media uit het archief worden niet opnieuw aangemaakt.",
-    "project_archive_import_limit_note": "Gebruik een Postdot-archief tot 12 MB.",
+    "project_archive_import_limit_note": "Gebruik een Postdot-archief tot 128 MB.",
     "project_archive_choose_file_label": "Archiefbestand kiezen",
     "project_archive_change_file_label": "Bestand wijzigen",
     "project_archive_confirm_button": "Project importeren",
@@ -6115,7 +6130,7 @@
     "project_archive_skipped_comments_message": "Reacties zijn niet geïmporteerd.",
     "project_archive_skipped_media_message": "Media is niet geïmporteerd.",
     "project_archive_skipped_feeds_message": "Feeds zijn niet geïmporteerd.",
-    "project_archive_too_large_message": "Dit archief is groter dan 12 MB. Kies een kleiner archief.",
+    "project_archive_too_large_message": "Dit archief is groter dan 128 MB. Kies een kleiner archief.",
     "project_archive_too_many_files_message": "Dit archief bevat te veel bestanden. Kies een kleiner archief.",
     "project_archive_not_archive_message": "Dit bestand is geen Postdot-projectarchief. Kies er een dat uit Postdot is gedownload.",
     "project_archive_newer_message": "Dit archief komt uit een nieuwere Postdot. Werk Postdot bij en probeer het opnieuw.",

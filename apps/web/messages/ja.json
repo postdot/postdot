@@ -4342,6 +4342,21 @@
     "diagnostics_problems_title": "最近の問題",
     "diagnostics_problems_description": "直近14日間の失敗を新しい順に表示します。",
     "diagnostics_problems_empty": "直近14日間に問題はありません。",
+    "diagnostics_problems_load_older": "古い問題を読み込む",
+    "diagnostics_problems_shown_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}件の問題を表示しました。",
+                "countPlural=other": "{c}件の問題を表示しました。"
+            }
+        }
+    ],
     "diagnostics_source_publication": "投稿",
     "diagnostics_source_webhook": "Webhook",
     "diagnostics_source_email": "メール",
@@ -6101,7 +6116,7 @@
     "project_archive_import_button": "アーカイブをインポート",
     "project_archive_import_dialog_description": "アーカイブはここで新しいプロジェクトになります。投稿はチャンネルなしで取り込まれます。",
     "project_archive_import_note": "アーカイブ内のチャンネル、公開、コメント、メディアは再作成されません。",
-    "project_archive_import_limit_note": "12 MBまでのPostdotアーカイブを使用してください。",
+    "project_archive_import_limit_note": "128 MBまでのPostdotアーカイブを使用してください。",
     "project_archive_choose_file_label": "アーカイブファイルを選択",
     "project_archive_change_file_label": "ファイルを変更",
     "project_archive_confirm_button": "プロジェクトをインポート",
@@ -6110,7 +6125,7 @@
     "project_archive_skipped_comments_message": "コメントはインポートされませんでした。",
     "project_archive_skipped_media_message": "メディアはインポートされませんでした。",
     "project_archive_skipped_feeds_message": "フィードはインポートされませんでした。",
-    "project_archive_too_large_message": "このアーカイブは12 MBを超えています。小さいアーカイブを選んでください。",
+    "project_archive_too_large_message": "このアーカイブは128 MBを超えています。小さいアーカイブを選んでください。",
     "project_archive_too_many_files_message": "このアーカイブにはファイルが多すぎます。小さいアーカイブを選んでください。",
     "project_archive_not_archive_message": "このファイルはPostdotのプロジェクトアーカイブではありません。Postdotからダウンロードしたアーカイブを選んでください。",
     "project_archive_newer_message": "このアーカイブは新しいPostdotで作成されました。Postdotを更新してからもう一度お試しください。",

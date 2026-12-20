@@ -4428,6 +4428,22 @@
     "diagnostics_problems_title": "Problemi recenti",
     "diagnostics_problems_description": "Errori degli ultimi 14 giorni, dal più recente.",
     "diagnostics_problems_empty": "Nessun problema negli ultimi 14 giorni.",
+    "diagnostics_problems_load_older": "Carica problemi meno recenti",
+    "diagnostics_problems_shown_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} problema mostrato.",
+                "countPlural=many": "{c} problemi mostrati.",
+                "countPlural=other": "{c} problemi mostrati."
+            }
+        }
+    ],
     "diagnostics_source_publication": "Pubblicazione",
     "diagnostics_source_webhook": "Webhook",
     "diagnostics_source_email": "Email",
@@ -6206,7 +6222,7 @@
     "project_archive_import_button": "Importa archivio",
     "project_archive_import_dialog_description": "L’archivio diventa un nuovo progetto qui. I suoi post arrivano senza canali.",
     "project_archive_import_note": "Canali, pubblicazioni, commenti e media dell’archivio non vengono ricreati.",
-    "project_archive_import_limit_note": "Usa un archivio Postdot fino a 12 MB.",
+    "project_archive_import_limit_note": "Usa un archivio Postdot fino a 128 MB.",
     "project_archive_choose_file_label": "Scegli file di archivio",
     "project_archive_change_file_label": "Cambia file",
     "project_archive_confirm_button": "Importa progetto",
@@ -6215,7 +6231,7 @@
     "project_archive_skipped_comments_message": "I commenti non sono stati importati.",
     "project_archive_skipped_media_message": "I media non sono stati importati.",
     "project_archive_skipped_feeds_message": "I feed non sono stati importati.",
-    "project_archive_too_large_message": "Questo archivio supera i 12 MB. Scegli un archivio più piccolo.",
+    "project_archive_too_large_message": "Questo archivio supera i 128 MB. Scegli un archivio più piccolo.",
     "project_archive_too_many_files_message": "Questo archivio contiene troppi file. Scegli un archivio più piccolo.",
     "project_archive_not_archive_message": "Questo file non è un archivio di progetto Postdot. Scegline uno scaricato da Postdot.",
     "project_archive_newer_message": "Questo archivio proviene da un Postdot più recente. Aggiorna Postdot e riprova.",

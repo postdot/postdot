@@ -4342,6 +4342,21 @@
     "diagnostics_problems_title": "최근 문제",
     "diagnostics_problems_description": "최근 14일간의 실패를 최신순으로 표시합니다.",
     "diagnostics_problems_empty": "최근 14일간 문제가 없습니다.",
+    "diagnostics_problems_load_older": "오래된 문제 불러오기",
+    "diagnostics_problems_shown_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}개의 문제를 표시했습니다.",
+                "countPlural=other": "{c}개의 문제를 표시했습니다."
+            }
+        }
+    ],
     "diagnostics_source_publication": "게시물",
     "diagnostics_source_webhook": "웹훅",
     "diagnostics_source_email": "이메일",
@@ -6101,7 +6116,7 @@
     "project_archive_import_button": "보관 파일 가져오기",
     "project_archive_import_dialog_description": "보관 파일은 여기에서 새 프로젝트가 됩니다. 게시물은 채널 없이 들어옵니다.",
     "project_archive_import_note": "보관 파일 속 채널, 게시, 댓글, 미디어는 다시 만들어지지 않습니다.",
-    "project_archive_import_limit_note": "12 MB 이하의 Postdot 보관 파일을 사용하세요.",
+    "project_archive_import_limit_note": "128 MB 이하의 Postdot 보관 파일을 사용하세요.",
     "project_archive_choose_file_label": "보관 파일 선택",
     "project_archive_change_file_label": "파일 변경",
     "project_archive_confirm_button": "프로젝트 가져오기",
@@ -6110,7 +6125,7 @@
     "project_archive_skipped_comments_message": "댓글은 가져오지 않았습니다.",
     "project_archive_skipped_media_message": "미디어는 가져오지 않았습니다.",
     "project_archive_skipped_feeds_message": "피드는 가져오지 않았습니다.",
-    "project_archive_too_large_message": "이 보관 파일은 12 MB보다 큽니다. 더 작은 보관 파일을 선택하세요.",
+    "project_archive_too_large_message": "이 보관 파일은 128 MB보다 큽니다. 더 작은 보관 파일을 선택하세요.",
     "project_archive_too_many_files_message": "이 보관 파일에는 파일이 너무 많습니다. 더 작은 보관 파일을 선택하세요.",
     "project_archive_not_archive_message": "이 파일은 Postdot 프로젝트 보관 파일이 아닙니다. Postdot에서 다운로드한 보관 파일을 선택하세요.",
     "project_archive_newer_message": "이 보관 파일은 더 새로운 Postdot에서 만들었습니다. Postdot를 업데이트한 후 다시 시도하세요.",

@@ -4347,6 +4347,21 @@
     "diagnostics_problems_title": "Sự cố gần đây",
     "diagnostics_problems_description": "Lỗi trong 14 ngày qua, mới nhất trước.",
     "diagnostics_problems_empty": "Không có sự cố trong 14 ngày qua.",
+    "diagnostics_problems_load_older": "Tải các vấn đề cũ hơn",
+    "diagnostics_problems_shown_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Hiển thị {c} vấn đề.",
+                "countPlural=other": "Hiển thị {c} vấn đề."
+            }
+        }
+    ],
     "diagnostics_source_publication": "Bản đăng",
     "diagnostics_source_webhook": "Webhook",
     "diagnostics_source_email": "Email",
@@ -6106,7 +6121,7 @@
     "project_archive_import_button": "Nhập lưu trữ",
     "project_archive_import_dialog_description": "Lưu trữ trở thành một dự án mới tại đây. Các bài đăng của nó đến mà không có kênh.",
     "project_archive_import_note": "Kênh, bài đăng đã xuất bản, bình luận và phương tiện trong lưu trữ không được tạo lại.",
-    "project_archive_import_limit_note": "Hãy dùng một lưu trữ Postdot tối đa 12 MB.",
+    "project_archive_import_limit_note": "Hãy dùng một lưu trữ Postdot tối đa 128 MB.",
     "project_archive_choose_file_label": "Chọn tệp lưu trữ",
     "project_archive_change_file_label": "Đổi tệp",
     "project_archive_confirm_button": "Nhập dự án",
@@ -6115,7 +6130,7 @@
     "project_archive_skipped_comments_message": "Bình luận đã không được nhập.",
     "project_archive_skipped_media_message": "Phương tiện đã không được nhập.",
     "project_archive_skipped_feeds_message": "Nguồn cấp dữ liệu đã không được nhập.",
-    "project_archive_too_large_message": "Lưu trữ này lớn hơn 12 MB. Hãy chọn một lưu trữ nhỏ hơn.",
+    "project_archive_too_large_message": "Lưu trữ này lớn hơn 128 MB. Hãy chọn một lưu trữ nhỏ hơn.",
     "project_archive_too_many_files_message": "Lưu trữ này có quá nhiều tệp. Hãy chọn một lưu trữ nhỏ hơn.",
     "project_archive_not_archive_message": "Tệp này không phải là lưu trữ dự án Postdot. Hãy chọn một lưu trữ tải từ Postdot.",
     "project_archive_newer_message": "Lưu trữ này được tạo bởi một Postdot mới hơn. Hãy cập nhật Postdot rồi thử lại.",
