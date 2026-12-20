@@ -156,6 +156,7 @@ export type {
     RecordProviderAnalyticsObservationsResult,
 } from './provider-analytics-store'
 export { createManualStore } from './manual-store'
+export { createMarketingReader } from './manual-store/marketing-store'
 export { channelLifecycleBlockerCodes } from './manual-store/channel-lifecycle-store'
 export { createMediaAssetStore, MediaSourceCapacityError } from './media-asset-store'
 export { createNotificationStore } from './notification-store'

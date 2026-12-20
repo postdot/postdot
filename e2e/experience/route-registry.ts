@@ -26,7 +26,7 @@ export type ExperienceRoute = {
     readonly id: string
     readonly path: (context: ExperienceContext) => string | null
     /** Object details retain their parent navigation destination. */
-    readonly parent?: 'queue'
+    readonly parent?: 'queue' | 'performance'
     readonly scope: ExperienceScope
     readonly shell: ExperienceShell
     readonly widthClass: ExperienceWidthClass
@@ -120,6 +120,47 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         job: 'Read publication performance',
     },
     {
+        id: 'performance-report',
+        path: ({ projectId }) => `/dashboard/projects/${projectId}/report`,
+        parent: 'performance',
+        scope: 'project',
+        shell: 'product',
+        widthClass: 'work-surface',
+        job: 'Inspect every stored performance reading',
+    },
+    {
+        id: 'project-inbox',
+        path: ({ projectId }) => `/dashboard/projects/${projectId}/inbox`,
+        scope: 'project',
+        shell: 'product',
+        widthClass: 'management-column',
+        job: 'Read and reply to comments',
+    },
+    {
+        id: 'project-ideas',
+        path: ({ projectId }) => `/dashboard/projects/${projectId}/ideas`,
+        scope: 'project',
+        shell: 'product',
+        widthClass: 'management-column',
+        job: 'Capture ideas for future posts',
+    },
+    {
+        id: 'project-activity',
+        path: ({ projectId }) => `/dashboard/projects/${projectId}/activity`,
+        scope: 'project',
+        shell: 'product',
+        widthClass: 'work-surface',
+        job: 'Review who changed what',
+    },
+    {
+        id: 'project-browser',
+        path: ({ projectId }) => `/dashboard/projects/${projectId}/browser`,
+        scope: 'project',
+        shell: 'product',
+        widthClass: 'work-surface',
+        job: 'Use the assistant browser in this project',
+    },
+    {
         id: 'project-tags',
         path: ({ projectId }) => `/dashboard/projects/${projectId}/tags`,
         scope: 'project',
@@ -151,6 +192,14 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         shell: 'product',
         widthClass: 'management-column',
         job: 'Manage shared channels and their project use',
+    },
+    {
+        id: 'workspace-performance',
+        path: ({ workspaceId }) => `/dashboard/workspace/performance?workspaceId=${workspaceId}`,
+        scope: 'workspace',
+        shell: 'product',
+        widthClass: 'work-surface',
+        job: 'Read performance across workspace projects',
     },
     {
         id: 'workspace-people',
@@ -193,6 +242,22 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         shell: 'settings',
         widthClass: 'reading-column',
         job: 'Manage personal API keys',
+    },
+    {
+        id: 'personal-assistant-memory',
+        path: () => '/dashboard/preferences/assistant-memory',
+        scope: 'personal',
+        shell: 'settings',
+        widthClass: 'reading-column',
+        job: 'Review what the assistant remembers',
+    },
+    {
+        id: 'personal-notifications',
+        path: () => '/dashboard/preferences/notifications',
+        scope: 'personal',
+        shell: 'settings',
+        widthClass: 'reading-column',
+        job: 'Choose which notifications to receive',
     },
     {
         id: 'resource-archives',
@@ -249,5 +314,21 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         shell: 'settings',
         widthClass: 'reading-column',
         job: 'Configure platform setup',
+    },
+    {
+        id: 'installation-help',
+        path: () => '/dashboard/settings/help',
+        scope: 'installation',
+        shell: 'settings',
+        widthClass: 'reading-column',
+        job: 'Find documentation and community help',
+    },
+    {
+        id: 'installation-diagnostics',
+        path: () => '/dashboard/settings/diagnostics',
+        scope: 'installation',
+        shell: 'settings',
+        widthClass: 'reading-column',
+        job: 'Run installation health checks',
     },
 ]

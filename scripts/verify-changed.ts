@@ -136,6 +136,14 @@ const REPOSITORY_GUARDS: readonly {
         patterns: ['apps/web/src/**/*.ts', 'apps/web/src/**/*.tsx'],
     },
     {
+        test: 'scripts/route-registry.test.ts',
+        patterns: [
+            'apps/web/src/routes/dashboard.tsx',
+            'apps/web/src/routes/dashboard/**',
+            'e2e/experience/route-registry.ts',
+        ],
+    },
+    {
         test: 'scripts/docs-ui-labels.test.ts',
         patterns: [
             'apps/docs/content/docs/(guides)/(getting-started)/first-publication.mdx',

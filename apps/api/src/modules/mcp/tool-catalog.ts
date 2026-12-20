@@ -1073,6 +1073,59 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Turns a client share link off so it stops opening the public page. The recipient can no longer open it.',
     },
+    // Marketing tools: an opt-in mode per project, off and invisible by default.
+    {
+        operationId: 'getProjectMarketing',
+        guidance:
+            'Reads whether marketing tools (link tracking and campaigns) are on for a project. They are off by default; when off, the campaign operations answer not found.',
+    },
+    {
+        operationId: 'updateProjectMarketing',
+        confirm: true,
+        guidance:
+            'Turns marketing tools on or off for a project. When on, links in published posts carry utm_source (the destination provider), utm_medium=social and utm_campaign (the post campaign name) composed at publish time, and campaigns become available. Needs an editor project role or a manager of the project workspace. Ask before turning the mode on: it changes the URLs every published link sends.',
+    },
+    {
+        operationId: 'listCampaigns',
+        guidance:
+            'Lists the campaigns of a project. Answers not found while marketing tools are off for the project.',
+    },
+    {
+        operationId: 'createCampaign',
+        confirm: true,
+        guidance:
+            'Creates a campaign: a lightweight label on posts (name unique per project, optional #rrggbb color and date range) whose name feeds utm_campaign at publish time. No budgets or goals. Answers not found while marketing tools are off.',
+    },
+    {
+        operationId: 'updateCampaign',
+        confirm: true,
+        guidance:
+            'Updates a campaign name, color or date range. Omitted fields keep their current value; null clears the optional ones. Answers not found while marketing tools are off.',
+    },
+    {
+        operationId: 'deleteCampaign',
+        destructive: true,
+        confirm: true,
+        guidance:
+            'Deletes a campaign. Its posts are unassigned, not deleted. Answers not found while marketing tools are off.',
+    },
+    {
+        operationId: 'getPostMarketing',
+        guidance:
+            'Reads the campaign and link-tracking opt-out of a post. Answers not found while marketing tools are off for the project.',
+    },
+    {
+        operationId: 'updatePostMarketing',
+        confirm: true,
+        guidance:
+            'Assigns a post to a campaign (campaignId, null to unassign) and sets its utmOptOut from link tracking. Both fields are required: read the current state with getPostMarketing first and send back the values to keep. Answers not found while marketing tools are off.',
+    },
+    {
+        operationId: 'previewTrackedUrl',
+        readOnly: true,
+        guidance:
+            'Previews the tracked form of one link for a channel: the URL as it would leave at publish time, with utm_source from the channel connection, utm_medium=social and the post campaign when postId is given. tracked is false when the link already carries utm_* parameters, is not http(s), or the post opted out. Answers not found while marketing tools are off.',
+    },
     {
         operationId: 'createPublicationReviewLink',
         confirm: true,

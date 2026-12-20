@@ -23,6 +23,12 @@ export const domainInvariantCodes = [
     'invalid_comment_body',
     /** Comment mentions the author kind cannot carry. */
     'invalid_comment_mentions',
+    /** A campaign name is blank or past the length limit. */
+    'invalid_campaign_name',
+    /** A campaign color is not a #rrggbb hex color. */
+    'invalid_campaign_color',
+    /** A campaign date range ends before it starts. */
+    'invalid_campaign_range',
 ] as const
 
 export type DomainInvariantCode = (typeof domainInvariantCodes)[number]
@@ -79,4 +85,18 @@ export function requireSameProject(
             `${relation} must belong to project ${projectId}`
         )
     }
+}
+
+/** A campaign color is a #rrggbb hex color; null or absent clears it. */
+export function requireCampaignColor(value: string | null | undefined): string | null {
+    if (value === null || value === undefined) return null
+    const normalized = value.trim().toLowerCase()
+    if (!/^#[0-9a-f]{6}$/.test(normalized)) {
+        throw new DomainInvariantError(
+            'invalid_campaign_color',
+            'color must be a #rrggbb hex color',
+            { field: 'color' }
+        )
+    }
+    return normalized
 }

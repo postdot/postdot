@@ -378,6 +378,190 @@ test('the real API releases its runtime marker when a signal arrives during star
     throw new Error(failures.map(item => item.message).join('\n'), { cause: first })
 }, 90_000)
 
+test('the development launcher never serves when a stop lands during startup, on repeated starts', async () => {
+    const { mkdir, mkdtemp, readFile, rm, symlink, writeFile } = await import('node:fs/promises')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { createE2ERuntimeResources } = await import('./e2e-runtime')
+
+    const resources = await createE2ERuntimeResources({})
+    const marker = `${resources.databaseFile}.runtime.lock`
+    const fixture = await mkdtemp(join(tmpdir(), 'postdot-launcher-fixture-'))
+    const apiDirectory = join(fixture, 'apps/api')
+    const launcherModule = join(import.meta.dir, 'dev-api.ts')
+    const realApiEntry = join(import.meta.dir, '../apps/api/src/index.ts')
+    const environment = {
+        PATH: process.env.PATH ?? '',
+        HOME: process.env.HOME ?? '',
+        TMPDIR: process.env.TMPDIR ?? '',
+        NODE_ENV: 'test',
+        PORT: String(resources.apiPort),
+        DB_FILE_NAME: resources.databaseFile,
+        POSTDOT_MEDIA_DIRECTORY: resources.mediaDirectory,
+        POSTDOT_MEDIA_STORE: 'local',
+        BETTER_AUTH_URL: resources.apiOrigin,
+        POSTDOT_WEB_ORIGIN: resources.webOrigin,
+        BETTER_AUTH_SECRET: 'postdot-isolated-test-auth-secret-at-least-32-characters',
+        POSTDOT_MEDIA_PUBLIC_URL_SECRET:
+            'postdot-isolated-test-media-secret-at-least-32-characters',
+        POSTDOT_PUBLISHER_ENCRYPTION_KEY: '12'.repeat(32),
+        LOG_LEVEL: 'silent',
+    }
+    const configurationNames = [
+        'NODE_ENV',
+        'PORT',
+        'DB_FILE_NAME',
+        'POSTDOT_MEDIA_DIRECTORY',
+        'POSTDOT_MEDIA_STORE',
+        'BETTER_AUTH_URL',
+        'POSTDOT_WEB_ORIGIN',
+        'BETTER_AUTH_SECRET',
+        'POSTDOT_MEDIA_PUBLIC_URL_SECRET',
+        'POSTDOT_PUBLISHER_ENCRYPTION_KEY',
+        'LOG_LEVEL',
+    ] as const
+    await mkdir(join(apiDirectory, 'src'), { recursive: true })
+    await mkdir(join(fixture, 'packages/placeholder/src'), { recursive: true })
+    await writeFile(join(fixture, 'bun.lock'), '')
+    await writeFile(join(fixture, 'package.json'), '{}')
+    await writeFile(
+        join(apiDirectory, '.env'),
+        `${configurationNames.map(name => `${name}=${environment[name]}`).join('\n')}\n`
+    )
+    await symlink(realApiEntry, join(apiDirectory, 'src/index.ts'))
+
+    const failures: Error[] = []
+    const apiPids = new Set<number>()
+    let launcher: ReturnType<typeof Bun.spawn> | undefined
+    const isRunning = (pid: number) => {
+        try {
+            process.kill(pid, 0)
+            return true
+        } catch {
+            return false
+        }
+    }
+    const readMarkerPid = async () => {
+        try {
+            const record = JSON.parse(await readFile(marker, 'utf8')) as { pid: number }
+            return record.pid
+        } catch {
+            return undefined
+        }
+    }
+    try {
+        // One pass could win the race by timing luck: the signal handler
+        // runs before listen because an incidental await turned the loop.
+        // Repeating the cycle proves the guard runs on every start. The stop
+        // reaches the API child through the launcher's own forwarding, so it
+        // lands inside the synchronous stretch between the marker and
+        // listen — the window in which a queued handler cannot run until
+        // startup yields. Each cycle also proves the previous child released
+        // the marker, because the next spawn would otherwise be refused.
+        for (let cycle = 0; cycle < 3; cycle++) {
+            const spawned = Bun.spawn(
+                [
+                    process.execPath,
+                    '-e',
+                    `import { runDevelopmentApi } from ${JSON.stringify(launcherModule)}; await runDevelopmentApi(${JSON.stringify(fixture)});`,
+                ],
+                { env: environment, stdout: 'pipe', stderr: 'pipe' }
+            )
+            launcher = spawned
+            let output = ''
+            const consume = async (stream: ReadableStream<Uint8Array>) => {
+                for await (const chunk of stream) output += new TextDecoder().decode(chunk)
+            }
+            const streams = Promise.all([consume(spawned.stdout), consume(spawned.stderr)])
+            let launcherExited = false
+            const launcherExitCode = launcher.exited.then(code => {
+                launcherExited = true
+                return code
+            })
+            let responded = false
+            const pollHealth = (async () => {
+                while (!launcherExited) {
+                    try {
+                        const response = await fetch(`${resources.apiOrigin}/health`, {
+                            signal: AbortSignal.timeout(200),
+                        })
+                        responded = true
+                        const body = response.body
+                        if (body !== null) void body.cancel().catch(() => {})
+                    } catch {}
+                    await Bun.sleep(5)
+                }
+            })()
+            const markerDeadline = Date.now() + 20_000
+            let apiPid: number | undefined
+            while (Date.now() < markerDeadline) {
+                apiPid = await readMarkerPid()
+                if (apiPid !== undefined) break
+                await Bun.sleep(2)
+            }
+            expect(await Bun.file(marker).exists()).toBe(true)
+            expect(apiPid).toBeDefined()
+            if (apiPid === undefined)
+                throw new Error('The runtime marker carried no process identifier')
+            apiPids.add(apiPid)
+            launcher.kill('SIGTERM')
+            const launcherCode = await Promise.race([
+                launcherExitCode,
+                Bun.sleep(20_000).then(() => null),
+            ])
+            expect(launcherCode).toBe(143)
+            await Promise.race([streams, Bun.sleep(2_000)])
+            expect(output).toContain('[postdot-shutdown] SIGTERM received')
+            expect(await Bun.file(marker).exists()).toBe(false)
+            expect(isRunning(apiPid)).toBe(false)
+            await pollHealth
+            expect(responded).toBe(false)
+        }
+    } catch (error) {
+        failures.push(error instanceof Error ? error : new Error(String(error)))
+    } finally {
+        // Bounded cleanup of the exact processes this test owns. The fixture
+        // is removed only after every owned API child is gone.
+        if (launcher !== undefined && launcher.exitCode === null && launcher.signalCode === null) {
+            launcher.kill('SIGTERM')
+            await Promise.race([launcher.exited, Bun.sleep(5_000)])
+            if (launcher.exitCode === null && launcher.signalCode === null) {
+                launcher.kill('SIGKILL')
+                await Promise.race([launcher.exited, Bun.sleep(5_000)])
+            }
+        }
+        let ownedProcessesGone = true
+        for (const pid of apiPids) {
+            if (!isRunning(pid)) continue
+            if ((await readMarkerPid()) === pid) {
+                process.kill(pid, 'SIGTERM')
+                const deadline = Date.now() + 5_000
+                while (isRunning(pid) && Date.now() < deadline) await Bun.sleep(25)
+                if (isRunning(pid)) {
+                    process.kill(pid, 'SIGKILL')
+                    await Bun.sleep(250)
+                }
+            }
+            if (isRunning(pid)) ownedProcessesGone = false
+        }
+        if (ownedProcessesGone) {
+            await rm(fixture, { recursive: true, force: true })
+            await rm(resources.mediaDirectory, { recursive: true, force: true })
+            await rm(resources.dataDirectory, { recursive: true, force: true })
+        } else {
+            failures.push(
+                new Error(
+                    `An owned API child was still running, so its isolated fixture was kept at ${fixture}`
+                )
+            )
+        }
+    }
+    const [first] = failures
+    if (first === undefined) return
+    if (failures.length === 1) throw first
+    throw new Error(failures.map(item => item.message).join('\n'), { cause: first })
+}, 120_000)
+
 const requestDeadlineMs = 15_000
 const streamRequestDeadlineMs = 20_000
 const streamDrainDeadlineMs = 10_000

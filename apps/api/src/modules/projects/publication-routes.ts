@@ -599,7 +599,34 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     tags: ['Publications'],
                 },
             },
-            async ({ params, query, status, user }) => {
+            async ({ authMethod, params, query, status, user }) => {
+                if (query.campaignId !== undefined) {
+                    // Campaign filtering is marketing surface: while the mode is
+                    // off a direct API call must not filter by it either.
+                    if (
+                        !(await canAccessProjectRole({
+                            access,
+                            authMethod,
+                            minimumRole: 'viewer',
+                            projectId: params.projectId,
+                            userId: user.id,
+                        }))
+                    ) {
+                        return status(404, {
+                            error: { code: 'not_found', message: 'Project not found' },
+                        })
+                    }
+                    const marketing = await manualStore.getProjectMarketing(params.projectId)
+                    if (marketing !== null && !marketing.enabled) {
+                        return status(422, {
+                            error: {
+                                code: 'invalid_input',
+                                message:
+                                    'Marketing tools are off for this project, so campaign filtering is unavailable',
+                            },
+                        })
+                    }
+                }
                 const page = await manualStore.listPublicationSummaryPage(
                     params.projectId,
                     user.id,
@@ -613,6 +640,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                                 : query.assignee === 'me'
                                   ? user.id
                                   : query.assignee,
+                        campaignId: query.campaignId,
                         filter: parsePublicationTagFilter(query.tagIds),
                         from: query.from,
                         includeSummary: query.includeSummary,

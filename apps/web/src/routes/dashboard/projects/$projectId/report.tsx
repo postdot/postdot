@@ -19,17 +19,19 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/report')({
         tagIds: parsePerformanceTagSelection(search.tagIds),
         days: parseDeliveryAnalyticsPeriod(search.days),
         deliveryChannel: parseDeliveryAnalyticsChannel(search.deliveryChannel),
+        deliveryCampaign: parseDeliveryAnalyticsChannel(search.deliveryCampaign),
     }),
     component: ReportRoute,
 })
 
 function ReportRoute() {
-    const { tagIds, days, deliveryChannel } = Route.useSearch()
+    const { tagIds, days, deliveryChannel, deliveryCampaign } = Route.useSearch()
     return (
         <PublicationPerformancePage
             initialTagIds={tagIds ?? []}
             deliveryDays={days}
             deliveryChannel={deliveryChannel}
+            deliveryCampaign={deliveryCampaign}
         />
     )
 }

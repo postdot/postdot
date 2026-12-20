@@ -916,6 +916,70 @@ export const api = {
         )
     },
 
+    async getProjectMarketing(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).marketing.get())
+    },
+
+    async setProjectMarketing(projectId: string, enabled: boolean) {
+        return unwrap(await client.api.projects({ projectId }).marketing.patch({ enabled }))
+    },
+
+    async listCampaigns(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).campaigns.get())
+    },
+
+    async createCampaign(
+        projectId: string,
+        body: {
+            name: string
+            color?: string | null
+            startsAt?: number | null
+            endsAt?: number | null
+        }
+    ) {
+        return unwrap(await client.api.projects({ projectId }).campaigns.post(body))
+    },
+
+    async updateCampaign(
+        projectId: string,
+        campaignId: string,
+        body: {
+            name?: string
+            color?: string | null
+            startsAt?: number | null
+            endsAt?: number | null
+        }
+    ) {
+        return unwrap(
+            await client.api.projects({ projectId }).campaigns({ campaignId }).patch(body)
+        )
+    },
+
+    async deleteCampaign(projectId: string, campaignId: string) {
+        return unwrap(await client.api.projects({ projectId }).campaigns({ campaignId }).delete())
+    },
+
+    async getPostMarketing(projectId: string, postId: string) {
+        return unwrap(await client.api.projects({ projectId }).posts({ postId }).marketing.get())
+    },
+
+    async setPostMarketing(
+        projectId: string,
+        postId: string,
+        body: { campaignId: string | null; utmOptOut: boolean }
+    ) {
+        return unwrap(
+            await client.api.projects({ projectId }).posts({ postId }).marketing.patch(body)
+        )
+    },
+
+    async previewTrackedUrl(
+        projectId: string,
+        body: { channelId: string; url: string; postId?: string }
+    ) {
+        return unwrap(await client.api.projects({ projectId })['utm-preview'].post(body))
+    },
+
     async listClientShareLinks(workspaceId: string, clientId: string) {
         return unwrap(
             await client.api.workspaces({ workspaceId }).clients({ clientId })['share-links'].get()
@@ -2131,6 +2195,7 @@ export const api = {
             ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
             ...(options.postId === undefined ? {} : { postId: options.postId }),
             ...(options.assignee === undefined ? {} : { assignee: options.assignee }),
+            ...(options.campaignId === undefined ? {} : { campaignId: options.campaignId }),
             ...(options.state === undefined ? {} : { state: options.state }),
             ...(options.from === undefined ? {} : { from: options.from }),
             ...(options.to === undefined ? {} : { to: options.to }),

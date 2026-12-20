@@ -410,6 +410,7 @@ export type WebApiRequests = {
             | 'tagIds'
             | 'channelId'
             | 'postId'
+            | 'campaignId'
             | 'assignee'
             | 'cursor'
             | 'limit'

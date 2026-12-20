@@ -166,6 +166,7 @@ interface TargetRevisionRow {
     readonly schemaHash: string
     readonly validationIssuesJson: string
     readonly createdByActorId: string
+    readonly utmParamsJson: string | null
 }
 
 interface RevisionMediaRow {
@@ -260,7 +261,8 @@ export async function spawnNextRecurrence(
                               content_json as contentJson, content_hash as contentHash,
                               profile_hash as profileHash, schema_hash as schemaHash,
                               validation_issues_json as validationIssuesJson,
-                              created_by_actor_id as createdByActorId
+                              created_by_actor_id as createdByActorId,
+                              utm_params_json as utmParamsJson
                        from publication_target_revisions
                        where project_id = ?1 and id = ?2 and publication_id = ?3`
                   )
@@ -440,13 +442,17 @@ export async function spawnNextRecurrence(
             input.publishedAt
         )
 
+    // The next occurrence carries the source revision's frozen tracking
+    // params verbatim: recurrence is the same approved payload series, and
+    // a rename or toggle since the source published must not rewrite it.
     await sql
         .statement(
             `insert into publication_target_revisions (
                 id, project_id, publication_id, sequence, profile_version_id, source_revision,
                 delivery_mode, media_reference_count, content_json, content_hash, profile_hash,
-                schema_hash, validation_issues_json, created_by_actor_id, created_at
-             ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+                schema_hash, validation_issues_json, created_by_actor_id, created_at,
+                utm_params_json
+             ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
         .run(
             nextTargetRevisionId,
@@ -463,7 +469,8 @@ export async function spawnNextRecurrence(
             targetRevision.schemaHash,
             targetRevision.validationIssuesJson,
             targetRevision.createdByActorId,
-            input.publishedAt
+            input.publishedAt,
+            targetRevision.utmParamsJson
         )
 
     const media = await sql

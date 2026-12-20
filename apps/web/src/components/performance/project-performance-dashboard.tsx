@@ -478,6 +478,7 @@ export function ProjectPerformanceDashboard({
                             tagIds: undefined,
                             days,
                             deliveryChannel: channelId ?? undefined,
+                            deliveryCampaign: undefined,
                         }}>
                         {m.performance_full_report()}
                     </Link>

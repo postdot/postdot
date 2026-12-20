@@ -1,6 +1,7 @@
 import { IdentityImageSection } from '@/components/identity-image-section'
 import { ProjectClientSection } from '@/components/project-client-section'
 import { ProjectGuidelinesSection } from '@/components/project-guidelines-section'
+import { ProjectMarketingSection } from '@/components/project-marketing-section'
 import { ProjectPostPolicySection } from '@/components/project-post-policy-section'
 import { ProjectShareLinksSection } from '@/components/project-share-links-section'
 import { ProjectTimeZoneSection } from '@/components/project-time-zone-section'
@@ -30,6 +31,7 @@ export function ProjectSettingsPage() {
                 />
                 <ProjectClientSection />
                 <ProjectShareLinksSection />
+                <ProjectMarketingSection />
                 <ProjectTimeZoneSection />
                 <ProjectGuidelinesSection key={`guidelines:${project.id}`} />
                 <ProjectVideoRetentionSection

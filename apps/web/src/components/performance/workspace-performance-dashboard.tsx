@@ -319,6 +319,7 @@ export function WorkspacePerformanceDashboard({
                                                     search={{
                                                         days,
                                                         deliveryChannel: undefined,
+                                                        deliveryCampaign: undefined,
                                                         compare: undefined,
                                                         timeAxis: undefined,
                                                         tagIds: undefined,
