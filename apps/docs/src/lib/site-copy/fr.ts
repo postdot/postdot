@@ -192,8 +192,8 @@ const copy: SiteCopy = {
         },
         languages: {
             ariaLabel:
-                "Disponible en 21 langues. L'arabe, le persan et l'ourdou se lisent de droite à gauche",
-            caption: "21 langues. L'arabe, le persan et l'ourdou se lisent de droite à gauche.",
+                'Disponible en 21 langues. L’arabe, le persan et l’ourdou se lisent de droite à gauche',
+            caption: '21 langues. L’arabe, le persan et l’ourdou se lisent de droite à gauche.',
         },
     },
     faq: {
