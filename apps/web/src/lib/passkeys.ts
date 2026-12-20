@@ -2,7 +2,7 @@
 
 import * as m from '@/paraglide/messages.js'
 
-import { ApiError, formatApiError } from './api'
+import { ApiError, formatApiError } from './api-error'
 
 export function passkeysSupported(): boolean {
     return typeof window !== 'undefined' && typeof window.PublicKeyCredential === 'function'

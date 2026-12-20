@@ -1,10 +1,13 @@
-import { api, type PublicationSummary } from './api'
+import type { PublicationSummary } from './api'
 
 /** Loads every destination publication belonging to one source post. */
 export async function loadPostPublications(
     projectId: string,
     postId: string
 ): Promise<PublicationSummary[]> {
+    // Route loaders reach this helper and loaders run in the application entry, so the
+    // authenticated client loads on demand instead of riding in the entry bundle.
+    const { api } = await import('./api')
     let page = await api.listPublications(projectId, { postId, limit: 100 })
     const publications: PublicationSummary[] = []
     for (;;) {

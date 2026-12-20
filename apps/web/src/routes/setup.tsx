@@ -3,13 +3,14 @@ import { useState } from 'react'
 
 import { AuthForm, type AuthFormValues } from '@/components/auth-form'
 import { AuthShell } from '@/components/auth-shell'
-import { ApiError, api, formatApiError } from '@/lib/api'
+import { ApiError, formatApiError } from '@/lib/api-error'
+import { authApi } from '@/lib/auth-api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
 export const Route = createFileRoute('/setup')({
     loader: async () => {
-        const status = await api.getInstanceSetupStatus()
+        const status = await authApi.getInstanceSetupStatus()
         if (!status.setupAvailable) {
             throw redirect({
                 to: '/login',
@@ -37,14 +38,14 @@ function SetupPage() {
 
         try {
             if (tokenRequired) {
-                await api.bootstrapInstance({
+                await authApi.bootstrapInstance({
                     name: name ?? '',
                     email,
                     password,
                     bootstrapToken,
                 })
             } else {
-                await api.signUp(name ?? '', email, password)
+                await authApi.signUp(name ?? '', email, password)
             }
             await navigate({ to: '/dashboard', replace: true })
         } catch (caughtError) {

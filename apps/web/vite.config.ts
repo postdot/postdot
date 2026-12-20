@@ -135,6 +135,17 @@ export default defineConfig(({ mode }) => {
             : {}),
         build: {
             manifest: true,
+            rolldownOptions: {
+                output: {
+                    // Route loaders load the authenticated client on demand, which splits
+                    // modules shared with the entry into many small chunks. One initial
+                    // chunk keeps startup code in a single gzip stream (the anonymous
+                    // budget sums per-file gzip) without pulling on-demand code into it.
+                    codeSplitting: {
+                        groups: [{ name: 'initial', tags: ['$initial'] }],
+                    },
+                },
+            },
         },
         plugins: [
             studioBuildMetadata(studioRelease),

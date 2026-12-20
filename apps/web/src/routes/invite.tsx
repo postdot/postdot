@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react'
 
 import { AuthForm, type AuthFormValues, type AuthMode } from '@/components/auth-form'
 import { AuthShell } from '@/components/auth-shell'
-import { ApiError, api, formatApiError } from '@/lib/api'
+import { ApiError, formatApiError } from '@/lib/api-error'
+import { authApi } from '@/lib/auth-api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -77,7 +78,7 @@ function InstanceInvitationPage({ token }: { readonly token?: string }) {
             }
         }
 
-        void Promise.all([api.getAccessInvitationPreview(token), api.getSession()])
+        void Promise.all([authApi.getAccessInvitationPreview(token), authApi.getSession()])
             .then(([invitation, session]) => {
                 if (cancelled) return
                 setPreview(invitation)
@@ -105,9 +106,9 @@ function InstanceInvitationPage({ token }: { readonly token?: string }) {
         setPending(true)
         try {
             if (mode === 'sign-up') {
-                await api.signUp(name ?? '', email, password)
+                await authApi.signUp(name ?? '', email, password)
             } else {
-                await api.signIn(email, password)
+                await authApi.signIn(email, password)
             }
             await acceptInvitation()
         } catch (caughtError) {
@@ -123,7 +124,7 @@ function InstanceInvitationPage({ token }: { readonly token?: string }) {
         setError(null)
         setPending(true)
         try {
-            await api.acceptAccessInvitation(token)
+            await authApi.acceptAccessInvitation(token)
             await navigate({ to: '/dashboard', replace: true })
         } catch (caughtError) {
             setError(invitationErrorMessage(caughtError))
@@ -244,7 +245,7 @@ function OrganizationInvitationPage({
         setError(null)
         setReady(false)
 
-        void api
+        void authApi
             .getSession()
             .then(session => {
                 if (cancelled) return
@@ -282,7 +283,7 @@ function OrganizationInvitationPage({
         setError(null)
         setPending(true)
         try {
-            await api.acceptOrganizationInvitation(invitationId)
+            await authApi.acceptOrganizationInvitation(invitationId)
             if (projectId !== undefined) {
                 await navigate({
                     to: '/dashboard/projects/$projectId/overview',
