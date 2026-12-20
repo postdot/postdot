@@ -14,7 +14,7 @@ export const securityHeaders = {
 export function createHttpPolicy(dispatch: (request: Request) => Promise<Response>) {
     return new Elysia({ name: 'postdot-http-policy' })
         .headers({ 'x-robots-tag': 'noindex, nofollow', ...securityHeaders })
-        .request(async ({ request, set }) => {
+        .onRequest(async ({ request, set }) => {
             set.headers['x-robots-tag'] = 'noindex, nofollow'
             for (const [name, value] of Object.entries(securityHeaders)) set.headers[name] = value
             if (request.method !== 'HEAD') return

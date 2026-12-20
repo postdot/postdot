@@ -15,6 +15,7 @@ import type { MastodonThreadReader, MastodonAnalyticsReader } from '@postdot/mas
 
 import type { ProjectModuleOptions } from '../modules/projects'
 import type { AuthenticatedElysia } from '../modules/projects/types'
+import { widenAuthenticatedElysia } from '../plugins/auth'
 import { createBlueskyAnalyticsService, type BlueskyAnalyticsService } from './bluesky/analytics'
 import { registerBlueskyAnalyticsRoutes } from './bluesky/analytics-routes'
 import { createProviderCommentsReaders } from './comments-readers'
@@ -43,18 +44,26 @@ function registerProviderAnalyticsRoutes<const Routes extends Record<string, unk
     instagram: InstagramAnalyticsService,
     access: AccessStore
 ) {
+    const withBluesky = registerBlueskyAnalyticsRoutes(
+        widenAuthenticatedElysia(app),
+        store,
+        bluesky,
+        access
+    )
+    const withDevto = registerDevtoAnalyticsRoutes(
+        widenAuthenticatedElysia(withBluesky),
+        store,
+        devto,
+        access
+    )
+    const withFacebook = registerFacebookAnalyticsRoutes(
+        widenAuthenticatedElysia(withDevto),
+        store,
+        facebook,
+        access
+    )
     return registerInstagramAnalyticsRoutes(
-        registerFacebookAnalyticsRoutes(
-            registerDevtoAnalyticsRoutes(
-                registerBlueskyAnalyticsRoutes(app, store, bluesky, access),
-                store,
-                devto,
-                access
-            ),
-            store,
-            facebook,
-            access
-        ),
+        widenAuthenticatedElysia(withFacebook),
         store,
         instagram,
         access
@@ -136,7 +145,7 @@ export function registerProjectProviderAnalytics<const Routes extends Record<str
     services: ProviderAnalyticsServices = createProviderAnalyticsServices(options)
 ) {
     const providerAnalyticsRoutes = registerProviderAnalyticsRoutes(
-        analyticsRoutes,
+        widenAuthenticatedElysia(analyticsRoutes),
         options.providerAnalytics,
         services.bluesky,
         services.devto,
@@ -145,21 +154,22 @@ export function registerProjectProviderAnalytics<const Routes extends Record<str
         options.access
     )
     const mastodon = registerMastodonAnalyticsRoutes(
-        providerAnalyticsRoutes,
+        widenAuthenticatedElysia(providerAnalyticsRoutes),
         options.providerAnalytics,
         services.mastodon,
         options.access
     )
+    const withX = registerConnectedAnalyticsRoutes(
+        widenAuthenticatedElysia(mastodon),
+        options.providerAnalytics,
+        options.access,
+        'x',
+        'X',
+        'X',
+        services.x.collect
+    )
     return registerConnectedAnalyticsRoutes(
-        registerConnectedAnalyticsRoutes(
-            mastodon,
-            options.providerAnalytics,
-            options.access,
-            'x',
-            'X',
-            'X',
-            services.x.collect
-        ),
+        widenAuthenticatedElysia(withX),
         options.providerAnalytics,
         options.access,
         'linkedin',

@@ -7,7 +7,7 @@ import { requestPeerAddress } from '../serving'
 export function createClientIpPolicy(trustedProxies: readonly string[] = []) {
     const resolve = createClientIpResolver(trustedProxies)
     return new Elysia({ name: 'postdot-client-ip' })
-        .request(({ request, status }) => {
+        .onRequest(({ request, status }) => {
             // This header is owned by the socket boundary, never by a caller.
             request.headers.delete(postdotClientIpHeader)
             try {

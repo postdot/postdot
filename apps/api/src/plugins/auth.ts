@@ -176,7 +176,7 @@ export function createAuthenticatedElysia(
         error: { code: 'post_in_trash', message: 'This post is in the trash' },
     }
     const authenticated = new Elysia()
-        .afterResponse(({ request }) => {
+        .onAfterResponse(({ request }) => {
             releases.get(request)?.()
             releases.delete(request)
         })
@@ -369,7 +369,7 @@ export function createAuthenticatedElysia(
 // inference without making every module depend on the exact previous module.
 export type AuthenticatedElysia<Routes extends Record<string, unknown> = {}> = Elysia<
     AuthenticatedElysiaBase['~Prefix'],
-    AuthenticatedElysiaBase['~Scope'],
+    Exclude<NonNullable<AuthenticatedElysiaBase['~config']>['as'], undefined>,
     AuthenticatedElysiaBase['~Singleton'],
     AuthenticatedElysiaBase['~Definitions'],
     AuthenticatedElysiaBase['~Metadata'],
@@ -377,3 +377,19 @@ export type AuthenticatedElysia<Routes extends Record<string, unknown> = {}> = E
     AuthenticatedElysiaBase['~Ephemeral'],
     AuthenticatedElysiaBase['~Volatile']
 >
+
+/**
+ * Reset the route accumulator at a composition seam.
+ *
+ * rc.10's `Elysia` carries `Routes` as an invariant, so threading the accumulated
+ * route type through dozens of register calls (100+ routes) produces a union
+ * type too complex to represent (TS2590) at the deep compositors. Widening to
+ * a fresh `AuthenticatedElysia` between register steps keeps each step's
+ * instantiation bounded to that module's own routes. Handler-level inference
+ * inside a module is unaffected: every register function still starts from an
+ * `AuthenticatedElysia` carrying the `auth` macro, so context typing inside
+ * handlers and the runtime route schemas OpenAPI reads are unchanged.
+ */
+export function widenAuthenticatedElysia(app: unknown): AuthenticatedElysia {
+    return app as AuthenticatedElysia
+}

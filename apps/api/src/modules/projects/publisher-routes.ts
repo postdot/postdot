@@ -4,7 +4,7 @@ import type { createManualStore, AccessStore } from '@postdot/db'
 import type { Logger } from 'pino'
 import { Type } from 'typebox'
 
-import { type AuthenticatedElysia } from '../../plugins/auth'
+import { widenAuthenticatedElysia, type AuthenticatedElysia } from '../../plugins/auth'
 import { readOAuthReadiness } from '../../providers/application-presentation'
 import {
     registerProviderPublisherRoutes,
@@ -243,7 +243,7 @@ export function registerPublisherRoutes<const Routes extends Record<string, unkn
     }
 
     const withDisconnect = registerProviderPublisherRoutes(
-        routes,
+        widenAuthenticatedElysia(routes),
         publisher,
         providerOptions
     ).delete(
@@ -304,7 +304,7 @@ export function registerPublisherRoutes<const Routes extends Record<string, unkn
         }
     )
 
-    return registerChannelComposerRoutes(withDisconnect, publisher, {
+    return registerChannelComposerRoutes(widenAuthenticatedElysia(withDisconnect), publisher, {
         access: options.access,
         channels: options.channels,
         ...(options.composerFetcher === undefined

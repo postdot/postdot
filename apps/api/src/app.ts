@@ -1,4 +1,4 @@
-import { openapi } from '@elysiajs/openapi'
+import { openapi } from '@elysia/openapi'
 import type { Logger as OtelLogger } from '@opentelemetry/api'
 import type { PostdotAuth } from '@postdot/auth'
 import {
@@ -851,7 +851,7 @@ function createDomainApp({
         .use(createHttpTracingPlugin(telemetry?.tracing === true))
         .use(createClientIpPolicy(trustedProxies))
         .use(createHttpPolicy(async (request): Promise<Response> => app.handle(request)))
-        .request(({ request }) => {
+        .onRequest(({ request }) => {
             if (recovery?.held() && recoveryBlocksRequest(request))
                 return Response.json(
                     {
@@ -864,8 +864,8 @@ function createDomainApp({
                     { status: 503 }
                 )
         })
-        .request(guardRequestBody)
-        .request(({ request }) => assistantRelay?.intercept(request))
+        .onRequest(guardRequestBody)
+        .onRequest(({ request }) => assistantRelay?.intercept(request))
         .get(
             '/api/recovery/status',
             {

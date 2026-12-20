@@ -17,7 +17,7 @@ export function createAccountRoutes(
             headers.set('cookie', request.headers.get('cookie') ?? '')
             return { accountSession: await auth.api.getSession({ headers }) }
         })
-        .beforeHandle(({ accountSession, request, status }) => {
+        .onBeforeHandle(({ accountSession, request, status }) => {
             if (accountSession === null) {
                 return status(401, {
                     error: { code: 'unauthorized', message: 'Authentication required' },
