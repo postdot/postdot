@@ -137,6 +137,8 @@ export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
         'session-only: an installation administrator manages OAuth client registrations in a signed-in session, never through a delegated token.',
     registerOAuthClient:
         'session-only: an installation administrator manages OAuth client registrations in a signed-in session, never through a delegated token.',
+    downloadProjectExport:
+        'internal: binary ZIP bytes corrupt and truncate in text-only MCP results while reporting success; agents hand the person the authenticated downloadUrl or fetch it outside MCP with `postdot exports download` in the CLI instead.',
     detectProjectPostsCsvMapping:
         'studio-only: the CSV import dialog calls it to pre-fill the column mapping step while a person is present. CLI callers pass --preset or --map directly.',
 }

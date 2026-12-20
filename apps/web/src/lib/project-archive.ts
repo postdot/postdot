@@ -4,14 +4,13 @@ import { ApiError } from './api-transport'
  * Pure rules for the Project settings archive rows (download and import).
  *
  * The import size bound follows from the API contract, not from a UI
- * preference: an import arrives as one JSON request body capped at 16 MiB
- * (`apps/api/src/request-body.ts`), and the archive travels base64 encoded,
- * which grows it by a third, plus a small JSON envelope. A file at this bound
- * still fits the request; anything larger is refused before it is read.
+ * preference: Studio uploads the zip as binary data, and the server reads
+ * it with one ceiling, 128 MiB (the archive format's own bound). A file at
+ * this limit is accepted; anything larger is refused before it is read.
  * The server also accepts at most 1,024 archive entries and reports that
  * refusal with its own error, which the import dialog maps below.
  */
-export const projectArchiveImportLimitBytes = Math.floor(((16 * 1024 * 1024 - 1024) / 4) * 3)
+export const projectArchiveImportLimitBytes = 128 * 1024 * 1024
 
 /** Whether a chosen file can be sent as an import, and why not when it cannot. */
 export function validateProjectArchiveFile(file: { readonly size: number }): 'too_large' | null {

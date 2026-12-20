@@ -28,9 +28,9 @@ test('only workspace owners and administrators may import an archive', () => {
     expect(canImportProjectArchive(null)).toBe(false)
 })
 
-test('the import limit leaves room for base64 inside the 16 MiB request body', () => {
-    // (16 MiB request cap - 1 KiB JSON envelope) / 4 * 3 decoded bytes.
-    expect(projectArchiveImportLimitBytes).toBe(12_582_144)
+test('the import limit is the server binary-upload ceiling', () => {
+    // The one ceiling the API enforces for a binary application/zip import.
+    expect(projectArchiveImportLimitBytes).toBe(134_217_728)
     expect(validateProjectArchiveFile({ size: projectArchiveImportLimitBytes })).toBeNull()
     expect(validateProjectArchiveFile({ size: projectArchiveImportLimitBytes + 1 })).toBe(
         'too_large'

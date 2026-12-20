@@ -22,7 +22,14 @@ export async function guardRequestBody(context: { request: Request }) {
             : apiRequestBodyMaxBytes
 
     // These handlers enforce their own bounds while reading the original body.
+    // A binary project-archive import is bounded by the import handler itself
+    // (128 MiB while it reads), so the 16 MiB JSON guard must not buffer it.
     if (
+        (method === 'POST' &&
+            /^\/api\/exports\/import\/?$/.test(path) &&
+            (request.headers.get('content-type') ?? '')
+                .toLowerCase()
+                .includes('application/zip')) ||
         (method === 'PUT' && /^\/api\/projects\/[^/]+\/media\/uploads\/[^/]+\/?$/.test(path)) ||
         (method === 'POST' && /^\/api\/assistant\/transcriptions\/?$/.test(path)) ||
         (method === 'POST' &&

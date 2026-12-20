@@ -20,6 +20,7 @@ import {
     declaredBodyVersion,
     handleMcpMessage,
     headerMismatchBody,
+    maximumResultCharacters,
     mcpModernProtocolVersions,
     mcpProtocolVersions,
     type McpServerContext,
@@ -62,6 +63,55 @@ const hidden = () => ({ detail: { hide: true } })
 
 function problem(status: number, message: string, headers: Record<string, string> = {}) {
     return Response.json({ error: { code: 'mcp_error', message } }, { status, headers })
+}
+
+/**
+ * Byte ceiling for a dispatched response before it is read as MCP text. The
+ * text result is truncated at {@link maximumResultCharacters} characters, and
+ * one character is at most four UTF-8 bytes, so this ceiling (plus a small
+ * envelope allowance) can hold everything the truncation can keep while
+ * bounding memory for anything larger.
+ */
+export const mcpResponseMaxBytes = maximumResultCharacters * 4 + 64 * 1024
+
+/**
+ * Reads a response's text with a bounded byte ceiling. Once the ceiling is
+ * exceeded the stream is cancelled and only the retained prefix is decoded,
+ * so an oversized answer cannot spike memory by being buffered whole.
+ */
+export async function readBoundedResponseText(
+    response: Response,
+    maxBytes: number = mcpResponseMaxBytes
+): Promise<string> {
+    const body = response.body
+    if (body === null) return ''
+    const reader = body.getReader()
+    const chunks: Uint8Array[] = []
+    let total = 0
+    try {
+        for (;;) {
+            const next = await reader.read()
+            if (next.done) break
+            if (total + next.value.byteLength > maxBytes) {
+                const room = Math.max(maxBytes - total, 0)
+                if (room > 0) chunks.push(next.value.slice(0, room))
+                total = maxBytes
+                await reader.cancel().catch(() => {})
+                break
+            }
+            chunks.push(next.value)
+            total += next.value.byteLength
+        }
+    } finally {
+        reader.releaseLock()
+    }
+    const bytes = new Uint8Array(total)
+    let offset = 0
+    for (const chunk of chunks) {
+        bytes.set(chunk, offset)
+        offset += chunk.byteLength
+    }
+    return new TextDecoder().decode(bytes)
 }
 
 function bearerToken(request: Request): string | null {
@@ -214,7 +264,7 @@ export function createMcpRoutes(options: McpRoutesOptions) {
                     return {
                         ok: response.ok,
                         status: response.status,
-                        body: await response.text(),
+                        body: await readBoundedResponseText(response),
                     }
                 },
             }

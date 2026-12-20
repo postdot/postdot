@@ -7,8 +7,10 @@ import type {
     ProjectExportRecord,
 } from '@postdot/db'
 import type { MediaStore } from '@postdot/media'
+import type { OpenAPIV3 } from 'openapi-types'
 import { Type } from 'typebox'
 
+import { apiRequestBodyMaxBytes, readBoundedRequestBytes } from '../../request-body'
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
 import { projectExportDefaults } from './export-runtime'
@@ -32,10 +34,21 @@ const id = Type.String({ minLength: 1, maxLength: 100, pattern: '^[A-Za-z0-9_-]+
 const token = Type.String({ minLength: 16, maxLength: 128, pattern: '^[A-Za-z0-9_-]+$' })
 const nullableText = Type.Union([Type.String(), Type.Null()])
 
-/** The decoded archive an import may carry, from the archive format's own bounds. */
+/**
+ * The one ceiling for an imported archive, from the archive format's own
+ * bounds: 128 MiB. A binary `application/zip` upload is read with exactly
+ * this bound. The JSON form below remains for small archives and MCP
+ * clients; its real limit is the request-body guard, not this ceiling.
+ */
 export const maxImportArchiveBytes = projectArchiveLimits.maxBytes
-/** The longest base64 text that can decode to {@link maxImportArchiveBytes}. */
-const maxImportArchiveCharacters = Math.ceil(maxImportArchiveBytes / 3) * 4
+/**
+ * The longest base64 text that fits the guarded JSON request body (16 MiB
+ * less a small envelope), decoding to just under 12 MiB. Anything larger
+ * belongs on the binary path, whose ceiling is {@link maxImportArchiveBytes}.
+ */
+const maxJsonArchiveCharacters = Math.floor((apiRequestBodyMaxBytes - 1024) / 4) * 4
+
+const workspaceIdPattern = /^[A-Za-z0-9_-]{1,100}$/
 
 /**
  * Bytes a base64 text decodes to, from its character count and padding alone.
@@ -88,6 +101,49 @@ const errors = {
     422: errorResponse,
 }
 
+/**
+ * The import wire forms as OpenAPI sees them. The route parses bodies by
+ * hand (binary zip or JSON), so no Elysia body schema validates them; this
+ * detail keeps the JSON form documented for tool clients, which derive
+ * their inputs from it, and names the binary form beside it.
+ */
+const importRequestBodyDetail: OpenAPIV3.RequestBodyObject = {
+    required: true,
+    content: {
+        'application/json': {
+            schema: {
+                type: 'object',
+                required: ['archive'],
+                additionalProperties: false,
+                properties: {
+                    archive: {
+                        type: 'string',
+                        minLength: 8,
+                        maxLength: maxJsonArchiveCharacters,
+                        description:
+                            'Base64-encoded zip archive (small archives only; the JSON request body is capped at 16 MiB).',
+                    },
+                    workspaceId: {
+                        type: 'string',
+                        pattern: '^[A-Za-z0-9_-]+$',
+                        minLength: 1,
+                        maxLength: 100,
+                    },
+                    name: { type: 'string', minLength: 1, maxLength: 200 },
+                },
+            },
+        },
+        'application/zip': {
+            schema: {
+                type: 'string',
+                format: 'binary',
+                description:
+                    'Raw zip bytes up to the 128 MiB import limit; workspaceId and name travel as query parameters.',
+            },
+        },
+    },
+}
+
 function presentExport(request: ProjectExportRecord, now: number): ExportView {
     const downloadable = request.status === 'ready' && request.expiresAt > now
     return {
@@ -113,6 +169,8 @@ export interface ExportRouteOptions {
     ) => ReturnType<typeof importProjectArchive>
     readonly manualStore: ReturnType<typeof createManualStore>
     readonly database: DatabaseHandle
+    /** Import ceiling override, for tests; defaults to the format's 128 MiB. */
+    readonly maxImportArchiveBytes?: number
 }
 
 export function registerExportRoutes<const Routes extends Record<string, unknown>>(
@@ -293,12 +351,11 @@ export function registerExportRoutes<const Routes extends Record<string, unknown
             '/api/exports/import',
             {
                 auth: true,
-                body: Type.Object({
-                    /** The archive as base64; a person uploads from Studio, a script from the CLI. */
-                    archive: Type.String({ minLength: 8, maxLength: maxImportArchiveCharacters }),
-                    workspaceId: Type.Optional(id),
-                    name: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
-                }),
+                // One route, two wire forms: the binary zip is read (bounded)
+                // by this handler, and the JSON form is parsed by hand, so
+                // Elysia's body parser stays out of both. The documented
+                // forms live in detail.requestBody below.
+                parse: 'none',
                 response: {
                     201: Type.Object({
                         projectId: id,
@@ -311,14 +368,78 @@ export function registerExportRoutes<const Routes extends Record<string, unknown
                 detail: {
                     operationId: 'importProjectExport',
                     summary: 'Import a Postdot project archive as a new project',
+                    requestBody: importRequestBodyDetail,
                     description:
-                        'Requires a workspace owner or administrator. The JSON request has a 16 MiB limit, which leaves just under 12 MiB for the archive after base64 encoding. Larger requests return 413. Import accepts up to 1,024 archive entries. A newer archive schema version or a damaged archive returns 422. Recreates the project and its writing: tags, signatures, posts and their tags. Imported posts are unassigned. Channels, publications, comments and media are archived but belong to the installation and its connections, so they are reported as skipped rather than recreated.',
+                        'Requires a workspace owner or administrator. Send the zip as binary application/zip (workspaceId and name as query parameters) up to the 128 MiB import limit, or as JSON with the archive base64-encoded: the JSON request body is capped at 16 MiB, leaving just under 12 MiB for the archive, so larger archives belong on the binary path. Larger requests return 413. Import accepts up to 1,024 archive entries. A newer archive schema version or a damaged archive returns 422. Recreates the project and its writing: tags, signatures, posts and their tags. Imported posts are unassigned. Channels, publications, comments and media are archived but belong to the installation and its connections, so they are reported as skipped rather than recreated.',
                     tags: ['Projects'],
                 },
             },
-            async ({ user, body, status }) => {
+            async ({ user, request, status }) => {
+                const importLimit = options.maxImportArchiveBytes ?? maxImportArchiveBytes
+                const limitLabel =
+                    importLimit === maxImportArchiveBytes ? '128 MiB' : `${importLimit} bytes`
+                const isZip = (request.headers.get('content-type') ?? '')
+                    .toLowerCase()
+                    .includes('application/zip')
+                let workspaceIdInput: string | undefined
+                let name: string | undefined
+                let archiveText: string | null = null
+                const invalid = (message: string) =>
+                    status(400, { error: { code: 'invalid_input', message } })
+                if (isZip) {
+                    const parameters = new URL(request.url).searchParams
+                    workspaceIdInput = parameters.get('workspaceId') ?? undefined
+                    name = parameters.get('name') ?? undefined
+                    if (
+                        workspaceIdInput !== undefined &&
+                        !workspaceIdPattern.test(workspaceIdInput)
+                    )
+                        return invalid('workspaceId must be a workspace identifier')
+                    if (name !== undefined && (name.length < 1 || name.length > 200))
+                        return invalid('name must be between 1 and 200 characters')
+                } else {
+                    let parsed: unknown
+                    try {
+                        parsed = JSON.parse(await request.text())
+                    } catch {
+                        return invalid(
+                            'Send the archive as binary application/zip, or as JSON with a base64 archive field'
+                        )
+                    }
+                    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed))
+                        return invalid(
+                            'Send the archive as binary application/zip, or as JSON with a base64 archive field'
+                        )
+                    const body = parsed as Record<string, unknown>
+                    if (typeof body.archive !== 'string' || body.archive.length < 8)
+                        return invalid('archive must be the base64-encoded zip archive')
+                    if (body.archive.length > maxJsonArchiveCharacters)
+                        return status(413, {
+                            error: {
+                                code: 'payload_too_large',
+                                message:
+                                    'The JSON archive exceeds the request-body limit; send the zip as binary application/zip instead (up to the 128 MiB import limit)',
+                            },
+                        })
+                    if (
+                        body.workspaceId !== undefined &&
+                        (typeof body.workspaceId !== 'string' ||
+                            !workspaceIdPattern.test(body.workspaceId))
+                    )
+                        return invalid('workspaceId must be a workspace identifier')
+                    if (
+                        body.name !== undefined &&
+                        (typeof body.name !== 'string' ||
+                            body.name.length < 1 ||
+                            body.name.length > 200)
+                    )
+                        return invalid('name must be between 1 and 200 characters')
+                    workspaceIdInput = body.workspaceId as string | undefined
+                    name = body.name as string | undefined
+                    archiveText = body.archive
+                }
                 const workspaceId =
-                    body.workspaceId ??
+                    workspaceIdInput ??
                     (await options.access.getDefaultWorkspaceForUser(user.id))?.id
                 if (workspaceId === undefined)
                     return status(422, {
@@ -331,27 +452,47 @@ export function registerExportRoutes<const Routes extends Record<string, unknown
                             message: 'A workspace owner or administrator is required to import',
                         },
                     })
-                // Bound before allocation: the decoded size follows from the
-                // base64 length alone, so an oversized archive is refused
-                // without decoding it into memory first.
-                if (body.archive.length % 4 !== 0)
-                    return status(422, {
-                        error: {
-                            code: 'not_a_postdot_archive',
-                            message: 'The archive is not valid base64',
-                        },
-                    })
-                if (
-                    decodedBase64Length(body.archive.length, base64Padding(body.archive)) >
-                    maxImportArchiveBytes
-                )
-                    return status(413, {
-                        error: {
-                            code: 'payload_too_large',
-                            message: 'The archive exceeds the 128 MB import limit',
-                        },
-                    })
-                const bytes = Buffer.from(body.archive, 'base64')
+                let bytes: Uint8Array
+                if (isZip) {
+                    // Bounded while reading: the upload stream is counted
+                    // against the import ceiling and cancelled past it, so
+                    // an oversized archive is refused without buffering
+                    // base64 JSON or decoding anything first.
+                    const read = await readBoundedRequestBytes(request, importLimit)
+                    if (!read.ok && read.reason === 'too_large')
+                        return status(413, {
+                            error: {
+                                code: 'payload_too_large',
+                                message: `The archive exceeds the ${limitLabel} import limit`,
+                            },
+                        })
+                    if (!read.ok)
+                        return status(422, {
+                            error: { code: 'empty_archive', message: 'The archive is empty' },
+                        })
+                    bytes = read.bytes
+                } else {
+                    // The JSON path validated the archive field above.
+                    const archive = archiveText as string
+                    // Bound before allocation: the decoded size follows from
+                    // the base64 length alone, so an oversized archive is
+                    // refused without decoding it into memory first.
+                    if (archive.length % 4 !== 0)
+                        return status(422, {
+                            error: {
+                                code: 'not_a_postdot_archive',
+                                message: 'The archive is not valid base64',
+                            },
+                        })
+                    if (decodedBase64Length(archive.length, base64Padding(archive)) > importLimit)
+                        return status(413, {
+                            error: {
+                                code: 'payload_too_large',
+                                message: `The archive exceeds the ${limitLabel} import limit`,
+                            },
+                        })
+                    bytes = Buffer.from(archive, 'base64')
+                }
                 const importer = options.importer ?? importProjectArchive
                 try {
                     const result = await importer({
@@ -365,7 +506,7 @@ export function registerExportRoutes<const Routes extends Record<string, unknown
                         displayName: user.name,
                         newId,
                         now,
-                        ...(body.name === undefined ? {} : { name: body.name }),
+                        ...(name === undefined ? {} : { name }),
                     })
                     return status(201, {
                         projectId: result.projectId,

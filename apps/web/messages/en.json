@@ -4347,6 +4347,21 @@
     "diagnostics_problems_title": "Recent problems",
     "diagnostics_problems_description": "Failures from the last 14 days, newest first.",
     "diagnostics_problems_empty": "No problem in the last 14 days.",
+    "diagnostics_problems_load_older": "Load older problems",
+    "diagnostics_problems_shown_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} problem shown.",
+                "countPlural=other": "{c} problems shown."
+            }
+        }
+    ],
     "diagnostics_source_publication": "Publication",
     "diagnostics_source_webhook": "Webhook",
     "diagnostics_source_email": "E-mail",
@@ -6106,7 +6121,7 @@
     "project_archive_import_button": "Import archive",
     "project_archive_import_dialog_description": "The archive becomes a new project here. Its posts arrive without channels.",
     "project_archive_import_note": "Channels, publications, comments and media in the archive are not recreated.",
-    "project_archive_import_limit_note": "Use a Postdot archive up to 12 MB.",
+    "project_archive_import_limit_note": "Use a Postdot archive up to 128 MB.",
     "project_archive_choose_file_label": "Choose archive file",
     "project_archive_change_file_label": "Change file",
     "project_archive_confirm_button": "Import project",
@@ -6115,7 +6130,7 @@
     "project_archive_skipped_comments_message": "Comments were not imported.",
     "project_archive_skipped_media_message": "Media was not imported.",
     "project_archive_skipped_feeds_message": "Feeds were not imported.",
-    "project_archive_too_large_message": "This archive is larger than 12 MB. Choose a smaller archive.",
+    "project_archive_too_large_message": "This archive is larger than 128 MB. Choose a smaller archive.",
     "project_archive_too_many_files_message": "This archive has too many files. Choose a smaller archive.",
     "project_archive_not_archive_message": "This file is not a Postdot project archive. Choose an archive downloaded from Postdot.",
     "project_archive_newer_message": "This archive was made by a newer Postdot. Update Postdot, then try again.",

@@ -107,7 +107,7 @@ test('import confirms only after a file is chosen', () => {
     const html = dialogMarkup(<ProjectArchiveImportDialogBody {...dialogBase} />)
 
     expect(html).toContain('Choose archive file')
-    expect(html).toContain('Use a Postdot archive up to 12 MB.')
+    expect(html).toContain('Use a Postdot archive up to 128 MB.')
     expect(html).toContain('Import project')
     expect(html).toContain('disabled')
 })

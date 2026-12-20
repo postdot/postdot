@@ -4342,6 +4342,21 @@
     "diagnostics_problems_title": "Masalah terbaru",
     "diagnostics_problems_description": "Kegagalan 14 hari terakhir, terbaru dulu.",
     "diagnostics_problems_empty": "Tidak ada masalah dalam 14 hari terakhir.",
+    "diagnostics_problems_load_older": "Muat masalah yang lebih lama",
+    "diagnostics_problems_shown_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} masalah ditampilkan.",
+                "countPlural=other": "{c} masalah ditampilkan."
+            }
+        }
+    ],
     "diagnostics_source_publication": "Publikasi",
     "diagnostics_source_webhook": "Webhook",
     "diagnostics_source_email": "Email",
@@ -6101,7 +6116,7 @@
     "project_archive_import_button": "Impor arsip",
     "project_archive_import_dialog_description": "Arsip menjadi proyek baru di sini. Postingannya tiba tanpa saluran.",
     "project_archive_import_note": "Saluran, publikasi, komentar, dan media dalam arsip tidak dibuat ulang.",
-    "project_archive_import_limit_note": "Gunakan arsip Postdot hingga 12 MB.",
+    "project_archive_import_limit_note": "Gunakan arsip Postdot hingga 128 MB.",
     "project_archive_choose_file_label": "Pilih file arsip",
     "project_archive_change_file_label": "Ganti file",
     "project_archive_confirm_button": "Impor proyek",
@@ -6110,7 +6125,7 @@
     "project_archive_skipped_comments_message": "Komentar tidak diimpor.",
     "project_archive_skipped_media_message": "Media tidak diimpor.",
     "project_archive_skipped_feeds_message": "Feed tidak diimpor.",
-    "project_archive_too_large_message": "Arsip ini lebih besar dari 12 MB. Pilih arsip yang lebih kecil.",
+    "project_archive_too_large_message": "Arsip ini lebih besar dari 128 MB. Pilih arsip yang lebih kecil.",
     "project_archive_too_many_files_message": "Arsip ini berisi terlalu banyak file. Pilih arsip yang lebih kecil.",
     "project_archive_not_archive_message": "File ini bukan arsip proyek Postdot. Pilih arsip yang diunduh dari Postdot.",
     "project_archive_newer_message": "Arsip ini dibuat oleh Postdot yang lebih baru. Perbarui Postdot, lalu coba lagi.",

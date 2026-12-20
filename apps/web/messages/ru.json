@@ -4509,6 +4509,23 @@
     "diagnostics_problems_title": "Недавние проблемы",
     "diagnostics_problems_description": "Ошибки за последние 14 дней, сначала новые.",
     "diagnostics_problems_empty": "За последние 14 дней проблем нет.",
+    "diagnostics_problems_load_older": "Загрузить более старые проблемы",
+    "diagnostics_problems_shown_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} проблема показана.",
+                "countPlural=few": "{c} проблемы показаны.",
+                "countPlural=many": "{c} проблем показано.",
+                "countPlural=other": "{c} проблем показано."
+            }
+        }
+    ],
     "diagnostics_source_publication": "Публикация",
     "diagnostics_source_webhook": "Вебхук",
     "diagnostics_source_email": "Почта",
@@ -6306,7 +6323,7 @@
     "project_archive_import_button": "Импортировать архив",
     "project_archive_import_dialog_description": "Архив становится здесь новым проектом. Его посты приходят без каналов.",
     "project_archive_import_note": "Каналы, публикации, комментарии и медиа из архива не пересоздаются.",
-    "project_archive_import_limit_note": "Используйте архив Postdot объёмом до 12 МБ.",
+    "project_archive_import_limit_note": "Используйте архив Postdot объёмом до 128 МБ.",
     "project_archive_choose_file_label": "Выбрать файл архива",
     "project_archive_change_file_label": "Сменить файл",
     "project_archive_confirm_button": "Импортировать проект",
@@ -6315,7 +6332,7 @@
     "project_archive_skipped_comments_message": "Комментарии не были импортированы.",
     "project_archive_skipped_media_message": "Медиа не были импортированы.",
     "project_archive_skipped_feeds_message": "Ленты не были импортированы.",
-    "project_archive_too_large_message": "Этот архив больше 12 МБ. Выберите архив меньшего размера.",
+    "project_archive_too_large_message": "Этот архив больше 128 МБ. Выберите архив меньшего размера.",
     "project_archive_too_many_files_message": "В этом архиве слишком много файлов. Выберите архив меньшего размера.",
     "project_archive_not_archive_message": "Этот файл не является архивом проекта Postdot. Выберите архив, скачанный из Postdot.",
     "project_archive_newer_message": "Этот архив создан в более новой версии Postdot. Обновите Postdot и попробуйте снова.",

@@ -1,8 +1,10 @@
-import { writeFile } from 'node:fs/promises'
+import { openAsBlob } from 'node:fs'
+import { stat, writeFile } from 'node:fs/promises'
 
 import type { Command } from 'commander'
 
-import { connection, output, projectConnection, result } from './context'
+import { resolveConnection } from './configuration'
+import { CliError, connection, output, projectConnection, result } from './context'
 import type { Options } from './context'
 
 /**
@@ -27,6 +29,41 @@ interface ExportState {
     readonly error: string | null
     readonly downloadUrl: string | null
     readonly expiresAt: number
+}
+
+/** The one import ceiling the server enforces for a binary archive upload. */
+export const projectArchiveImportLimitBytes = 128 * 1024 * 1024
+
+/** Refuses an archive the server would reject, before any of it is sent. */
+export function checkImportArchiveSize(size: number): void {
+    if (size > projectArchiveImportLimitBytes)
+        throw new CliError(
+            `The archive is ${size} bytes, above the 128 MiB import limit. ` +
+                'Import a smaller archive; the limit is 134217728 bytes.',
+            'invalid_input',
+            2
+        )
+}
+
+/**
+ * Writes a downloaded archive without clobbering a file the person already
+ * has: a plain write creates the file (`wx`), and only an explicit force
+ * overwrites.
+ */
+export async function writeDownloadedArchive(
+    path: string,
+    bytes: Uint8Array,
+    options: { readonly force?: boolean } = {}
+): Promise<void> {
+    try {
+        await writeFile(path, bytes, { flag: options.force === true ? 'w' : 'wx' })
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'EEXIST')
+            throw new Error(
+                `Refusing to overwrite the existing file ${path}; pass --force to overwrite it.`
+            )
+        throw error
+    }
 }
 
 function describe(state: ExportState): string {
@@ -102,6 +139,7 @@ export function registerExportCommands(program: Command) {
         .description('Download a ready archive to a file.')
         .requiredOption('--download-url <url>', 'The downloadUrl reported by exports get')
         .requiredOption('--out <path>', 'Where to write the zip')
+        .option('--force', 'Overwrite the output file if it already exists')
         .addHelpText(
             'after',
             '\nExamples:\n  postdot exports download --download-url /api/project-exports/pe_123 --out project.zip'
@@ -121,7 +159,9 @@ export function registerExportCommands(program: Command) {
                       ? new Uint8Array(await response.arrayBuffer())
                       : null
             if (bytes === null) throw new Error('The server did not return an archive')
-            await writeFile(options.out, bytes)
+            await writeDownloadedArchive(options.out, bytes, {
+                force: (command.opts() as { force?: boolean }).force === true,
+            })
             output(
                 { bytes: bytes.byteLength },
                 `Wrote ${bytes.byteLength} bytes to ${options.out}.`,
@@ -141,16 +181,55 @@ export function registerExportCommands(program: Command) {
         )
         .action(async (_local, command: Command) => {
             const options = command.optsWithGlobals<ExportOptions>()
-            const client = connection(options)
             if (options.archive === undefined) throw new Error('--archive is required')
-            const bytes = new Uint8Array(await Bun.file(options.archive).arrayBuffer())
-            const body = (await result(
-                client.api.exports.import.post({
-                    archive: Buffer.from(bytes).toString('base64'),
-                    ...(options.workspace === undefined ? {} : { workspaceId: options.workspace }),
-                    ...(options.name === undefined ? {} : { name: options.name }),
-                })
-            )) as { readonly projectId: string; readonly skipped: readonly string[] }
+            const settings = resolveConnection(options)
+            if (!settings.token)
+                throw new CliError(
+                    'No API key is available. Use auth login for a saved profile, or POSTDOT_API_KEY for automation.',
+                    'authentication_required',
+                    3
+                )
+            let size: number
+            try {
+                size = (await stat(options.archive)).size
+            } catch {
+                throw new CliError(
+                    `Cannot read the archive at ${options.archive}.`,
+                    'invalid_input',
+                    2
+                )
+            }
+            checkImportArchiveSize(size)
+            const url = new URL('/api/exports/import', settings.origin)
+            if (options.workspace !== undefined)
+                url.searchParams.set('workspaceId', options.workspace)
+            if (options.name !== undefined) url.searchParams.set('name', options.name)
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${settings.token}`,
+                    'content-type': 'application/zip',
+                },
+                body: await openAsBlob(options.archive),
+                signal: AbortSignal.timeout(options.timeoutMs),
+                redirect: 'error',
+            })
+            if (!response.ok) {
+                const failure = (await response.json().catch(() => null)) as {
+                    readonly error?: { readonly code?: string; readonly message?: string }
+                } | null
+                throw new CliError(
+                    failure?.error?.message ??
+                        `The server refused the request (HTTP ${response.status}).`,
+                    failure?.error?.code ?? 'http_error',
+                    response.status === 401 || response.status === 403 ? 3 : 1,
+                    { status: response.status }
+                )
+            }
+            const body = (await response.json()) as {
+                readonly projectId: string
+                readonly skipped: readonly string[]
+            }
             const skipped =
                 body.skipped.length === 0 ? '' : ` Not recreated: ${body.skipped.join(', ')}.`
             output(body, `Imported as project ${body.projectId}.${skipped}`, options)

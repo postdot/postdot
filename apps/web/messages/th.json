@@ -4342,6 +4342,21 @@
     "diagnostics_problems_title": "ปัญหาล่าสุด",
     "diagnostics_problems_description": "ความล้มเหลวใน 14 วันที่ผ่านมา ใหม่สุดก่อน",
     "diagnostics_problems_empty": "ไม่มีปัญหาใน 14 วันที่ผ่านมา",
+    "diagnostics_problems_load_older": "โหลดปัญหาที่เก่ากว่า",
+    "diagnostics_problems_shown_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "แสดง {c} ปัญหา",
+                "countPlural=other": "แสดง {c} ปัญหา"
+            }
+        }
+    ],
     "diagnostics_source_publication": "การเผยแพร่",
     "diagnostics_source_webhook": "เว็บฮุก",
     "diagnostics_source_email": "อีเมล",
@@ -6101,7 +6116,7 @@
     "project_archive_import_button": "นำเข้าคลัง",
     "project_archive_import_dialog_description": "คลังจะกลายเป็นโครงการใหม่ที่นี่ โพสต์ของมันมาถึงโดยไม่มีช่อง",
     "project_archive_import_note": "ช่อง สิ่งพิมพ์ที่เผยแพร่ ความคิดเห็น และสื่อในคลังจะไม่ถูกสร้างใหม่",
-    "project_archive_import_limit_note": "ใช้คลัง Postdot ขนาดไม่เกิน 12 MB",
+    "project_archive_import_limit_note": "ใช้คลัง Postdot ขนาดไม่เกิน 128 MB",
     "project_archive_choose_file_label": "เลือกไฟล์คลัง",
     "project_archive_change_file_label": "เปลี่ยนไฟล์",
     "project_archive_confirm_button": "นำเข้าโครงการ",
@@ -6110,7 +6125,7 @@
     "project_archive_skipped_comments_message": "ความคิดเห็นไม่ได้ถูกนำเข้า",
     "project_archive_skipped_media_message": "สื่อไม่ได้ถูกนำเข้า",
     "project_archive_skipped_feeds_message": "ฟีดไม่ได้ถูกนำเข้า",
-    "project_archive_too_large_message": "คลังนี้ใหญ่กว่า 12 MB โปรดเลือกคลังที่เล็กกว่า",
+    "project_archive_too_large_message": "คลังนี้ใหญ่กว่า 128 MB โปรดเลือกคลังที่เล็กกว่า",
     "project_archive_too_many_files_message": "คลังนี้มีไฟล์มากเกินไป โปรดเลือกคลังที่เล็กกว่า",
     "project_archive_not_archive_message": "ไฟล์นี้ไม่ใช่คลังโครงการ Postdot โปรดเลือกคลังที่ดาวน์โหลดจาก Postdot",
     "project_archive_newer_message": "คลังนี้สร้างโดย Postdot เวอร์ชันใหม่กว่า โปรดอัปเดต Postdot แล้วลองอีกครั้ง",

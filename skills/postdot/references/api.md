@@ -47,7 +47,8 @@ from `0.1.0-alpha.8`).
 Standard API requests, including Better Auth and assistant chat routes, accept
 up to 16 MiB (16,777,216 bytes) before parsing and return HTTP 413 with
 `payload_too_large` when exceeded. Streaming media uploads, avatars, identity
-images, dictation audio (up to 12 MiB) and MCP keep their own bounds.
+images, dictation audio (up to 12 MiB), binary project-archive imports
+(up to 128 MiB) and MCP keep their own bounds.
 
 ## Administration, events and assistant
 
@@ -151,7 +152,16 @@ Newer servers add these surfaces. Confirm the running server offers them in
   switch` and `feeds installation get|set`. New items become draft posts;
   nothing schedules or publishes automatically.
 - Project archives: `postdot exports list|start|get|download|import` exports
-  a project as a zip archive or imports one as a new project.
+  a project as a zip archive or imports one as a new project. An import
+  recreates only the project's writing and configuration subset — tags,
+  signatures and posts (with their tags) — as a new project, while channels,
+  publications, comments and media are carried in the archive but skipped,
+  because they belong to the installation and its connections; the import
+  answer names them under `skipped`. For full recovery including channels
+  and media, use an installation backup instead (`postdot backup`). Binary
+  zip imports accept up to 128 MiB; the JSON base64 form stays for small
+  archives. Downloads use the authenticated `downloadUrl` from `get`/`list`
+  (or `postdot exports download`); archive bytes are never pulled through MCP.
 - Inbox comments over MCP: `list_project_inbox_comments`,
   `get_publication_comments`, `get_publication_replies`,
   `refresh_publication_comments` and `send_publication_reply`. Confirm the

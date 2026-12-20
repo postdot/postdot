@@ -14,7 +14,7 @@ export const mcpProtocolVersions = [
     ...mcpLegacyProtocolVersions,
 ] as const
 
-const maximumResultCharacters = 100_000
+export const maximumResultCharacters = 100_000
 const discoverCacheTtlMs = 3_600_000
 
 const serverInstructions =

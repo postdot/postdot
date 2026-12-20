@@ -168,7 +168,7 @@ STOPSIGNAL SIGTERM
 VOLUME ["/data"]
 EXPOSE 3000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD ["bun", "-e", "if (!(await fetch('http://127.0.0.1:3000/health')).ok) process.exit(1)"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD ["bun", "-e", "if (!(await fetch(`http://127.0.0.1:${process.env.PORT || '3000'}/health`)).ok) process.exit(1)"]
 
 # The compiled Bun 1.5 AOT binary is the entrypoint: `postdot.js` bundled
 # JS is gone from the image. Bun itself stays in the base image for the

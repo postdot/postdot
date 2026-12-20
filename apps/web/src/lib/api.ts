@@ -2051,13 +2051,30 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).exports.post())
     },
 
-    async importProjectArchive(input: { readonly archive: string; readonly workspaceId?: string }) {
-        return unwrap(
-            await client.api.exports.import.post({
-                archive: input.archive,
-                ...(input.workspaceId === undefined ? {} : { workspaceId: input.workspaceId }),
-            })
-        )
+    /**
+     * Uploads an archive as binary data under the one 128 MiB import
+     * ceiling, instead of base64 inside a JSON body capped far lower.
+     */
+    async importProjectArchive(input: {
+        readonly archive: File | Blob
+        readonly workspaceId?: string
+    }) {
+        const query =
+            input.workspaceId === undefined
+                ? ''
+                : `?workspaceId=${encodeURIComponent(input.workspaceId)}`
+        const response = await fetch(`/api/exports/import${query}`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/zip' },
+            body: input.archive,
+        })
+        if (!response.ok) throw errorFrom(response.status, await response.json().catch(() => null))
+        return (await response.json()) as {
+            readonly projectId: string
+            readonly counts: Readonly<Record<string, number>>
+            readonly skipped: readonly string[]
+        }
     },
 
     /**

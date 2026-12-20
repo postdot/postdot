@@ -4342,6 +4342,21 @@
     "diagnostics_problems_title": "最近的问题",
     "diagnostics_problems_description": "最近 14 天的失败，最新的在前。",
     "diagnostics_problems_empty": "最近 14 天没有问题。",
+    "diagnostics_problems_load_older": "加载更早的问题",
+    "diagnostics_problems_shown_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "已显示 {c} 个问题。",
+                "countPlural=other": "已显示 {c} 个问题。"
+            }
+        }
+    ],
     "diagnostics_source_publication": "发布内容",
     "diagnostics_source_webhook": "Webhook",
     "diagnostics_source_email": "邮件",
@@ -6101,7 +6116,7 @@
     "project_archive_import_button": "导入档案",
     "project_archive_import_dialog_description": "此档案将在此成为新项目。其帖子不带频道导入。",
     "project_archive_import_note": "档案中的频道、发布、评论和媒体不会重新创建。",
-    "project_archive_import_limit_note": "请使用不超过 12 MB 的 Postdot 档案。",
+    "project_archive_import_limit_note": "请使用不超过 128 MB 的 Postdot 档案。",
     "project_archive_choose_file_label": "选择档案文件",
     "project_archive_change_file_label": "更换文件",
     "project_archive_confirm_button": "导入项目",
@@ -6110,7 +6125,7 @@
     "project_archive_skipped_comments_message": "评论未被导入。",
     "project_archive_skipped_media_message": "媒体未被导入。",
     "project_archive_skipped_feeds_message": "订阅源未被导入。",
-    "project_archive_too_large_message": "此档案超过 12 MB。请选一个较小的档案。",
+    "project_archive_too_large_message": "此档案超过 128 MB。请选一个较小的档案。",
     "project_archive_too_many_files_message": "此档案文件太多。请选一个较小的档案。",
     "project_archive_not_archive_message": "此文件不是 Postdot 项目档案。请选一个从 Postdot 下载的档案。",
     "project_archive_newer_message": "此档案由更新的 Postdot 创建。请更新 Postdot 后重试。",

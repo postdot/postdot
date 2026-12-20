@@ -24,7 +24,6 @@ import { api, formatApiError, type ProjectArchiveImportResult, type ProjectExpor
 import { useLanguage } from '@/lib/i18n'
 import { downloadFile } from '@/lib/manual-publication-media'
 import {
-    bytesToBase64,
     projectArchiveImportErrorKind,
     projectArchiveImportSummary,
     projectArchiveSkippedSummary,
@@ -422,9 +421,8 @@ export function ProjectArchivesSection({
         setImporting(true)
         setImportError(null)
         try {
-            const bytes = new Uint8Array(await file.arrayBuffer())
             const result = await api.importProjectArchive({
-                archive: bytesToBase64(bytes),
+                archive: file,
                 ...(workspaceId === null ? {} : { workspaceId }),
             })
             setImportResult(result)

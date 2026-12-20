@@ -4347,6 +4347,21 @@
     "diagnostics_problems_title": "Son sorunlar",
     "diagnostics_problems_description": "Son 14 günün hataları, en yenisi başta.",
     "diagnostics_problems_empty": "Son 14 günde sorun yok.",
+    "diagnostics_problems_load_older": "Daha eski sorunları yükle",
+    "diagnostics_problems_shown_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} sorun gösterildi.",
+                "countPlural=other": "{c} sorun gösterildi."
+            }
+        }
+    ],
     "diagnostics_source_publication": "Yayın",
     "diagnostics_source_webhook": "Webhook",
     "diagnostics_source_email": "E-posta",
@@ -6106,7 +6121,7 @@
     "project_archive_import_button": "Arşivi içe aktar",
     "project_archive_import_dialog_description": "Arşiv burada yeni bir proje olur. Gönderileri kanalsız gelir.",
     "project_archive_import_note": "Arşivdeki kanallar, yayınlar, yorumlar ve medya yeniden oluşturulmaz.",
-    "project_archive_import_limit_note": "12 MB’ye kadar bir Postdot arşivi kullanın.",
+    "project_archive_import_limit_note": "128 MB’ye kadar bir Postdot arşivi kullanın.",
     "project_archive_choose_file_label": "Arşiv dosyası seç",
     "project_archive_change_file_label": "Dosyayı değiştir",
     "project_archive_confirm_button": "Projeyi içe aktar",
@@ -6115,7 +6130,7 @@
     "project_archive_skipped_comments_message": "Yorumlar içe aktarılmadı.",
     "project_archive_skipped_media_message": "Medya içe aktarılmadı.",
     "project_archive_skipped_feeds_message": "Akışlar içe aktarılmadı.",
-    "project_archive_too_large_message": "Bu arşiv 12 MB’den büyük. Daha küçük bir arşiv seçin.",
+    "project_archive_too_large_message": "Bu arşiv 128 MB’den büyük. Daha küçük bir arşiv seçin.",
     "project_archive_too_many_files_message": "Bu arşivde çok fazla dosya var. Daha küçük bir arşiv seçin.",
     "project_archive_not_archive_message": "Bu dosya bir Postdot proje arşivi değil. Postdot’tan indirilen bir arşiv seçin.",
     "project_archive_newer_message": "Bu arşiv daha yeni bir Postdot sürümüyle oluşturuldu. Postdot’u güncelleyin ve tekrar deneyin.",

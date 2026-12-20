@@ -4347,6 +4347,21 @@
     "diagnostics_problems_title": "حالیہ مسائل",
     "diagnostics_problems_description": "گزشتہ 14 دن کی ناکامیاں، نئی پہلے۔",
     "diagnostics_problems_empty": "گزشتہ 14 دن میں کوئی مسئلہ نہیں۔",
+    "diagnostics_problems_load_older": "پرانی پریشانیاں لوڈ کریں",
+    "diagnostics_problems_shown_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} پریشانی دکھائی گئی۔",
+                "countPlural=other": "{c} پریشانیاں دکھائی گئیں۔"
+            }
+        }
+    ],
     "diagnostics_source_publication": "اشاعت",
     "diagnostics_source_webhook": "ویب ہک",
     "diagnostics_source_email": "ای میل",
@@ -6106,7 +6121,7 @@
     "project_archive_import_button": "آرکائیو درآمد کریں",
     "project_archive_import_dialog_description": "آرکائیو یہاں نیا پروجیکٹ بنتا ہے۔ اس کی پوسٹس چینلز کے بغیر آتی ہیں۔",
     "project_archive_import_note": "آرکائیو کے چینلز، اشاعتیں، تبصرے اور میڈیا دوبارہ نہیں بنائے جاتے۔",
-    "project_archive_import_limit_note": "12 MB تک کا Postdot آرکائیو استعمال کریں۔",
+    "project_archive_import_limit_note": "128 MB تک کا Postdot آرکائیو استعمال کریں۔",
     "project_archive_choose_file_label": "آرکائیو فائل منتخب کریں",
     "project_archive_change_file_label": "فائل تبدیل کریں",
     "project_archive_confirm_button": "پروجیکٹ درآمد کریں",
@@ -6115,7 +6130,7 @@
     "project_archive_skipped_comments_message": "تبصرے درآمد نہیں ہوئے۔",
     "project_archive_skipped_media_message": "میڈیا درآمد نہیں ہوا۔",
     "project_archive_skipped_feeds_message": "فیڈز درآمد نہیں ہوئیں۔",
-    "project_archive_too_large_message": "یہ آرکائیو 12 MB سے بڑا ہے۔ چھوٹا آرکائیو منتخب کریں۔",
+    "project_archive_too_large_message": "یہ آرکائیو 128 MB سے بڑا ہے۔ چھوٹا آرکائیو منتخب کریں۔",
     "project_archive_too_many_files_message": "اس آرکائیو میں بہت سی فائلیں ہیں۔ چھوٹا آرکائیو منتخب کریں۔",
     "project_archive_not_archive_message": "یہ فائل Postdot پروجیکٹ آرکائیو نہیں ہے۔ Postdot سے ڈاؤن لوڈ شدہ آرکائیو منتخب کریں۔",
     "project_archive_newer_message": "یہ آرکائیو Postdot کے نئے ورژن سے بنایا گیا ہے۔ Postdot اپ ڈیٹ کر کے دوبارہ کوشش کریں۔",
