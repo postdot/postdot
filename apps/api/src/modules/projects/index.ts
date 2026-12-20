@@ -5,6 +5,7 @@ import {
     createAgenticAutomationStore,
     createAnalyticsInsightsStore,
     createAnalyticsSettingsStore,
+    createAssistantComposerStore,
     createAssistantUsageStore,
     createBestTimeStore,
     createConnectionHealthStore,
@@ -103,6 +104,12 @@ import {
 import type { BrowserArchivePurger } from '../assistant/browser-purge'
 import type { BrowserReadiness } from '../assistant/browser-readiness'
 import { registerComposerAssistSettingsRoutes } from '../assistant/composer-assist-routes'
+import {
+    createDbInboxCommentLoader,
+    createInboxAssistService,
+    type InboxAssistComplete,
+} from '../assistant/inbox-assist'
+import { registerProjectInboxAssistRoutes } from '../assistant/inbox-assist-routes'
 import type { AssistantMemoryService } from '../assistant/memory'
 import { registerAssistantMemoryRoutes } from '../assistant/memory-routes'
 import { registerAssistantSearchRoutes } from '../assistant/search-routes'
@@ -299,6 +306,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly channelGifSettings?: ChannelGifSettingsStore
     /** Replaces the Klipy client in tests, so no request leaves the machine. */
     readonly gifClient?: (apiKey: string) => KlipyClient
+    /** Replaces the inbox assist model call in tests, so no request leaves the machine. */
+    readonly inboxAssistComplete?: InboxAssistComplete
     readonly updateSettings: InstallationUpdateSettingsStore
     readonly updateNotice: UpdateNoticeDismissalsStore
     /** The newest release this server checked for, cached for half a day. */
@@ -1105,8 +1114,28 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const inboxRoutes = registerProjectInboxRoutes(widenAuthenticatedElysia(replyRoutes), {
         database: options.database,
     })
-    const firstCommentRoutes = registerPublicationFirstCommentRoutes(
+    const inboxAssistService =
+        options.assistantSettings === undefined
+            ? undefined
+            : createInboxAssistService({
+                  settings: options.assistantSettings,
+                  store:
+                      options.composerAssistStore ?? createAssistantComposerStore(options.database),
+                  ...(options.assistantUsageStore === undefined
+                      ? {}
+                      : { usage: options.assistantUsageStore }),
+                  access: options.access,
+                  loadComment: createDbInboxCommentLoader(options.database),
+                  ...(options.inboxAssistComplete === undefined
+                      ? {}
+                      : { complete: options.inboxAssistComplete }),
+              })
+    const inboxAssistRoutes = registerProjectInboxAssistRoutes(
         widenAuthenticatedElysia(inboxRoutes),
+        inboxAssistService === undefined ? {} : { service: inboxAssistService }
+    )
+    const firstCommentRoutes = registerPublicationFirstCommentRoutes(
+        widenAuthenticatedElysia(inboxAssistRoutes),
         {
             firstComments: options.publicationFirstComments,
             access: options.access,
@@ -1235,6 +1264,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof commentRoutes)['~Routes'] &
                 (typeof replyRoutes)['~Routes'] &
                 (typeof inboxRoutes)['~Routes'] &
+                (typeof inboxAssistRoutes)['~Routes'] &
                 (typeof firstCommentRoutes)['~Routes'] &
                 (typeof auditRoutes)['~Routes'] &
                 (typeof webhookRoutes)['~Routes'] &

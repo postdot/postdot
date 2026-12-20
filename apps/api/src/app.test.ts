@@ -2178,6 +2178,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/{publicationId}/comments/refresh',
                 '/api/projects/{projectId}/publications/{publicationId}/comments/replies',
                 '/api/projects/{projectId}/inbox',
+                '/api/projects/{projectId}/inbox/assist',
                 '/api/projects/{projectId}/publications/{publicationId}/first-comment',
                 '/api/projects/{projectId}/publications/{publicationId}/first-comment/cancel',
                 '/api/projects/{projectId}/audit-events',
@@ -2209,6 +2210,9 @@ describe('Postdot API', () => {
             expect(specification.paths[`${commentsPath}/replies`]?.post?.operationId).toBe(
                 'sendPublicationReply'
             )
+            expect(
+                specification.paths['/api/projects/{projectId}/inbox/assist']?.post?.operationId
+            ).toBe('assistProjectInboxComment')
             const firstCommentPath =
                 '/api/projects/{projectId}/publications/{publicationId}/first-comment'
             expect(specification.paths[firstCommentPath]?.get?.operationId).toBe(
