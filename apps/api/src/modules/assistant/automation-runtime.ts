@@ -163,8 +163,9 @@ export function automationEventMissionText(context: AutomationExecutionContext):
     }
     for (const [field, value] of Object.entries(context.eventPayload ?? {})) {
         if (value.trim().length === 0) continue
+        const safeField = field.replace(/[^a-zA-Z0-9_-]/g, '_') || 'field'
         lines.push(
-            `${field}: ${untrustedData(`automation_event_${field}`, truncateEventField(value))}`
+            `${safeField}: ${untrustedData(`automation_event_${safeField}`, truncateEventField(value))}`
         )
     }
     lines.push(
@@ -440,6 +441,47 @@ export function createAutomationRunner(options: AutomationRunnerOptions) {
     // runs started elsewhere, and this set closes the check-then-claim race
     // between concurrent clicks here.
     const manualRunsInFlight = new Set<string>()
+    // Event runs are serialized per automation through a promise chain, so
+    // a burst of happenings (50 comments, 50 feed items) cannot spawn 50
+    // concurrent model runs that all pass the budget check before any of
+    // them records spend. Each queued run starts only after the previous
+    // one has settled and recorded its usage. The pending bound keeps a
+    // burst from growing memory without limit: past it, happenings are
+    // dropped with a reported warning instead of queueing forever.
+    const eventRunChains = new Map<string, Promise<unknown>>()
+    const eventRunPending = new Map<string, number>()
+    const maximumQueuedEventRunsPerAutomation = 20
+
+    function enqueueEventRun<T>(
+        automationId: string,
+        eventId: string,
+        task: () => Promise<T>
+    ): Promise<T> | null {
+        const pending = eventRunPending.get(automationId) ?? 0
+        if (pending > maximumQueuedEventRunsPerAutomation) {
+            onError(
+                new Error(
+                    `Dropped event ${eventId} for automation ${automationId}: more than ${maximumQueuedEventRunsPerAutomation} event runs are already queued for it.`
+                )
+            )
+            return null
+        }
+        eventRunPending.set(automationId, pending + 1)
+        const previous = eventRunChains.get(automationId) ?? Promise.resolve()
+        const run = previous.catch(() => undefined).then(task)
+        let tracked: Promise<unknown>
+        tracked = run
+            .catch(() => undefined)
+            .finally(() => {
+                const remaining = (eventRunPending.get(automationId) ?? 1) - 1
+                if (remaining <= 0) eventRunPending.delete(automationId)
+                else eventRunPending.set(automationId, remaining)
+                if (eventRunChains.get(automationId) === tracked)
+                    eventRunChains.delete(automationId)
+            })
+        eventRunChains.set(automationId, tracked)
+        return run
+    }
 
     function nextRunAfter(
         automation: AgenticAutomation,
@@ -822,22 +864,27 @@ export function createAutomationRunner(options: AutomationRunnerOptions) {
             }
             const outcomes: AutomationRunOutcome[] = []
             for (const automation of automations) {
-                try {
-                    const outcome = await executeRun({
-                        projectId: automation.projectId,
-                        automationId: automation.id,
-                        triggeredBy: 'event',
-                        triggeredByUserId: null,
-                        scheduledFor: null,
-                        eventKind: input.eventKind,
-                        eventId: input.eventId,
-                        eventSummary: input.summary,
-                        eventPayload: payload,
-                    })
-                    if (outcome !== null) outcomes.push(outcome)
-                } catch (error) {
-                    onError(error)
-                }
+                const queued = enqueueEventRun(automation.id, input.eventId, async () => {
+                    try {
+                        return await executeRun({
+                            projectId: automation.projectId,
+                            automationId: automation.id,
+                            triggeredBy: 'event',
+                            triggeredByUserId: null,
+                            scheduledFor: null,
+                            eventKind: input.eventKind,
+                            eventId: input.eventId,
+                            eventSummary: input.summary,
+                            eventPayload: payload,
+                        })
+                    } catch (error) {
+                        onError(error)
+                        return null
+                    }
+                })
+                if (queued === null) continue
+                const outcome = await queued
+                if (outcome !== null) outcomes.push(outcome)
             }
             return outcomes
         },

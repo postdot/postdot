@@ -66,7 +66,7 @@ CREATE TABLE "agentic_automations_new" (
 );
 
 INSERT INTO "agentic_automations_new" ("id", "project_id", "owner_user_id", "name", "instructions", "trigger_kind", "schedule_json", "allowed_actions_json", "channel_ids_json", "max_actions_per_run", "per_run_token_cap", "model", "status", "paused_reason", "consecutive_failures", "next_run_at", "last_run_at", "created_at", "updated_at", "event_kind")
-SELECT "id", "project_id", "owner_user_id", "name", "instructions", "trigger_kind", "schedule_json", "allowed_actions_json", "channel_ids_json", "max_actions_per_run", "per_run_token_cap", "model", "status", "paused_reason", "consecutive_failures", "next_run_at", "last_run_at", "created_at", "updated_at", "event_kind" FROM "agentic_automations";
+SELECT "id", "project_id", "owner_user_id", "name", "instructions", "trigger_kind", CASE WHEN "trigger_kind" = 'schedule' THEN "schedule_json" ELSE NULL END, "allowed_actions_json", "channel_ids_json", "max_actions_per_run", "per_run_token_cap", "model", "status", "paused_reason", "consecutive_failures", "next_run_at", "last_run_at", "created_at", "updated_at", "event_kind" FROM "agentic_automations";
 
 DROP TABLE "agentic_automations";
 
@@ -131,6 +131,8 @@ CREATE INDEX "agentic_automations_event_idx" ON "agentic_automations" ("project_
 CREATE UNIQUE INDEX "agentic_automation_runs_event_key" ON "agentic_automation_runs" ("automation_id", "event_kind", "event_key") WHERE "event_key" IS NOT NULL;
 
 -- postdot:postgres
+UPDATE "agentic_automations" SET "schedule_json" = NULL WHERE "trigger_kind" <> 'schedule' AND "schedule_json" IS NOT NULL;
+
 ALTER TABLE "agentic_automations" DROP CONSTRAINT "agentic_automations_trigger_valid";
 
 ALTER TABLE "agentic_automations" ADD CONSTRAINT "agentic_automations_trigger_valid" CHECK("agentic_automations"."trigger_kind" in ('manual', 'schedule', 'event'));
