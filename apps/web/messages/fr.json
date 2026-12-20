@@ -6178,7 +6178,49 @@
     "project_archive_empty_message": "Cette archive est vide. Choisissez un autre fichier.",
     "project_archive_forbidden_message": "Vous devez gérer cet espace de travail pour importer un projet.",
     "project_archive_import_failed_message": "L’archive n’a pas pu être importée. Réessayez.",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} post importé", "countPlural=many": "{c} posts importés", "countPlural=other": "{c} posts importés"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} étiquette importée", "countPlural=many": "{c} étiquettes importées", "countPlural=other": "{c} étiquettes importées"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} signature importée", "countPlural=many": "{c} signatures importées", "countPlural=other": "{c} signatures importées"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post importé",
+                "countPlural=many": "{c} posts importés",
+                "countPlural=other": "{c} posts importés"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} étiquette importée",
+                "countPlural=many": "{c} étiquettes importées",
+                "countPlural=other": "{c} étiquettes importées"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} signature importée",
+                "countPlural=many": "{c} signatures importées",
+                "countPlural=other": "{c} signatures importées"
+            }
+        }
+    ]
 }

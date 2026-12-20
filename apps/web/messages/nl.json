@@ -6078,7 +6078,46 @@
     "project_archive_empty_message": "Dit archief is leeg. Kies een ander bestand.",
     "project_archive_forbidden_message": "Je moet deze werkruimte beheren om een project te importeren.",
     "project_archive_import_failed_message": "Het archief kon niet worden geïmporteerd. Probeer het opnieuw.",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} bericht geïmporteerd", "countPlural=other": "{c} berichten geïmporteerd"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} tag geïmporteerd", "countPlural=other": "{c} tags geïmporteerd"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} handtekening geïmporteerd", "countPlural=other": "{c} handtekeningen geïmporteerd"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} bericht geïmporteerd",
+                "countPlural=other": "{c} berichten geïmporteerd"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} tag geïmporteerd",
+                "countPlural=other": "{c} tags geïmporteerd"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} handtekening geïmporteerd",
+                "countPlural=other": "{c} handtekeningen geïmporteerd"
+            }
+        }
+    ]
 }

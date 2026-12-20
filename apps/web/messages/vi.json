@@ -6078,7 +6078,46 @@
     "project_archive_empty_message": "Lưu trữ này trống. Hãy chọn một tệp khác.",
     "project_archive_forbidden_message": "Bạn cần quản lý không gian làm việc này để nhập một dự án.",
     "project_archive_import_failed_message": "Không thể nhập lưu trữ. Hãy thử lại.",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "Đã nhập {c} bài đăng", "countPlural=other": "Đã nhập {c} bài đăng"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "Đã nhập {c} thẻ", "countPlural=other": "Đã nhập {c} thẻ"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "Đã nhập {c} chữ ký", "countPlural=other": "Đã nhập {c} chữ ký"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Đã nhập {c} bài đăng",
+                "countPlural=other": "Đã nhập {c} bài đăng"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Đã nhập {c} thẻ",
+                "countPlural=other": "Đã nhập {c} thẻ"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Đã nhập {c} chữ ký",
+                "countPlural=other": "Đã nhập {c} chữ ký"
+            }
+        }
+    ]
 }

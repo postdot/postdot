@@ -6073,7 +6073,46 @@
     "project_archive_empty_message": "このアーカイブは空です。別のファイルを選んでください。",
     "project_archive_forbidden_message": "プロジェクトをインポートするには、このワークスペースの管理権限が必要です。",
     "project_archive_import_failed_message": "アーカイブをインポートできませんでした。もう一度お試しください。",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c}件の投稿を取り込みました", "countPlural=other": "{c}件の投稿を取り込みました"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c}件のタグを取り込みました", "countPlural=other": "{c}件のタグを取り込みました"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c}件の署名を取り込みました", "countPlural=other": "{c}件の署名を取り込みました"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}件の投稿を取り込みました",
+                "countPlural=other": "{c}件の投稿を取り込みました"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}件のタグを取り込みました",
+                "countPlural=other": "{c}件のタグを取り込みました"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}件の署名を取り込みました",
+                "countPlural=other": "{c}件の署名を取り込みました"
+            }
+        }
+    ]
 }

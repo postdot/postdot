@@ -6278,7 +6278,52 @@
     "project_archive_empty_message": "To archiwum jest puste. Wybierz inny plik.",
     "project_archive_forbidden_message": "Aby zaimportować projekt, musisz zarządzać tym obszarem roboczym.",
     "project_archive_import_failed_message": "Nie udało się zaimportować archiwum. Spróbuj ponownie.",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} post zaimportowany", "countPlural=few": "{c} posty zaimportowane", "countPlural=many": "{c} postów zaimportowanych", "countPlural=other": "{c} postów zaimportowanych"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "Importowano {c} tag", "countPlural=few": "Importowano {c} tagów", "countPlural=many": "Importowano {c} tagów", "countPlural=other": "Importowano {c} tagów"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "Importowano {c} podpis", "countPlural=few": "Importowano {c} podpisów", "countPlural=many": "Importowano {c} podpisów", "countPlural=other": "Importowano {c} podpisów"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post zaimportowany",
+                "countPlural=few": "{c} posty zaimportowane",
+                "countPlural=many": "{c} postów zaimportowanych",
+                "countPlural=other": "{c} postów zaimportowanych"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Importowano {c} tag",
+                "countPlural=few": "Importowano {c} tagów",
+                "countPlural=many": "Importowano {c} tagów",
+                "countPlural=other": "Importowano {c} tagów"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Importowano {c} podpis",
+                "countPlural=few": "Importowano {c} podpisów",
+                "countPlural=many": "Importowano {c} podpisów",
+                "countPlural=other": "Importowano {c} podpisów"
+            }
+        }
+    ]
 }

@@ -6080,7 +6080,46 @@
     "project_archive_empty_message": "Dieses Archiv ist leer. Wählen Sie eine andere Datei.",
     "project_archive_forbidden_message": "Sie müssen diesen Arbeitsbereich verwalten, um ein Projekt zu importieren.",
     "project_archive_import_failed_message": "Das Archiv konnte nicht importiert werden. Versuchen Sie es erneut.",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} Beitrag importiert", "countPlural=other": "{c} Beiträge importiert"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} Schlagwort importiert", "countPlural=other": "{c} Schlagwörter importiert"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} Signatur importiert", "countPlural=other": "{c} Signaturen importiert"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} Beitrag importiert",
+                "countPlural=other": "{c} Beiträge importiert"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} Schlagwort importiert",
+                "countPlural=other": "{c} Schlagwörter importiert"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} Signatur importiert",
+                "countPlural=other": "{c} Signaturen importiert"
+            }
+        }
+    ]
 }

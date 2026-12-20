@@ -6078,7 +6078,46 @@
     "project_archive_empty_message": "یہ آرکائیو خالی ہے۔ دوسری فائل منتخب کریں۔",
     "project_archive_forbidden_message": "پروجیکٹ درآمد کرنے کے لیے آپ کو یہ ورک اسپیس منظم کرنا ہوگا۔",
     "project_archive_import_failed_message": "آرکائیو درآمد نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} پوسٹ درآمد ہوئی", "countPlural=other": "{c} پوسٹیں درآمد ہوئیں"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} ٹیگ درآمد ہوا", "countPlural=other": "{c} ٹیگز درآمد ہوئے"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} دستخط درآمد ہوا", "countPlural=other": "{c} دستخط درآمد ہوئے"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} پوسٹ درآمد ہوئی",
+                "countPlural=other": "{c} پوسٹیں درآمد ہوئیں"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} ٹیگ درآمد ہوا",
+                "countPlural=other": "{c} ٹیگز درآمد ہوئے"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} دستخط درآمد ہوا",
+                "countPlural=other": "{c} دستخط درآمد ہوئے"
+            }
+        }
+    ]
 }

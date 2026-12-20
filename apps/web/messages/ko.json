@@ -6073,7 +6073,46 @@
     "project_archive_empty_message": "이 보관 파일이 비어 있습니다. 다른 파일을 선택하세요.",
     "project_archive_forbidden_message": "프로젝트를 가져오려면 이 워크스페이스를 관리해야 합니다.",
     "project_archive_import_failed_message": "보관 파일을 가져오지 못했습니다. 다시 시도해 주세요.",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "게시물 {c}개 가져옴", "countPlural=other": "게시물 {c}개 가져옴"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "태그 {c}개 가져옴", "countPlural=other": "태그 {c}개 가져옴"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "서명 {c}개 가져옴", "countPlural=other": "서명 {c}개 가져옴"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "게시물 {c}개 가져옴",
+                "countPlural=other": "게시물 {c}개 가져옴"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "태그 {c}개 가져옴",
+                "countPlural=other": "태그 {c}개 가져옴"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "서명 {c}개 가져옴",
+                "countPlural=other": "서명 {c}개 가져옴"
+            }
+        }
+    ]
 }

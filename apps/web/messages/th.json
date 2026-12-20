@@ -6073,7 +6073,46 @@
     "project_archive_empty_message": "คลังนี้ว่างเปล่า โปรดเลือกไฟล์อื่น",
     "project_archive_forbidden_message": "คุณต้องจัดการพื้นที่ทำงานนี้เพื่อนำเข้าโครงการ",
     "project_archive_import_failed_message": "ไม่สามารถนำเข้าคลังได้ โปรดลองอีกครั้ง",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "นำเข้า {c} โพสต์แล้ว", "countPlural=other": "นำเข้า {c} โพสต์แล้ว"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "นำเข้า {c} แท็กแล้ว", "countPlural=other": "นำเข้า {c} แท็กแล้ว"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "นำเข้า {c} ลายเซ็นแล้ว", "countPlural=other": "นำเข้า {c} ลายเซ็นแล้ว"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "นำเข้า {c} โพสต์แล้ว",
+                "countPlural=other": "นำเข้า {c} โพสต์แล้ว"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "นำเข้า {c} แท็กแล้ว",
+                "countPlural=other": "นำเข้า {c} แท็กแล้ว"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "นำเข้า {c} ลายเซ็นแล้ว",
+                "countPlural=other": "นำเข้า {c} ลายเซ็นแล้ว"
+            }
+        }
+    ]
 }

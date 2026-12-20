@@ -6078,7 +6078,43 @@
     "project_archive_empty_message": "यह संग्रह खाली है। दूसरी फ़ाइल चुनें।",
     "project_archive_forbidden_message": "प्रोजेक्ट आयात करने के लिए आपको यह कार्यक्षेत्र प्रबंधित करना होगा।",
     "project_archive_import_failed_message": "संग्रह आयात नहीं हो सका। फिर से प्रयास करें।",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} पोस्ट आयात हुआ", "countPlural=other": "{c} पोस्ट आयात हुए"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} टैग आयात हुआ", "countPlural=other": "{c} टैग आयात हुए"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} हस्ताक्षर आयात हुआ", "countPlural=other": "{c} हस्ताक्षर आयात हुए"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} पोस्ट आयात हुआ",
+                "countPlural=other": "{c} पोस्ट आयात हुए"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": { "countPlural=one": "{c} टैग आयात हुआ", "countPlural=other": "{c} टैग आयात हुए" }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} हस्ताक्षर आयात हुआ",
+                "countPlural=other": "{c} हस्ताक्षर आयात हुए"
+            }
+        }
+    ]
 }

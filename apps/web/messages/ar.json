@@ -6478,7 +6478,58 @@
     "project_archive_empty_message": "هذا الأرشيف فارغ. اختر ملفا آخر.",
     "project_archive_forbidden_message": "تحتاج إلى إدارة مساحة العمل هذه لاستيراد مشروع.",
     "project_archive_import_failed_message": "تعذر استيراد الأرشيف. حاول مرة أخرى.",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local cA = count: number numberingSystem=arab"], "selectors": ["countPlural"], "match": {"countPlural=zero": "استُوردت {cA} منشورات", "countPlural=one": "استُورد {cA} منشور", "countPlural=two": "استُورد منشوران", "countPlural=few": "استُوردت {cA} منشورات", "countPlural=many": "استُورد {cA} منشور", "countPlural=other": "استُوردت {cA} منشورات"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local cA = count: number numberingSystem=arab"], "selectors": ["countPlural"], "match": {"countPlural=zero": "استُوردت {cA} وسوم", "countPlural=one": "استُورد {cA} وسم", "countPlural=two": "استُوردت {cA} وسوم", "countPlural=few": "استُوردت {cA} وسوم", "countPlural=many": "استُوردت {cA} وسوم", "countPlural=other": "استُوردت {cA} وسوم"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local cA = count: number numberingSystem=arab"], "selectors": ["countPlural"], "match": {"countPlural=zero": "استُوردت {cA} توقيعات", "countPlural=one": "استُورد {cA} توقيع", "countPlural=two": "استُوردت {cA} توقيعات", "countPlural=few": "استُوردت {cA} توقيعات", "countPlural=many": "استُوردت {cA} توقيعات", "countPlural=other": "استُوردت {cA} توقيعات"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "استُوردت {cA} منشورات",
+                "countPlural=one": "استُورد {cA} منشور",
+                "countPlural=two": "استُورد منشوران",
+                "countPlural=few": "استُوردت {cA} منشورات",
+                "countPlural=many": "استُورد {cA} منشور",
+                "countPlural=other": "استُوردت {cA} منشورات"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "استُوردت {cA} وسوم",
+                "countPlural=one": "استُورد {cA} وسم",
+                "countPlural=two": "استُوردت {cA} وسوم",
+                "countPlural=few": "استُوردت {cA} وسوم",
+                "countPlural=many": "استُوردت {cA} وسوم",
+                "countPlural=other": "استُوردت {cA} وسوم"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "استُوردت {cA} توقيعات",
+                "countPlural=one": "استُورد {cA} توقيع",
+                "countPlural=two": "استُوردت {cA} توقيعات",
+                "countPlural=few": "استُوردت {cA} توقيعات",
+                "countPlural=many": "استُوردت {cA} توقيعات",
+                "countPlural=other": "استُوردت {cA} توقيعات"
+            }
+        }
+    ]
 }

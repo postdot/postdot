@@ -6078,7 +6078,46 @@
     "project_archive_empty_message": "این بایگانی خالی است. فایل دیگری انتخاب کنید.",
     "project_archive_forbidden_message": "برای وارد کردن یک پروژه باید این فضای کاری را مدیریت کنید.",
     "project_archive_import_failed_message": "بایگانی وارد نشد. دوباره تلاش کنید.",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local cE = count: number numberingSystem=arabext"], "selectors": ["countPlural"], "match": {"countPlural=one": "{cE} پست وارد شد", "countPlural=other": "{cE} پست وارد شد"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local cE = count: number numberingSystem=arabext"], "selectors": ["countPlural"], "match": {"countPlural=one": "{cE} برچسب وارد شد", "countPlural=other": "{cE} برچسب وارد شد"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local cE = count: number numberingSystem=arabext"], "selectors": ["countPlural"], "match": {"countPlural=one": "{cE} امضا وارد شد", "countPlural=other": "{cE} امضا وارد شد"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} پست وارد شد",
+                "countPlural=other": "{cE} پست وارد شد"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} برچسب وارد شد",
+                "countPlural=other": "{cE} برچسب وارد شد"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} امضا وارد شد",
+                "countPlural=other": "{cE} امضا وارد شد"
+            }
+        }
+    ]
 }

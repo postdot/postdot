@@ -6078,7 +6078,46 @@
     "project_archive_empty_message": "Bu arşiv boş. Başka bir dosya seçin.",
     "project_archive_forbidden_message": "Projeyi içe aktarmak için bu çalışma alanını yönetmeniz gerekir.",
     "project_archive_import_failed_message": "Arşiv içe aktarılmadı. Tekrar deneyin.",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} gönderi içe aktarıldı", "countPlural=other": "{c} gönderi içe aktarıldı"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} etiket içe aktarıldı", "countPlural=other": "{c} etiket içe aktarıldı"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} imza içe aktarıldı", "countPlural=other": "{c} imza içe aktarıldı"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} gönderi içe aktarıldı",
+                "countPlural=other": "{c} gönderi içe aktarıldı"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} etiket içe aktarıldı",
+                "countPlural=other": "{c} etiket içe aktarıldı"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} imza içe aktarıldı",
+                "countPlural=other": "{c} imza içe aktarıldı"
+            }
+        }
+    ]
 }

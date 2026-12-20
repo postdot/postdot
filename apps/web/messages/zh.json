@@ -6073,7 +6073,46 @@
     "project_archive_empty_message": "此档案为空。请另选一个文件。",
     "project_archive_forbidden_message": "你需要管理此工作区才能导入项目。",
     "project_archive_import_failed_message": "无法导入档案。请重试。",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "已导入 {c} 篇帖子", "countPlural=other": "已导入 {c} 篇帖子"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "已导入 {c} 个标签", "countPlural=other": "已导入 {c} 个标签"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "已导入 {c} 个签名", "countPlural=other": "已导入 {c} 个签名"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "已导入 {c} 篇帖子",
+                "countPlural=other": "已导入 {c} 篇帖子"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "已导入 {c} 个标签",
+                "countPlural=other": "已导入 {c} 个标签"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "已导入 {c} 个签名",
+                "countPlural=other": "已导入 {c} 个签名"
+            }
+        }
+    ]
 }

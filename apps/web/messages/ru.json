@@ -6278,7 +6278,52 @@
     "project_archive_empty_message": "Этот архив пуст. Выберите другой файл.",
     "project_archive_forbidden_message": "Чтобы импортировать проект, нужно управлять этим рабочим пространством.",
     "project_archive_import_failed_message": "Не удалось импортировать архив. Попробуйте ещё раз.",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "Импортирован {c} пост", "countPlural=few": "Импортировано {c} поста", "countPlural=many": "Импортировано {c} постов", "countPlural=other": "Импортировано {c} поста"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "Импортирован {c} тег", "countPlural=few": "Импортировано {c} тегов", "countPlural=many": "Импортировано {c} тегов", "countPlural=other": "Импортировано {c} тегов"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "Импортирована {c} подпись", "countPlural=few": "Импортировано {c} подписей", "countPlural=many": "Импортировано {c} подписей", "countPlural=other": "Импортировано {c} подписей"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Импортирован {c} пост",
+                "countPlural=few": "Импортировано {c} поста",
+                "countPlural=many": "Импортировано {c} постов",
+                "countPlural=other": "Импортировано {c} поста"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Импортирован {c} тег",
+                "countPlural=few": "Импортировано {c} тегов",
+                "countPlural=many": "Импортировано {c} тегов",
+                "countPlural=other": "Импортировано {c} тегов"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Импортирована {c} подпись",
+                "countPlural=few": "Импортировано {c} подписей",
+                "countPlural=many": "Импортировано {c} подписей",
+                "countPlural=other": "Импортировано {c} подписей"
+            }
+        }
+    ]
 }

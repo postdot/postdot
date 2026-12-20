@@ -6073,7 +6073,46 @@
     "project_archive_empty_message": "Arsip ini kosong. Pilih file lain.",
     "project_archive_forbidden_message": "Anda harus mengelola ruang kerja ini untuk mengimpor proyek.",
     "project_archive_import_failed_message": "Arsip tidak dapat diimpor. Coba lagi.",
-    "project_archive_imported_posts_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} postingan diimpor", "countPlural=other": "{c} postingan diimpor"}}],
-    "project_archive_imported_tags_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} tag diimpor", "countPlural=other": "{c} tag diimpor"}}],
-    "project_archive_imported_signatures_message": [{"declarations": ["input count", "local countPlural = count: plural", "local c = count: number numberingSystem=latn"], "selectors": ["countPlural"], "match": {"countPlural=one": "{c} tanda tangan diimpor", "countPlural=other": "{c} tanda tangan diimpor"}}]
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} postingan diimpor",
+                "countPlural=other": "{c} postingan diimpor"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} tag diimpor",
+                "countPlural=other": "{c} tag diimpor"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} tanda tangan diimpor",
+                "countPlural=other": "{c} tanda tangan diimpor"
+            }
+        }
+    ]
 }
