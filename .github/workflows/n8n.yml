@@ -65,7 +65,7 @@ jobs:
                   bun run --cwd packages/cli typecheck
                   bun run --cwd packages/cli lint
                   bun run --cwd packages/cli test
-                  bunx oxlint --deny-warnings integrations/scripts integrations/cli/scripts integrations/n8n/scripts integrations/tests
+                  bun lint --no-script --deny-warnings integrations/scripts integrations/cli/scripts integrations/n8n/scripts integrations/tests
                   bun test integrations/tests/release.test.ts
                   bun run scripts/qualify-public-cli.ts --shell-completion
             - name: Qualify public CLI against published servers

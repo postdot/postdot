@@ -12,8 +12,8 @@
     },
     "scripts": {
         "build": "bun build ./src/index.ts --outdir ./dist --target bun",
-        "lint": "oxlint --type-aware --deny-warnings .",
-        "lint:fix": "oxlint --fix .",
+        "lint": "bun lint --type-aware --deny-warnings .",
+        "lint:fix": "bun lint --fix .",
         "format": "bun fmt --check .",
         "format:fix": "bun fmt --write .",
         "typecheck": "tsc --noEmit",

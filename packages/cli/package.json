@@ -8,8 +8,8 @@
     "scripts": {
         "build": "bun run build.ts",
         "build:executable": "bun run build.ts --compile",
-        "lint": "oxlint --deny-warnings .",
-        "lint:fix": "oxlint --fix .",
+        "lint": "bun lint --deny-warnings .",
+        "lint:fix": "bun lint --fix .",
         "format": "bun fmt --check .",
         "format:fix": "bun fmt --write .",
         "typecheck": "tsc --noEmit",

@@ -96,7 +96,7 @@ jobs:
               if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
               working-directory: .
               run: |
-                  bunx oxlint --deny-warnings integrations/scripts integrations/cli/scripts integrations/n8n/scripts integrations/tests
+                  bun lint --no-script --deny-warnings integrations/scripts integrations/cli/scripts integrations/n8n/scripts integrations/tests
                   bun test integrations/tests/release.test.ts
                   bun run scripts/qualify-public-cli.ts
             - if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'

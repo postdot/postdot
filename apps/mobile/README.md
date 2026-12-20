@@ -145,7 +145,7 @@ From this directory:
 - `bun run typecheck`: TypeScript check
 - `bun test src`: unit tests for the API helpers, queue grouping, server
   address handling and the query cache
-- `bun run lint`: oxlint with warnings denied
+- `bun run lint`: bun lint with warnings denied
 - `bun run format`: bun fmt check
 
 App and test types are split: `tsconfig.json` typechecks the app without Bun

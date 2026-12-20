@@ -13,8 +13,8 @@
     "scripts": {
         "build": "bun build ./src/index.ts --outdir ./dist --target bun",
         "dev": "email dev --dir ./src/templates --port 3001",
-        "lint": "oxlint --deny-warnings .",
-        "lint:fix": "oxlint --fix .",
+        "lint": "bun lint --deny-warnings .",
+        "lint:fix": "bun lint --fix .",
         "format": "bun fmt --check .",
         "format:fix": "bun fmt --write .",
         "typecheck": "tsc --noEmit",
