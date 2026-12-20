@@ -27,6 +27,7 @@ import {
     type ReadConfirmedPublicationReceipt,
     type MediaAssetStore,
     type PublicationGifStore,
+    type PublicationFailedEvent,
     type PublisherExecutionTarget,
 } from '@postdot/db'
 
@@ -88,6 +89,8 @@ export interface PublicationWorkerOptions {
     readonly gifDownloader?: GifDownloader
     readonly onError?: (error: unknown) => void
     readonly onRunCompleted?: (observation: PublicationWorkerRunObservation) => void
+    /** Notified (best-effort) when a publication settles as failed; see the workflow store. */
+    readonly onPublicationFailed?: (event: PublicationFailedEvent) => void | Promise<void>
 }
 
 export interface PublicationWorker {
@@ -109,6 +112,9 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
         publicMediaUrlAvailable:
             options.resolveBuiltInMediaUrl !== undefined ||
             options.resolveCustomHttpMediaUrl !== undefined,
+        ...(options.onPublicationFailed === undefined
+            ? {}
+            : { onPublicationFailed: options.onPublicationFailed }),
     })
     const remoteEdits = createPublicationRemoteEditStore(options.database)
     const remotePins = createPublicationRemotePinStore(options.database)

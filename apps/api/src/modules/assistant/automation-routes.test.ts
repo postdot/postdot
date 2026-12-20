@@ -452,3 +452,80 @@ test('creation fails closed when the channel list cannot be read', async () => {
         await closeTestDatabase(database)
     }
 })
+
+test('event triggers require a valid event kind and take no schedule', async () => {
+    await fixture(async ({ call, root }) => {
+        const createdResponse = await call(root, 'POST', {
+            name: 'Comment watcher',
+            instructions: 'Draft a reply to new comments.',
+            triggerKind: 'event',
+            eventKind: 'comment_received',
+            allowedActions: ['draft', 'reply_comments'],
+        })
+        expect(createdResponse.status).toBe(201)
+        const created = (await createdResponse.json()) as AutomationBody
+        expect(created).toMatchObject({
+            triggerKind: 'event',
+            eventKind: 'comment_received',
+            schedule: null,
+            nextRunAt: null,
+        })
+
+        const missingKind = await call(root, 'POST', {
+            name: 'No kind',
+            instructions: 'Check things.',
+            triggerKind: 'event',
+        })
+        expect(missingKind.status).toBe(400)
+        expect(await missingKind.json()).toMatchObject({
+            error: { code: 'invalid_trigger' },
+        })
+
+        const bogusKind = await call(root, 'POST', {
+            name: 'Bogus kind',
+            instructions: 'Check things.',
+            triggerKind: 'event',
+            eventKind: 'something_else',
+        })
+        // An unknown event kind never passes the request schema.
+        expect(bogusKind.status).toBe(422)
+
+        const manualWithKind = await call(root, 'POST', {
+            name: 'Manual with kind',
+            instructions: 'Check things.',
+            triggerKind: 'manual',
+            eventKind: 'feed_item',
+        })
+        expect(manualWithKind.status).toBe(400)
+        expect(await manualWithKind.json()).toMatchObject({
+            error: { code: 'invalid_trigger' },
+        })
+
+        const eventWithSchedule = await call(root, 'POST', {
+            name: 'Event with schedule',
+            instructions: 'Check things.',
+            triggerKind: 'event',
+            eventKind: 'publication_failed',
+            schedule: scheduledBody.schedule,
+        })
+        expect(eventWithSchedule.status).toBe(400)
+
+        // Switching kinds on edit keeps the stored event kind.
+        const renamed = await call(`${root}/${created.id}`, 'PATCH', { name: 'Renamed watcher' })
+        expect(renamed.status).toBe(200)
+        expect(await renamed.json()).toMatchObject({
+            name: 'Renamed watcher',
+            triggerKind: 'event',
+            eventKind: 'comment_received',
+        })
+
+        // Switching to manual clears the event kind and any next instant.
+        const manual = await call(`${root}/${created.id}`, 'PATCH', { triggerKind: 'manual' })
+        expect(manual.status).toBe(200)
+        expect(await manual.json()).toMatchObject({
+            triggerKind: 'manual',
+            eventKind: null,
+            nextRunAt: null,
+        })
+    })
+})

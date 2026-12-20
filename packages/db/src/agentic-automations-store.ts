@@ -19,8 +19,16 @@ import type { DatabaseHandle } from './client'
 export const agenticAutomationActions = ['draft', 'schedule', 'publish', 'reply_comments'] as const
 export type AgenticAutomationAction = (typeof agenticAutomationActions)[number]
 
-export const agenticAutomationTriggerKinds = ['manual', 'schedule'] as const
+export const agenticAutomationTriggerKinds = ['manual', 'schedule', 'event'] as const
 export type AgenticAutomationTriggerKind = (typeof agenticAutomationTriggerKinds)[number]
+
+/** The happenings in a project that can wake an event automation (migration 0096). */
+export const agenticAutomationEventKinds = [
+    'comment_received',
+    'publication_failed',
+    'feed_item',
+] as const
+export type AgenticAutomationEventKind = (typeof agenticAutomationEventKinds)[number]
 
 export type AgenticAutomationStatus = 'active' | 'paused'
 
@@ -31,7 +39,7 @@ export type AgenticAutomationRunStatus =
     | 'budget_exceeded'
     | 'paused'
 
-export type AgenticAutomationTriggeredBy = 'manual' | 'schedule'
+export type AgenticAutomationTriggeredBy = 'manual' | 'schedule' | 'event'
 
 /** The weekday-and-time schedule of one automation, in its IANA time zone. */
 export interface AgenticAutomationSchedule {
@@ -49,6 +57,7 @@ export interface AgenticAutomation {
     readonly name: string
     readonly instructions: string
     readonly triggerKind: AgenticAutomationTriggerKind
+    readonly eventKind: AgenticAutomationEventKind | null
     readonly schedule: AgenticAutomationSchedule | null
     readonly allowedActions: readonly AgenticAutomationAction[]
     readonly channelIds: readonly string[] | null
@@ -71,6 +80,9 @@ export interface AgenticAutomationRun {
     readonly triggeredBy: AgenticAutomationTriggeredBy
     readonly triggeredByUserId: string | null
     readonly scheduledFor: number | null
+    /** Set only on event runs: which happening woke this run, and its happening identity. */
+    readonly eventKind: AgenticAutomationEventKind | null
+    readonly eventKey: string | null
     readonly status: AgenticAutomationRunStatus
     readonly summary: string | null
     readonly actionsTaken: readonly string[]
@@ -88,6 +100,7 @@ export interface CreateAgenticAutomationInput {
     readonly name: string
     readonly instructions: string
     readonly triggerKind: AgenticAutomationTriggerKind
+    readonly eventKind?: AgenticAutomationEventKind | null
     readonly schedule?: AgenticAutomationSchedule | null
     readonly allowedActions?: readonly AgenticAutomationAction[]
     readonly channelIds?: readonly string[] | null
@@ -102,6 +115,7 @@ export interface UpdateAgenticAutomationInput {
     readonly name?: string
     readonly instructions?: string
     readonly triggerKind?: AgenticAutomationTriggerKind
+    readonly eventKind?: AgenticAutomationEventKind | null
     readonly schedule?: AgenticAutomationSchedule | null
     readonly allowedActions?: readonly AgenticAutomationAction[]
     readonly channelIds?: readonly string[] | null
@@ -119,6 +133,9 @@ export interface StartAutomationRunInput {
     readonly triggeredByUserId?: string | null
     /** The occurrence instant for a scheduled run; null for a manual run. */
     readonly scheduledFor?: number | null
+    /** The happening kind and identity for an event run; absent otherwise. */
+    readonly eventKind?: AgenticAutomationEventKind | null
+    readonly eventKey?: string | null
     readonly startedAt?: number
 }
 
@@ -147,6 +164,7 @@ interface AutomationRow {
     readonly name: string
     readonly instructions: string
     readonly triggerKind: string
+    readonly eventKind: string | null
     readonly scheduleJson: string | null
     readonly allowedActionsJson: string
     readonly channelIdsJson: string | null
@@ -169,6 +187,8 @@ interface RunRow {
     readonly triggeredBy: string
     readonly triggeredByUserId: string | null
     readonly scheduledFor: number | null
+    readonly eventKind: string | null
+    readonly eventKey: string | null
     readonly status: string
     readonly summary: string | null
     readonly actionsTakenJson: string
@@ -182,7 +202,7 @@ interface RunRow {
 
 const automationColumns = `
     id, project_id as "projectId", owner_user_id as "ownerUserId", name, instructions,
-    trigger_kind as "triggerKind", schedule_json as "scheduleJson",
+    trigger_kind as "triggerKind", event_kind as "eventKind", schedule_json as "scheduleJson",
     allowed_actions_json as "allowedActionsJson", channel_ids_json as "channelIdsJson",
     max_actions_per_run as "maxActionsPerRun", per_run_token_cap as "perRunTokenCap",
     model, status, paused_reason as "pausedReason",
@@ -192,7 +212,8 @@ const automationColumns = `
 const runColumns = `
     id, automation_id as "automationId", project_id as "projectId",
     triggered_by as "triggeredBy", triggered_by_user_id as "triggeredByUserId",
-    scheduled_for as "scheduledFor", status, summary,
+    scheduled_for as "scheduledFor", event_kind as "eventKind", event_key as "eventKey",
+    status, summary,
     actions_taken_json as "actionsTakenJson", input_tokens as "inputTokens",
     output_tokens as "outputTokens", total_tokens as "totalTokens",
     error_message as "errorMessage", started_at as "startedAt",
@@ -265,6 +286,14 @@ function parseStringList(value: string | null | undefined): readonly string[] {
     }
 }
 
+function parseEventKind(value: string | null | undefined): AgenticAutomationEventKind | null {
+    return value !== null &&
+        value !== undefined &&
+        (agenticAutomationEventKinds as readonly string[]).includes(value)
+        ? (value as AgenticAutomationEventKind)
+        : null
+}
+
 function toAutomation(row: AutomationRow): AgenticAutomation {
     return {
         id: row.id,
@@ -272,7 +301,13 @@ function toAutomation(row: AutomationRow): AgenticAutomation {
         ownerUserId: row.ownerUserId,
         name: row.name,
         instructions: row.instructions,
-        triggerKind: row.triggerKind === 'schedule' ? 'schedule' : 'manual',
+        triggerKind:
+            row.triggerKind === 'schedule'
+                ? 'schedule'
+                : row.triggerKind === 'event'
+                  ? 'event'
+                  : 'manual',
+        eventKind: parseEventKind(row.eventKind),
         schedule: parseSchedule(row.scheduleJson),
         allowedActions: parseActions(row.allowedActionsJson),
         channelIds: parseChannelIds(row.channelIdsJson),
@@ -295,9 +330,16 @@ function toRun(row: RunRow): AgenticAutomationRun {
         id: row.id,
         automationId: row.automationId,
         projectId: row.projectId,
-        triggeredBy: row.triggeredBy === 'manual' ? 'manual' : 'schedule',
+        triggeredBy:
+            row.triggeredBy === 'manual'
+                ? 'manual'
+                : row.triggeredBy === 'event'
+                  ? 'event'
+                  : 'schedule',
         triggeredByUserId: row.triggeredByUserId,
         scheduledFor: row.scheduledFor === null ? null : Number(row.scheduledFor),
+        eventKind: parseEventKind(row.eventKind),
+        eventKey: row.eventKey,
         status: ['running', 'completed', 'failed', 'budget_exceeded', 'paused'].includes(status)
             ? status
             : 'failed',
@@ -350,13 +392,14 @@ export function createAgenticAutomationStore(
             number | null,
             number,
             number,
+            string | null,
         ]
     >(`
         insert into agentic_automations (
             id, project_id, owner_user_id, name, instructions, trigger_kind, schedule_json,
             allowed_actions_json, channel_ids_json, max_actions_per_run, per_run_token_cap,
-            model, next_run_at, created_at, updated_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+            model, next_run_at, created_at, updated_at, event_kind
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
     `)
     const updateStatement = sql.statement<
         { changes: number },
@@ -374,12 +417,14 @@ export function createAgenticAutomationStore(
             number,
             string,
             string,
+            string | null,
         ]
     >(`
         update agentic_automations set
             name = ?1, instructions = ?2, trigger_kind = ?3, schedule_json = ?4,
             allowed_actions_json = ?5, channel_ids_json = ?6, max_actions_per_run = ?7,
-            per_run_token_cap = ?8, model = ?9, next_run_at = ?10, updated_at = ?11
+            per_run_token_cap = ?8, model = ?9, next_run_at = ?10, updated_at = ?11,
+            event_kind = ?14
         where project_id = ?12 and id = ?13
     `)
     const deleteStatement = sql.statement<{ changes: number }, [string, string]>(`
@@ -401,16 +446,36 @@ export function createAgenticAutomationStore(
     `)
     const insertRunStatement = sql.statement<
         void,
-        [string, string, string, string, string | null, number | null, number]
+        [
+            string,
+            string,
+            string,
+            string,
+            string | null,
+            number | null,
+            number,
+            string | null,
+            string | null,
+        ]
     >(`
         insert into agentic_automation_runs (
             id, automation_id, project_id, triggered_by, triggered_by_user_id,
-            scheduled_for, status, started_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, 'running', ?7)
+            scheduled_for, status, started_at, event_kind, event_key
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, 'running', ?7, ?8, ?9)
     `)
     const runByOccurrenceStatement = sql.statement<RunRow, [string, number]>(`
         select ${runColumns} from agentic_automation_runs
         where automation_id = ?1 and scheduled_for = ?2
+    `)
+    const runByEventStatement = sql.statement<RunRow, [string, string, string]>(`
+        select ${runColumns} from agentic_automation_runs
+        where automation_id = ?1 and event_kind = ?2 and event_key = ?3
+    `)
+    const eventAutomationsStatement = sql.statement<AutomationRow, [string, string]>(`
+        select ${automationColumns} from agentic_automations
+        where project_id = ?1 and status = 'active' and trigger_kind = 'event'
+          and event_kind = ?2
+        order by created_at, id
     `)
     const runByIdStatement = sql.statement<RunRow, [string]>(`
         select ${runColumns} from agentic_automation_runs where id = ?1
@@ -479,8 +544,13 @@ export function createAgenticAutomationStore(
         /** Creates an active automation and returns the stored record. */
         async createAutomation(input: CreateAgenticAutomationInput): Promise<AgenticAutomation> {
             const schedule = input.schedule ?? null
+            const eventKind = input.eventKind ?? null
             if (input.triggerKind === 'schedule' && schedule === null)
                 throw new Error('A scheduled automation needs a schedule')
+            if (input.triggerKind === 'event' && eventKind === null)
+                throw new Error('An event automation needs an event kind')
+            if (input.triggerKind !== 'event' && eventKind !== null)
+                throw new Error('Only an event automation carries an event kind')
             const at = input.createdAt ?? now()
             const id = createId()
             await insertStatement.run(
@@ -500,7 +570,8 @@ export function createAgenticAutomationStore(
                 input.model ?? null,
                 input.nextRunAt ?? null,
                 at,
-                at
+                at,
+                eventKind
             )
             const created = await readAutomation(input.projectId, id)
             if (created === null) throw new Error('automation row vanished after its insert')
@@ -520,8 +591,13 @@ export function createAgenticAutomationStore(
             if (current === null) return null
             const triggerKind = patch.triggerKind ?? current.triggerKind
             const schedule = patch.schedule === undefined ? current.schedule : patch.schedule
+            const eventKind = patch.eventKind === undefined ? current.eventKind : patch.eventKind
             if (triggerKind === 'schedule' && schedule === null)
                 throw new Error('A scheduled automation needs a schedule')
+            if (triggerKind === 'event' && eventKind === null)
+                throw new Error('An event automation needs an event kind')
+            if (triggerKind !== 'event' && eventKind !== null)
+                throw new Error('Only an event automation carries an event kind')
             await updateStatement.run(
                 patch.name ?? current.name,
                 patch.instructions ?? current.instructions,
@@ -545,7 +621,8 @@ export function createAgenticAutomationStore(
                 patch.nextRunAt === undefined ? current.nextRunAt : patch.nextRunAt,
                 patch.updatedAt ?? now(),
                 projectId,
-                automationId
+                automationId,
+                eventKind
             )
             return readAutomation(projectId, automationId)
         },
@@ -591,6 +668,14 @@ export function createAgenticAutomationStore(
             return this.listDueAutomations(at, limit)
         },
 
+        /** Active event automations of one project listening for one happening. */
+        async listActiveEventAutomations(
+            projectId: string,
+            eventKind: AgenticAutomationEventKind
+        ): Promise<readonly AgenticAutomation[]> {
+            return (await eventAutomationsStatement.all(projectId, eventKind)).map(toAutomation)
+        },
+
         /**
          * Claims one run by inserting its row as `running`. For a scheduled
          * occurrence the unique index admits one claim: a second claim of
@@ -603,6 +688,8 @@ export function createAgenticAutomationStore(
             input: StartAutomationRunInput
         ): Promise<AgenticAutomationRun | null> {
             const scheduledFor = input.scheduledFor ?? null
+            const eventKind = input.eventKind ?? null
+            const eventKey = input.eventKey ?? null
             if (scheduledFor !== null) {
                 const existing = await runByOccurrenceStatement.get(
                     input.automationId,
@@ -610,7 +697,24 @@ export function createAgenticAutomationStore(
                 )
                 if (existing !== null) return null
             }
-            if (scheduledFor === null && (await hasRunningRun(input.automationId))) return null
+            if (eventKind !== null && eventKey !== null) {
+                const existing = await runByEventStatement.get(
+                    input.automationId,
+                    eventKind,
+                    eventKey
+                )
+                if (existing !== null) return null
+            }
+            // Manual runs carry no occurrence, so they are refused while one
+            // is in progress. Event runs carry their happening identity instead: two
+            // distinct happenings may each claim a run, the same happening
+            // never claims twice.
+            if (
+                scheduledFor === null &&
+                eventKey === null &&
+                (await hasRunningRun(input.automationId))
+            )
+                return null
             const id = createId()
             try {
                 await insertRunStatement.run(
@@ -620,13 +724,23 @@ export function createAgenticAutomationStore(
                     input.triggeredBy,
                     input.triggeredByUserId ?? null,
                     scheduledFor,
-                    input.startedAt ?? now()
+                    input.startedAt ?? now(),
+                    eventKind,
+                    eventKey
                 )
             } catch (error) {
                 if (scheduledFor !== null) {
                     const existing = await runByOccurrenceStatement.get(
                         input.automationId,
                         scheduledFor
+                    )
+                    if (existing !== null) return null
+                }
+                if (eventKind !== null && eventKey !== null) {
+                    const existing = await runByEventStatement.get(
+                        input.automationId,
+                        eventKind,
+                        eventKey
                     )
                     if (existing !== null) return null
                 }

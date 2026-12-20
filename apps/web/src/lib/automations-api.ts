@@ -12,6 +12,10 @@ import { client, unwrap } from './api-transport'
 
 export type AutomationAction = 'draft' | 'schedule' | 'publish' | 'reply_comments'
 
+export type AutomationEventKind = 'comment_received' | 'publication_failed' | 'feed_item'
+
+export type AutomationTriggerKind = 'manual' | 'schedule' | 'event'
+
 export interface AutomationSchedule {
     /** Weekdays (0 = Sunday to 6 = Saturday) the run may start on. */
     readonly daysOfWeek: readonly number[]
@@ -26,7 +30,9 @@ export interface ProjectAutomation {
     readonly ownerUserId: string
     readonly name: string
     readonly instructions: string
-    readonly triggerKind: 'manual' | 'schedule'
+    readonly triggerKind: AutomationTriggerKind
+    /** Set only when the automation listens for an event. */
+    readonly eventKind: AutomationEventKind | null
     readonly schedule: AutomationSchedule | null
     readonly allowedActions: readonly AutomationAction[]
     /** Null means every channel in the project. */
@@ -49,9 +55,11 @@ export interface ProjectAutomationRun {
     readonly id: string
     readonly automationId: string
     readonly projectId: string
-    readonly triggeredBy: 'manual' | 'schedule'
+    readonly triggeredBy: 'manual' | 'schedule' | 'event'
     readonly triggeredByUserId: string | null
     readonly scheduledFor: number | null
+    readonly eventKind: AutomationEventKind | null
+    readonly eventKey: string | null
     readonly status: AutomationRunStatus
     readonly summary: string | null
     readonly actionsTaken: readonly string[]
@@ -66,7 +74,8 @@ export interface ProjectAutomationRun {
 export interface CreateAutomationInput {
     readonly name: string
     readonly instructions: string
-    readonly triggerKind: 'manual' | 'schedule'
+    readonly triggerKind: AutomationTriggerKind
+    readonly eventKind?: AutomationEventKind | null
     readonly schedule?: AutomationSchedule | null
     readonly allowedActions?: readonly AutomationAction[]
     readonly channelIds?: readonly string[] | null
@@ -78,7 +87,8 @@ export interface CreateAutomationInput {
 export interface UpdateAutomationInput {
     readonly name?: string
     readonly instructions?: string
-    readonly triggerKind?: 'manual' | 'schedule'
+    readonly triggerKind?: AutomationTriggerKind
+    readonly eventKind?: AutomationEventKind | null
     readonly schedule?: AutomationSchedule | null
     readonly allowedActions?: readonly AutomationAction[]
     readonly channelIds?: readonly string[] | null

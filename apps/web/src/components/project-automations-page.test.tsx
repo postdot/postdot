@@ -24,6 +24,7 @@ const automation: ProjectAutomation = {
     name: 'Morning comment check',
     instructions: 'Check new comments and draft replies.',
     triggerKind: 'schedule',
+    eventKind: null,
     schedule: { daysOfWeek: [3, 1], hour: 9, minute: 30, timeZone: 'Europe/Paris' },
     allowedActions: ['draft', 'reply_comments'],
     channelIds: null,
@@ -46,6 +47,8 @@ const completedRun: ProjectAutomationRun = {
     triggeredBy: 'schedule',
     triggeredByUserId: null,
     scheduledFor: 1_799_913_600_000,
+    eventKind: null,
+    eventKey: null,
     status: 'completed',
     summary: 'Replied to three comments as drafts.',
     actionsTaken: ['Created a draft reply', 'Scheduled a post'],
@@ -162,6 +165,18 @@ describe('ProjectAutomationsView list', () => {
         expect(html).not.toContain('Next run:')
     })
 
+    test('an event automation reads as its event, with no next run', () => {
+        const html = renderRow({
+            triggerKind: 'event',
+            eventKind: 'publication_failed',
+            schedule: null,
+            nextRunAt: null,
+        })
+
+        expect(html).toContain('Publication fails')
+        expect(html).not.toContain('Next run:')
+    })
+
     test('a paused automation names its reason and disables run now', () => {
         const html = renderRow({
             status: 'paused',
@@ -226,6 +241,47 @@ describe('AutomationFormContent permissions', () => {
         expect(html).toContain('Posts go live with no review.')
         expect(html).toContain('>Save<')
     })
+
+    test('the trigger choice offers events, and an event automation opens on its event', () => {
+        const created = renderToStaticMarkup(
+            <Dialog open={true}>
+                <AutomationFormContent
+                    channels={[]}
+                    initial={null}
+                    locale="en"
+                    pending={false}
+                    timeZone="Europe/Paris"
+                    onCancel={() => {}}
+                    onSubmit={() => {}}
+                />
+            </Dialog>
+        )
+        expect(created).toContain('When an event happens')
+        expect(created).not.toContain('New comment received')
+
+        const editing = renderToStaticMarkup(
+            <Dialog open={true}>
+                <AutomationFormContent
+                    channels={[]}
+                    initial={{
+                        ...automation,
+                        triggerKind: 'event',
+                        eventKind: 'feed_item',
+                        schedule: null,
+                    }}
+                    locale="en"
+                    pending={false}
+                    timeZone="Europe/Paris"
+                    onCancel={() => {}}
+                    onSubmit={() => {}}
+                />
+            </Dialog>
+        )
+        expect(editing).toContain('New comment received')
+        expect(editing).toContain('Publication fails')
+        expect(editing).toContain('New RSS/Atom feed item')
+        expect(editing).toContain('checked="" value="feed_item"')
+    })
 })
 
 describe('AutomationRunsContent', () => {
@@ -278,6 +334,28 @@ describe('AutomationRunsContent', () => {
         expect(html).toContain('Budget reached')
     })
 
+    test('an event run reads as triggered by event', () => {
+        const html = renderToStaticMarkup(
+            <AutomationRunsContent
+                error={null}
+                locale="en"
+                pending={false}
+                runs={[
+                    {
+                        ...completedRun,
+                        triggeredBy: 'event',
+                        scheduledFor: null,
+                        eventKind: 'comment_received',
+                        eventKey: 'pub-1:comment-1',
+                    },
+                ]}
+                timeZone="Europe/Paris"
+            />
+        )
+
+        expect(html).toContain('Triggered by event')
+    })
+
     test('an automation with no runs says so', () => {
         const html = renderToStaticMarkup(
             <AutomationRunsContent
@@ -317,6 +395,30 @@ describe('validateAutomationForm time', () => {
         for (const time of ['24:00', '09:60', '9:30']) {
             const result = validateAutomationForm({ ...validFormFields, time })
             expect(result.ok).toBe(false)
+        }
+    })
+
+    test('an event automation needs an event kind and ignores the schedule fields', () => {
+        const missing = validateAutomationForm({
+            ...validFormFields,
+            triggerKind: 'event',
+            eventKind: null,
+        })
+        expect(missing.ok).toBe(false)
+        if (!missing.ok) {
+            expect(missing.problems).toContain('Choose which event this automation listens for.')
+        }
+
+        const chosen = validateAutomationForm({
+            ...validFormFields,
+            triggerKind: 'event',
+            eventKind: 'feed_item',
+            time: '',
+            daysOfWeek: [],
+        })
+        expect(chosen.ok).toBe(true)
+        if (chosen.ok) {
+            expect(chosen.scheduleTime).toBeNull()
         }
     })
 

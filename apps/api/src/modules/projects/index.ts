@@ -98,6 +98,7 @@ import { registerAutomationRoutes } from '../assistant/automation-routes'
 import {
     createAutomationRunner,
     createUnavailableAutomationExecutor,
+    type AutomationEventTriggerInput,
     type AutomationRunOutcome,
 } from '../assistant/automation-runtime'
 import type { BrowserArchivePurger } from '../assistant/browser-purge'
@@ -331,6 +332,10 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
             readonly automationId: string
             readonly triggeredByUserId: string
         }) => Promise<AutomationRunOutcome>
+        /** Offers a project happening to its event automations; see the runner. */
+        readonly triggerEvent?: (
+            input: AutomationEventTriggerInput
+        ) => Promise<readonly AutomationRunOutcome[]>
     }
     readonly transcriptionSettings?: TranscriptionSettingsService
     readonly webSearch?: WebSearchAdministration
@@ -1095,6 +1100,27 @@ export function createProjectModule(input: ProjectModuleOptions) {
             database: options.database,
             readers: createProjectCommentsReaders(options),
             now: options.now,
+            ...(options.automations?.triggerEvent === undefined
+                ? {}
+                : {
+                      onCommentReceived: event => {
+                          // Fire-and-forget: a comment refresh must never wait
+                          // for an agent run to finish.
+                          void options.automations!.triggerEvent!({
+                              projectId: event.projectId,
+                              eventKind: 'comment_received',
+                              eventId: `${event.publicationId}:${event.commentId}`,
+                              summary: `New comment on publication ${event.publicationId}.`,
+                              payload: {
+                                  publicationId: event.publicationId,
+                                  commentId: event.commentId,
+                                  author: event.authorHandle ?? '',
+                                  text: event.text,
+                                  url: event.externalUrl ?? '',
+                              },
+                          }).catch(() => undefined)
+                      },
+                  }),
         }
     )
     const replyRoutes = registerPublicationRepliesRoutes(widenAuthenticatedElysia(commentRoutes), {

@@ -65,7 +65,11 @@ export {
     tablesTouchedByMigrations,
     type PostgresAnalyzeResult,
 } from './postgres-analyze'
-export { createWorkflowStore, type ReadConfirmedPublicationReceipt } from './workflow-store'
+export {
+    createWorkflowStore,
+    type PublicationFailedEvent,
+    type ReadConfirmedPublicationReceipt,
+} from './workflow-store'
 export {
     createEventJournalStore,
     eventJournalCursorSequence,
@@ -870,12 +874,14 @@ export {
 
 export {
     agenticAutomationActions,
+    agenticAutomationEventKinds,
     agenticAutomationTriggerKinds,
     automationAutoPauseReason,
     automationAutoPauseThreshold,
     createAgenticAutomationStore,
     type AgenticAutomation,
     type AgenticAutomationAction,
+    type AgenticAutomationEventKind,
     type AgenticAutomationRun,
     type AgenticAutomationRunStatus,
     type AgenticAutomationSchedule,

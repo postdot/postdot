@@ -31,7 +31,9 @@ import {
     runProjectAutomation,
     updateProjectAutomation,
     type AutomationAction,
+    type AutomationEventKind,
     type AutomationSchedule,
+    type AutomationTriggerKind,
     type CreateAutomationInput,
     type ProjectAutomation,
     type ProjectAutomationRun,
@@ -73,6 +75,18 @@ const ACTION_LABELS: Record<AutomationAction, () => string> = {
 
 const ALL_ACTIONS: readonly AutomationAction[] = ['draft', 'schedule', 'publish', 'reply_comments']
 
+const EVENT_LABELS: Record<AutomationEventKind, () => string> = {
+    comment_received: () => m.automations_event_comment_label(),
+    publication_failed: () => m.automations_event_publication_failed_label(),
+    feed_item: () => m.automations_event_feed_item_label(),
+}
+
+const ALL_EVENT_KINDS: readonly AutomationEventKind[] = [
+    'comment_received',
+    'publication_failed',
+    'feed_item',
+]
+
 /** Weekdays in the order a picker reads them: Monday first, Sunday last. */
 const WEEKDAY_ORDER: readonly number[] = [1, 2, 3, 4, 5, 6, 0]
 
@@ -90,9 +104,12 @@ function sortedWeekdays(daysOfWeek: readonly number[]): readonly number[] {
     return WEEKDAY_ORDER.filter(day => daysOfWeek.includes(day))
 }
 
-/** The one-line trigger summary: manual, or weekdays with their time and zone. */
+/** The one-line trigger summary: manual, an event, or weekdays with their time and zone. */
 export function automationTriggerSummary(automation: ProjectAutomation, locale: string): string {
     const { schedule } = automation
+    if (automation.triggerKind === 'event' && automation.eventKind !== null) {
+        return EVENT_LABELS[automation.eventKind]()
+    }
     if (automation.triggerKind !== 'schedule' || schedule === null) {
         return m.automations_trigger_manual_label()
     }
@@ -595,7 +612,8 @@ function FieldLabel({
 export interface AutomationFormValues {
     readonly name: string
     readonly instructions: string
-    readonly triggerKind: 'manual' | 'schedule'
+    readonly triggerKind: AutomationTriggerKind
+    readonly eventKind: AutomationEventKind | null
     readonly schedule: AutomationSchedule | null
     readonly allowedActions: readonly AutomationAction[]
     readonly channelIds: readonly string[] | null
@@ -606,7 +624,8 @@ export interface AutomationFormValues {
 export interface AutomationFormFields {
     readonly name: string
     readonly instructions: string
-    readonly triggerKind: 'manual' | 'schedule'
+    readonly triggerKind: AutomationTriggerKind
+    readonly eventKind?: AutomationEventKind | null
     readonly daysOfWeek: readonly number[]
     readonly time: string
     readonly maxActions: string
@@ -650,6 +669,9 @@ export function validateAutomationForm(fields: AutomationFormFields): Automation
         } else {
             scheduleTime = { hour, minute }
         }
+    }
+    if (fields.triggerKind === 'event' && (fields.eventKind ?? null) === null) {
+        problems.push(m.automations_event_required_message())
     }
     const maxText = fields.maxActions.trim()
     const maxActionsPerRun = /^\d+$/.test(maxText) ? Number(maxText) : Number.NaN
@@ -704,8 +726,11 @@ export function AutomationFormContent({
     const editing = initial !== null
     const [name, setName] = useState(initial?.name ?? '')
     const [instructions, setInstructions] = useState(initial?.instructions ?? '')
-    const [triggerKind, setTriggerKind] = useState<'manual' | 'schedule'>(
+    const [triggerKind, setTriggerKind] = useState<AutomationTriggerKind>(
         initial?.triggerKind ?? 'manual'
+    )
+    const [eventKind, setEventKind] = useState<AutomationEventKind>(
+        initial?.eventKind ?? 'comment_received'
     )
     const [daysOfWeek, setDaysOfWeek] = useState<readonly number[]>(
         initial?.schedule?.daysOfWeek ?? []
@@ -751,6 +776,7 @@ export function AutomationFormContent({
             name,
             instructions,
             triggerKind,
+            eventKind,
             daysOfWeek,
             time,
             maxActions,
@@ -765,6 +791,7 @@ export function AutomationFormContent({
             name: name.trim(),
             instructions: instructions.trim(),
             triggerKind,
+            eventKind: triggerKind === 'event' ? eventKind : null,
             schedule:
                 result.scheduleTime === null
                     ? null
@@ -856,6 +883,34 @@ export function AutomationFormContent({
                     />
                     {m.automations_trigger_schedule_label()}
                 </label>
+                <label className="flex items-center gap-2 text-sm">
+                    <input
+                        checked={triggerKind === 'event'}
+                        disabled={pending}
+                        name="automation-trigger"
+                        onChange={() => setTriggerKind('event')}
+                        type="radio"
+                        value="event"
+                    />
+                    {m.automations_trigger_event_label()}
+                </label>
+                {triggerKind === 'event' ? (
+                    <div className="flex flex-col gap-2 ps-6">
+                        {ALL_EVENT_KINDS.map(kind => (
+                            <label className="flex items-center gap-2 text-sm" key={kind}>
+                                <input
+                                    checked={eventKind === kind}
+                                    disabled={pending}
+                                    name="automation-event-kind"
+                                    onChange={() => setEventKind(kind)}
+                                    type="radio"
+                                    value={kind}
+                                />
+                                {EVENT_LABELS[kind]()}
+                            </label>
+                        ))}
+                    </div>
+                ) : null}
                 {triggerKind === 'schedule' ? (
                     <div className="flex flex-col gap-3 ps-6">
                         <div className="flex flex-wrap gap-2">
@@ -1071,7 +1126,9 @@ export function AutomationRunsContent({
                         <span className="text-sm text-muted-foreground">
                             {run.triggeredBy === 'manual'
                                 ? m.automations_run_manual_label()
-                                : m.automations_run_scheduled_label()}
+                                : run.triggeredBy === 'event'
+                                  ? m.automations_run_event_label()
+                                  : m.automations_run_scheduled_label()}
                         </span>
                         <span className="text-sm text-muted-foreground">
                             {formatDateTime(run.startedAt, timeZone, locale)}

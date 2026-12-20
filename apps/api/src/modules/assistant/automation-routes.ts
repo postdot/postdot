@@ -1,10 +1,14 @@
 import {
     agenticAutomationActions,
+    agenticAutomationEventKinds,
+    agenticAutomationTriggerKinds,
     type AccessStore,
     type AgenticAutomation,
+    type AgenticAutomationEventKind,
     type AgenticAutomationRun,
     type AgenticAutomationSchedule,
     type AgenticAutomationStore,
+    type AgenticAutomationTriggerKind,
 } from '@postdot/db'
 import { Type } from 'typebox'
 
@@ -59,7 +63,8 @@ const automationSchema = Type.Object({
     ownerUserId: id,
     name: Type.String({ minLength: 1, maxLength: 200 }),
     instructions: Type.String({ minLength: 1, maxLength: 8000 }),
-    triggerKind: Type.Enum(['manual', 'schedule'] as const),
+    triggerKind: Type.Enum(agenticAutomationTriggerKinds),
+    eventKind: Type.Union([Type.Enum(agenticAutomationEventKinds), Type.Null()]),
     schedule: Type.Union([scheduleSchema, Type.Null()]),
     allowedActions: Type.Array(Type.Enum(agenticAutomationActions)),
     channelIds: Type.Union([Type.Array(id), Type.Null()]),
@@ -79,9 +84,11 @@ const runSchema = Type.Object({
     id,
     automationId: id,
     projectId: id,
-    triggeredBy: Type.Enum(['manual', 'schedule'] as const),
+    triggeredBy: Type.Enum(['manual', 'schedule', 'event'] as const),
     triggeredByUserId: nullableText,
     scheduledFor: nullableTime,
+    eventKind: Type.Union([Type.Enum(agenticAutomationEventKinds), Type.Null()]),
+    eventKey: nullableText,
     status: Type.Enum(['running', 'completed', 'failed', 'budget_exceeded', 'paused'] as const),
     summary: nullableText,
     actionsTaken: Type.Array(Type.String()),
@@ -175,15 +182,20 @@ export function registerAutomationRoutes<const Routes extends Record<string, unk
         return access.canAccessProject(projectId, userId, 'editor')
     }
 
-    /** Validates the effective schedule; returns its error body or null. */
-    function scheduleProblem(
-        triggerKind: 'manual' | 'schedule',
-        schedule: AgenticAutomationSchedule | null
+    /** Validates the effective trigger shape; returns its error message or null. */
+    function triggerProblem(
+        triggerKind: AgenticAutomationTriggerKind,
+        schedule: AgenticAutomationSchedule | null,
+        eventKind: AgenticAutomationEventKind | null
     ): string | null {
         if (triggerKind === 'schedule' && schedule === null)
             return 'Choose when this automation runs: at least one day, a time and a time zone.'
-        if (triggerKind === 'manual' && schedule !== null)
-            return 'A manual automation does not take a schedule. Switch it to scheduled first.'
+        if (triggerKind !== 'schedule' && schedule !== null)
+            return 'Only a scheduled automation takes a schedule. Switch it to scheduled first.'
+        if (triggerKind === 'event' && eventKind === null)
+            return 'Choose which event this automation listens for.'
+        if (triggerKind !== 'event' && eventKind !== null)
+            return 'Only an event automation listens for an event. Switch it to an event trigger first.'
         return null
     }
 
@@ -245,7 +257,10 @@ export function registerAutomationRoutes<const Routes extends Record<string, unk
                     {
                         name: Type.String({ minLength: 1, maxLength: 200 }),
                         instructions: Type.String({ minLength: 1, maxLength: 8000 }),
-                        triggerKind: Type.Enum(['manual', 'schedule'] as const),
+                        triggerKind: Type.Enum(agenticAutomationTriggerKinds),
+                        eventKind: Type.Optional(
+                            Type.Union([Type.Enum(agenticAutomationEventKinds), Type.Null()])
+                        ),
                         schedule: Type.Optional(Type.Union([scheduleSchema, Type.Null()])),
                         allowedActions: Type.Optional(
                             Type.Array(Type.Enum(agenticAutomationActions))
@@ -268,7 +283,7 @@ export function registerAutomationRoutes<const Routes extends Record<string, unk
                     operationId: 'createProjectAutomation',
                     summary: 'Create an agentic automation for a project',
                     description:
-                        'The creator owns the automation: runs charge their budget and act with their project role. allowedActions is the setup grant (draft, schedule, publish, reply_comments); publish is included only when the owner chose autonomous publishing for this automation. A schedule needs daysOfWeek, hour, minute and an IANA timeZone; its nextRunAt is computed at creation.',
+                        'The creator owns the automation: runs charge their budget and act with their project role. allowedActions is the setup grant (draft, schedule, publish, reply_comments); publish is included only when the owner chose autonomous publishing for this automation. A schedule needs daysOfWeek, hour, minute and an IANA timeZone; its nextRunAt is computed at creation. An event trigger (triggerKind event) needs eventKind: comment_received, publication_failed or feed_item, and takes no schedule.',
                     tags: ['Projects'],
                 },
             },
@@ -287,10 +302,17 @@ export function registerAutomationRoutes<const Routes extends Record<string, unk
                         error: { code: 'invalid_schedule', message: error.message },
                     })
                 }
-                const problem = scheduleProblem(body.triggerKind, schedule)
+                const eventKind = body.eventKind ?? null
+                const problem = triggerProblem(body.triggerKind, schedule, eventKind)
                 if (problem !== null)
                     return status(400, {
-                        error: { code: 'invalid_schedule', message: problem },
+                        error: {
+                            code:
+                                body.triggerKind === 'event' || eventKind !== null
+                                    ? 'invalid_trigger'
+                                    : 'invalid_schedule',
+                            message: problem,
+                        },
                     })
                 const channelIds =
                     body.channelIds === undefined || body.channelIds === null
@@ -307,6 +329,7 @@ export function registerAutomationRoutes<const Routes extends Record<string, unk
                     name: body.name,
                     instructions: body.instructions,
                     triggerKind: body.triggerKind,
+                    eventKind,
                     schedule,
                     allowedActions:
                         body.allowedActions === undefined ? [] : [...new Set(body.allowedActions)],
@@ -349,7 +372,10 @@ export function registerAutomationRoutes<const Routes extends Record<string, unk
                     {
                         name: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
                         instructions: Type.Optional(Type.String({ minLength: 1, maxLength: 8000 })),
-                        triggerKind: Type.Optional(Type.Enum(['manual', 'schedule'] as const)),
+                        triggerKind: Type.Optional(Type.Enum(agenticAutomationTriggerKinds)),
+                        eventKind: Type.Optional(
+                            Type.Union([Type.Enum(agenticAutomationEventKinds), Type.Null()])
+                        ),
                         schedule: Type.Optional(Type.Union([scheduleSchema, Type.Null()])),
                         allowedActions: Type.Optional(
                             Type.Array(Type.Enum(agenticAutomationActions))
@@ -399,11 +425,23 @@ export function registerAutomationRoutes<const Routes extends Record<string, unk
                         error: { code: 'invalid_schedule', message: error.message },
                     })
                 }
-                if (triggerKind === 'manual') schedule = null
-                const problem = scheduleProblem(triggerKind, schedule)
+                if (triggerKind !== 'schedule') schedule = null
+                const eventKind =
+                    body.eventKind === undefined
+                        ? triggerKind === 'event'
+                            ? current.eventKind
+                            : null
+                        : body.eventKind
+                const problem = triggerProblem(triggerKind, schedule, eventKind)
                 if (problem !== null)
                     return status(400, {
-                        error: { code: 'invalid_schedule', message: problem },
+                        error: {
+                            code:
+                                triggerKind === 'event' || eventKind !== null
+                                    ? 'invalid_trigger'
+                                    : 'invalid_schedule',
+                            message: problem,
+                        },
                     })
                 const channelProblem = await checkedChannels(
                     user.id,
@@ -435,6 +473,9 @@ export function registerAutomationRoutes<const Routes extends Record<string, unk
                         ...(body.triggerKind === undefined
                             ? {}
                             : { triggerKind: body.triggerKind }),
+                        ...(body.eventKind === undefined && body.triggerKind === undefined
+                            ? {}
+                            : { eventKind }),
                         ...(body.schedule === undefined && body.triggerKind === undefined
                             ? {}
                             : { schedule }),
@@ -456,7 +497,7 @@ export function registerAutomationRoutes<const Routes extends Record<string, unk
                             ? {}
                             : { perRunTokenCap: body.perRunTokenCap }),
                         ...(body.model === undefined ? {} : { model: body.model }),
-                        ...(triggerKind === 'manual'
+                        ...(triggerKind !== 'schedule'
                             ? { nextRunAt: null }
                             : recomputeNext && schedule !== null
                               ? { nextRunAt: nextAutomationRunAt(schedule, now()) }
