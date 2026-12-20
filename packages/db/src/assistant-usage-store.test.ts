@@ -98,17 +98,20 @@ describe('assistant usage store', () => {
                 monthlyInstallationTokenCap: null,
                 monthlyUserTokenCap: null,
                 perRunTokenCap: null,
+                monthlyImageGenerationCap: null,
                 automationsPaused: false,
             })
 
             const updated = await store.updateBudgetSettings({
                 monthlyUserTokenCap: 5000,
                 automationsPaused: true,
+                monthlyImageGenerationCap: 25,
             })
             expect(updated).toEqual({
                 monthlyInstallationTokenCap: null,
                 monthlyUserTokenCap: 5000,
                 perRunTokenCap: null,
+                monthlyImageGenerationCap: 25,
                 automationsPaused: true,
             })
             expect(await store.readBudgetSettings()).toEqual(updated)
@@ -119,6 +122,7 @@ describe('assistant usage store', () => {
                 monthlyInstallationTokenCap: null,
                 monthlyUserTokenCap: null,
                 perRunTokenCap: 800,
+                monthlyImageGenerationCap: 25,
                 automationsPaused: true,
             })
         } finally {
@@ -133,11 +137,13 @@ describe('assistant usage store', () => {
             await Promise.all([
                 store.updateBudgetSettings({ automationsPaused: true }),
                 store.updateBudgetSettings({ monthlyUserTokenCap: 5000 }),
+                store.updateBudgetSettings({ monthlyImageGenerationCap: 40 }),
             ])
             expect(await store.readBudgetSettings()).toEqual({
                 monthlyInstallationTokenCap: null,
                 monthlyUserTokenCap: 5000,
                 perRunTokenCap: null,
+                monthlyImageGenerationCap: 40,
                 automationsPaused: true,
             })
         } finally {

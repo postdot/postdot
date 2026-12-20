@@ -1,5 +1,5 @@
-import type { AccessStore, AssistantUsageStore } from '@postdot/db'
-import { Type } from 'typebox'
+import type { AccessStore, AssistantUsageStore, MediaGenerationStore } from '@postdot/db'
+import { Type, type Static } from 'typebox'
 
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
@@ -35,8 +35,12 @@ const usageSchema = Type.Object({
         monthlyInstallationTokenCap: capSchema,
         monthlyUserTokenCap: capSchema,
         perRunTokenCap: capSchema,
+        monthlyImageGenerationCap: capSchema,
         automationsPaused: Type.Boolean(),
     }),
+    // Billable image generations started this month; present only when the
+    // generation store is wired (the full app), absent in minimal apps.
+    monthlyImageGenerationCount: Type.Optional(Type.Integer({ minimum: 0 })),
 })
 
 const budgetsInputSchema = Type.Object(
@@ -44,16 +48,37 @@ const budgetsInputSchema = Type.Object(
         monthlyInstallationTokenCap: Type.Optional(capSchema),
         monthlyUserTokenCap: Type.Optional(capSchema),
         perRunTokenCap: Type.Optional(capSchema),
+        monthlyImageGenerationCap: Type.Optional(capSchema),
         automationsPaused: Type.Optional(Type.Boolean()),
     },
     { additionalProperties: false }
 )
 
+export type AssistantUsageResponse = Static<typeof usageSchema>
+export type AssistantBudgetsResponse = AssistantUsageResponse['budgets']
+export type AssistantBudgetsInput = Static<typeof budgetsInputSchema>
+
 export function registerAssistantUsageRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
     access: AccessStore,
-    store?: AssistantUsageStore
+    store?: AssistantUsageStore,
+    generationStore?: MediaGenerationStore
 ) {
+    async function usageResponse() {
+        const summary = await store!.getAssistantUsageSummary()
+        const budgets = await store!.readBudgetSettings()
+        const imageStatus =
+            generationStore === undefined ? undefined : await generationStore.monthlyCapStatus()
+        return {
+            monthStart: summary.monthStart,
+            installation: summary.installation,
+            perUser: [...summary.perUser],
+            budgets,
+            ...(imageStatus === undefined
+                ? {}
+                : { monthlyImageGenerationCount: imageStatus.count }),
+        }
+    }
     return app
         .get(
             '/api/settings/assistant/usage',
@@ -69,20 +94,14 @@ export function registerAssistantUsageRoutes<const Routes extends Record<string,
                     operationId: 'getAssistantUsage',
                     summary: 'Read this month’s assistant token usage and budget caps',
                     description:
-                        'Calendar-month token totals for the installation and per person, with the monthly installation and per-person caps, the per-run cap and whether automations are paused. A null cap means unlimited. Installation administrators only.',
+                        'Calendar-month token totals for the installation and per person, with the monthly installation and per-person caps, the per-run cap, the monthly image generation cap and how many billable images started this month, and whether automations are paused. A null cap means unlimited. Installation administrators only.',
                     tags: ['Configuration'],
                 },
             },
             async ({ user, status }) => {
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
                 if (!store) return status(503, unavailable)
-                const summary = await store.getAssistantUsageSummary()
-                return {
-                    monthStart: summary.monthStart,
-                    installation: summary.installation,
-                    perUser: [...summary.perUser],
-                    budgets: await store.readBudgetSettings(),
-                }
+                return usageResponse()
             }
         )
         .put(
@@ -98,9 +117,9 @@ export function registerAssistantUsageRoutes<const Routes extends Record<string,
                 },
                 detail: {
                     operationId: 'saveAssistantBudgets',
-                    summary: 'Set assistant token budget caps and pause or resume automations',
+                    summary: 'Set assistant budget caps and pause or resume automations',
                     description:
-                        'Omitted fields keep their current values; a null cap means unlimited for that scope. New turns are refused with a budget-exceeded response once a monthly cap is reached. Setting `automationsPaused` stops new automation runs. Installation administrators only.',
+                        'Omitted fields keep their current values; a null cap means unlimited for that scope. New turns are refused with a budget-exceeded response once a monthly cap is reached. `monthlyImageGenerationCap` limits billable image generations per month; reaching it refuses new generations before any provider spend. Setting `automationsPaused` stops new automation runs. Installation administrators only.',
                     tags: ['Configuration'],
                 },
             },
@@ -108,13 +127,7 @@ export function registerAssistantUsageRoutes<const Routes extends Record<string,
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
                 if (!store) return status(503, unavailable)
                 await store.updateBudgetSettings(body)
-                const summary = await store.getAssistantUsageSummary()
-                return {
-                    monthStart: summary.monthStart,
-                    installation: summary.installation,
-                    perUser: [...summary.perUser],
-                    budgets: await store.readBudgetSettings(),
-                }
+                return usageResponse()
             }
         )
 }

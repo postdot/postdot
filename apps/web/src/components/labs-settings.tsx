@@ -66,6 +66,10 @@ const featureCopy: Record<
         name: m.labs_feature_assistant_browser_name,
         description: m.labs_feature_assistant_browser_description,
     },
+    'assistant-media-generation': {
+        name: m.labs_feature_image_generation_title,
+        description: m.labs_feature_image_generation_description,
+    },
 }
 
 /**

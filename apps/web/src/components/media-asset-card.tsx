@@ -26,6 +26,10 @@ import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
 import { VideoFrameIcon } from '@solar-icons/react/linear/video-frame'
 import { useState } from 'react'
 
+import {
+    isAiGeneratedMediaAsset,
+    MediaAiGeneratedBadge,
+} from '@/components/media-ai-generated-badge'
 import { api, type MediaReference } from '@/lib/api'
 import { formatBytes, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
@@ -509,6 +513,11 @@ function AssetDetails({
                     <span key={part}>{part}</span>
                 ))}
             </span>
+            {isAiGeneratedMediaAsset(asset.asset) ? (
+                <span className="mt-1 block">
+                    <MediaAiGeneratedBadge />
+                </span>
+            ) : null}
             {asset.asset.state === 'deletion_requested' &&
             asset.asset.deletionRequestedAt !== null &&
             retentionMs !== undefined ? (

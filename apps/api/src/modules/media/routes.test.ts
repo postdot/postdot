@@ -272,6 +272,39 @@ describe('media HTTP routes', () => {
                 height: 3,
             })
             expect(finalizedBody.media.representations[0]).not.toHaveProperty('objectKey')
+            // An uploaded asset carries no AI provenance.
+            expect(finalizedBody.media.asset).toMatchObject({
+                generation: null,
+                generationKind: null,
+            })
+            await database.sql
+                .statement(
+                    `update media_assets
+                     set generation_origin = 'ai-generated',
+                         generation_model = 'test-model-1',
+                         generation_prompt = 'A red kite over the harbour',
+                         generated_at = '2026-06-01T10:00:00.000Z'
+                     where id = ?1`
+                )
+                .run(reservationBody.asset.id)
+            const generatedResponse = await jsonRequest(
+                app,
+                `/api/projects/${projectBody.project.id}/media/${reservationBody.asset.id}`,
+                cookie
+            )
+            expect(generatedResponse.status).toBe(200)
+            expect(await generatedResponse.json()).toMatchObject({
+                asset: {
+                    id: reservationBody.asset.id,
+                    generationKind: 'ai',
+                    generation: {
+                        origin: 'ai-generated',
+                        model: 'test-model-1',
+                        prompt: 'A red kite over the harbour',
+                        generatedAt: '2026-06-01T10:00:00.000Z',
+                    },
+                },
+            })
 
             const contentResponse = await jsonRequest(
                 app,

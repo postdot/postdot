@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import type {
     ChannelListItem,
+    MediaReference,
     Notification,
     ProjectAnalytics,
     PublisherConnection,
@@ -14,6 +15,7 @@ import * as m from '@/paraglide/messages.js'
 import {
     AnalyticsOverviewView,
     ChannelListView,
+    MediaAssetBlockView,
     NotificationListView,
     selectChannelBlockRows,
 } from './assistant-block'
@@ -206,5 +208,74 @@ describe('notification inbox block', () => {
             <NotificationListView notifications={[]} locale="en" timeZone="UTC" onOpen={() => {}} />
         )
         expect(html).toContain(m.notifications_empty())
+    })
+})
+
+function mediaReference(
+    assetOverrides: Record<string, unknown> = {},
+    representations: readonly Record<string, unknown>[] = [
+        {
+            id: 'rep-1',
+            kind: 'original',
+            state: 'ready',
+            family: 'image',
+            width: 1024,
+            height: 768,
+        },
+    ]
+): MediaReference {
+    return {
+        asset: {
+            id: 'asset-1',
+            projectId: 'project-1',
+            originalFilename: 'red-kite.png',
+            state: 'ready',
+            generationKind: 'ai',
+            generation: {
+                origin: 'ai-generated',
+                model: 'image-model-1',
+                prompt: 'A red kite',
+                generatedAt: '2026-06-01T10:00:00.000Z',
+            },
+            ...assetOverrides,
+        },
+        representations,
+    } as unknown as MediaReference
+}
+
+const mediaAssetBlock: Extract<AssistantBlock, { kind: 'media-asset' }> = {
+    kind: 'media-asset',
+    projectId: 'project-1',
+    mediaAssetId: 'asset-1',
+    jobId: 'job-1',
+    prompt: 'A red kite',
+    model: 'image-model-1',
+}
+
+describe('media asset block', () => {
+    test('renders the preview, file name, dimensions and AI mark for a generated image', () => {
+        const html = renderToStaticMarkup(
+            <MediaAssetBlockView block={mediaAssetBlock} asset={mediaReference()} locale="en" />
+        )
+        expect(html).toContain('red-kite.png')
+        expect(html).toContain('1,024 × 768')
+        expect(html).toContain(m.media_ai_generated_label())
+        expect(html).toContain('A red kite')
+        expect(html).toContain('image-model-1')
+        // The preview loads through the authenticated media content route.
+        expect(html).toContain('/api/projects/project-1/media/asset-1/content?variant=preview')
+    })
+
+    test('omits the AI mark and dimensions when the asset carries neither', () => {
+        const html = renderToStaticMarkup(
+            <MediaAssetBlockView
+                block={mediaAssetBlock}
+                asset={mediaReference({ generationKind: null, generation: null }, [])}
+                locale="en"
+            />
+        )
+        expect(html).toContain('red-kite.png')
+        expect(html).not.toContain(m.media_ai_generated_label())
+        expect(html).not.toContain('×')
     })
 })

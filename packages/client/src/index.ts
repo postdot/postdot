@@ -1,6 +1,9 @@
 import { treaty, type Treaty } from '@elysia/eden'
 import type { PostdotApp } from '@postdot/api'
 import type {
+    AssistantBudgetsInput as AssistantBudgetsInputResponse,
+    AssistantBudgetsResponse,
+    AssistantUsageResponse,
     AuditEventResponse,
     PostCommentResponse,
     ProjectActivityEntryResponse,
@@ -476,6 +479,9 @@ export type MediaPending = MediaPendingResponse
 export type MediaFinalize = MediaFinalizeResponse
 export type MediaDeletion = MediaDeletionResponse
 export type MediaDeletionBatch = MediaDeletionBatchResponse
+export type AssistantUsage = AssistantUsageResponse
+export type AssistantBudgets = AssistantBudgetsResponse
+export type AssistantBudgetsInput = AssistantBudgetsInputResponse
 export type PublicationEditorState = PublicationEditorStateResponse
 export type PublicationSummary = PublicationSummaryResponse
 export type PublicationSummaryPage = PublicationSummaryPageResponse

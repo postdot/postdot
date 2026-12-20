@@ -22,7 +22,11 @@ import { parseLocalizedNumber } from '@/lib/localized-number'
 import * as m from '@/paraglide/messages.js'
 
 type UsageTotals = AssistantUsage['installation']
-type CapKey = 'monthlyInstallationTokenCap' | 'monthlyUserTokenCap' | 'perRunTokenCap'
+type CapKey =
+    | 'monthlyInstallationTokenCap'
+    | 'monthlyUserTokenCap'
+    | 'perRunTokenCap'
+    | 'monthlyImageGenerationCap'
 
 const capFields: readonly {
     readonly key: CapKey
@@ -43,6 +47,11 @@ const capFields: readonly {
         key: 'perRunTokenCap',
         id: 'assistant-budgets-run-cap',
         label: m.assistant_budgets_run_cap_label,
+    },
+    {
+        key: 'monthlyImageGenerationCap',
+        id: 'assistant-budgets-image-cap',
+        label: m.assistant_budgets_image_cap_label,
     },
 ]
 
@@ -69,6 +78,7 @@ export function budgetsInputFromCaps(
         monthlyInstallationTokenCap: parsed[0] ?? null,
         monthlyUserTokenCap: parsed[1] ?? null,
         perRunTokenCap: parsed[2] ?? null,
+        monthlyImageGenerationCap: parsed[3] ?? null,
     }
 }
 
@@ -143,6 +153,7 @@ export function AssistantUsageBudgetsForm({
         monthlyInstallationTokenCap: capText(initial.budgets.monthlyInstallationTokenCap),
         monthlyUserTokenCap: capText(initial.budgets.monthlyUserTokenCap),
         perRunTokenCap: capText(initial.budgets.perRunTokenCap),
+        monthlyImageGenerationCap: capText(initial.budgets.monthlyImageGenerationCap),
     }))
     const [paused, setPaused] = useState(initial.budgets.automationsPaused)
     const [capsPending, setCapsPending] = useState(false)
@@ -155,12 +166,14 @@ export function AssistantUsageBudgetsForm({
         monthlyInstallationTokenCap: parseCap(caps.monthlyInstallationTokenCap, locale),
         monthlyUserTokenCap: parseCap(caps.monthlyUserTokenCap, locale),
         perRunTokenCap: parseCap(caps.perRunTokenCap, locale),
+        monthlyImageGenerationCap: parseCap(caps.monthlyImageGenerationCap, locale),
     }
     const invalid = Object.values(parsedCaps).some(value => value === undefined)
     const dirty =
         caps.monthlyInstallationTokenCap !== capText(saved.budgets.monthlyInstallationTokenCap) ||
         caps.monthlyUserTokenCap !== capText(saved.budgets.monthlyUserTokenCap) ||
-        caps.perRunTokenCap !== capText(saved.budgets.perRunTokenCap)
+        caps.perRunTokenCap !== capText(saved.budgets.perRunTokenCap) ||
+        caps.monthlyImageGenerationCap !== capText(saved.budgets.monthlyImageGenerationCap)
     const busy = capsPending || togglePending
 
     function applySaved(value: AssistantUsage) {
@@ -182,6 +195,7 @@ export function AssistantUsageBudgetsForm({
                 monthlyInstallationTokenCap: capText(value.budgets.monthlyInstallationTokenCap),
                 monthlyUserTokenCap: capText(value.budgets.monthlyUserTokenCap),
                 perRunTokenCap: capText(value.budgets.perRunTokenCap),
+                monthlyImageGenerationCap: capText(value.budgets.monthlyImageGenerationCap),
             })
             setNotice(m.assistant_budgets_saved_message())
         } catch {
@@ -238,6 +252,16 @@ export function AssistantUsageBudgetsForm({
                             <p className="text-xs text-muted-foreground">
                                 {m.assistant_budgets_unlimited_hint()}
                             </p>
+                            {saved.monthlyImageGenerationCount !== undefined ? (
+                                <p className="text-xs text-muted-foreground">
+                                    {m.assistant_budgets_image_count_message({
+                                        count: formatNumber(
+                                            saved.monthlyImageGenerationCount,
+                                            locale
+                                        ),
+                                    })}
+                                </p>
+                            ) : null}
                             {invalid ? (
                                 <p role="alert" className="text-sm text-destructive">
                                     {m.assistant_budgets_invalid_message()}

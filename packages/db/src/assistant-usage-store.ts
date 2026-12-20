@@ -50,6 +50,8 @@ export interface AssistantBudgetSettings {
     readonly monthlyInstallationTokenCap: number | null
     readonly monthlyUserTokenCap: number | null
     readonly perRunTokenCap: number | null
+    /** Image generations the installation may start per month (0097); null is unlimited. */
+    readonly monthlyImageGenerationCap: number | null
     readonly automationsPaused: boolean
 }
 
@@ -66,6 +68,7 @@ interface BudgetRow {
     readonly monthlyInstallationTokenCap: number | null
     readonly monthlyUserTokenCap: number | null
     readonly perRunTokenCap: number | null
+    readonly monthlyImageGenerationCap: number | null
     readonly automationsPaused: number
 }
 
@@ -158,6 +161,7 @@ export function createAssistantUsageStore(
         select monthly_installation_token_cap as "monthlyInstallationTokenCap",
                monthly_user_token_cap as "monthlyUserTokenCap",
                per_run_token_cap as "perRunTokenCap",
+               monthly_image_generation_cap as "monthlyImageGenerationCap",
                automations_paused as "automationsPaused"
         from installation_assistant_config
         where id = 'default'
@@ -165,20 +169,22 @@ export function createAssistantUsageStore(
 
     const upsertBudgetStatement = sql.statement<
         void,
-        [number | null, number | null, number | null, number, number]
+        [number | null, number | null, number | null, number | null, number, number]
     >(`
         insert into installation_assistant_config (
             id,
             monthly_installation_token_cap,
             monthly_user_token_cap,
             per_run_token_cap,
+            monthly_image_generation_cap,
             automations_paused,
             updated_at
-        ) values ('default', ?1, ?2, ?3, ?4, ?5)
+        ) values ('default', ?1, ?2, ?3, ?4, ?5, ?6)
         on conflict (id) do update set
             monthly_installation_token_cap = excluded.monthly_installation_token_cap,
             monthly_user_token_cap = excluded.monthly_user_token_cap,
             per_run_token_cap = excluded.per_run_token_cap,
+            monthly_image_generation_cap = excluded.monthly_image_generation_cap,
             automations_paused = excluded.automations_paused,
             updated_at = excluded.updated_at
     `)
@@ -189,6 +195,7 @@ export function createAssistantUsageStore(
                 monthlyInstallationTokenCap: null,
                 monthlyUserTokenCap: null,
                 perRunTokenCap: null,
+                monthlyImageGenerationCap: null,
                 automationsPaused: false,
             }
         }
@@ -200,6 +207,10 @@ export function createAssistantUsageStore(
             monthlyUserTokenCap:
                 row.monthlyUserTokenCap === null ? null : Number(row.monthlyUserTokenCap),
             perRunTokenCap: row.perRunTokenCap === null ? null : Number(row.perRunTokenCap),
+            monthlyImageGenerationCap:
+                row.monthlyImageGenerationCap === null
+                    ? null
+                    : Number(row.monthlyImageGenerationCap),
             automationsPaused: Number(row.automationsPaused) === 1,
         }
     }
@@ -292,6 +303,10 @@ export function createAssistantUsageStore(
                         patch.perRunTokenCap !== undefined
                             ? patch.perRunTokenCap
                             : current.perRunTokenCap,
+                    monthlyImageGenerationCap:
+                        patch.monthlyImageGenerationCap !== undefined
+                            ? patch.monthlyImageGenerationCap
+                            : current.monthlyImageGenerationCap,
                     automationsPaused:
                         patch.automationsPaused !== undefined
                             ? patch.automationsPaused
@@ -301,6 +316,7 @@ export function createAssistantUsageStore(
                     next.monthlyInstallationTokenCap,
                     next.monthlyUserTokenCap,
                     next.perRunTokenCap,
+                    next.monthlyImageGenerationCap,
                     next.automationsPaused ? 1 : 0,
                     now()
                 )

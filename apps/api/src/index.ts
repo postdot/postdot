@@ -167,6 +167,11 @@ import { isTransferCommand, runTransferCommand } from './transfer'
 import { createVideoPosterExtractor, createVideoPosterRuntime } from './video-posters'
 
 export type { EmailSettingsResponse, EmailSettingsInput } from './modules/email/settings'
+export type {
+    AssistantBudgetsInput,
+    AssistantBudgetsResponse,
+    AssistantUsageResponse,
+} from './modules/assistant/usage-routes'
 export { createApp } from './app'
 export type { PostdotApp } from './app'
 export { createPublisherRuntime } from './modules/publishers/runtime'

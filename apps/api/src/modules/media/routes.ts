@@ -76,6 +76,13 @@ const reserveMediaUploadBody = Type.Object({
     contentType: Type.Optional(Type.String({ minLength: 1, maxLength: 255 })),
 })
 
+const mediaGenerationSchema = Type.Object({
+    origin: Type.Literal('ai-generated'),
+    model: Type.String(),
+    prompt: Type.String(),
+    generatedAt: Type.String(),
+})
+
 const mediaAssetSchema = Type.Object({
     id: Type.String({ minLength: 1 }),
     projectId: Type.String({ minLength: 1 }),
@@ -99,6 +106,10 @@ const mediaAssetSchema = Type.Object({
     createdByActorId: Type.String({ minLength: 1 }),
     createdAt: Type.Integer({ minimum: 0 }),
     updatedAt: Type.Integer({ minimum: 0 }),
+    // AI provenance (0097): the generation that produced this asset, when it
+    // was generated rather than uploaded. Optional so older payloads read clean.
+    generation: Type.Optional(Type.Union([mediaGenerationSchema, Type.Null()])),
+    generationKind: Type.Optional(Type.Union([Type.Literal('ai'), Type.Null()])),
 })
 
 const mediaRepresentationSchema = Type.Object({
@@ -345,6 +356,7 @@ const mediaUsageSchema = Type.Object({
 })
 
 export type MediaAssetResponse = Static<typeof mediaAssetSchema>
+export type MediaGenerationResponse = NonNullable<MediaAssetResponse['generation']>
 export type MediaRepresentationResponse = Static<typeof mediaRepresentationSchema>
 export type MediaIntentResponse = Static<typeof mediaIntentSchema>
 export type MediaReferenceResponse = Static<typeof mediaReferenceSchema>
@@ -1583,9 +1595,19 @@ function toMediaUsageResponse(usage: MediaAssetUsage): MediaAssetUsageResponse {
     }
 }
 
+/** Serializes one asset, normalizing AI provenance so clients always see both fields. */
+function toMediaAssetResponse(asset: MediaReference['asset']): MediaAssetResponse {
+    const generation = asset.generation ?? null
+    return {
+        ...asset,
+        generation,
+        generationKind: generation?.origin === 'ai-generated' ? 'ai' : null,
+    }
+}
+
 function toReservationResponse(reservation: MediaReservation) {
     return {
-        asset: reservation.asset,
+        asset: toMediaAssetResponse(reservation.asset),
         representation: toRepresentationResponse(reservation.representation),
         intent: reservation.intent,
         upload: {
@@ -1604,7 +1626,7 @@ function toMediaReferenceResponse(reservation: MediaReference | MediaReservation
             ? reservation.representations
             : [reservation.representation]
     return {
-        asset: reservation.asset,
+        asset: toMediaAssetResponse(reservation.asset),
         representations: representations.map(toRepresentationResponse),
     }
 }

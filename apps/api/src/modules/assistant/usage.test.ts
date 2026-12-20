@@ -10,6 +10,7 @@ import {
     createAssistantConversationStore,
     createAssistantUsageStore,
     createInstallationAssistantSettingsStore,
+    createMediaGenerationStore,
     createSecretCipher,
     type AccessStore,
 } from '@postdot/db'
@@ -185,7 +186,7 @@ describe('assistant budget checks', () => {
 })
 
 describe('assistant usage routes', () => {
-    async function openApp(admin: boolean) {
+    async function openApp(admin: boolean, withGenerationStore = false) {
         const { database } = await openDatabase()
         const store = createAssistantUsageStore(database)
         const auth = {
@@ -204,7 +205,12 @@ describe('assistant usage routes', () => {
         const access = {
             isInstanceAdmin: async (userId: string) => admin && userId === 'ada',
         } as unknown as AccessStore
-        const app = registerAssistantUsageRoutes(createAuthenticatedElysia(auth), access, store)
+        const app = registerAssistantUsageRoutes(
+            createAuthenticatedElysia(auth),
+            access,
+            store,
+            withGenerationStore ? createMediaGenerationStore(database) : undefined
+        )
         return { database, store, app }
     }
 
@@ -216,10 +222,14 @@ describe('assistant usage routes', () => {
             expect(read.status).toBe(200)
             const body = (await read.json()) as {
                 installation: { totalTokens: number }
-                budgets: { monthlyUserTokenCap: number | null }
+                budgets: {
+                    monthlyUserTokenCap: number | null
+                    monthlyImageGenerationCap: number | null
+                }
             }
             expect(body.installation.totalTokens).toBe(42)
             expect(body.budgets.monthlyUserTokenCap).toBeNull()
+            expect(body.budgets.monthlyImageGenerationCap).toBeNull()
 
             const saved = await app.handle(
                 new Request(baseURL + '/api/settings/assistant/usage/budgets', {
@@ -227,16 +237,22 @@ describe('assistant usage routes', () => {
                     headers: { 'content-type': 'application/json' },
                     body: JSON.stringify({
                         monthlyUserTokenCap: 5000,
+                        monthlyImageGenerationCap: 40,
                         automationsPaused: true,
                     }),
                 })
             )
             expect(saved.status).toBe(200)
             const savedBody = (await saved.json()) as {
-                budgets: { monthlyUserTokenCap: number | null; automationsPaused: boolean }
+                budgets: {
+                    monthlyUserTokenCap: number | null
+                    monthlyImageGenerationCap: number | null
+                    automationsPaused: boolean
+                }
             }
             expect(savedBody.budgets).toMatchObject({
                 monthlyUserTokenCap: 5000,
+                monthlyImageGenerationCap: 40,
                 automationsPaused: true,
             })
         } finally {
@@ -259,6 +275,41 @@ describe('assistant usage routes', () => {
             expect(refusedPut.status).toBe(403)
         } finally {
             await closeTestDatabase(member.database)
+        }
+    })
+
+    test('reports the monthly image generation count only when the generation store is wired', async () => {
+        const unwired = await openApp(true)
+        try {
+            const response = await unwired.app.handle(
+                new Request(baseURL + '/api/settings/assistant/usage')
+            )
+            const body = (await response.json()) as { monthlyImageGenerationCount?: number }
+            expect(body.monthlyImageGenerationCount).toBeUndefined()
+        } finally {
+            await closeTestDatabase(unwired.database)
+        }
+
+        const { database, app } = await openApp(true, true)
+        try {
+            const jobs = createMediaGenerationStore(database)
+            const reserved = await jobs.reserveImageJob({
+                projectId: 'project-1',
+                prompt: 'A red kite',
+                idempotencyKey: 'call-image-1',
+                leaseOwner: 'usage-test',
+                at: Date.now(),
+                leaseExpiresAt: Date.now() + 60_000,
+            })
+            expect(reserved.kind).toBe('reserved')
+            const response = await app.handle(
+                new Request(baseURL + '/api/settings/assistant/usage')
+            )
+            expect(response.status).toBe(200)
+            const body = (await response.json()) as { monthlyImageGenerationCount?: number }
+            expect(body.monthlyImageGenerationCount).toBe(1)
+        } finally {
+            await closeTestDatabase(database)
         }
     })
 })

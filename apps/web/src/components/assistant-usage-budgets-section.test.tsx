@@ -30,10 +30,12 @@ const usage: AssistantUsage = {
             events: 53,
         },
     ],
+    monthlyImageGenerationCount: 3,
     budgets: {
         monthlyInstallationTokenCap: 100000,
         monthlyUserTokenCap: 5000,
         perRunTokenCap: null,
+        monthlyImageGenerationCap: 20,
         automationsPaused: false,
     },
 }
@@ -140,6 +142,9 @@ async function mountForm(handlers: {
                                     input?.monthlyUserTokenCap ?? usage.budgets.monthlyUserTokenCap,
                                 perRunTokenCap:
                                     input?.perRunTokenCap ?? usage.budgets.perRunTokenCap,
+                                monthlyImageGenerationCap:
+                                    input?.monthlyImageGenerationCap ??
+                                    usage.budgets.monthlyImageGenerationCap,
                                 automationsPaused: usage.budgets.automationsPaused,
                             },
                         }))
@@ -186,6 +191,7 @@ describe('budgetsInputFromCaps', () => {
                     monthlyInstallationTokenCap: '',
                     monthlyUserTokenCap: '5000',
                     perRunTokenCap: '250',
+                    monthlyImageGenerationCap: '',
                 },
                 'en'
             )
@@ -193,6 +199,7 @@ describe('budgetsInputFromCaps', () => {
             monthlyInstallationTokenCap: null,
             monthlyUserTokenCap: 5000,
             perRunTokenCap: 250,
+            monthlyImageGenerationCap: null,
         })
         expect(parseCap('   ', 'en')).toBeNull()
         expect(parseCap('1,000', 'en')).toBe(1000)
@@ -208,6 +215,18 @@ describe('budgetsInputFromCaps', () => {
                     monthlyInstallationTokenCap: '100000',
                     monthlyUserTokenCap: '5000',
                     perRunTokenCap: '0',
+                    monthlyImageGenerationCap: '20',
+                },
+                'en'
+            )
+        ).toBeUndefined()
+        expect(
+            budgetsInputFromCaps(
+                {
+                    monthlyInstallationTokenCap: '100000',
+                    monthlyUserTokenCap: '5000',
+                    perRunTokenCap: '250',
+                    monthlyImageGenerationCap: '0',
                 },
                 'en'
             )
@@ -227,6 +246,7 @@ describe('AssistantUsageBudgetsForm', () => {
                         monthlyInstallationTokenCap: input?.monthlyInstallationTokenCap ?? null,
                         monthlyUserTokenCap: input?.monthlyUserTokenCap ?? null,
                         perRunTokenCap: input?.perRunTokenCap ?? null,
+                        monthlyImageGenerationCap: input?.monthlyImageGenerationCap ?? null,
                         automationsPaused: false,
                     },
                 }
@@ -241,8 +261,13 @@ describe('AssistantUsageBudgetsForm', () => {
             monthlyInstallationTokenCap: 100000,
             monthlyUserTokenCap: 5000,
             perRunTokenCap: null,
+            monthlyImageGenerationCap: 20,
         })
         expect(saveButton(container).textContent?.trim()).toBe(m.common_save())
+        expect(container.textContent).toContain(m.assistant_budgets_image_cap_label())
+        expect(container.textContent).toContain(
+            m.assistant_budgets_image_count_message({ count: '3' })
+        )
     })
 
     test('keeps the save label stable with aria-busy while saving', async () => {
