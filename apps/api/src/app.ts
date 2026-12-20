@@ -170,6 +170,7 @@ import { createComposerAssistService } from './modules/assistant/composer-assist
 import { createComposerAssistRoutes } from './modules/assistant/composer-assist-routes'
 import { createAssistantCredentials } from './modules/assistant/credentials'
 import { createAssistantDueAuthorization } from './modules/assistant/due-authorization'
+import type { InboxAssistComplete } from './modules/assistant/inbox-assist'
 import { createAssistantLeadership, type AssistantLeadership } from './modules/assistant/leadership'
 import {
     createAssistantMemoryService,
@@ -406,6 +407,8 @@ export interface PostdotAppOptions {
     readonly channelGifSettings?: ChannelGifSettingsStore
     /** Replaces the Klipy client in tests, so no request leaves the machine. */
     readonly gifClient?: (apiKey: string) => KlipyClient
+    /** Replaces the inbox assist model call in tests, so no request leaves the machine. */
+    readonly inboxAssistComplete?: InboxAssistComplete
     /** Whether this server asks GitHub for a newer release; seeded from the environment. */
     readonly updateSettings?: InstallationUpdateSettingsStore
     /** The newest release this server checked for; built from `updateSettings` when absent. */
@@ -561,6 +564,7 @@ function createDomainApp({
     gifSettings,
     channelGifSettings,
     gifClient,
+    inboxAssistComplete,
     composerAssistStore: composerAssistStoreOption,
     assistantUsageStore: assistantUsageStoreOption,
     automations,
@@ -1101,6 +1105,7 @@ function createDomainApp({
                 ...(gifSettings === undefined ? {} : { gifSettings }),
                 ...(channelGifSettings === undefined ? {} : { channelGifSettings }),
                 ...(gifClient === undefined ? {} : { gifClient }),
+                ...(inboxAssistComplete === undefined ? {} : { inboxAssistComplete }),
                 composerAssistStore: resolvedComposerAssistStore,
                 updateSettings: updateSettingsStore,
                 updateStatus: updateStatusReader,
@@ -1263,6 +1268,7 @@ export function createApp({
     gifSettings,
     channelGifSettings,
     gifClient,
+    inboxAssistComplete,
     updateSettings,
     updateStatus,
     usageTelemetry,
@@ -1639,6 +1645,7 @@ export function createApp({
         ...(gifSettings === undefined ? {} : { gifSettings }),
         ...(channelGifSettings === undefined ? {} : { channelGifSettings }),
         ...(gifClient === undefined ? {} : { gifClient }),
+        ...(inboxAssistComplete === undefined ? {} : { inboxAssistComplete }),
         updateSettings,
         ...(updateStatus === undefined ? {} : { updateStatus }),
         ...(usageTelemetry === undefined ? {} : { usageTelemetry }),

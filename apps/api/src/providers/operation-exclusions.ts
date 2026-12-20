@@ -33,6 +33,8 @@ export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
         'session-only: the Studio composer reads whether writing help is available to the signed-in person.',
     saveComposerAssistPreference:
         'session-only: the per-person writing help opt-out is a Studio preference, answered in a browser.',
+    assistProjectInboxComment:
+        'session-only: the Studio inbox asks the configured model to triage a comment or draft a reply while a person reviews it; a delegated token has no open inbox to draft into, and a draft is never sent automatically.',
     browserActivateConversationTab:
         'studio-only: these record the browser tabs of the Studio chat pane.',
     browserCloseConversationTab:
