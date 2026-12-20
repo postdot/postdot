@@ -226,14 +226,23 @@ export async function packageStudioImage(options: StudioArchiveOptions) {
             options.image,
         ])
         created = true
-        for (const path of [
-            'public',
-            'licenses',
-            'LICENSE',
-            'THIRD_PARTY_NOTICES.md',
-            'release.json',
-        ])
+        for (const path of ['public', 'licenses', 'LICENSE', 'THIRD_PARTY_NOTICES.md'])
             await command(['docker', 'cp', `${container}:/app/${path}`, join(temporary, path)])
+        try {
+            await command([
+                'docker',
+                'cp',
+                `${container}:/usr/local/bin/release.json`,
+                join(temporary, 'release.json'),
+            ])
+        } catch {
+            await command([
+                'docker',
+                'cp',
+                `${container}:/app/release.json`,
+                join(temporary, 'release.json'),
+            ])
+        }
         return await assembleStudioArchive(temporary, options)
     } finally {
         // Creating/exporting never starts the API, its database or its worker.

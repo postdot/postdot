@@ -10,6 +10,294 @@ installation before you upgrade. The [stability page](/docs/stability) explains 
 each version number promises and how we test upgrades. So far, we've shipped about
 one release a week.
 
+## 0.9.0
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.9.0)
+
+- Released: December 20, 2026
+- Image: `ghcr.io/postdot/postdot:0.9.0`
+- Manifest digest: `sha256:d6fc15c4bdb22ba9859f94f8da7e7936dbef0903ede2f47f29779dfbde67bd43`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.9.0.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/a5fe39f3555e293c8de897937d4bf7f74ac3156b).
+- [Publication and native acceptance](https://github.com/postdot/postdot/actions/runs/50658857190).
+- [Source integration CI](https://github.com/postdot/postdot/actions/runs/50656655519).
+
+### Upgrade from 0.8.0
+
+**Before you upgrade:** back up the database and media and preserve your
+deployment secrets. This release applies twenty migrations, 0077 to 0096, on
+start:
+
+- 0077 adds the `client_review_decided` notification kind, so the member who
+  shared a review link and the post's author hear about a client decision. On
+  SQLite the notification tables are rebuilt with their data; on PostgreSQL
+  the constraints are altered in place.
+- 0078 adds a column for the rich blocks on shared assistant answers, so a
+  shared conversation keeps its previews and charts beside the text. Private
+  sessions already kept them in the transcript.
+- 0079 adds the GIF picker settings: an installation switch with your own
+  Klipy key, stored encrypted, and a per-channel opt-in to re-upload a picked
+  GIF as a file. Both start off, and a publication records which decision
+  each channel took.
+- 0080 adds the media editor state beside a media asset, so a captioned
+  image from the meme editor can be reopened instead of starting over from
+  the flattened export.
+- 0081 adds the analytics collection settings, one switch for the
+  installation and one opt-out per channel, plus an index for the workspace
+  period read. Engagement now collects on a schedule by default instead of
+  only when someone presses Refresh.
+- 0082 adds the project share link table: a public, read-only calendar or
+  client report page that needs no account. Only a hash of the link token is
+  stored, and a link dies when it expires, is revoked, or its creator loses
+  the right that created it.
+- 0083 adds the post comments table. A team thread on a post carries mentions
+  and a resolved state, and an external reviewer comments through a review
+  link in the same thread.
+- 0084 adds the post assignee and post-level tags, so a draft with no
+  destination yet (an idea) can carry both before it has publications.
+- 0085 adds the project feeds tables. Feeds are off at installation level and
+  per project, items are deduplicated by guid and by link, and a feed keeps
+  its validators so a quiet feed answers `304`.
+- 0086 adds the composer writing help settings: an installation switch that
+  starts off, a per-person opt-out, and a usage counter that counts actions
+  and never stores the texts that were proposed.
+- 0087 adds the recurrence controls on evergreen publications: pause, an end
+  date, a weekly cadence, and rotating text variants.
+- 0088 adds the publisher credential health table, one row per credential
+  with its last success, last failure, reported quota and refresh backoff.
+- 0089 adds the project exports tables. An archive build runs as a leased
+  job and is handed out through an expiring, single-purpose download link
+  that answers `410` after it expires.
+- 0090 adds the marketing tools tables: the per-project marketing switch,
+  campaigns, and the post's campaign and UTM opt-out. Everything starts off.
+- 0091 freezes the effective UTM parameters on each target revision when it
+  is pinned, so later renames or switch changes cannot rewrite a payload
+  that was already approved. Revisions pinned before this migration dispatch
+  untracked, with the clean content as written.
+- 0092 adds the CSV import receipts table, one row per imported source row,
+  with a 30-day replay window. Resending the same file under the same import
+  id replays the post it already created instead of creating a second one.
+- 0093 adds the assistant usage ledger and the budget columns beside the
+  installation assistant settings: a monthly cap, a per-run cap and the
+  automations kill switch. A null cap means unlimited for that scope.
+- 0094 adds the agentic automations and runs tables, with the permission
+  grant, channel scope, schedule and failure counter of each automation.
+  Three consecutive failed runs pause an automation.
+- 0095 adds the scheduler and foreign-key indexes for the automations
+  tables, ordered so the due query and the runs list need no temporary sort.
+- 0096 adds the automation event trigger columns. An event automation names
+  one happening, and a partial unique index makes the same happening claim
+  at most one run per automation. On SQLite both tables are rebuilt; on
+  PostgreSQL the constraints swap in place.
+
+Every migration is expand-only: a 0.8.0 binary ignores the new tables and
+columns. There is still no downgrade path on a migrated database beyond
+restoring your pre-upgrade backup with the 0.8.0 image.
+
+No new environment variable is required. Two settings do change where you
+set them up: the container entrypoint is now the compiled production binary
+at `/usr/local/bin/postdot`, so replace any entrypoint or command override
+that ran `bun /app/postdot.js` with `/usr/local/bin/postdot`. Bun stays in
+the base image for the healthcheck and for operator probes with
+`docker exec`. The new feature switches also start off until you turn them
+on: feeds, marketing tools, composer writing help and the GIF picker.
+
+The API, MCP and the CLI gain the operations for the features below:
+campaigns and UTM tracking, feeds, project archives, CSV import receipts,
+assistant usage and budgets, agentic automations with manual, scheduled and
+event triggers, inbox triage and assisted reply, post comments, share
+links, connection health and the analytics collection settings. In the CLI
+that is `projects campaigns`, `feeds list|add|items|pause|resume|remove|switch`
+and the installation `feeds switch`, `exports list|start|get|download|import`,
+`posts import-csv --import-id`, `settings assistant usage`,
+`settings assistant budgets set`, and
+`automations list|create|get|update|delete|run|runs`, with
+`--event-kind comment_received|publication_failed|feed_item` for event
+triggers. If you pin the CLI,
+`npm install -g @postdot/cli@0.9.0` replaces `0.8.0`. This release changes
+no n8n nodes: in n8n, `@postdot/n8n-nodes-postdot` stays at `0.1.1`.
+
+### Agentic automations
+
+An automation wakes the assistant with a plain-language mission you write,
+inside permissions chosen per automation at setup time. It can run by hand,
+on a schedule (weekday, time and time zone), or when an event happens in
+its project: a new comment on a publication (`comment_received`), a
+publication that settled as failed (`publication_failed`), or a new feed
+item (`feed_item`). The same happening claims at most one run per
+automation, however often the event is retried.
+
+The grant is a list of actions (`draft`, `schedule`, `publish`,
+`reply_comments`) and an optional channel scope, and Postdot re-reads it
+before every run and checks the grant, the channels, the kill switch and
+the action cap on every tool call mid-run. Publishing happens only when the
+owner enabled it in the grant. Event payloads reach the mission as untrusted
+data, runs for one automation never overlap, and three consecutive failed
+runs pause the automation until someone restarts it. You manage automations
+on the project's Automations page in Studio or with the `automations`
+commands in the CLI.
+
+### Assistant budgets and the kill switch
+
+Every model call for the assistant, the composer writing help or an
+automation now writes one row to a durable usage ledger: who ran it, where,
+with which provider and model, and how many tokens it used. No prompt or
+completion text lands in the ledger. Installation settings show the usage
+and hold two caps (monthly and per run) plus the automations kill switch:
+while the switch is on, no new automation run may start, a run that reaches
+its token cap stops, and budget changes apply atomically. The CLI reads the
+same numbers with `settings assistant usage` and sets the caps with
+`settings assistant budgets set`.
+
+### Inbox triage and assisted reply
+
+The project inbox gains two assistant actions on each comment, for owners
+and editors, when a model is configured. **Triage** labels the comment
+(question, praise, feedback, issue or spam) with a priority, whether it
+needs a reply, and a one-line summary, so a busy inbox reads at a glance.
+**Draft reply** writes a suggested answer into the reply box for you to
+review and send yourself: the assistant never sends anything. Both actions
+use the same monthly budget as the rest of the assistant, and when that
+budget is used up the inbox row says so instead of drafting.
+
+### Campaigns and UTM tracking
+
+A project can turn on **Marketing tools** in its settings. The mode is off
+by default, and while it is off the campaign routes answer not found and no
+link is tracked at publish time. With the mode on, a project keeps named
+campaigns (a name unique per project, an optional color and an optional
+date range), a post assigned to a campaign feeds `utm_campaign` at publish
+time, and a per-post opt-out leaves that post untracked. Deleting a campaign
+unassigns its posts. The UTM parameters are frozen on the target revision
+when it is pinned for review or scheduling, and dispatch recomposes the
+tracked link from the pinned clean content and that snapshot on every
+attempt, so a later rename, toggle or opt-out change cannot rewrite an
+approved payload or drift between retries.
+
+### Feeds
+
+An installation and each project can follow RSS and Atom feeds from
+**Settings**. Feeds are off at both levels until you turn them on. A feed
+turns its new items into reviewable drafts, deduplicates items by guid and
+by link, polls with conditional requests when a feed is quiet, and backs
+off after a failed poll instead of asking again on every tick. You manage
+feeds in the installation and project settings in Studio, or with the
+`feeds` commands in the CLI, including the installation-level switch.
+
+### Project archives
+
+Exporting a project writes a zip archive in a background job, and the
+request list shows its size or the reason it failed. Downloading uses an
+expiring, single-purpose link that answers `410` after it expires. The same
+section imports an archive back into a project. In Studio both live in the
+project settings; in the CLI they are `exports list|start|get|download|import`.
+
+### Imports you can retry
+
+CSV import gains column mapping, date-format detection and presets
+([#574](https://github.com/postdot/postdot/pull/574)), and every row now
+leaves a receipt. Retry a lost response by resending the same file with the
+same `--import-id`: a row that already succeeded replays its post id
+instead of creating a second post, and the CLI reports the replayed rows. A
+failed row may be retried with corrected content under the same import id,
+while a fresh import id re-imports the same file on purpose. Receipts stop
+replaying 30 days after the attempt that last owned the row.
+
+### Comments, assignees and recurrence
+
+A post now carries its own comment thread, with mentions of project members
+and a resolved state, and only a hash of each review link token is stored
+for the external reviewers who comment through a link. Posts also gain an
+assignee and post-level tags, so an idea with no destination yet can be
+assigned and filed before it has publications. Recurring publications can
+pause, end on a date, repeat weekly and rotate through text variants,
+instead of one fixed interval with the same text.
+
+### Composer help, GIFs and the meme editor
+
+Composer writing help starts off: an administrator turns it on beside the
+assistant settings, each person can opt out for themselves, and the usage
+counter records action names and counts, never the proposed texts. The GIF
+picker stays off until the installation stores its own Klipy key; a channel
+that opts in re-uploads a picked GIF as a file, and each publication records
+whether its channel took the link, the re-upload or an omission with a
+reason. The meme editor saves its layer document beside the media asset, so
+a captioned image can be reopened and edited later. When a client decides
+on a review link, the member who shared the link and the post's author now
+hear about it as a notification of its own kind. Shared assistant answers
+also keep their rich blocks (previews, charts, choices and cards) beside
+the text, on the phone as in Studio.
+
+### Sharing, health and analytics
+
+A project (or a workspace client's group of projects) can share a public,
+read-only page: a planning calendar, or a branded report over a chosen
+period. Only a hash of the token is stored, a report never shows drafts, and
+the page rechecks the creator's right on every open. Publisher credentials
+gain a health record (last success, last failure, reported quota, refresh
+backoff), connections refresh before a grant lapses, and a person hears
+about a lapsed grant once per reason, not every hour. Engagement collects
+on a schedule under an installation setting with a per-channel opt-out, so
+the Performance dashboard compares periods without anyone pressing Refresh
+first.
+
+### Languages
+
+Studio ships in 21 languages, and the documentation is localized in the
+same 21. The new surfaces in this release, automations (including event
+triggers), inbox triage and assisted reply, feeds, archives and budgets,
+ship in all 21 catalogs.
+
+### Self-hosting and operations
+
+The production image now runs a compiled Bun 1.5 binary: the entrypoint is
+`/usr/local/bin/postdot`, built ahead of time from the same server
+assembly, and the bundled `postdot.js` is gone from the image. Studio
+assets are served from disk under `/app/public` (see the
+`/app/apps/web/dist` symlink in the Dockerfile), migrations ship under
+`/app/migrations`, and Bun stays in the slim base image for the healthcheck
+and operator probes. The dependency baseline was refreshed for this release
+in [#607](https://github.com/postdot/postdot/pull/607): `nodemailer` 10.6.8,
+`@tanstack/react-query` 5.108.9, `@legendapp/list` 3.10.0, `@tiptap/*`
+3.35.3, `better-auth` 1.7.31 and `ws` 8.23.4. Bun is 1.5.0, FFmpeg stays
+9.1, and the image still negotiates hybrid post-quantum key exchange
+(`X25519MLKEM768`) first, with a classical fallback. Deferrals that did not
+move are recorded in `.github/deferred-dependencies.json` and tracked in
+[#78](https://github.com/postdot/postdot/issues/78).
+
+### Other changes
+
+- This release ships with `@postdot/cli` `0.9.0` and
+  `@postdot/n8n-nodes-postdot` `0.1.1`.
+
+### Known issue
+
+- The Expo build tooling still carries `tar` 7.5.24, whose advisories are
+  fixed only in `tar` 8. `@expo/cli` declares `tar ^7.5.2` and uses it for one
+  thing: extracting the Expo project template from the npm registry during
+  `expo prebuild`, which never runs in the image or at runtime. `tar` 8
+  changed the extract call `@expo/cli` makes, so the fixed line cannot be
+  forced under it ([#480](https://github.com/postdot/postdot/pull/480)). This
+  moves when `@expo/cli` adopts `tar` 8, tracked in
+  [#78](https://github.com/postdot/postdot/issues/78).
+- Zod 3 copies remain under `@atproto/*` (the deferred Bluesky bump) and under
+  `@n8n/*` in `integrations/`, affected by
+  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5): an
+  oversized input can exhaust memory. Only an authenticated client or a server
+  you connect can send one. The production Zod 4 copy resolves past the fixed
+  boundary. This moves with the deferred `@atproto/api` bump and a breaking
+  `@n8n/node-cli` major, tracked in
+  [#78](https://github.com/postdot/postdot/issues/78).
+- The mobile app carries three moderate `css-what` advisories through
+  `react-native-svg`. The fix needs `css-what` 8.1.0, a major outside the
+  pinned Expo SDK 54 train, so it moves when that train moves. Triggering one
+  needs crafted CSS selectors fed to the app's parser.
+- The mobile app also carries a moderate `decode-uri-component` advisory
+  through `expo-router`'s query string parser: malformed percent-encoded input
+  decodes exponentially. No release fixes it yet, it needs an app URL you
+  opened, and no self-hosted server or Studio build includes it.
+
 ## 0.8.0
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.8.0)
