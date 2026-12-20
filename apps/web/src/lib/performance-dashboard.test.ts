@@ -10,6 +10,7 @@ import {
     heatBucket,
     heatGrid,
     labelCharactersFor,
+    performanceToolbarVisible,
     providerCatalog,
     seriesColors,
     shiftDayKey,
@@ -410,5 +411,39 @@ describe('labels and colours', () => {
         expect(seriesColors(Array.from({ length: 8 }, (_, index) => `c${index}`)).get('c7')).toBe(
             'var(--chart-series-6)'
         )
+    })
+})
+
+describe('performance toolbar visibility', () => {
+    it('hides the toolbars over a record with nothing published yet and nothing active', () => {
+        expect(
+            performanceToolbarVisible({ hasPublishedHistory: false, hasActiveFilter: false })
+        ).toBe(false)
+    })
+
+    it('keeps the toolbars when the record has history the current view missed', () => {
+        // A period or filter can narrow a published record to zero; the controls that
+        // widen or clear it must stay, or the empty page becomes a dead end.
+        expect(
+            performanceToolbarVisible({ hasPublishedHistory: true, hasActiveFilter: false })
+        ).toBe(true)
+        expect(
+            performanceToolbarVisible({ hasPublishedHistory: true, hasActiveFilter: true })
+        ).toBe(true)
+    })
+
+    it('keeps the toolbars for an active filter even on an empty record, so it can be cleared', () => {
+        expect(
+            performanceToolbarVisible({ hasPublishedHistory: false, hasActiveFilter: true })
+        ).toBe(true)
+    })
+
+    it('keeps the toolbars while the history is still unknown', () => {
+        expect(
+            performanceToolbarVisible({ hasPublishedHistory: null, hasActiveFilter: false })
+        ).toBe(true)
+        expect(
+            performanceToolbarVisible({ hasPublishedHistory: null, hasActiveFilter: true })
+        ).toBe(true)
     })
 })

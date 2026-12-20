@@ -8,6 +8,7 @@ import { ProjectPerformanceToolbar } from '@/components/performance/performance-
 import { ProjectPerformanceDashboard } from '@/components/performance/project-performance-dashboard'
 import { api } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
+import { performanceToolbarVisible } from '@/lib/performance-dashboard'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import {
     parseDeliveryAnalyticsChannel,
@@ -126,22 +127,41 @@ function PerformancePage({
     const navigate = Route.useNavigate()
     const update = (search: Record<string, unknown>) =>
         void navigate({ search: current => ({ ...current, ...search }), replace: true })
+    const { project } = useProjectDashboard()
+    // The header period and comparison are view controls over the same record as the
+    // dashboard row, so both answer to one history read: any publication ever, outside
+    // the current period and channel filter (the report page reads the same key).
+    const publishedHistoryQuery = useQuery({
+        queryKey: [...projectQueryKeys.publicationQueues(project.id), 'performance-history'],
+        queryFn: () => api.listPublications(project.id, { state: 'published', limit: 1 }),
+        staleTime: 30_000,
+    })
+    const hasPublishedHistory = publishedHistoryQuery.isSuccess
+        ? publishedHistoryQuery.data.publications.length > 0
+        : null
+    const showToolbar = performanceToolbarVisible({
+        hasPublishedHistory,
+        hasActiveFilter: channelId !== null,
+    })
 
     return (
         <PageFrame
             title={m.nav_performance()}
             action={
-                <ProjectPerformanceToolbar
-                    days={days}
-                    compare={compare}
-                    onDaysChange={next => update({ days: next })}
-                    onCompareChange={next => update({ compare: next ? undefined : false })}
-                />
+                showToolbar ? (
+                    <ProjectPerformanceToolbar
+                        days={days}
+                        compare={compare}
+                        onDaysChange={next => update({ days: next })}
+                        onCompareChange={next => update({ compare: next ? undefined : false })}
+                    />
+                ) : undefined
             }>
             <ProjectPerformanceDashboard
                 days={days}
                 compare={compare}
                 channelId={channelId}
+                hasPublishedHistory={hasPublishedHistory}
                 timeAxis={timeAxis}
                 onCompareChange={next => update({ compare: next ? undefined : false })}
                 onChannelChange={next => update({ deliveryChannel: next ?? undefined })}
