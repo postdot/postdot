@@ -17,8 +17,10 @@ import type { DatabaseHandle } from './client'
  *
  * The monthly image cap lives on `installation_assistant_config` beside the
  * token caps (0093). A null cap means unlimited. The billable count for a
- * month is every job that may have spent money: completed, plus the ones
- * still in flight or ambiguous, so concurrent starts cannot race past it.
+ * month is every image job past the fence, whatever status it reached, and
+ * `reserveImageJob` checks it atomically with the fence so concurrent starts
+ * cannot race past it. One job per idempotency key replays instead of
+ * spending twice when a durable call is retried after a crash.
  */
 
 export const mediaGenerationModalities = ['image', 'video', 'audio'] as const
@@ -47,6 +49,7 @@ export interface MediaGenerationJob {
     readonly parametersJson: string
     readonly effectStartedAt: number | null
     readonly externalJobId: string | null
+    readonly idempotencyKey: string | null
     readonly mediaAssetId: string | null
     readonly estimatedCostMicros: number | null
     readonly errorMessage: string | null
@@ -66,13 +69,24 @@ export interface CreateMediaGenerationJobInput {
     readonly prompt: string
     readonly parameters?: Readonly<Record<string, unknown>>
     readonly estimatedCostMicros?: number | null
+    /** Durable caller key (`call-<callId>`); one job per key, enforced by index. */
+    readonly idempotencyKey?: string | null
     readonly at?: number
 }
+
+/**
+ * Outcome of the atomic cap check + idempotency lookup + fence: the caller may
+ * spend only on `reserved`; `existing` replays or refuses by the row's status.
+ */
+export type ReserveMediaGenerationJobResult =
+    | { readonly kind: 'reserved'; readonly job: MediaGenerationJob }
+    | { readonly kind: 'existing'; readonly job: MediaGenerationJob }
+    | { readonly kind: 'cap_exceeded'; readonly count: number; readonly cap: number }
 
 export interface MediaGenerationMonthlyCapStatus {
     /** Start of the calendar month (UTC, epoch ms) the count covers. */
     readonly monthStart: number
-    /** Billable jobs started this month: completed, submitting, running or ambiguous. */
+    /** Image jobs that passed the submission fence this month (money may have been spent). */
     readonly count: number
     /** Installation cap for the month; null means unlimited. */
     readonly cap: number | null
@@ -91,6 +105,7 @@ interface JobRow {
     readonly parameters_json: string
     readonly effect_started_at: number | null
     readonly external_job_id: string | null
+    readonly idempotency_key: string | null
     readonly media_asset_id: string | null
     readonly estimated_cost_micros: number | null
     readonly error_message: string | null
@@ -102,7 +117,7 @@ interface JobRow {
 }
 
 const jobColumns = `"id", "project_id", "user_id", "modality", "status", "provider_connection_id",
-    "model_id", "prompt", "parameters_json", "effect_started_at", "external_job_id",
+    "model_id", "prompt", "parameters_json", "effect_started_at", "external_job_id", "idempotency_key",
     "media_asset_id", "estimated_cost_micros", "error_message", "lease_owner",
     "lease_expires_at", "created_at", "updated_at", "completed_at"`
 
@@ -119,6 +134,7 @@ function toJob(row: JobRow): MediaGenerationJob {
         parametersJson: row.parameters_json,
         effectStartedAt: row.effect_started_at === null ? null : Number(row.effect_started_at),
         externalJobId: row.external_job_id,
+        idempotencyKey: row.idempotency_key,
         mediaAssetId: row.media_asset_id,
         estimatedCostMicros:
             row.estimated_cost_micros === null ? null : Number(row.estimated_cost_micros),
@@ -164,8 +180,8 @@ export function createMediaGenerationStore(
                     `insert into "media_generation_jobs"
                         ("id", "project_id", "user_id", "modality", "prompt", "parameters_json",
                          "provider_connection_id", "model_id", "estimated_cost_micros",
-                         "created_at", "updated_at")
-                     values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)`
+                         "idempotency_key", "created_at", "updated_at")
+                     values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11)`
                 )
                 .run(
                     id,
@@ -177,6 +193,7 @@ export function createMediaGenerationStore(
                     input.providerConnectionId ?? null,
                     input.modelId ?? null,
                     input.estimatedCostMicros ?? null,
+                    input.idempotencyKey ?? null,
                     at
                 )
             const job = await load(id)
@@ -246,7 +263,7 @@ export function createMediaGenerationStore(
 
         /**
          * Fenced completion: only a job still submitting or running can complete,
-         * and the row must name the asset it produced (also a CHECK constraint).
+         * and the row must name the asset it produced.
          */
         async completeJob(input: {
             readonly id: string
@@ -328,9 +345,10 @@ export function createMediaGenerationStore(
         },
 
         /**
-         * This month's billable count against the installation cap. The count
-         * includes in-flight and ambiguous jobs because each may have spent
-         * money; failed and cancelled jobs that never passed the fence are out.
+         * This month's billable count against the installation cap: image jobs
+         * whose submission fence is set, whatever status they reached after it.
+         * A fenced failure may still have been charged by the provider, so it
+         * counts; a job cancelled before the fence never spent and does not.
          */
         async monthlyCapStatus(options?: {
             readonly at?: number
@@ -343,7 +361,7 @@ export function createMediaGenerationStore(
                 .statement<{ readonly count: number }, [number, number]>(`
                     select count(*) as "count" from "media_generation_jobs"
                     where "created_at" >= ?1 and "created_at" < ?2
-                      and "status" in ('completed', 'submitting', 'running', 'submit_ambiguous')
+                      and "modality" = 'image' and "effect_started_at" is not null
                 `)
                 .get(monthStart, nextMonthStart)
             const capRow = await sql
@@ -356,6 +374,128 @@ export function createMediaGenerationStore(
                 capRow?.cap === null || capRow?.cap === undefined ? null : Number(capRow.cap)
             const count = Number(counted?.count ?? 0)
             return { monthStart, count, cap, allowed: cap === null || count < cap }
+        },
+
+        /** The one job a durable call key owns, whichever project it sits in. */
+        async getJobByIdempotencyKey(key: string): Promise<MediaGenerationJob | null> {
+            const row = await sql
+                .statement<JobRow>(
+                    `select ${jobColumns} from "media_generation_jobs" where "idempotency_key" = ?1`
+                )
+                .get(key)
+            return row === null ? null : toJob(row)
+        },
+
+        /**
+         * Cap check, idempotency lookup and submission fence in one immediate
+         * transaction, so concurrent starts cannot race past the monthly cap
+         * and a retried durable call can never fence (or spend) twice. A
+         * queued row found by key is fenced here and reported `reserved`; a
+         * row past the fence is reported `existing` for the caller to replay
+         * or refuse by status.
+         */
+        async reserveImageJob(input: {
+            readonly projectId: string
+            readonly userId?: string | null
+            readonly providerConnectionId?: string | null
+            readonly modelId?: string | null
+            readonly prompt: string
+            readonly parameters?: Readonly<Record<string, unknown>>
+            readonly estimatedCostMicros?: number | null
+            readonly idempotencyKey: string | null
+            readonly leaseOwner: string
+            readonly at: number
+            readonly leaseExpiresAt: number
+        }): Promise<ReserveMediaGenerationJobResult> {
+            return sql.transaction(async () => {
+                const fence = async (jobId: string) => {
+                    await sql
+                        .statement(
+                            `update "media_generation_jobs"
+                             set "status" = 'submitting', "effect_started_at" = ?2,
+                                 "lease_owner" = ?3, "lease_expires_at" = ?4, "updated_at" = ?2,
+                                 "error_message" = null
+                             where "id" = ?1 and "status" = 'queued'`
+                        )
+                        .run(jobId, input.at, input.leaseOwner, input.leaseExpiresAt)
+                }
+                const loadById = async (jobId: string) => {
+                    const row = await sql
+                        .statement<JobRow>(
+                            `select ${jobColumns} from "media_generation_jobs" where "id" = ?1`
+                        )
+                        .get(jobId)
+                    if (row === null) throw new Error('generation job row vanished in reserve')
+                    return toJob(row)
+                }
+
+                const monthStart = monthStartOf(input.at)
+                const startDate = new Date(monthStart)
+                const nextMonthStart = Date.UTC(
+                    startDate.getUTCFullYear(),
+                    startDate.getUTCMonth() + 1,
+                    1
+                )
+                const counted = await sql
+                    .statement<{ readonly count: number }, [number, number]>(`
+                        select count(*) as "count" from "media_generation_jobs"
+                        where "created_at" >= ?1 and "created_at" < ?2
+                          and "modality" = 'image' and "effect_started_at" is not null
+                    `)
+                    .get(monthStart, nextMonthStart)
+                const capRow = await sql
+                    .statement<{ readonly cap: number | null }, []>(`
+                        select "monthly_image_generation_cap" as "cap"
+                        from "installation_assistant_config" where "id" = 'default'
+                    `)
+                    .get()
+                const cap =
+                    capRow?.cap === null || capRow?.cap === undefined ? null : Number(capRow.cap)
+                const count = Number(counted?.count ?? 0)
+
+                if (input.idempotencyKey !== null) {
+                    const existing = await sql
+                        .statement<JobRow>(
+                            `select ${jobColumns} from "media_generation_jobs"
+                             where "idempotency_key" = ?1`
+                        )
+                        .get(input.idempotencyKey)
+                    if (existing !== null) {
+                        if (existing.status !== 'queued')
+                            return { kind: 'existing', job: toJob(existing) }
+                        if (cap !== null && count >= cap)
+                            return { kind: 'cap_exceeded', count, cap }
+                        await fence(existing.id)
+                        return { kind: 'reserved', job: await loadById(existing.id) }
+                    }
+                }
+
+                if (cap !== null && count >= cap) return { kind: 'cap_exceeded', count, cap }
+
+                const id = createId()
+                await sql
+                    .statement(
+                        `insert into "media_generation_jobs"
+                            ("id", "project_id", "user_id", "modality", "prompt", "parameters_json",
+                             "provider_connection_id", "model_id", "estimated_cost_micros",
+                             "idempotency_key", "created_at", "updated_at")
+                         values (?1, ?2, ?3, 'image', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)`
+                    )
+                    .run(
+                        id,
+                        input.projectId,
+                        input.userId ?? null,
+                        input.prompt,
+                        JSON.stringify(input.parameters ?? {}),
+                        input.providerConnectionId ?? null,
+                        input.modelId ?? null,
+                        input.estimatedCostMicros ?? null,
+                        input.idempotencyKey,
+                        input.at
+                    )
+                await fence(id)
+                return { kind: 'reserved', job: await loadById(id) }
+            }, 'immediate')
         },
     }
 }

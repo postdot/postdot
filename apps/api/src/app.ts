@@ -1494,6 +1494,7 @@ export function createApp({
                                   'assistant-media-generation'
                               ),
                           settings: settings.settings,
+                          access: assistantAccess,
                           jobs: createMediaGenerationStore(database),
                           media,
                       }),

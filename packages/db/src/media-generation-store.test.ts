@@ -166,7 +166,7 @@ describe('media generation store', () => {
                 .statement(
                     `insert into "installation_assistant_config"
                         ("id", "monthly_image_generation_cap", "updated_at")
-                     values ('default', 2, ?1)`
+                     values ('default', 3, ?1)`
                 )
                 .run(june)
 
@@ -201,9 +201,30 @@ describe('media generation store', () => {
             })
             await store.failJob({ id: failedNow.id, errorMessage: 'nope', at: june })
 
+            // A fenced failure still counts: the provider may have charged for it.
+            // A job cancelled before the fence, and a fenced video job, do not.
+            const cancelledQueued = await store.createJob({
+                projectId,
+                prompt: 'never submitted',
+                at: june,
+            })
+            await store.cancelJob({ id: cancelledQueued.id, at: june })
+            const videoNow = await store.createJob({
+                projectId,
+                prompt: 'a clip',
+                modality: 'video',
+                at: june,
+            })
+            await store.markSubmitting({
+                id: videoNow.id,
+                leaseOwner: 'w',
+                at: june,
+                leaseExpiresAt: june + 1000,
+            })
+
             expect(await store.monthlyCapStatus()).toMatchObject({
-                count: 1,
-                cap: 2,
+                count: 2,
+                cap: 3,
                 allowed: true,
             })
 
@@ -219,8 +240,8 @@ describe('media generation store', () => {
                 leaseExpiresAt: june + 1000,
             })
             expect(await store.monthlyCapStatus()).toMatchObject({
-                count: 2,
-                cap: 2,
+                count: 3,
+                cap: 3,
                 allowed: false,
             })
         } finally {
@@ -252,6 +273,120 @@ describe('media generation store', () => {
                 first.id,
             ])
             expect(await store.getJob(projectId, 'missing')).toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('reserve atomically caps concurrent starts and replays one job per idempotency key', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { projectId } = await seed(database)
+            const store = createMediaGenerationStore(database, { now: () => june })
+            await database.sql
+                .statement(
+                    `insert into "installation_assistant_config"
+                        ("id", "monthly_image_generation_cap", "updated_at")
+                     values ('default', 2, ?1)`
+                )
+                .run(june)
+
+            const attempts = await Promise.all(
+                ['a', 'b', 'c', 'd', 'e'].map(key =>
+                    store.reserveImageJob({
+                        projectId,
+                        userId: 'ada',
+                        prompt: `prompt ${key}`,
+                        idempotencyKey: `call-${key}`,
+                        leaseOwner: 'w',
+                        at: june,
+                        leaseExpiresAt: june + 60_000,
+                    })
+                )
+            )
+            expect(attempts.filter(result => result.kind === 'reserved')).toHaveLength(2)
+            expect(attempts.filter(result => result.kind === 'cap_exceeded')).toHaveLength(3)
+            expect(await store.monthlyCapStatus()).toMatchObject({ count: 2, cap: 2 })
+
+            // A retry of a reserved call finds the same fenced job, never a second one.
+            const winner = attempts.find(result => result.kind === 'reserved')
+            if (winner?.kind !== 'reserved' || winner.job.idempotencyKey === null)
+                throw new Error('expected a reserved attempt to retry')
+            const retry = await store.reserveImageJob({
+                projectId,
+                userId: 'ada',
+                prompt: winner.job.prompt,
+                idempotencyKey: winner.job.idempotencyKey,
+                leaseOwner: 'w',
+                at: june + 1000,
+                leaseExpiresAt: june + 61_000,
+            })
+            expect(retry.kind).toBe('existing')
+            if (retry.kind === 'existing') {
+                expect(retry.job.id).toBe(winner.job.id)
+                expect(retry.job.status).toBe('submitting')
+                expect(retry.job.effectStartedAt).toBe(june)
+            }
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('reserve fences a queued row already carrying the idempotency key', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { projectId } = await seed(database)
+            const store = createMediaGenerationStore(database, { now: () => june })
+
+            const queued = await store.createJob({
+                projectId,
+                prompt: 'queued first',
+                idempotencyKey: 'call-queued',
+                at: june,
+            })
+            const resumed = await store.reserveImageJob({
+                projectId,
+                userId: 'ada',
+                prompt: 'queued first',
+                idempotencyKey: 'call-queued',
+                leaseOwner: 'w',
+                at: june + 2000,
+                leaseExpiresAt: june + 62_000,
+            })
+            expect(resumed.kind).toBe('reserved')
+            if (resumed.kind === 'reserved') {
+                expect(resumed.job.id).toBe(queued.id)
+                expect(resumed.job.status).toBe('submitting')
+                expect(resumed.job.effectStartedAt).toBe(june + 2000)
+            }
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('deleting the asset of a completed job nulls the reference without throwing', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { projectId } = await seed(database)
+            await seedAsset(database, projectId, 'asset-deleted')
+            const store = createMediaGenerationStore(database, { now: () => june })
+
+            const job = await store.createJob({ projectId, prompt: 'done then deleted', at: june })
+            await store.markSubmitting({
+                id: job.id,
+                leaseOwner: 'w',
+                at: june,
+                leaseExpiresAt: june + 1000,
+            })
+            await store.completeJob({ id: job.id, mediaAssetId: 'asset-deleted', at: june })
+
+            await database.sql
+                .statement('delete from "media_assets" where "id" = ?1')
+                .run('asset-deleted')
+
+            const after = await store.getJob(projectId, job.id)
+            expect(after?.status).toBe('completed')
+            expect(after?.mediaAssetId).toBeNull()
         } finally {
             await closeTestDatabase(database)
         }

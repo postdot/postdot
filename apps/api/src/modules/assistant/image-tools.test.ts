@@ -61,6 +61,8 @@ interface Fixture {
     calls: { generate: number }
     setEnabled: (value: boolean) => void
     setResult: (result: AssistantImagesResult) => void
+    setCanEdit: (value: boolean) => void
+    setMaxBytes: (value: number) => void
 }
 
 async function withFixture<T>(
@@ -107,6 +109,8 @@ async function withFixture<T>(
         const calls = { generate: 0 }
         const state = {
             enabled: true,
+            canEdit: true,
+            maxBytes: 2_000_000,
             result: {
                 stopReason: 'stop',
                 model: 'test-image-model',
@@ -137,6 +141,12 @@ async function withFixture<T>(
                 calls.generate += 1
                 return state.result
             },
+            async canEditProject() {
+                return state.canEdit
+            },
+            async maxImageBytes() {
+                return state.maxBytes
+            },
             jobs,
             ingestGenerated: input => ingestGeneratedImage(media, input),
         }
@@ -151,6 +161,12 @@ async function withFixture<T>(
             },
             setResult: result => {
                 state.result = result
+            },
+            setCanEdit: value => {
+                state.canEdit = value
+            },
+            setMaxBytes: value => {
+                state.maxBytes = value
             },
         })
     } finally {
@@ -318,6 +334,104 @@ describe('generate_image tool', () => {
                 generatedAt: new Date(t0).toISOString(),
             })
             expect(asset?.asset.state).toBe('ready')
+        })
+    })
+
+    test('a viewer is refused before any job or provider call', async () => {
+        await withFixture(async ({ access, calls, setCanEdit, database }) => {
+            setCanEdit(false)
+            await expect(
+                runGenerateImageTool(
+                    toolInput(),
+                    fakeApi(),
+                    snapshot,
+                    access,
+                    { userId, callId: 'viewer-1' },
+                    () => t0
+                )
+            ).rejects.toThrowError(/editor role/)
+            expect(calls.generate).toBe(0)
+            expect(await createMediaGenerationStore(database).listJobs(projectId)).toEqual([])
+        })
+    })
+
+    test('a retry with the same callId after submission never calls the provider twice', async () => {
+        await withFixture(async ({ access, calls, database }) => {
+            const jobs = createMediaGenerationStore(database, { now: () => t0 })
+            const reserved = await jobs.reserveImageJob({
+                projectId,
+                userId,
+                prompt: 'a glass koi poster',
+                idempotencyKey: 'call-retry-1',
+                leaseOwner: `assistant:${userId}`,
+                at: t0,
+                leaseExpiresAt: t0 + 60_000,
+            })
+            expect(reserved.kind).toBe('reserved')
+
+            await expect(
+                runGenerateImageTool(
+                    toolInput(),
+                    fakeApi(),
+                    snapshot,
+                    access,
+                    { userId, callId: 'retry-1' },
+                    () => t0
+                )
+            ).rejects.toThrowError(/already in progress/)
+            expect(calls.generate).toBe(0)
+            expect(await jobs.listJobs(projectId)).toHaveLength(1)
+        })
+    })
+
+    test('a retry with the same callId after completion replays the stored asset', async () => {
+        await withFixture(async ({ access, calls }) => {
+            const actor = { userId, callId: 'done-1' }
+            const first = await runGenerateImageTool(
+                toolInput(),
+                fakeApi(),
+                snapshot,
+                access,
+                actor,
+                () => t0
+            )
+            const second = await runGenerateImageTool(
+                toolInput(),
+                fakeApi(),
+                snapshot,
+                access,
+                actor,
+                () => t0
+            )
+            expect(calls.generate).toBe(1)
+            expect(second.block).toEqual(first.block)
+        })
+    })
+
+    test('an oversized provider payload is refused from its base64 length, before storing', async () => {
+        await withFixture(async ({ access, calls, setResult, setMaxBytes, database }) => {
+            setMaxBytes(100)
+            setResult({
+                stopReason: 'stop',
+                model: 'test-image-model',
+                provider: 'openrouter',
+                images: [{ data: 'A'.repeat(4000), mimeType: 'image/png' }],
+            })
+            await expect(
+                runGenerateImageTool(
+                    toolInput(),
+                    fakeApi(),
+                    snapshot,
+                    access,
+                    { userId, callId: 'big-1' },
+                    () => t0
+                )
+            ).rejects.toThrowError(/too large/)
+            expect(calls.generate).toBe(1)
+            const jobs = await createMediaGenerationStore(database).listJobs(projectId)
+            expect(jobs).toHaveLength(1)
+            expect(jobs[0]?.status).toBe('failed')
+            expect(jobs[0]?.mediaAssetId).toBeNull()
         })
     })
 })

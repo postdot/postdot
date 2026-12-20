@@ -471,6 +471,7 @@ export type {
     MediaGenerationModality,
     MediaGenerationMonthlyCapStatus,
     MediaGenerationStore,
+    ReserveMediaGenerationJobResult,
 } from './media-generation-store'
 export type {
     ListNotificationsInput,

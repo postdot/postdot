@@ -37,6 +37,7 @@ CREATE TABLE "media_generation_jobs" (
 	"parameters_json" text NOT NULL DEFAULT '{}',
 	"effect_started_at" bigint,
 	"external_job_id" text,
+	"idempotency_key" text,
 	"media_asset_id" text,
 	"estimated_cost_micros" integer,
 	"error_message" text,
@@ -51,9 +52,13 @@ CREATE TABLE "media_generation_jobs" (
 	CONSTRAINT "media_generation_jobs_modality_valid" CHECK("media_generation_jobs"."modality" in ('image', 'video', 'audio')),
 	CONSTRAINT "media_generation_jobs_status_valid" CHECK("media_generation_jobs"."status" in ('queued', 'submitting', 'running', 'submit_ambiguous', 'completed', 'failed', 'cancelled')),
 	CONSTRAINT "media_generation_jobs_prompt_nonblank" CHECK(length(trim("media_generation_jobs"."prompt")) > 0),
-	CONSTRAINT "media_generation_jobs_cost_valid" CHECK("media_generation_jobs"."estimated_cost_micros" is null or "media_generation_jobs"."estimated_cost_micros" >= 0),
-	CONSTRAINT "media_generation_jobs_completed_has_asset" CHECK("media_generation_jobs"."status" <> 'completed' or "media_generation_jobs"."media_asset_id" is not null)
+	CONSTRAINT "media_generation_jobs_cost_valid" CHECK("media_generation_jobs"."estimated_cost_micros" is null or "media_generation_jobs"."estimated_cost_micros" >= 0)
 );
+
+-- One job per durable tool call: a crash or retry replays the stored row
+-- instead of submitting (and paying) twice. Completed rows keep no CHECK
+-- tying them to an asset, because deleting the asset sets the FK null.
+CREATE UNIQUE INDEX "media_generation_jobs_idempotency_uidx" ON "media_generation_jobs" ("idempotency_key") WHERE "idempotency_key" is not null;
 
 CREATE INDEX "media_generation_jobs_project_created_idx" ON "media_generation_jobs" ("project_id", "created_at");
 

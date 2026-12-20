@@ -962,7 +962,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       client.api,
                                       snapshot,
                                       images,
-                                      { userId, connectionId, chatModel: model },
+                                      {
+                                          userId,
+                                          connectionId,
+                                          chatModel: model,
+                                          callId: execApi.callId,
+                                      },
                                       now
                                   )
                                   return {
