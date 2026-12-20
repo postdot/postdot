@@ -10,7 +10,7 @@
         "./reporter": "./src/reporter.ts"
     },
     "scripts": {
-        "lint": "oxlint --deny-warnings .",
+        "lint": "bun lint --deny-warnings .",
         "format": "bun fmt --check .",
         "typecheck": "tsc --noEmit",
         "test": "bun test"

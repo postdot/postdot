@@ -237,7 +237,7 @@ jobs:
                       bun run scripts/i18n-copy-length.ts
                   fi
                   bun fmt --check scripts e2e package.json cspell.json turbo.json tsconfig.json bunfig.toml *.config.*
-                  bunx oxlint --deny-warnings scripts e2e *.config.*
+                  bun lint --no-script --deny-warnings scripts e2e *.config.*
                   # `--incremental` keeps the graph in the cached build info, so a run that
                   # follows another on the same lockfile reuses it instead of re-resolving
                   # every file in `e2e/` and `scripts/`.

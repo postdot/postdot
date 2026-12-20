@@ -399,7 +399,7 @@ export function planVerification(input: PlanInput): Plan {
             },
             {
                 title: 'Lint of the changed root sources',
-                command: ['bunx', 'oxlint', '--deny-warnings', ...rootSources],
+                command: ['bun', 'lint', '--no-script', '--deny-warnings', ...rootSources],
                 reasons: rootSources,
             },
             {
