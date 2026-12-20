@@ -1,4 +1,4 @@
-import { LazyMotion } from 'motion/react'
+import { LazyMotion, type FeatureBundle } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { motionFeaturesReady, prefetchMotionFeatures } from './prefetch'
@@ -8,7 +8,11 @@ import { motionFeaturesReady, prefetchMotionFeatures } from './prefetch'
 // chunk and loads after first paint. Components use `m` from the light
 // 'motion/react-m' entry (re-exported from index.ts), never the full `motion`
 // component, which would pin the whole library into the importing chunk.
-const loadFeatures = () => import('./features').then(module => module.default)
+// The loader derives from the one shared prefetch promise: LazyMotion's
+// effect subscribes to it before any surface's useMotionFeaturesReady
+// effect (child effects run first), so registration lands before the gate
+// opens.
+const loadFeatures = (): Promise<FeatureBundle> => motionFeaturesReady() as Promise<FeatureBundle>
 
 /**
  * Whether the async domMax features have loaded. Surfaces gate their first

@@ -923,6 +923,15 @@ export function createBrowserServer({
             }
         }
         response.once('close', onClientClose)
+        // The temp upload must be gone before the response completes: the
+        // caller can observe the path as soon as the body arrives, so cleanup
+        // after response.end races the client and loses under load.
+        const removeUploadDir = async () => {
+            if (!uploadDir) return
+            const dir = uploadDir
+            uploadDir = undefined
+            await rm(dir, { recursive: true, force: true }).catch(() => {})
+        }
 
         try {
             const payload = isUpload ? readUploadMeta(request) : await readInput(request)
@@ -1115,6 +1124,7 @@ export function createBrowserServer({
                 const result = await (idempotencyCacheKey
                     ? runOnce(id, idempotencyCacheKey, executeUpload)
                     : executeUpload())
+                await removeUploadDir()
                 if (!response.writableEnded) {
                     response.end(JSON.stringify(result))
                 }
@@ -1440,6 +1450,7 @@ export function createBrowserServer({
                 })
             }
             if (response.writableEnded || response.destroyed) return
+            await removeUploadDir()
             const message = isExposedError(error)
                 ? error.message
                 : error?.code === 'SANDBOX_UNAVAILABLE'
@@ -1453,9 +1464,7 @@ export function createBrowserServer({
         } finally {
             if (timeoutHandle !== undefined) clearTimeout(timeoutHandle)
             response.off('close', onClientClose)
-            if (uploadDir) {
-                await rm(uploadDir, { recursive: true, force: true }).catch(() => {})
-            }
+            await removeUploadDir()
         }
     })
 

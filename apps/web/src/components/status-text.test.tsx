@@ -79,8 +79,10 @@ describe('PublicationStatus', () => {
 // StatusWordRoll mounts no AnimatePresence until useMotionFeaturesReady() flips,
 // because a word mounted inside AnimatePresence before the features register
 // holds no presence child and is evicted in the same commit as the swap. The
-// probe below waits on that same hook — resolving the feature chunk alone is
-// one microtask shorter than LazyMotion registering it.
+// probe below waits on that same hook. Registration precedes the gate by
+// construction: LazyMotion and the hook share one promise (prefetch.ts) and
+// LazyMotion's effect subscribes first, so its registration callback runs
+// before the hook flips ready.
 // requestAnimationFrame is frozen so no exit animation can complete mid-test and
 // the leaving word is always observed mid-exit. The complement — the leaving word
 // is actually unmounted once its exit completes — cannot be asserted in this
@@ -101,17 +103,22 @@ afterAll(() => {
     Reflect.deleteProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT')
 })
 
-let probeFeaturesReady = false
+const probe = { featuresReady: false }
 
 /** Mirrors the gate inside StatusWordRoll so the test waits on the component's own signal. */
 function FeaturesReadyProbe() {
-    probeFeaturesReady = useMotionFeaturesReady()
+    probe.featuresReady = useMotionFeaturesReady()
     return null
+}
+
+/** Read through a call so control-flow narrowing sees the declared boolean, not the last assigned literal. */
+function probeFeaturesReady(): boolean {
+    return probe.featuresReady
 }
 
 describe('StatusWordRoll exit surface', () => {
     test('the word sliding out leaves every query and interaction surface at once', async () => {
-        probeFeaturesReady = false
+        probe.featuresReady = false
         const container = document.createElement('div')
         document.body.append(container)
         const root = createRoot(container)
@@ -128,10 +135,17 @@ describe('StatusWordRoll exit surface', () => {
             // StatusWordRoll has opened (the probe reads the same hook), so
             // the leaving word was mounted post-features inside
             // AnimatePresence and this change exercises the animated path.
-            for (let attempt = 0; attempt < 50 && !probeFeaturesReady; attempt++) {
-                await act(async () => {})
+            // Each round yields a macrotask inside act(): an empty act drains
+            // microtasks only, while the feature chunk load needs event-loop
+            // turns — a bounded microtask spin exhausts itself before the
+            // import resolves on a busy runner. The bun test timeout bounds
+            // the wait; the condition, not a tick count, ends it.
+            while (!probeFeaturesReady()) {
+                await act(async () => {
+                    await new Promise<void>(resolve => setTimeout(resolve, 0))
+                })
             }
-            expect(probeFeaturesReady).toBe(true)
+            expect(probeFeaturesReady()).toBe(true)
             await act(async () => {
                 root.render(<StatusWordRoll word="Published" tone="positive" />)
             })
