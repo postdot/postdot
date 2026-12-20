@@ -7,6 +7,8 @@
 
 - [x] **[ASTRA-091]** Astra 0.9.0 technical consolidation: MCP text-only catalog excludes the binary ZIP download, project archive import gets one honest 128 MiB binary ceiling (JSON base64 kept for small archives), Studio Diagnostics pages problems by cursor, Docker healthcheck respects `PORT`, MCP response reads are bounded, and CLI `exports download` refuses to overwrite without `--force` `Priority: 🟠` `Complexity: M` Completed: 2026-12-20
 
+- [/] **[RELEASE-1004]** Track D: native parallel multi-platform container release, each platform built on its native runner and pushed by digest, then merged into the version tag before the GitHub Release `Priority: 🔵` `Complexity: S`
+
 - [x] **[MOBPUB-1]** Mobile publication sheet: pressable queue and calendar rows, copy channel text, mark published with undo, reschedule, cancel and retry `Priority: 🟠` `Complexity: M` Completed: 2026-12-15 (PR #426)
 
 - [x] **[MOBDESIGN-1]** Mobile design debt: bundled Host Grotesk via expo-font, keyboard avoidance on sign-in, Compose and Approvals, labelled date and time pickers in Compose and Approvals with the project zone labelled when offsets differ, minimal copy in en/fr/de/es/it, per-surface load errors, one primary approval action with rejection in a dialog, and the channel platform mark in queue rows from the summary profile id `Priority: 🟠` `Complexity: M` Completed: 2026-12-15 (PR #426)
