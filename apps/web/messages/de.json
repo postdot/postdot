@@ -6222,6 +6222,8 @@
     "automations_trigger_schedule_label": "Nach Zeitplan",
     "automations_days_label": "Tage",
     "automations_days_required_message": "Wählen Sie mindestens einen Tag.",
+    "automations_time_required_message": "Wählen Sie eine Uhrzeit für den Zeitplan.",
+    "automations_max_actions_invalid_message": "Geben Sie eine ganze Zahl zwischen 1 und 1000 ein.",
     "automations_time_label": "Uhrzeit",
     "automations_timezone_note": "Geplante Zeiten nutzen die Projektzeitzone: {timeZone}.",
     "automations_permissions_label": "Was sie darf",

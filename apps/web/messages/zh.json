@@ -6215,6 +6215,8 @@
     "automations_trigger_schedule_label": "按计划",
     "automations_days_label": "星期",
     "automations_days_required_message": "请至少选择一天。",
+    "automations_time_required_message": "请选择计划运行的时间。",
+    "automations_max_actions_invalid_message": "请输入 1 到 1000 之间的整数。",
     "automations_time_label": "时间",
     "automations_timezone_note": "计划时间使用项目时区：{timeZone}。",
     "automations_permissions_label": "允许的操作",

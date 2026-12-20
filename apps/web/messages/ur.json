@@ -6220,6 +6220,8 @@
     "automations_trigger_schedule_label": "شیڈول پر",
     "automations_days_label": "دن",
     "automations_days_required_message": "کم از کم ایک دن منتخب کریں۔",
+    "automations_time_required_message": "شیڈول کے لیے وقت منتخب کریں۔",
+    "automations_max_actions_invalid_message": "1 اور 1000 کے درمیان پورا نمبر درج کریں۔",
     "automations_time_label": "وقت",
     "automations_timezone_note": "شیڈول اوقات پروجیکٹ ٹائم زون استعمال کرتے ہیں: {timeZone}۔",
     "automations_permissions_label": "یہ کیا کر سکتی ہے",

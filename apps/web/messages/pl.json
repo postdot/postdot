@@ -6426,6 +6426,8 @@
     "automations_trigger_schedule_label": "Według harmonogramu",
     "automations_days_label": "Dni",
     "automations_days_required_message": "Wybierz co najmniej jeden dzień.",
+    "automations_time_required_message": "Wybierz godzinę harmonogramu.",
+    "automations_max_actions_invalid_message": "Wprowadź liczbę całkowitą z zakresu od 1 do 1000.",
     "automations_time_label": "Godzina",
     "automations_timezone_note": "Zaplanowane godziny korzystają ze strefy czasowej projektu: {timeZone}.",
     "automations_permissions_label": "Co może robić",

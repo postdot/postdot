@@ -347,7 +347,11 @@ export function ProjectAutomationsView({
                         <AutomationRowItem
                             key={automation.id}
                             automation={automation}
-                            busy={busyKey !== null && busyKey.endsWith(`:${automation.id}`)}
+                            busy={
+                                busyKey === `run:${automation.id}` ||
+                                busyKey === `status:${automation.id}` ||
+                                busyKey === `delete:${automation.id}`
+                            }
                             canManage={data.canManage}
                             channels={data.channels}
                             locale={locale}
@@ -599,6 +603,77 @@ export interface AutomationFormValues {
     readonly perRunTokenCap: number | null
 }
 
+export interface AutomationFormFields {
+    readonly name: string
+    readonly instructions: string
+    readonly triggerKind: 'manual' | 'schedule'
+    readonly daysOfWeek: readonly number[]
+    readonly time: string
+    readonly maxActions: string
+    readonly tokenCap: string
+}
+
+export type AutomationFormValidation =
+    | {
+          readonly ok: true
+          readonly scheduleTime: {
+              readonly hour: number
+              readonly minute: number
+          } | null
+          readonly maxActionsPerRun: number
+          readonly perRunTokenCap: number | null
+      }
+    | { readonly ok: false; readonly problems: readonly string[] }
+
+/**
+ * The submit checks for the form, with the parsed numbers beside them. An
+ * invalid field blocks the submit instead of falling back silently: a
+ * cleared time never becomes midnight, an invalid token cap never becomes
+ * unlimited, and max actions outside 1 to 1000 never become the default.
+ */
+export function validateAutomationForm(fields: AutomationFormFields): AutomationFormValidation {
+    const problems: string[] = []
+    if (fields.name.trim().length === 0) problems.push(m.common_name_required())
+    if (fields.instructions.trim().length === 0) {
+        problems.push(m.automations_mission_required_message())
+    }
+    let scheduleTime: { readonly hour: number; readonly minute: number } | null = null
+    if (fields.triggerKind === 'schedule') {
+        if (fields.daysOfWeek.length === 0) {
+            problems.push(m.automations_days_required_message())
+        }
+        const match = /^(\d{2}):(\d{2})$/.exec(fields.time.trim())
+        const hour = Number(match?.[1] ?? '')
+        const minute = Number(match?.[2] ?? '')
+        if (match === null || hour > 23 || minute > 59) {
+            problems.push(m.automations_time_required_message())
+        } else {
+            scheduleTime = { hour, minute }
+        }
+    }
+    const maxText = fields.maxActions.trim()
+    const maxActionsPerRun = /^\d+$/.test(maxText) ? Number(maxText) : Number.NaN
+    if (
+        !Number.isSafeInteger(maxActionsPerRun) ||
+        maxActionsPerRun < 1 ||
+        maxActionsPerRun > 1000
+    ) {
+        problems.push(m.automations_max_actions_invalid_message())
+    }
+    let perRunTokenCap: number | null = null
+    const capText = fields.tokenCap.trim()
+    if (capText !== '') {
+        const parsed = /^\d+$/.test(capText) ? Number(capText) : Number.NaN
+        if (!Number.isSafeInteger(parsed) || parsed < 1) {
+            problems.push(m.assistant_budgets_invalid_message())
+        } else {
+            perRunTokenCap = parsed
+        }
+    }
+    if (problems.length > 0) return { ok: false, problems }
+    return { ok: true, scheduleTime, maxActionsPerRun, perRunTokenCap }
+}
+
 function pad2(value: number): string {
     return String(value).padStart(2, '0')
 }
@@ -672,41 +747,37 @@ export function AutomationFormContent({
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
         if (pending) return
-        const problems: string[] = []
-        if (name.trim().length === 0) problems.push(m.common_name_required())
-        if (instructions.trim().length === 0)
-            problems.push(m.automations_mission_required_message())
-        if (triggerKind === 'schedule' && daysOfWeek.length === 0) {
-            problems.push(m.automations_days_required_message())
-        }
-        if (problems.length > 0) {
-            setErrors(problems)
+        const result = validateAutomationForm({
+            name,
+            instructions,
+            triggerKind,
+            daysOfWeek,
+            time,
+            maxActions,
+            tokenCap,
+        })
+        if (!result.ok) {
+            setErrors([...result.problems])
             return
         }
         setErrors([])
-        const [hourText, minuteText] = time.split(':')
-        const parsedMax = Number.parseInt(maxActions, 10)
-        const parsedCap = tokenCap.trim() === '' ? null : Number.parseInt(tokenCap, 10)
         onSubmit({
             name: name.trim(),
             instructions: instructions.trim(),
             triggerKind,
             schedule:
-                triggerKind === 'schedule'
-                    ? {
+                result.scheduleTime === null
+                    ? null
+                    : {
                           daysOfWeek: sortedWeekdays(daysOfWeek),
-                          hour: Number(hourText ?? 9),
-                          minute: Number(minuteText ?? 0),
+                          hour: result.scheduleTime.hour,
+                          minute: result.scheduleTime.minute,
                           timeZone,
-                      }
-                    : null,
+                      },
             allowedActions: ALL_ACTIONS.filter(action => allowedActions.includes(action)),
             channelIds: allChannels ? null : [...selectedChannels],
-            maxActionsPerRun: Number.isSafeInteger(parsedMax) && parsedMax >= 1 ? parsedMax : 5,
-            perRunTokenCap:
-                parsedCap !== null && Number.isSafeInteger(parsedCap) && parsedCap >= 1
-                    ? parsedCap
-                    : null,
+            maxActionsPerRun: result.maxActionsPerRun,
+            perRunTokenCap: result.perRunTokenCap,
         })
     }
 
@@ -900,6 +971,7 @@ export function AutomationFormContent({
                         disabled={pending}
                         id="automation-max-actions"
                         inputMode="numeric"
+                        max={1000}
                         min={1}
                         onChange={event => setMaxActions(event.target.value)}
                         type="number"

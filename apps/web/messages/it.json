@@ -6323,6 +6323,8 @@
     "automations_trigger_schedule_label": "A orari prestabiliti",
     "automations_days_label": "Giorni",
     "automations_days_required_message": "Scegli almeno un giorno.",
+    "automations_time_required_message": "Scegli un orario per la pianificazione.",
+    "automations_max_actions_invalid_message": "Inserisci un numero intero compreso tra 1 e 1000.",
     "automations_time_label": "Ora",
     "automations_timezone_note": "Gli orari pianificati usano il fuso orario del progetto: {timeZone}.",
     "automations_permissions_label": "Cosa può fare",

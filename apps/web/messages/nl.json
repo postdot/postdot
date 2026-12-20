@@ -6220,6 +6220,8 @@
     "automations_trigger_schedule_label": "Volgens planning",
     "automations_days_label": "Dagen",
     "automations_days_required_message": "Kies minstens een dag.",
+    "automations_time_required_message": "Kies een tijd voor de planning.",
+    "automations_max_actions_invalid_message": "Voer een geheel getal tussen 1 en 1000 in.",
     "automations_time_label": "Tijd",
     "automations_timezone_note": "Geplande tijden gebruiken de tijdzone van het project: {timeZone}.",
     "automations_permissions_label": "Wat deze mag doen",

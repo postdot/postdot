@@ -11,7 +11,9 @@ import {
     AutomationRowItem,
     AutomationRunsContent,
     automationRunErrorMessage,
+    validateAutomationForm,
     ProjectAutomationsView,
+    type AutomationFormFields,
     type ProjectAutomationsData,
 } from './project-automations-page'
 
@@ -288,6 +290,102 @@ describe('AutomationRunsContent', () => {
         )
 
         expect(html).toContain('No runs yet.')
+    })
+})
+
+const validFormFields: AutomationFormFields = {
+    name: 'Morning comment check',
+    instructions: 'Check new comments and draft replies.',
+    triggerKind: 'schedule',
+    daysOfWeek: [1],
+    time: '09:30',
+    maxActions: '5',
+    tokenCap: '',
+}
+
+describe('validateAutomationForm time', () => {
+    test('a cleared schedule time is rejected instead of scheduling midnight', () => {
+        const result = validateAutomationForm({ ...validFormFields, time: '' })
+
+        expect(result.ok).toBe(false)
+        if (!result.ok) {
+            expect(result.problems).toContain('Choose a time for the schedule.')
+        }
+    })
+
+    test('an out-of-range schedule time is rejected', () => {
+        for (const time of ['24:00', '09:60', '9:30']) {
+            const result = validateAutomationForm({ ...validFormFields, time })
+            expect(result.ok).toBe(false)
+        }
+    })
+
+    test('a manual automation ignores a cleared time', () => {
+        const result = validateAutomationForm({
+            ...validFormFields,
+            triggerKind: 'manual',
+            time: '',
+        })
+
+        expect(result).toEqual({
+            ok: true,
+            scheduleTime: null,
+            maxActionsPerRun: 5,
+            perRunTokenCap: null,
+        })
+    })
+
+    test('a valid schedule time parses to its hour and minute', () => {
+        const result = validateAutomationForm(validFormFields)
+
+        expect(result.ok).toBe(true)
+        if (result.ok) {
+            expect(result.scheduleTime).toEqual({ hour: 9, minute: 30 })
+        }
+    })
+})
+
+describe('validateAutomationForm token cap', () => {
+    test('a negative or zero token cap is rejected instead of becoming unlimited', () => {
+        for (const tokenCap of ['-5', '0', 'abc']) {
+            const result = validateAutomationForm({ ...validFormFields, tokenCap })
+
+            expect(result.ok).toBe(false)
+            if (!result.ok) {
+                expect(result.problems).toContain(
+                    'Enter a whole number of 1 or more, or leave the field empty.'
+                )
+            }
+        }
+    })
+
+    test('a blank token cap stays unlimited and a positive cap parses', () => {
+        const blank = validateAutomationForm({ ...validFormFields, tokenCap: '' })
+        expect(blank.ok && blank.perRunTokenCap).toBeNull()
+
+        const capped = validateAutomationForm({ ...validFormFields, tokenCap: '500' })
+        expect(capped.ok && capped.perRunTokenCap).toBe(500)
+    })
+})
+
+describe('validateAutomationForm max actions', () => {
+    test('max actions outside 1 to 1000 are rejected', () => {
+        for (const maxActions of ['0', '-1', '1001', 'abc', '']) {
+            const result = validateAutomationForm({ ...validFormFields, maxActions })
+
+            expect(result.ok).toBe(false)
+            if (!result.ok) {
+                expect(result.problems).toContain('Enter a whole number between 1 and 1000.')
+            }
+        }
+    })
+
+    test('max actions of 1 and 1000 pass', () => {
+        const one = validateAutomationForm({ ...validFormFields, maxActions: '1' })
+        expect(one.ok && one.maxActionsPerRun).toBe(1)
+
+        const thousand = validateAutomationForm({ ...validFormFields, maxActions: '1000' })
+        expect(thousand.ok && thousand.maxActionsPerRun).toBe(1000)
     })
 })
 

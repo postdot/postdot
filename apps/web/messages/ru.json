@@ -6426,6 +6426,8 @@
     "automations_trigger_schedule_label": "По расписанию",
     "automations_days_label": "Дни",
     "automations_days_required_message": "Выберите хотя бы один день.",
+    "automations_time_required_message": "Выберите время для расписания.",
+    "automations_max_actions_invalid_message": "Введите целое число от 1 до 1000.",
     "automations_time_label": "Время",
     "automations_timezone_note": "Запланированное время использует часовой пояс проекта: {timeZone}.",
     "automations_permissions_label": "Что ей разрешено",

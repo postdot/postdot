@@ -6323,6 +6323,8 @@
     "automations_trigger_schedule_label": "Selon un horaire",
     "automations_days_label": "Jours",
     "automations_days_required_message": "Choisissez au moins un jour.",
+    "automations_time_required_message": "Choisissez une heure pour la planification.",
+    "automations_max_actions_invalid_message": "Saisissez un nombre entier entre 1 et 1000.",
     "automations_time_label": "Heure",
     "automations_timezone_note": "Les heures planifiées utilisent le fuseau horaire du projet : {timeZone}.",
     "automations_permissions_label": "Ce qu’elle peut faire",

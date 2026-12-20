@@ -6220,6 +6220,8 @@
     "automations_trigger_schedule_label": "Zamanlamayla",
     "automations_days_label": "Günler",
     "automations_days_required_message": "En az bir gün seçin.",
+    "automations_time_required_message": "Zamanlama için bir saat seçin.",
+    "automations_max_actions_invalid_message": "1 ile 1000 arasında bir tam sayı girin.",
     "automations_time_label": "Saat",
     "automations_timezone_note": "Planlanan saatler proje saat dilimini kullanır: {timeZone}.",
     "automations_permissions_label": "Ne yapabilir",
