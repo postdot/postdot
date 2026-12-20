@@ -25,7 +25,8 @@ const texts: AlternativesTexts = {
         review: 'Studio에서 초안을 검토하고 명시적으로 예약하며 권한으로 발행을 제어합니다.',
         networks:
             'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook, Instagram; 형식은 제공자마다 다릅니다.',
-        languages: 'Studio에서 영어, 프랑스어, 스페인어, 독일어, 이탈리아어를 지원합니다.',
+        languages:
+            'Studio는 21개 인터페이스 언어를 지원합니다. 아랍어, 페르시아어, 우르두어는 오른쪽에서 왼쪽으로 씁니다.',
         agents: 'CLI, HTTP API, MCP, 설치 가능한 에이전트 스킬입니다.',
         n8n: '자체 호스팅 n8n용 커뮤니티 노드: 프로젝트와 채널 목록, 텍스트 초안 생성, 발행 조회입니다.',
         insights:

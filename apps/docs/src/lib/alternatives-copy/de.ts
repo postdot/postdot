@@ -29,7 +29,8 @@ const texts: AlternativesTexts = {
         review: 'Entwurfsprüfung in Studio, ausdrückliche Planung und berechtigungsgesteuerte Veröffentlichung.',
         networks:
             'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook und Instagram; Formate variieren je nach Anbieter.',
-        languages: 'Englisch, Französisch, Spanisch, Deutsch und Italienisch in Studio.',
+        languages:
+            '21 Oberflächensprachen in Studio, darunter Arabisch, Persisch und Urdu in Rechts-nach-links-Layouts.',
         agents: 'CLI, HTTP-API, MCP und installierbare Agenten-Skills.',
         n8n: 'Community-Knoten für selbst gehostetes n8n: Projekte/Kanäle auflisten, Textentwürfe erstellen und Veröffentlichungen lesen.',
         insights:

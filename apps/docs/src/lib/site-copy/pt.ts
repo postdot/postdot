@@ -192,9 +192,8 @@ const copy: SiteCopy = {
         },
         languages: {
             ariaLabel:
-                'Disponível em inglês, francês, espanhol, alemão, italiano, português, neerlandês, polonês, japonês, chinês simplificado, coreano e indonésio',
-            caption:
-                'Inglês, francês, espanhol, alemão, italiano, português, neerlandês, polonês, japonês, chinês simplificado, coreano e indonésio.',
+                'Disponível em 21 idiomas. Árabe, persa e urdu são lidos da direita para a esquerda',
+            caption: '21 idiomas. Árabe, persa e urdu são lidos da direita para a esquerda.',
         },
     },
     faq: {
@@ -202,7 +201,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: 'Quais destinos posso conectar?',
-                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse e Micropub, além de destinos manuais e HTTP personalizados. Confira os guias de conexão para conteúdo com suporte e requisitos de conta.',
+                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse, Pixelfed, TikTok, Threads, Reddit, Medium, Pinterest, Lemmy, Nostr e Micropub, além de destinos manuais e HTTP personalizados. Confira os guias de conexão para conteúdo com suporte e requisitos de conta.',
             },
             {
                 question: 'Preciso de contas de desenvolvedor para as redes?',

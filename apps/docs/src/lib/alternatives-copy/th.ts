@@ -28,7 +28,7 @@ const texts: AlternativesTexts = {
         review: 'ตรวจทานฉบับร่างใน Studio จัดตารางอย่างชัดเจน และเผยแพร่ที่ควบคุมด้วยสิทธิ์',
         networks:
             'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook และ Instagram รูปแบบเนื้อหาขึ้นอยู่กับผู้ให้บริการ',
-        languages: 'Studio รองรับอังกฤษ ฝรั่งเศส สเปน เยอรมัน และอิตาลี',
+        languages: 'Studio รองรับ 21 ภาษา รวมถึงอาหรับ เปอร์เซีย และอูรดูในรูปแบบขวาไปซ้าย',
         agents: 'CLI, HTTP API, MCP และสกิลของ agent ที่ติดตั้งได้',
         n8n: 'โหนดคอมมิวนิตีสำหรับ n8n ที่โฮสต์เอง รองรับการแสดงรายการโปรเจกต์และช่องทาง การสร้างฉบับร่างข้อความ และการอ่านการเผยแพร่',
         insights:

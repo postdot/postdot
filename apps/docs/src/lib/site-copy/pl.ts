@@ -192,9 +192,8 @@ const copy: SiteCopy = {
         },
         languages: {
             ariaLabel:
-                'Dostępne po angielsku, francusku, hiszpańsku, niemiecku, włosku, portugalsku, niderlandzku, polsku, japońsku, chińsku uproszczonym, koreańsku i indonezyjsku',
-            caption:
-                'Angielski, francuski, hiszpański, niemiecki, włoski, portugalski, niderlandzki, polski, japoński, chiński uproszczony, koreański i indonezyjski.',
+                'Dostępne w 21 językach. Arabski, perski i urdu czyta się od prawej do lewej',
+            caption: '21 języków. Arabski, perski i urdu czyta się od prawej do lewej.',
         },
     },
     faq: {
@@ -202,7 +201,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: 'Które miejsca docelowe mogę połączyć?',
-                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse i Micropub oraz ręczne i niestandardowe miejsca docelowe HTTP. Sprawdź przewodniki połączeń, aby poznać obsługiwaną treść i wymagania kont.',
+                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse, Pixelfed, TikTok, Threads, Reddit, Medium, Pinterest, Lemmy, Nostr i Micropub oraz ręczne i niestandardowe miejsca docelowe HTTP. Sprawdź przewodniki połączeń, aby poznać obsługiwaną treść i wymagania kont.',
             },
             {
                 question: 'Czy potrzebuję kont deweloperskich dla sieci?',

@@ -1,0 +1,31 @@
+---
+title: Feeds
+description: Bring new items from public RSS and Atom feeds into a project as draft posts.
+---
+
+A feed brings new items into a project as draft posts. Nothing is published for you:
+review each draft in Studio, adapt it for your channels, and schedule it yourself.
+
+## Add a feed
+
+Open **Project settings** and find **Feeds**. Editors can add, rename, pause, resume
+and remove feeds. Viewers see the list without editing it.
+
+Turn on **Check this project's feeds**, enter a public HTTPS feed address, such as
+`https://example.com/feed.xml`, add a name if you want one, and choose **Add feed**.
+An administrator can also turn feed checks off for the whole installation in
+**Settings → Installation → General**. When installation checks are off, no project
+feed is checked anywhere, and the project section says so. Drafts already made from
+a feed stay in the project either way.
+
+Each feed shows its next check in the project time zone. When a check does not work,
+Studio shows what happened in plain words, for example an address that is not a
+public HTTPS address, a reply that was not an RSS or Atom feed, or a redirect that
+Postdot does not follow.
+
+## Pause or remove a feed
+
+**Pause** stops new items from that feed while keeping the feed in the list. Choose
+**Resume** to check it again. **Remove feed** stops its items for good. Drafts
+already made from it stay in the project. If you add the same address again later,
+its old items may arrive again as drafts.

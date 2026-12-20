@@ -186,10 +186,8 @@ const copy: SiteCopy = {
             caption: '文本、表情符号和媒体。工具会适配网络。',
         },
         languages: {
-            ariaLabel:
-                '提供英语、法语、西班牙语、德语、意大利语、葡萄牙语、荷兰语、波兰语、日语、简体中文、韩语和印度尼西亚语版本',
-            caption:
-                '英语、法语、西班牙语、德语、意大利语、葡萄牙语、荷兰语、波兰语、日语、简体中文、韩语和印度尼西亚语。',
+            ariaLabel: '提供 21 种语言版本。阿拉伯语、波斯语和乌尔都语从右向左书写',
+            caption: '21 种语言。阿拉伯语、波斯语和乌尔都语从右向左书写。',
         },
     },
     faq: {
@@ -197,7 +195,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: '我可以连接哪些目标渠道？',
-                answer: 'Bluesky、Mastodon、Misskey、X、LinkedIn、Facebook、Instagram、YouTube、Telegram、Discord、Slack、DEV.to、Ghost、Hashnode、WordPress、Matrix、Discourse 和 Micropub，还有手动和自定义 HTTP 目标渠道。各网络支持的内容和账号要求，请查看连接指南。',
+                answer: 'Bluesky、Mastodon、Misskey、X、LinkedIn、Facebook、Instagram、YouTube、Telegram、Discord、Slack、DEV.to、Ghost、Hashnode、WordPress、Matrix、Discourse、Pixelfed、TikTok、Threads、Reddit、Medium、Pinterest、Lemmy、Nostr 和 Micropub，还有手动和自定义 HTTP 目标渠道。各网络支持的内容和账号要求，请查看连接指南。',
             },
             {
                 question: '连接这些网络需要开发者账号吗？',

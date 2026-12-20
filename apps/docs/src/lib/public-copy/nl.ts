@@ -45,7 +45,7 @@ const copy: PublicCopy = {
         methodFirst:
             'Elke vergelijking behandelt projecten en teams, gedeelde en handmatige kanalen, platformondersteuning, talen, automatisering, eigendom en werking. De analyse kijkt daarna naar wat die verschillen voor je werk veranderen.',
         methodSecond:
-            'Postdot brengt werkruimtes, projecten en herbruikbare kanalen samen in één publicatieplan. Medewerkers kunnen werken in het Engels, Frans, Spaans of Duits, concepten voorbereiden met agenten of n8n, en handmatige publicaties afronden naast geautomatiseerde.',
+            'Postdot brengt werkruimtes, projecten en herbruikbare kanalen samen in één publicatieplan. Medewerkers kunnen werken in 21 talen, concepten voorbereiden met agenten of n8n, en handmatige publicaties afronden naast geautomatiseerde.',
         methodTryBefore: 'Lees de ',
         methodGuideLink: 'gids voor je eerste publicatie',
         methodTryMiddle: ' om de flow te proberen, of ',

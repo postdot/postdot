@@ -29,7 +29,8 @@ const texts: AlternativesTexts = {
         review: 'Revisione delle bozze in Studio, programmazione esplicita e pubblicazione controllata dai permessi.',
         networks:
             'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook e Instagram; i formati variano per fornitore.',
-        languages: 'Inglese, francese, spagnolo, tedesco e italiano in Studio.',
+        languages:
+            "21 lingue dell'interfaccia in Studio, tra cui arabo, persiano e urdu in layout da destra a sinistra.",
         agents: 'CLI, API HTTP, MCP e skill per agenti installabili.',
         n8n: 'Nodo community per n8n auto-ospitato: elenca progetti e canali, crea bozze di testo e leggi le pubblicazioni.',
         insights:

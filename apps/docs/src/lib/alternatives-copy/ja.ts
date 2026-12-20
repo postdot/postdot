@@ -26,7 +26,8 @@ const texts: AlternativesTexts = {
         review: 'Studioでの下書きレビュー、明示的な予約、権限で制御される公開です。',
         networks:
             'Bluesky、Mastodon、DEV.to、Discord、X、LinkedIn、Telegram、Facebook、Instagramです。形式はプロバイダによって異なります。',
-        languages: 'Studioでは英語、フランス語、スペイン語、ドイツ語、イタリア語に対応します。',
+        languages:
+            'Studioのインターフェースは21言語に対応し、アラビア語、ペルシア語、ウルドゥー語は右から左に書かれます。',
         agents: 'CLI、HTTP API、MCP、インストール可能なエージェントスキルです。',
         n8n: 'セルフホスト型n8n向けコミュニティノードです。プロジェクトとチャンネルの一覧、テキスト下書きの作成、公開の読み取りに対応します。',
         insights:

@@ -46,7 +46,7 @@ const copy: PublicCopy = {
         methodFirst:
             'Jeder Vergleich behandelt Projekte und Teams, geteilte und manuelle Kanäle, Plattformunterstützung, Sprachen, Automatisierung, Eigentum und Betrieb. Die Analyse betrachtet dann, was diese Unterschiede für Ihre Arbeit verändern.',
         methodSecond:
-            'Postdot bringt Arbeitsbereiche, Projekte und wiederverwendbare Kanäle in einen Veröffentlichungsplan. Mitarbeiter können auf Englisch, Französisch, Spanisch oder Deutsch arbeiten, Entwürfe mit Agenten oder n8n vorbereiten und manuelle Veröffentlichungen neben automatisierten abschließen.',
+            'Postdot bringt Arbeitsbereiche, Projekte und wiederverwendbare Kanäle in einen Veröffentlichungsplan. Mitarbeiter können in 21 Sprachen arbeiten, Entwürfe mit Agenten oder n8n vorbereiten und manuelle Veröffentlichungen neben automatisierten abschließen.',
         methodTryBefore: 'Lesen Sie den ',
         methodGuideLink: 'Leitfaden für Ihre erste Veröffentlichung',
         methodTryMiddle: ', um den Ablauf auszuprobieren, oder ',

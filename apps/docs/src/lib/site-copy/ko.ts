@@ -189,9 +189,8 @@ const copy: SiteCopy = {
         },
         languages: {
             ariaLabel:
-                '영어, 프랑스어, 스페인어, 독일어, 이탈리아어, 포르투갈어, 네덜란드어, 폴란드어, 일본어, 간체 중국어, 한국어, 인도네시아어로 제공됩니다',
-            caption:
-                '영어, 프랑스어, 스페인어, 독일어, 이탈리아어, 포르투갈어, 네덜란드어, 폴란드어, 일본어, 간체 중국어, 한국어, 인도네시아어.',
+                '21개 언어로 제공됩니다. 아랍어, 페르시아어, 우르두어는 오른쪽에서 왼쪽으로 씁니다',
+            caption: '21개 언어. 아랍어, 페르시아어, 우르두어는 오른쪽에서 왼쪽으로 씁니다.',
         },
     },
     faq: {
@@ -199,7 +198,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: '어떤 게시 대상을 연결할 수 있나요?',
-                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse, Micropub에 수동 및 맞춤 HTTP 게시 대상을 더한 목록입니다. 지원 콘텐츠와 계정 요건은 연결 가이드를 확인하세요.',
+                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse, Pixelfed, TikTok, Threads, Reddit, Medium, Pinterest, Lemmy, Nostr, Micropub에 수동 및 맞춤 HTTP 게시 대상을 더한 목록입니다. 지원 콘텐츠와 계정 요건은 연결 가이드를 확인하세요.',
             },
             {
                 question: '네트워크마다 개발자 계정이 필요한가요?',

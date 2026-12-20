@@ -360,31 +360,29 @@
     letter-spacing: 0;
     line-height: 1.55;
 }
-.capability-flag-ribbon {
+.capability-languages {
+    min-height: 340px;
+}
+.capability-language-names {
     position: absolute;
     left: 28px;
     right: 28px;
-    top: 108px;
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    max-width: 300px;
+    top: 84px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px 16px;
+    direction: ltr;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #555555;
 }
-.capability-flag-ribbon img {
-    width: 28px;
-    height: 21px;
-    border-radius: 2px;
-    object-fit: cover;
-    transition:
-        opacity 0.2s,
-        transform 0.2s;
+.capability-language-names > span {
+    text-align: left;
+    unicode-bidi: isolate;
+    overflow-wrap: break-word;
 }
-.capability-flag-ribbon img[data-future] {
-    opacity: 0.6;
-}
-.capability-flag-ribbon img:hover {
-    opacity: 1;
-    transform: translateY(-3px);
+.dark .capability-language-names {
+    color: #bbbbbb;
 }
 .dark .capability-detail {
     background: #202020;
@@ -425,10 +423,9 @@
         left: 22px;
         font-size: 18px;
     }
-    .capability-flag-ribbon {
+    .capability-language-names {
         left: 22px;
         right: 22px;
-        gap: 7px;
     }
 }
 @media (max-width: 600px) {
@@ -438,23 +435,16 @@
     .capability-detail {
         min-height: 300px;
     }
-    .capability-flag-ribbon {
-        max-width: 300px;
-        gap: 12px;
+    .capability-languages {
+        min-height: 330px;
+    }
+    .capability-language-names {
+        font-size: 12px;
     }
     .capability-greetings {
         font-size: 21px;
     }
 }
-@media (prefers-reduced-motion: reduce) {
-    .capability-flag-ribbon img {
-        transition: none;
-    }
-    .capability-flag-ribbon img:hover {
-        transform: none;
-    }
-}
-
 .capability-channel-pair {
     position: absolute;
     top: 108px;
@@ -561,11 +551,6 @@
     margin-top: 23px;
     color: #a36e56;
 }
-.capability-languages .capability-flag-ribbon {
-    display: grid;
-    grid-template-columns: repeat(4, 28px);
-    gap: 15px 23px;
-}
 .dark .capability-built-in {
     background: #293443;
     color: #bfccde;
@@ -640,14 +625,13 @@
     }
     .capability-languages {
         grid-column: 1/-1;
-        min-height: 220px;
+        min-height: 285px;
     }
     .capability-greetings {
         font-size: 23px;
         gap: 12px;
     }
-    .capability-languages .capability-flag-ribbon {
-        grid-template-columns: repeat(8, 28px);
-        gap: 12px;
+    .capability-language-names {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }

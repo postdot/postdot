@@ -4,6 +4,7 @@ import { PaperclipIcon } from '@solar-icons/react/linear/paperclip'
 import { SmileCircleIcon } from '@solar-icons/react/linear/smile-circle'
 import { useEffect, useRef, useState } from 'react'
 
+import { i18n, isRtlLocale, languageNames } from '@/lib/i18n'
 import type { SiteCopy } from '@/lib/site-copy/types'
 
 import { ChannelsScene, MediaScene, ProjectsScene } from './capability-scenes'
@@ -99,24 +100,13 @@ export function PublicCapabilities({ copy }: { copy: SiteCopy['capabilities'] })
                         <span lang="nl">Hoi.</span>
                         <span lang="pl">Cześć.</span>
                     </div>
-                    <div className="capability-flag-ribbon" aria-label={copy.languages.ariaLabel}>
-                        {[
-                            ['gb', 'English', true],
-                            ['fr', 'French', true],
-                            ['es', 'Spanish', true],
-                            ['de', 'German', true],
-                            ['it', 'Italian', true],
-                        ].map(([code, name, current]) => (
-                            <img
-                                key={String(code)}
-                                src={`/flags/${code}.svg`}
-                                alt={String(name)}
-                                width="28"
-                                height="21"
-                                loading="lazy"
-                                data-future={!current || undefined}
-                                title={`${name}${current ? ': available' : ': future language example'}`}
-                            />
+                    <div
+                        className="capability-language-names"
+                        aria-label={copy.languages.ariaLabel}>
+                        {i18n.languages.map(code => (
+                            <span key={code} lang={code} dir={isRtlLocale(code) ? 'rtl' : 'ltr'}>
+                                {languageNames[code]}
+                            </span>
                         ))}
                     </div>
                     <h3 className="sr-only">A multilingual interface</h3>

@@ -45,7 +45,7 @@ const copy: PublicCopy = {
         methodFirst:
             'Setiap perbandingan membahas proyek dan tim, kanal bersama dan manual, dukungan platform, bahasa, otomatisasi, kepemilikan, dan operasional. Analisisnya kemudian melihat apa yang diubah perbedaan tersebut bagi pekerjaan Anda.',
         methodSecond:
-            'Postdot menghadirkan ruang kerja, proyek, dan kanal yang dapat digunakan kembali dalam satu rencana penerbitan. Kolaborator dapat bekerja dalam bahasa Inggris, Prancis, Spanyol, atau Jerman, menyiapkan draf dengan agen atau n8n, dan menyelesaikan publikasi manual berdampingan dengan yang otomatis.',
+            'Postdot menghadirkan ruang kerja, proyek, dan kanal yang dapat digunakan kembali dalam satu rencana penerbitan. Kolaborator dapat bekerja dalam 21 bahasa, menyiapkan draf dengan agen atau n8n, dan menyelesaikan publikasi manual berdampingan dengan yang otomatis.',
         methodTryBefore: 'Baca ',
         methodGuideLink: 'panduan penerbitan pertama',
         methodTryMiddle: ' untuk mencoba alur kerjanya, atau ',

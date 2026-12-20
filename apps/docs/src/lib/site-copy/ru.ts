@@ -191,10 +191,8 @@ const copy: SiteCopy = {
             caption: 'Текст, эмодзи и медиа. Инструменты подстраиваются под сеть.',
         },
         languages: {
-            ariaLabel:
-                'Доступно на английском, французском, испанском, немецком, итальянском, португальском, нидерландском, польском, японском, китайском (упрощённом), корейском и индонезийском',
-            caption:
-                'Английский, французский, испанский, немецкий, итальянский, португальский, нидерландский, польский, японский, китайский (упрощённый), корейский и индонезийский.',
+            ariaLabel: 'Доступно на 21 языке. Арабский, персидский и урду читаются справа налево',
+            caption: '21 язык. Арабский, персидский и урду читаются справа налево.',
         },
     },
     faq: {
@@ -202,7 +200,7 @@ const copy: SiteCopy = {
         items: [
             {
                 question: 'Какие площадки можно подключить?',
-                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse и Micropub, а также ручные каналы и собственные HTTP-площадки. Поддерживаемый контент и требования к аккаунтам описаны в руководствах по подключению.',
+                answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse, Pixelfed, TikTok, Threads, Reddit, Medium, Pinterest, Lemmy, Nostr и Micropub, а также ручные каналы и собственные HTTP-площадки. Поддерживаемый контент и требования к аккаунтам описаны в руководствах по подключению.',
             },
             {
                 question: 'Нужны ли аккаунты разработчика для социальных сетей?',
