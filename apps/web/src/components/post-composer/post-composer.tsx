@@ -55,6 +55,7 @@ import {
 } from '@/lib/composer-assist'
 import {
     composerAssistAdaptAvailable,
+    composerAssistRevisionMoved,
     composerAssistTargetAcceptRefused,
     hasComposerAssistSelection,
 } from '@/lib/composer-assist-guards'
@@ -142,9 +143,19 @@ export interface PostComposerProps {
     readonly channelStatus?: (target: PostCompositionTarget) => ReactNode
     /**
      * The active channel's own title field. On a channel tab the title, like the text, is the
-     * channel's; the post title stays on "All channels".
+     * channel's; the post title stays on "All channels". The second argument is the
+     * writing-help spark for that title, to render beside the channel title input; it is
+     * absent when writing help is unavailable, opted out, or the title is read-only.
      */
-    readonly channelTitle?: (target: PostCompositionTarget) => ReactNode
+    readonly channelTitle?: (target: PostCompositionTarget, headlineAssist: ReactNode) => ReactNode
+    /**
+     * Server-revision key for accepting writing-help proposals on an existing post (the
+     * post source revision plus each channel draft revision). Snapshotted when a proposal
+     * is asked for; if it moves before the accept, the accept refuses instead of splicing
+     * the proposal into server-refreshed text. Absent on a new post, where the text
+     * comparison alone decides.
+     */
+    readonly assistRevisionKey?: string
     /**
      * The active channel shown as the platform shows it instead of its editor (UX-774). Null
      * keeps the editor; a read view also takes the place of the side preview.
@@ -186,6 +197,7 @@ export function PostComposer({
     channelContinuation,
     channelStatus,
     channelTitle,
+    assistRevisionKey,
     channelReadView,
     channelTextMode = true,
     channelNavigation,
@@ -438,6 +450,8 @@ export function PostComposer({
         request: ComposerAssistActionRequest
         /** Every adapt target effective text at request time, by target id. */
         targets: Readonly<Record<string, string>>
+        /** Server-revision key at request time; accepting refuses if it moved since. */
+        revisionKey: string | undefined
     } | null>(null)
     // Monotonic request id: only the latest run may show its answer. Dismissing,
     // refusing stale and opting out advance it, so a late answer never resurrects.
@@ -551,6 +565,7 @@ export function PostComposer({
             selection,
             request,
             targets,
+            revisionKey: assistRevisionKey,
         }
         try {
             const proposal = await requestComposerAssistProposal({
@@ -606,6 +621,8 @@ export function PostComposer({
         const last = lastAssist.current
         if (last === null || assistProposal === null || assistProposal.kind !== 'single') return
         if (last.projectId !== project.id) return refuseStaleAssist()
+        if (composerAssistRevisionMoved(last.revisionKey, assistRevisionKey))
+            return refuseStaleAssist()
         if (assistStatus.data?.optedOut === true) return refuseStaleAssist()
         if (last.field === 'title') {
             if (contentReadOnly || disabled || pending) return refuseStaleAssist()
@@ -644,7 +661,8 @@ export function PostComposer({
         if (
             last.projectId !== project.id ||
             last.field !== 'body' ||
-            hasComposerAssistSelection(last.selection)
+            hasComposerAssistSelection(last.selection) ||
+            composerAssistRevisionMoved(last.revisionKey, assistRevisionKey)
         )
             return true
         if (assistStatus.data?.optedOut === true || readOnly || disabled || pending) return true
@@ -729,6 +747,21 @@ export function PostComposer({
         usageCount: assistUsageCount,
     }
 
+    // The channel title spark lives inside the caller's channel title editor, so the
+    // composer hands it over instead of rendering it: the title it rewrites is the post
+    // title this composition already maps onto that channel's headline. Locked and
+    // read-only titles, like opted-out writing help, get no spark at all.
+    const channelTitleAssist: ReactNode =
+        assistAvailable && !contentReadOnly ? (
+            <div data-testid="composer-assist-channel-title">
+                <ComposerAssistMenu
+                    {...assistMenuProps}
+                    align="end"
+                    onAction={request => void runAssist(request, 'title')}
+                />
+            </div>
+        ) : null
+
     function requestTargetRemoval(targetId: string) {
         const target = publicationTargets.find(item => item.id === targetId)
         if (target === undefined || target.locked || readOnly) return
@@ -792,7 +825,7 @@ export function PostComposer({
                         {/* The editors stay mounted while reading so the work in them survives. */}
                         <div hidden={readView !== null} data-channel-editing>
                             {activeContentTarget && channelTitle ? (
-                                channelTitle(activeContentTarget)
+                                channelTitle(activeContentTarget, channelTitleAssist)
                             ) : showHeadline ? (
                                 <DashboardFormField
                                     htmlFor="new-post-title"

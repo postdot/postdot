@@ -4,6 +4,7 @@ import { composerAssistApplyProposal, composerAssistTargetText } from '@postdot/
 
 import {
     composerAssistAdaptAvailable,
+    composerAssistRevisionMoved,
     composerAssistTargetAcceptRefused,
 } from '@/lib/composer-assist-guards'
 
@@ -181,6 +182,26 @@ describe('composer assist adapt guards', () => {
                 originText: 'Shared text',
             })
         ).toBe(true)
+    })
+
+    test('an unchanged server revision key accepts; a moved one refuses', () => {
+        expect(composerAssistRevisionMoved('4:pub-1.2.1', '4:pub-1.2.1')).toBe(false)
+        // The post source revision moved under the pending proposal.
+        expect(composerAssistRevisionMoved('4:pub-1.2.1', '5:pub-1.2.1')).toBe(true)
+        // A server refresh bumped this channel draft revision.
+        expect(composerAssistRevisionMoved('4:pub-1.2.1', '4:pub-1.3.1')).toBe(true)
+        // Another channel refreshed while this proposal was in flight.
+        expect(composerAssistRevisionMoved('4:pub-1.2.1,pub-2.1.0', '4:pub-1.2.1,pub-2.2.0')).toBe(
+            true
+        )
+        // A key that appears or vanishes after the snapshot also refuses: the snapshot
+        // existed, so the current state no longer describes the proposal's post.
+        expect(composerAssistRevisionMoved('4:pub-1.2.1', undefined)).toBe(true)
+    })
+
+    test('without a revision snapshot the text guard alone decides', () => {
+        expect(composerAssistRevisionMoved(undefined, undefined)).toBe(false)
+        expect(composerAssistRevisionMoved(undefined, '4:pub-1.2.1')).toBe(false)
     })
 
     test('refuses a locked or removed target, or one missing from the snapshot', () => {

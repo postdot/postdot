@@ -1355,6 +1355,7 @@ export function createApp({
     const composerAssistStore = composerAssistStoreOption ?? createAssistantComposerStore(database)
     const assistantUsageStore = assistantUsageStoreOption ?? createAssistantUsageStore(database)
     const composerChannelStore = createManualStore(database, manualStoreOptions ?? {})
+    const composerDueStore = createAssistantDueStore(database, manualStoreOptions?.now)
     const resolvedLabsSettings =
         labsSettings ??
         createInstallationLabsSettingsStore(database, { now: manualStoreOptions?.now })
@@ -1799,6 +1800,13 @@ export function createApp({
                               store: composerAssistStore,
                               usage: assistantUsageStore,
                               access: assistantAccess,
+                              guidelines: {
+                                  effective: (userId, projectId) =>
+                                      guidelines.effective(userId, projectId),
+                                  channels: projectId => guidelines.channels(projectId),
+                              },
+                              channelInstruction: async (projectId, channelId) =>
+                                  (await composerDueStore.read(projectId, channelId))?.instruction,
                               channels: async (projectId, userId) => {
                                   const listed = await composerChannelStore.listChannels(
                                       projectId,
