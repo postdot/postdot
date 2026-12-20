@@ -4,10 +4,12 @@ import {
     hasValidationErrors,
     requireNonBlank,
     requireTimestamp,
+    trackTargetContent,
     type ChannelProfileCompiler,
     type ChannelProfileDefinition,
     type DeliveryMode,
     type Publication,
+    type UtmParams,
     type ValidationIssue,
 } from '@postdot/core'
 
@@ -24,6 +26,7 @@ import {
     requirePositiveRevision,
 } from './content-codec'
 import { toPublication, toPublisher } from './mappers'
+import { createMarketingReader } from './marketing-store'
 import type { ProjectMemberApprovalPolicy } from './project-approval-policy'
 import type {
     ActorRow,
@@ -56,6 +59,7 @@ interface ApprovalTargetRevisionRow {
     readonly contentHash: string
     readonly profileHash: string
     readonly schemaHash: string
+    readonly utmParamsJson: string | null
 }
 
 export interface TargetRevisionInsert {
@@ -74,6 +78,12 @@ export interface TargetRevisionInsert {
     readonly validationIssuesJson: string
     readonly createdByActorId: string
     readonly createdAt: number
+    /**
+     * The tracking params frozen with this revision. Omit only for system
+     * re-pins: the insert then freezes the then-current inputs. Review and
+     * scheduling pins pass the snapshot they validated against.
+     */
+    readonly utmParamsJson?: string | null
 }
 
 export interface TargetRevisionMediaInsert {
@@ -209,7 +219,8 @@ export function createPublicationPromotionStore(
                media_reference_count as mediaReferenceCount,
                content_hash as contentHash,
                profile_hash as profileHash,
-               schema_hash as schemaHash
+               schema_hash as schemaHash,
+               utm_params_json as utmParamsJson
         from publication_target_revisions
         where project_id = ?1
           and publication_id = ?2
@@ -318,14 +329,46 @@ export function createPublicationPromotionStore(
         where project_id = ?4 and id = ?5 and state = 'draft' and target_revision_id is null
     `)
     const loadSelectedContentStatement = sql.statement<
-        { contentJson: string; profileVersionId: string; sourceRevision: number },
+        {
+            contentJson: string
+            profileVersionId: string
+            sourceRevision: number
+            utmParamsJson: string | null
+        },
         [projectId: string, publicationId: string, targetRevisionId: string]
     >(`
         select content_json as contentJson, profile_version_id as profileVersionId,
-               source_revision as sourceRevision
+               source_revision as sourceRevision, utm_params_json as utmParamsJson
         from publication_target_revisions
         where project_id = ?1 and publication_id = ?2 and id = ?3
     `)
+    const marketingReader = createMarketingReader(database)
+
+    function parseFrozenUtmParams(json: string | null): UtmParams | null {
+        if (json === null) return null
+        try {
+            const parsed: unknown = JSON.parse(json)
+            if (
+                parsed === null ||
+                typeof parsed !== 'object' ||
+                Array.isArray(parsed) ||
+                typeof (parsed as { source?: unknown }).source !== 'string' ||
+                (parsed as { source: string }).source.trim() === '' ||
+                typeof (parsed as { medium?: unknown }).medium !== 'string' ||
+                (parsed as { medium: string }).medium.trim() === ''
+            ) {
+                return null
+            }
+            const campaign = (parsed as { campaign?: unknown }).campaign
+            return {
+                source: (parsed as { source: string }).source,
+                medium: (parsed as { medium: string }).medium,
+                campaign: typeof campaign === 'string' ? campaign : null,
+            }
+        } catch {
+            return null
+        }
+    }
 
     function invalidActiveProfileContentError(
         activeProfile: ChannelProfileDefinition,
@@ -537,6 +580,14 @@ export function createPublicationPromotionStore(
                 return updated === null ? null : toPublication(updated)
             }
             const content = parseJsonObject(contentRow.contentJson, 'publication content')
+            const approvalTargetRevision =
+                pendingApprovalRequest === null
+                    ? null
+                    : await loadApprovalTargetRevisionStatement.get(
+                          input.projectId,
+                          input.publicationId,
+                          pendingApprovalRequest.targetRevisionId
+                      )
             const validation = profileResult.value.validate(content)
             if (!validation.ok) throw invalidTargetContentError(validation.issues)
             if (activeProfileRow.id !== profileRow.id) {
@@ -575,6 +626,58 @@ export function createPublicationPromotionStore(
                         profileResult.value.profile,
                         activeIssues
                     )
+                }
+            }
+            // Link tracking is frozen with the pinned revision: a revision
+            // being reused (approval, settings-only) carries its snapshot,
+            // a new pin freezes the inputs in effect now. The tracked form
+            // must satisfy the same channel limits as the clean content
+            // before this pin can be approved or scheduled, so tracking
+            // can never push an approved payload over a platform limit.
+            let frozenUtmParams: UtmParams | null = null
+            if (deliveryMode === 'automatic') {
+                const carriedJson = approvalTargetRevision?.utmParamsJson ?? selected?.utmParamsJson
+                frozenUtmParams =
+                    carriedJson === undefined
+                        ? await marketingReader.readFrozenUtmParams(
+                              input.projectId,
+                              publicationRow.postId,
+                              publicationRow.channelId,
+                              profileRow.id
+                          )
+                        : parseFrozenUtmParams(carriedJson)
+            }
+            if (frozenUtmParams !== null) {
+                const trackedContent = trackTargetContent(
+                    content,
+                    frozenUtmParams,
+                    profileResult.value.profile
+                )
+                const trackedValidation = profileResult.value.validate(trackedContent)
+                if (!trackedValidation.ok) {
+                    throw new DomainInvariantError(
+                        'invalid_content',
+                        `Publication target content exceeds channel limits after link tracking: ${trackedValidation.issues
+                            .filter(issue => issue.severity === 'error')
+                            .map(issue => issue.message)
+                            .join('; ')}`
+                    )
+                }
+                if (activeProfileRow.id !== profileRow.id) {
+                    const activeTrackedResult = options.profileCompiler.compile(
+                        parseProfile(activeProfileRow.profileJson)
+                    )
+                    if (!activeTrackedResult.ok)
+                        throw invalidProfileError(activeTrackedResult.issues)
+                    const activeTrackedValidation =
+                        activeTrackedResult.value.validate(trackedContent)
+                    if (!activeTrackedValidation.ok) {
+                        throw invalidActiveProfileContentError(
+                            activeTrackedResult.value.profile,
+                            profileResult.value.profile,
+                            activeTrackedValidation.issues
+                        )
+                    }
                 }
             }
             const targetMedia = await options.resolveTargetMedia(
@@ -688,14 +791,6 @@ export function createPublicationPromotionStore(
             }
             const nextState: 'draft' | 'planned' | 'scheduled' =
                 scheduledAt === null ? 'draft' : input.planned === true ? 'planned' : 'scheduled'
-            const approvalTargetRevision =
-                pendingApprovalRequest === null
-                    ? null
-                    : await loadApprovalTargetRevisionStatement.get(
-                          input.projectId,
-                          input.publicationId,
-                          pendingApprovalRequest.targetRevisionId
-                      )
             if (
                 pendingApprovalRequest !== null &&
                 (approvalTargetRevision === null ||
@@ -757,6 +852,8 @@ export function createPublicationPromotionStore(
                     validationIssuesJson: JSON.stringify(validation.issues),
                     createdByActorId: actorRow.id,
                     createdAt: timestamp,
+                    utmParamsJson:
+                        frozenUtmParams === null ? null : JSON.stringify(frozenUtmParams),
                 })
                 for (const [position, mediaReference] of targetMedia.entries()) {
                     await options.insertTargetRevisionMedia({

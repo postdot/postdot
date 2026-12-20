@@ -101,6 +101,7 @@ export function createClientGroupsStore(
                workspace_id as workspaceId,
                primary_category_id as primaryCategoryId,
                client_id as clientId,
+               marketing_enabled as marketingEnabled,
                created_at as createdAt,
                updated_at as updatedAt
         from projects

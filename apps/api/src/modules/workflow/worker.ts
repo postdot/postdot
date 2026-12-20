@@ -2,6 +2,7 @@ import {
     createExponentialRetryPolicy,
     NextEventScheduler,
     processNextWorkflowEvent,
+    trackTargetContent,
     type ExternalEffectOutcome,
     type Job,
     type RetryPolicy,
@@ -382,6 +383,20 @@ async function performExternalEffect(input: {
         return permanentFailure('The publisher execution context is unavailable')
     }
 
+    // Link tracking uses the params frozen with the pinned target revision
+    // at review/scheduling time. Dispatch never reads live marketing
+    // state: a campaign rename, a mode toggle or an opt-out change after
+    // approval cannot rewrite the approved payload, and every retry
+    // recomposes the identical tracked form from the pinned clean content
+    // (existing utm_* parameters always win).
+    const dispatchTarget =
+        target.utmParams == null
+            ? target
+            : {
+                  ...target,
+                  content: trackTargetContent(target.content, target.utmParams, target.profile),
+              }
+
     // Publication outcomes feed connection health as best-effort observation (see
     // publication-health.ts): the credential is read before and after the effect, and a
     // failed read or write never changes the outcome being returned.
@@ -419,7 +434,7 @@ async function performExternalEffect(input: {
             return permanentFailure('The custom HTTP publisher credential is invalid')
         }
         const credentialBefore = await captureCredential()
-        const outcome = await performCustomHttpEffect(input, target)
+        const outcome = await performCustomHttpEffect(input, dispatchTarget)
         await recordHealth(outcome, credentialBefore)
         return outcome
     }
@@ -451,7 +466,7 @@ async function performExternalEffect(input: {
         claimToken: job.claimToken,
         signal: input.signal,
         assertActive: input.assertActive,
-        target,
+        target: dispatchTarget,
         ...(gif === undefined ? {} : { gif }),
         ...(input.publicationGifStore === undefined
             ? {}

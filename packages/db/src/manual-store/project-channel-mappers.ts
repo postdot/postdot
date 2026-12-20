@@ -10,6 +10,7 @@ export function toProject(row: ProjectRow): Project {
         workspaceId: row.workspaceId,
         primaryCategoryId: row.primaryCategoryId,
         clientId: row.clientId ?? null,
+        marketingEnabled: row.marketingEnabled === 1,
         websiteUrl: row.websiteUrl ?? null,
         imageUrl: row.imageUrl ?? null,
         imageSource: row.imageSource ?? null,

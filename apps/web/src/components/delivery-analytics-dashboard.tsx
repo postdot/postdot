@@ -4,7 +4,7 @@ import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarIcon } from '@solar-icons/react/linear/calendar'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
 import {
@@ -38,23 +38,57 @@ import * as m from '@/paraglide/messages.js'
 export function DeliveryAnalyticsDashboard({
     days,
     channelId,
+    campaignId,
     neverPublished,
 }: {
     readonly days: DeliveryAnalyticsPeriod
     readonly channelId?: string
+    readonly campaignId?: string
     readonly neverPublished: boolean
 }) {
     const { project, channels, projectRole } = useProjectDashboard()
     const { locale } = useLanguage()
     const navigate = useNavigate({ from: '/dashboard/projects/$projectId/report' })
     const [selectedDate, setSelectedDate] = useState<string | null>(null)
+    const campaignsQuery = useQuery({
+        queryKey: projectQueryKeys.campaigns(project.id),
+        queryFn: () => api.listCampaigns(project.id),
+        enabled: project.marketingEnabled,
+        staleTime: Number.POSITIVE_INFINITY,
+        retry: 1,
+    })
+    const campaigns = campaignsQuery.data?.campaigns ?? []
+    // A campaign filter only applies while marketing tools are on; a stale
+    // one (deleted campaign, mode turned off) is dropped from the address.
+    const selectedCampaignId = project.marketingEnabled ? campaignId : undefined
+    useEffect(() => {
+        if (campaignId === undefined) return
+        const stale =
+            !project.marketingEnabled ||
+            (campaignsQuery.isSuccess && !campaigns.some(campaign => campaign.id === campaignId))
+        if (!stale) return
+        void navigate({
+            search: current => ({ ...current, deliveryCampaign: undefined }),
+            replace: true,
+        })
+    }, [campaignId, campaigns, campaignsQuery.isSuccess, navigate, project.marketingEnabled])
     // Hover and focus preview a day in the caption without committing it;
     // leaving the bar reverts the caption to the committed day (PUB-16).
     const [previewDate, setPreviewDate] = useState<string | null>(null)
     const bars = useRef(new Map<string, HTMLButtonElement>())
     const query = useQuery({
-        queryKey: [...projectQueryKeys.deliveryAnalytics(project.id), days, channelId ?? 'all'],
-        queryFn: () => api.getProjectAnalytics(project.id, { days, channelId }),
+        queryKey: [
+            ...projectQueryKeys.deliveryAnalytics(project.id),
+            days,
+            channelId ?? 'all',
+            selectedCampaignId ?? 'all',
+        ],
+        queryFn: () =>
+            api.getProjectAnalytics(project.id, {
+                days,
+                channelId,
+                campaignId: selectedCampaignId,
+            }),
         staleTime: 30_000,
         retry: 1,
         refetchInterval: 30_000,
@@ -66,6 +100,7 @@ export function DeliveryAnalyticsDashboard({
             'comparison',
             days,
             channelId ?? 'all',
+            selectedCampaignId ?? 'all',
             report?.range.from,
             report?.range.to,
         ],
@@ -73,6 +108,7 @@ export function DeliveryAnalyticsDashboard({
             api.getProjectAnalytics(project.id, {
                 ...previousDeliveryRange(report!.range),
                 channelId,
+                campaignId: selectedCampaignId,
             }),
         enabled: report !== undefined,
         staleTime: 30_000,
@@ -141,6 +177,34 @@ export function DeliveryAnalyticsDashboard({
             ],
             selected: [channelId ?? 'all'],
         },
+        ...(project.marketingEnabled && campaigns.length > 0
+            ? [
+                  {
+                      anyValue: 'all',
+                      id: 'campaign',
+                      label: m.campaign_filter_label(),
+                      onChange: (values: string[]) => {
+                          setSelectedDate(null)
+                          const value = values[0]
+                          void navigate({
+                              search: current => ({
+                                  ...current,
+                                  deliveryCampaign:
+                                      value === undefined || value === 'all' ? undefined : value,
+                              }),
+                          })
+                      },
+                      options: [
+                          { label: m.campaign_filter_all(), value: 'all' },
+                          ...campaigns.map(campaign => ({
+                              label: campaign.name,
+                              value: campaign.id,
+                          })),
+                      ],
+                      selected: [selectedCampaignId ?? 'all'],
+                  },
+              ]
+            : []),
     ]
     const hasDailyBars = daily.some(day => day.published || day.failed || day.ambiguous)
     return (

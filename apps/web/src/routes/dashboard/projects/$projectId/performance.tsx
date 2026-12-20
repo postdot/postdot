@@ -25,12 +25,15 @@ const PublicationEngagementHistory = lazy(() =>
 )
 
 export const Route = createFileRoute('/dashboard/projects/$projectId/performance')({
-    // The summary carries no tag filter; tags live on the full report. A bookmark
-    // written against the older Performance page keeps working by landing there,
-    // with its tags, period and channel intact. A reading-history deep link keeps
-    // its own precedence, as it does in the component below.
+    // The summary carries no tag or campaign filter; both live on the full report. A
+    // bookmark written against the older Performance page keeps working by landing
+    // there, with its tags, campaign, period and channel intact. A reading-history
+    // deep link keeps its own precedence, as it does in the component below.
     beforeLoad: ({ params, search }) => {
-        if (search.tagIds !== undefined && search.publicationId === undefined) {
+        if (
+            (search.tagIds !== undefined || search.deliveryCampaign !== undefined) &&
+            search.publicationId === undefined
+        ) {
             throw redirect({
                 to: '/dashboard/projects/$projectId/report',
                 params,
@@ -38,6 +41,7 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/performance
                     tagIds: search.tagIds,
                     days: search.days,
                     deliveryChannel: search.deliveryChannel,
+                    deliveryCampaign: search.deliveryCampaign,
                 },
                 replace: true,
             })
@@ -63,6 +67,7 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/performance
             tagIds: parsePerformanceTagSelection(search.tagIds),
             days: performancePeriod(search.days),
             deliveryChannel: parseDeliveryAnalyticsChannel(search.deliveryChannel),
+            deliveryCampaign: parseDeliveryAnalyticsChannel(search.deliveryCampaign),
             compare:
                 search.compare === false || search.compare === '0' ? (false as const) : undefined,
             /**
@@ -179,6 +184,7 @@ function PerformanceHistory({
                     search={{
                         days: 30 as PerformancePeriod,
                         deliveryChannel: undefined,
+                        deliveryCampaign: undefined,
                         compare: undefined,
                         timeAxis: undefined,
                         tagIds: undefined,

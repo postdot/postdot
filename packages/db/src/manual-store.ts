@@ -26,6 +26,7 @@ import { createChannelLifecycleStore } from './manual-store/channel-lifecycle-st
 import { createChannelProfileStore } from './manual-store/channel-profile-store'
 import { parseProfile } from './manual-store/content-codec'
 import { toAuditEvent, toProfileVersion, toPublication, toPublisher } from './manual-store/mappers'
+import { createMarketingReader, createMarketingStore } from './manual-store/marketing-store'
 import { createPostCommentStore } from './manual-store/post-comment-store'
 import { createPostIdeaStore } from './manual-store/post-idea-store'
 import { createPostTrashStore } from './manual-store/post-trash-store'
@@ -104,6 +105,20 @@ export type {
     UnresolvedCommentCount,
     UpdatePostCommentInput,
 } from './manual-store/post-comment-store'
+export type {
+    CampaignDeleteResult,
+    CampaignWriteResult,
+    CreateCampaignInput,
+    DeleteCampaignInput,
+    DispatchMarketing,
+    MarketingStoreOptions,
+    PostMarketing,
+    PostMarketingWriteResult,
+    ProjectMarketing,
+    SetPostMarketingInput,
+    SetProjectMarketingInput,
+    UpdateCampaignInput,
+} from './manual-store/marketing-store'
 export type {
     CreateIdeaInput,
     IdeaRecord,
@@ -716,6 +731,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
             validationIssuesJson: string,
             createdByActorId: string,
             now: number,
+            utmParamsJson: string | null,
         ]
     >(`
         insert into publication_target_revisions (
@@ -733,9 +749,81 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
             schema_hash,
             validation_issues_json,
             created_by_actor_id,
-            created_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+            created_at,
+            utm_params_json
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
     `)
+    const marketingReader = createMarketingReader(database)
+    const loadPublicationTrackingIdsStatement = sql.statement<
+        { readonly postId: string; readonly channelId: string },
+        [projectId: string, publicationId: string]
+    >(
+        `select post_id as postId, channel_id as channelId
+         from publications where project_id = ?1 and id = ?2`
+    )
+    /**
+     * Persists one pinned target revision with its frozen tracking params.
+     * Callers that pin for review/scheduling pass `utmParamsJson` (the
+     * snapshot they validated the tracked form against); system re-pins
+     * that omit it freeze the then-current inputs here. Manual delivery
+     * never tracks.
+     */
+    const insertTargetRevisionRow = async (input: {
+        readonly id: string
+        readonly projectId: string
+        readonly publicationId: string
+        readonly sequence: number
+        readonly profileVersionId: string
+        readonly sourceRevision: number
+        readonly deliveryMode: DeliveryMode
+        readonly mediaReferenceCount: number
+        readonly contentJson: string
+        readonly contentHash: string
+        readonly profileHash: string
+        readonly schemaHash: string
+        readonly validationIssuesJson: string
+        readonly createdByActorId: string
+        readonly createdAt: number
+        readonly utmParamsJson?: string | null
+    }): Promise<unknown> => {
+        let utmParamsJson = input.utmParamsJson
+        if (utmParamsJson === undefined) {
+            utmParamsJson = null
+            if (input.deliveryMode === 'automatic') {
+                const ids = await loadPublicationTrackingIdsStatement.get(
+                    input.projectId,
+                    input.publicationId
+                )
+                if (ids !== null) {
+                    const frozen = await marketingReader.readFrozenUtmParams(
+                        input.projectId,
+                        ids.postId,
+                        ids.channelId,
+                        input.profileVersionId
+                    )
+                    utmParamsJson = frozen === null ? null : JSON.stringify(frozen)
+                }
+            }
+        }
+        return await insertTargetRevisionStatement.run(
+            input.id,
+            input.projectId,
+            input.publicationId,
+            input.sequence,
+            input.profileVersionId,
+            input.sourceRevision,
+            input.deliveryMode,
+            input.mediaReferenceCount,
+            input.contentJson,
+            input.contentHash,
+            input.profileHash,
+            input.schemaHash,
+            input.validationIssuesJson,
+            input.createdByActorId,
+            input.createdAt,
+            utmParamsJson
+        )
+    }
     const insertTargetRevisionMediaStatement = sql.statement<
         void,
         [
@@ -1036,24 +1124,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
                 media,
                 publicMediaUrlAvailable
             ),
-        insertTargetRevision: async input =>
-            await insertTargetRevisionStatement.run(
-                input.id,
-                input.projectId,
-                input.publicationId,
-                input.sequence,
-                input.profileVersionId,
-                input.sourceRevision,
-                input.deliveryMode,
-                input.mediaReferenceCount,
-                input.contentJson,
-                input.contentHash,
-                input.profileHash,
-                input.schemaHash,
-                input.validationIssuesJson,
-                input.createdByActorId,
-                input.createdAt
-            ),
+        insertTargetRevision: async input => await insertTargetRevisionRow(input),
         insertTargetRevisionMedia: async input =>
             await insertTargetRevisionMediaStatement.run(
                 input.id,
@@ -1123,24 +1194,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
             (await updatePendingJobStatement.run(runAt, updatedAt, projectId, jobId)).changes === 1,
         cancelPendingJob: async (projectId, jobId, completedAt) =>
             (await cancelPendingJobStatement.run(completedAt, projectId, jobId)).changes === 1,
-        insertTargetRevision: async input =>
-            await insertTargetRevisionStatement.run(
-                input.id,
-                input.projectId,
-                input.publicationId,
-                input.sequence,
-                input.profileVersionId,
-                input.sourceRevision,
-                input.deliveryMode,
-                input.mediaReferenceCount,
-                input.contentJson,
-                input.contentHash,
-                input.profileHash,
-                input.schemaHash,
-                input.validationIssuesJson,
-                input.createdByActorId,
-                input.createdAt
-            ),
+        insertTargetRevision: async input => await insertTargetRevisionRow(input),
         insertTargetRevisionMedia: async input =>
             await insertTargetRevisionMediaStatement.run(
                 input.id,
@@ -1438,6 +1492,26 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         },
     })
 
+    const marketingStore = createMarketingStore(database, {
+        now,
+        createId,
+        loadActor: async (projectId, subjectId) =>
+            await loadActorStatement.get(projectId, subjectId),
+        insertAuditEvent: async input => {
+            recordDatabaseCommitProject(database, input.projectId)
+            return await insertAuditEventStatement.run(
+                input.id,
+                input.projectId,
+                input.actorId,
+                input.action,
+                input.entityType,
+                input.entityId,
+                input.metadataJson,
+                input.createdAt
+            )
+        },
+    })
+
     const postIdeaStore = createPostIdeaStore(database, {
         now,
         createId,
@@ -1543,6 +1617,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         ...publicationDraftLifecycleStore,
         ...postTrashStore,
         ...postCommentStore,
+        ...marketingStore,
         ...postIdeaStore,
         ...projectActivityStore,
         ...createPublicationMoveStore(database, {

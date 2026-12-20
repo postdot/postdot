@@ -23,6 +23,7 @@ export interface ProjectRow {
     readonly websiteUrl?: string | null
     readonly imageUrl?: string | null
     readonly imageSource?: IdentityImageSource | null
+    readonly marketingEnabled?: number
     readonly createdAt: number
     readonly updatedAt: number
 }

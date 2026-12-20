@@ -87,6 +87,7 @@ import * as m from '@/paraglide/messages.js'
 
 export function PublicationQueuePage({
     channelId,
+    campaignId,
     initialFilter = 'all',
     initialSort,
     initialTagIds = [],
@@ -94,6 +95,7 @@ export function PublicationQueuePage({
     initialAssignedToMe = false,
 }: {
     readonly channelId?: string
+    readonly campaignId?: string
     readonly initialView?: 'queue' | 'posts'
     readonly initialFilter?: QueueFilter
     readonly initialSort?: PublicationQueueSort
@@ -112,6 +114,17 @@ export function PublicationQueuePage({
     const needsFirstChannel = channels.length === 0 && publications.length === 0
     const catalogQuery = useProjectTagCatalog(project.id)
     const projectTags = catalogQuery.data?.tags.filter(tag => tag.state === 'active') ?? []
+    const campaignsQuery = useQuery({
+        queryKey: projectQueryKeys.campaigns(project.id),
+        queryFn: () => api.listCampaigns(project.id),
+        enabled: project.marketingEnabled,
+        staleTime: Number.POSITIVE_INFINITY,
+        retry: 1,
+    })
+    const campaigns = campaignsQuery.data?.campaigns ?? []
+    // A campaign filter only applies while marketing tools are on; a stale
+    // one (deleted campaign, mode turned off) is dropped from the address.
+    const selectedCampaignId = project.marketingEnabled ? campaignId : undefined
     const {
         error: actionError,
         onBulkEditPublications,
@@ -136,6 +149,17 @@ export function PublicationQueuePage({
     const trashQuery = useTrashedPosts(project.id)
     const trashedPosts = trashQuery.data?.posts ?? []
     const navigate = useNavigate({ from: '/dashboard/projects/$projectId/queue' })
+    useEffect(() => {
+        if (campaignId === undefined) return
+        const stale =
+            !project.marketingEnabled ||
+            (campaignsQuery.isSuccess && !campaigns.some(campaign => campaign.id === campaignId))
+        if (!stale) return
+        void navigate({
+            search: current => ({ ...current, campaignId: undefined }),
+            replace: true,
+        })
+    }, [campaignId, campaigns, campaignsQuery.isSuccess, navigate, project.marketingEnabled])
     const [view, setView] = useState(initialView)
     useEffect(() => setView(initialView), [initialView])
     const [filter, setFilter] = useState<QueueFilter>(initialFilter)
@@ -243,7 +267,12 @@ export function PublicationQueuePage({
     )
     const channelOrder = useMemo(() => channelOrderOf(channels), [channels])
     const channel = channels.find(item => item.id === channelId)
-    const hasActiveFilters = !!channelId || tagIds.length > 0 || filter === 'manual' || assignedToMe
+    const hasActiveFilters =
+        !!channelId ||
+        !!selectedCampaignId ||
+        tagIds.length > 0 ||
+        filter === 'manual' ||
+        assignedToMe
     // The author's unfinished composer draft is a server draft like any other (PUB-10):
     // the queue lists it in Drafts instead of the composer hiding it.
     const composerDraftQuery = useQuery({
@@ -264,6 +293,7 @@ export function PublicationQueuePage({
         canEditProject &&
         (filter === 'all' || filter === 'draft') &&
         channelId === undefined &&
+        selectedCampaignId === undefined &&
         tagIds.length === 0
     const composerDraftItem = useMemo(
         () =>
@@ -318,11 +348,16 @@ export function PublicationQueuePage({
     // from these rows, so no count can promise rows the list does not hold, and no row is
     // counted twice. The server pages the set when a filter narrows it.
     const useServerQueue =
-        tagIds.length > 0 || sort !== 'queue' || channelId !== undefined || assignedToMe
+        tagIds.length > 0 ||
+        sort !== 'queue' ||
+        channelId !== undefined ||
+        selectedCampaignId !== undefined ||
+        assignedToMe
     const queueQuery = useInfiniteQuery({
         queryKey: [
             ...projectQueryKeys.publicationQueues(project.id),
             channelId,
+            selectedCampaignId,
             sort,
             tagIds.join('\u0000'),
             assignedToMe ? 'assignee:me' : 'assignee:any',
@@ -332,6 +367,7 @@ export function PublicationQueuePage({
                 cursor: pageParam,
                 channelId,
                 assignee: assignedToMe ? 'me' : undefined,
+                campaignId: selectedCampaignId,
                 // 50 rows bounds one gesture's mount work at ~1.3 ms/row.
                 limit: 50,
                 sort,
@@ -657,6 +693,25 @@ export function PublicationQueuePage({
             options: projectTags.map(tag => ({ label: tag.name, value: tag.id })),
             selected: tagIds,
         },
+        ...(project.marketingEnabled && campaigns.length > 0
+            ? [
+                  {
+                      anyValue: 'all',
+                      id: 'campaign',
+                      label: m.campaign_filter_label(),
+                      onChange: (values: string[]) =>
+                          changeCampaign(values[0] === 'all' ? undefined : values[0]),
+                      options: [
+                          { label: m.campaign_filter_all(), value: 'all' },
+                          ...campaigns.map(campaign => ({
+                              label: campaign.name,
+                              value: campaign.id,
+                          })),
+                      ],
+                      selected: [selectedCampaignId ?? 'all'],
+                  },
+              ]
+            : []),
         ...(teamProject
             ? [
                   {
@@ -673,6 +728,18 @@ export function PublicationQueuePage({
               ]
             : []),
     ]
+
+    function changeCampaign(next: string | undefined) {
+        startTransition(() => {
+            clearPublicationSelection()
+            void navigate({
+                search: current => ({
+                    ...current,
+                    campaignId: next,
+                }),
+            })
+        })
+    }
 
     function changeFilter(nextFilter: QueueFilter) {
         // Transition: the tab control paints immediately; the list
@@ -1013,6 +1080,7 @@ export function PublicationQueuePage({
                                                 // drops too (audit Q5): a channel filter left in
                                                 // the address kept the list empty after a reload.
                                                 channelId: undefined,
+                                                campaignId: undefined,
                                                 filter:
                                                     nextFilter === 'all' ? undefined : nextFilter,
                                                 sort: undefined,

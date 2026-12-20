@@ -244,6 +244,26 @@ async function listTags(api: AssistantApi, project: Project): Promise<OrganizerR
     )
 }
 
+/**
+ * Marketing tools are an opt-in mode per project; while it is off the campaign
+ * routes answer not found, so the tools say so plainly instead of surfacing
+ * that not found.
+ */
+async function marketingModeEnabled(api: AssistantApi, project: Project): Promise<boolean> {
+    const body = await ok(api, 'GET', `/api/projects/${encode(project.id)}/marketing`)
+    return isRecord(body.marketing) && body.marketing.enabled === true
+}
+
+const marketingOffMessage = (project: Project) =>
+    `Marketing tools are off for ${project.name}. A project editor or a workspace manager turns them on in the project settings first.`
+
+async function listCampaigns(api: AssistantApi, project: Project): Promise<OrganizerRecord[]> {
+    const body = await ok(api, 'GET', `/api/projects/${encode(project.id)}/campaigns`)
+    return organizerRecords(body.campaigns, record =>
+        typeof record.color === 'string' ? record.color : ''
+    )
+}
+
 async function listChannelSets(api: AssistantApi, project: Project): Promise<OrganizerRecord[]> {
     const body = await ok(api, 'GET', `/api/projects/${encode(project.id)}/channel-sets`)
     return organizerRecords(body.channelSets, record =>
@@ -4060,6 +4080,169 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 `/api/projects/${encode(project.id)}/publications/${encode(targetId)}/review-links/${encode(link)}`
             )
             return 'Review link revoked.'
+        },
+    },
+    {
+        name: 'list_campaigns',
+        description:
+            'List the campaigns of a project: the lightweight labels that group posts and feed utm_campaign at publish time. Marketing tools must be on for the project.',
+        parameters: {
+            type: 'object',
+            properties: { project: projectParameter },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            if (!(await marketingModeEnabled(api, project))) return marketingOffMessage(project)
+            const campaigns = await listCampaigns(api, project)
+            if (campaigns.length === 0) return `${project.name} has no campaigns yet.`
+            return campaigns
+                .map(
+                    campaign =>
+                        `- ${campaign.name} (id ${campaign.id}${campaign.detail ? `, ${campaign.detail}` : ''}) | ${studioProjectPath(project.id)}/settings`
+                )
+                .join('\n')
+        },
+    },
+    {
+        name: 'set_post_campaign',
+        description:
+            'Assign a post to a campaign, or unassign it with campaign "none". The campaign name feeds utm_campaign when the post publishes. Marketing tools must be on for the project. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                post: { type: 'string', description: 'A post id from list_publications.' },
+                campaign: {
+                    type: 'string',
+                    description:
+                        'A campaign name or id from list_campaigns, or "none" to unassign.',
+                },
+            },
+            required: ['project', 'post', 'campaign'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            if (!(await marketingModeEnabled(api, project))) {
+                throw new AssistantToolError(marketingOffMessage(project))
+            }
+            const postId = recordId(input.post, 'post')
+            const wanted = requiredText(input.campaign, 'a campaign')
+            const current = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/posts/${encode(postId)}/marketing`
+            )
+            const marketing = isRecord(current.marketing) ? current.marketing : {}
+            let campaignId: string | null = null
+            let campaignName = 'none'
+            if (wanted.toLowerCase() !== 'none') {
+                const campaigns = await listCampaigns(api, project)
+                const campaign = snapshot
+                    ? pinnedOrganizerRecord(snapshot, campaigns)
+                    : findOrganizerRecord(campaigns, wanted, 'campaign')
+                campaignId = campaign.id
+                campaignName = campaign.name
+            }
+            await ok(
+                api,
+                'PATCH',
+                `/api/projects/${encode(project.id)}/posts/${encode(postId)}/marketing`,
+                {
+                    campaignId,
+                    utmOptOut: marketing.utmOptOut === true,
+                }
+            )
+            return campaignId === null
+                ? `Unassigned the post from its campaign. | ${studioProjectPath(project.id)}/queue`
+                : `Assigned the post to campaign ${campaignName}. | ${studioProjectPath(project.id)}/queue`
+        },
+    },
+    {
+        name: 'read_campaign_results',
+        description:
+            'Read the results of one campaign over a period: how many posts it published and how the channels compare. Marketing tools must be on for the project.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                campaign: {
+                    type: 'string',
+                    description: 'A campaign name or id from list_campaigns.',
+                },
+                days: {
+                    type: 'integer',
+                    description: 'Period length in days. Defaults to 30 and accepts at most 366.',
+                },
+            },
+            required: ['project', 'campaign'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            if (!(await marketingModeEnabled(api, project))) return marketingOffMessage(project)
+            const campaigns = await listCampaigns(api, project)
+            const campaign = findOrganizerRecord(campaigns, input.campaign, 'campaign')
+            const query = new URLSearchParams({ campaignId: campaign.id })
+            if (typeof input.days === 'number') query.set('days', String(input.days))
+            const body = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/analytics?${query}`
+            )
+            // `current` is an all-time snapshot by state; only `historical` is
+            // bounded by the period. Its published count is unique publications
+            // (a publish undone inside the period is taken back), and its
+            // published-by-dimension rows are the matching channel series.
+            const historical = isRecord(body.historical) ? body.historical : {}
+            const historicalPublications = isRecord(historical.publications)
+                ? historical.publications
+                : {}
+            const periodPublished =
+                typeof historicalPublications.published === 'number'
+                    ? historicalPublications.published
+                    : 0
+            const periodCreated =
+                typeof historicalPublications.created === 'number'
+                    ? historicalPublications.created
+                    : 0
+            const historicalByDimension = isRecord(historicalPublications.byDimension)
+                ? historicalPublications.byDimension
+                : {}
+            const publishedByChannel = Array.isArray(historicalByDimension.published)
+                ? historicalByDimension.published
+                : []
+            const channels = publishedByChannel
+                .filter(isRecord)
+                .map(row => ({
+                    name: String(row.channelName ?? ''),
+                    count: typeof row.count === 'number' ? row.count : 0,
+                }))
+                .filter(row => row.name !== '' && row.count > 0)
+                .sort((a, b) => b.count - a.count)
+            const current = isRecord(body.current) ? body.current : {}
+            const publications = isRecord(current.publications) ? current.publications : {}
+            const lifetimeTotal = typeof publications.total === 'number' ? publications.total : 0
+            const byState = Array.isArray(publications.byState) ? publications.byState : []
+            const lifetimePublished =
+                byState.filter(isRecord).find(row => row.state === 'published')?.count ?? 0
+            const days = typeof input.days === 'number' ? input.days : 30
+            return [
+                `Campaign ${campaign.name}: ${periodPublished} published in the last ${days} days, ${periodCreated} created in that period.`,
+                `All time: ${lifetimeTotal} publications, ${String(lifetimePublished)} currently published.`,
+                ...(channels.length === 0
+                    ? ['No channel breakdown in this period.']
+                    : [
+                          'Published in the period by channel:',
+                          ...channels.map(row => `- ${row.name}: ${row.count}`),
+                      ]),
+            ].join('\n')
         },
     },
 ]
