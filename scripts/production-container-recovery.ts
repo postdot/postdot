@@ -168,19 +168,21 @@ async function startServer(dataDirectory: string, stage: 'source' | 'restored'):
             runtime.executable.endsWith('/qemu-aarch64') &&
             imageArchitecture === 'arm64' &&
             runtime.architecture === 'arm64' &&
-            runtime.command[0] === runtime.executable &&
-            runtime.command[1] === '/usr/local/bin/bun'
-        const command = emulated ? runtime.command.slice(2) : runtime.command
+            runtime.command[0] === runtime.executable
+        const command = emulated ? runtime.command.slice(1) : runtime.command
+        const compiledBinary = command.length === 1 && command[0] === '/usr/local/bin/postdot'
+        const legacyBundled =
+            command.length === 2 &&
+            ['bun', '/usr/local/bin/bun'].includes(command[0]!) &&
+            command[1] === '/app/postdot.js'
         if (
-            (!runtime.executable.endsWith('/bun') && !emulated) ||
             runtimeArchitecture !== imageArchitecture ||
-            command.length !== 2 ||
-            !['bun', '/usr/local/bin/bun'].includes(command[0]!) ||
-            command[1] !== '/app/postdot.js'
+            (!compiledBinary &&
+                !(legacyBundled && (runtime.executable.endsWith('/bun') || emulated)))
         )
-            throw new Error('The production entrypoint is not the expected Bun application')
+            throw new Error('The production entrypoint is not the expected Postdot binary')
         console.log(
-            `The ${stage} production container runs Bun ${runtime.bun} on ${runtime.architecture}${emulated ? ' under QEMU emulation' : ''}.`
+            `The ${stage} production container runs the ${compiledBinary ? 'compiled AOT binary' : 'Bun application'} (Bun ${runtime.bun}) on ${runtime.architecture}${emulated ? ' under QEMU emulation' : ''}.`
         )
         if (stage === 'source') await verifyAuthenticatedProject(port)
         const recoveryStatus = await fetch(`http://127.0.0.1:${port}/api/recovery/status`)

@@ -20,19 +20,19 @@ import { createConfiguredMediaStore } from './modules/media/runtime'
  * Every command needs the servers stopped.
  */
 export const transferUsage = {
-    export: `Usage: bun /app/postdot.js export --output <directory> [--database <path>]
+    export: `Usage: postdot export --output <directory> [--database <path>]
 
 Write an engine-neutral export of the configured database (SQLite, or
 PostgreSQL with POSTDOT_DATABASE_URL) to a directory that must not exist.
 Stop every server first. The database must be at this release's schema:
 start this release on it once before exporting.`,
-    import: `Usage: bun /app/postdot.js import --input <directory> [--database <path>]
+    import: `Usage: postdot import --input <directory> [--database <path>]
 
 Import an export into the configured database, which must be empty: a new
 SQLite file, or an empty PostgreSQL database. Rows load in one transaction
 that verifies every checksum before committing; a failed import loads nothing.
 Stop every server first.`,
-    media: `Usage: bun /app/postdot.js media transfer [--database <path>]
+    media: `Usage: postdot media transfer [--database <path>]
 
 Copy every media object from a source store to the configured store, verify
 each copy, then point the database at the configured store. Describe the

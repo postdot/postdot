@@ -87,7 +87,7 @@ for (const command of [
                         child.exited,
                     ])
                     expect({ exitCode, stderr }).toEqual({ exitCode: 0, stderr: '' })
-                    expect(stdout).toContain(`Usage: bun /app/postdot.js ${command}`)
+                    expect(stdout).toContain(`Usage: postdot ${command}`)
                     if (command === '') {
                         for (const name of [
                             'backup',

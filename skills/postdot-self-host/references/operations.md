@@ -2,7 +2,7 @@
 
 The bundled Compose service is named `postdot`. The application is Postdot;
 existing environment variables and maintenance commands retain `POSTDOT_*` and
-`postdot.js`. Preserve the Compose project name and deployment directory: changing
+the `postdot` CLI. Preserve the Compose project name and deployment directory: changing
 them can select a different named volume. The volume stores `/data/postdot.sqlite`
 and `/data/media`. `docker compose down --volumes` deletes data.
 
@@ -13,7 +13,7 @@ periodic job or permission to overwrite an existing backup:
 
 ```sh
 docker compose exec postdot mkdir -p /data/backups
-docker compose exec postdot bun /app/postdot.js backup --media --output /data/backups/pre-update.bundle
+docker compose exec postdot postdot backup --media --output /data/backups/pre-update.bundle
 umask 077
 mkdir -p backups
 docker compose cp postdot:/data/backups/pre-update.bundle ./backups/
