@@ -452,6 +452,20 @@ export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
         'admin-console: assistant token usage and budget caps are administered from Studio, the HTTP API and MCP; the CLI has no budget command yet.',
     saveAssistantBudgets:
         'admin-console: assistant token budget caps and the automations kill switch are administered from Studio, the HTTP API and MCP; the CLI has no budget command yet.',
+    listProjectAutomations:
+        'admin-console: agentic automations are managed from Studio, the HTTP API and MCP; the CLI has no automation command yet.',
+    createProjectAutomation:
+        'admin-console: agentic automations are managed from Studio, the HTTP API and MCP; the CLI has no automation command yet.',
+    getProjectAutomation:
+        'admin-console: agentic automations are managed from Studio, the HTTP API and MCP; the CLI has no automation command yet.',
+    updateProjectAutomation:
+        'admin-console: agentic automations are managed from Studio, the HTTP API and MCP; the CLI has no automation command yet.',
+    deleteProjectAutomation:
+        'admin-console: agentic automations are managed from Studio, the HTTP API and MCP; the CLI has no automation command yet.',
+    runProjectAutomation:
+        'admin-console: agentic automations are managed from Studio, the HTTP API and MCP; the CLI has no automation command yet.',
+    listProjectAutomationRuns:
+        'admin-console: agentic automations are managed from Studio, the HTTP API and MCP; the CLI has no automation command yet.',
     configureChannelGif:
         'session-only: accepting the provider terms for a channel is an installation administrator decision made in the Studio channel menu.',
     getChannelGif:

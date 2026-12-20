@@ -869,6 +869,27 @@ export {
 } from './assistant-usage-store'
 
 export {
+    agenticAutomationActions,
+    agenticAutomationTriggerKinds,
+    automationAutoPauseReason,
+    automationAutoPauseThreshold,
+    createAgenticAutomationStore,
+    type AgenticAutomation,
+    type AgenticAutomationAction,
+    type AgenticAutomationRun,
+    type AgenticAutomationRunStatus,
+    type AgenticAutomationSchedule,
+    type AgenticAutomationStatus,
+    type AgenticAutomationStore,
+    type AgenticAutomationTriggerKind,
+    type AgenticAutomationTriggeredBy,
+    type CreateAgenticAutomationInput,
+    type FinishAutomationRunInput,
+    type StartAutomationRunInput,
+    type UpdateAgenticAutomationInput,
+} from './agentic-automations-store'
+
+export {
     createResumableUploadCheckpointReader,
     resumableUploadCheckpointExistsSql,
     type ResumableUploadCheckpointReader,

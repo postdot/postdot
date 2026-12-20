@@ -1915,6 +1915,10 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/guidelines',
                 '/api/projects/{projectId}/guidelines/{guidelineId}',
                 '/api/settings/assistant/guideline-limits',
+                '/api/projects/{projectId}/automations',
+                '/api/projects/{projectId}/automations/{automationId}',
+                '/api/projects/{projectId}/automations/{automationId}/run',
+                '/api/projects/{projectId}/automations/{automationId}/runs',
                 '/api/projects/{projectId}/channel-sets',
                 '/api/projects/{projectId}/channel-sets/{setId}',
                 '/api/projects/{projectId}/signatures',
@@ -2218,6 +2222,32 @@ describe('Postdot API', () => {
             )
             expect(specification.paths['/health']?.get?.operationId).toBe('getHealth')
             expect(specification.paths['/ready']?.get?.operationId).toBe('getReadiness')
+            expect(
+                specification.paths['/api/projects/{projectId}/automations']?.get?.operationId
+            ).toBe('listProjectAutomations')
+            expect(
+                specification.paths['/api/projects/{projectId}/automations']?.post?.operationId
+            ).toBe('createProjectAutomation')
+            expect(
+                specification.paths['/api/projects/{projectId}/automations/{automationId}']?.get
+                    ?.operationId
+            ).toBe('getProjectAutomation')
+            expect(
+                specification.paths['/api/projects/{projectId}/automations/{automationId}']?.patch
+                    ?.operationId
+            ).toBe('updateProjectAutomation')
+            expect(
+                specification.paths['/api/projects/{projectId}/automations/{automationId}']?.delete
+                    ?.operationId
+            ).toBe('deleteProjectAutomation')
+            expect(
+                specification.paths['/api/projects/{projectId}/automations/{automationId}/run']
+                    ?.post?.operationId
+            ).toBe('runProjectAutomation')
+            expect(
+                specification.paths['/api/projects/{projectId}/automations/{automationId}/runs']
+                    ?.get?.operationId
+            ).toBe('listProjectAutomationRuns')
             expect(specification.paths['/api/channel-profile-presets']?.get?.operationId).toBe(
                 'listChannelProfilePresets'
             )

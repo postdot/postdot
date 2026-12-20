@@ -2,8 +2,10 @@ import type { PostdotAuth } from '@postdot/auth'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
 import {
     createAgentOnboardingStore,
+    createAgenticAutomationStore,
     createAnalyticsInsightsStore,
     createAnalyticsSettingsStore,
+    createAssistantUsageStore,
     createBestTimeStore,
     createConnectionHealthStore,
     createFeedStore,
@@ -13,6 +15,7 @@ import {
     createOnboardingChecklistStore,
     createProjectArchiveStore,
     createProjectOverviewStore,
+    type AgenticAutomationStore,
     type ResourceLifecycleStore,
 } from '@postdot/db'
 import type {
@@ -87,6 +90,12 @@ import {
     createAnalyticsCollectionRuntime,
     type AnalyticsCollectionRuntime,
 } from '../analytics/collection-runtime'
+import { registerAutomationRoutes } from '../assistant/automation-routes'
+import {
+    createAutomationRunner,
+    createUnavailableAutomationExecutor,
+    type AutomationRunOutcome,
+} from '../assistant/automation-runtime'
 import type { BrowserArchivePurger } from '../assistant/browser-purge'
 import type { BrowserReadiness } from '../assistant/browser-readiness'
 import { registerComposerAssistSettingsRoutes } from '../assistant/composer-assist-routes'
@@ -305,6 +314,20 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly assistantSettings?: AssistantSettingsService
     readonly composerAssistStore?: AssistantComposerStore
     readonly assistantUsageStore?: AssistantUsageStore
+    /**
+     * Agentic automations (issue 573 step 2). The store is created from the
+     * database when absent; `runNow` is the app-level runner bound to the
+     * live Assistant runtime, and a runner with no executor stands in when
+     * it is absent (runs then record as failed with that reason).
+     */
+    readonly automations?: {
+        readonly store?: AgenticAutomationStore
+        readonly runNow?: (input: {
+            readonly projectId: string
+            readonly automationId: string
+            readonly triggeredByUserId: string
+        }) => Promise<AutomationRunOutcome>
+    }
     readonly transcriptionSettings?: TranscriptionSettingsService
     readonly webSearch?: WebSearchAdministration
     readonly guidelines: ProjectGuidelineService
@@ -729,17 +752,44 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.onboardingChecklist ?? createOnboardingChecklistStore(options.database),
         options.now
     )
+    const automationStore =
+        options.automations?.store ??
+        createAgenticAutomationStore(options.database, { now: options.now })
+    const automationRunNow =
+        options.automations?.runNow ??
+        createAutomationRunner({
+            store: automationStore,
+            usage: options.assistantUsageStore ?? createAssistantUsageStore(options.database),
+            access: options.access,
+            executor: createUnavailableAutomationExecutor(),
+            ...(options.now === undefined ? {} : { now: options.now }),
+        }).runNow
     const searchRoutes = registerSearchRoutes(
         registerProjectSignatureRoutes(
             registerProjectChannelSetRoutes(
-                registerProjectGuidelineRoutes(
-                    onboardingChecklistRoutes,
-                    options.guidelines,
-                    options.access,
-                    async (userId, id) =>
-                        options.sharedAssistant !== undefined &&
-                        (await options.labsSettings.isEnabled('shared-assistant-conversations')) &&
-                        (await options.sharedAssistant.conversations.read({ userId }, id)) !== null
+                registerAutomationRoutes(
+                    registerProjectGuidelineRoutes(
+                        onboardingChecklistRoutes,
+                        options.guidelines,
+                        options.access,
+                        async (userId, id) =>
+                            options.sharedAssistant !== undefined &&
+                            (await options.labsSettings.isEnabled(
+                                'shared-assistant-conversations'
+                            )) &&
+                            (await options.sharedAssistant.conversations.read({ userId }, id)) !==
+                                null
+                    ),
+                    {
+                        store: automationStore,
+                        access: options.access,
+                        runNow: automationRunNow,
+                        ...(options.now === undefined ? {} : { now: options.now }),
+                        listChannelIds: async (projectId, userId) =>
+                            (await options.manualStore.listChannels(projectId, userId))?.map(
+                                channel => channel.id
+                            ) ?? null,
+                    }
                 ),
                 options.channelSets
             ),
