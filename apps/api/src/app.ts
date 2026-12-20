@@ -135,6 +135,7 @@ import { xChannelProfileValidationAdapter } from '@postdot/x'
 import { youtubeChannelProfileValidationAdapter } from '@postdot/youtube'
 import type { Registry } from '@prometheus-io/client'
 import { Elysia, setupTypebox } from 'elysia'
+import { createMirror } from 'exact-mirror'
 import { Type } from 'typebox'
 import * as typeboxCompile from 'typebox/compile'
 import * as typeboxSchema from 'typebox/schema'
@@ -653,8 +654,13 @@ function createDomainApp({
     // Elysia compiles its routes at runtime and loads the TypeBox namespaces
     // through a dynamic require it cannot bundle. The production image carries
     // the bundle only, so those namespaces are wired statically here: the
-    // bundler includes them and the image needs no node_modules.
+    // bundler includes them and the image needs no node_modules. The mirror
+    // cleaner is wired the same way: Elysia loads `exact-mirror` through a
+    // dynamic require that fails inside `bun build --compile` executables,
+    // and without this registration every validator silently falls back to
+    // TypeBox `Value.Clean()` on each request (Issue #572).
     setupTypebox({
+        exactMirror: createMirror,
         typebox: {
             type: typeboxType,
             system: typeboxSystem,
