@@ -38,6 +38,7 @@ import {
     isRecord,
     parseProfile,
 } from './content-codec'
+import { CsvImportReceiptConflictError, type CsvImportReceiptKey } from './csv-import-receipt-store'
 import { toActor, toPost, toPublisher } from './mappers'
 import { createMarketingReader } from './marketing-store'
 import type { ProjectMemberApprovalPolicy } from './project-approval-policy'
@@ -98,6 +99,18 @@ export interface PublicationCreationStoreOptions {
         projectId: string,
         userId: string
     ) => Promise<ProjectMemberApprovalPolicy>
+    /**
+     * Writes the CSV import receipt inside this transaction. Fenced by the
+     * attempt's ownership token; a lost token raises and rolls the creation
+     * back, so a post can never exist without its receipt saying so.
+     */
+    readonly completeCsvImportReceipt?: (
+        input: CsvImportReceiptKey & {
+            readonly ownershipToken: string
+            readonly postId: string
+            readonly at: number
+        }
+    ) => Promise<void>
 }
 
 export function createPublicationCreationStore(
@@ -809,6 +822,26 @@ export function createPublicationCreationStore(
 
             if (consumeComposerDraft) {
                 await deleteComposerDraftStatement.run(project.id, actor.id)
+            }
+
+            // The receipt commits with everything above or not at all. An
+            // attempt that lost ownership mid-creation raises here and rolls
+            // its post back; the attempt that took the row over creates the
+            // one surviving post.
+            if (input.importReceipt !== undefined && existingPost === undefined) {
+                if (options.completeCsvImportReceipt === undefined)
+                    throw new CsvImportReceiptConflictError()
+                await options.completeCsvImportReceipt({
+                    projectId: project.id,
+                    importId: requireNonBlank(input.importReceipt.importId, 'importId'),
+                    rowIndex: input.importReceipt.rowIndex,
+                    ownershipToken: requireNonBlank(
+                        input.importReceipt.ownershipToken,
+                        'ownershipToken'
+                    ),
+                    postId: post.id,
+                    at: timestamp,
+                })
             }
 
             return { post, publications }

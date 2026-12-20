@@ -108,9 +108,26 @@ export function registerPublicationCommands(program: Command) {
             'Comma-separated channel identifiers for rows without a channels value',
             commaSeparatedIds
         )
+        .option(
+            '--preset <id>',
+            'Known export preset (hootsuite, metricool) that pre-fills the column mapping'
+        )
+        .option(
+            '--date-format <format>',
+            'Date format of the scheduled column: iso, us or eu (default: iso)'
+        )
+        .option(
+            '--map <field=column>',
+            'Map a source column to a Postdot field (text, scheduledAt, title, channels, mediaUrl, link, tags). Repeatable.',
+            (value: string, previous: string[] = []) => [...previous, value]
+        )
+        .option(
+            '--import-id <id>',
+            'Stable id for this import attempt. Resending the same file with the same id retries safely after a lost response instead of duplicating posts. Use a fresh id to import the same file again on purpose.'
+        )
         .addHelpText(
             'after',
-            '\nExample:\n  postdot posts import-csv --file posts.csv --dry-run\n  postdot posts import-csv --file posts.csv --confirm\nThe CSV needs a text header. Optional headers: channels, scheduled_at and title. At most 100 rows. A failed row does not stop the other rows.'
+            '\nExample:\n  postdot posts import-csv --file posts.csv --dry-run\n  postdot posts import-csv --file posts.csv --confirm\n  postdot posts import-csv --file export.csv --preset hootsuite --dry-run\n  postdot posts import-csv --file export.csv --map text=Message --map scheduledAt=Date --date-format us --dry-run\nThe CSV needs a text header. Optional headers: channels, scheduled_at and title. At most 100 rows. A failed row does not stop the other rows.'
         )
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<
@@ -119,6 +136,10 @@ export function registerPublicationCommands(program: Command) {
                     dryRun?: boolean
                     confirm?: boolean
                     defaultChannel?: string[]
+                    preset?: string
+                    dateFormat?: string
+                    map?: string[]
+                    importId?: string
                 }
             >()
             const dryRun = options.dryRun ?? false
@@ -128,6 +149,53 @@ export function registerPublicationCommands(program: Command) {
                     'confirmation_required',
                     2
                 )
+
+            // Build the column mapping from --map flags.
+            let mapping: Record<string, string | null> | undefined
+            if (options.map !== undefined && options.map.length > 0) {
+                mapping = {
+                    text: null,
+                    scheduledAt: null,
+                    title: null,
+                    channels: null,
+                    mediaUrl: null,
+                    link: null,
+                    tags: null,
+                }
+                for (const entry of options.map) {
+                    const eq = entry.indexOf('=')
+                    if (eq <= 0) {
+                        throw new CliError(
+                            `--map expects field=column, got "${entry}".`,
+                            'invalid_input',
+                            2
+                        )
+                    }
+                    const field = entry.slice(0, eq).trim()
+                    const column = entry.slice(eq + 1).trim()
+                    if (!(field in mapping)) {
+                        throw new CliError(
+                            `Unknown mapping field "${field}". Use text, scheduledAt, title, channels, mediaUrl, link or tags.`,
+                            'invalid_input',
+                            2
+                        )
+                    }
+                    mapping[field] = column === '' ? null : column
+                }
+            }
+
+            let dateFormat: 'iso' | 'us' | 'eu' | undefined
+            if (options.dateFormat !== undefined) {
+                if (!['iso', 'us', 'eu'].includes(options.dateFormat)) {
+                    throw new CliError(
+                        `--date-format must be iso, us or eu, got "${options.dateFormat}".`,
+                        'invalid_input',
+                        2
+                    )
+                }
+                dateFormat = options.dateFormat as 'iso' | 'us' | 'eu'
+            }
+
             const { client, projectId } = projectConnection(options)
             const csv = await readCsvInput(options.file)
             const body = await result(
@@ -135,11 +203,18 @@ export function registerPublicationCommands(program: Command) {
                     csv,
                     dryRun,
                     defaultChannelIds: options.defaultChannel,
+                    preset: options.preset,
+                    mapping: mapping as never,
+                    dateFormat,
+                    importId: options.importId,
                 })
             )
             const failed = body.rows
-                .filter(row => row.status === 'error')
-                .map(row => `Row ${row.rowNumber}: ${row.error ?? 'invalid'}`)
+                .filter(row => row.status === 'error' || row.status === 'in_progress')
+                .map(
+                    row =>
+                        `Row ${row.rowNumber}: ${row.error ?? (row.status === 'in_progress' ? 'still being imported by another request' : 'invalid')}`
+                )
             const summary = dryRun
                 ? `${body.rows.length - body.failedCount} valid rows, ${body.failedCount} with errors. Nothing was created.`
                 : `${body.createdCount} posts imported, ${body.failedCount} rows failed.`
