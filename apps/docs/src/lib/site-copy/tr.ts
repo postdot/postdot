@@ -67,7 +67,7 @@ const copy: SiteCopy = {
         releasePillAria: (version, released) =>
             `Postdot ${version} sürüm notları${released ? `, ${released} tarihinde yayınlandı` : ''}`,
         channelsAria: 'Desteklenen kanallar',
-        channelsMore: '+16 tane daha',
+        channelsMore: '+20 tane daha',
     },
     steps: {
         heading: 'Postdot ile başlayın.',
@@ -95,8 +95,7 @@ const copy: SiteCopy = {
     },
     agent: {
         heading: 'Ajanınızı getirin.',
-        description:
-            'Postdot adresinizi ajanınıza ekleyin, oturum açın ve yayınlamadan önce her taslağı inceleyin.',
+        description: 'Ajanınızı bağlayın ve taslak hazırlayabileceği projeleri seçin.',
         linkLabel: 'Ajanınızı bağlayın',
         logosAria: 'Bağlayabileceğiniz ajanlar',
         more: 've diğerleri',
@@ -105,6 +104,12 @@ const copy: SiteCopy = {
         ariaLabel: 'Postdot Studio’nun üç görünümünü keşfedin',
         exampleSuffix: ', örnek bir proje kullanılarak',
         darkExampleSuffix: ', koyu temada, örnek bir proje kullanılarak',
+        tabs: {
+            label: 'Studio görünümleri',
+            compose: 'Oluştur',
+            queue: 'Kuyruk',
+            calendar: 'Takvim',
+        },
         views: {
             compose: {
                 label: 'Sıradaki yayınınızı hazırlayın.',
@@ -234,6 +239,10 @@ const copy: SiteCopy = {
                 answer: 'Güncellemeden önce sürüm notlarını okuyun. Veritabanınızı, medyanızı ve dağıtım sırlarınızı yedekleyin. Kurulum ve işletim kılavuzları her depolama düzeni için adımları anlatır.',
             },
         ],
+    },
+    closing: {
+        heading: 'Kendi sunucunuzda Postdot çalıştırın.',
+        text: 'SQLite veya PostgreSQL ile tek Docker imajı ve yedeklediğiniz bir birimde medya. CLI, API ve MCP ajanlarınız için hazır.',
     },
 }
 

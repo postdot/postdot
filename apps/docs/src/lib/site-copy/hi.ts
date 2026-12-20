@@ -63,11 +63,11 @@ const copy: SiteCopy = {
         intro: 'अपनी अगली पोस्ट लिखें, या किसी एजेंट से उसे तैयार करवाएँ। कंटेंट की समीक्षा करें, हर गंतव्य के लिए उसे ढालें और तय करें कि क्या प्रकाशित होगा।',
         primaryCta: 'Postdot सेल्फ-होस्ट करें',
         secondaryCta: 'डॉक्युमेंटेशन देखें',
-        releaseSuffix: '। Linux AMD64 और ARM64 के लिए एक Docker इमेज।',
+        releaseSuffix: 'Linux AMD64 और ARM64 के लिए एक Docker इमेज।',
         releasePillAria: (version, released) =>
             `Postdot ${version} रिलीज़ नोट्स${released ? `, ${released} को रिलीज़` : ''}`,
         channelsAria: 'समर्थित चैनल',
-        channelsMore: '+16 और',
+        channelsMore: '+20 और',
     },
     steps: {
         heading: 'Postdot के साथ शुरू करें.',
@@ -92,8 +92,7 @@ const copy: SiteCopy = {
     },
     agent: {
         heading: 'अपना एजेंट लाएं.',
-        description:
-            'अपने एजेंट में अपना Postdot पता जोड़ें, साइन इन करें और प्रकाशित करने से पहले हर ड्राफ्ट की समीक्षा करें.',
+        description: 'अपने एजेंट को कनेक्ट करें और चुनें कि वह किन परियोजनाओं के लिए ड्राफ्ट तैयार कर सकता है.',
         linkLabel: 'अपना एजेंट कनेक्ट करें',
         logosAria: 'जिन एजेंटों को आप कनेक्ट कर सकते हैं',
         more: 'और अन्य',
@@ -102,6 +101,12 @@ const copy: SiteCopy = {
         ariaLabel: 'Postdot Studio के तीन व्यू देखें',
         exampleSuffix: ', एक उदाहरण प्रोजेक्ट के साथ',
         darkExampleSuffix: ', डार्क मोड में, एक उदाहरण प्रोजेक्ट के साथ',
+        tabs: {
+            label: 'Studio के दृश्य',
+            compose: 'लिखें',
+            queue: 'कतार',
+            calendar: 'कैलेंडर',
+        },
         views: {
             compose: {
                 label: 'अपनी अगली पोस्ट तैयार करें।',
@@ -231,6 +236,10 @@ const copy: SiteCopy = {
                 answer: 'अपडेट करने से पहले रिलीज़ नोट्स पढ़ें। अपना डेटाबेस, मीडिया और डिप्लॉयमेंट सीक्रेट बैकअप करें। इंस्टॉलेशन और ऑपरेशन गाइड में हर स्टोरेज सेटअप के चरण दिए हैं।',
             },
         ],
+    },
+    closing: {
+        heading: 'Postdot को अपने सर्वर पर चलाएँ.',
+        text: 'एक Docker इमेज, SQLite या PostgreSQL के साथ और आपका मीडिया उस वॉल्यूम में जिसका आप बैकअप लेते हैं. CLI, API और MCP आपके एजेंटों के लिए तैयार हैं.',
     },
 }
 

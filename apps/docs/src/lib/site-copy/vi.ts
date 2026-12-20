@@ -67,7 +67,7 @@ const copy: SiteCopy = {
         releasePillAria: (version, released) =>
             `Ghi chú phát hành Postdot ${version}${released ? `, phát hành ngày ${released}` : ''}`,
         channelsAria: 'Kênh được hỗ trợ',
-        channelsMore: '+16 kênh nữa',
+        channelsMore: '+20 kênh nữa',
     },
     steps: {
         heading: 'Bắt đầu với Postdot.',
@@ -95,7 +95,7 @@ const copy: SiteCopy = {
     agent: {
         heading: 'Mang theo tác nhân của bạn.',
         description:
-            'Thêm địa chỉ Postdot vào tác nhân, đăng nhập và xem xét mọi bản nháp trước khi xuất bản.',
+            'Kết nối tác nhân của bạn và chọn những dự án mà tác nhân có thể soạn bản nháp.',
         linkLabel: 'Kết nối tác nhân',
         logosAria: 'Tác nhân bạn có thể kết nối',
         more: 'và các tác nhân khác',
@@ -104,6 +104,12 @@ const copy: SiteCopy = {
         ariaLabel: 'Xem ba góc nhìn của Postdot Studio',
         exampleSuffix: ', với một dự án mẫu',
         darkExampleSuffix: ', ở chế độ tối, với một dự án mẫu',
+        tabs: {
+            label: 'Chế độ xem Studio',
+            compose: 'Soạn',
+            queue: 'Hàng đợi',
+            calendar: 'Lịch',
+        },
         views: {
             compose: {
                 label: 'Chuẩn bị bản đăng tiếp theo.',
@@ -234,6 +240,10 @@ const copy: SiteCopy = {
                 answer: 'Đọc ghi chú phát hành trước khi cập nhật. Sao lưu cơ sở dữ liệu, media và bí mật triển khai. Hướng dẫn cài đặt và vận hành nêu các bước cho từng cách lưu trữ.',
             },
         ],
+    },
+    closing: {
+        heading: 'Chạy Postdot trên máy chủ của bạn.',
+        text: 'Một image Docker, với SQLite hoặc PostgreSQL và phương tiện của bạn trong một volume bạn sao lưu. CLI, API và MCP sẵn sàng cho các tác nhân của bạn.',
     },
 }
 

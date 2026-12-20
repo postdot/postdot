@@ -67,7 +67,7 @@ const copy: SiteCopy = {
         releasePillAria: (version, released) =>
             `یادداشت‌های انتشار Postdot ${version}${released ? `، منتشرشده در ${released}` : ''}`,
         channelsAria: 'کانال‌های پشتیبانی‌شده',
-        channelsMore: '+۱۶ مورد دیگر',
+        channelsMore: '+۲۰ مورد دیگر',
     },
     steps: {
         heading: 'با Postdot شروع کنید.',
@@ -95,7 +95,7 @@ const copy: SiteCopy = {
     agent: {
         heading: 'عامل خود را بیاورید.',
         description:
-            'نشانی Postdot خود را به عاملتان اضافه کنید، وارد شوید و هر پیش‌نویس را پیش از انتشار بازبینی کنید.',
+            'عامل خود را وصل کنید و انتخاب کنید برای کدام پروژه‌ها می‌تواند پیش‌نویس آماده کند.',
         linkLabel: 'عامل خود را وصل کنید',
         logosAria: 'عامل‌هایی که می‌توانید وصل کنید',
         more: 'و دیگران',
@@ -104,6 +104,12 @@ const copy: SiteCopy = {
         ariaLabel: 'گشتی در سه نما از Postdot Studio',
         exampleSuffix: '، با یک پروژه‌ی نمونه',
         darkExampleSuffix: '، در حالت تیره، با یک پروژه‌ی نمونه',
+        tabs: {
+            label: 'نماهای Studio',
+            compose: 'نوشتن',
+            queue: 'صف',
+            calendar: 'تقویم',
+        },
         views: {
             compose: {
                 label: 'نوشته‌ی بعدی‌تان را آماده کنید.',
@@ -233,6 +239,10 @@ const copy: SiteCopy = {
                 answer: 'پیش از به‌روزرسانی، یادداشت‌های انتشار را بخوانید. از پایگاه داده، رسانه‌ها و کلیدهای استقرار پشتیبان بگیرید. راهنماهای نصب و به‌کارگیری گام‌های هر شکل ذخیره‌سازی را پوشش می‌دهند.',
             },
         ],
+    },
+    closing: {
+        heading: 'Postdot را روی سرور خودتان اجرا کنید.',
+        text: 'یک تصویر Docker، با SQLite یا PostgreSQL و رسانه‌هایتان در یک والیوم که از آن نسخه پشتیبان می‌گیرید. CLI و API و MCP برای عامل‌هایتان آماده‌اند.',
     },
 }
 

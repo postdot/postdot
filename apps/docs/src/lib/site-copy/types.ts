@@ -86,6 +86,12 @@ export interface SiteCopy {
     }
     product: {
         ariaLabel: string
+        tabs: {
+            label: string
+            compose: string
+            queue: string
+            calendar: string
+        }
         exampleSuffix: string
         darkExampleSuffix: string
         views: {
@@ -156,5 +162,9 @@ export interface SiteCopy {
     faq: {
         heading: string
         items: { question: string; answer: string }[]
+    }
+    closing: {
+        heading: string
+        text: string
     }
 }

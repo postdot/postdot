@@ -67,7 +67,7 @@ const copy: SiteCopy = {
         releasePillAria: (version, released) =>
             `Note di rilascio di Postdot ${version}${released ? `, pubblicato il ${released}` : ''}`,
         channelsAria: 'Canali supportati',
-        channelsMore: '+16 altri',
+        channelsMore: '+20 altri',
     },
     steps: {
         heading: 'Inizia con Postdot.',
@@ -95,8 +95,7 @@ const copy: SiteCopy = {
     },
     agent: {
         heading: 'Porta il tuo agente.',
-        description:
-            'Aggiungi l’indirizzo Postdot al tuo agente, accedi e revisiona ogni bozza prima della pubblicazione.',
+        description: 'Collega il tuo agente e scegli per quali progetti può preparare bozze.',
         linkLabel: 'Collega il tuo agente',
         logosAria: 'Agenti che puoi collegare',
         more: 'e altri',
@@ -105,6 +104,12 @@ const copy: SiteCopy = {
         ariaLabel: 'Esplora tre viste di Postdot Studio',
         exampleSuffix: ', con un progetto di esempio',
         darkExampleSuffix: ', in modalità scura, con un progetto di esempio',
+        tabs: {
+            label: 'Viste di Studio',
+            compose: 'Componi',
+            queue: 'Coda',
+            calendar: 'Calendario',
+        },
         views: {
             compose: {
                 label: 'Prepara la tua prossima pubblicazione.',
@@ -235,6 +240,10 @@ const copy: SiteCopy = {
                 answer: 'Leggi le note di rilascio prima di aggiornare. Esegui il backup di database, media e segreti di distribuzione. Le guide all’installazione e alle operazioni illustrano i passaggi per ogni configurazione di archiviazione.',
             },
         ],
+    },
+    closing: {
+        heading: 'Esegui Postdot sul tuo server.',
+        text: 'Un’immagine Docker, con SQLite o PostgreSQL e i tuoi media in un volume di cui fai il backup. CLI, API e MCP sono pronti per i tuoi agenti.',
     },
 }
 

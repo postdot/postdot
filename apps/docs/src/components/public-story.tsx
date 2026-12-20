@@ -1,10 +1,12 @@
 import { Accordion as FAQItem, Accordions as FAQ } from 'fumadocs-ui/components/accordion'
 
 import type { DocsLanguage } from '@/lib/i18n'
+import { localizePath } from '@/lib/i18n'
 import type { SiteCopy } from '@/lib/site-copy/types'
 
 import { PublicCapabilities } from './public-capabilities'
 import { PublicEntrance } from './public-entrance'
+import { Link } from './site-link'
 import { UsageGallery } from './usage-study'
 
 export function PublicStory({ copy, locale }: { copy: SiteCopy; locale: DocsLanguage }) {
@@ -30,6 +32,20 @@ export function PublicStory({ copy, locale }: { copy: SiteCopy; locale: DocsLang
                         </FAQItem>
                     ))}
                 </FAQ>
+            </section>
+            <section className="home-closing home-chapter" aria-labelledby="closing-title">
+                <h2 id="closing-title">{copy.closing.heading}</h2>
+                <p>{copy.closing.text}</p>
+                <div className="home-actions">
+                    <Link href={localizePath('/docs/installation', locale)} className="home-action">
+                        {copy.hero.primaryCta}
+                    </Link>
+                    <Link
+                        href={localizePath('/docs', locale)}
+                        className="home-action home-action-secondary">
+                        {copy.hero.secondaryCta}
+                    </Link>
+                </div>
             </section>
         </div>
     )

@@ -67,7 +67,7 @@ const copy: SiteCopy = {
         releasePillAria: (version, released) =>
             `Заметки о выпуске Postdot ${version}${released ? `, выпущено ${released}` : ''}`,
         channelsAria: 'Поддерживаемые каналы',
-        channelsMore: '+16 ещё',
+        channelsMore: '+20 ещё',
     },
     steps: {
         heading: 'Начните с Postdot.',
@@ -97,7 +97,7 @@ const copy: SiteCopy = {
     agent: {
         heading: 'Подключите своего агента.',
         description:
-            'Добавьте адрес Postdot своему агенту, войдите и проверяйте каждый черновик перед публикацией.',
+            'Подключите своего агента и выберите, для каких проектов он может готовить черновики.',
         linkLabel: 'Подключить агента',
         logosAria: 'Агенты, которых вы можете подключить',
         more: 'и другие',
@@ -106,6 +106,12 @@ const copy: SiteCopy = {
         ariaLabel: 'Три экрана Postdot Studio',
         exampleSuffix: ', на примере проекта',
         darkExampleSuffix: ', в тёмной теме, на примере проекта',
+        tabs: {
+            label: 'Представления Studio',
+            compose: 'Создание',
+            queue: 'Очередь',
+            calendar: 'Календарь',
+        },
         views: {
             compose: {
                 label: 'Подготовьте следующую публикацию.',
@@ -235,6 +241,10 @@ const copy: SiteCopy = {
                 answer: 'Перед обновлением прочитайте примечания к выпуску. Сделайте резервную копию базы данных, медиа и секретов развёртывания. Руководства по установке и эксплуатации описывают шаги для каждого варианта хранилища.',
             },
         ],
+    },
+    closing: {
+        heading: 'Запускайте Postdot на своём сервере.',
+        text: 'Один образ Docker с SQLite или PostgreSQL и медиа в томе, резервную копию которого вы делаете. CLI, API и MCP готовы для ваших агентов.',
     },
 }
 

@@ -63,11 +63,11 @@ const copy: SiteCopy = {
         intro: '写下下一条帖子，或让智能体替你准备。审查内容，适配每个目标渠道，管理即将发布的内容。',
         primaryCta: '自托管 Postdot',
         secondaryCta: '浏览文档',
-        releaseSuffix: '。单个 Docker 镜像，支持 Linux AMD64 和 ARM64。',
+        releaseSuffix: '单个 Docker 镜像，支持 Linux AMD64 和 ARM64。',
         releasePillAria: (version, released) =>
             `Postdot ${version} 发行说明${released ? `，发布于 ${released}` : ''}`,
         channelsAria: '支持的渠道',
-        channelsMore: '另外16个',
+        channelsMore: '另外20个',
     },
     steps: {
         heading: '开始使用 Postdot。',
@@ -92,7 +92,7 @@ const copy: SiteCopy = {
     },
     agent: {
         heading: '带上您的代理。',
-        description: '将您的 Postdot 地址添加到代理，登录，并在发布前审核每份草稿。',
+        description: '连接您的代理，并选择它可以起草的项目。',
         linkLabel: '连接您的代理',
         logosAria: '您可以连接的代理',
         more: '等',
@@ -101,6 +101,12 @@ const copy: SiteCopy = {
         ariaLabel: '查看 Postdot Studio 的三个视图',
         exampleSuffix: '，使用示例项目',
         darkExampleSuffix: '，深色模式，使用示例项目',
+        tabs: {
+            label: 'Studio 视图',
+            compose: '撰写',
+            queue: '队列',
+            calendar: '日历',
+        },
         views: {
             compose: {
                 label: '准备下一篇发布。',
@@ -230,6 +236,10 @@ const copy: SiteCopy = {
                 answer: '更新前先看发布说明。备份数据库、媒体和部署密钥。安装与运维指南按存储方案分别介绍了步骤。',
             },
         ],
+    },
+    closing: {
+        heading: '在您自己的服务器上运行 Postdot。',
+        text: '一个 Docker 镜像，支持 SQLite 或 PostgreSQL，媒体存放在您备份的卷中。CLI、API 和 MCP 已为您的智能体准备就绪。',
     },
 }
 

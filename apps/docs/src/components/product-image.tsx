@@ -14,6 +14,48 @@ export function ProductImage({
     )
 }
 
+/**
+ * One screenshot in the reader's theme, selected by the browser: the dark
+ * capture ships only to dark-scheme readers, so a first view never downloads
+ * both themes. `name` has no `-light`/`-dark` suffix. `theme` forces a
+ * capture when the page theme (a stored choice) disagrees with the system
+ * scheme the media query follows; `media` trusts the scheme.
+ */
+export function ThemedPictureImage({
+    name,
+    alt,
+    theme = 'media',
+    ...props
+}: { name: string; alt: string; theme?: 'media' | 'dark' | 'light' } & Omit<
+    ComponentProps<'img'>,
+    'src' | 'alt'
+>) {
+    const media = theme === 'media' ? '(prefers-color-scheme: dark)' : undefined
+    return (
+        <picture>
+            {theme === 'light' ? (
+                <>
+                    <source srcSet={`/product/${name}-light.avif`} type="image/avif" />
+                    <source srcSet={`/product/${name}-light.webp`} type="image/webp" />
+                </>
+            ) : (
+                <>
+                    <source media={media} srcSet={`/product/${name}-dark.avif`} type="image/avif" />
+                    <source media={media} srcSet={`/product/${name}-dark.webp`} type="image/webp" />
+                    {theme === 'media' ? (
+                        <source srcSet={`/product/${name}-light.avif`} type="image/avif" />
+                    ) : null}
+                </>
+            )}
+            <img
+                src={`/product/${name}-${theme === 'dark' ? 'dark' : 'light'}.webp`}
+                alt={alt}
+                {...props}
+            />
+        </picture>
+    )
+}
+
 /** A screenshot in the reader's theme: both captures are in the page and CSS shows one. */
 export function ThemedProductImage({ name, alt }: { name: string; alt: string }) {
     return (

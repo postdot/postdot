@@ -67,7 +67,7 @@ const copy: SiteCopy = {
         releasePillAria: (version, released) =>
             `Postdot ${version} release notes${released ? `, released ${released}` : ''}`,
         channelsAria: 'Supported channels',
-        channelsMore: '+16 more',
+        channelsMore: '+20 more',
     },
     steps: {
         heading: 'Start with Postdot.',
@@ -93,8 +93,7 @@ const copy: SiteCopy = {
     },
     agent: {
         heading: 'Bring your agent.',
-        description:
-            'Add your Postdot address to your agent, sign in, and review every draft before it publishes.',
+        description: 'Connect your agent and choose which projects it can draft for.',
         linkLabel: 'Connect your agent',
         logosAria: 'Agents you can connect',
         more: 'and others',
@@ -103,6 +102,12 @@ const copy: SiteCopy = {
         ariaLabel: 'Explore three views of Postdot Studio',
         exampleSuffix: ', using an example project',
         darkExampleSuffix: ', in dark mode, using an example project',
+        tabs: {
+            label: 'Studio views',
+            compose: 'Compose',
+            queue: 'Queue',
+            calendar: 'Calendar',
+        },
         views: {
             compose: {
                 label: 'Prepare your next publication.',
@@ -233,6 +238,10 @@ const copy: SiteCopy = {
                 answer: 'Read the release notes before updating. Back up your database, media and deployment secrets. The installation and operations guides cover the steps for each storage setup.',
             },
         ],
+    },
+    closing: {
+        heading: 'Run Postdot on your own server.',
+        text: 'One Docker image, with SQLite or PostgreSQL and your media in a volume you back up. The CLI, API and MCP are ready for your agents.',
     },
 }
 

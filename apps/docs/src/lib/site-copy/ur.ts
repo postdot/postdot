@@ -63,11 +63,11 @@ const copy: SiteCopy = {
         intro: 'اپنی اگلی پوسٹ لکھیں، یا کسی ایجنٹ سے اسے تیار کروائیں۔ مواد کا جائزہ لیں، ہر منزل کو ڈھالیں اور جو شائع ہو رہا ہے اسے سنبھالیں۔',
         primaryCta: 'Postdot خود میزبان کریں',
         secondaryCta: 'دستاویزات دیکھیں',
-        releaseSuffix: '۔ Linux AMD64 اور ARM64 کے لیے ایک Docker امیج۔',
+        releaseSuffix: 'Linux AMD64 اور ARM64 کے لیے ایک Docker امیج۔',
         releasePillAria: (version, released) =>
             `Postdot ${version} ریلیز نوٹس${released ? `، ${released} کو جاری شدہ` : ''}`,
         channelsAria: 'معاون چینلز',
-        channelsMore: '+16 مزید',
+        channelsMore: '+20 مزید',
     },
     steps: {
         heading: 'Postdot کے ساتھ شروع کریں.',
@@ -95,7 +95,7 @@ const copy: SiteCopy = {
     agent: {
         heading: 'اپنا ایجنٹ لائیں.',
         description:
-            'اپنا Postdot پتہ اپنے ایجنٹ میں شامل کریں، سائن اِن کریں اور شائع کرنے سے پہلے ہر ڈرافٹ کا جائزہ لیں.',
+            'اپنا ایجنٹ منسلک کریں اور منتخب کریں کہ وہ کن منصوبوں کے لیے مسودات تیار کر سکتا ہے۔',
         linkLabel: 'اپنا ایجنٹ منسلک کریں',
         logosAria: 'وہ ایجنٹس جنہیں آپ منسلک کر سکتے ہیں',
         more: 'اور دیگر',
@@ -104,6 +104,12 @@ const copy: SiteCopy = {
         ariaLabel: 'Postdot Studio کے تین منظر دیکھیں',
         exampleSuffix: '، ایک نمونہ منصوبے کے ساتھ',
         darkExampleSuffix: '، ڈارک موڈ میں، ایک نمونہ منصوبے کے ساتھ',
+        tabs: {
+            label: 'Studio کے مناظر',
+            compose: 'لکھیں',
+            queue: 'قطار',
+            calendar: 'کیلنڈر',
+        },
         views: {
             compose: {
                 label: 'اپنی اگلی اشاعت تیار کریں۔',
@@ -233,6 +239,10 @@ const copy: SiteCopy = {
                 answer: 'اپ ڈیٹ سے پہلے ریلیز نوٹس پڑھیں۔ اپنے ڈیٹا بیس، میڈیا اور ڈپلائمنٹ رازوں کا بیک اپ لیں۔ انسٹالیشن اور آپریشنز کے رہنما ہر اسٹوریج ترتیب کے مراحل بتاتے ہیں۔',
             },
         ],
+    },
+    closing: {
+        heading: 'اپنا Postdot اپنے سرور پر چلائیں۔',
+        text: 'ایک Docker امیج، SQLite یا PostgreSQL کے ساتھ اور آپ کا میڈیا اس والیوم میں جس کا آپ بیک اپ لیتے ہیں۔ CLI، API اور MCP آپ کے ایجنٹس کے لیے تیار ہیں۔',
     },
 }
 

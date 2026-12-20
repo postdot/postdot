@@ -67,7 +67,7 @@ const copy: SiteCopy = {
         releasePillAria: (version, released) =>
             `Postdot ${version} release-opmerkingen${released ? `, gepubliceerd op ${released}` : ''}`,
         channelsAria: 'Ondersteunde kanalen',
-        channelsMore: '+16 meer',
+        channelsMore: '+20 meer',
     },
     steps: {
         heading: 'Begin met Postdot.',
@@ -96,7 +96,7 @@ const copy: SiteCopy = {
     agent: {
         heading: 'Breng je agent mee.',
         description:
-            'Voeg je Postdot-adres toe aan je agent, log in en beoordeel elk concept voordat het wordt gepubliceerd.',
+            'Verbind je agent en kies voor welke projecten hij concepten kan voorbereiden.',
         linkLabel: 'Verbind je agent',
         logosAria: 'Agents die je kunt verbinden',
         more: 'en anderen',
@@ -105,6 +105,12 @@ const copy: SiteCopy = {
         ariaLabel: 'Verken drie weergaven van Postdot Studio',
         exampleSuffix: ', met een voorbeeldproject',
         darkExampleSuffix: ', in de donkere modus, met een voorbeeldproject',
+        tabs: {
+            label: 'Studio-weergaven',
+            compose: 'Opstellen',
+            queue: 'Wachtrij',
+            calendar: 'Kalender',
+        },
         views: {
             compose: {
                 label: 'Bereid je volgende publicatie voor.',
@@ -236,6 +242,10 @@ const copy: SiteCopy = {
                 answer: 'Lees de release notes voordat je bijwerkt. Maak een back-up van je database, media en implementatiegeheimen. De gidsen voor installatie en beheer beschrijven de stappen voor elke opslagopstelling.',
             },
         ],
+    },
+    closing: {
+        heading: 'Voer Postdot uit op je eigen server.',
+        text: 'Eén Docker-image, met SQLite of PostgreSQL en je media in een volume dat je back-upt. De CLI, API en MCP zijn klaar voor je agents.',
     },
 }
 

@@ -67,7 +67,7 @@ const copy: SiteCopy = {
         releasePillAria: (version, released) =>
             `Notas de versão do Postdot ${version}${released ? `, publicado em ${released}` : ''}`,
         channelsAria: 'Canais suportados',
-        channelsMore: '+16 mais',
+        channelsMore: '+20 mais',
     },
     steps: {
         heading: 'Comece com o Postdot.',
@@ -97,7 +97,7 @@ const copy: SiteCopy = {
     agent: {
         heading: 'Traga seu agente.',
         description:
-            'Adicione o endereço do Postdot ao seu agente, entre e revise cada rascunho antes de publicar.',
+            'Conecte seu agente e escolha para quais projetos ele pode preparar rascunhos.',
         linkLabel: 'Conecte seu agente',
         logosAria: 'Agentes que você pode conectar',
         more: 'e outros',
@@ -106,6 +106,12 @@ const copy: SiteCopy = {
         ariaLabel: 'Explore três visões do Postdot Studio',
         exampleSuffix: ', usando um projeto de exemplo',
         darkExampleSuffix: ', no modo escuro, usando um projeto de exemplo',
+        tabs: {
+            label: 'Visualizações do Studio',
+            compose: 'Compor',
+            queue: 'Fila',
+            calendar: 'Calendário',
+        },
         views: {
             compose: {
                 label: 'Prepare sua próxima publicação.',
@@ -236,6 +242,10 @@ const copy: SiteCopy = {
                 answer: 'Leia as notas de versão antes de atualizar. Faça backup do banco de dados, das mídias e dos segredos de implantação. Os guias de instalação e operações cobrem as etapas de cada configuração de armazenamento.',
             },
         ],
+    },
+    closing: {
+        heading: 'Execute o Postdot no seu próprio servidor.',
+        text: 'Uma imagem Docker, com SQLite ou PostgreSQL e suas mídias em um volume do qual você faz backup. A CLI, a API e o MCP estão prontos para seus agentes.',
     },
 }
 
