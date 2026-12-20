@@ -23,7 +23,11 @@ import type { WordPressFetcher } from '@postdot/wordpress'
 import type { Logger } from 'pino'
 
 import type { PublisherRuntime } from '../modules/publishers/runtime'
-import { widenAuthenticatedElysia, type AuthenticatedElysia } from '../plugins/auth'
+import {
+    preserveAuthenticatedRoutes,
+    widenAuthenticatedElysia,
+    type AuthenticatedElysia,
+} from '../plugins/auth'
 import { registerBlueskyPublisherRoutes } from './bluesky/routes'
 import { registerDevtoPublisherRoutes } from './devto/routes'
 import { registerDiscordPublisherRoutes } from './discord/routes'
@@ -216,5 +220,38 @@ export function registerProviderPublisherRoutes<const Routes extends Record<stri
         publisher,
         options
     )
-    return registerNostrPublisherRoutes(widenAuthenticatedElysia(withLemmy), publisher, options)
+    const withNostr = registerNostrPublisherRoutes(
+        widenAuthenticatedElysia(withLemmy),
+        publisher,
+        options
+    )
+    return preserveAuthenticatedRoutes<
+        Routes &
+            (typeof withYouTube)['~Routes'] &
+            (typeof withFacebook)['~Routes'] &
+            (typeof withInstagram)['~Routes'] &
+            (typeof withLinkedIn)['~Routes'] &
+            (typeof withTelegram)['~Routes'] &
+            (typeof withBluesky)['~Routes'] &
+            (typeof withDevto)['~Routes'] &
+            (typeof withDiscord)['~Routes'] &
+            (typeof withMastodon)['~Routes'] &
+            (typeof withGhost)['~Routes'] &
+            (typeof withHashnode)['~Routes'] &
+            (typeof withWordPress)['~Routes'] &
+            (typeof withMisskey)['~Routes'] &
+            (typeof withSlack)['~Routes'] &
+            (typeof withMatrix)['~Routes'] &
+            (typeof withDiscourse)['~Routes'] &
+            (typeof withMicropub)['~Routes'] &
+            (typeof withPinterest)['~Routes'] &
+            (typeof withX)['~Routes'] &
+            (typeof withTikTok)['~Routes'] &
+            (typeof withThreads)['~Routes'] &
+            (typeof withReddit)['~Routes'] &
+            (typeof withMedium)['~Routes'] &
+            (typeof withPixelfed)['~Routes'] &
+            (typeof withLemmy)['~Routes'] &
+            (typeof withNostr)['~Routes']
+    >(withNostr)
 }

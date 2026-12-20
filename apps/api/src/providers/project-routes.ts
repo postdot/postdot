@@ -15,7 +15,7 @@ import type { MastodonThreadReader, MastodonAnalyticsReader } from '@postdot/mas
 
 import type { ProjectModuleOptions } from '../modules/projects'
 import type { AuthenticatedElysia } from '../modules/projects/types'
-import { widenAuthenticatedElysia } from '../plugins/auth'
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../plugins/auth'
 import { createBlueskyAnalyticsService, type BlueskyAnalyticsService } from './bluesky/analytics'
 import { registerBlueskyAnalyticsRoutes } from './bluesky/analytics-routes'
 import { createProviderCommentsReaders } from './comments-readers'
@@ -62,12 +62,19 @@ function registerProviderAnalyticsRoutes<const Routes extends Record<string, unk
         facebook,
         access
     )
-    return registerInstagramAnalyticsRoutes(
+    const withInstagram = registerInstagramAnalyticsRoutes(
         widenAuthenticatedElysia(withFacebook),
         store,
         instagram,
         access
     )
+    return preserveAuthenticatedRoutes<
+        Routes &
+            (typeof withBluesky)['~Routes'] &
+            (typeof withDevto)['~Routes'] &
+            (typeof withFacebook)['~Routes'] &
+            (typeof withInstagram)['~Routes']
+    >(withInstagram)
 }
 
 export interface ProjectProviderOptions extends ProviderConnectionFetchers {
@@ -168,7 +175,7 @@ export function registerProjectProviderAnalytics<const Routes extends Record<str
         'X',
         services.x.collect
     )
-    return registerConnectedAnalyticsRoutes(
+    const withLinkedIn = registerConnectedAnalyticsRoutes(
         widenAuthenticatedElysia(withX),
         options.providerAnalytics,
         options.access,
@@ -177,6 +184,13 @@ export function registerProjectProviderAnalytics<const Routes extends Record<str
         'LinkedIn',
         services.linkedin.collect
     )
+    return preserveAuthenticatedRoutes<
+        Routes &
+            (typeof providerAnalyticsRoutes)['~Routes'] &
+            (typeof mastodon)['~Routes'] &
+            (typeof withX)['~Routes'] &
+            (typeof withLinkedIn)['~Routes']
+    >(withLinkedIn)
 }
 
 export function createProjectCommentsReaders(options: ProjectProviderOptions) {

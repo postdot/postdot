@@ -79,6 +79,19 @@ const invalidRedirect = {
 
 const supportedMethods = ['none', 'client_secret_post', 'client_secret_basic'] as const
 
+/**
+ * rc.10's router hands path params back still percent-encoded, so a client ID
+ * that is a metadata document URL arrives as `https%3A%2F%2F…`. Decode it
+ * before the lookup; a malformed escape falls back to the raw segment.
+ */
+function decodeClientId(clientId: string): string {
+    try {
+        return decodeURIComponent(clientId)
+    } catch {
+        return clientId
+    }
+}
+
 export interface OAuthClientRoutesOptions {
     readonly store: OAuthStore
     readonly access: AccessStore
@@ -216,9 +229,10 @@ export function registerOAuthClientRoutes<const Routes extends Record<string, un
             },
             async ({ user, params, status }) => {
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
-                const client = await store.getClient(params.clientId)
+                const clientId = decodeClientId(params.clientId)
+                const client = await store.getClient(clientId)
                 if (client === null) return status(404, notFound)
-                await store.deleteClient(params.clientId, now())
+                await store.deleteClient(clientId, now())
                 return { ok: true }
             }
         )

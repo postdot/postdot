@@ -2,7 +2,7 @@ import { DomainInvariantError, publishedLinkDecision } from '@postdot/core'
 import type { AccessStore, PublicationDestinationState } from '@postdot/db'
 import { Type } from 'typebox'
 
-import { widenAuthenticatedElysia } from '../../plugins/auth'
+import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
 import type { createQuoteValidation } from '../../providers/quote-validation'
 import { apiKeyHasCapability } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
@@ -102,7 +102,6 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
         reason: Type.Union([Type.Literal('minimum_interval'), Type.Null()]),
         confirmation: Type.String(),
     })
-    // Widened between segments so one chain cannot accumulate past rc.10's TS2590 limit.
     const withCadence = app
         .post(
             '/api/projects/:projectId/publications/:publicationId/move',
@@ -1836,7 +1835,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 return { publication }
             }
         )
-    return widenAuthenticatedElysia(withDraftsAndPublishing)
+    const withPublicationRetry = widenAuthenticatedElysia(withDraftsAndPublishing)
         .post(
             '/api/projects/:projectId/publications/:publicationId/retry',
             {
@@ -1968,4 +1967,12 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 return { publication: result.publication }
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof withCadence)['~Routes'] &
+            (typeof withComposerDrafts)['~Routes'] &
+            (typeof withScheduling)['~Routes'] &
+            (typeof withApprovalRequests)['~Routes'] &
+            (typeof withDraftsAndPublishing)['~Routes'] &
+            (typeof withPublicationRetry)['~Routes']
+    >(withPublicationRetry)
 }

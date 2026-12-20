@@ -379,17 +379,28 @@ export type AuthenticatedElysia<Routes extends Record<string, unknown> = {}> = E
 >
 
 /**
- * Reset the route accumulator at a composition seam.
+ * Reset the route accumulator at a seam inside one long segment chain.
  *
- * rc.10's `Elysia` carries `Routes` as an invariant, so threading the accumulated
- * route type through dozens of register calls (100+ routes) produces a union
- * type too complex to represent (TS2590) at the deep compositors. Widening to
- * a fresh `AuthenticatedElysia` between register steps keeps each step's
- * instantiation bounded to that module's own routes. Handler-level inference
- * inside a module is unaffected: every register function still starts from an
- * `AuthenticatedElysia` carrying the `auth` macro, so context typing inside
- * handlers and the runtime route schemas OpenAPI reads are unchanged.
+ * rc.10's `Elysia` carries `Routes` as an invariant, and every route call resolves
+ * used-route errors over the accumulated type, so one chain threading dozens
+ * of register steps produces a union too complex to represent (TS2590).
+ * Starting each segment from a fresh `AuthenticatedElysia` bounds its
+ * inference to that segment's own routes. The runtime instance is unchanged:
+ * segments keep registering on the same app, in the same order.
  */
 export function widenAuthenticatedElysia(app: unknown): AuthenticatedElysia {
     return app as AuthenticatedElysia
+}
+
+/**
+ * Reattach every segment's route type at a compositor's return boundary.
+ *
+ * Eden Treaty reads the final app's `~Routes`, so the widened segments must
+ * be intersected back into one `AuthenticatedElysia` here. The cast is
+ * type-only: the returned runtime app already carries every segment's routes.
+ */
+export function preserveAuthenticatedRoutes<Routes extends Record<string, unknown>>(
+    app: unknown
+): AuthenticatedElysia<Routes> {
+    return app as AuthenticatedElysia<Routes>
 }

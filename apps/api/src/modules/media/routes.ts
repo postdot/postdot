@@ -8,7 +8,11 @@ import {
 import type { OpenAPIV3 } from 'openapi-types'
 import { Type, type Static } from 'typebox'
 
-import { widenAuthenticatedElysia, type AuthenticatedElysia } from '../../plugins/auth'
+import {
+    preserveAuthenticatedRoutes,
+    widenAuthenticatedElysia,
+    type AuthenticatedElysia,
+} from '../../plugins/auth'
 import { canAccessProjectRole, forbiddenProjectMutation } from '../projects/authorization'
 import { errorResponse } from '../projects/models'
 import { parseMediaByteRange } from './byte-range'
@@ -366,7 +370,6 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
     access: AccessStore,
     options: MediaRouteOptions = {}
 ) {
-    // Widened between segments so one chain cannot accumulate past rc.10's TS2590 limit.
     const withUploads = app
         .post(
             '/api/projects/:projectId/media/uploads',
@@ -1095,7 +1098,7 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                 })
             }
         )
-    return widenAuthenticatedElysia(withMediaLibrary)
+    const withMediaReference = widenAuthenticatedElysia(withMediaLibrary)
         .get(
             '/api/projects/:projectId/media/:assetId',
             {
@@ -1356,6 +1359,12 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                 }
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof withUploads)['~Routes'] &
+            (typeof withRetention)['~Routes'] &
+            (typeof withMediaLibrary)['~Routes'] &
+            (typeof withMediaReference)['~Routes']
+    >(withMediaReference)
 }
 
 function mediaUnavailableError() {

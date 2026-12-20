@@ -11,7 +11,11 @@ import {
 } from '@postdot/db'
 import { Type } from 'typebox'
 
-import { sessionSecurity, widenAuthenticatedElysia } from '../../plugins/auth'
+import {
+    preserveAuthenticatedRoutes,
+    sessionSecurity,
+    widenAuthenticatedElysia,
+} from '../../plugins/auth'
 import type { PersonalChannelAdapter } from '../notifications/channels/adapter'
 import {
     PersonalNotificationTestError,
@@ -175,7 +179,6 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
         typeof emailAlerts?.available === 'function'
             ? emailAlerts.available()
             : (emailAlerts?.available ?? false)
-    // Widened between segments so one chain cannot accumulate past rc.10's TS2590 limit.
     const withEmailAlerts = app
         .get(
             '/api/projects/:projectId/email-alerts',
@@ -829,7 +832,7 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                 }
             }
         )
-    return widenAuthenticatedElysia(withNotificationSettings)
+    const withPersonalNotificationChannel = widenAuthenticatedElysia(withNotificationSettings)
         .delete(
             '/api/user/notification-settings/channels/:channel',
             {
@@ -1053,6 +1056,12 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                     : status(502, pushRotationRefusedResponse)
             }
         )
+    return preserveAuthenticatedRoutes<
+        (typeof withEmailAlerts)['~Routes'] &
+            (typeof withProjectNotifications)['~Routes'] &
+            (typeof withNotificationSettings)['~Routes'] &
+            (typeof withPersonalNotificationChannel)['~Routes']
+    >(withPersonalNotificationChannel)
 }
 
 const pushRotationRefusedResponse = {

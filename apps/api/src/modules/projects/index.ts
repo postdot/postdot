@@ -65,7 +65,11 @@ import type {
 import type { MediaStore } from '@postdot/media'
 import type { Logger } from 'pino'
 
-import { createAuthenticatedElysia, widenAuthenticatedElysia } from '../../plugins/auth'
+import {
+    createAuthenticatedElysia,
+    preserveAuthenticatedRoutes,
+    widenAuthenticatedElysia,
+} from '../../plugins/auth'
 import { createProviderAnalyticsCollector } from '../../providers/analytics-collector'
 import {
     createProjectCommentsReaders,
@@ -513,105 +517,83 @@ export function createProjectModule(input: ProjectModuleOptions) {
         },
     })
     const securitySettingsRoutes = registerAssistantMemoryRoutes(
-        widenAuthenticatedElysia(
-            registerComposerAssistSettingsRoutes(
-                widenAuthenticatedElysia(
-                    registerAssistantSettingsRoutes(
-                        widenAuthenticatedElysia(
-                            registerDiagnosticsRoutes(
-                                widenAuthenticatedElysia(
-                                    registerOidcSettingsRoutes(
-                                        widenAuthenticatedElysia(
-                                            registerUpdateNoticeRoutes(
-                                                widenAuthenticatedElysia(
-                                                    registerUpdateSettingsRoutes(
-                                                        widenAuthenticatedElysia(
-                                                            registerSecuritySettingsRoutes(
-                                                                widenAuthenticatedElysia(
-                                                                    registerEmailSettingsRoutes(
-                                                                        widenAuthenticatedElysia(
-                                                                            registerRecoveryRoutes(
-                                                                                widenAuthenticatedElysia(
-                                                                                    authenticated
-                                                                                ),
-                                                                                options.access,
-                                                                                options.recovery
-                                                                            )
-                                                                        ),
-                                                                        options.access,
-                                                                        options.emailSettings
-                                                                    )
-                                                                ),
-                                                                options.access,
-                                                                options.securitySettings
-                                                            )
-                                                        ),
-                                                        options.access,
-                                                        options.updateSettings,
-                                                        options.updateStatus
-                                                    )
-                                                ),
-                                                options.updateNotice
-                                            )
+        registerComposerAssistSettingsRoutes(
+            registerAssistantSettingsRoutes(
+                registerDiagnosticsRoutes(
+                    registerOidcSettingsRoutes(
+                        registerUpdateNoticeRoutes(
+                            registerUpdateSettingsRoutes(
+                                registerSecuritySettingsRoutes(
+                                    registerEmailSettingsRoutes(
+                                        registerRecoveryRoutes(
+                                            authenticated,
+                                            options.access,
+                                            options.recovery
                                         ),
                                         options.access,
-                                        options.oidcSettings
-                                    )
+                                        options.emailSettings
+                                    ),
+                                    options.access,
+                                    options.securitySettings
                                 ),
                                 options.access,
-                                {
-                                    checks: options.diagnosticsChecks,
-                                    installationProblems: options.installationProblems,
-                                    report: options.diagnosticsReport,
-                                }
-                            )
+                                options.updateSettings,
+                                options.updateStatus
+                            ),
+                            options.updateNotice
                         ),
                         options.access,
-                        options.assistantSettings,
-                        options.transcriptionSettings,
-                        options.webSearch
-                    )
+                        options.oidcSettings
+                    ),
+                    options.access,
+                    {
+                        checks: options.diagnosticsChecks,
+                        installationProblems: options.installationProblems,
+                        report: options.diagnosticsReport,
+                    }
                 ),
                 options.access,
-                options.composerAssistStore
-            )
+                options.assistantSettings,
+                options.transcriptionSettings,
+                options.webSearch
+            ),
+            options.access,
+            options.composerAssistStore
         ),
         options.access,
         options.assistantMemory,
         options.guidelines
     )
     const assistantSearchRoutes = registerAssistantSearchRoutes(
-        widenAuthenticatedElysia(securitySettingsRoutes),
+        securitySettingsRoutes,
         options.assistantSearch
     )
     const sharedAssistantRoutes = registerSharedAssistantDiscoveryRoutes(
-        widenAuthenticatedElysia(
-            registerSharedAssistantRoutes(widenAuthenticatedElysia(assistantSearchRoutes), {
-                labsSettings: options.labsSettings,
-                configured: () => options.assistantSettings?.current() !== undefined,
-                defaultSelection: () => {
-                    const active = options.assistantSettings?.current()
-                    if (
-                        active === undefined ||
-                        active.defaultConnectionId === '' ||
-                        active.defaultModel === ''
-                    )
-                        return undefined
-                    return {
-                        connectionId: active.defaultConnectionId,
-                        model: active.defaultModel,
-                    }
-                },
-                ...(options.sharedAssistant === undefined ? {} : options.sharedAssistant),
-            })
-        ),
+        registerSharedAssistantRoutes(assistantSearchRoutes, {
+            labsSettings: options.labsSettings,
+            configured: () => options.assistantSettings?.current() !== undefined,
+            defaultSelection: () => {
+                const active = options.assistantSettings?.current()
+                if (
+                    active === undefined ||
+                    active.defaultConnectionId === '' ||
+                    active.defaultModel === ''
+                )
+                    return undefined
+                return {
+                    connectionId: active.defaultConnectionId,
+                    model: active.defaultModel,
+                }
+            },
+            ...(options.sharedAssistant === undefined ? {} : options.sharedAssistant),
+        }),
         {
             labsSettings: options.labsSettings,
             ...(options.sharedAssistant === undefined ? {} : options.sharedAssistant),
         }
     )
     const accessRoutes = registerAccessRoutes(
-        widenAuthenticatedElysia(sharedAssistantRoutes),
+        sharedAssistantRoutes,
         options.access,
         options.auth,
         options.now,
@@ -620,7 +602,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.errorReporting,
         options.apiKeyUsage
     )
-    const labsRoutes = registerLabsRoutes(widenAuthenticatedElysia(accessRoutes), {
+    const labsRoutes = registerLabsRoutes(accessRoutes, {
         access: options.access,
         labsSettings: options.labsSettings,
         browserReadiness: options.browserReadiness,
@@ -637,16 +619,16 @@ export function createProjectModule(input: ProjectModuleOptions) {
             : { browserAccessSettings: options.browserAccessSettings }),
     })
     const errorReportingRoutes = registerErrorReportingRoutes(
-        widenAuthenticatedElysia(labsRoutes),
+        labsRoutes,
         options.access,
         options.errorReporting
     )
-    const gifRoutes = registerGifRoutes(widenAuthenticatedElysia(errorReportingRoutes), {
+    const gifRoutes = registerGifRoutes(errorReportingRoutes, {
         access: options.access,
         ...(options.gifSettings === undefined ? {} : { settings: options.gifSettings }),
         client: options.gifClient ?? (apiKey => createKlipyClient(apiKey)),
     })
-    const channelGifRoutes = registerChannelGifRoutes(widenAuthenticatedElysia(gifRoutes), {
+    const channelGifRoutes = registerChannelGifRoutes(gifRoutes, {
         access: options.access,
         ...(options.channelGifSettings === undefined
             ? {}
@@ -654,96 +636,75 @@ export function createProjectModule(input: ProjectModuleOptions) {
         listChannels: async (projectId, subjectId) =>
             await options.manualStore.listChannels(projectId, subjectId),
     })
-    const usageTelemetryRoutes = registerUsageTelemetryRoutes(
-        widenAuthenticatedElysia(channelGifRoutes),
-        {
-            access: options.access,
-            ...(options.usageTelemetry === undefined
-                ? {}
-                : { usageTelemetry: options.usageTelemetry }),
-        }
-    )
+    const usageTelemetryRoutes = registerUsageTelemetryRoutes(channelGifRoutes, {
+        access: options.access,
+        ...(options.usageTelemetry === undefined ? {} : { usageTelemetry: options.usageTelemetry }),
+    })
     const userApiKeyRoutes = registerUserApiKeyRoutes(
-        widenAuthenticatedElysia(usageTelemetryRoutes),
+        usageTelemetryRoutes,
         options.auth,
         options.access,
         options.now,
         options.apiKeyUsage
     )
     const agentOnboardingRoutes = registerAgentOnboardingRoutes(
-        widenAuthenticatedElysia(userApiKeyRoutes),
+        userApiKeyRoutes,
         options.agentOnboarding ?? createAgentOnboardingStore(options.database),
         options.now
     )
-    const oauthConsentRoutes = registerOAuthConsentRoutes(
-        widenAuthenticatedElysia(agentOnboardingRoutes),
-        {
-            store: options.oauth ?? createOAuthStore(options.database),
-            access: options.access,
-            now: options.now,
-            ...(options.oauthIssuer === undefined ? {} : { issuer: options.oauthIssuer }),
-            ...(options.oauthCookieSecret === undefined
-                ? {}
-                : { cookieSecret: options.oauthCookieSecret }),
-            ...(options.oauthClientMetadata === undefined
-                ? {}
-                : { clientMetadata: options.oauthClientMetadata }),
-        }
-    )
+    const oauthConsentRoutes = registerOAuthConsentRoutes(agentOnboardingRoutes, {
+        store: options.oauth ?? createOAuthStore(options.database),
+        access: options.access,
+        now: options.now,
+        ...(options.oauthIssuer === undefined ? {} : { issuer: options.oauthIssuer }),
+        ...(options.oauthCookieSecret === undefined
+            ? {}
+            : { cookieSecret: options.oauthCookieSecret }),
+        ...(options.oauthClientMetadata === undefined
+            ? {}
+            : { clientMetadata: options.oauthClientMetadata }),
+    })
     // Registered clients are an operator action, so they sit beside the consent
     // API and inherit its session-only authentication.
-    const oauthClientRoutes = registerOAuthClientRoutes(
-        widenAuthenticatedElysia(oauthConsentRoutes),
-        {
-            store: options.oauth ?? createOAuthStore(options.database),
-            access: options.access,
-            now: options.now,
-        }
-    )
+    const oauthClientRoutes = registerOAuthClientRoutes(oauthConsentRoutes, {
+        store: options.oauth ?? createOAuthStore(options.database),
+        access: options.access,
+        now: options.now,
+    })
     const workspaceRoutes = registerWorkspaceRoutes(
-        widenAuthenticatedElysia(oauthClientRoutes),
+        oauthClientRoutes,
         options.auth,
         options.access,
         options.resourceLifecycle,
         options.assistantMemory?.prune
     )
     const providerApplicationRoutes = registerProviderApplicationRoutes(
-        widenAuthenticatedElysia(
-            registerProviderSetupRoutes(
-                widenAuthenticatedElysia(
-                    registerConnectionHealthRoutes(
-                        widenAuthenticatedElysia(
-                            registerWorkspaceChannelRoutes(
-                                widenAuthenticatedElysia(workspaceRoutes),
-                                options.manualStore,
-                                options.access,
-                                options.onWorkScheduled
-                            )
-                        ),
-                        {
-                            access: options.access,
-                            database: options.database,
-                            now: options.now,
-                        }
-                    )
+        registerProviderSetupRoutes(
+            registerConnectionHealthRoutes(
+                registerWorkspaceChannelRoutes(
+                    workspaceRoutes,
+                    options.manualStore,
+                    options.access,
+                    options.onWorkScheduled
                 ),
-                options.publisher,
-                options.access
-            )
+                {
+                    access: options.access,
+                    database: options.database,
+                    now: options.now,
+                }
+            ),
+            options.publisher,
+            options.access
         ),
         options.publisher,
         options.access
     )
-    const channelProfilePresetRoutes = registerChannelProfilePresetRoutes(
-        widenAuthenticatedElysia(providerApplicationRoutes)
-    )
+    const channelProfilePresetRoutes = registerChannelProfilePresetRoutes(providerApplicationRoutes)
     const projectRoutes = registerProjectRoutes(
-        widenAuthenticatedElysia(
-            registerResourceLifecycleRoutes(
-                widenAuthenticatedElysia(channelProfilePresetRoutes),
-                options.access,
-                options.resourceLifecycle
-            )
+        registerResourceLifecycleRoutes(
+            channelProfilePresetRoutes,
+            options.access,
+            options.resourceLifecycle
         ),
         options.manualStore,
         options.access,
@@ -751,15 +712,13 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.clients
     )
     const onboardingChecklistRoutes = registerOnboardingChecklistRoutes(
-        widenAuthenticatedElysia(
-            registerProjectOverviewRoutes(
-                widenAuthenticatedElysia(projectRoutes),
-                options.manualStore,
-                options.access,
-                options.resourceLifecycle,
-                options.projectOverviews ?? createProjectOverviewStore(options.database),
-                options.now
-            )
+        registerProjectOverviewRoutes(
+            projectRoutes,
+            options.manualStore,
+            options.access,
+            options.resourceLifecycle,
+            options.projectOverviews ?? createProjectOverviewStore(options.database),
+            options.now
         ),
         options.manualStore,
         options.access,
@@ -768,31 +727,20 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.now
     )
     const searchRoutes = registerSearchRoutes(
-        widenAuthenticatedElysia(
-            registerProjectSignatureRoutes(
-                widenAuthenticatedElysia(
-                    registerProjectChannelSetRoutes(
-                        widenAuthenticatedElysia(
-                            registerProjectGuidelineRoutes(
-                                widenAuthenticatedElysia(onboardingChecklistRoutes),
-                                options.guidelines,
-                                options.access,
-                                async (userId, id) =>
-                                    options.sharedAssistant !== undefined &&
-                                    (await options.labsSettings.isEnabled(
-                                        'shared-assistant-conversations'
-                                    )) &&
-                                    (await options.sharedAssistant.conversations.read(
-                                        { userId },
-                                        id
-                                    )) !== null
-                            )
-                        ),
-                        options.channelSets
-                    )
+        registerProjectSignatureRoutes(
+            registerProjectChannelSetRoutes(
+                registerProjectGuidelineRoutes(
+                    onboardingChecklistRoutes,
+                    options.guidelines,
+                    options.access,
+                    async (userId, id) =>
+                        options.sharedAssistant !== undefined &&
+                        (await options.labsSettings.isEnabled('shared-assistant-conversations')) &&
+                        (await options.sharedAssistant.conversations.read({ userId }, id)) !== null
                 ),
-                options.signatures
-            )
+                options.channelSets
+            ),
+            options.signatures
         ),
         options.manualStore,
         options.access,
@@ -800,26 +748,22 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.resourceLifecycle
     )
     const projectMemberRoutes = registerProjectMemberRoutes(
-        widenAuthenticatedElysia(searchRoutes),
+        searchRoutes,
         options.auth,
         options.access
     )
     const projectAccessGrantRoutes = registerProjectAccessGrantRoutes(
-        widenAuthenticatedElysia(projectMemberRoutes),
+        projectMemberRoutes,
         options.access
     )
     const taxonomyRoutes = registerTaxonomyRoutes(
-        widenAuthenticatedElysia(projectAccessGrantRoutes),
+        projectAccessGrantRoutes,
         options.taxonomy,
         options.access
     )
-    const clientRoutes = registerClientRoutes(
-        widenAuthenticatedElysia(taxonomyRoutes),
-        options.clients,
-        options.access
-    )
+    const clientRoutes = registerClientRoutes(taxonomyRoutes, options.clients, options.access)
     const shareLinkRoutes = registerProjectShareLinkRoutes(
-        widenAuthenticatedElysia(clientRoutes),
+        clientRoutes,
         options.manualStore,
         options.access,
         {
@@ -830,171 +774,139 @@ export function createProjectModule(input: ProjectModuleOptions) {
         }
     )
     const marketingRoutes = registerMarketingRoutes(
-        widenAuthenticatedElysia(shareLinkRoutes),
+        shareLinkRoutes,
         options.manualStore,
         options.access
     )
     const channelRoutes = registerChannelRoutes(
-        widenAuthenticatedElysia(marketingRoutes),
+        marketingRoutes,
         options.manualStore,
         options.access,
         options.onWorkScheduled,
         createAssistantDueStore(options.database),
         options.labsSettings
     )
-    const projectBrowserRoutes = registerProjectBrowserRoutes(
-        widenAuthenticatedElysia(channelRoutes),
-        {
-            browserAccess: options.browserAccess,
-            queue: options.browserQueue,
-            labsSettings: options.labsSettings,
-            sessions: options.browserSessions,
-            purger: options.browserPurger,
-            tabs: options.browserTabs,
-            conversations: createAssistantConversationStore(options.database),
-            ...(options.browserTabActivated === undefined
-                ? {}
-                : { onTabActivated: options.browserTabActivated }),
-            ...(options.browserCommand === undefined ? {} : { runCommand: options.browserCommand }),
-            ...(options.browserStartSession === undefined
-                ? {}
-                : { startSession: options.browserStartSession }),
-        }
-    )
+    const projectBrowserRoutes = registerProjectBrowserRoutes(channelRoutes, {
+        browserAccess: options.browserAccess,
+        queue: options.browserQueue,
+        labsSettings: options.labsSettings,
+        sessions: options.browserSessions,
+        purger: options.browserPurger,
+        tabs: options.browserTabs,
+        conversations: createAssistantConversationStore(options.database),
+        ...(options.browserTabActivated === undefined
+            ? {}
+            : { onTabActivated: options.browserTabActivated }),
+        ...(options.browserCommand === undefined ? {} : { runCommand: options.browserCommand }),
+        ...(options.browserStartSession === undefined
+            ? {}
+            : { startSession: options.browserStartSession }),
+    })
     const channelProfileRoutes = registerChannelProfileRoutes(
-        widenAuthenticatedElysia(projectBrowserRoutes),
+        projectBrowserRoutes,
         options.manualStore,
         options.access
     )
-    const publisherRoutes = registerPublisherRoutes(
-        widenAuthenticatedElysia(channelProfileRoutes),
-        options.publisher,
-        {
-            ...options,
-            channels: options.manualStore,
-        }
-    )
+    const publisherRoutes = registerPublisherRoutes(channelProfileRoutes, options.publisher, {
+        ...options,
+        channels: options.manualStore,
+    })
     const postRoutes = registerPostIdeaRoutes(
-        widenAuthenticatedElysia(
-            registerPostCommentRoutes(
-                widenAuthenticatedElysia(
-                    registerPostTrashRoutes(
-                        widenAuthenticatedElysia(
-                            registerPostPendingQuoteRoutes(
-                                widenAuthenticatedElysia(
-                                    registerPostRoutes(
-                                        widenAuthenticatedElysia(publisherRoutes),
-                                        options.manualStore,
-                                        options.access,
-                                        {
-                                            now: options.now,
-                                            quotes: createQuoteValidation(
-                                                options.manualStore,
-                                                options.publisher
-                                            ),
-                                            onWorkScheduled: options.onWorkScheduled,
-                                            projectChanges: options.projectChanges,
-                                            firstComments: options.publicationFirstComments,
-                                        }
-                                    )
-                                ),
-                                {
-                                    database: options.database,
-                                    manualStore: options.manualStore,
-                                    access: options.access,
-                                    now: options.now,
-                                }
-                            )
-                        ),
-                        options.manualStore,
-                        options.access,
-                        options.trashSettings,
-                        { onWorkScheduled: options.onWorkScheduled }
-                    )
+        registerPostCommentRoutes(
+            registerPostTrashRoutes(
+                registerPostPendingQuoteRoutes(
+                    registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
+                        now: options.now,
+                        quotes: createQuoteValidation(options.manualStore, options.publisher),
+                        onWorkScheduled: options.onWorkScheduled,
+                        projectChanges: options.projectChanges,
+                        firstComments: options.publicationFirstComments,
+                    }),
+                    {
+                        database: options.database,
+                        manualStore: options.manualStore,
+                        access: options.access,
+                        now: options.now,
+                    }
                 ),
                 options.manualStore,
-                options.access
-            )
+                options.access,
+                options.trashSettings,
+                { onWorkScheduled: options.onWorkScheduled }
+            ),
+            options.manualStore,
+            options.access
         ),
         options.manualStore,
         options.access
     )
     const publicationRoutes = registerPublicationReviewLinkRoutes(
-        widenAuthenticatedElysia(
-            registerPublicationRemoteRemovalRoutes(
-                widenAuthenticatedElysia(
-                    registerPublicationRoutes(
-                        widenAuthenticatedElysia(postRoutes),
-                        options.manualStore,
-                        options.access,
-                        {
-                            quotes: createQuoteValidation(options.manualStore, options.publisher),
-                            onWorkScheduled: options.onWorkScheduled,
-                            projectChanges: options.projectChanges,
-                            firstComments: options.publicationFirstComments,
-                        }
-                    )
-                ),
+        registerPublicationRemoteRemovalRoutes(
+            registerPublicationRoutes(
+                widenAuthenticatedElysia(postRoutes),
+                options.manualStore,
+                options.access,
                 {
-                    remoteRemoval: options.publicationRemoteRemoval,
-                    access: options.access,
+                    quotes: createQuoteValidation(options.manualStore, options.publisher),
+                    onWorkScheduled: options.onWorkScheduled,
+                    projectChanges: options.projectChanges,
+                    firstComments: options.publicationFirstComments,
                 }
-            )
+            ),
+            {
+                remoteRemoval: options.publicationRemoteRemoval,
+                access: options.access,
+            }
         ),
         options.manualStore,
         options.access,
         options.reviewLinkOrigin === undefined ? {} : { publicOrigin: options.reviewLinkOrigin }
     )
     const editRoutes = registerPublicationRemoteEditRoutes(
-        widenAuthenticatedElysia(publicationRoutes),
+        publicationRoutes,
         options.publicationRemoteEdit,
         options.access
     )
     const pinRoutes = registerPublicationRemotePinRoutes(
-        widenAuthenticatedElysia(editRoutes),
+        editRoutes,
         options.publicationRemotePin,
         options.access
     )
     const engagementRoutes = registerPublicationRemoteEngagementRoutes(
-        widenAuthenticatedElysia(pinRoutes),
+        pinRoutes,
         options.publicationRemoteEngagement,
         options.access
     )
     const platformReviewRoutes = registerPublicationPlatformReviewRoutes(
-        widenAuthenticatedElysia(engagementRoutes),
+        engagementRoutes,
         options.database,
         options.access,
         options.manualStore,
         options.publicationRemotePin
     )
-    const mediaRoutes = registerMediaRoutes(
-        widenAuthenticatedElysia(platformReviewRoutes),
-        options.media,
-        options.access,
-        {
-            urlImporter: options.mediaUrlImporter,
-        }
-    )
-    const identityImageRoutes = registerIdentityImageRoutes(widenAuthenticatedElysia(mediaRoutes), {
+    const mediaRoutes = registerMediaRoutes(platformReviewRoutes, options.media, options.access, {
+        urlImporter: options.mediaUrlImporter,
+    })
+    const identityImageRoutes = registerIdentityImageRoutes(mediaRoutes, {
         identityImages: options.identityImages,
         resolver: options.identityImageResolver,
         manualStore: options.manualStore,
         access: options.access,
     })
     const notificationRoutes = registerNotificationRoutes(
-        widenAuthenticatedElysia(identityImageRoutes),
+        identityImageRoutes,
         options.notifications,
         options.emailAlerts,
         options.personalNotifications
     )
     const analyticsRoutes = registerAnalyticsRoutes(
-        widenAuthenticatedElysia(notificationRoutes),
+        notificationRoutes,
         options.analytics,
         options.manualStore,
         options.access
     )
     const bestTimeRoutes = registerBestTimeRoutes(
-        widenAuthenticatedElysia(analyticsRoutes),
+        analyticsRoutes,
         options.bestTime ?? createBestTimeStore(options.database)
     )
     const analyticsInsights =
@@ -1002,7 +914,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const analyticsSettings =
         options.analyticsSettings ?? createAnalyticsSettingsStore(options.database)
     const analyticsServices = createProviderAnalyticsServices(options)
-    const insightRoutes = registerAnalyticsInsightRoutes(widenAuthenticatedElysia(bestTimeRoutes), {
+    const insightRoutes = registerAnalyticsInsightRoutes(bestTimeRoutes, {
         insights: analyticsInsights,
         settings: analyticsSettings,
         bestTime: options.bestTime ?? createBestTimeStore(options.database),
@@ -1011,7 +923,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         now: options.now,
     })
     const feedStore = options.feedStore ?? createFeedStore(options.database)
-    const feedRoutes = registerFeedRoutes(widenAuthenticatedElysia(insightRoutes), {
+    const feedRoutes = registerFeedRoutes(insightRoutes, {
         store: feedStore,
         access: options.access,
         now: options.now,
@@ -1041,7 +953,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 return
             },
         } satisfies MediaStore)
-    const exportRoutes = registerExportRoutes(widenAuthenticatedElysia(feedRoutes), {
+    const exportRoutes = registerExportRoutes(feedRoutes, {
         store: projectArchives,
         access: options.access,
         media: exportMedia,
@@ -1050,43 +962,34 @@ export function createProjectModule(input: ProjectModuleOptions) {
         now: options.now,
     })
     const providerAnalyticsRoutes = registerProjectProviderAnalytics(
-        widenAuthenticatedElysia(exportRoutes),
+        exportRoutes,
         options,
         analyticsServices
     )
-    const commentRoutes = registerPublicationCommentsRoutes(
-        widenAuthenticatedElysia(providerAnalyticsRoutes),
-        {
-            store: options.publicationComments,
-            manual: options.manualStore,
-            access: options.access,
-            publisher: options.publisher,
-            database: options.database,
-            readers: createProjectCommentsReaders(options),
-            now: options.now,
-        }
-    )
-    const replyRoutes = registerPublicationRepliesRoutes(widenAuthenticatedElysia(commentRoutes), {
+    const commentRoutes = registerPublicationCommentsRoutes(providerAnalyticsRoutes, {
+        store: options.publicationComments,
+        manual: options.manualStore,
+        access: options.access,
+        publisher: options.publisher,
+        database: options.database,
+        readers: createProjectCommentsReaders(options),
+        now: options.now,
+    })
+    const replyRoutes = registerPublicationRepliesRoutes(commentRoutes, {
         replies: options.publicationReplies,
         access: options.access,
         onWorkScheduled: options.onWorkScheduled,
     })
-    const inboxRoutes = registerProjectInboxRoutes(widenAuthenticatedElysia(replyRoutes), {
+    const inboxRoutes = registerProjectInboxRoutes(replyRoutes, {
         database: options.database,
     })
-    const firstCommentRoutes = registerPublicationFirstCommentRoutes(
-        widenAuthenticatedElysia(inboxRoutes),
-        {
-            firstComments: options.publicationFirstComments,
-            access: options.access,
-            onWorkScheduled: options.onWorkScheduled,
-        }
-    )
-    const auditRoutes = registerAuditEventRoutes(
-        widenAuthenticatedElysia(firstCommentRoutes),
-        options.manualStore
-    )
-    const webhookRoutes = registerWebhookRoutes(widenAuthenticatedElysia(auditRoutes), {
+    const firstCommentRoutes = registerPublicationFirstCommentRoutes(inboxRoutes, {
+        firstComments: options.publicationFirstComments,
+        access: options.access,
+        onWorkScheduled: options.onWorkScheduled,
+    })
+    const auditRoutes = registerAuditEventRoutes(firstCommentRoutes, options.manualStore)
+    const webhookRoutes = registerWebhookRoutes(auditRoutes, {
         webhooks: options.webhooks,
         access: options.access,
         privateDestinations: options.webhookPrivateDestinations,
@@ -1096,7 +999,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         now: options.now,
     })
     const routes = registerRealtimeRoutes(
-        widenAuthenticatedElysia(webhookRoutes),
+        webhookRoutes,
         options.eventJournal,
         options.notifications,
         options.access,
@@ -1129,5 +1032,31 @@ export function createProjectModule(input: ProjectModuleOptions) {
     })
     options.onAnalyticsCollection?.(analyticsCollection)
     options.onConnectionHealth?.(connectionHealth)
-    return Object.assign(routes, { analyticsCollection, connectionHealth })
+    return Object.assign(
+        preserveAuthenticatedRoutes<
+            (typeof postRoutes)['~Routes'] &
+                (typeof publicationRoutes)['~Routes'] &
+                (typeof editRoutes)['~Routes'] &
+                (typeof pinRoutes)['~Routes'] &
+                (typeof engagementRoutes)['~Routes'] &
+                (typeof platformReviewRoutes)['~Routes'] &
+                (typeof mediaRoutes)['~Routes'] &
+                (typeof identityImageRoutes)['~Routes'] &
+                (typeof notificationRoutes)['~Routes'] &
+                (typeof analyticsRoutes)['~Routes'] &
+                (typeof bestTimeRoutes)['~Routes'] &
+                (typeof insightRoutes)['~Routes'] &
+                (typeof feedRoutes)['~Routes'] &
+                (typeof exportRoutes)['~Routes'] &
+                (typeof providerAnalyticsRoutes)['~Routes'] &
+                (typeof commentRoutes)['~Routes'] &
+                (typeof replyRoutes)['~Routes'] &
+                (typeof inboxRoutes)['~Routes'] &
+                (typeof firstCommentRoutes)['~Routes'] &
+                (typeof auditRoutes)['~Routes'] &
+                (typeof webhookRoutes)['~Routes'] &
+                (typeof routes)['~Routes']
+        >(routes),
+        { analyticsCollection, connectionHealth }
+    )
 }
