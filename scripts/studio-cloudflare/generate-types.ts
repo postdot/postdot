@@ -24,7 +24,7 @@ await Bun.write(
     path,
     `import type { Fetcher } from '@cloudflare/workers-types'\n${await Bun.file(path).text()}\nexport type { StudioCloudflareBindings }\n`
 )
-const formatted = await Bun.spawn(['bun', 'x', '--no-install', 'oxfmt', '--write', path], {
+const formatted = await Bun.spawn(['bun', 'fmt', '--write', path], {
     stdout: 'inherit',
     stderr: 'inherit',
 }).exited

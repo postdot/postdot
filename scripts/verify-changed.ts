@@ -394,7 +394,7 @@ export function planVerification(input: PlanInput): Plan {
         steps.push(
             {
                 title: 'Format of the changed root sources',
-                command: ['bunx', 'oxfmt', '--check', ...rootSources],
+                command: ['bun', 'fmt', '--check', ...rootSources],
                 reasons: rootSources,
             },
             {

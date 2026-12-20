@@ -15,8 +15,8 @@
         "dev": "email dev --dir ./src/templates --port 3001",
         "lint": "oxlint --deny-warnings .",
         "lint:fix": "oxlint --fix .",
-        "format": "oxfmt --check .",
-        "format:fix": "oxfmt --write .",
+        "format": "bun fmt --check .",
+        "format:fix": "bun fmt --write .",
         "typecheck": "tsc --noEmit",
         "test": "bun test",
         "clean": "rimraf dist .turbo"

@@ -55,10 +55,13 @@ export function findRawIconButtons(file: string, source: string): number[] {
     const lines: number[] = []
     new Visitor({
         JSXOpeningElement(node) {
-            if (!(
-                (node.name.type === 'JSXIdentifier' && names.has(node.name.name)) ||
-                (node.name.type === 'JSXMemberExpression' && node.name.property.name === 'Button')
-            )) {
+            if (
+                !(
+                    (node.name.type === 'JSXIdentifier' && names.has(node.name.name)) ||
+                    (node.name.type === 'JSXMemberExpression' &&
+                        node.name.property.name === 'Button')
+                )
+            ) {
                 return
             }
 

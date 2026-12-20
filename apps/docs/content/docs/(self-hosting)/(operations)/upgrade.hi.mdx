@@ -21,13 +21,13 @@ rollback चाहिए तो पिछली इमेज शुरू कर
 
 अपनी topology की डिप्लॉयमेंट गाइड इस्तेमाल करें। नई रिलीज़ जाँच लेने तक recovery set रखें।
 
-| Topology                    | इमेज लागू करें                                                                                                                                                       |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Docker Compose              | `.env` में `POSTDOT_IMAGE` को रिलीज़ टैग या digest पर सेट करें। `docker compose pull` चलाएँ, फिर `docker compose up -d --no-build --wait`।                               |
-| SQLite वाला Docker Swarm    | `stack.yaml` में इमेज बदलें, फिर स्टैक को उसकी stop-first update policy के साथ दोबारा deploy करें। [Docker Swarm](/hi/docs/docker-swarm) फ़ॉलो करें।                          |
+| Topology                    | इमेज लागू करें                                                                                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Docker Compose              | `.env` में `POSTDOT_IMAGE` को रिलीज़ टैग या digest पर सेट करें। `docker compose pull` चलाएँ, फिर `docker compose up -d --no-build --wait`।                                           |
+| SQLite वाला Docker Swarm    | `stack.yaml` में इमेज बदलें, फिर स्टैक को उसकी stop-first update policy के साथ दोबारा deploy करें। [Docker Swarm](/hi/docs/docker-swarm) फ़ॉलो करें।                                 |
 | SQLite वाला Kubernetes      | `postdot.yaml` में इमेज बदलें और उसे apply करें। Deployment `Recreate` इस्तेमाल करती है, इसलिए पुराना pod पहले data वॉल्यूम छोड़ता है। [Kubernetes](/hi/docs/kubernetes) फ़ॉलो करें। |
-| लोकल मीडिया वाला PostgreSQL | अकेला सर्वर रोकें, उसकी इमेज बदलें और उसे फिर शुरू करें। [PostgreSQL संचालन](/hi/docs/postgresql) देखें।                                                                         |
-| S3 मीडिया वाला PostgreSQL   | एक बार में एक Postdot सर्वर अपडेट करें। अगला अपडेट करने से पहले हर सर्वर के ready होने का इंतज़ार करें। [PostgreSQL संचालन](/hi/docs/postgresql) देखें।                               |
+| लोकल मीडिया वाला PostgreSQL | अकेला सर्वर रोकें, उसकी इमेज बदलें और उसे फिर शुरू करें। [PostgreSQL संचालन](/hi/docs/postgresql) देखें।                                                                             |
+| S3 मीडिया वाला PostgreSQL   | एक बार में एक Postdot सर्वर अपडेट करें। अगला अपडेट करने से पहले हर सर्वर के ready होने का इंतज़ार करें। [PostgreSQL संचालन](/hi/docs/postgresql) देखें।                              |
 
 सोर्स से बनी Compose इंस्टॉलेशन के लिए, `POSTDOT_IMAGE` बिना सेट छोड़ें और दोबारा build करने से पहले
 मौजूदा इमेज तथा सोर्स revision सहेजें:

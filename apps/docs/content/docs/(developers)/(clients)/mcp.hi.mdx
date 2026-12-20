@@ -185,13 +185,13 @@ Studio में **Settings** के नीचे, फिर **API keys** मे
 Postdot सिर्फ़ वे tools खोलता है जिनकी अनुमति कनेक्शन की क्षमताएँ और आपके मौजूदा अकाउंट रोल देते हैं।
 प्रोजेक्ट तक सीमित keys वर्कस्पेस या इंस्टॉलेशन सेटिंग्स नहीं संभाल सकतीं।
 
-| क्षेत्र                      | उदाहरण                                                                                    |
-| ------------------------- | ----------------------------------------------------------------------------------------- |
-| वर्कस्पेस और पहुँच             | वर्कस्पेस, प्रोजेक्ट, सदस्य, teams और निमंत्रण संभालना                                              |
-| चैनल और कनेक्शन              | चैनल और कनेक्शन पढ़ना, non-OAuth क्रेडेंशियल और चैनल प्रोफ़ाइल संभालना                                |
-| पोस्ट और पब्लिकेशन           | ड्राफ़्ट बनाना, काम संपादित और शेड्यूल करना, प्रकाशित करना, दोबारा आज़माना या अनिश्चित नतीजा सुलझाना |
-| Tags, मीडिया और एनालिटिक्स | Tags और मीडिया संभालना, सहेजे गए मेट्रिक्स पढ़ना, या सपोर्टेड refresh का अनुरोध करना                |
-| इंस्टॉलेशन                   | ज़रूरी अधिकार के साथ API keys, सदस्य, ईमेल, रिकवरी और provider applications संभालना             |
+| क्षेत्र                    | उदाहरण                                                                                               |
+| -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| वर्कस्पेस और पहुँच         | वर्कस्पेस, प्रोजेक्ट, सदस्य, teams और निमंत्रण संभालना                                               |
+| चैनल और कनेक्शन            | चैनल और कनेक्शन पढ़ना, non-OAuth क्रेडेंशियल और चैनल प्रोफ़ाइल संभालना                               |
+| पोस्ट और पब्लिकेशन         | ड्राफ़्ट बनाना, काम संपादित और शेड्यूल करना, प्रकाशित करना, दोबारा आज़माना या अनिश्चित नतीजा सुलझाना |
+| Tags, मीडिया और एनालिटिक्स | Tags और मीडिया संभालना, सहेजे गए मेट्रिक्स पढ़ना, या सपोर्टेड refresh का अनुरोध करना                 |
+| इंस्टॉलेशन                 | ज़रूरी अधिकार के साथ API keys, सदस्य, ईमेल, रिकवरी और provider applications संभालना                  |
 
 हर ऑपरेशन के सटीक arguments, अनुमतियों, बाहरी असर और पुष्टि की शर्त के लिए tool schemas देखें।
 
@@ -218,13 +218,13 @@ Credential और निमंत्रण tools अपना नया secret �
 संबंधित प्रोजेक्ट तक पहुँच दें। हर call मौजूदा पहुँच जाँचती है। किसी बारी के कामों को सिर्फ़ उसका लेखक
 स्वीकृत कर सकता है, और write या manage होने से स्वीकृति नहीं मिलती।
 
-| काम               | MCP tools                                                                                                                                                                                                                                                                       |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| काम                | MCP tools                                                                                                                                                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | पढ़ना और poll करना | `list_shared_assistant_conversations`, `get_shared_assistant_conversation`, `get_shared_assistant_conversation_history`, `get_shared_assistant_conversation_status`                                                                                                             |
-| खोजना             | `search_shared_assistant_conversations`; प्रोजेक्ट तक सीमित keys `list_project_shared_assistant_conversations` और `search_project_shared_assistant_conversations` भी इस्तेमाल करती हैं                                                                                                 |
-| लोगों का ज़िक्र      | `list_shared_assistant_mention_candidates`, `list_shared_assistant_mentions`, `read_shared_assistant_mentions`                                                                                                                                                                  |
+| खोजना              | `search_shared_assistant_conversations`; प्रोजेक्ट तक सीमित keys `list_project_shared_assistant_conversations` और `search_project_shared_assistant_conversations` भी इस्तेमाल करती हैं                                                                                          |
+| लोगों का ज़िक्र    | `list_shared_assistant_mention_candidates`, `list_shared_assistant_mentions`, `read_shared_assistant_mentions`                                                                                                                                                                  |
 | लिखना और संभालना   | `create_shared_assistant_conversation`, `send_shared_assistant_message`, `join_shared_assistant_conversation`, `leave_shared_assistant_conversation`, `update_shared_assistant_conversation`, `set_shared_assistant_conversation_state`, `delete_shared_assistant_conversation` |
-| फ़ैसला या रोकना     | `decide_shared_assistant_effect`, `stop_shared_assistant_turn`                                                                                                                                                                                                                  |
+| फ़ैसला या रोकना    | `decide_shared_assistant_effect`, `stop_shared_assistant_turn`                                                                                                                                                                                                                  |
 
 बातचीत का दायरा बनाते समय तय होता है और सिर्फ़ घट सकता है। खोज ranking, paging, snippets और counts से
 पहले दायरे पर फ़िल्टर करती है। किसी बातचीत को हटाने के लिए उसका आर्काइव होना ज़रूरी है।
@@ -253,11 +253,11 @@ session state नहीं रखता और किसी भी Postdot स�
 सेटअप के चरणों और environment variables के लिए [Assistant सेट करें](/hi/docs/assistant-setup) देखें।
 इंस्टॉलेशन के एडमिनिस्ट्रेटर को `instance:admin` चाहिए; लिखने और हटाने के लिए `confirm: true` चाहिए।
 
-| काम                   | MCP tools                                                                                                                                              |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Provider कनेक्शन        | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection` |
+| काम                         | MCP tools                                                                                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Provider कनेक्शन            | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection` |
 | मॉडल और इंस्टॉलेशन सेटिंग्स | `list_assistant_models`, `get_assistant_settings`, `save_assistant_settings`                                                                           |
-| Dictation             | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings`                                                             |
+| Dictation                   | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings`                                                             |
 
 बातचीत देखने के लिए Studio इस्तेमाल करें। सेटअप tools provider कनेक्शन और इंस्टॉलेशन सेटिंग्स बदलते हैं;
 वे बातचीत का इतिहास नहीं पढ़ते।

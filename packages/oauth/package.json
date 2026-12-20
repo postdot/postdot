@@ -13,8 +13,8 @@
         "build": "bun build ./src/index.ts --outdir ./dist --target bun && bun -e \"import('./dist/index.js').then(module => { if (typeof module.createAuthorizationRequest !== 'function') throw new Error('Invalid OAuth bundle') })\"",
         "lint": "oxlint --deny-warnings .",
         "lint:fix": "oxlint --fix .",
-        "format": "oxfmt --check .",
-        "format:fix": "oxfmt --write .",
+        "format": "bun fmt --check .",
+        "format:fix": "bun fmt --write .",
         "typecheck": "tsc --noEmit",
         "test": "bun test",
         "clean": "rimraf dist .turbo"
