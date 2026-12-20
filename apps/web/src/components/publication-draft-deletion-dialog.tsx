@@ -61,11 +61,10 @@ export function PublicationDraftDeletionDialog({
                         variant="destructive"
                         data-publication-draft-delete-confirm="true"
                         onClick={handleDelete}
-                        disabled={pending}>
+                        disabled={pending}
+                        aria-busy={pending}>
                         <TrashBinMinimalisticIcon aria-hidden="true" />
-                        {pending
-                            ? m.common_loading()
-                            : (submitLabel ?? m.queue_delete_draft_submit())}
+                        {submitLabel ?? m.queue_delete_draft_submit()}
                     </Button>
                 </DialogFooter>
             </DialogContent>

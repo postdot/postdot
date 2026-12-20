@@ -471,12 +471,13 @@ export function ProjectMarketingSection() {
                             type="button"
                             variant="destructive"
                             disabled={pending}
+                            aria-busy={pending}
                             onClick={() =>
                                 campaignToDelete !== null &&
                                 void removeCampaign(campaignToDelete.id)
                             }>
                             <TrashBinMinimalisticIcon aria-hidden="true" />
-                            {pending ? m.common_loading() : m.campaign_delete_button()}
+                            {m.campaign_delete_button()}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -81,8 +81,11 @@ export function RecoverySettings() {
                 <SettingsRow
                     title={m.recovery_resume()}
                     control={
-                        <Button disabled={!confirmed || pending} onClick={() => void resume()}>
-                            {pending ? m.common_loading() : m.recovery_resume()}
+                        <Button
+                            disabled={!confirmed || pending}
+                            aria-busy={pending}
+                            onClick={() => void resume()}>
+                            {m.recovery_resume()}
                         </Button>
                     }
                 />

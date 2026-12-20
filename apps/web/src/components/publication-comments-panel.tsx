@@ -84,7 +84,7 @@ export function PublicationCommentsPanel({
                                 disabled={refresh.isPending || query.isPending || query.isError}
                                 aria-busy={refresh.isPending}
                                 onClick={() => refresh.mutate()}>
-                                {refresh.isPending ? m.common_loading() : m.comments_refresh()}
+                                {m.comments_refresh()}
                             </Button>
                         ) : null}
                     </div>
