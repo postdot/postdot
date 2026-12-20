@@ -6199,5 +6199,7 @@
     "assistant_budgets_pause_label": "تمام آٹومیشن روکیں",
     "assistant_budgets_pause_description": "چالو ہونے پر نئی آٹومیشن رنز رک جاتی ہیں۔ چیٹ گفتگو کام کرتی رہتی ہے۔",
     "assistant_budgets_paused_message": "آٹومیشن روک دی گئی",
-    "assistant_budgets_resumed_message": "آٹومیشن دوبارہ شروع ہو گئی"
+    "assistant_budgets_resumed_message": "آٹومیشن دوبارہ شروع ہو گئی",
+    "api_keys_action_read_automations_label": "آٹومیشن پڑھیں",
+    "api_keys_action_write_automations_label": "آٹومیشن کا انتظام کریں"
 }

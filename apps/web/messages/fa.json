@@ -6199,5 +6199,7 @@
     "assistant_budgets_pause_label": "توقف همه خودکارسازی‌ها",
     "assistant_budgets_pause_description": "وقتی روشن است، اجراهای جدید خودکارسازی متوقف می‌شوند. گفتگوهای چت همچنان کار می‌کنند.",
     "assistant_budgets_paused_message": "خودکارسازی متوقف شد",
-    "assistant_budgets_resumed_message": "خودکارسازی از سر گرفته شد"
+    "assistant_budgets_resumed_message": "خودکارسازی از سر گرفته شد",
+    "api_keys_action_read_automations_label": "خواندن خودکارسازی‌ها",
+    "api_keys_action_write_automations_label": "مدیریت خودکارسازی‌ها"
 }

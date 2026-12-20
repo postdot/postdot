@@ -6405,5 +6405,7 @@
     "assistant_budgets_pause_label": "Поставить на паузу все автоматизации",
     "assistant_budgets_pause_description": "Пока включено, новые запуски автоматизаций останавливаются. Чаты продолжают работать.",
     "assistant_budgets_paused_message": "Автоматизации на паузе",
-    "assistant_budgets_resumed_message": "Автоматизации возобновлены"
+    "assistant_budgets_resumed_message": "Автоматизации возобновлены",
+    "api_keys_action_read_automations_label": "Чтение автоматизаций",
+    "api_keys_action_write_automations_label": "Управление автоматизациями"
 }

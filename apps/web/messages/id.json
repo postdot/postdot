@@ -6194,5 +6194,7 @@
     "assistant_budgets_pause_label": "Jeda semua otomatisasi",
     "assistant_budgets_pause_description": "Proses otomatisasi baru berhenti selagi ini aktif. Percakapan chat tetap berjalan.",
     "assistant_budgets_paused_message": "Otomatisasi dijeda",
-    "assistant_budgets_resumed_message": "Otomatisasi dilanjutkan"
+    "assistant_budgets_resumed_message": "Otomatisasi dilanjutkan",
+    "api_keys_action_read_automations_label": "Baca otomatisasi",
+    "api_keys_action_write_automations_label": "Kelola otomatisasi"
 }

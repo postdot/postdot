@@ -6194,5 +6194,7 @@
     "assistant_budgets_pause_label": "หยุดระบบอัตโนมัติทั้งหมดชั่วคราว",
     "assistant_budgets_pause_description": "การรันระบบอัตโนมัติใหม่จะหยุดขณะที่เปิดอยู่ ส่วนการสนทนาแชทยังทำงานได้",
     "assistant_budgets_paused_message": "หยุดระบบอัตโนมัติชั่วคราวแล้ว",
-    "assistant_budgets_resumed_message": "เริ่มระบบอัตโนมัติอีกครั้งแล้ว"
+    "assistant_budgets_resumed_message": "เริ่มระบบอัตโนมัติอีกครั้งแล้ว",
+    "api_keys_action_read_automations_label": "อ่านระบบอัตโนมัติ",
+    "api_keys_action_write_automations_label": "จัดการระบบอัตโนมัติ"
 }

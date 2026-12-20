@@ -6199,5 +6199,7 @@
     "assistant_budgets_pause_label": "सभी स्वचालन रोकें",
     "assistant_budgets_pause_description": "चालू रहने पर नए स्वचालन रन रुक जाते हैं। चैट वार्ताएँ काम करती रहती हैं।",
     "assistant_budgets_paused_message": "स्वचालन रोके गए",
-    "assistant_budgets_resumed_message": "स्वचालन फिर शुरू किए गए"
+    "assistant_budgets_resumed_message": "स्वचालन फिर शुरू किए गए",
+    "api_keys_action_read_automations_label": "ऑटोमेशन पढ़ें",
+    "api_keys_action_write_automations_label": "ऑटोमेशन प्रबंधित करें"
 }

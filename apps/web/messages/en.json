@@ -6199,5 +6199,7 @@
     "assistant_budgets_pause_label": "Pause all automations",
     "assistant_budgets_pause_description": "New automation runs stop while this is on. Chat conversations keep working.",
     "assistant_budgets_paused_message": "Automations paused",
-    "assistant_budgets_resumed_message": "Automations resumed"
+    "assistant_budgets_resumed_message": "Automations resumed",
+    "api_keys_action_read_automations_label": "Read automations",
+    "api_keys_action_write_automations_label": "Manage automations"
 }

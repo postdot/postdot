@@ -6199,5 +6199,7 @@
     "assistant_budgets_pause_label": "Tüm otomasyonları duraklat",
     "assistant_budgets_pause_description": "Bu açıkken yeni otomasyon çalışmaları durur. Sohbet konuşmaları çalışmaya devam eder.",
     "assistant_budgets_paused_message": "Otomasyonlar duraklatıldı",
-    "assistant_budgets_resumed_message": "Otomasyonlar sürdürülüyor"
+    "assistant_budgets_resumed_message": "Otomasyonlar sürdürülüyor",
+    "api_keys_action_read_automations_label": "Otomasyonları oku",
+    "api_keys_action_write_automations_label": "Otomasyonları yönet"
 }

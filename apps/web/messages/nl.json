@@ -6199,5 +6199,7 @@
     "assistant_budgets_pause_label": "Alle automatiseringen pauzeren",
     "assistant_budgets_pause_description": "Nieuwe geautomatiseerde uitvoeringen stoppen terwijl dit aan staat. Chatgesprekken blijven werken.",
     "assistant_budgets_paused_message": "Automatiseringen gepauzeerd",
-    "assistant_budgets_resumed_message": "Automatiseringen hervat"
+    "assistant_budgets_resumed_message": "Automatiseringen hervat",
+    "api_keys_action_read_automations_label": "Automatiseringen lezen",
+    "api_keys_action_write_automations_label": "Automatiseringen beheren"
 }

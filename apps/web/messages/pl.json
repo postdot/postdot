@@ -6405,5 +6405,7 @@
     "assistant_budgets_pause_label": "Wstrzymaj wszystkie automatyzacje",
     "assistant_budgets_pause_description": "Nowe wykonania automatyzacji zatrzymują się, gdy jest włączone. Rozmowy na czacie nadal działają.",
     "assistant_budgets_paused_message": "Automatyzacje wstrzymane",
-    "assistant_budgets_resumed_message": "Automatyzacje wznowione"
+    "assistant_budgets_resumed_message": "Automatyzacje wznowione",
+    "api_keys_action_read_automations_label": "Odczyt automatyzacji",
+    "api_keys_action_write_automations_label": "Zarządzanie automatyzacjami"
 }

@@ -6194,5 +6194,7 @@
     "assistant_budgets_pause_label": "모든 자동화 일시 중지",
     "assistant_budgets_pause_description": "켜져 있는 동안 새 자동화 실행은 멈춥니다. 채팅 대화는 그대로 작동합니다.",
     "assistant_budgets_paused_message": "자동화가 일시 중지됨",
-    "assistant_budgets_resumed_message": "자동화가 재개됨"
+    "assistant_budgets_resumed_message": "자동화가 재개됨",
+    "api_keys_action_read_automations_label": "자동화 읽기",
+    "api_keys_action_write_automations_label": "자동화 관리"
 }

@@ -363,6 +363,47 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'createSignature', confirm: true },
     { operationId: 'updateSignature', confirm: true },
     { operationId: 'deleteSignature', confirm: true, destructive: true },
+    // Agentic automations (issue 573 step 2): a trigger plus a mission the
+    // Assistant runs unattended. allowedActions is the owner's setup grant;
+    // publish runs directly only when the owner granted it on that record.
+    {
+        operationId: 'listProjectAutomations',
+        guidance:
+            'Lists a project’s automations with their grants. allowedActions names what each may do when it runs (draft, schedule, publish, reply_comments); the grant is re-read before every run, so a removed publish stops applying at once.',
+    },
+    {
+        operationId: 'createProjectAutomation',
+        confirm: true,
+        guidance:
+            'Creates an automation owned by the caller: its runs charge the caller’s budget and act within the caller’s project role. Include publish in allowedActions only when the person explicitly chose autonomous publishing for this automation and its channel scope.',
+    },
+    {
+        operationId: 'getProjectAutomation',
+        guidance: 'Reads one automation with its trigger, instructions and current grant.',
+    },
+    {
+        operationId: 'updateProjectAutomation',
+        confirm: true,
+        guidance:
+            'Changes an automation’s mission, schedule, grant or pause state. Removing publish takes effect on the very next run.',
+    },
+    {
+        operationId: 'deleteProjectAutomation',
+        confirm: true,
+        destructive: true,
+        guidance: 'Deletes an automation and its whole run history.',
+    },
+    {
+        operationId: 'runProjectAutomation',
+        confirm: true,
+        guidance:
+            'Runs the automation now as its owner, spending assistant tokens. A kill-switch or spent-budget refusal answers with an error and is recorded in the run history; a paused automation must be resumed first.',
+    },
+    {
+        operationId: 'listProjectAutomationRuns',
+        guidance:
+            'Reads run outcomes newest first: status, the agent’s closing summary, the actions it took and token counts. Refused runs appear here too.',
+    },
     // Assistant memory: the API key owner's own preferences (ADR-106)
     {
         operationId: 'listAssistantMemories',

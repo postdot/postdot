@@ -6194,5 +6194,7 @@
     "assistant_budgets_pause_label": "すべての自動化を一時停止",
     "assistant_budgets_pause_description": "オンの間は新しい自動化の実行が止まります。チャットでの会話はそのまま使えます。",
     "assistant_budgets_paused_message": "自動化を一時停止しました",
-    "assistant_budgets_resumed_message": "自動化を再開しました"
+    "assistant_budgets_resumed_message": "自動化を再開しました",
+    "api_keys_action_read_automations_label": "自動化を読み取る",
+    "api_keys_action_write_automations_label": "自動化を管理する"
 }

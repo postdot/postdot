@@ -6201,5 +6201,7 @@
     "assistant_budgets_pause_label": "Alle Automatisierungen anhalten",
     "assistant_budgets_pause_description": "Neue Automatisierungsläufe stoppen, solange dies eingeschaltet ist. Chatgespräche arbeiten weiter.",
     "assistant_budgets_paused_message": "Automatisierungen angehalten",
-    "assistant_budgets_resumed_message": "Automatisierungen fortgesetzt"
+    "assistant_budgets_resumed_message": "Automatisierungen fortgesetzt",
+    "api_keys_action_read_automations_label": "Automatisierungen lesen",
+    "api_keys_action_write_automations_label": "Automatisierungen verwalten"
 }

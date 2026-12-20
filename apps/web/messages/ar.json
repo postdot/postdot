@@ -6611,5 +6611,7 @@
     "assistant_budgets_pause_label": "إيقاف كل الأتمتة مؤقتًا",
     "assistant_budgets_pause_description": "تتوقف التشغيلات الآلية الجديدة أثناء التفعيل. تستمر محادثات الدردشة في العمل.",
     "assistant_budgets_paused_message": "تم إيقاف الأتمتة مؤقتًا",
-    "assistant_budgets_resumed_message": "تم استئناف الأتمتة"
+    "assistant_budgets_resumed_message": "تم استئناف الأتمتة",
+    "api_keys_action_read_automations_label": "قراءة الأتمتة",
+    "api_keys_action_write_automations_label": "إدارة الأتمتة"
 }

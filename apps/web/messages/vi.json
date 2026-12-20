@@ -6199,5 +6199,7 @@
     "assistant_budgets_pause_label": "Tạm dừng mọi tự động hoá",
     "assistant_budgets_pause_description": "Khi bật, các lượt chạy tự động mới sẽ dừng. Cuộc trò chuyện vẫn hoạt động.",
     "assistant_budgets_paused_message": "Đã tạm dừng tự động hoá",
-    "assistant_budgets_resumed_message": "Đã tiếp tục tự động hoá"
+    "assistant_budgets_resumed_message": "Đã tiếp tục tự động hoá",
+    "api_keys_action_read_automations_label": "Đọc tự động hóa",
+    "api_keys_action_write_automations_label": "Quản lý tự động hóa"
 }

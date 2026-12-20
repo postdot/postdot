@@ -6302,5 +6302,7 @@
     "assistant_budgets_pause_label": "Pausar todas as automações",
     "assistant_budgets_pause_description": "Novas execuções automatizadas param enquanto estiver ativado. As conversas de chat continuam funcionando.",
     "assistant_budgets_paused_message": "Automações pausadas",
-    "assistant_budgets_resumed_message": "Automações retomadas"
+    "assistant_budgets_resumed_message": "Automações retomadas",
+    "api_keys_action_read_automations_label": "Ler automações",
+    "api_keys_action_write_automations_label": "Gerenciar automações"
 }

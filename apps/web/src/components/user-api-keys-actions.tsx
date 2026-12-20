@@ -37,6 +37,8 @@ const projectCapabilities: readonly UserApiKeyCapability[] = [
     'browser:read',
     'browser:write',
     'browser:manage',
+    'automation:read',
+    'automation:write',
 ]
 
 const adminCapabilities: readonly UserApiKeyCapability[] = [
@@ -116,6 +118,10 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
             return m.api_keys_action_read_notifications_title()
         case 'notifications:write':
             return m.api_keys_action_write_notifications_title()
+        case 'automation:read':
+            return m.api_keys_action_read_automations_label()
+        case 'automation:write':
+            return m.api_keys_action_write_automations_label()
     }
 }
 
