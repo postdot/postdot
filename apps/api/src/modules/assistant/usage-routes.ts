@@ -80,7 +80,7 @@ export function registerAssistantUsageRoutes<const Routes extends Record<string,
                 return {
                     monthStart: summary.monthStart,
                     installation: summary.installation,
-                    perUser: summary.perUser,
+                    perUser: [...summary.perUser],
                     budgets: await store.readBudgetSettings(),
                 }
             }
@@ -112,7 +112,7 @@ export function registerAssistantUsageRoutes<const Routes extends Record<string,
                 return {
                     monthStart: summary.monthStart,
                     installation: summary.installation,
-                    perUser: summary.perUser,
+                    perUser: [...summary.perUser],
                     budgets: await store.readBudgetSettings(),
                 }
             }
