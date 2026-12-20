@@ -6069,7 +6069,7 @@
     "feeds_remove_description": "Yeni öğeler artık gelmeyecek. Bu akıştan zaten oluşturulan taslaklar bu projede kalır.",
     "feeds_remove_note": "Aynı adresi sonra tekrar eklerseniz öğeleri yeniden taslak olarak gelebilir.",
     "feeds_invalid_url_message": "Akış için herkese açık bir https adresi girin.",
-    "feeds_error_redirect_message": "Bu adres {status} yanıtı verip yönlendirme yaptı; yönlendirmeler izlenmez.",
+    "feeds_error_redirect_message": "Bu adres {status} yanıtı verip yönlendirme yaptı. Yönlendirmeler izlenmez.",
     "feeds_error_answered_message": "Akış {status} yanıtını verdi.",
     "feeds_error_too_large_message": "Akış yanıtı okunamayacak kadar büyüktü.",
     "feeds_error_too_deep_message": "Akış yanıtı okunamayacak kadar iç içeydi.",

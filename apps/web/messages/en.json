@@ -6050,7 +6050,7 @@
     "performance_full_report": "Full report",
     "feeds_title": "Feeds",
     "feeds_description": "Each feed brings new items into this project as draft posts.",
-    "feeds_enable_label": "Check this project's feeds",
+    "feeds_enable_label": "Check this project’s feeds",
     "feeds_enable_description": "New items become drafts. Nothing is published for you.",
     "feeds_installation_paused_notice": "Feed checks are off for the whole installation. An administrator can turn them on in installation settings.",
     "feeds_empty": "No feeds yet. Add a public feed address to bring in new items as drafts.",
