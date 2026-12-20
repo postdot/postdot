@@ -1,15 +1,18 @@
 import { expect, test } from 'bun:test'
 
-import { createAuth } from '@postdot/auth'
+import { createAuth, type PostdotAuth } from '@postdot/auth'
 import {
     createAccessStore,
     createAgenticAutomationStore,
     createAssistantUsageStore,
+    type AccessStore,
 } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
 import { createApp } from '../../app'
+import { createAuthenticatedElysia } from '../../plugins/auth'
 import { createPublisherRuntime } from '../publishers/runtime'
+import { registerAutomationRoutes } from './automation-routes'
 import {
     createAutomationRunner,
     type AutomationExecutionContext,
@@ -339,4 +342,113 @@ test('a paused automation answers 409 until resumed', async () => {
         })
         expect(executions).toHaveLength(0)
     })
+})
+
+test('run now answers 409 while a run is already in progress', async () => {
+    await fixture(async ({ call, root, projectId, database, ownerId, executions }) => {
+        const created = (await (await call(root, 'POST', scheduledBody)).json()) as AutomationBody
+        const store = createAgenticAutomationStore(database, { now: () => now })
+        const planted = await store.startAutomationRun({
+            automationId: created.id,
+            projectId,
+            triggeredBy: 'manual',
+            triggeredByUserId: ownerId,
+            scheduledFor: null,
+            startedAt: now,
+        })
+        expect(planted).not.toBeNull()
+
+        const refused = await call(`${root}/${created.id}/run`, 'POST')
+        expect(refused.status).toBe(409)
+        expect(await refused.json()).toMatchObject({
+            error: { code: 'automation_already_running' },
+        })
+        expect(executions).toHaveLength(0)
+    })
+})
+
+test('an edit that keeps the schedule preserves a missed next run', async () => {
+    await fixture(async ({ call, root, projectId, database }) => {
+        const created = (await (await call(root, 'POST', scheduledBody)).json()) as AutomationBody
+        const missed = now - 3_600_000
+        const store = createAgenticAutomationStore(database, { now: () => now })
+        await store.updateAutomation(projectId, created.id, {
+            nextRunAt: missed,
+            updatedAt: now,
+        })
+
+        const echoed = await call(`${root}/${created.id}`, 'PATCH', {
+            name: 'Renamed fixer',
+            triggerKind: 'schedule',
+            schedule: scheduledBody.schedule,
+        })
+        expect(echoed.status).toBe(200)
+        expect(((await echoed.json()) as AutomationBody).nextRunAt).toBe(missed)
+
+        const changed = await call(`${root}/${created.id}`, 'PATCH', {
+            schedule: { ...scheduledBody.schedule, hour: 10 },
+        })
+        expect(changed.status).toBe(200)
+        expect(((await changed.json()) as AutomationBody).nextRunAt).toBe(
+            Date.UTC(2027, 0, 15, 10, 30)
+        )
+    })
+})
+
+test('creation fails closed when the channel list cannot be read', async () => {
+    const { database } = await openTestDatabase()
+    try {
+        await database.sql
+            .statement(
+                `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                 values ('ada', 'Ada', 'ada@postdot.local', 0, 1, 1)`
+            )
+            .run()
+        await database.sql
+            .statement(`insert into "projects" (id, name) values ('project-channels', 'Channels')`)
+            .run()
+        const auth = {
+            api: {
+                getSession: async () => ({
+                    user: {
+                        id: 'ada',
+                        name: 'Ada',
+                        email: 'ada@postdot.local',
+                        twoFactorEnabled: true,
+                    },
+                    session: { id: 'session-1' },
+                }),
+            },
+        } as unknown as PostdotAuth
+        const access = {
+            canAccessProject: async () => true,
+            isInstanceAdmin: async () => false,
+        } as unknown as AccessStore
+        const app = registerAutomationRoutes(createAuthenticatedElysia(auth), {
+            store: createAgenticAutomationStore(database, { now: () => now }),
+            access,
+            now: () => now,
+            listChannelIds: async () => null,
+        })
+        const post = (body: unknown) =>
+            app.handle(
+                new Request(origin + '/api/projects/project-channels/automations', {
+                    method: 'POST',
+                    headers: { origin, 'content-type': 'application/json' },
+                    body: JSON.stringify(body),
+                })
+            )
+
+        const refused = await post({ ...scheduledBody, channelIds: ['channel-1'] })
+        expect(refused.status).toBe(400)
+        expect(await refused.json()).toMatchObject({
+            error: { code: 'invalid_channel' },
+        })
+
+        // With no channel restriction there is nothing to validate.
+        const allowed = await post(scheduledBody)
+        expect(allowed.status).toBe(201)
+    } finally {
+        await closeTestDatabase(database)
+    }
 })

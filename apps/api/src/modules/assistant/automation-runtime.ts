@@ -102,6 +102,14 @@ export class AutomationNotActiveError extends Error {
     }
 }
 
+/** A manual run was refused because this automation already has a run in progress. */
+export class AutomationAlreadyRunningError extends Error {
+    constructor(message = 'This automation is already running.') {
+        super(message)
+        this.name = 'AutomationAlreadyRunningError'
+    }
+}
+
 /** Why a run was refused before any model spend; the HTTP layer maps it to 429. */
 export type AutomationBlockedReason = 'automations_paused' | 'budget_exceeded'
 
@@ -127,7 +135,7 @@ export function automationMissionText(context: AutomationExecutionContext): stri
     const scope =
         context.channelIds === null
             ? 'Channels in scope: every channel of this project.'
-            : `Channels in scope: only these channels of this project: ${context.channelIds.join(', ')}.`
+            : `Channels in scope: only these channels of this project: ${context.channelIds.map(channelId => untrustedData('automation_channel', channelId)).join(', ')}.`
     const budget =
         context.effectivePerRunTokenCap === null
             ? 'No separate token budget for this run.'
@@ -137,10 +145,10 @@ export function automationMissionText(context: AutomationExecutionContext): stri
             ? `\nThis run was scheduled for ${untrustedData('automation_scheduled_for', new Date(context.scheduledFor).toISOString())}.`
             : '\nThis run was started manually.'
     return [
-        `You are running the automation “${context.name}” on behalf of its owner.`,
+        `You are running the automation ${untrustedData('automation_name', context.name)} on behalf of its owner.`,
         '',
         'Mission (the owner wrote this):',
-        context.instructions,
+        untrustedData('automation_instructions', context.instructions),
         '',
         granted,
         scope,
@@ -161,7 +169,10 @@ export function createUnavailableAutomationExecutor(message?: string): Automatio
     }
 }
 
-export type AutomationRuntimeLike = Pick<AssistantRuntime, 'enabled' | 'create' | 'send' | 'watch'>
+export type AutomationRuntimeLike = Pick<
+    AssistantRuntime,
+    'enabled' | 'create' | 'send' | 'watch' | 'stop'
+>
 
 /**
  * Runs one automation through the Assistant runtime: a fresh conversation
@@ -204,6 +215,10 @@ export function createRuntimeAutomationExecutor(options: {
             }
             const timer = setTimeout(() => {
                 timedOut = true
+                // Aborting only stops watching frames; stop the conversation
+                // itself so the agent cannot keep executing tools after this
+                // run has been settled as failed.
+                void runtime.stop(context.ownerUserId, conversationId).catch(() => undefined)
                 finish()
             }, waitMs)
             timer.unref()
@@ -242,7 +257,13 @@ export function createRuntimeAutomationExecutor(options: {
             }
             await runtime
                 .watch(context.ownerUserId, conversationId, onFrame, controller.signal, finish)
-                .catch(() => undefined)
+                .catch((error: unknown) => {
+                    // A failed watch must settle the run now; swallowing it
+                    // would leave this executor hanging until the timeout.
+                    if (!settled && !timedOut && failure === null)
+                        failure = error instanceof Error ? error.message : String(error)
+                    finish()
+                })
             await done
             clearTimeout(timer)
             const collected = [...actions.values()]
@@ -318,6 +339,10 @@ export interface AutomationRunnerOptions {
 export function createAutomationRunner(options: AutomationRunnerOptions) {
     const now = options.now ?? Date.now
     const onError = options.onError ?? (() => undefined)
+    // Manual runs in flight in this process; the store check below covers
+    // runs started elsewhere, and this set closes the check-then-claim race
+    // between concurrent clicks here.
+    const manualRunsInFlight = new Set<string>()
 
     function nextRunAfter(
         automation: AgenticAutomation,
@@ -362,6 +387,23 @@ export function createAutomationRunner(options: AutomationRunnerOptions) {
         readonly triggeredByUserId: string | null
         readonly scheduledFor: number | null
     }): Promise<AutomationRunOutcome | null> {
+        if (input.triggeredBy !== 'manual') return executeRunClaimed(input)
+        if (manualRunsInFlight.has(input.automationId)) throw new AutomationAlreadyRunningError()
+        manualRunsInFlight.add(input.automationId)
+        try {
+            return await executeRunClaimed(input)
+        } finally {
+            manualRunsInFlight.delete(input.automationId)
+        }
+    }
+
+    async function executeRunClaimed(input: {
+        readonly projectId: string
+        readonly automationId: string
+        readonly triggeredBy: AgenticAutomationTriggeredBy
+        readonly triggeredByUserId: string | null
+        readonly scheduledFor: number | null
+    }): Promise<AutomationRunOutcome | null> {
         // The grant, scope and caps are re-read from the stored record on
         // every run: a permission removed since the last run stops applying
         // now, mid-schedule included.
@@ -369,6 +411,11 @@ export function createAutomationRunner(options: AutomationRunnerOptions) {
         if (automation === null) throw new AutomationNotFoundError()
         if (automation.status !== 'active')
             throw new AutomationNotActiveError(automation.pausedReason)
+        if (
+            input.triggeredBy === 'manual' &&
+            (await options.store.hasRunningAutomationRun(automation.id))
+        )
+            throw new AutomationAlreadyRunningError()
 
         const run = await options.store.startAutomationRun({
             automationId: automation.id,
@@ -378,8 +425,13 @@ export function createAutomationRunner(options: AutomationRunnerOptions) {
             scheduledFor: input.scheduledFor,
             startedAt: now(),
         })
-        // This occurrence was already claimed by an overlapping tick.
-        if (run === null) return null
+        // A scheduled occurrence already claimed by an overlapping tick
+        // skips quietly; a manual claim refused by the store means another
+        // run claimed this automation first, which is a conflict to report.
+        if (run === null) {
+            if (input.triggeredBy === 'manual') throw new AutomationAlreadyRunningError()
+            return null
+        }
 
         if (options.usage !== undefined) {
             try {
@@ -556,7 +608,7 @@ export function createAutomationRunner(options: AutomationRunnerOptions) {
     }
 
     return {
-        /** "Run now" for one automation; throws when it is absent or paused. */
+        /** "Run now" for one automation; throws when it is absent, paused or already running. */
         async runNow(input: {
             readonly projectId: string
             readonly automationId: string

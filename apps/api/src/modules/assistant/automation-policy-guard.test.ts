@@ -327,6 +327,7 @@ describe('automation runner policy wiring', () => {
                 sentGuards.push(guard)
                 return { submissionId: 'sub-1' }
             },
+            async stop() {},
             async watch(_userId, _id, onFrame) {
                 onFrame({ running: true })
                 onFrame({ running: false })
