@@ -856,6 +856,19 @@ export {
 } from './assistant-composer-store'
 
 export {
+    createAssistantUsageStore,
+    assistantUsageSources,
+    type AssistantBudgetSettings,
+    type AssistantBudgetSettingsPatch,
+    type AssistantUsageEventInput,
+    type AssistantUsageSource,
+    type AssistantUsageStore,
+    type AssistantUsageSummary,
+    type AssistantUsageTotals,
+    type AssistantUserUsage,
+} from './assistant-usage-store'
+
+export {
     createResumableUploadCheckpointReader,
     resumableUploadCheckpointExistsSql,
     type ResumableUploadCheckpointReader,

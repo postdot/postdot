@@ -12,6 +12,7 @@ import {
     createSharedAssistantTurnStore,
     createSharedProjectMemoryStore,
     type DatabaseHandle,
+    type AssistantUsageStore,
     type InstallationLabsSettingsStore,
     readSharedAdmissionCeiling,
 } from '@postdot/db'
@@ -182,6 +183,8 @@ export function startSharedAssistantWorker(options: {
     readonly dispatch: (request: Request) => Promise<Response>
     readonly settings: { current(): AssistantActiveConfig | undefined }
     readonly labs: Pick<InstallationLabsSettingsStore, 'isEnabled'>
+    /** Token ledger and budget caps for shared turns; absent disables them. */
+    readonly usage?: AssistantUsageStore
     readonly onError: (cause: unknown) => void
     /**
      * True on the elected host of a multi-node deployment. Non-leader nodes
@@ -312,6 +315,7 @@ export function startSharedAssistantWorker(options: {
         turns,
         approvals,
         settings: options.settings,
+        ...(options.usage === undefined ? {} : { usage: options.usage }),
         memory: createSharedProjectMemoryStore(database),
         async conversation(author, id) {
             const actor = await resolveAuthor(author, Date.now())
@@ -458,6 +462,7 @@ export function startSharedAssistantWorker(options: {
                 if (answer.stopReason === 'error' || answer.stopReason === 'aborted')
                     throw new Error('Shared Assistant model request did not complete')
                 return {
+                    usage: answer.usage,
                     text: answer.content
                         .flatMap(part => (part.type === 'text' ? [part.text] : []))
                         .join(''),

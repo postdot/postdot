@@ -1,0 +1,291 @@
+import { randomUUID } from 'node:crypto'
+
+import type { DatabaseHandle } from './client'
+
+/**
+ * Assistant token accounting (ADR-105 Phase 2, ISSUE-240): the durable usage
+ * ledger and the installation budget caps from migration 0093. One ledger row
+ * per model call; the caps live on `installation_assistant_config` beside the
+ * other assistant settings. A null cap means unlimited for that scope.
+ */
+
+export const assistantUsageSources = ['chat', 'composer', 'automation'] as const
+export type AssistantUsageSource = (typeof assistantUsageSources)[number]
+
+export interface AssistantUsageEventInput {
+    readonly userId: string
+    readonly projectId?: string | null
+    readonly conversationId?: string | null
+    readonly source: AssistantUsageSource
+    readonly provider: string
+    readonly model: string
+    readonly inputTokens: number
+    readonly outputTokens: number
+    /** Defaults to input + output when the provider reports no total. */
+    readonly totalTokens?: number
+    readonly createdAt?: number
+}
+
+export interface AssistantUsageTotals {
+    readonly inputTokens: number
+    readonly outputTokens: number
+    readonly totalTokens: number
+    readonly events: number
+}
+
+export interface AssistantUserUsage extends AssistantUsageTotals {
+    readonly userId: string
+}
+
+export interface AssistantUsageSummary {
+    /** Start of the calendar month (UTC, epoch ms) the totals cover. */
+    readonly monthStart: number
+    readonly installation: AssistantUsageTotals
+    readonly perUser: readonly AssistantUserUsage[]
+    /** The requested person's totals, or null when no person was requested. */
+    readonly user: (AssistantUserUsage & { readonly userId: string }) | null
+}
+
+export interface AssistantBudgetSettings {
+    readonly monthlyInstallationTokenCap: number | null
+    readonly monthlyUserTokenCap: number | null
+    readonly perRunTokenCap: number | null
+    readonly automationsPaused: boolean
+}
+
+export type AssistantBudgetSettingsPatch = Partial<AssistantBudgetSettings>
+
+interface UsageTotalsRow {
+    readonly inputTokens: number
+    readonly outputTokens: number
+    readonly totalTokens: number
+    readonly events: number
+}
+
+interface BudgetRow {
+    readonly monthlyInstallationTokenCap: number | null
+    readonly monthlyUserTokenCap: number | null
+    readonly perRunTokenCap: number | null
+    readonly automationsPaused: number
+}
+
+const emptyTotals: AssistantUsageTotals = {
+    inputTokens: 0,
+    outputTokens: 0,
+    totalTokens: 0,
+    events: 0,
+}
+
+function monthStartOf(timestamp: number): number {
+    const date = new Date(timestamp)
+    return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1)
+}
+
+function totalsOf(row: UsageTotalsRow | null | undefined): AssistantUsageTotals {
+    if (row === null || row === undefined) return emptyTotals
+    return {
+        inputTokens: Number(row.inputTokens ?? 0),
+        outputTokens: Number(row.outputTokens ?? 0),
+        totalTokens: Number(row.totalTokens ?? 0),
+        events: Number(row.events ?? 0),
+    }
+}
+
+export function createAssistantUsageStore(
+    database: DatabaseHandle,
+    options: { readonly now?: () => number; readonly createId?: () => string } = {}
+) {
+    const { sql } = database
+    const now = options.now ?? Date.now
+    const createId = options.createId ?? randomUUID
+
+    const insertStatement = sql.statement<
+        void,
+        [
+            string,
+            string,
+            string | null,
+            string | null,
+            string,
+            string,
+            string,
+            number,
+            number,
+            number,
+            number,
+        ]
+    >(`
+        insert into assistant_usage_events (
+            id, user_id, project_id, conversation_id, source, provider, model,
+            input_tokens, output_tokens, total_tokens, created_at
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+    `)
+
+    const installationTotalsStatement = sql.statement<UsageTotalsRow, [number]>(`
+        select coalesce(sum(input_tokens), 0) as "inputTokens",
+               coalesce(sum(output_tokens), 0) as "outputTokens",
+               coalesce(sum(total_tokens), 0) as "totalTokens",
+               count(*) as "events"
+        from assistant_usage_events
+        where created_at >= ?1
+    `)
+
+    const userTotalsStatement = sql.statement<UsageTotalsRow, [number, string]>(`
+        select coalesce(sum(input_tokens), 0) as "inputTokens",
+               coalesce(sum(output_tokens), 0) as "outputTokens",
+               coalesce(sum(total_tokens), 0) as "totalTokens",
+               count(*) as "events"
+        from assistant_usage_events
+        where created_at >= ?1 and user_id = ?2
+    `)
+
+    const perUserStatement = sql.statement<UsageTotalsRow & { readonly userId: string }, [number]>(`
+        select user_id as "userId",
+               coalesce(sum(input_tokens), 0) as "inputTokens",
+               coalesce(sum(output_tokens), 0) as "outputTokens",
+               coalesce(sum(total_tokens), 0) as "totalTokens",
+               count(*) as "events"
+        from assistant_usage_events
+        where created_at >= ?1
+        group by user_id
+        order by user_id
+    `)
+
+    const readBudgetStatement = sql.statement<BudgetRow, []>(`
+        select monthly_installation_token_cap as "monthlyInstallationTokenCap",
+               monthly_user_token_cap as "monthlyUserTokenCap",
+               per_run_token_cap as "perRunTokenCap",
+               automations_paused as "automationsPaused"
+        from installation_assistant_config
+        where id = 'default'
+    `)
+
+    const upsertBudgetStatement = sql.statement<
+        void,
+        [number | null, number | null, number | null, number, number]
+    >(`
+        insert into installation_assistant_config (
+            id,
+            monthly_installation_token_cap,
+            monthly_user_token_cap,
+            per_run_token_cap,
+            automations_paused,
+            updated_at
+        ) values ('default', ?1, ?2, ?3, ?4, ?5)
+        on conflict (id) do update set
+            monthly_installation_token_cap = excluded.monthly_installation_token_cap,
+            monthly_user_token_cap = excluded.monthly_user_token_cap,
+            per_run_token_cap = excluded.per_run_token_cap,
+            automations_paused = excluded.automations_paused,
+            updated_at = excluded.updated_at
+    `)
+
+    function decodeBudget(row: BudgetRow | null | undefined): AssistantBudgetSettings {
+        if (row === null || row === undefined) {
+            return {
+                monthlyInstallationTokenCap: null,
+                monthlyUserTokenCap: null,
+                perRunTokenCap: null,
+                automationsPaused: false,
+            }
+        }
+        return {
+            monthlyInstallationTokenCap:
+                row.monthlyInstallationTokenCap === null
+                    ? null
+                    : Number(row.monthlyInstallationTokenCap),
+            monthlyUserTokenCap:
+                row.monthlyUserTokenCap === null ? null : Number(row.monthlyUserTokenCap),
+            perRunTokenCap: row.perRunTokenCap === null ? null : Number(row.perRunTokenCap),
+            automationsPaused: Number(row.automationsPaused) === 1,
+        }
+    }
+
+    return {
+        /** Records one model call in the durable ledger. */
+        async recordAssistantUsage(input: AssistantUsageEventInput): Promise<void> {
+            const inputTokens = Math.max(0, Math.floor(input.inputTokens))
+            const outputTokens = Math.max(0, Math.floor(input.outputTokens))
+            const totalTokens = Math.max(
+                0,
+                Math.floor(input.totalTokens ?? inputTokens + outputTokens)
+            )
+            await insertStatement.run(
+                createId(),
+                input.userId,
+                input.projectId ?? null,
+                input.conversationId ?? null,
+                input.source,
+                input.provider,
+                input.model,
+                inputTokens,
+                outputTokens,
+                totalTokens,
+                input.createdAt ?? now()
+            )
+        },
+
+        /**
+         * Calendar-month (UTC) totals for the installation and per person.
+         * Pass `userId` to read one person's totals alongside the breakdown.
+         */
+        async getAssistantUsageSummary(options?: {
+            readonly userId?: string
+            readonly now?: number
+        }): Promise<AssistantUsageSummary> {
+            const monthStart = monthStartOf(options?.now ?? now())
+            const installation = totalsOf(await installationTotalsStatement.get(monthStart))
+            const rows = await perUserStatement.all(monthStart)
+            const perUser = rows.map(row => ({ userId: row.userId, ...totalsOf(row) }))
+            let user: AssistantUsageSummary['user'] = null
+            if (options?.userId !== undefined) {
+                const found = perUser.find(row => row.userId === options.userId)
+                user = found ?? {
+                    userId: options.userId,
+                    ...totalsOf(await userTotalsStatement.get(monthStart, options.userId)),
+                }
+            }
+            return { monthStart, installation, perUser, user }
+        },
+
+        /** The budget caps and kill switch; absent config reads as unlimited and not paused. */
+        async readBudgetSettings(): Promise<AssistantBudgetSettings> {
+            return decodeBudget(await readBudgetStatement.get())
+        },
+
+        /** Merges a patch into the stored caps and kill switch. */
+        async updateBudgetSettings(
+            patch: AssistantBudgetSettingsPatch
+        ): Promise<AssistantBudgetSettings> {
+            const current = decodeBudget(await readBudgetStatement.get())
+            const next: AssistantBudgetSettings = {
+                monthlyInstallationTokenCap:
+                    patch.monthlyInstallationTokenCap !== undefined
+                        ? patch.monthlyInstallationTokenCap
+                        : current.monthlyInstallationTokenCap,
+                monthlyUserTokenCap:
+                    patch.monthlyUserTokenCap !== undefined
+                        ? patch.monthlyUserTokenCap
+                        : current.monthlyUserTokenCap,
+                perRunTokenCap:
+                    patch.perRunTokenCap !== undefined
+                        ? patch.perRunTokenCap
+                        : current.perRunTokenCap,
+                automationsPaused:
+                    patch.automationsPaused !== undefined
+                        ? patch.automationsPaused
+                        : current.automationsPaused,
+            }
+            await upsertBudgetStatement.run(
+                next.monthlyInstallationTokenCap,
+                next.monthlyUserTokenCap,
+                next.perRunTokenCap,
+                next.automationsPaused ? 1 : 0,
+                now()
+            )
+            return next
+        },
+    }
+}
+
+export type AssistantUsageStore = ReturnType<typeof createAssistantUsageStore>

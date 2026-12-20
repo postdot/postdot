@@ -224,6 +224,18 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Sends one short request to check a provider connection and model without saving. Pass connectionId and omit apiKey to test using that connection’s stored key while provider and origin match.',
     },
     { operationId: 'listAssistantModels' },
+    {
+        operationId: 'getAssistantUsage',
+        readOnly: true,
+        guidance:
+            'Returns this calendar month’s assistant token totals for the installation and per person, with the budget caps and whether automations are paused. Counts only, never prompt or completion text. Installation administrators only.',
+    },
+    {
+        operationId: 'saveAssistantBudgets',
+        confirm: true,
+        guidance:
+            'Sets the assistant token budget caps (monthly installation, monthly per person, per run; null means unlimited) and pauses or resumes automations. New turns are refused once a monthly cap is reached. Installation administrators only.',
+    },
     { operationId: 'searchAssistantConversations', readOnly: true },
     // Shared Assistant conversations (SPEC-021 step 4). Every tool needs the
     // shared-assistant-conversations Labs feature: discovery hides them while it is off, and
