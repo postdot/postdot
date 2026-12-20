@@ -32,6 +32,7 @@ import type {
     BuiltInProviderExecutionInput,
     ProviderMediaDeliveryPort,
 } from '../../modules/workflow/providers/registry'
+import { parseInstagramProviderSession } from './session'
 
 type InstagramOAuth = ReturnType<typeof createInstagramOAuth>
 type InstagramPublisher = ReturnType<typeof createInstagramPublisher>
@@ -157,7 +158,7 @@ async function executeInstagramPublication(input: {
               readonly ok: true
               readonly accessToken: string
               readonly graphOrigin?: string
-              readonly markReconnectRequired: () => Promise<void>
+              readonly markReconnectRequired: () => Promise<number | null>
           }
         | { readonly ok: false; readonly outcome: ExternalEffectOutcome }
     try {
@@ -361,7 +362,7 @@ async function resolveInstagramAccessToken(input: {
  * recreates a container and a lost write acknowledgement is never replayed.
  */
 type InstagramImageRun = {
-    readonly markReconnectRequired: () => Promise<void>
+    readonly markReconnectRequired: () => Promise<number | null>
     readonly execution: BuiltInProviderExecutionInput
     readonly publisher: InstagramPublisher
     readonly accessToken: string
@@ -758,47 +759,6 @@ function readPinnedInstagramMedia(
     if (accessibilityText === null) return {}
     if (codePointLength(accessibilityText) > INSTAGRAM_MAX_ACCESSIBILITY_TEXT_LENGTH) return null
     return { accessibilityText }
-}
-
-interface InstagramProviderSession {
-    readonly issuedAt: number
-    readonly appScopedId: string
-    readonly accountType: 'BUSINESS' | 'MEDIA_CREATOR'
-    readonly graphOrigin?: string
-    readonly nonExpiring?: boolean
-}
-
-/**
- * Reads the encrypted issuance metadata written by the connection flow in
- * `apps/api/src/modules/publishers/instagram-connection-flow.ts`. A corrupt
- * session never yields a guessed issuance time.
- */
-function parseInstagramProviderSession(value: string | null): InstagramProviderSession | null {
-    if (value === null) return null
-    let parsed: unknown
-    try {
-        parsed = JSON.parse(value)
-    } catch {
-        return null
-    }
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null
-    const session = parsed as Record<string, unknown>
-    if (session.version !== 1) return null
-    const issuedAt = session.issuedAt
-    if (typeof issuedAt !== 'number' || !Number.isSafeInteger(issuedAt) || issuedAt < 0) return null
-    const appScopedId = session.appScopedId
-    if (typeof appScopedId !== 'string' || !/^[1-9]\d{0,63}$/.test(appScopedId)) return null
-    const accountType = session.accountType
-    if (accountType !== 'BUSINESS' && accountType !== 'MEDIA_CREATOR') return null
-    const graphOrigin =
-        session.graphOrigin === 'https://graph.facebook.com' ? session.graphOrigin : undefined
-    return {
-        issuedAt,
-        appScopedId,
-        accountType,
-        ...(graphOrigin ? { graphOrigin } : {}),
-        ...(session.nonExpiring === true ? { nonExpiring: true } : {}),
-    }
 }
 
 /**

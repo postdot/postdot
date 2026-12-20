@@ -41,6 +41,7 @@ const projects = () => ({ status: 200, body: { projects: [project] } })
 describe('assistant tools', () => {
     test('creating drafts is automatic and changes to existing posts and delivery require approval', () => {
         expect(assistantTools.filter(item => item.approval).map(item => item.name)).toEqual([
+            'set_publication_recurrence',
             'create_tag',
             'rename_tag',
             'archive_tag',
@@ -69,6 +70,7 @@ describe('assistant tools', () => {
             'reject_publication_request',
             'create_review_link',
             'revoke_review_link',
+            'set_post_campaign',
         ])
         expect(assistantKeyCapabilities).toContain('publication:delete')
         expect(assistantKeyCapabilities).not.toContain('publication:permanently_delete')
@@ -143,6 +145,233 @@ describe('assistant tools', () => {
         )
         expect(text).toContain('Europe/Paris')
         expect(calls[1]!.path).toContain('sort=scheduled_asc')
+    })
+
+    test('set_publication_recurrence sends only the given fields and reports the cadence', async () => {
+        const { api, calls } = fakeApi({
+            'GET /api/projects': projects,
+            'PUT /api/projects/p1/publications/pub1/recurrence': () => ({
+                status: 200,
+                body: {
+                    publication: {
+                        id: 'pub1',
+                        recurrence: {
+                            cadence: { kind: 'weekday', weekday: 1, time: '09:00' },
+                            maxRuns: null,
+                            endsAt: null,
+                            paused: false,
+                            runCount: 0,
+                            active: true,
+                        },
+                    },
+                },
+            }),
+        })
+        const text = await tool('set_publication_recurrence').run(
+            {
+                project: 'p1',
+                publication: 'pub1',
+                enabled: true,
+                cadenceKind: 'weekday',
+                weekday: 1,
+                time: '09:00',
+                variants: ['First version', 'Second version'],
+                rotation: 'shuffle',
+            },
+            api
+        )
+        expect(calls).toEqual([
+            { method: 'GET', path: '/api/projects', body: undefined },
+            {
+                method: 'PUT',
+                path: '/api/projects/p1/publications/pub1/recurrence',
+                body: {
+                    enabled: true,
+                    cadenceKind: 'weekday',
+                    weekday: 1,
+                    time: '09:00',
+                    variants: ['First version', 'Second version'],
+                    rotation: 'shuffle',
+                },
+            },
+        ])
+        expect(text).toContain('now repeats weekly on weekday 1 at 09:00 without a maximum.')
+    })
+
+    test('set_publication_recurrence pins the project, publication and exact settings for approval', async () => {
+        const editor = (updatedAt: number, state = 'scheduled') => ({
+            status: 200,
+            body: {
+                editor: {
+                    publication: {
+                        id: 'pub1',
+                        postId: 'post1',
+                        state,
+                        scheduledAt: Date.UTC(2026, 10, 25, 9, 0),
+                        updatedAt,
+                        recurrence: {
+                            cadence: { kind: 'interval', intervalDays: 30 },
+                            maxRuns: 3,
+                            endsAt: null,
+                            paused: false,
+                            variants: [],
+                            rotation: 'ordered',
+                            runCount: 1,
+                            active: true,
+                        },
+                    },
+                    post: { title: 'Notes' },
+                    channel: { id: 'c1', name: 'Newsletter' },
+                    draft: { revision: 1 },
+                },
+            },
+        })
+        const pinned = {
+            project: 'p1',
+            publication: 'pub1',
+            enabled: true,
+            intervalDays: 14,
+            maxRuns: 5,
+        }
+        const captureApi = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/publications/pub1/editor': () => editor(10),
+        }).api
+        const snapshot = await captureApprovalSnapshot(
+            'set_publication_recurrence',
+            pinned,
+            captureApi,
+            {
+                crossProject: true,
+            }
+        )
+        expect(snapshot.crossProject).toBe(true)
+        expect(snapshot.project).toEqual(project)
+        expect(snapshot.targets).toEqual([
+            expect.objectContaining({ id: 'pub1', state: 'scheduled', updatedAt: 10 }),
+        ])
+        expect(snapshot.recurrence).toEqual({ enabled: true, intervalDays: 14, maxRuns: 5 })
+        expect(snapshot.summaryLines).toEqual([
+            'Currently: Every 30 days',
+            'Every 14 days',
+            'Up to 5 runs total',
+        ])
+        expect(tool('set_publication_recurrence').approval).toBe(true)
+
+        const writes: { method: string; path: string; body: unknown }[] = []
+        const { api } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/publications/pub1/editor': () => editor(10),
+            'PUT /api/projects/p1/publications/pub1/recurrence': body => {
+                writes.push({
+                    method: 'PUT',
+                    path: '/api/projects/p1/publications/pub1/recurrence',
+                    body,
+                })
+                return {
+                    status: 200,
+                    body: {
+                        publication: {
+                            id: 'pub1',
+                            recurrence: {
+                                cadence: { kind: 'interval', intervalDays: 14 },
+                                maxRuns: 5,
+                                paused: false,
+                            },
+                        },
+                    },
+                }
+            },
+        })
+        // The parked call writes the pinned settings, not whatever the resumed call carries.
+        const text = await tool('set_publication_recurrence').run(
+            { project: 'Launch', publication: 'pub1', enabled: true, intervalDays: 30 },
+            api,
+            snapshot
+        )
+        expect(text).toContain('now repeats every 14 days, up to 5 total runs.')
+        expect(writes).toEqual([
+            {
+                method: 'PUT',
+                path: '/api/projects/p1/publications/pub1/recurrence',
+                body: { enabled: true, intervalDays: 14, maxRuns: 5 },
+            },
+        ])
+        await expect(
+            tool('set_publication_recurrence').run(
+                { project: 'p1', publication: 'pub2', enabled: true, intervalDays: 14 },
+                api,
+                snapshot
+            )
+        ).rejects.toThrow('Approval details do not match this publication.')
+        expect(writes).toHaveLength(1)
+    })
+
+    test('set_publication_recurrence stops when the publication changed after approval', async () => {
+        let updatedAt = 10
+        const editor = () => ({
+            status: 200,
+            body: {
+                editor: {
+                    publication: {
+                        id: 'pub1',
+                        postId: 'post1',
+                        state: 'scheduled',
+                        scheduledAt: Date.UTC(2026, 10, 25, 9, 0),
+                        updatedAt,
+                        recurrence: null,
+                    },
+                    post: { title: 'Notes' },
+                    channel: { id: 'c1', name: 'Newsletter' },
+                    draft: { revision: 1 },
+                },
+            },
+        })
+        const { api } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/publications/pub1/editor': editor,
+            'PUT /api/projects/p1/publications/pub1/recurrence': () => {
+                throw new Error('must not write')
+            },
+        })
+        const input = { project: 'p1', publication: 'pub1', enabled: true, intervalDays: 14 }
+        const snapshot = await captureApprovalSnapshot('set_publication_recurrence', input, api)
+        updatedAt = 11
+        await expect(tool('set_publication_recurrence').run(input, api, snapshot)).rejects.toThrow(
+            'changed after approval'
+        )
+    })
+
+    test('set_publication_recurrence refuses to turn on repetition for a published publication', async () => {
+        const { api, calls } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/publications/pub1/editor': () => ({
+                status: 200,
+                body: {
+                    editor: {
+                        publication: {
+                            id: 'pub1',
+                            postId: 'post1',
+                            state: 'published',
+                            scheduledAt: null,
+                            updatedAt: 10,
+                            recurrence: null,
+                        },
+                        post: { title: 'Notes' },
+                        channel: { id: 'c1', name: 'Newsletter' },
+                        draft: { revision: 1 },
+                    },
+                },
+            }),
+        })
+        await expect(
+            captureApprovalSnapshot(
+                'set_publication_recurrence',
+                { project: 'p1', publication: 'pub1', enabled: true, intervalDays: 14 },
+                api
+            )
+        ).rejects.toThrow('only be turned on before this publication is published')
+        expect(calls.every(call => call.method === 'GET')).toBe(true)
     })
 
     test('resolves media references and attaches them to drafts', async () => {
@@ -1498,6 +1727,103 @@ describe('assistant organizer tools', () => {
         )
         await tool('assign_tags').run({ project: 'Launch', publication: 'pub1', tags: [] }, api)
         expect(writes).toEqual([{ tagIds: ['t1'] }, { tagIds: [] }])
+    })
+
+    test('read_campaign_results reports the period counts, not the all-time snapshot', async () => {
+        const dimension = (channelId: string, channelName: string, count: number) => ({
+            channelId,
+            channelName,
+            provider: 'manual',
+            deliveryMode: 'manual',
+            count,
+        })
+        const { api, calls } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/marketing': () => ({
+                status: 200,
+                body: { marketing: { enabled: true } },
+            }),
+            'GET /api/projects/p1/campaigns': () => ({
+                status: 200,
+                body: { campaigns: [{ id: 'spring', name: 'Spring' }] },
+            }),
+            // Most of the campaign published long before the 30-day window, so the
+            // all-time snapshot (10 publications, 8 currently published, Newsletter 6)
+            // differs from the period facts (3 published, Newsletter 2, Blog 1).
+            'GET /api/projects/p1/analytics': () => ({
+                status: 200,
+                body: {
+                    range: { from: now - 30 * 86_400_000, to: now },
+                    current: {
+                        publications: {
+                            total: 10,
+                            byState: [
+                                { state: 'published', count: 8 },
+                                { state: 'draft', count: 2 },
+                            ],
+                            byDeliveryMode: [],
+                            byDimension: [
+                                dimension('ch1', 'Newsletter', 6),
+                                dimension('ch2', 'Blog', 4),
+                            ],
+                        },
+                    },
+                    historical: {
+                        publications: {
+                            created: 4,
+                            published: 3,
+                            failed: 0,
+                            ambiguous: 0,
+                            lifecycleTransitions: { total: 3, byState: [], byDimension: [] },
+                            byDimension: {
+                                created: [],
+                                published: [
+                                    dimension('ch1', 'Newsletter', 2),
+                                    dimension('ch2', 'Blog', 1),
+                                ],
+                                failed: [],
+                                ambiguous: [],
+                            },
+                        },
+                    },
+                },
+            }),
+        })
+        const text = await tool('read_campaign_results').run(
+            { project: 'Launch', campaign: 'Spring' },
+            api
+        )
+        expect(text).toContain('Campaign Spring: 3 published in the last 30 days')
+        expect(text).toContain('4 created in that period')
+        expect(text).toContain('All time: 10 publications, 8 currently published')
+        expect(text).toContain('- Newsletter: 2')
+        expect(text).toContain('- Blog: 1')
+        expect(text).not.toContain('10 publications in the period')
+        expect(text).not.toContain('- Newsletter: 6')
+        expect(
+            calls
+                .map(call => call.path)
+                .some(path => path.startsWith('/api/projects/p1/analytics?campaignId=spring'))
+        ).toBe(true)
+    })
+
+    test('read_campaign_results refuses while marketing tools are off', async () => {
+        const { api, calls } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/marketing': () => ({
+                status: 200,
+                body: { marketing: { enabled: false } },
+            }),
+        })
+        const text = await tool('read_campaign_results').run(
+            { project: 'Launch', campaign: 'Spring' },
+            api
+        )
+        expect(text).toBe(
+            'Marketing tools are off for Launch. A project editor or a workspace manager turns them on in the project settings first.'
+        )
+        expect(calls.map(call => call.path)).not.toContain('/api/projects/p1/campaigns')
+        expect(calls.some(call => call.path.startsWith('/api/projects/p1/analytics'))).toBe(false)
     })
 })
 

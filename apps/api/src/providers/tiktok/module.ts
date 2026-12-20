@@ -2,6 +2,7 @@ import type { PublisherConnectionPolicy } from '@postdot/db'
 import { tiktokChannelProfile } from '@postdot/tiktok'
 
 import type { ProviderWorkerContext } from '../worker-context'
+import { tikTokConnectionHealthPolicy } from './connection-health'
 import { tiktokSetup } from './setup'
 import { createTikTokProviderAdapter } from './worker'
 
@@ -21,6 +22,7 @@ const connection: PublisherConnectionPolicy = {
 
 export const tiktokModule = {
     id: 'tiktok',
+    health: tikTokConnectionHealthPolicy,
     connection,
     profile: tiktokChannelProfile,
     setup: tiktokSetup,

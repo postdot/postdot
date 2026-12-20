@@ -29,20 +29,69 @@ import * as m from '@/paraglide/messages.js'
 
 import type { ChannelLifecycleAction } from './channel-lifecycle-dialog'
 
+export type ChannelHealthState = 'healthy' | 'expires_soon' | 'reconnect_required' | 'failing'
+
+/** The part of a connection-health entry a channel row acts on. */
+export interface ChannelHealthSummary {
+    readonly state: ChannelHealthState
+    readonly tokenExpiresAt: number | null
+    readonly reconnectAt: number | null
+}
+
+export type ChannelHealthInput = ChannelHealthState | ChannelHealthSummary | null | undefined
+
+function healthStateOf(health: ChannelHealthInput): ChannelHealthState | null {
+    if (health == null) return null
+    return typeof health === 'string' ? health : health.state
+}
+
+/**
+ * When this connection stops working unless a person acts: the reconnect deadline
+ * when the API names one, otherwise the token expiry. A healthy connection and a
+ * bare state word carry no date to show.
+ */
+export function channelHealthExpiresAt(health: ChannelHealthInput): number | null {
+    if (health == null || typeof health === 'string' || health.state === 'healthy') return null
+    return health.reconnectAt ?? health.tokenExpiresAt
+}
+
+/** Whether reconnecting is this row's single next action. */
+export function channelHealthNeedsReconnect(health: ChannelHealthInput): boolean {
+    const state = healthStateOf(health)
+    return state === 'failing' || state === 'reconnect_required' || state === 'expires_soon'
+}
+
+/**
+ * The word a channel row carries. A working connection is quiet: muted text, no coloured mark
+ * on every row of a list. Colour is kept for the states a person has to act on.
+ *
+ * Health precedence is failing, then reconnect required, then expiring soon: a
+ * connection that has stopped answering is never dressed up as a milder expiry
+ * warning just because its token is also running out.
+ */
 export function channelStatus({
     archived,
     connectionState,
+    health,
     manual,
     needsSetup = false,
 }: {
     readonly archived: boolean
     readonly connectionState: WorkspaceChannelConnectionState
+    readonly health?: ChannelHealthInput
     readonly manual: boolean
     readonly needsSetup?: boolean
 }): { readonly label: string; readonly tone: StatusTone } | null {
     if (archived) return { label: m.channel_archived(), tone: 'neutral' }
     if (manual) return null
-    if (connectionState === 'active') return { label: m.channel_connected(), tone: 'positive' }
+    const healthState = healthStateOf(health)
+    if (healthState === 'failing')
+        return { label: m.channel_connection_failing_label(), tone: 'critical' }
+    if (healthState === 'reconnect_required')
+        return { label: m.publisher_reconnect_required_status(), tone: 'attention' }
+    if (healthState === 'expires_soon')
+        return { label: m.channel_connection_expires_soon_label(), tone: 'attention' }
+    if (connectionState === 'active') return { label: m.channel_connected(), tone: 'neutral' }
     if (connectionState === 'revoked')
         return { label: m.publisher_access_revoked(), tone: 'critical' }
     if (connectionState === 'reconnect_required')

@@ -26,6 +26,7 @@ export interface Project {
     readonly id: string
     readonly name: string
     readonly timeZone: string
+    readonly workspaceId: string | null
 }
 
 export interface Channel {
@@ -162,8 +163,14 @@ export interface PublicationEditorState {
         readonly externalUrl: string | null
         readonly errorMessage: string | null
         readonly recurrence?: {
-            readonly intervalDays: number
+            readonly cadence:
+                | { readonly kind: 'interval'; readonly intervalDays: number }
+                | { readonly kind: 'weekday'; readonly weekday: number; readonly time: string }
             readonly maxRuns: number | null
+            readonly endsAt: number | null
+            readonly paused: boolean
+            readonly variants: readonly string[]
+            readonly rotation: 'ordered' | 'shuffle'
             readonly runCount: number
             readonly active: boolean
         } | null
@@ -602,7 +609,14 @@ interface ProjectPublicationsRoute {
             put(body: {
                 readonly enabled: boolean
                 readonly intervalDays?: number
+                readonly cadenceKind?: 'interval' | 'weekday'
+                readonly weekday?: number
+                readonly time?: string
                 readonly maxRuns?: number | null
+                readonly endsAt?: number | null
+                readonly paused?: boolean
+                readonly variants?: readonly string[]
+                readonly rotation?: 'ordered' | 'shuffle'
             }): Promise<TreatyResult<unknown>>
         }
         readonly publish: {
@@ -1052,6 +1066,7 @@ export type PersonalNotificationEventKind =
     | 'manual_due'
     | 'client_review_decided'
     | 'post_comment_mention'
+    | 'connection_needs_attention'
     | 'post_assigned'
     | 'weekly_digest'
 
@@ -1067,9 +1082,33 @@ export interface PersonalNotificationSettings {
     readonly channels: readonly { readonly channel: string; readonly configured: boolean }[]
 }
 
+/** What Postdot knows about one channel's grant, as the health read reports it. */
+export interface ChannelConnectionHealth {
+    readonly channelId: string
+    readonly name: string
+    readonly archived: boolean
+    readonly projectIds: readonly string[]
+    readonly connectionState: 'active' | 'reconnect_required' | 'revoked'
+    readonly health: {
+        readonly state: 'healthy' | 'expires_soon' | 'reconnect_required' | 'failing'
+        readonly providerId: string
+        readonly tokenExpiresAt: number | null
+        readonly refreshTokenExpiresAt: number | null
+        readonly lastSuccessAt: number | null
+        readonly reconnectAt: number | null
+    }
+}
+
 export interface PostdotClient {
     readonly api: {
         readonly projects: ProjectsRoute
+        readonly workspaces: (args: { readonly workspaceId: string }) => {
+            readonly 'connection-health': {
+                get(
+                    args?: ReadOptions
+                ): Promise<TreatyResult<{ readonly channels: readonly ChannelConnectionHealth[] }>>
+            }
+        }
         readonly notifications: {
             get(
                 args?: {

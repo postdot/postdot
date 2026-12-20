@@ -33,6 +33,18 @@ export const catalogIt: LocaleText = {
         body: '{reviewer} ti ha menzionato in un commento su {post}.',
         genericBody: 'Qualcuno ti ha menzionato in un commento.',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'Canale da riconnettere',
+            body: '{channel} va riconnesso prima della prossima pubblicazione.',
+            genericBody: 'Un canale va riconnesso prima della prossima pubblicazione.',
+        },
+        failing: {
+            title: 'Canale in errore',
+            body: 'Le chiamate a {channel} falliscono.',
+            genericBody: 'Le chiamate a un canale falliscono.',
+        },
+    },
     post_assigned: {
         title: 'Post assegnato a te',
         body: '{post} ti è stato assegnato.',

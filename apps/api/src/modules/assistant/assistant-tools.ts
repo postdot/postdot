@@ -12,9 +12,12 @@ import {
     taxonomyLabelMaximumLength,
     type AssistantApprovalChannel,
     type AssistantApprovalMedia,
+    type AssistantApprovalRecurrence,
     type AssistantApprovalSnapshot,
     type AssistantApprovalTarget,
     type AssistantBlock,
+    type PublicationRecurrence,
+    type PublicationRecurrenceCadence,
 } from '@postdot/core'
 
 import {
@@ -238,6 +241,26 @@ async function listTags(api: AssistantApi, project: Project): Promise<OrganizerR
     const body = await ok(api, 'GET', `/api/projects/${encode(project.id)}/tags`)
     return organizerRecords(body.tags, record =>
         typeof record.postCount === 'number' ? `${record.postCount} posts` : ''
+    )
+}
+
+/**
+ * Marketing tools are an opt-in mode per project; while it is off the campaign
+ * routes answer not found, so the tools say so plainly instead of surfacing
+ * that not found.
+ */
+async function marketingModeEnabled(api: AssistantApi, project: Project): Promise<boolean> {
+    const body = await ok(api, 'GET', `/api/projects/${encode(project.id)}/marketing`)
+    return isRecord(body.marketing) && body.marketing.enabled === true
+}
+
+const marketingOffMessage = (project: Project) =>
+    `Marketing tools are off for ${project.name}. A project editor or a workspace manager turns them on in the project settings first.`
+
+async function listCampaigns(api: AssistantApi, project: Project): Promise<OrganizerRecord[]> {
+    const body = await ok(api, 'GET', `/api/projects/${encode(project.id)}/campaigns`)
+    return organizerRecords(body.campaigns, record =>
+        typeof record.color === 'string' ? record.color : ''
     )
 }
 
@@ -650,11 +673,11 @@ function mediaLine(project: Project, item: MediaItem) {
 
 const APPROVAL_PUBLICATION_MAX_PAGES = 5
 
-async function readPublicationTarget(
+async function readPublicationEditor(
     api: AssistantApi,
     project: Project,
     id: string
-): Promise<AssistantApprovalTarget> {
+): Promise<Json> {
     const response = await api.call(
         'GET',
         `/api/projects/${encode(project.id)}/publications/${encode(id)}/editor`
@@ -664,6 +687,11 @@ async function readPublicationTarget(
     const publication = editor && isRecord(editor.publication) ? editor.publication : null
     if (response.status >= 400 || editor === null || publication === null)
         throw new AssistantToolError(`No publication ${id} in ${project.name}.`)
+    return editor
+}
+
+function approvalTargetFromEditor(editor: Json, id: string): AssistantApprovalTarget {
+    const publication = isRecord(editor.publication) ? editor.publication : {}
     const post = isRecord(editor.post) ? editor.post : {}
     const channel = isRecord(editor.channel) ? editor.channel : {}
     const draft = isRecord(editor.draft) ? editor.draft : {}
@@ -680,6 +708,153 @@ async function readPublicationTarget(
         draftRevision: typeof draft.revision === 'number' ? draft.revision : null,
         updatedAt: typeof publication.updatedAt === 'number' ? publication.updatedAt : null,
     }
+}
+
+async function readPublicationTarget(
+    api: AssistantApi,
+    project: Project,
+    id: string
+): Promise<AssistantApprovalTarget> {
+    return approvalTargetFromEditor(await readPublicationEditor(api, project, id), id)
+}
+
+/** The stored recurrence on an editor payload, or null when repetition is off. */
+function recurrenceFromEditor(editor: Json): PublicationRecurrence | null {
+    const publication = isRecord(editor.publication) ? editor.publication : {}
+    const value = publication.recurrence
+    if (!isRecord(value) || !isRecord(value.cadence)) return null
+    const cadence: PublicationRecurrenceCadence | null =
+        value.cadence.kind === 'weekday'
+            ? {
+                  kind: 'weekday',
+                  weekday: typeof value.cadence.weekday === 'number' ? value.cadence.weekday : 1,
+                  time: typeof value.cadence.time === 'string' ? value.cadence.time : '09:00',
+              }
+            : typeof value.cadence.intervalDays === 'number'
+              ? { kind: 'interval', intervalDays: value.cadence.intervalDays }
+              : null
+    if (cadence === null) return null
+    return {
+        cadence,
+        maxRuns: typeof value.maxRuns === 'number' ? value.maxRuns : null,
+        endsAt: typeof value.endsAt === 'number' ? value.endsAt : null,
+        paused: value.paused === true,
+        variants: Array.isArray(value.variants)
+            ? value.variants.filter((item): item is string => typeof item === 'string')
+            : [],
+        rotation: value.rotation === 'shuffle' ? 'shuffle' : 'ordered',
+        runCount: typeof value.runCount === 'number' ? value.runCount : 0,
+        active: value.active === true,
+    }
+}
+
+/**
+ * The exact settings one recurrence call writes, normalized once so capture and execution
+ * send the same body. Only the fields the call gave are present.
+ */
+function recurrenceSettings(input: Json): AssistantApprovalRecurrence {
+    const cadenceKind = input.cadenceKind === undefined ? undefined : String(input.cadenceKind)
+    if (cadenceKind !== undefined && cadenceKind !== 'interval' && cadenceKind !== 'weekday')
+        throw new AssistantToolError('cadenceKind must be interval or weekday.')
+    const rotation = input.rotation === undefined ? undefined : String(input.rotation)
+    if (rotation !== undefined && rotation !== 'ordered' && rotation !== 'shuffle')
+        throw new AssistantToolError('rotation must be ordered or shuffle.')
+    const count = (value: unknown): number | null => (value === null ? null : Number(value))
+    return {
+        enabled: input.enabled === true,
+        ...(input.intervalDays === undefined ? {} : { intervalDays: Number(input.intervalDays) }),
+        ...(cadenceKind === undefined
+            ? {}
+            : { cadenceKind: cadenceKind as 'interval' | 'weekday' }),
+        ...(input.weekday === undefined ? {} : { weekday: Number(input.weekday) }),
+        ...(input.time === undefined ? {} : { time: String(input.time) }),
+        ...(input.maxRuns === undefined ? {} : { maxRuns: count(input.maxRuns) }),
+        ...(input.endsAt === undefined ? {} : { endsAt: count(input.endsAt) }),
+        ...(input.paused === undefined ? {} : { paused: input.paused === true }),
+        ...(input.variants === undefined
+            ? {}
+            : {
+                  variants: Array.isArray(input.variants) ? input.variants.map(String) : [],
+              }),
+        ...(rotation === undefined ? {} : { rotation: rotation as 'ordered' | 'shuffle' }),
+    }
+}
+
+function recurrenceBody(settings: AssistantApprovalRecurrence): Json {
+    return {
+        enabled: settings.enabled,
+        ...(settings.intervalDays === undefined ? {} : { intervalDays: settings.intervalDays }),
+        ...(settings.cadenceKind === undefined ? {} : { cadenceKind: settings.cadenceKind }),
+        ...(settings.weekday === undefined ? {} : { weekday: settings.weekday }),
+        ...(settings.time === undefined ? {} : { time: settings.time }),
+        ...(settings.maxRuns === undefined ? {} : { maxRuns: settings.maxRuns }),
+        ...(settings.endsAt === undefined ? {} : { endsAt: settings.endsAt }),
+        ...(settings.paused === undefined ? {} : { paused: settings.paused }),
+        ...(settings.variants === undefined ? {} : { variants: [...settings.variants] }),
+        ...(settings.rotation === undefined ? {} : { rotation: settings.rotation }),
+    }
+}
+
+function recurrenceCadenceText(cadence: PublicationRecurrenceCadence): string {
+    return cadence.kind === 'weekday'
+        ? `Weekly on weekday ${cadence.weekday} at ${cadence.time}`
+        : `Every ${cadence.intervalDays} days`
+}
+
+/**
+ * What the approval card shows for one recurrence write: the stored rule, then the rule the
+ * call leaves behind, merging omitted fields over the stored ones the way the API does.
+ */
+function recurrenceSummaryLines(
+    current: PublicationRecurrence | null,
+    settings: AssistantApprovalRecurrence,
+    project: Project
+): string[] {
+    const lines: string[] = []
+    if (current !== null)
+        lines.push(
+            `Currently: ${recurrenceCadenceText(current.cadence)}${current.paused ? ' (paused)' : ''}`
+        )
+    if (!settings.enabled) {
+        lines.push('Automatic repetition off')
+        return lines.slice(0, 6)
+    }
+    const cadence: PublicationRecurrenceCadence | null =
+        settings.cadenceKind === 'weekday' ||
+        (settings.cadenceKind === undefined &&
+            settings.intervalDays === undefined &&
+            current?.cadence.kind === 'weekday') ||
+        (settings.cadenceKind === undefined &&
+            settings.intervalDays === undefined &&
+            (settings.weekday !== undefined || settings.time !== undefined))
+            ? {
+                  kind: 'weekday',
+                  weekday:
+                      settings.weekday ??
+                      (current?.cadence.kind === 'weekday' ? current.cadence.weekday : 1),
+                  time:
+                      settings.time ??
+                      (current?.cadence.kind === 'weekday' ? current.cadence.time : '09:00'),
+              }
+            : settings.intervalDays !== undefined
+              ? { kind: 'interval', intervalDays: settings.intervalDays }
+              : current?.cadence.kind === 'interval'
+                ? current.cadence
+                : null
+    lines.push(cadence === null ? 'On its current cadence' : recurrenceCadenceText(cadence))
+    const maxRuns = settings.maxRuns !== undefined ? settings.maxRuns : (current?.maxRuns ?? null)
+    lines.push(typeof maxRuns === 'number' ? `Up to ${maxRuns} runs total` : 'No maximum runs')
+    const endsAt = settings.endsAt !== undefined ? settings.endsAt : (current?.endsAt ?? null)
+    if (typeof endsAt === 'number')
+        lines.push(`Stops after ${formatAssistantLocalTime(endsAt, project.timeZone)}`)
+    const paused = settings.paused !== undefined ? settings.paused : (current?.paused ?? false)
+    if (paused) lines.push('Paused')
+    const variants = settings.variants ?? current?.variants ?? []
+    if (variants.length > 0) {
+        const rotation = settings.rotation ?? current?.rotation ?? 'ordered'
+        lines.push(`${variants.length} rotating texts${rotation === 'shuffle' ? ', shuffled' : ''}`)
+    }
+    return lines.slice(0, 6)
 }
 
 function toApprovalPostTarget(
@@ -1214,6 +1389,27 @@ export async function captureApprovalSnapshot(
             const target = await readPublicationTarget(api, project, id)
             return { project, ...cross, targets: [target] }
         }
+        case 'set_publication_recurrence': {
+            const id = recordId(input.publication, 'publication')
+            const settings = recurrenceSettings(input)
+            const editor = await readPublicationEditor(api, project, id)
+            const target = approvalTargetFromEditor(editor, id)
+            if (settings.enabled && ['published', 'publishing', 'cancelled'].includes(target.state))
+                throw new AssistantToolError(
+                    'Automatic repetition can only be turned on before this publication is published.'
+                )
+            return {
+                project,
+                ...cross,
+                targets: [target],
+                recurrence: settings,
+                summaryLines: recurrenceSummaryLines(
+                    recurrenceFromEditor(editor),
+                    settings,
+                    project
+                ),
+            }
+        }
         case 'create_tag': {
             const name = requiredText(input.name, 'a tag name')
             return { project, ...cross, targets: [newOrganizerTarget(name)] }
@@ -1383,6 +1579,7 @@ const notificationWords: Record<string, string> = {
     approval_waiting: 'approval waiting',
     manual_due: 'due by hand',
     client_review_decided: 'client review',
+    connection_needs_attention: 'needs attention',
 }
 
 /** One notice, as a line the model can name back without re-reading the JSON. */
@@ -1984,6 +2181,117 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         },
     },
     {
+        name: 'set_publication_recurrence',
+        description:
+            'Set automatic repetition (evergreen) on one publication. Cadence is intervalDays (every N days, 7 to 365) or cadenceKind weekday with weekday 0 to 6 (0 is Sunday) and time HH:MM in the project time zone. maxRuns caps total occurrences; endsAt (epoch milliseconds) stops the chain after that instant. paused true holds the chain without disabling it. variants holds 2 to 5 alternative texts rotated per occurrence, ordered (default) or shuffle without repeating the previous text. Omit a field to keep the stored value, which makes pause-only calls safe. Set enabled false to stop future occurrences; the current occurrence still publishes. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                publication: {
+                    type: 'string',
+                    minLength: 1,
+                    description: 'The publication id.',
+                },
+                enabled: { type: 'boolean', description: 'Turn repetition on, or off with false.' },
+                intervalDays: {
+                    type: 'integer',
+                    minimum: 7,
+                    maximum: 365,
+                    description: 'Every N days, for the interval cadence.',
+                },
+                cadenceKind: {
+                    type: 'string',
+                    enum: ['interval', 'weekday'],
+                    description: 'interval (default) or weekday.',
+                },
+                weekday: {
+                    type: 'integer',
+                    minimum: 0,
+                    maximum: 6,
+                    description: 'Weekday for the weekly cadence, 0 is Sunday.',
+                },
+                time: {
+                    type: 'string',
+                    description: 'Weekly slot time HH:MM in the project time zone.',
+                },
+                maxRuns: {
+                    type: ['integer', 'null'],
+                    description: 'Maximum total occurrences, or null for unlimited.',
+                },
+                endsAt: {
+                    type: ['integer', 'null'],
+                    description: 'Stop after this epoch-millisecond instant, or null to clear.',
+                },
+                paused: {
+                    type: 'boolean',
+                    description: 'Hold repetition without disabling it.',
+                },
+                variants: {
+                    type: 'array',
+                    items: { type: 'string' },
+                    description: 'Two to five alternative texts rotated per occurrence.',
+                },
+                rotation: {
+                    type: 'string',
+                    enum: ['ordered', 'shuffle'],
+                    description:
+                        'ordered (default) or shuffle without repeating the previous text.',
+                },
+            },
+            required: ['project', 'publication', 'enabled'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = snapshot
+                ? await resolveProject(api, snapshot.project.id, true)
+                : await resolveProject(api, input.project)
+            const id = recordId(input.publication, 'publication')
+            if (snapshot && snapshot.targets[0]?.id !== id)
+                throw new AssistantToolError('Approval details do not match this publication.')
+            if (snapshot && snapshot.recurrence === undefined)
+                throw new AssistantToolError(APPROVAL_CONFLICT_MESSAGE)
+            if (snapshot) await verifyPinnedTargets(api, project, snapshot.targets)
+            const settings = snapshot?.recurrence ?? recurrenceSettings(input)
+            const body = await ok(
+                api,
+                'PUT',
+                `/api/projects/${encode(project.id)}/publications/${encode(id)}/recurrence`,
+                recurrenceBody(settings)
+            )
+            const publication = (body.publication ?? {}) as {
+                recurrence?: {
+                    cadence?: {
+                        kind?: unknown
+                        intervalDays?: unknown
+                        weekday?: unknown
+                        time?: unknown
+                    }
+                    maxRuns?: unknown
+                    paused?: unknown
+                } | null
+            }
+            const recurrence = publication.recurrence
+            const cadence = recurrence?.cadence
+            const cadenceText =
+                cadence?.kind === 'weekday'
+                    ? `weekly on weekday ${String(cadence.weekday)} at ${String(cadence.time)}`
+                    : typeof cadence?.intervalDays === 'number'
+                      ? `every ${cadence.intervalDays} days`
+                      : 'on its cadence'
+            return recurrence == null
+                ? `Automatic repetition disabled for publication ${id}. | ${studioProjectPath(project.id)}/posts/${encode(id)}`
+                : `Publication ${id} now repeats ${cadenceText}` +
+                      (typeof recurrence.maxRuns === 'number'
+                          ? `, up to ${recurrence.maxRuns} total runs.`
+                          : ' without a maximum.') +
+                      (recurrence.paused === true ? ' It is paused.' : '') +
+                      ` | ${studioProjectPath(project.id)}/posts/${encode(id)}`
+        },
+    },
+    {
         name: 'list_ideas',
         description:
             'List the project’s ideas: posts with no channels and no date yet, newest first, with their tag ids. Suggest turning one into a post when the person wants to schedule it.',
@@ -2059,6 +2367,67 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 coming.length === 0 ? 'Next 7 days: nothing.' : 'Next 7 days:',
                 ...coming.map(line => line.line),
             ].join('\n')
+        },
+    },
+    {
+        name: 'list_channel_health',
+        description:
+            'Read how each channel of a project is connected: whether its token expires soon, whether it needs reconnecting, the last failure, and when it was last reached. Read this before scheduling a channel that has been quiet for weeks.',
+        parameters: {
+            type: 'object',
+            properties: { project: projectParameter },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const workspaceId = await resolveProjectWorkspace(api, project)
+            const body = await ok(
+                api,
+                'GET',
+                `/api/workspaces/${encode(workspaceId)}/connection-health`
+            )
+            const channels = (Array.isArray(body.channels) ? body.channels : [])
+                .filter(isRecord)
+                .filter(channel =>
+                    Array.isArray(channel.projectIds)
+                        ? channel.projectIds.includes(project.id)
+                        : false
+                )
+            if (channels.length === 0) return 'No connected channels in this project.'
+            const words: Record<string, string> = {
+                healthy: 'ok',
+                expires_soon: 'expires soon',
+                reconnect_required: 'reconnect',
+                failing: 'failing',
+            }
+            const lines = channels.map(channel => {
+                const health = isRecord(channel.health) ? channel.health : {}
+                const state = typeof health.state === 'string' ? health.state : 'healthy'
+                const details: string[] = [words[state] ?? state]
+                for (const [field, label] of [
+                    ['reconnectAt', 'reconnect by'],
+                    ['tokenExpiresAt', 'token ends'],
+                ] as const) {
+                    const value = health[field]
+                    if (typeof value === 'number')
+                        details.push(
+                            `${label} ${formatAssistantLocalTime(value, project.timeZone).replace(' at ', ' ')}`
+                        )
+                }
+                const lastSuccessAt = health.lastSuccessAt
+                if (typeof lastSuccessAt === 'number')
+                    details.push(
+                        `last reached ${formatAssistantLocalTime(lastSuccessAt, project.timeZone).replace(' at ', ' ')}`
+                    )
+                const failure = isRecord(health.lastFailure) ? health.lastFailure : null
+                if (failure !== null && typeof failure.reason === 'string')
+                    details.push(`last failure ${failure.reason}`)
+                const name = typeof channel.name === 'string' ? channel.name : 'Channel'
+                return `${name}: ${details.join(', ')}.`
+            })
+            return [`Times in ${project.timeZone}.`, ...lines].join('\n')
         },
     },
     {
@@ -3711,6 +4080,169 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 `/api/projects/${encode(project.id)}/publications/${encode(targetId)}/review-links/${encode(link)}`
             )
             return 'Review link revoked.'
+        },
+    },
+    {
+        name: 'list_campaigns',
+        description:
+            'List the campaigns of a project: the lightweight labels that group posts and feed utm_campaign at publish time. Marketing tools must be on for the project.',
+        parameters: {
+            type: 'object',
+            properties: { project: projectParameter },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            if (!(await marketingModeEnabled(api, project))) return marketingOffMessage(project)
+            const campaigns = await listCampaigns(api, project)
+            if (campaigns.length === 0) return `${project.name} has no campaigns yet.`
+            return campaigns
+                .map(
+                    campaign =>
+                        `- ${campaign.name} (id ${campaign.id}${campaign.detail ? `, ${campaign.detail}` : ''}) | ${studioProjectPath(project.id)}/settings`
+                )
+                .join('\n')
+        },
+    },
+    {
+        name: 'set_post_campaign',
+        description:
+            'Assign a post to a campaign, or unassign it with campaign "none". The campaign name feeds utm_campaign when the post publishes. Marketing tools must be on for the project. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                post: { type: 'string', description: 'A post id from list_publications.' },
+                campaign: {
+                    type: 'string',
+                    description:
+                        'A campaign name or id from list_campaigns, or "none" to unassign.',
+                },
+            },
+            required: ['project', 'post', 'campaign'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = await resolveWriteProject(input, api, snapshot)
+            if (!(await marketingModeEnabled(api, project))) {
+                throw new AssistantToolError(marketingOffMessage(project))
+            }
+            const postId = recordId(input.post, 'post')
+            const wanted = requiredText(input.campaign, 'a campaign')
+            const current = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/posts/${encode(postId)}/marketing`
+            )
+            const marketing = isRecord(current.marketing) ? current.marketing : {}
+            let campaignId: string | null = null
+            let campaignName = 'none'
+            if (wanted.toLowerCase() !== 'none') {
+                const campaigns = await listCampaigns(api, project)
+                const campaign = snapshot
+                    ? pinnedOrganizerRecord(snapshot, campaigns)
+                    : findOrganizerRecord(campaigns, wanted, 'campaign')
+                campaignId = campaign.id
+                campaignName = campaign.name
+            }
+            await ok(
+                api,
+                'PATCH',
+                `/api/projects/${encode(project.id)}/posts/${encode(postId)}/marketing`,
+                {
+                    campaignId,
+                    utmOptOut: marketing.utmOptOut === true,
+                }
+            )
+            return campaignId === null
+                ? `Unassigned the post from its campaign. | ${studioProjectPath(project.id)}/queue`
+                : `Assigned the post to campaign ${campaignName}. | ${studioProjectPath(project.id)}/queue`
+        },
+    },
+    {
+        name: 'read_campaign_results',
+        description:
+            'Read the results of one campaign over a period: how many posts it published and how the channels compare. Marketing tools must be on for the project.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                campaign: {
+                    type: 'string',
+                    description: 'A campaign name or id from list_campaigns.',
+                },
+                days: {
+                    type: 'integer',
+                    description: 'Period length in days. Defaults to 30 and accepts at most 366.',
+                },
+            },
+            required: ['project', 'campaign'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            if (!(await marketingModeEnabled(api, project))) return marketingOffMessage(project)
+            const campaigns = await listCampaigns(api, project)
+            const campaign = findOrganizerRecord(campaigns, input.campaign, 'campaign')
+            const query = new URLSearchParams({ campaignId: campaign.id })
+            if (typeof input.days === 'number') query.set('days', String(input.days))
+            const body = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/analytics?${query}`
+            )
+            // `current` is an all-time snapshot by state; only `historical` is
+            // bounded by the period. Its published count is unique publications
+            // (a publish undone inside the period is taken back), and its
+            // published-by-dimension rows are the matching channel series.
+            const historical = isRecord(body.historical) ? body.historical : {}
+            const historicalPublications = isRecord(historical.publications)
+                ? historical.publications
+                : {}
+            const periodPublished =
+                typeof historicalPublications.published === 'number'
+                    ? historicalPublications.published
+                    : 0
+            const periodCreated =
+                typeof historicalPublications.created === 'number'
+                    ? historicalPublications.created
+                    : 0
+            const historicalByDimension = isRecord(historicalPublications.byDimension)
+                ? historicalPublications.byDimension
+                : {}
+            const publishedByChannel = Array.isArray(historicalByDimension.published)
+                ? historicalByDimension.published
+                : []
+            const channels = publishedByChannel
+                .filter(isRecord)
+                .map(row => ({
+                    name: String(row.channelName ?? ''),
+                    count: typeof row.count === 'number' ? row.count : 0,
+                }))
+                .filter(row => row.name !== '' && row.count > 0)
+                .sort((a, b) => b.count - a.count)
+            const current = isRecord(body.current) ? body.current : {}
+            const publications = isRecord(current.publications) ? current.publications : {}
+            const lifetimeTotal = typeof publications.total === 'number' ? publications.total : 0
+            const byState = Array.isArray(publications.byState) ? publications.byState : []
+            const lifetimePublished =
+                byState.filter(isRecord).find(row => row.state === 'published')?.count ?? 0
+            const days = typeof input.days === 'number' ? input.days : 30
+            return [
+                `Campaign ${campaign.name}: ${periodPublished} published in the last ${days} days, ${periodCreated} created in that period.`,
+                `All time: ${lifetimeTotal} publications, ${String(lifetimePublished)} currently published.`,
+                ...(channels.length === 0
+                    ? ['No channel breakdown in this period.']
+                    : [
+                          'Published in the period by channel:',
+                          ...channels.map(row => `- ${row.name}: ${row.count}`),
+                      ]),
+            ].join('\n')
         },
     },
 ]

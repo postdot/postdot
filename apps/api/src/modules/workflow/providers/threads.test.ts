@@ -89,6 +89,7 @@ function createCredentials(options: CredentialFixtureOptions = {}) {
                 },
                 async markReconnectRequired() {
                     reconnectCalls += 1
+                    return null
                 },
             }
             return operation(context)

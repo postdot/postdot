@@ -10,6 +10,7 @@ export const notificationKinds = [
     'manual_due',
     'client_review_decided',
     'post_comment_mention',
+    'connection_needs_attention',
     'post_assigned',
 ] as const
 export type NotificationKind = (typeof notificationKinds)[number]
@@ -32,6 +33,7 @@ export const personalNotificationEventKinds = [
     'manual_due',
     'client_review_decided',
     'post_comment_mention',
+    'connection_needs_attention',
     'post_assigned',
     'weekly_digest',
 ] as const
@@ -208,6 +210,21 @@ export function postCommentMentionUserIds(payload: Readonly<Record<string, unkno
     )
 }
 
+function optionalPayloadText(value: unknown): string | null {
+    if (typeof value !== 'string') return null
+    const trimmed = value.trim()
+    return trimmed.length === 0 ? null : trimmed
+}
+
+/** The words of a connection alert, before the recipient's language is applied. */
+export const CONNECTION_NEEDS_ATTENTION_NOTIFICATION_TITLE = 'Channel needs attention'
+
+export const CONNECTION_NEEDS_ATTENTION_NOTIFICATION_BODY =
+    'A channel needs attention before the next publication.'
+
+/** The two shapes of a connection alert: a grant to restore, or calls that keep failing. */
+export type ConnectionAttentionKind = 'reconnect' | 'failing'
+
 export const POST_ASSIGNED_NOTIFICATION_TITLE = 'Post assigned to you'
 export const postAssignedNotificationBody = 'Someone assigned a post to you.'
 
@@ -240,6 +257,19 @@ export function projectNotificationTemplate(
             severity: 'warning',
             title: POST_COMMENT_MENTION_NOTIFICATION_TITLE,
             body: postCommentMentionNotificationBody,
+        }
+    }
+    if (event.subject.type === 'channel') {
+        if (event.name !== 'channel.connection.attention') return null
+        const channelName = optionalPayloadText(event.payload.channelName)
+        return {
+            kind: 'connection_needs_attention',
+            severity: 'warning',
+            title: CONNECTION_NEEDS_ATTENTION_NOTIFICATION_TITLE,
+            body:
+                channelName === null
+                    ? CONNECTION_NEEDS_ATTENTION_NOTIFICATION_BODY
+                    : `${channelName} needs attention before the next publication.`,
         }
     }
     if (event.subject.type === 'webhook_subscription') {

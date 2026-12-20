@@ -117,6 +117,7 @@ export function PublicationRepliesPanel({
                             disabled={
                                 !text.trim() || count > limit || send.isPending || request !== null
                             }
+                            aria-busy={send.isPending}
                             onClick={() => {
                                 const body = {
                                     requestId: crypto.randomUUID(),
@@ -126,7 +127,7 @@ export function PublicationRepliesPanel({
                                 setRequest(body)
                                 send.mutate(body)
                             }}>
-                            {send.isPending ? m.common_loading() : m.replies_send()}
+                            {m.replies_send()}
                         </Button>
                         <Button
                             type="button"

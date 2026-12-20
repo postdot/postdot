@@ -31,6 +31,7 @@ import {
     delta,
     engagementComparisonIsHonest,
     civilDayLabel,
+    performanceToolbarVisible,
     periodDays,
     previousRange,
     providerCatalog,
@@ -59,6 +60,7 @@ export function ProjectPerformanceDashboard({
     days,
     compare,
     channelId,
+    hasPublishedHistory,
     timeAxis = 'ltr',
     onCompareChange: _onCompareChange,
     onChannelChange,
@@ -66,6 +68,12 @@ export function ProjectPerformanceDashboard({
     readonly days: PerformancePeriod
     readonly compare: boolean
     readonly channelId: string | null
+    /**
+     * Whether anything was ever published in this project, answered outside the current
+     * period and channel filter; `null` while that read is outstanding. The toolbar row
+     * hides only on a confirmed empty record (see `performanceToolbarVisible`).
+     */
+    readonly hasPublishedHistory: boolean | null
     /**
      * How the time axis reads. The product draws one physical left-to-right orientation in
      * every locale, because a mirrored axis puts the newest day on the left while every other
@@ -391,6 +399,12 @@ export function ProjectPerformanceDashboard({
         summary.published === 0 &&
         summary.measuredPublications === 0 &&
         (topQuery.data?.publications.length ?? 0) === 0
+    // The row filters and exports this window, so it exists only when the record has
+    // something in it or a filter is active to clear (ADR-103 §2).
+    const showToolbar = performanceToolbarVisible({
+        hasPublishedHistory,
+        hasActiveFilter: channelId !== null,
+    })
 
     const channelGroup: FilterGroup = {
         id: 'channel',
@@ -449,48 +463,60 @@ export function ProjectPerformanceDashboard({
 
     return (
         <div className="mt-4 flex min-w-0 flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
-                    <span>
-                        {rangeLine(current.range.from, current.range.to, project.timeZone, locale)},{' '}
-                        {project.timeZone}
-                    </span>
-                    {comparable && previousQuery.data !== undefined ? (
-                        <span>
-                            {m.performance_compared_with({
-                                range: rangeLine(
-                                    previousQuery.data.range.from,
-                                    previousQuery.data.range.to,
+            {showToolbar ? (
+                <>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
+                            <span>
+                                {rangeLine(
+                                    current.range.from,
+                                    current.range.to,
                                     project.timeZone,
                                     locale
-                                ),
-                            })}
-                        </span>
-                    ) : null}
-                </p>
-                <div className="flex flex-wrap items-center gap-1">
-                    <FilterMenu groups={[channelGroup]} />
-                    <Link
-                        className={buttonVariants({ size: 'sm', variant: 'ghost' })}
-                        to="/dashboard/projects/$projectId/report"
-                        params={{ projectId: project.id }}
-                        search={{
-                            tagIds: undefined,
-                            days,
-                            deliveryChannel: channelId ?? undefined,
-                        }}>
-                        {m.performance_full_report()}
-                    </Link>
-                    <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={exporting}
-                        onClick={() => void exportCsv()}>
-                        {exporting ? m.performance_export_pending() : m.performance_export_csv()}
-                    </Button>
-                </div>
-            </div>
-            <ActiveFilters groups={[channelGroup]} />
+                                )}
+                                , {project.timeZone}
+                            </span>
+                            {comparable && previousQuery.data !== undefined ? (
+                                <span>
+                                    {m.performance_compared_with({
+                                        range: rangeLine(
+                                            previousQuery.data.range.from,
+                                            previousQuery.data.range.to,
+                                            project.timeZone,
+                                            locale
+                                        ),
+                                    })}
+                                </span>
+                            ) : null}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-1">
+                            <FilterMenu groups={[channelGroup]} />
+                            <Link
+                                className={buttonVariants({ size: 'sm', variant: 'ghost' })}
+                                to="/dashboard/projects/$projectId/report"
+                                params={{ projectId: project.id }}
+                                search={{
+                                    tagIds: undefined,
+                                    days,
+                                    deliveryChannel: channelId ?? undefined,
+                                    deliveryCampaign: undefined,
+                                }}>
+                                {m.performance_full_report()}
+                            </Link>
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={exporting}
+                                onClick={() => void exportCsv()}>
+                                {exporting
+                                    ? m.performance_export_pending()
+                                    : m.performance_export_csv()}
+                            </Button>
+                        </div>
+                    </div>
+                    <ActiveFilters groups={[channelGroup]} />
+                </>
+            ) : null}
 
             {neverPublished ? (
                 <EmptyState

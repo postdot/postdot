@@ -26,6 +26,7 @@ import { EmptyState } from '@/components/empty-state'
 import { ResourceAvatar } from '@/components/identity-visuals'
 import { QueryErrorState } from '@/components/query-error-state'
 import {
+    SettingsLoadingState,
     SettingsPage,
     SettingsSection,
     SettingsCard,
@@ -140,7 +141,16 @@ export function ResourceLifecycleSection({
                 </Button>
             </div>
         )
-    if (!impact.data) return <p role="status">{m.common_loading()}</p>
+    if (!impact.data)
+        return inArchives ? (
+            <SettingsLoadingState inCard label={m.common_loading()} />
+        ) : (
+            <SettingsSection id={`lifecycle-${kind}-${id}`} title={m.lifecycle_title()}>
+                <SettingsCard>
+                    <SettingsLoadingState inCard label={m.common_loading()} />
+                </SettingsCard>
+            </SettingsSection>
+        )
     const data = impact.data
     const busy = ['archiving', 'deleting'].includes(data.state)
     // pending includes comment work; only publication states count publications.
@@ -473,8 +483,9 @@ export function ResourceLifecycleSection({
                                     (confirmName !== data.name ||
                                         (data.uncertain > 0 && !acknowledgeUncertain)))
                             }
+                            aria-busy={pending}
                             onClick={() => void submit()}>
-                            {pending ? m.common_loading() : actionLabel}
+                            {actionLabel}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -502,7 +513,7 @@ export function ResourceArchives() {
     return (
         <SettingsPage title={m.lifecycle_archives()}>
             {resources.isPending ? (
-                <p role="status">{m.common_loading()}</p>
+                <SettingsLoadingState label={m.common_loading()} />
             ) : resources.isError ? (
                 <QueryErrorState onRetry={() => void resources.refetch()} />
             ) : resources.data.length === 0 ? (

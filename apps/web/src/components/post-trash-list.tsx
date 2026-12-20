@@ -208,8 +208,9 @@ export function PostTrashList({
                                 void onPurge(postToPurge.id).then(succeeded => {
                                     if (succeeded) setPostToPurge(null)
                                 })
-                            }}>
-                            {pending ? m.common_loading() : m.post_purge_submit()}
+                            }}
+                            aria-busy={pending}>
+                            {m.post_purge_submit()}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

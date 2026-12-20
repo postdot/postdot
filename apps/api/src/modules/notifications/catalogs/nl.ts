@@ -33,6 +33,18 @@ export const catalogNl: LocaleText = {
         body: '{reviewer} heeft je vermeld in een reactie op {post}.',
         genericBody: 'Iemand heeft je vermeld in een reactie.',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'Kanaal heeft aandacht nodig',
+            body: '{channel} moet opnieuw worden verbonden voor de volgende publicatie.',
+            genericBody: 'Een kanaal moet opnieuw worden verbonden voor de volgende publicatie.',
+        },
+        failing: {
+            title: 'Kanaal met fouten',
+            body: 'Oproepen naar {channel} mislukken.',
+            genericBody: 'Oproepen naar een kanaal mislukken.',
+        },
+    },
     post_assigned: {
         title: 'Post aan jou toegewezen',
         body: '{post} is aan jou toegewezen.',

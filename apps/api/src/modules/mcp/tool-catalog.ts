@@ -610,6 +610,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
 
     // Workspaces, teams, projects, access, and lifecycle
     { operationId: 'listWorkspaceChannels' },
+    {
+        operationId: 'getWorkspaceConnectionHealth',
+        guidance:
+            'Read before scheduling a channel that has been quiet for weeks: state names a connection that expires soon or needs reconnecting long before a post fails. It reports what Postdot observed, never a live probe.',
+    },
     { operationId: 'attachWorkspaceChannel', confirm: true },
     { operationId: 'withdrawWorkspaceChannel', confirm: true, destructive: true },
     { operationId: 'transferWorkspaceChannelManagement', confirm: true },
@@ -1068,6 +1073,59 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Turns a client share link off so it stops opening the public page. The recipient can no longer open it.',
     },
+    // Marketing tools: an opt-in mode per project, off and invisible by default.
+    {
+        operationId: 'getProjectMarketing',
+        guidance:
+            'Reads whether marketing tools (link tracking and campaigns) are on for a project. They are off by default; when off, the campaign operations answer not found.',
+    },
+    {
+        operationId: 'updateProjectMarketing',
+        confirm: true,
+        guidance:
+            'Turns marketing tools on or off for a project. When on, links in published posts carry utm_source (the destination provider), utm_medium=social and utm_campaign (the post campaign name) composed at publish time, and campaigns become available. Needs an editor project role or a manager of the project workspace. Ask before turning the mode on: it changes the URLs every published link sends.',
+    },
+    {
+        operationId: 'listCampaigns',
+        guidance:
+            'Lists the campaigns of a project. Answers not found while marketing tools are off for the project.',
+    },
+    {
+        operationId: 'createCampaign',
+        confirm: true,
+        guidance:
+            'Creates a campaign: a lightweight label on posts (name unique per project, optional #rrggbb color and date range) whose name feeds utm_campaign at publish time. No budgets or goals. Answers not found while marketing tools are off.',
+    },
+    {
+        operationId: 'updateCampaign',
+        confirm: true,
+        guidance:
+            'Updates a campaign name, color or date range. Omitted fields keep their current value; null clears the optional ones. Answers not found while marketing tools are off.',
+    },
+    {
+        operationId: 'deleteCampaign',
+        destructive: true,
+        confirm: true,
+        guidance:
+            'Deletes a campaign. Its posts are unassigned, not deleted. Answers not found while marketing tools are off.',
+    },
+    {
+        operationId: 'getPostMarketing',
+        guidance:
+            'Reads the campaign and link-tracking opt-out of a post. Answers not found while marketing tools are off for the project.',
+    },
+    {
+        operationId: 'updatePostMarketing',
+        confirm: true,
+        guidance:
+            'Assigns a post to a campaign (campaignId, null to unassign) and sets its utmOptOut from link tracking. Both fields are required: read the current state with getPostMarketing first and send back the values to keep. Answers not found while marketing tools are off.',
+    },
+    {
+        operationId: 'previewTrackedUrl',
+        readOnly: true,
+        guidance:
+            'Previews the tracked form of one link for a channel: the URL as it would leave at publish time, with utm_source from the channel connection, utm_medium=social and the post campaign when postId is given. tracked is false when the link already carries utm_* parameters, is not http(s), or the post opted out. Answers not found while marketing tools are off.',
+    },
     {
         operationId: 'createPublicationReviewLink',
         confirm: true,
@@ -1155,7 +1213,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'setPublicationRecurrence',
         confirm: true,
         guidance:
-            'Enables evergreen recycling on one publication: after it publishes, Postdot schedules the next occurrence intervalDays later. maxRuns caps the total occurrences in the chain (omit or null for unlimited). Set enabled false to stop future occurrences; the current occurrence still publishes.',
+            'Enables evergreen recycling on one publication. Cadence is either intervalDays (every N days) or cadenceKind weekday with weekday 0-6 (0 is Sunday) and time HH:MM in the project time zone. maxRuns caps total occurrences and endsAt (epoch ms, inclusive) stops the chain after that instant; whichever comes first applies. paused true holds the chain without disabling it; resume with paused false. variants holds 2-5 alternative texts rotated per occurrence, ordered (default) or shuffle without repeating the previous text. Omit a field to keep it. Set enabled false to stop future occurrences; the current occurrence still publishes.',
     },
     { operationId: 'cancelPublications', destructive: true },
     {
@@ -1248,6 +1306,30 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Changes installation-wide collection timing. Read the current ladder first, state the new rungs in hours and whether collection stays on, then get confirmation. Omitted fields keep their saved value; stepsHours is sorted, deduplicated, and stops after 24 rungs. Turning collection off leaves stored observations in place.',
     },
     ...providerAnalyticsDetailTools,
+
+    // Project archives
+    {
+        operationId: 'listProjectExports',
+        guidance:
+            'Archives requested for a project, newest first. downloadUrl is present only while the archive is ready and its link has not expired.',
+    },
+    {
+        operationId: 'createProjectExport',
+        guidance:
+            'Starts a zip of the whole project: its documents, its media files, and nothing secret. A leader-run job writes it; poll getProjectExport until status is ready, then hand the person downloadUrl.',
+    },
+    { operationId: 'getProjectExport' },
+    {
+        operationId: 'downloadProjectExport',
+        guidance:
+            'Returns the archive bytes for an expiring link. Call it only to fetch a file for the person; never paste the bytes into a message.',
+    },
+    {
+        operationId: 'importProjectExport',
+        confirm: true,
+        guidance:
+            'Creates a new project from a Postdot archive, validated against the archive schema version. Recreates the project and its writing (tags, signatures, posts, post tags); channels, publications, comments and media are reported in skipped instead of recreated. Ask which workspace to import into when the person has more than one.',
+    },
 
     // Feeds
     { operationId: 'listProjectFeeds' },

@@ -8,6 +8,7 @@ import { ProjectPerformanceToolbar } from '@/components/performance/performance-
 import { ProjectPerformanceDashboard } from '@/components/performance/project-performance-dashboard'
 import { api } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
+import { performanceToolbarVisible } from '@/lib/performance-dashboard'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import {
     parseDeliveryAnalyticsChannel,
@@ -25,12 +26,15 @@ const PublicationEngagementHistory = lazy(() =>
 )
 
 export const Route = createFileRoute('/dashboard/projects/$projectId/performance')({
-    // The summary carries no tag filter; tags live on the full report. A bookmark
-    // written against the older Performance page keeps working by landing there,
-    // with its tags, period and channel intact. A reading-history deep link keeps
-    // its own precedence, as it does in the component below.
+    // The summary carries no tag or campaign filter; both live on the full report. A
+    // bookmark written against the older Performance page keeps working by landing
+    // there, with its tags, campaign, period and channel intact. A reading-history
+    // deep link keeps its own precedence, as it does in the component below.
     beforeLoad: ({ params, search }) => {
-        if (search.tagIds !== undefined && search.publicationId === undefined) {
+        if (
+            (search.tagIds !== undefined || search.deliveryCampaign !== undefined) &&
+            search.publicationId === undefined
+        ) {
             throw redirect({
                 to: '/dashboard/projects/$projectId/report',
                 params,
@@ -38,6 +42,7 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/performance
                     tagIds: search.tagIds,
                     days: search.days,
                     deliveryChannel: search.deliveryChannel,
+                    deliveryCampaign: search.deliveryCampaign,
                 },
                 replace: true,
             })
@@ -63,6 +68,7 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/performance
             tagIds: parsePerformanceTagSelection(search.tagIds),
             days: performancePeriod(search.days),
             deliveryChannel: parseDeliveryAnalyticsChannel(search.deliveryChannel),
+            deliveryCampaign: parseDeliveryAnalyticsChannel(search.deliveryCampaign),
             compare:
                 search.compare === false || search.compare === '0' ? (false as const) : undefined,
             /**
@@ -121,22 +127,41 @@ function PerformancePage({
     const navigate = Route.useNavigate()
     const update = (search: Record<string, unknown>) =>
         void navigate({ search: current => ({ ...current, ...search }), replace: true })
+    const { project } = useProjectDashboard()
+    // The header period and comparison are view controls over the same record as the
+    // dashboard row, so both answer to one history read: any publication ever, outside
+    // the current period and channel filter (the report page reads the same key).
+    const publishedHistoryQuery = useQuery({
+        queryKey: [...projectQueryKeys.publicationQueues(project.id), 'performance-history'],
+        queryFn: () => api.listPublications(project.id, { state: 'published', limit: 1 }),
+        staleTime: 30_000,
+    })
+    const hasPublishedHistory = publishedHistoryQuery.isSuccess
+        ? publishedHistoryQuery.data.publications.length > 0
+        : null
+    const showToolbar = performanceToolbarVisible({
+        hasPublishedHistory,
+        hasActiveFilter: channelId !== null,
+    })
 
     return (
         <PageFrame
             title={m.nav_performance()}
             action={
-                <ProjectPerformanceToolbar
-                    days={days}
-                    compare={compare}
-                    onDaysChange={next => update({ days: next })}
-                    onCompareChange={next => update({ compare: next ? undefined : false })}
-                />
+                showToolbar ? (
+                    <ProjectPerformanceToolbar
+                        days={days}
+                        compare={compare}
+                        onDaysChange={next => update({ days: next })}
+                        onCompareChange={next => update({ compare: next ? undefined : false })}
+                    />
+                ) : undefined
             }>
             <ProjectPerformanceDashboard
                 days={days}
                 compare={compare}
                 channelId={channelId}
+                hasPublishedHistory={hasPublishedHistory}
                 timeAxis={timeAxis}
                 onCompareChange={next => update({ compare: next ? undefined : false })}
                 onChannelChange={next => update({ deliveryChannel: next ?? undefined })}
@@ -179,6 +204,7 @@ function PerformanceHistory({
                     search={{
                         days: 30 as PerformancePeriod,
                         deliveryChannel: undefined,
+                        deliveryCampaign: undefined,
                         compare: undefined,
                         timeAxis: undefined,
                         tagIds: undefined,

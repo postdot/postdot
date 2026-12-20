@@ -1,4 +1,5 @@
 import {
+    campaignNameLimit,
     createPublicationTagFilter,
     publicationTagFilterMaximumIds,
     sourceContentSchema,
@@ -139,8 +140,22 @@ export const publicationRemoteRemovalSchema = Type.Object({
 })
 
 export const publicationRecurrenceSchema = Type.Object({
-    intervalDays: Type.Integer({ minimum: 7, maximum: 365 }),
+    cadence: Type.Union([
+        Type.Object({
+            kind: Type.Literal('interval'),
+            intervalDays: Type.Integer({ minimum: 7, maximum: 365 }),
+        }),
+        Type.Object({
+            kind: Type.Literal('weekday'),
+            weekday: Type.Integer({ minimum: 0, maximum: 6 }),
+            time: Type.String({ pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }),
+        }),
+    ]),
     maxRuns: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
+    endsAt: Type.Union([Type.Integer(), Type.Null()]),
+    paused: Type.Boolean(),
+    variants: Type.Array(Type.String()),
+    rotation: Type.Union([Type.Literal('ordered'), Type.Literal('shuffle')]),
     runCount: Type.Integer({ minimum: 0 }),
     active: Type.Boolean(),
 })
@@ -1025,6 +1040,8 @@ export const publicationListQuery = Type.Object({
     postId: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
     /** A member user id, or `me` for the caller, to list only their assigned posts. */
     assignee: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
+    /** Marketing tools only: restrict to the posts of one campaign. */
+    campaignId: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
     /** Accepts both ?tagIds=a&tagIds=b and ?tagIds=a,b. */
     tagIds: Type.Optional(
         Type.Union([
@@ -1248,6 +1265,81 @@ export const projectShareLinkListSchema = Type.Object({
 
 export const updateProjectBody = Type.Object({
     timeZone: Type.String({ minLength: 1 }),
+})
+
+/** Marketing tools: an opt-in mode per project, off and invisible by default. */
+export const projectMarketingSchema = Type.Object({
+    enabled: Type.Boolean(),
+})
+
+export const updateProjectMarketingBody = Type.Object({
+    enabled: Type.Boolean(),
+})
+
+export const campaignParams = Type.Object({
+    projectId: Type.String({ minLength: 1 }),
+    campaignId: Type.String({ minLength: 1 }),
+})
+
+export const postMarketingParams = Type.Object({
+    projectId: Type.String({ minLength: 1 }),
+    postId: Type.String({ minLength: 1 }),
+})
+
+const campaignColorBody = Type.Union([Type.String({ pattern: '^#[0-9a-fA-F]{6}$' }), Type.Null()])
+
+const campaignTimestampBody = Type.Union([Type.Integer({ minimum: 0 }), Type.Null()])
+
+export const campaignSchema = Type.Object({
+    id: Type.String(),
+    projectId: Type.String(),
+    name: Type.String(),
+    color: Type.Union([Type.String(), Type.Null()]),
+    startsAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    endsAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    createdAt: Type.Integer({ minimum: 0 }),
+    updatedAt: Type.Integer({ minimum: 0 }),
+})
+
+export const campaignListSchema = Type.Object({
+    campaigns: Type.Array(campaignSchema),
+})
+
+export const createCampaignBody = Type.Object({
+    name: Type.String({ minLength: 1, maxLength: campaignNameLimit }),
+    color: Type.Optional(campaignColorBody),
+    startsAt: Type.Optional(campaignTimestampBody),
+    endsAt: Type.Optional(campaignTimestampBody),
+})
+
+export const updateCampaignBody = Type.Object({
+    name: Type.Optional(Type.String({ minLength: 1, maxLength: campaignNameLimit })),
+    color: Type.Optional(campaignColorBody),
+    startsAt: Type.Optional(campaignTimestampBody),
+    endsAt: Type.Optional(campaignTimestampBody),
+})
+
+export const postMarketingSchema = Type.Object({
+    campaignId: Type.Union([Type.String(), Type.Null()]),
+    campaignName: Type.Union([Type.String(), Type.Null()]),
+    utmOptOut: Type.Boolean(),
+})
+
+export const setPostMarketingBody = Type.Object({
+    campaignId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    utmOptOut: Type.Boolean(),
+})
+
+export const utmPreviewBody = Type.Object({
+    channelId: Type.String({ minLength: 1 }),
+    url: Type.String({ minLength: 1 }),
+    postId: Type.Optional(Type.String({ minLength: 1 })),
+})
+
+export const utmPreviewSchema = Type.Object({
+    /** The URL as it would leave at publish time; unchanged when not tracked. */
+    url: Type.String(),
+    tracked: Type.Boolean(),
 })
 
 export const createProjectCategoryBody = Type.Object({

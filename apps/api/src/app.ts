@@ -135,6 +135,7 @@ import { xChannelProfileValidationAdapter } from '@postdot/x'
 import { youtubeChannelProfileValidationAdapter } from '@postdot/youtube'
 import type { Registry } from '@prometheus-io/client'
 import { Elysia, setupTypebox } from 'elysia'
+import { createMirror } from 'exact-mirror'
 import { Type } from 'typebox'
 import * as typeboxCompile from 'typebox/compile'
 import * as typeboxSchema from 'typebox/schema'
@@ -247,6 +248,7 @@ import {
     createProjectSignatureService,
     type ProjectSignatureService,
 } from './modules/projects/signatures'
+import type { ConnectionHealthRuntime } from './modules/publishers/connection-health-runtime'
 import type { PublisherRuntime } from './modules/publishers/runtime'
 import { createReviewPageRoutes } from './modules/review/routes'
 import { createSharePageRoutes } from './modules/share/routes'
@@ -426,6 +428,8 @@ export interface PostdotAppOptions {
     readonly analytics?: AnalyticsStore
     /** Receives the leader-only scheduled engagement collection runtime. */
     readonly onAnalyticsCollection?: (runtime: AnalyticsCollectionRuntime) => void
+    /** The leader-only connection health runtime, handed back to start and stop it. */
+    readonly onConnectionHealth?: (runtime: ConnectionHealthRuntime) => void
     readonly providerAnalytics?: ProviderAnalyticsStore
     readonly taxonomy?: TaxonomyStore
     readonly clientGroups?: ClientGroupsStore
@@ -508,6 +512,7 @@ function resolveOAuthSecurity(
 
 function createDomainApp({
     onAnalyticsCollection,
+    onConnectionHealth,
     browserAccess,
     browserQueue,
     browserCommand,
@@ -649,8 +654,13 @@ function createDomainApp({
     // Elysia compiles its routes at runtime and loads the TypeBox namespaces
     // through a dynamic require it cannot bundle. The production image carries
     // the bundle only, so those namespaces are wired statically here: the
-    // bundler includes them and the image needs no node_modules.
+    // bundler includes them and the image needs no node_modules. The mirror
+    // cleaner is wired the same way: Elysia loads `exact-mirror` through a
+    // dynamic require that fails inside `bun build --compile` executables,
+    // and without this registration every validator silently falls back to
+    // TypeBox `Value.Clean()` on each request (Issue #572).
     setupTypebox({
+        exactMirror: createMirror,
         typebox: {
             type: typeboxType,
             system: typeboxSystem,
@@ -1005,6 +1015,7 @@ function createDomainApp({
         )
         .use(
             createProjectModule({
+                ...(mediaStore === undefined ? {} : { mediaStore }),
                 ...(accountOrigins?.[0] === undefined
                     ? {}
                     : { reviewLinkOrigin: accountOrigins[0] }),
@@ -1101,6 +1112,9 @@ function createDomainApp({
                 ...(onAnalyticsCollection === undefined
                     ? {}
                     : { onAnalyticsCollection: onAnalyticsCollection }),
+                ...(onConnectionHealth === undefined
+                    ? {}
+                    : { onConnectionHealth: onConnectionHealth }),
                 publicationComments: createPublicationCommentStore(database),
                 database,
                 providerAnalytics: providerAnalyticsStore,
@@ -1191,6 +1205,7 @@ export type PostdotApp = ReturnType<typeof createDomainApp>
 
 export function createApp({
     onAnalyticsCollection,
+    onConnectionHealth,
     browserService,
     browserSessions,
     browserPurger,
@@ -1505,6 +1520,7 @@ export function createApp({
     let wakeSharedAssistant: (() => void) | undefined
     const app = createDomainApp({
         onAnalyticsCollection,
+        onConnectionHealth,
         sharedAssistantWake: () => wakeSharedAssistant?.(),
         composerAssistStore,
         browserAccess: browserAccessGate,

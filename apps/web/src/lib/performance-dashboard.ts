@@ -428,6 +428,23 @@ export function engagementComparisonIsHonest(
     return previous.lastCollectedAt <= previousWindow.to
 }
 
+/**
+ * Whether the Performance toolbars have anything to act on (ADR-103 §2: filters and view
+ * controls appear only when there is something to filter).
+ *
+ * `hasPublishedHistory` answers for the whole record, never for the current period or
+ * filter, and stays `null` while that answer is unknown: an unknown history keeps the
+ * toolbars, so a slow read never hides a control on a guess. An active filter also keeps
+ * them, because a filter that narrowed the page to zero must stay clearable. Only a
+ * confirmed empty record with nothing active hides the whole row.
+ */
+export function performanceToolbarVisible(input: {
+    readonly hasPublishedHistory: boolean | null
+    readonly hasActiveFilter: boolean
+}): boolean {
+    return input.hasPublishedHistory !== false || input.hasActiveFilter
+}
+
 export interface HeatCell {
     readonly weekday: number
     readonly hour: number

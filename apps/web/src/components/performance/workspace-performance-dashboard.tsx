@@ -18,6 +18,7 @@ import { useLanguage } from '@/lib/i18n'
 import {
     civilDayLabel,
     completeWeeks,
+    performanceToolbarVisible,
     periodDays,
     seriesColors,
     weekStartKey,
@@ -48,12 +49,19 @@ export function WorkspacePerformanceDashboard({
     workspaceName,
     days,
     clientId,
+    hasPublishedHistory,
     onClientChange,
 }: {
     readonly workspaceId: string
     readonly workspaceName: string
     readonly days: PerformancePeriod
     readonly clientId: string | null
+    /**
+     * Whether anything was ever published in this workspace, answered outside the current
+     * period and client filter; `null` while that read is outstanding. The toolbar row
+     * hides only on a confirmed empty record (see `performanceToolbarVisible`).
+     */
+    readonly hasPublishedHistory: boolean | null
     readonly onClientChange: (next: string | null) => void
 }) {
     const { locale } = useLanguage()
@@ -122,6 +130,13 @@ export function WorkspacePerformanceDashboard({
     }
 
     const totals = workspaceQuery.data.totals
+    // Publications inside the current view already prove a history, whatever the
+    // widest-window read outstanding says; the row hides only on a confirmed empty
+    // record with no client filter to clear (ADR-103 §2).
+    const showToolbar = performanceToolbarVisible({
+        hasPublishedHistory: totals.published > 0 ? true : hasPublishedHistory,
+        hasActiveFilter: clientId !== null,
+    })
     const publishing = rows.filter(project => project.published > 0).length
     const withReadings = rows.filter(project => project.measuredPublications > 0).length
     const collectedAt = workspaceQuery.data.lastCollectedAt
@@ -195,21 +210,23 @@ export function WorkspacePerformanceDashboard({
 
     return (
         <div className="mt-4 flex min-w-0 flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
-                    <span>{workspaceName}</span>
-                    {collectedAt === null ? null : (
-                        <span>
-                            {m.performance_as_collected({
-                                date: formatDate(collectedAt, browserZone, locale),
-                            })}
-                        </span>
-                    )}
-                </p>
-                <div className="flex flex-wrap items-center gap-1">
-                    <FilterMenu groups={[clientGroup]} />
+            {showToolbar ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
+                        <span>{workspaceName}</span>
+                        {collectedAt === null ? null : (
+                            <span>
+                                {m.performance_as_collected({
+                                    date: formatDate(collectedAt, browserZone, locale),
+                                })}
+                            </span>
+                        )}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1">
+                        <FilterMenu groups={[clientGroup]} />
+                    </div>
                 </div>
-            </div>
+            ) : null}
 
             {totals.published === 0 ? (
                 <EmptyState
@@ -319,6 +336,7 @@ export function WorkspacePerformanceDashboard({
                                                     search={{
                                                         days,
                                                         deliveryChannel: undefined,
+                                                        deliveryCampaign: undefined,
                                                         compare: undefined,
                                                         timeAxis: undefined,
                                                         tagIds: undefined,

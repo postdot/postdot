@@ -23,6 +23,7 @@ export interface ProjectRow {
     readonly websiteUrl?: string | null
     readonly imageUrl?: string | null
     readonly imageSource?: IdentityImageSource | null
+    readonly marketingEnabled?: number
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -111,6 +112,15 @@ export interface PublicationRow {
     readonly recurrenceMaxRuns?: number | null
     readonly recurrenceRunCount?: number | null
     readonly recurrenceActive?: number | boolean | null
+    readonly recurrenceCadenceKind?: string | null
+    readonly recurrenceWeekday?: number | null
+    readonly recurrenceTime?: string | null
+    readonly recurrenceEndsAt?: number | null
+    readonly recurrencePausedAt?: number | null
+    readonly recurrenceVariantsJson?: string | null
+    readonly recurrenceRotation?: string | null
+    readonly recurrenceAnchorAt?: number | null
+    readonly recurrenceLastVariantIndex?: number | null
     readonly createdAt: number
     readonly updatedAt: number
 }

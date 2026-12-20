@@ -7,7 +7,7 @@ import {
     createNetworkControlledBinaryFetcher,
     createNetworkControlledFetcher,
 } from '@postdot/custom-http'
-import { createResourceLifecycleStore } from '@postdot/db'
+import { createProjectArchiveStore, createResourceLifecycleStore } from '@postdot/db'
 import {
     createFeedStore,
     createNotificationEmailStore,
@@ -98,6 +98,7 @@ import { createWebSearcher, createWebSearchSettingsService } from './modules/ass
 import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
+import { createProjectExportRuntime } from './modules/exports/export-runtime'
 import { createFeedFetcher, createFeedRuntime } from './modules/feeds/feed-runtime'
 import { createGifSettingsService, klipyAttribution } from './modules/gif'
 import { createGifDownloader, gifDownloadLimits } from './modules/gif/download'
@@ -127,6 +128,7 @@ import {
     createProjectRealtimeRuntime,
     type DraftChangeSignal,
 } from './modules/projects/realtime-runtime'
+import type { ConnectionHealthRuntime } from './modules/publishers/connection-health-runtime'
 import { createPublisherRuntime } from './modules/publishers/runtime'
 import { createOidcSettingsService } from './modules/sign-in/oidc-settings'
 import { createUsagePulseService } from './modules/usage-telemetry/pulse'
@@ -352,9 +354,20 @@ async function startServerWithRuntimeLock(
     shutdownRequested: () => boolean,
     server: ServerTopology
 ) {
+    // A signal that lands during synchronous startup cannot run its handler
+    // until the event loop turns: delivery waits for a macrotask turn, so
+    // microtask awaits in between still read a stale flag. Yield to the
+    // macrotask queue before every startup decision gated on the flag, so a
+    // stop sent any time after the runtime lock was acquired keeps the next
+    // step — opening the database, starting runtimes, or serving — from
+    // running at all.
+    const letPendingTerminationRun = async () => {
+        await new Promise(resolve => setTimeout(resolve, 0))
+    }
     const telemetryReady = initializeTelemetry()
     dependencies.flushTelemetry = async () => (await telemetryReady).shutdown()
     const telemetry = await telemetryReady
+    await letPendingTerminationRun()
     if (shutdownRequested()) return
     const { coordination } = server
     let resumeRuntimes: (() => Promise<void>) | undefined
@@ -661,6 +674,8 @@ async function startServerWithRuntimeLock(
     })
     const posterExtractor = createVideoPosterExtractor(objectStorage)
     let analyticsCollectionRuntime: AnalyticsCollectionRuntime | undefined
+    let projectExportRuntime: ReturnType<typeof createProjectExportRuntime> | undefined
+    let connectionHealthRuntime: ConnectionHealthRuntime | undefined
     let feedPollingRuntime: ReturnType<typeof createFeedRuntime> | undefined
     let posterRuntime: ReturnType<typeof createVideoPosterRuntime> | undefined
     const media = createMediaAssetStore(database, objectStorage, {
@@ -1081,6 +1096,8 @@ async function startServerWithRuntimeLock(
         await assistantRuntime?.close()
         await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
         await analyticsCollectionRuntime?.stop()
+        await projectExportRuntime?.stop()
+        await connectionHealthRuntime?.stop()
         await feedPollingRuntime?.stop()
         await emailRuntime?.stop()
         await personalRuntime?.stop()
@@ -1089,6 +1106,20 @@ async function startServerWithRuntimeLock(
     const assistantCoordination = server.assistantCoordination
     const assistantInternalUrl = () =>
         config.assistant.internalUrl ?? defaultAssistantInternalUrl(config.server.port)
+    // Archive requests are written by the leader, straight into the media store.
+    projectExportRuntime = createProjectExportRuntime({
+        database,
+        store: createProjectArchiveStore(database),
+        media: objectStorage,
+        onError: (error, context) => {
+            console.error('[postdot-export] archive build failed', context.exportId ?? '', error)
+            problemRecorder.record({
+                source: 'worker',
+                code: 'project_export_error',
+                error,
+            })
+        },
+    })
     // Feeds are polled by the leader like every other runtime, through the same
     // egress policy as assistant web reads. The store answers the switches, so an
     // installation or a project that turned feeds off costs one query per tick.
@@ -1107,6 +1138,9 @@ async function startServerWithRuntimeLock(
     const baseApp = createApp({
         onAnalyticsCollection: runtime => {
             analyticsCollectionRuntime = runtime
+        },
+        onConnectionHealth: runtime => {
+            connectionHealthRuntime = runtime
         },
         browserAccessSettings,
         browserQueue,
@@ -1303,6 +1337,10 @@ async function startServerWithRuntimeLock(
     resumeRuntimes = async () => {
         webhookRuntime?.start()
         analyticsCollectionRuntime?.start()
+        void projectExportRuntime
+            ?.start()
+            .catch(error => console.error('[postdot-export] runtime start failed', error))
+        connectionHealthRuntime?.start()
         feedPollingRuntime?.start()
         usagePulseRuntime.start()
         assistantDueRuntime.start()
@@ -1419,14 +1457,15 @@ async function startServerWithRuntimeLock(
         // One server: it leads at once, and runtimes start before serving.
         coordination.lead({ acquired: () => {}, lost: () => server.lose('Runtime leadership') })
         // A termination received during startup must not start a runtime that is
-        // already draining, and must not start serving. No signal can arrive
-        // between this check and the listen call, because no await separates them.
+        // already draining, and must not start serving.
+        await letPendingTerminationRun()
         if (shutdownRequested()) return
         if (!recovery.held()) {
             await resumeRuntimes().catch(error =>
                 console.error('[postdot-runtime] start failed', error)
             )
         }
+        await letPendingTerminationRun()
         if (shutdownRequested()) return
         notificationProjection.start()
         if (recovery.held())
@@ -1438,9 +1477,11 @@ async function startServerWithRuntimeLock(
                 console.info('[postdot-topology] this server now leads the background runtimes')
                 assistantLeadership?.acquired()
                 void (async () => {
+                    await letPendingTerminationRun()
                     if (shutdownRequested()) return
                     await reconcileAtStart()
                     await resumeRuntimes?.()
+                    await letPendingTerminationRun()
                     if (shutdownRequested()) return
                     notificationProjection.start()
                 })().catch(error => console.error('[postdot-runtime] start failed', error))
@@ -1449,11 +1490,9 @@ async function startServerWithRuntimeLock(
         })
         if (shutdownRequested()) return
     }
-    // A termination that arrived during synchronous startup queues behind
-    // that work, so its handler has not run yet and the flag above still
-    // reads false. Yield once so the pending handler runs before serving.
-    // Tracked in issue 254.
-    await new Promise(resolve => setTimeout(resolve, 0))
+    // Yield so a termination that queued behind synchronous startup runs
+    // its handler before the server starts serving.
+    await letPendingTerminationRun()
     if (shutdownRequested()) return
     app.listen({
         port: config.server.port,

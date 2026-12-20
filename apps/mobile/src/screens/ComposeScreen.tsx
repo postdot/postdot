@@ -46,8 +46,10 @@ import {
     isCadenceConflict,
     isTimeoutError,
     listChannelSets,
+    listChannelHealth,
     listChannels,
     listMediaPage,
+    listProjects,
     listSignatures,
     listProjectTags,
     MobileApiError,
@@ -131,9 +133,12 @@ interface PendingCadence {
 interface ComposeCatalog {
     readonly channels: readonly Channel[]
     readonly constraints: ReadonlyMap<string, BodyTextConstraint | null>
+    /** Channels whose connection needs a person before a post would fail. */
+    readonly needsAttention: ReadonlySet<string>
 }
 
 const noConstraints: ReadonlyMap<string, BodyTextConstraint | null> = new Map()
+const noAttention: ReadonlySet<string> = new Set()
 const MEDIA_THUMB_SIZE = 76
 
 function nativeHaptic(run: () => Promise<void>) {
@@ -260,7 +265,7 @@ export function ComposeScreen({
     const loadCatalog = useCallback(
         async (signal: AbortSignal): Promise<ComposeCatalog> => {
             if (client === null || projectId === null) {
-                return { channels: [], constraints: noConstraints }
+                return { channels: [], constraints: noConstraints, needsAttention: noAttention }
             }
             const loaded = await listChannels(client, projectId, signal)
             const active = loaded.filter(channel => channel.state === 'active')
@@ -282,7 +287,23 @@ export function ComposeScreen({
                     }
                 })
             )
-            return { channels: active, constraints: new Map(profiles) }
+            // A channel whose grant is about to lapse says so here, before the post goes out.
+            const attention = await (async () => {
+                try {
+                    const projects = await listProjects(client)
+                    const workspaceId =
+                        projects.find(project => project.id === projectId)?.workspaceId ?? null
+                    if (workspaceId === null) return noAttention
+                    const health = await listChannelHealth(client, workspaceId, signal)
+                    return new Set(
+                        health.filter(entry => entry.needsAttention).map(entry => entry.channelId)
+                    )
+                } catch (caught) {
+                    if (isQueryCanceled(caught)) throw caught
+                    return noAttention
+                }
+            })()
+            return { channels: active, constraints: new Map(profiles), needsAttention: attention }
         },
         [client, projectId]
     )
@@ -292,6 +313,7 @@ export function ComposeScreen({
     )
     const channels = catalog.data?.channels ?? null
     const constraints = catalog.data?.constraints ?? noConstraints
+    const needsAttention = catalog.data?.needsAttention ?? noAttention
     const loadTagsCatalog = useCallback(
         async (signal: AbortSignal) => {
             if (client === null || projectId === null) return []
@@ -1545,6 +1567,18 @@ export function ComposeScreen({
                                                     foregroundColor={theme.ink}
                                                 />
                                             </View>
+                                            {needsAttention.has(channel.id) ? (
+                                                <Text
+                                                    numberOfLines={1}
+                                                    style={{
+                                                        color: theme.muted,
+                                                        fontFamily: fontFor(500, locale),
+                                                        fontSize: 10,
+                                                        marginTop: 2,
+                                                    }}>
+                                                    {t('channels_needs_attention')}
+                                                </Text>
+                                            ) : null}
                                         </Pressable>
                                     )
                                 })}

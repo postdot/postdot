@@ -226,6 +226,17 @@ export function registerWorkspaceOperations(program: Command) {
     {
         const command = commandAt(
             program,
+            'workspaces channels health',
+            'Read every channel connection health in a workspace.'
+        )
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        runOperation<{ workspace: string }>(command, 'instance', ({ client, options }) =>
+            client.api.workspaces({ workspaceId: options.workspace })['connection-health'].get()
+        )
+    }
+    {
+        const command = commandAt(
+            program,
             'workspaces channels attach',
             'Attach a workspace channel to an authorized project.'
         )

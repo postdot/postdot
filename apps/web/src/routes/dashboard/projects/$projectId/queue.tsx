@@ -14,6 +14,7 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/queue')({
         ...(search.view === 'channels' ? { view: 'channels' as const } : {}),
         ...(typeof search.channelId === 'string' ? { channelId: search.channelId } : {}),
         ...(search.assignee === 'me' ? { assignee: 'me' as const } : {}),
+        ...(typeof search.campaignId === 'string' ? { campaignId: search.campaignId } : {}),
         filter: parseQueueFilter(search.filter),
         sort: parseQueueSort(search.sort),
         tagIds: parseTagIds(search.tagIds),
@@ -22,11 +23,12 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/queue')({
 })
 
 function QueueRoute() {
-    const { assignee, channelId, filter, sort, tagIds, view } = Route.useSearch()
+    const { assignee, campaignId, channelId, filter, sort, tagIds, view } = Route.useSearch()
     return (
         <PublicationQueuePage
             initialView={view === 'channels' ? 'queue' : 'posts'}
             channelId={channelId}
+            campaignId={campaignId}
             initialFilter={filter}
             initialSort={sort}
             initialTagIds={tagIds}

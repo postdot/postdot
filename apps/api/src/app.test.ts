@@ -996,6 +996,35 @@ describe('Postdot API', () => {
         }
     })
 
+    it('embeds the exact-mirror cleaner in the production bundle', async () => {
+        // Responses are identical with or without the mirror (the fallback
+        // is TypeBox `Value.Clean()`), so no HTTP assertion catches a
+        // missing registration. The compiled-build contract is that the
+        // bundler embeds the implementation; Elysia's own shim module
+        // (`elysia/dist/type/validator/exact-mirror.mjs`) is always
+        // present and only loads the package through a dynamic require
+        // that fails inside `bun build --compile` executables (#572).
+        const outdir = await mkdtemp(join(tmpdir(), 'postdot-bundle-'))
+        try {
+            const build = await Bun.build({
+                entrypoints: [join(import.meta.dir, 'index.ts')],
+                outdir,
+                target: 'bun',
+                metafile: true,
+            })
+            if (!build.success) {
+                throw new AggregateError(build.logs, 'Could not build the production bundle')
+            }
+            const inputs = Object.keys(build.metafile?.inputs ?? {})
+            const implementation = inputs.filter(input =>
+                /(^|\/)exact-mirror(@[^/]*)?\//.test(input)
+            )
+            expect(implementation.length).toBeGreaterThan(0)
+        } finally {
+            await rm(outdir, { recursive: true, force: true })
+        }
+    }, 60_000)
+
     it('preserves Better Auth session cookies through the Elysia mount', async () => {
         const { app, database } = await createFixture()
         const email = 'elysia-auth-mount@postdot.local'
@@ -1862,6 +1891,7 @@ describe('Postdot API', () => {
                 '/api/workspaces/{workspaceId}/channels/{channelId}/withdraw',
                 '/api/workspaces/{workspaceId}/channels/{channelId}/management',
                 '/api/workspaces/{workspaceId}/channels/{channelId}/cadence',
+                '/api/workspaces/{workspaceId}/connection-health',
                 '/api/settings/provider-setup',
                 '/api/settings/provider-setup/{provider}/test',
                 '/api/settings/provider-applications',
@@ -1915,6 +1945,11 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/share-links/{shareLinkId}',
                 '/api/workspaces/{workspaceId}/clients/{clientId}/share-links',
                 '/api/workspaces/{workspaceId}/clients/{clientId}/share-links/{shareLinkId}',
+                '/api/projects/{projectId}/marketing',
+                '/api/projects/{projectId}/campaigns',
+                '/api/projects/{projectId}/campaigns/{campaignId}',
+                '/api/projects/{projectId}/posts/{postId}/marketing',
+                '/api/projects/{projectId}/utm-preview',
                 '/api/projects/{projectId}/channels/{channelId}/assistant-instruction',
                 '/api/projects/{projectId}/channels/{channelId}/cadence',
                 '/api/projects/{projectId}/channels/find-slots',
@@ -2108,6 +2143,10 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/feeds/items',
                 '/api/projects/{projectId}/feeds/settings',
                 '/api/settings/feeds',
+                '/api/projects/{projectId}/exports',
+                '/api/projects/{projectId}/exports/{exportId}',
+                '/api/project-exports/{token}',
+                '/api/exports/import',
                 '/api/projects/{projectId}/analytics/provider/bluesky',
                 '/api/projects/{projectId}/analytics/provider/bluesky/latest',
                 '/api/projects/{projectId}/analytics/provider/bluesky/collect',
@@ -2977,7 +3016,7 @@ describe('Postdot API', () => {
                 email: { address: string | null; verified: boolean; available: boolean }
             }
             // Seven events (the weekly digest is the last), one column per channel.
-            expect(initialBody.preferences).toHaveLength(21)
+            expect(initialBody.preferences).toHaveLength(24)
             expect(initialBody.preferences.every(preference => !preference.enabled)).toBe(true)
             expect(initialBody.channels.map(channel => channel.channel)).toEqual([
                 'email',
@@ -3471,7 +3510,7 @@ describe('Postdot API', () => {
             expect(userPreferencesResponse.status).toBe(200)
             expect(
                 ((await userPreferencesResponse.json()) as { preferences: unknown[] }).preferences
-            ).toHaveLength(9)
+            ).toHaveLength(10)
 
             const userPreferenceUpdate = await jsonRequest(
                 app,

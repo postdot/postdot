@@ -1,6 +1,7 @@
 import {
     CLIENT_APPROVED_NOTIFICATION_TITLE,
     CLIENT_CHANGES_NOTIFICATION_TITLE,
+    CONNECTION_NEEDS_ATTENTION_NOTIFICATION_TITLE,
     WEBHOOK_PAUSED_NOTIFICATION_TITLE,
     webhookPausedNotificationHost,
 } from '@postdot/core'
@@ -72,6 +73,13 @@ export function notificationContent(
         notification.title === WEBHOOK_PAUSED_NOTIFICATION_TITLE
     ) {
         return { title: m.notification_webhook_paused_title({}, { locale }) }
+    }
+    // A connection alert says the same thing whatever repair it needs; the body names the channel.
+    if (
+        notification.kind === 'connection_needs_attention' &&
+        notification.title === CONNECTION_NEEDS_ATTENTION_NOTIFICATION_TITLE
+    ) {
+        return { title: m.notification_connection_title({}, { locale }) }
     }
     // A client decision is stored with one of two owned titles, and its reviewer's name lives in
     // the body, so the kind and title name the line without reading a person out of it.

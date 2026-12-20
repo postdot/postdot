@@ -79,8 +79,9 @@ export function PostCancellationDialog({
                                 if (succeeded) onOpenChange(false)
                             })
                         }}
-                        disabled={pending || count === 0}>
-                        {pending ? m.common_loading() : m.post_cancel_all_submit({ count: count })}
+                        disabled={pending || count === 0}
+                        aria-busy={pending}>
+                        {m.post_cancel_all_submit({ count: count })}
                     </Button>
                 </DialogFooter>
             </DialogContent>

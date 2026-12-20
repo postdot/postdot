@@ -96,6 +96,8 @@ export interface AnalyticsFiltersInput {
     readonly channelId?: string | null
     readonly provider?: string | null
     readonly deliveryMode?: DeliveryMode | null
+    /** Marketing tools only: restrict to the posts of one campaign. */
+    readonly campaignId?: string | null
 }
 
 export interface ProjectAnalyticsInput extends AnalyticsRangeInput, AnalyticsFiltersInput {
@@ -317,6 +319,7 @@ interface PublicationInventoryRow {
     readonly channelId: string
     readonly channelName: string
     readonly provider: string | null
+    readonly campaignId: string | null
 }
 
 interface CurrentJobRow {
@@ -328,6 +331,7 @@ interface CurrentJobRow {
     readonly channelId: string
     readonly channelName: string
     readonly provider: string | null
+    readonly campaignId: string | null
 }
 
 interface HistoricalFactRow {
@@ -341,12 +345,14 @@ interface HistoricalFactRow {
     readonly channelId: string | null
     readonly channelName: string | null
     readonly deliveryMode: DeliveryMode | null
+    readonly campaignId: string | null
 }
 
 interface AnalyticsFilters {
     readonly channelId?: string
     readonly provider?: string
     readonly deliveryMode?: DeliveryMode
+    readonly campaignId?: string
 }
 
 interface MutableCountMap {
@@ -518,7 +524,8 @@ export function createAnalyticsStore(
                publications.scheduled_at as scheduledAt,
                channels.id as channelId,
                channels.name as channelName,
-               publishers.kind as provider
+               publishers.kind as provider,
+               posts.campaign_id as campaignId
         from publications
         inner join posts
             on posts.project_id = publications.project_id
@@ -566,11 +573,15 @@ export function createAnalyticsStore(
                publications.delivery_mode as deliveryMode,
                channels.id as channelId,
                channels.name as channelName,
-               publishers.kind as provider
+               publishers.kind as provider,
+               posts.campaign_id as campaignId
         from jobs
         inner join publications
             on publications.project_id = jobs.project_id
            and publications.id = jobs.publication_id
+        inner join posts
+            on posts.project_id = publications.project_id
+           and posts.id = publications.post_id
         inner join project_channel_contexts as channels
             on channels.project_id = publications.project_id
            and channels.id = publications.channel_id
@@ -642,11 +653,15 @@ export function createAnalyticsStore(
                audit_events.created_at as occurredAt,
                coalesce(publications.channel_id, purged.channel_id) as channelId,
                channels.name as channelName,
-               coalesce(publications.delivery_mode, purged.delivery_mode) as deliveryMode
+               coalesce(publications.delivery_mode, purged.delivery_mode) as deliveryMode,
+               posts.campaign_id as campaignId
         from audit_events
         left join publications
             on publications.project_id = audit_events.project_id
            and publications.id = audit_events.entity_id
+        left join posts
+            on posts.project_id = publications.project_id
+           and posts.id = publications.post_id
         left join purged
             on publications.id is null
            and purged.entity_id = audit_events.entity_id
@@ -783,6 +798,10 @@ function normalizeFilters(input: AnalyticsFiltersInput): AnalyticsFilters {
         input.provider === undefined || input.provider === null
             ? undefined
             : requireNonBlank(input.provider, 'analytics provider')
+    const campaignId =
+        input.campaignId === undefined || input.campaignId === null
+            ? undefined
+            : requireNonBlank(input.campaignId, 'analytics campaignId')
     const deliveryMode =
         input.deliveryMode === undefined || input.deliveryMode === null
             ? undefined
@@ -793,7 +812,7 @@ function normalizeFilters(input: AnalyticsFiltersInput): AnalyticsFilters {
             'analytics deliveryMode must be manual or automatic'
         )
     }
-    return { channelId, provider, deliveryMode }
+    return { channelId, provider, deliveryMode, campaignId }
 }
 
 async function buildCurrentSnapshot(
@@ -813,7 +832,9 @@ async function buildCurrentSnapshot(
 
     for await (const row of publicationRows) {
         const dimension = currentDimension(row)
-        if (!matchesFilters(dimension, filters)) continue
+        if (!matchesFilters(dimension, filters) || !matchesCampaign(row.campaignId, filters)) {
+            continue
+        }
 
         publicationTotal += 1
         increment(byState, row.state)
@@ -848,7 +869,11 @@ async function buildCurrentSnapshot(
     let nextRunAt: number | null = null
 
     for await (const row of jobRows) {
-        if (row.deliveryMode !== 'automatic' || !matchesFilters(currentDimension(row), filters)) {
+        if (
+            row.deliveryMode !== 'automatic' ||
+            !matchesFilters(currentDimension(row), filters) ||
+            !matchesCampaign(row.campaignId, filters)
+        ) {
             continue
         }
         if (row.state === 'pending') {
@@ -932,7 +957,8 @@ async function buildHistoricalMetrics(
         if (!metadataResult.ok) accumulator.coverage.invalidMetadata += 1
         const metadata = metadataResult.metadata
         const dimension = deriveHistoricalDimension(row, metadata, row.action, accumulator.coverage)
-        const included = matchesFilters(dimension, filters)
+        const included =
+            matchesFilters(dimension, filters) && matchesCampaign(row.campaignId, filters)
 
         switch (row.action) {
             case publicationEventActions.created:
@@ -2082,6 +2108,16 @@ function matchesFilters(dimension: AnalyticsDimension, filters: AnalyticsFilters
         (filters.provider === undefined || dimension.provider === filters.provider) &&
         (filters.deliveryMode === undefined || dimension.deliveryMode === filters.deliveryMode)
     )
+}
+
+/**
+ * The campaign filter reads the post the row belongs to, not the dimension:
+ * the dimension shapes the response and must not change with the filter. A
+ * row whose post is gone (a purged publication) has no campaign and matches
+ * no campaign filter.
+ */
+function matchesCampaign(campaignId: string | null, filters: AnalyticsFilters): boolean {
+    return filters.campaignId === undefined || campaignId === filters.campaignId
 }
 
 function parseMetadata(metadataJson: string | null):

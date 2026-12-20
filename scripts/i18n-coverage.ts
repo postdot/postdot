@@ -68,6 +68,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'labs_settings_title',
             'auth_board_source_label',
             'media_info_usage_source',
+            'campaign_color_violet_label', // Violet is the French noun too.
             'project_tags_post_count', // Post is the French noun too.
             'search_posts',
             'shared_participants', // Participant is the same French noun.
@@ -122,7 +123,6 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'calendar_events',
             'calendar_view_agenda',
             'common_publication_count',
-            'common_revision',
             'date_time_picker_date',
             'editor_markdown',
             'editor_target_compatible',
@@ -188,6 +188,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'clients_color_label', // Color is the Spanish noun too.
+            'campaign_color_label', // Color is the Spanish noun too.
             'media_accessibility_badge',
             'release_studio',
             'labs_settings_title',
@@ -283,6 +284,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'meme_preset_story_label', // Story is the loanword German uses for this format.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'channel_sets_name_label', // Name is spelled the same in German.
+            'campaign_name_label', // Name is spelled the same in German.
             'signatures_text_label', // Text is spelled the same in German.
             'review_links_link', // Link is the native word in this language too.
             'publication_activity_changed_text_label', // Text is spelled the same in German.
@@ -355,7 +357,6 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'builder_videos',
             'calendar_preview_status',
             'calendar_view_agenda',
-            'common_revision',
             'editor_format_link',
             'editor_lab_spoiler',
             'editor_markdown',

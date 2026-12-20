@@ -138,8 +138,9 @@ export function PostDeletionDialog({
                                     }
                                 )
                             }}
-                            disabled={pending || !complete}>
-                            {pending || !complete ? m.common_loading() : m.post_delete_submit()}
+                            disabled={pending || !complete}
+                            aria-busy={pending}>
+                            {m.post_delete_submit()}
                         </Button>
                     ) : null}
                 </DialogFooter>

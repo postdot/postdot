@@ -459,15 +459,19 @@ test('adapt writes each channel version, and a stale accept-all writes nothing',
 
     // The composer pre-selects the first active channel on its single placeholder
     // target, so that channel is already a destination before any click; add whichever
-    // of the two is still only available.
+    // of the two is still only available. The chips mount while the server draft read
+    // is still in flight and the form stays hidden until it lands, so wait for one of
+    // the two states to be visible before branching on it: a snapshot taken in that
+    // window reads the preselected channel as not visible and clicks an available
+    // chip that never renders for it.
     await expect(page.locator('[data-channel-selected-button]')).toHaveCount(1)
     for (const channelId of channelIds) {
         const selected = page.locator(
             `[data-channel-selected-button][data-channel-id="${channelId}"]`
         )
-        if (!(await selected.isVisible())) {
-            await page.locator(`[data-channel-available][data-channel-id="${channelId}"]`).click()
-        }
+        const available = page.locator(`[data-channel-available][data-channel-id="${channelId}"]`)
+        await selected.or(available).waitFor()
+        if (!(await selected.isVisible())) await available.click()
         await expect(selected).toBeVisible()
     }
     // Visit both channel editors so their scopes render with real target ids.

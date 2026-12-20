@@ -481,20 +481,19 @@ export function PublicationFirstCommentPanel({
                             </p>
                         ) : null}
                         <div className="flex flex-wrap items-center gap-2">
-                            <Button type="submit" disabled={busy}>
-                                {save.isPending
-                                    ? m.common_loading()
-                                    : edit.conflict !== null
-                                      ? m.first_comment_save_against_current()
-                                      : suspended
-                                        ? m.first_comment_reactivate()
-                                        : m.first_comment_save_enable()}
+                            <Button type="submit" disabled={busy} aria-busy={save.isPending}>
+                                {edit.conflict !== null
+                                    ? m.first_comment_save_against_current()
+                                    : suspended
+                                      ? m.first_comment_reactivate()
+                                      : m.first_comment_save_enable()}
                             </Button>
                             {cancellable ? (
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     disabled={busy}
+                                    aria-busy={cancel.isPending}
                                     onClick={() => {
                                         setNotice(null)
                                         cancel.mutate({
@@ -502,9 +501,7 @@ export function PublicationFirstCommentPanel({
                                             ...nextRequest(),
                                         })
                                     }}>
-                                    {cancel.isPending
-                                        ? m.common_loading()
-                                        : m.first_comment_cancel()}
+                                    {m.first_comment_cancel()}
                                 </Button>
                             ) : null}
                         </div>

@@ -1185,26 +1185,57 @@ export function registerPublicationCommands(program: Command) {
     recurrence
         .command('set')
         .description(
-            'Repeat a publication every N days after it publishes, up to an optional maximum number of total runs.'
+            'Repeat a publication on a cadence (every N days, or weekly on one weekday), with optional run cap, end date, pause, and rotating text variants.'
         )
         .option('--project <id>', 'Project identifier (or profile default)')
         .requiredOption('--publication <id>', 'Publication identifier')
         .option('--every-days <n>', 'Repeat every N days (7 to 365)', positiveInteger)
-        .option('--max-runs <n>', 'Maximum total occurrences. Omit for unlimited.', positiveInteger)
+        .option(
+            '--weekday <day>',
+            'Repeat weekly on sun, mon, tue, wed, thu, fri or sat (or 0 to 6, 0 is Sunday)'
+        )
+        .option(
+            '--time <HH:MM>',
+            'Weekly slot time in the project time zone (default 09:00 with --weekday)'
+        )
+        .option(
+            '--max-runs <n>',
+            'Maximum total occurrences. Omit for unlimited when setting a new cadence.',
+            positiveInteger
+        )
+        .option(
+            '--ends-at <date>',
+            'Stop after this ISO date (YYYY-MM-DD runs to the end of that day) or datetime'
+        )
+        .option('--pause', 'Pause repetition without disabling it')
+        .option('--resume', 'Resume a paused repetition')
+        .option(
+            '--variant <text>',
+            'One alternative text for the rotation (repeatable, 2 to 5). The current text is the first version',
+            (value: string, previous: string[] | undefined) => [...(previous ?? []), value]
+        )
+        .option('--rotation <mode>', 'Variant rotation order: ordered or shuffle', 'ordered')
         .option('--disable', 'Disable automatic repetition for this publication')
         .option('--confirm', 'Apply the change. Required.')
         .addHelpText(
             'after',
-            '\nExamples:\n  postdot publications recurrence set --publication <id> --every-days 30 --confirm\n  postdot publications recurrence set --publication <id> --every-days 14 --max-runs 5 --confirm\n  postdot publications recurrence set --publication <id> --disable --confirm\nEach published occurrence schedules the next one intervalDays later. Disabling stops future occurrences; the current one still publishes.'
+            '\nExamples:\n  postdot publications recurrence set --publication <id> --every-days 30 --confirm\n  postdot publications recurrence set --publication <id> --weekday mon --time 09:00 --confirm\n  postdot publications recurrence set --publication <id> --pause --confirm\n  postdot publications recurrence set --publication <id> --disable --confirm\nEach published occurrence schedules the next one on the cadence. Disabling stops future occurrences; the current one still publishes. Omitting the cadence options keeps the stored cadence, so --pause and --resume work alone.'
         )
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<
-                PublicationOptions & {
+                {
                     everyDays?: number
+                    weekday?: string
+                    time?: string
                     maxRuns?: number
+                    endsAt?: string
+                    pause?: boolean
+                    resume?: boolean
+                    variant?: string[]
+                    rotation?: string
                     disable?: boolean
                     confirm?: boolean
-                }
+                } & PublicationOptions
             >()
             if (options.confirm !== true)
                 throw new CliError(
@@ -1213,42 +1244,150 @@ export function registerPublicationCommands(program: Command) {
                     2
                 )
             const disable = options.disable === true
-            if (!disable && options.everyDays === undefined)
+            if (options.pause === true && options.resume === true)
+                throw new CliError('Pass either --pause or --resume, not both.', 'invalid_input', 2)
+            if (
+                options.rotation !== undefined &&
+                options.rotation !== 'ordered' &&
+                options.rotation !== 'shuffle'
+            )
+                throw new CliError('Rotation must be ordered or shuffle.', 'invalid_input', 2)
+            if (
+                options.variant !== undefined &&
+                (options.variant.length < 2 || options.variant.length > 5)
+            )
+                throw new CliError('Pass between 2 and 5 --variant texts.', 'invalid_input', 2)
+            if (options.weekday !== undefined && options.everyDays !== undefined)
                 throw new CliError(
-                    'Pass --every-days <n> to enable repetition, or --disable to turn it off.',
+                    'Pass either --every-days or --weekday, not both.',
                     'invalid_input',
                     2
                 )
-            if (disable && (options.everyDays !== undefined || options.maxRuns !== undefined))
+            const weekdayNames: Record<string, number> = {
+                sun: 0,
+                mon: 1,
+                tue: 2,
+                wed: 3,
+                thu: 4,
+                fri: 5,
+                sat: 6,
+            }
+            let weekday: number | undefined
+            if (options.weekday !== undefined) {
+                const raw = options.weekday.trim().toLowerCase()
+                weekday = /^\d$/.test(raw) && Number(raw) <= 6 ? Number(raw) : weekdayNames[raw]
+                if (weekday === undefined)
+                    throw new CliError(
+                        'Weekday must be sun, mon, tue, wed, thu, fri, sat or 0 to 6.',
+                        'invalid_input',
+                        2
+                    )
+            }
+            if (options.time !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(options.time))
+                throw new CliError('Time must be HH:MM in 24-hour form.', 'invalid_input', 2)
+            let endsAt: number | undefined
+            if (options.endsAt !== undefined) {
+                const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(options.endsAt)
+                const parsed = Date.parse(options.endsAt)
+                if (Number.isNaN(parsed))
+                    throw new CliError(
+                        'Ends-at must be an ISO date or datetime.',
+                        'invalid_input',
+                        2
+                    )
+                endsAt = dateOnly ? parsed + 86_399_999 : parsed
+            }
+            const cadenceGiven = options.everyDays !== undefined || weekday !== undefined
+            if (
+                disable &&
+                (cadenceGiven ||
+                    options.maxRuns !== undefined ||
+                    options.pause === true ||
+                    options.resume === true ||
+                    options.variant !== undefined)
+            )
                 throw new CliError(
-                    'Pass --disable without --every-days or --max-runs.',
+                    'Pass --disable without cadence, cap, pause or variant options.',
                     'invalid_input',
                     2
                 )
             const { client, projectId } = projectConnection(options)
-            const body = await result(
-                client.api
-                    .projects({ projectId })
-                    .publications({ publicationId: options.publication })
-                    .recurrence.put(
-                        disable
-                            ? { enabled: false }
-                            : {
-                                  enabled: true,
-                                  intervalDays: options.everyDays,
-                                  maxRuns: options.maxRuns ?? null,
-                              }
-                    )
+            const route = client.api
+                .projects({ projectId })
+                .publications({ publicationId: options.publication })
+            if (disable) {
+                const body = await result(route.recurrence.put({ enabled: false }))
+                output(
+                    body,
+                    `Automatic repetition disabled for publication ${options.publication}.`,
+                    options
+                )
+                return
+            }
+            // Pause-only and variant-only updates keep the stored cadence: the
+            // server keeps omitted fields and rejects enabling with no cadence.
+            if (
+                !cadenceGiven &&
+                options.pause !== true &&
+                options.resume !== true &&
+                options.variant === undefined &&
+                options.maxRuns === undefined &&
+                endsAt === undefined
             )
+                throw new CliError(
+                    'Pass --every-days <n> or --weekday <day> to enable repetition, --pause or --resume to hold it, or --disable to turn it off.',
+                    'invalid_input',
+                    2
+                )
+            const putBody: {
+                enabled: true
+                intervalDays?: number
+                cadenceKind?: 'interval' | 'weekday'
+                weekday?: number
+                time?: string
+                maxRuns?: number | null
+                endsAt?: number | null
+                paused?: boolean
+                variants?: string[]
+                rotation?: 'ordered' | 'shuffle'
+            } = { enabled: true }
+            if (options.everyDays !== undefined) {
+                putBody.intervalDays = options.everyDays
+                putBody.maxRuns = options.maxRuns ?? null
+                putBody.endsAt = endsAt ?? null
+            } else if (weekday !== undefined) {
+                putBody.cadenceKind = 'weekday'
+                putBody.weekday = weekday
+                putBody.time = options.time ?? '09:00'
+                putBody.maxRuns = options.maxRuns ?? null
+                putBody.endsAt = endsAt ?? null
+            } else {
+                if (options.maxRuns !== undefined) putBody.maxRuns = options.maxRuns
+                if (endsAt !== undefined) putBody.endsAt = endsAt
+            }
+            if (options.pause === true) putBody.paused = true
+            else if (options.resume === true) putBody.paused = false
+            if (options.variant !== undefined) {
+                putBody.variants = options.variant
+                putBody.rotation = options.rotation === 'shuffle' ? 'shuffle' : 'ordered'
+            }
+            const body = await result(route.recurrence.put(putBody))
             const recurrenceSummary = body.publication.recurrence
+            const cadenceText =
+                recurrenceSummary?.cadence.kind === 'weekday'
+                    ? `weekly on weekday ${recurrenceSummary.cadence.weekday} at ${recurrenceSummary.cadence.time}`
+                    : recurrenceSummary?.cadence.kind === 'interval'
+                      ? `every ${recurrenceSummary.cadence.intervalDays} days`
+                      : 'on its cadence'
             output(
                 body,
-                disable || recurrenceSummary == null
+                recurrenceSummary == null
                     ? `Automatic repetition disabled for publication ${options.publication}.`
-                    : `Publication ${options.publication} repeats every ${recurrenceSummary.intervalDays} days` +
+                    : `Publication ${options.publication} repeats ${cadenceText}` +
                           (recurrenceSummary.maxRuns === null
                               ? ' without a maximum.'
-                              : `, up to ${recurrenceSummary.maxRuns} total runs.`),
+                              : `, up to ${recurrenceSummary.maxRuns} total runs.`) +
+                          (recurrenceSummary.paused ? ' It is paused.' : ''),
                 options
             )
         })

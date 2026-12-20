@@ -156,6 +156,7 @@ export type {
     RecordProviderAnalyticsObservationsResult,
 } from './provider-analytics-store'
 export { createManualStore } from './manual-store'
+export { createMarketingReader } from './manual-store/marketing-store'
 export { channelLifecycleBlockerCodes } from './manual-store/channel-lifecycle-store'
 export { createMediaAssetStore, MediaSourceCapacityError } from './media-asset-store'
 export { createNotificationStore } from './notification-store'
@@ -193,6 +194,16 @@ export {
     publisherCredentialEnvelopeVersion,
 } from './publisher-credential-crypto'
 export { createPublisherCredentialStore } from './publisher-credential-store'
+export { createConnectionHealthStore } from './connection-health-store'
+export type {
+    ConnectionChannelProject,
+    ConnectionHealthRecord,
+    ConnectionHealthStore,
+    ConnectionHealthStoreOptions,
+    ConnectionMaintenanceRecord,
+    StoredConnectionFailure,
+    StoredConnectionQuota,
+} from './connection-health-store'
 export {
     createProviderApplicationStore,
     providerApplicationOAuthModes,
@@ -252,6 +263,7 @@ export type {
     CreatePublisherCredentialResult,
     PublisherCredentialSecrets,
     PublisherCredentialRefreshContext,
+    PublisherCredentialSnapshot,
     PublisherCredentialStoreOptions,
     ReplacePublisherCredentialTokensInput,
     ReplacePublisherCredentialTokensResult,
@@ -839,6 +851,7 @@ export {
     type ResumableUploadCheckpointReader,
 } from './resumable-upload-checkpoints'
 export { jsonExtractTextSql } from './sql/dialect'
+export * from './project-archive-store'
 export * from './project-guideline-store'
 export * from './project-channel-set-store'
 export * from './project-signature-store'

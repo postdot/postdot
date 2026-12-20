@@ -33,6 +33,18 @@ export const catalogPortugalPortuguese: LocaleText = {
         body: '{reviewer} mencionou-o num comentário em {post}.',
         genericBody: 'Alguém o mencionou num comentário.',
     },
+    connection_needs_attention: {
+        reconnect: {
+            title: 'Canal precisa de atenção',
+            body: '{channel} precisa de ser reconectado antes da próxima publicação.',
+            genericBody: 'Um canal precisa de ser reconectado antes da próxima publicação.',
+        },
+        failing: {
+            title: 'Canal com falhas',
+            body: 'As chamadas para {channel} estão a falhar.',
+            genericBody: 'As chamadas para um canal estão a falhar.',
+        },
+    },
     post_assigned: {
         title: 'Publicação atribuída a si',
         body: '{post} foi-lhe atribuída.',

@@ -82,6 +82,7 @@ export function buildShowcaseData(now: number = Date.now()): ShowcaseData {
         id: 'showcase-project',
         name: 'Northwind Studio',
         timeZone: showcaseTimeZone,
+        workspaceId: null,
     }
 
     const channels: readonly Channel[] = [

@@ -50,6 +50,10 @@ const events: readonly { readonly kind: EventKind; readonly label: () => string 
         kind: 'post_comment_mention',
         label: m.personal_notifications_event_post_comment_mention,
     },
+    {
+        kind: 'connection_needs_attention',
+        label: m.personal_notifications_event_connection,
+    },
     { kind: 'post_assigned', label: m.personal_notifications_event_post_assigned_label },
     { kind: 'weekly_digest', label: m.personal_notifications_digest_label },
 ]
@@ -594,8 +598,9 @@ function AccountChannelForm({
                         variant="outline"
                         size="sm"
                         disabled={pending}
+                        aria-busy={pending}
                         onClick={() => void test()}>
-                        {pending ? m.common_loading() : m.personal_notifications_send_test()}
+                        {m.personal_notifications_send_test()}
                     </Button>
                 ) : null}
                 {settings.digest !== undefined && configured && settings.email.verified ? (
@@ -835,8 +840,13 @@ function FormChannelForm({
             <TestOutcomeLine outcome={outcome} />
             <div className="flex flex-wrap items-center gap-3">
                 {descriptor.fields.length > 0 ? (
-                    <Button type="submit" form={formId} size="sm" disabled={pending !== null}>
-                        {pending === 'save' ? m.common_loading() : m.common_save()}
+                    <Button
+                        type="submit"
+                        form={formId}
+                        size="sm"
+                        disabled={pending !== null}
+                        aria-busy={pending === 'save'}>
+                        {m.common_save()}
                     </Button>
                 ) : null}
                 <Button
@@ -852,8 +862,9 @@ function FormChannelForm({
                     variant="outline"
                     size="sm"
                     disabled={pending !== null}
+                    aria-busy={pending === 'test'}
                     onClick={() => void test()}>
-                    {pending === 'test' ? m.common_loading() : m.personal_notifications_send_test()}
+                    {m.personal_notifications_send_test()}
                 </Button>
                 {digestAvailable && channel.configured ? (
                     <Button
@@ -871,10 +882,9 @@ function FormChannelForm({
                         variant="ghost"
                         size="sm"
                         disabled={pending !== null}
+                        aria-busy={pending === 'remove'}
                         onClick={() => void remove()}>
-                        {pending === 'remove'
-                            ? m.common_loading()
-                            : m.personal_notifications_remove()}
+                        {m.personal_notifications_remove()}
                     </Button>
                 ) : null}
             </div>

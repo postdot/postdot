@@ -179,6 +179,7 @@ describe('mobile client contract', () => {
             workspaceId: null,
             primaryCategoryId: null,
             clientId: null,
+            marketingEnabled: false,
         }
         const mobileProject: MobileProject = project
         expect(mobileProject.timeZone).toBe('Europe/Paris')

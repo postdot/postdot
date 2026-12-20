@@ -154,10 +154,17 @@ export function readClientMetadataDocument(value: unknown, clientId: string): Cl
     const document = value as Record<string, unknown>
     if (document.client_id !== clientId) return { ok: false, reason: 'client_id_mismatch' }
     if (document.token_endpoint_auth_method !== undefined) {
-        // Only public clients: a confidential client keeps its secret with DCR or
-        // with an operator who registered it by hand.
+        // Only public clients exchange tokens here: the authorization code and
+        // its PKCE verifier authenticate the exchange, so a client that also
+        // supports `none` is read as a public client even when its document
+        // prefers a confidential method such as ChatGPT's private_key_jwt. A
+        // client that cannot do `none` at all keeps its secret with DCR or with
+        // an operator who registered it by hand.
         if (document.token_endpoint_auth_method !== 'none') {
-            return { ok: false, reason: 'confidential_client' }
+            const methods = stringList(document.token_endpoint_auth_methods_supported)
+            if (methods === null || !methods.includes('none')) {
+                return { ok: false, reason: 'confidential_client' }
+            }
         }
     }
     const redirectUris = stringList(document.redirect_uris)
@@ -172,8 +179,13 @@ export function readClientMetadataDocument(value: unknown, clientId: string): Cl
     }
     const grantTypes = stringList(document.grant_types)
     if (grantTypes === null) return { ok: false, reason: 'unsupported_grant' }
-    const grants = grantTypes.length === 0 ? ['authorization_code', 'refresh_token'] : grantTypes
-    if (grants.some(grant => !(supportedGrantTypes as readonly string[]).includes(grant))) {
+    const listed = grantTypes.length === 0 ? ['authorization_code', 'refresh_token'] : grantTypes
+    // Grants this server cannot run (ChatGPT also lists jwt-bearer) are dropped,
+    // not refused: the document stands or falls on the code flow it needs here.
+    const grants = listed.filter(grant =>
+        (supportedGrantTypes as readonly string[]).includes(grant)
+    )
+    if (!grants.includes('authorization_code')) {
         return { ok: false, reason: 'unsupported_grant' }
     }
     const responseTypes = stringList(document.response_types)

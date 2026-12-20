@@ -253,6 +253,31 @@ export function createPublicationDraftLifecycleStore(
         where p.project_id = ?1 and p.post_id = ?2 and t.trashed_at is not null
     `)
 
+    const loadPostUtmOptOutStatement = sql.statement<
+        { readonly utmOptOut: number },
+        [projectId: string, postId: string]
+    >(`select utm_opt_out as utmOptOut from posts where project_id = ?1 and id = ?2`)
+    const setPostUtmOptOutStatement = sql.statement<
+        { changes: number },
+        [utmOptOut: number, projectId: string, postId: string]
+    >(`update posts set utm_opt_out = ?1 where project_id = ?2 and id = ?3`)
+
+    /**
+     * A duplicate is a new post, and a new post starts tracked. Copy the
+     * source post's link-tracking opt-out onto it so duplicating an
+     * opted-out post never silently re-enables tracking on its links.
+     */
+    async function preserveUtmOptOutOnDuplicate(
+        projectId: string,
+        sourcePostId: string,
+        newPostId: string
+    ): Promise<void> {
+        const source = await loadPostUtmOptOutStatement.get(projectId, sourcePostId)
+        if (source !== null && source.utmOptOut === 1) {
+            await setPostUtmOptOutStatement.run(1, projectId, newPostId)
+        }
+    }
+
     function copyTarget(
         editor: PublicationEditorState,
         expired: ReadonlySet<string> = new Set()
@@ -502,6 +527,7 @@ export function createPublicationDraftLifecycleStore(
                     publications: copies,
                 })
                 if (created === null) return { kind: 'not_found' }
+                await preserveUtmOptOutOnDuplicate(projectId, source.id, created.post.id)
                 // Each copy has its own channel, so the channel pairs a copy with its original.
                 const copiedFrom = created.publications.flatMap(publication => {
                     const source = sources.find(item => item.channelId === publication.channelId)
@@ -581,6 +607,7 @@ export function createPublicationDraftLifecycleStore(
                     ],
                 })
                 if (created === null) return { kind: 'not_found' }
+                await preserveUtmOptOutOnDuplicate(projectId, editor.post.id, created.post.id)
 
                 const publication = created.publications[0]
                 if (publication === undefined) {
