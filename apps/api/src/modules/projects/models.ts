@@ -1472,13 +1472,23 @@ export const createPostBody = Type.Object(
     }
 )
 
+export const csvColumnMappingSchema = Type.Object({
+    text: Type.Union([Type.String(), Type.Null()]),
+    scheduledAt: Type.Union([Type.String(), Type.Null()]),
+    title: Type.Union([Type.String(), Type.Null()]),
+    channels: Type.Union([Type.String(), Type.Null()]),
+    mediaUrl: Type.Union([Type.String(), Type.Null()]),
+    link: Type.Union([Type.String(), Type.Null()]),
+    tags: Type.Union([Type.String(), Type.Null()]),
+})
+
 export const importPostsCsvBody = Type.Object(
     {
         csv: Type.String({
             minLength: 1,
             maxLength: 524288,
             description:
-                'The CSV file content. Needs a text header. Optional headers: channels (channel names or IDs separated by commas or semicolons), scheduled_at (ISO 8601 date and time) and title. At most 100 data rows and 512 KiB.',
+                'The CSV file content. Needs a text header. Optional headers: channels (channel names or IDs separated by commas or semicolons), scheduled_at (ISO 8601 date and time) and title. Mapped imports may also map a media URL, a link and tags: media URLs are imported as attachments, tags must name existing project tags, and a link value fails its row because posts have no link field. At most 100 data rows and 512 KiB.',
         }),
         dryRun: Type.Optional(
             Type.Boolean({
@@ -1493,7 +1503,53 @@ export const importPostsCsvBody = Type.Object(
                     'Channels used for rows whose channels cell is empty. Each ID must belong to the project.',
             })
         ),
+        preset: Type.Optional(
+            Type.String({
+                description:
+                    'A known export preset id (for example hootsuite or metricool) that pre-fills the column mapping. When set, mapping and dateFormat are read from the preset unless overridden.',
+            })
+        ),
+        mapping: Type.Optional(
+            Type.Intersect([csvColumnMappingSchema, Type.Object({})], {
+                description:
+                    'Column mapping from source CSV headers to Postdot import fields. When set, the CSV is rewritten through this mapping before validation.',
+            })
+        ),
+        dateFormat: Type.Optional(
+            Type.Union([Type.Literal('iso'), Type.Literal('us'), Type.Literal('eu')], {
+                description:
+                    'Date format used by the scheduledAt source column: iso (YYYY-MM-DD), us (MM/DD/YYYY) or eu (DD/MM/YYYY). Defaults to iso.',
+            })
+        ),
+        timeColumn: Type.Optional(
+            Type.Union([Type.String(), Type.Null()], {
+                description:
+                    'Header of a separate time column combined with the date column, for exports that split date and time. An explicit null disables the preset time column.',
+            })
+        ),
+        timeZone: Type.Optional(
+            Type.String({
+                minLength: 1,
+                maxLength: 100,
+                description:
+                    'IANA time zone used to read mapped date and time values that carry no offset, for example Europe/Paris. Defaults to the project time zone. Values with an explicit offset keep that offset.',
+            })
+        ),
+        channelNameToId: Type.Optional(
+            Type.Record(Type.String(), Type.String(), {
+                description:
+                    'Maps source account or channel names in the CSV to Postdot channel IDs. Every ID must be an active channel in this project. Names with no entry pass through and are matched by name or ID as usual.',
+            })
+        ),
         expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
+        importId: Type.Optional(
+            Type.String({
+                minLength: 1,
+                maxLength: 128,
+                description:
+                    'Stable id for one attempt at importing one file, unique per project (a client-generated UUID works). Resend the same CSV in the same row order with the same importId to retry after a lost response: each row then reports the post its first attempt created (status created, replayed true) instead of creating a second one. Receipts stay replayable for 30 days. A failed row may be corrected and resent under the same importId. A row another request is importing right now reports status in_progress. Use a fresh importId to import the same file again on purpose. Ignored with dryRun. Without an importId, nothing is remembered between requests and a retry may duplicate posts.',
+            })
+        ),
     },
     {
         example: {
@@ -1505,12 +1561,29 @@ export const importPostsCsvBody = Type.Object(
 
 export const importPostsCsvRowSchema = Type.Object({
     rowNumber: Type.Integer({ minimum: 2 }),
-    status: Type.Union([Type.Literal('valid'), Type.Literal('created'), Type.Literal('error')]),
+    status: Type.Union([
+        Type.Literal('valid'),
+        Type.Literal('created'),
+        Type.Literal('error'),
+        Type.Literal('in_progress'),
+    ]),
     error: Type.Optional(Type.String()),
+    errorCode: Type.Optional(
+        Type.String({
+            description:
+                'Machine-readable reason a media import failed this row, for example media_importer_missing, media_url_pending, media_url_failed, or the media importer error code. Absent for other row errors.',
+        })
+    ),
     resolvedChannels: Type.Array(Type.Object({ id: Type.String(), name: Type.String() })),
     scheduledAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     textPreview: Type.String(),
     postId: Type.Optional(Type.String()),
+    replayed: Type.Optional(
+        Type.Boolean({
+            description:
+                'True when this row was already created by an earlier request carrying the same importId, so postId names that first post and nothing new was created for this row.',
+        })
+    ),
 })
 
 export const importPostsCsvResponseSchema = Type.Object({
@@ -1518,6 +1591,31 @@ export const importPostsCsvResponseSchema = Type.Object({
     createdCount: Type.Integer({ minimum: 0 }),
     failedCount: Type.Integer({ minimum: 0 }),
     rows: Type.Array(importPostsCsvRowSchema),
+})
+
+export const importPostsCsvDetectBody = Type.Object({
+    csv: Type.String({
+        minLength: 1,
+        maxLength: 524288,
+        description: 'The CSV file content to inspect for column detection.',
+    }),
+})
+
+export const importPostsCsvDetectResponseSchema = Type.Object({
+    headers: Type.Array(Type.String()),
+    detected: csvColumnMappingSchema,
+    preset: Type.Union([
+        Type.Object({
+            id: Type.String(),
+            label: Type.String(),
+            verified: Type.Boolean(),
+        }),
+        Type.Null(),
+    ]),
+    dateFormat: Type.Union([Type.Literal('iso'), Type.Literal('us'), Type.Literal('eu')]),
+    dateFormatAmbiguous: Type.Boolean(),
+    channelValues: Type.Array(Type.String()),
+    rowCount: Type.Integer({ minimum: 0 }),
 })
 
 export const savePublicationComposerDraftBody = Type.Object({
