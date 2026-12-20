@@ -58,6 +58,7 @@ import {
     resolveAssistantToolProject,
     type AssistantApi,
 } from './assistant-tools'
+import type { AutomationPolicyGuard } from './automation-policy-guard'
 import {
     AssistantBrowserError,
     assistantBrowserTools,
@@ -257,6 +258,11 @@ interface OpenConversation {
     stopIndexing?: () => Promise<unknown>
     /** The project whose preferences the prompt carries (ADR-106 §6). */
     readonly memoryContext: { projectId: string | null }
+    /**
+     * Mid-run policy guard while an automation turn runs in this conversation
+     * (issue 573 step 4); null in ordinary person-driven turns.
+     */
+    automationGuard: AutomationPolicyGuard | null
     /** Re-checks the installation switches for memory and web tools before a message. */
     readonly refreshMemoryTools: () => Promise<void>
     /** Browser session keys (`projectId:name`) locked by this conversation during an active run. */
@@ -587,6 +593,100 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         return { api, isRevoked: () => revoked }
     }
 
+    /**
+     * The channel ids one automation tool call targets, resolved through the
+     * owner's own API access (issue 573 step 4): channel names become ids,
+     * and publication or post targets become their channels. Null when any
+     * target cannot be resolved, which a scoped automation refuses.
+     */
+    async function resolveAutomationCallChannels(
+        call: { readonly name: string; readonly arguments: Record<string, unknown> },
+        userId: string,
+        projectId: string
+    ): Promise<readonly string[] | null> {
+        const client = await createAssistantApi(userId)
+        if (client === null) return null
+        const api = client.api
+        const args = call.arguments
+        const wanted: string[] = []
+        if (typeof args.channelId === 'string' && args.channelId.length > 0)
+            wanted.push(args.channelId)
+        for (const field of ['channelIds', 'channels'] as const) {
+            const value = args[field]
+            if (!Array.isArray(value)) continue
+            for (const item of value) {
+                if (typeof item === 'string' && item.length > 0) wanted.push(item)
+            }
+        }
+        if (wanted.length > 0) {
+            const response = await api.call(
+                'GET',
+                `/api/projects/${encodeURIComponent(projectId)}/channels`
+            )
+            if (response.status >= 400 || !isRecord(response.body)) return null
+            const channels = (Array.isArray(response.body.channels) ? response.body.channels : [])
+                .filter(isRecord)
+                .map(channel => ({
+                    id: String(channel.id ?? ''),
+                    name: String(channel.name ?? ''),
+                }))
+            const resolved: string[] = []
+            for (const nameOrId of wanted) {
+                const match =
+                    channels.find(channel => channel.id === nameOrId) ??
+                    channels.find(channel => channel.name.toLowerCase() === nameOrId.toLowerCase())
+                if (match === undefined || match.id.length === 0) return null
+                resolved.push(match.id)
+            }
+            return resolved
+        }
+        const publicationIds: string[] = []
+        if (typeof args.publication === 'string' && args.publication.length > 0)
+            publicationIds.push(args.publication)
+        if (Array.isArray(args.publications)) {
+            for (const item of args.publications) {
+                if (typeof item === 'string' && item.length > 0) publicationIds.push(item)
+            }
+        }
+        if (publicationIds.length > 0) {
+            const resolved: string[] = []
+            for (const publicationId of publicationIds) {
+                const response = await api.call(
+                    'GET',
+                    `/api/projects/${encodeURIComponent(projectId)}/publications/${encodeURIComponent(publicationId)}/editor`
+                )
+                const publication =
+                    isRecord(response.body) && isRecord(response.body.editor)
+                        ? response.body.editor.publication
+                        : undefined
+                if (response.status >= 400 || !isRecord(publication)) return null
+                if (typeof publication.channelId !== 'string' || publication.channelId.length === 0)
+                    return null
+                resolved.push(publication.channelId)
+            }
+            return resolved
+        }
+        if (typeof args.post === 'string' && args.post.length > 0) {
+            const response = await api.call(
+                'GET',
+                `/api/projects/${encodeURIComponent(projectId)}/posts/${encodeURIComponent(args.post)}`
+            )
+            if (response.status >= 400 || !isRecord(response.body) || !isRecord(response.body.post))
+                return null
+            const publications = Array.isArray(response.body.post.publications)
+                ? response.body.post.publications
+                : []
+            const resolved: string[] = []
+            for (const publication of publications) {
+                if (!isRecord(publication)) continue
+                if (typeof publication.channelId === 'string' && publication.channelId.length > 0)
+                    resolved.push(publication.channelId)
+            }
+            return resolved.length > 0 ? resolved : null
+        }
+        return null
+    }
+
     async function loadApprovalSnapshots(
         harness: Harness,
         view: Parameters<AssistantFrameTracker['next']>[0],
@@ -644,6 +744,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const lib = await loadedPi()
         const access = await createModelAccess(settings)
         const byName = new Map(assistantAllTools.map(tool => [tool.name, tool]))
+        // Set by background automation turns (issue 573 step 4) and cleared by
+        // ordinary turns, so the hooks below enforce the run's grant mid-turn.
+        const automationGuardRef: { current: AutomationPolicyGuard | null } = { current: null }
         const window = access.contextWindow
         const reserve = Math.min(16_384, Math.floor(window / 4))
         const thinkingLevel: AssistantReasoningLevel =
@@ -665,7 +768,14 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 ): Promise<ToolExecutionResult> {
                     const rawSnapshot = await execApi.memo(APPROVAL_SNAPSHOT_MEMO, context)
                     const snapshot = isApprovalSnapshot(rawSnapshot) ? rawSnapshot : undefined
-                    if (tool.approval && snapshot === undefined)
+                    // A granted automation action (issue 573 step 4) runs on the
+                    // setup grant alone; every other approval tool still needs
+                    // its pinned snapshot.
+                    if (
+                        tool.approval &&
+                        snapshot === undefined &&
+                        automationGuardRef.current?.allows(execApi.callId) !== true
+                    )
                         return toolText('Not done: approval details are missing. Ask again.')
                     const client = await createAssistantApi(userId)
                     if (client === null)
@@ -1966,6 +2076,71 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             hooks: [
                 lib.durable.hook(lib.durable.ToolTask, {
                     beforeTool: async (call, api, context) => {
+                        // Automation runs (issue 573 step 4): every tool call is
+                        // checked against the run's live grant before anything
+                        // else, so no approval park, memory card or browser
+                        // action can outrun the grant in this conversation.
+                        const automationGuard = automationGuardRef.current
+                        if (automationGuard !== null) {
+                            const target = {
+                                id: call.id,
+                                name: call.name,
+                                arguments: call.arguments,
+                            }
+                            const decision = await automationGuard.check(target, async held =>
+                                resolveAutomationCallChannels(
+                                    held,
+                                    userId,
+                                    automationGuard.projectId
+                                )
+                            )
+                            if (decision.kind === 'block') return { block: decision.reason }
+                            if (decision.action !== null) {
+                                // Granted autonomous action: run now in the
+                                // automation's own project, without parking for
+                                // a person — the setup grant is the approval.
+                                const client = await createAssistantApi(userId)
+                                if (client === null)
+                                    return {
+                                        block: 'Not done: the assistant has no access for this person. They can send a new message to restore it.',
+                                    }
+                                try {
+                                    const project = await resolveAssistantToolProject(
+                                        client.api,
+                                        call.arguments.project
+                                    )
+                                    if (project.id !== automationGuard.projectId) {
+                                        const reason =
+                                            'Not done: this automation only acts in its own project, so the call is refused. Nothing was changed.'
+                                        automationGuard.noteBlocked(target, reason)
+                                        return { block: reason }
+                                    }
+                                    return {
+                                        arguments: {
+                                            ...call.arguments,
+                                            project: project.id,
+                                        },
+                                    }
+                                } catch (error) {
+                                    if (client.isRevoked()) {
+                                        await options.credentials.invalidate(userId)
+                                        return {
+                                            block: 'Not done: the assistant’s access key was revoked. The person can send a new message to restore it.',
+                                        }
+                                    }
+                                    if (error instanceof AssistantToolError) {
+                                        return {
+                                            block: `Not done: ${untrustedData(call.name, error.message)}`,
+                                        }
+                                    }
+                                    report(error)
+                                    return {
+                                        block: 'Not done: Postdot could not complete this action.',
+                                    }
+                                }
+                            }
+                            // Read-only: fall through to the normal flow below.
+                        }
                         if (preferenceWriteTools.has(call.name))
                             return memoryBeforeTool(call, api, context)
                         if (call.name === 'browser_submit')
@@ -2347,6 +2522,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 watchers: 0,
                 disconnect: new Set(),
                 memoryContext,
+                get automationGuard() {
+                    return automationGuardRef.current
+                },
+                set automationGuard(guard: AutomationPolicyGuard | null) {
+                    automationGuardRef.current = guard
+                },
                 refreshMemoryTools,
                 browserProfiles,
                 takeBrowserSignedOut: () => {
@@ -2807,7 +2988,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         text: string,
         projectId?: string,
         choiceEntryId?: string,
-        background = false
+        background = false,
+        automationGuard?: AutomationPolicyGuard
     ) {
         // Images load before the shared queue, in parallel and each with a timeout, so a slow
         // read never holds up other people's conversations.
@@ -2829,6 +3011,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             }
             if (!background) await options.credentials.ensure(userId)
             const assistant = await open(userId, id)
+            // Automation turns carry their mid-run policy guard (step 4);
+            // ordinary turns clear it so a later chat in this conversation
+            // follows the normal approval flow again.
+            assistant.automationGuard = automationGuard ?? null
             if ((await runningCount(keyFor(userId, id))) >= settings.limits.maxRunning)
                 throw new AssistantBusyError(
                     'The assistant is answering other people. Try again in a moment.'
@@ -3261,7 +3447,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             text: string,
             projectId?: string,
             choiceEntryId?: string,
-            background = false
+            background = false,
+            automationGuard?: AutomationPolicyGuard
         ) {
             const { submissionId } = await submitMessage(
                 userId,
@@ -3269,7 +3456,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 text,
                 projectId,
                 choiceEntryId,
-                background
+                background,
+                automationGuard
             )
             return { submissionId }
         },

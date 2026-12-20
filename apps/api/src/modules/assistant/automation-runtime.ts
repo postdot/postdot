@@ -8,6 +8,7 @@ import type {
     AssistantUsageStore,
 } from '@postdot/db'
 
+import { createAutomationPolicyGuard, type AutomationPolicyGuard } from './automation-policy-guard'
 import { nextAutomationRunAt } from './automation-schedule'
 import { untrustedData } from './prompt'
 import type { AssistantRuntime } from './runtime'
@@ -50,6 +51,12 @@ export interface AutomationExecutionContext {
     /** The smaller of the automation cap and the installation cap; null is unlimited. */
     readonly effectivePerRunTokenCap: number | null
     readonly model: string | null
+    /**
+     * The mid-run policy guard for this run (step 4): executors that drive
+     * tools through the Assistant runtime hand it to `send` so every
+     * mutating call is checked against the live grant before it runs.
+     */
+    readonly policyGuard?: AutomationPolicyGuard
 }
 
 export interface AutomationExecutionResult {
@@ -139,6 +146,7 @@ export function automationMissionText(context: AutomationExecutionContext): stri
         scope,
         `At most ${context.maxActionsPerRun} actions (drafts, schedules, publishes or replies) in this run.`,
         budget,
+        'Every changing tool call is checked against this grant before it runs; a call outside the grant, the channel scope or the action limit is refused and changes nothing.',
         'When something is beyond the grant above, beyond the action limit, or unclear, stop and say so in your summary instead of acting. Verify each result you claim by re-reading it. End with a short summary of what you checked, what you did and what still needs a person.',
         trigger,
     ].join('\n')
@@ -206,7 +214,8 @@ export function createRuntimeAutomationExecutor(options: {
                     automationMissionText(context),
                     context.projectId,
                     undefined,
-                    true
+                    true,
+                    context.policyGuard
                 )
             } catch (error) {
                 clearTimeout(timer)
@@ -422,6 +431,7 @@ export function createAutomationRunner(options: AutomationRunnerOptions) {
         }
         const effectivePerRunTokenCap = caps.length > 0 ? Math.min(...caps) : null
 
+        const guardUsage = options.usage
         const context: AutomationExecutionContext = {
             runId: run.id,
             automationId: automation.id,
@@ -437,6 +447,34 @@ export function createAutomationRunner(options: AutomationRunnerOptions) {
             maxActionsPerRun: automation.maxActionsPerRun,
             effectivePerRunTokenCap,
             model: automation.model,
+            // Mid-run enforcement (step 4): the guard re-reads the stored
+            // automation and the installation kill switch before every
+            // mutating tool call, so a grant revoked or a pause flipped
+            // while the model works stops the very next call.
+            policyGuard: createAutomationPolicyGuard({
+                automationId: automation.id,
+                projectId: automation.projectId,
+                readAutomation: async () => {
+                    const live = await options.store.getAutomation(
+                        automation.projectId,
+                        automation.id
+                    )
+                    return live === null
+                        ? null
+                        : {
+                              status: live.status,
+                              allowedActions: live.allowedActions,
+                              channelIds: live.channelIds,
+                              maxActionsPerRun: live.maxActionsPerRun,
+                          }
+                },
+                ...(guardUsage === undefined
+                    ? {}
+                    : {
+                          readAutomationsPaused: async () =>
+                              (await guardUsage.readBudgetSettings()).automationsPaused,
+                      }),
+            }),
         }
 
         let result: AutomationExecutionResult
@@ -494,10 +532,18 @@ export function createAutomationRunner(options: AutomationRunnerOptions) {
         }
 
         const next = nextRunAfter(automation, input.scheduledFor)
+        // Refused mid-run attempts stay visible in the run trace next to the
+        // actions that ran, so a guard refusal is never silent.
+        const actionsTaken = [
+            ...result.actionsTaken,
+            ...(context.policyGuard?.blockedAttempts.map(
+                attempt => `blocked:${attempt.toolName}`
+            ) ?? []),
+        ]
         const settled = await options.store.finishAutomationRun(run.id, {
             status,
             summary,
-            actionsTaken: [...result.actionsTaken],
+            actionsTaken,
             inputTokens: result.inputTokens,
             outputTokens: result.outputTokens,
             totalTokens: result.totalTokens,
