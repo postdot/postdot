@@ -198,7 +198,23 @@ async function startServer(dataDirectory: string, stage: 'source' | 'restored'):
             if (blocked.status !== 503)
                 throw new Error('Restored production container accepted writes')
         }
-        const dashboard = await verifyProductionDashboard(`http://127.0.0.1:${port}`)
+        // Enumerate every packaged asset from inside the image so lazy
+        // chunks the shell HTML never references are fetched too (#621):
+        // a chunk that exists on disk but answers 500 must fail acceptance.
+        const packagedAssets = JSON.parse(
+            runDocker([
+                'exec',
+                containerName,
+                'bun',
+                '-e',
+                "const glob = new Bun.Glob('assets/**/*'); const files = []; for await (const file of glob.scan('/app/public')) files.push('/' + file); console.log(JSON.stringify(files.sort()))",
+            ])
+        ) as string[]
+        const dashboard = await verifyProductionDashboard(
+            `http://127.0.0.1:${port}`,
+            undefined,
+            packagedAssets
+        )
         console.log(
             `The ${stage} production container served the dashboard shell and ${dashboard.assetCount} built assets.`
         )
