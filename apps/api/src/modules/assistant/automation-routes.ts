@@ -11,6 +11,7 @@ import { Type } from 'typebox'
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
 import {
+    AutomationAlreadyRunningError,
     AutomationNotActiveError,
     AutomationNotFoundError,
     type AutomationRunOutcome,
@@ -128,6 +129,17 @@ function presentRun(run: AgenticAutomationRun) {
     return { ...run, actionsTaken: [...run.actionsTaken] }
 }
 
+function schedulesEqual(
+    a: AgenticAutomationSchedule | null,
+    b: AgenticAutomationSchedule | null
+): boolean {
+    if (a === null || b === null) return a === b
+    if (a.hour !== b.hour || a.minute !== b.minute || a.timeZone !== b.timeZone) return false
+    const aDays = [...a.daysOfWeek].sort((x, y) => x - y)
+    const bDays = [...b.daysOfWeek].sort((x, y) => x - y)
+    return aDays.length === bDays.length && aDays.every((day, index) => day === bDays[index])
+}
+
 export interface AutomationRoutesOptions {
     readonly store: AgenticAutomationStore
     readonly access: AccessStore
@@ -183,7 +195,10 @@ export function registerAutomationRoutes<const Routes extends Record<string, unk
         if (channelIds === undefined || channelIds === null) return null
         if (options.listChannelIds === undefined) return null
         const available = await options.listChannelIds(projectId, userId)
-        if (available === null) return null
+        // Fail closed: an unreadable channel list must not wave through
+        // channel ids nobody verified belong to this project.
+        if (available === null)
+            return channelIds.length > 0 ? 'Choose channels of this project.' : null
         const allowed = new Set(available)
         return channelIds.some(channelId => !allowed.has(channelId))
             ? 'Choose channels of this project.'
@@ -400,9 +415,15 @@ export function registerAutomationRoutes<const Routes extends Record<string, unk
                         error: { code: 'invalid_channel', message: channelProblem },
                     })
 
+                // Recompute only when the trigger or the schedule values
+                // actually changed (or there is no stored instant to keep):
+                // echoing the same schedule must not skip a missed due run.
+                const triggerChanged =
+                    body.triggerKind !== undefined && body.triggerKind !== current.triggerKind
+                const scheduleChanged = !schedulesEqual(schedule, current.schedule)
                 const recomputeNext =
                     schedule !== null &&
-                    (body.schedule !== undefined || body.triggerKind !== undefined)
+                    (triggerChanged || scheduleChanged || current.nextRunAt === null)
                 const updated = await store.updateAutomation(
                     params.projectId,
                     params.automationId,
@@ -501,7 +522,7 @@ export function registerAutomationRoutes<const Routes extends Record<string, unk
                     operationId: 'runProjectAutomation',
                     summary: 'Run an agentic automation now',
                     description:
-                        'Starts one run with the stored grant, honouring the automations kill switch and the assistant budgets. A refused run (kill switch or spent budget) answers 429 and is recorded in the run history without any model spend. A paused automation answers 409 until it is resumed.',
+                        'Starts one run with the stored grant, honouring the automations kill switch and the assistant budgets. A refused run (kill switch or spent budget) answers 429 and is recorded in the run history without any model spend. A paused automation answers 409 until it is resumed, and an automation with a run already in progress answers 409 instead of starting a second overlapping run.',
                     tags: ['Projects'],
                 },
             },
@@ -530,6 +551,10 @@ export function registerAutomationRoutes<const Routes extends Record<string, unk
                     if (error instanceof AutomationNotActiveError)
                         return status(409, {
                             error: { code: 'automation_paused', message: error.message },
+                        })
+                    if (error instanceof AutomationAlreadyRunningError)
+                        return status(409, {
+                            error: { code: 'automation_already_running', message: error.message },
                         })
                     throw error
                 }

@@ -415,6 +415,12 @@ export function createAgenticAutomationStore(
     const runByIdStatement = sql.statement<RunRow, [string]>(`
         select ${runColumns} from agentic_automation_runs where id = ?1
     `)
+    const runningRunStatement = sql.statement<{ readonly present: number }, [string]>(`
+        select exists(
+            select 1 from agentic_automation_runs
+            where automation_id = ?1 and status = 'running'
+        ) as present
+    `)
     const listRunsStatement = sql.statement<RunRow, [string, number]>(`
         select ${runColumns} from agentic_automation_runs
         where automation_id = ?1 order by started_at desc, id desc limit ?2
@@ -449,6 +455,11 @@ export function createAgenticAutomationStore(
     async function readRun(id: string): Promise<AgenticAutomationRun | null> {
         const row = await runByIdStatement.get(id)
         return row === null ? null : toRun(row)
+    }
+
+    async function hasRunningRun(automationId: string): Promise<boolean> {
+        const row = await runningRunStatement.get(automationId)
+        return row !== null && Number(row.present) > 0
     }
 
     return {
@@ -584,7 +595,9 @@ export function createAgenticAutomationStore(
          * Claims one run by inserting its row as `running`. For a scheduled
          * occurrence the unique index admits one claim: a second claim of
          * the same (automation, scheduledFor) returns null instead of a
-         * second run. Manual runs carry no occurrence and always insert.
+         * second run. A manual run carries no occurrence, so it is refused
+         * (null) while this automation already has a run in progress —
+         * overlapping manual runs must not multiply the per-run action cap.
          */
         async startAutomationRun(
             input: StartAutomationRunInput
@@ -597,6 +610,7 @@ export function createAgenticAutomationStore(
                 )
                 if (existing !== null) return null
             }
+            if (scheduledFor === null && (await hasRunningRun(input.automationId))) return null
             const id = createId()
             try {
                 await insertRunStatement.run(
@@ -624,6 +638,11 @@ export function createAgenticAutomationStore(
         /** One run by id, or null when absent. */
         async getAutomationRun(runId: string): Promise<AgenticAutomationRun | null> {
             return readRun(runId)
+        },
+
+        /** Whether this automation already has a run in progress. */
+        async hasRunningAutomationRun(automationId: string): Promise<boolean> {
+            return hasRunningRun(automationId)
         },
 
         /** One automation's runs, newest first. */

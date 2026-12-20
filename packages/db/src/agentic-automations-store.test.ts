@@ -178,7 +178,8 @@ describe('agentic automations store', () => {
                     startedAt: 5_002,
                 })
             ).toBeNull()
-            // Manual runs carry no occurrence, so two of them both land.
+            // Manual runs carry no occurrence, but a run already in
+            // progress blocks a manual claim while it is running.
             const manualA = await store.startAutomationRun({
                 automationId: automation.id,
                 projectId: 'project-a',
@@ -193,7 +194,8 @@ describe('agentic automations store', () => {
                 triggeredByUserId: 'ada',
                 startedAt: 5_004,
             })
-            expect(manualA?.id).not.toBe(manualB?.id)
+            expect(manualA).toBeNull()
+            expect(manualB).toBeNull()
 
             const settled = await store.finishAutomationRun(first!.id, {
                 status: 'completed',
@@ -221,7 +223,7 @@ describe('agentic automations store', () => {
             // Settling twice is a no-op.
             expect(await store.finishAutomationRun(first!.id, { status: 'completed' })).toBeNull()
             const runs = await store.listAutomationRuns(automation.id)
-            expect(runs.map(run => run.id)).toEqual([manualB!.id, manualA!.id, first!.id])
+            expect(runs.map(run => run.id)).toEqual([first!.id])
         } finally {
             await closeTestDatabase(database)
         }
@@ -344,6 +346,54 @@ describe('agentic automations store', () => {
             expect(await store.getAutomation('project-a', automation.id)).toBeNull()
             expect(await store.getAutomationRun(run!.id)).toBeNull()
             expect(await store.deleteAutomation('project-a', automation.id)).toBe(false)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('a manual run is refused while another run is still running', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            await seed(database)
+            const store = createAgenticAutomationStore(database, { now: () => 1_000 })
+            const automation = await store.createAutomation({
+                projectId: 'project-a',
+                ownerUserId: 'ada',
+                name: 'Guarded',
+                instructions: 'Run.',
+                triggerKind: 'manual',
+            })
+            expect(await store.hasRunningAutomationRun(automation.id)).toBe(false)
+            const first = await store.startAutomationRun({
+                automationId: automation.id,
+                projectId: 'project-a',
+                triggeredBy: 'manual',
+                triggeredByUserId: 'ada',
+            })
+            expect(first?.status).toBe('running')
+            expect(await store.hasRunningAutomationRun(automation.id)).toBe(true)
+            expect(
+                await store.startAutomationRun({
+                    automationId: automation.id,
+                    projectId: 'project-a',
+                    triggeredBy: 'manual',
+                    triggeredByUserId: 'ada',
+                })
+            ).toBeNull()
+            await store.finishAutomationRun(first!.id, {
+                status: 'completed',
+                summary: 'Fine.',
+                finishedAt: 2_000,
+            })
+            expect(await store.hasRunningAutomationRun(automation.id)).toBe(false)
+            expect(
+                await store.startAutomationRun({
+                    automationId: automation.id,
+                    projectId: 'project-a',
+                    triggeredBy: 'manual',
+                    triggeredByUserId: 'ada',
+                })
+            ).not.toBeNull()
         } finally {
             await closeTestDatabase(database)
         }
