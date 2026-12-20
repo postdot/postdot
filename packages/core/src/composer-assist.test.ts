@@ -2,8 +2,17 @@ import { describe, expect, test } from 'bun:test'
 
 import type { ChannelProfileDefinition } from './channel-profile'
 import {
+    composerAssistActionSchema,
+    composerAssistActions,
+    composerAssistAltText,
+    composerAssistAltTextMaxLength,
+    composerAssistAltTextProposalSchema,
+    composerAssistAltTextRequestSchema,
     composerAssistApplyProposal,
     composerAssistChannelLimit,
+    composerAssistCustomInstructionMaxLength,
+    composerAssistProposalSchema,
+    composerAssistRequestSchema,
     composerAssistTargetText,
     composerAssistWarnings,
 } from './composer-assist'
@@ -181,6 +190,65 @@ describe('composer assist channel limit', () => {
 
     test('the title field reads the headline binding', () => {
         expect(composerAssistChannelLimit(profileWithLimits({}), 'title')).toBe(100)
+    })
+})
+
+describe('composer assist custom and alt-text schemas', () => {
+    test('custom is an action and its instruction is bounded in the request schema', () => {
+        const actions = composerAssistActionSchema as unknown as {
+            anyOf?: readonly { const?: unknown }[]
+        }
+        expect(actions.anyOf?.map(variant => variant.const)).toContain('custom')
+        expect(composerAssistActions).toContain('custom')
+        const properties = composerAssistRequestSchema.properties as Record<
+            string,
+            { minLength?: number; maxLength?: number }
+        >
+        expect(properties.instruction?.minLength).toBe(1)
+        expect(properties.instruction?.maxLength).toBe(composerAssistCustomInstructionMaxLength)
+    })
+
+    test('a single proposal may echo the custom instruction within its bound', () => {
+        const variants = composerAssistProposalSchema.anyOf as readonly {
+            properties?: Record<string, { minLength?: number; maxLength?: number }>
+        }[]
+        const single = variants.find(variant => 'instruction' in (variant.properties ?? {}))
+        expect(single?.properties?.instruction?.minLength).toBe(1)
+        expect(single?.properties?.instruction?.maxLength).toBe(
+            composerAssistCustomInstructionMaxLength
+        )
+    })
+
+    test('the alt-text schemas bound every field', () => {
+        const request = composerAssistAltTextRequestSchema.properties as Record<
+            string,
+            { minLength?: number; maxLength?: number }
+        >
+        expect(request.assetId?.minLength).toBe(1)
+        expect(request.assetId?.maxLength).toBe(100)
+        expect(request.filename?.maxLength).toBe(500)
+        expect(request.mimeType?.maxLength).toBe(100)
+        expect(request.accessibilityText?.maxLength).toBe(composerAssistAltTextMaxLength)
+        expect(request.postText?.maxLength).toBe(20000)
+        const proposal = composerAssistAltTextProposalSchema.properties as Record<
+            string,
+            { minLength?: number; maxLength?: number }
+        >
+        expect(proposal.assetId?.minLength).toBe(1)
+        expect(proposal.proposedText?.minLength).toBe(1)
+        expect(proposal.proposedText?.maxLength).toBe(composerAssistAltTextMaxLength)
+    })
+
+    test('alt text is trimmed, unquoted, flattened and cut at the limit', () => {
+        expect(composerAssistAltText('  "A  red\nkite" ')).toBe('A red kite')
+        expect(composerAssistAltText("  'A blue boat'  ")).toBe('A blue boat')
+        expect(composerAssistAltText('   ')).toBe('')
+        const long = `${'word '.repeat(300)}tail`
+        const bounded = composerAssistAltText(long)
+        expect(bounded.length).toBeLessThanOrEqual(composerAssistAltTextMaxLength)
+        expect(bounded.endsWith('word')).toBe(true)
+        const singleLongWord = composerAssistAltText('x'.repeat(1500))
+        expect(singleLongWord).toBe('x'.repeat(composerAssistAltTextMaxLength))
     })
 })
 

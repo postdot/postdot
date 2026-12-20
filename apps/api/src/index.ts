@@ -22,6 +22,7 @@ import {
     createAssistantConnectionsStore,
     createAssistantDueStore,
     createAssistantUsageStore,
+    createMediaGenerationStore,
     createAssistantMemoryStore,
     createAssistantPeopleStore,
     createInstallationAssistantSettingsStore,
@@ -784,6 +785,13 @@ export async function assembleProductionApp(
     const reconcileAtStart = async () => {
         if (recovery.held()) return
         await media.reconcile()
+        // Interrupted generation submissions park as submit_ambiguous here, on
+        // the leader, so a crash never leaves a fenced job to be re-spent.
+        await createMediaGenerationStore(database)
+            .recoverInterruptedSubmissions({ at: Date.now() })
+            .catch(error => {
+                console.error('[postdot-media-generation] recovery sweep failed', error)
+            })
         await identityImages.cleanupUnreferenced()
         await browserPurger?.purgePending().catch(error => {
             console.error('[postdot-browser] archive purge failed', error)

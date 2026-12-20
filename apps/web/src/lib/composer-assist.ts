@@ -1,4 +1,9 @@
-import type { ComposerAssistProposal, ComposerAssistRequest } from '@postdot/core'
+import type {
+    ComposerAssistAltTextProposal,
+    ComposerAssistAltTextRequest,
+    ComposerAssistProposal,
+    ComposerAssistRequest,
+} from '@postdot/core'
 import { useQuery } from '@tanstack/react-query'
 
 /**
@@ -61,6 +66,18 @@ export async function requestComposerAssistProposal(
     })
     if (!response.ok) throw await readError(response)
     return (await response.json()) as ComposerAssistProposal
+}
+
+export async function requestComposerAltText(
+    request: ComposerAssistAltTextRequest
+): Promise<ComposerAssistAltTextProposal> {
+    const response = await fetch('/api/assistant/composer-assist/alt-text', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(request),
+    })
+    if (!response.ok) throw await readError(response)
+    return (await response.json()) as ComposerAssistAltTextProposal
 }
 
 export async function saveComposerAssistPreference(optedOut: boolean): Promise<void> {

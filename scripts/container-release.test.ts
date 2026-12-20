@@ -9,7 +9,27 @@ const workflow = Bun.YAML.parse(
     jobs: {
         preflight: { steps: { name?: string; run?: string; with?: { script?: string } }[] }
         publish: {
-            permissions: { contents: string }
+            permissions: { contents: string; packages: string; 'pull-requests': string }
+            strategy: {
+                'fail-fast': boolean
+                matrix: { include: { arch: string; platform: string; runner: string }[] }
+            }
+            steps: {
+                name: string
+                if?: string
+                uses?: string
+                run?: string
+                with?: {
+                    script?: string
+                    platforms?: string
+                    push_by_digest?: string
+                    tags?: string
+                }
+            }[]
+        }
+        'merge-and-release': {
+            needs: string[]
+            permissions: { contents: string; packages: string; 'pull-requests': string }
             steps: { name: string; if?: string; run?: string; with?: { script?: string } }[]
         }
     }
@@ -215,7 +235,7 @@ it('rejects a release with approval or CI from a different head or PR', async ()
     await expect(evaluate({ gitTagExists: true })).rejects.toThrow('already exists')
 })
 
-const releaseStep = workflow.jobs.publish.steps.find(
+const releaseStep = workflow.jobs['merge-and-release'].steps.find(
     step => step.name === 'Publish the matching GitHub Release'
 )
 if (!releaseStep?.with?.script) throw new Error('GitHub Release step not found')
@@ -257,7 +277,10 @@ it('tags the accepted source and marks preview images as prereleases', async () 
     })
     expect(created[0]?.body).toContain(`ghcr.io/postdot/postdot@sha256:${'b'.repeat(64)}`)
     expect(created[0]?.body).toContain('/actions/runs/42')
-    expect(workflow.jobs.publish.permissions.contents).toBe('write')
+    expect(workflow.jobs['merge-and-release'].permissions.contents).toBe('write')
+    expect(workflow.jobs['merge-and-release'].permissions['pull-requests']).toBe('read')
+    expect(workflow.jobs.publish.permissions.contents).toBe('read')
+    expect(workflow.jobs.publish.permissions['pull-requests']).toBe('read')
     expect(releaseStep.if).toContain("steps.anonymous_pull.outcome == 'success'")
 })
 
@@ -319,7 +342,7 @@ it('prepares Studio before release creation and attaches files with usable check
             step => step.name === 'Require the tested commit to be on main or to contain it'
         )?.run
     ).toContain('git cat-file -e "${SOURCE_SHA}:scripts/studio-archive.ts"')
-    const steps = workflow.jobs.publish.steps
+    const steps = workflow.jobs['merge-and-release'].steps
     const packaged = steps.findIndex(
         step => step.name === 'Package Studio from the immutable published image'
     )
@@ -419,4 +442,60 @@ it('publishes edge and immutable edge-<short-sha> on main pushes via the shared 
     ).text()
     expect(actionText).toContain('linux/amd64,linux/arm64')
     expect(actionText).not.toContain(':latest')
+})
+
+it('builds each platform natively by digest and merges them only in the release job', async () => {
+    expect(workflow.jobs.publish.strategy['fail-fast']).toBe(false)
+    expect(workflow.jobs.publish.strategy.matrix.include).toEqual([
+        { arch: 'amd64', platform: 'linux/amd64', runner: 'ubuntu-24.04' },
+        { arch: 'arm64', platform: 'linux/arm64', runner: 'ubuntu-24.04-arm' },
+    ])
+    const build = workflow.jobs.publish.steps.find(
+        step => step.uses === './.github/actions/publish-container-image'
+    )
+    expect(build?.with?.platforms).toBe('${{ matrix.platform }}')
+    expect(build?.with?.push_by_digest).toBe('true')
+    expect(build?.with?.tags).toBeUndefined()
+    expect(
+        workflow.jobs.publish.steps.some(step => step.uses?.startsWith('actions/upload-artifact@'))
+    ).toBe(true)
+    expect(
+        workflow.jobs.publish.steps.some(
+            step =>
+                step.name === 'Check that main and the release head stayed fixed during acceptance'
+        )
+    ).toBe(true)
+
+    const merge = workflow.jobs['merge-and-release']
+    expect(merge.needs).toEqual(['preflight', 'accept', 'publish'])
+    const create = merge.steps.find(
+        step => step.name === 'Create and push the multi-platform manifest'
+    )
+    expect(create?.run).toContain('docker buildx imagetools create -t')
+    expect(create?.run).toContain('ghcr.io/postdot/postdot@${AMD64_DIGEST}')
+    expect(create?.run).toContain('ghcr.io/postdot/postdot@${ARM64_DIGEST}')
+    const manifest = merge.steps.find(
+        step => step.name === 'Verify both platforms in the published manifest'
+    )
+    expect(manifest?.run).toContain('architecture == "amd64"')
+    expect(manifest?.run).toContain('architecture == "arm64"')
+    for (const name of [
+        'Check that main and the release head stayed fixed during acceptance',
+        'Verify anonymous GHCR access',
+        'Record the image publication',
+    ]) {
+        expect(merge.steps.some(step => step.name === name)).toBe(true)
+    }
+
+    const workflowText = await Bun.file(
+        new URL('../.github/workflows/container-release.yml', import.meta.url)
+    ).text()
+    expect(workflowText).not.toContain('setup-qemu')
+
+    const actionText = await Bun.file(
+        new URL('../.github/actions/publish-container-image/action.yml', import.meta.url)
+    ).text()
+    expect(actionText).toContain('push-by-digest=true')
+    expect(actionText).toContain("inputs.push_by_digest != 'true'")
+    expect(actionText).toContain("inputs.push_by_digest == 'true'")
 })

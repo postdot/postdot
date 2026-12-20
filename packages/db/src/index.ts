@@ -163,6 +163,11 @@ export { createManualStore } from './manual-store'
 export { createMarketingReader } from './manual-store/marketing-store'
 export { channelLifecycleBlockerCodes } from './manual-store/channel-lifecycle-store'
 export { createMediaAssetStore, MediaSourceCapacityError } from './media-asset-store'
+export {
+    createMediaGenerationStore,
+    mediaGenerationJobStatuses,
+    mediaGenerationModalities,
+} from './media-generation-store'
 export { createNotificationStore } from './notification-store'
 export { createNotificationDeliveryStore } from './notification-delivery-store'
 export { createNotificationDestinationSecretStore } from './notification-destination-secret-store'
@@ -459,6 +464,15 @@ export type {
     ListMediaAssetsInput,
     UploadMediaInput,
 } from './media-asset-store'
+export type {
+    CreateMediaGenerationJobInput,
+    MediaGenerationJob,
+    MediaGenerationJobStatus,
+    MediaGenerationModality,
+    MediaGenerationMonthlyCapStatus,
+    MediaGenerationStore,
+    ReserveMediaGenerationJobResult,
+} from './media-generation-store'
 export type {
     ListNotificationsInput,
     ListUserNotificationsInput,

@@ -1553,6 +1553,22 @@ export async function captureApprovalSnapshot(
             const target = await readPublicationTarget(api, project, id)
             return { project, ...cross, targets: [target] }
         }
+        case 'generate_image': {
+            // Nothing to pin but the project: the card shows the exact prompt (and model)
+            // the person approves, and execution spends credits only for that parked call.
+            const prompt = requiredText(input.prompt, 'an image prompt')
+            const model =
+                typeof input.model === 'string' && input.model.trim() ? input.model.trim() : null
+            return {
+                project,
+                ...cross,
+                targets: [],
+                summaryLines: [
+                    `Image prompt: ${prompt.slice(0, 200)}`,
+                    ...(model === null ? [] : [`Image model: ${model.slice(0, 200)}`]),
+                ],
+            }
+        }
         default:
             throw new AssistantToolError(`Action ${name} cannot be snapshotted for approval.`)
     }

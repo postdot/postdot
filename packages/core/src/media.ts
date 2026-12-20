@@ -41,6 +41,19 @@ export function assertProviderMediaDeliveryTransition(
     assertTransition('provider media delivery', from, to, providerMediaDeliveryTransitions)
 }
 
+/**
+ * Where an AI-generated asset came from. Null (columns empty) for uploads.
+ * Recorded by Postdot at generation time because upload inspection strips
+ * image metadata, including any provenance a provider embedded.
+ */
+export interface MediaGenerationProvenance {
+    readonly origin: 'ai-generated'
+    readonly model: string
+    readonly prompt: string
+    /** ISO timestamp of the generation. */
+    readonly generatedAt: string
+}
+
 export interface MediaAsset {
     readonly id: string
     readonly projectId: string
@@ -57,6 +70,8 @@ export interface MediaAsset {
     readonly createdByActorId: string
     readonly createdAt: number
     readonly updatedAt: number
+    /** AI provenance for generated assets; absent for uploads. */
+    readonly generation?: MediaGenerationProvenance | null
 }
 
 export interface MediaRepresentation {

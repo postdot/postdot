@@ -1,6 +1,7 @@
 import type { AgenticAutomationAction } from '@postdot/db'
 
 import { assistantAllTools } from './assistant-tools'
+import { generateImageToolName } from './image-tools'
 import { webFetchToolName, webSearchToolName } from './web-tools'
 
 /**
@@ -122,6 +123,9 @@ const extraReadOnlyTools: ReadonlySet<string> = new Set([
  * automation harness does not know the tool at all.
  */
 export function classifyAutomationTool(name: string): ToolClass {
+    // Image generation spends provider credits per call. Phase 1 keeps it out of
+    // unattended runs entirely: fail closed as a mutating tool outside the grants.
+    if (name === generateImageToolName) return 'mutating'
     const mapped = toolActionClasses[name]
     if (mapped !== undefined) return mapped
     if (extraReadOnlyTools.has(name)) return 'read-only'
@@ -197,6 +201,13 @@ export class AutomationPolicyGuard {
         call: AutomationPolicyCall,
         resolveChannelIds: AutomationChannelResolver | undefined = this.resolveChannelIds
     ): Promise<AutomationPolicyDecision> {
+        if (call.name === generateImageToolName) {
+            return this.block(
+                call,
+                null,
+                'Not done: image generation spends provider credits, so it is refused in an automation run. Nothing was generated.'
+            )
+        }
         const toolClass = classifyAutomationTool(call.name)
         if (toolClass === 'read-only') return { kind: 'allow', action: null, counted: false }
 
