@@ -1,6 +1,8 @@
 {
     "extends": "@tala-tools/tsconfig/bun-react-library.json",
     "compilerOptions": {
+        "declaration": false,
+        "declarationMap": false,
         "types": ["bun"]
     },
     "include": ["src/**/*.ts", "src/**/*.tsx"],
