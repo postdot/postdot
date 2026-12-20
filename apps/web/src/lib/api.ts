@@ -253,6 +253,9 @@ export type AssistantMemory = Awaited<
     ReturnType<typeof api.listAssistantMemories>
 >['memories'][number]
 export type AssistantMemoryTopic = AssistantMemory['topic']
+export type AssistantUsage = Awaited<ReturnType<typeof api.getAssistantUsage>>
+export type AssistantBudgets = AssistantUsage['budgets']
+export type AssistantBudgetsInput = Parameters<typeof api.saveAssistantBudgets>[0]
 
 export const api = {
     async getProjectAnalytics(
@@ -660,6 +663,18 @@ export const api = {
 
     async listAssistantMemoryCounts() {
         return unwrap(await client.api.settings.assistant.memories.get())
+    },
+
+    // Assistant token usage and budgets (ADR-105 Phase 2): this month's totals
+    // per installation and per person, the caps, and the automations pause.
+    async getAssistantUsage() {
+        return unwrap(await client.api.settings.assistant.usage.get())
+    },
+
+    async saveAssistantBudgets(
+        input: Parameters<(typeof client.api.settings)['assistant']['usage']['budgets']['put']>[0]
+    ) {
+        return unwrap(await client.api.settings.assistant.usage.budgets.put(input))
     },
 
     async eraseAssistantMemories(userId?: string) {
