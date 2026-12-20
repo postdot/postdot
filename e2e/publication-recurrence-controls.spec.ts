@@ -95,7 +95,7 @@ test('weekly cadence previews next repeats and pause persists', async ({ page })
     })
 
     await panel.getByRole('switch', { name: 'Paused' }).click()
-    await expect(panel.getByText(/While paused this post is not due/)).toBeVisible()
+    await expect(panel.getByText(/While paused, nothing is scheduled/)).toBeVisible()
     await panel.getByRole('button', { name: 'Save repetition' }).click()
     await expect(panel.getByRole('button', { name: 'Save repetition' })).toBeDisabled()
     expect(await storedRecurrence(page, projectId, postId, publicationId)).toMatchObject({
@@ -109,7 +109,7 @@ test('weekly cadence previews next repeats and pause persists', async ({ page })
     await expect(
         panel.getByRole('switch', { name: 'Repeat automatically (Evergreen)' })
     ).toBeDisabled()
-    await expect(panel.getByText(/Resume this post to turn repetition off/)).toBeVisible()
+    await expect(panel.getByText(/Resume first to turn repetition off/)).toBeVisible()
     await panel.getByRole('switch', { name: 'Paused' }).click()
     await panel.getByRole('button', { name: 'Save repetition' }).click()
     await expect(panel.getByRole('button', { name: 'Save repetition' })).toBeDisabled()
