@@ -6176,5 +6176,80 @@
     "performance_day": "Dia",
     "performance_week": "Semana",
     "performance_not_reported_by_platform": "Não informado por nenhuma plataforma",
-    "performance_full_report": "Relatório completo"
+    "performance_full_report": "Relatório completo",
+    "project_archive_title": "Arquivo do projeto",
+    "project_archive_export_title": "Baixar arquivo do projeto",
+    "project_archive_export_description": "Posts, canais e configurações do projeto. Dados de login e feeds nunca são incluídos.",
+    "project_archive_export_button": "Baixar arquivo",
+    "project_archive_preparing_message": "Preparando seu arquivo. Isso pode levar um minuto.",
+    "project_archive_downloaded_message": "Arquivo baixado.",
+    "project_archive_failed_message": "Não foi possível preparar o arquivo. Tente novamente.",
+    "project_archive_expired_message": "Este link de download expirou. Baixe um arquivo novo.",
+    "project_archive_import_title": "Importar arquivo do projeto",
+    "project_archive_import_description": "Crie um projeto novo a partir de um arquivo de projeto.",
+    "project_archive_import_button": "Importar arquivo",
+    "project_archive_import_dialog_description": "O arquivo se torna um projeto novo aqui. Seus posts chegam sem canais.",
+    "project_archive_import_note": "Canais, publicações, comentários e mídia do arquivo não são recriados.",
+    "project_archive_import_limit_note": "Use um arquivo do Postdot de até 12 MB.",
+    "project_archive_choose_file_label": "Escolher arquivo",
+    "project_archive_change_file_label": "Trocar arquivo",
+    "project_archive_confirm_button": "Importar projeto",
+    "project_archive_open_button": "Abrir projeto",
+    "project_archive_skipped_channels_message": "Canais e suas publicações não foram importados.",
+    "project_archive_skipped_comments_message": "Comentários não foram importados.",
+    "project_archive_skipped_media_message": "A mídia não foi importada.",
+    "project_archive_skipped_feeds_message": "Feeds não foram importados.",
+    "project_archive_too_large_message": "Este arquivo passa de 12 MB. Escolha um arquivo menor.",
+    "project_archive_too_many_files_message": "Este arquivo tem arquivos demais. Escolha um arquivo menor.",
+    "project_archive_not_archive_message": "Este arquivo não é um arquivo de projeto do Postdot. Escolha um baixado do Postdot.",
+    "project_archive_newer_message": "Este arquivo veio de um Postdot mais recente. Atualize o Postdot e tente de novo.",
+    "project_archive_damaged_message": "Este arquivo está danificado ou incompleto. Baixe um arquivo novo e tente novamente.",
+    "project_archive_empty_message": "Este arquivo está vazio. Escolha outro arquivo.",
+    "project_archive_forbidden_message": "Você precisa gerenciar este espaço de trabalho para importar um projeto.",
+    "project_archive_import_failed_message": "Não foi possível importar o arquivo. Tente novamente.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post importado",
+                "countPlural=many": "{c} posts importados",
+                "countPlural=other": "{c} posts importados"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} etiqueta importada",
+                "countPlural=many": "{c} etiquetas importadas",
+                "countPlural=other": "{c} etiquetas importadas"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} assinatura importada",
+                "countPlural=many": "{c} assinaturas importadas",
+                "countPlural=other": "{c} assinaturas importadas"
+            }
+        }
+    ]
 }

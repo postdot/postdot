@@ -6076,5 +6076,77 @@
     "performance_day": "Dag",
     "performance_week": "Week",
     "performance_not_reported_by_platform": "Niet gerapporteerd door een platform",
-    "performance_full_report": "Volledig rapport"
+    "performance_full_report": "Volledig rapport",
+    "project_archive_title": "Projectarchief",
+    "project_archive_export_title": "Projectarchief downloaden",
+    "project_archive_export_description": "Posts, kanalen en projectinstellingen. Inloggegevens en feeds zijn nooit inbegrepen.",
+    "project_archive_export_button": "Archief downloaden",
+    "project_archive_preparing_message": "Je archief wordt voorbereid. Dit kan een minuut duren.",
+    "project_archive_downloaded_message": "Archief gedownload.",
+    "project_archive_failed_message": "Het archief kon niet worden voorbereid. Probeer het opnieuw.",
+    "project_archive_expired_message": "Deze downloadlink is verlopen. Download een nieuw archief.",
+    "project_archive_import_title": "Projectarchief importeren",
+    "project_archive_import_description": "Maak een nieuw project van een projectarchief.",
+    "project_archive_import_button": "Archief importeren",
+    "project_archive_import_dialog_description": "Het archief wordt hier een nieuw project. De posts komen zonder kanalen aan.",
+    "project_archive_import_note": "Kanalen, publicaties, reacties en media uit het archief worden niet opnieuw aangemaakt.",
+    "project_archive_import_limit_note": "Gebruik een Postdot-archief tot 12 MB.",
+    "project_archive_choose_file_label": "Archiefbestand kiezen",
+    "project_archive_change_file_label": "Bestand wijzigen",
+    "project_archive_confirm_button": "Project importeren",
+    "project_archive_open_button": "Project openen",
+    "project_archive_skipped_channels_message": "Kanalen en hun publicaties zijn niet geïmporteerd.",
+    "project_archive_skipped_comments_message": "Reacties zijn niet geïmporteerd.",
+    "project_archive_skipped_media_message": "Media is niet geïmporteerd.",
+    "project_archive_skipped_feeds_message": "Feeds zijn niet geïmporteerd.",
+    "project_archive_too_large_message": "Dit archief is groter dan 12 MB. Kies een kleiner archief.",
+    "project_archive_too_many_files_message": "Dit archief bevat te veel bestanden. Kies een kleiner archief.",
+    "project_archive_not_archive_message": "Dit bestand is geen Postdot-projectarchief. Kies er een dat uit Postdot is gedownload.",
+    "project_archive_newer_message": "Dit archief komt uit een nieuwere Postdot. Werk Postdot bij en probeer het opnieuw.",
+    "project_archive_damaged_message": "Dit archief is beschadigd of onvolledig. Download een nieuw archief en probeer het opnieuw.",
+    "project_archive_empty_message": "Dit archief is leeg. Kies een ander bestand.",
+    "project_archive_forbidden_message": "Je moet deze werkruimte beheren om een project te importeren.",
+    "project_archive_import_failed_message": "Het archief kon niet worden geïmporteerd. Probeer het opnieuw.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} bericht geïmporteerd",
+                "countPlural=other": "{c} berichten geïmporteerd"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} tag geïmporteerd",
+                "countPlural=other": "{c} tags geïmporteerd"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} handtekening geïmporteerd",
+                "countPlural=other": "{c} handtekeningen geïmporteerd"
+            }
+        }
+    ]
 }

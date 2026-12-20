@@ -6071,5 +6071,77 @@
     "performance_day": "Hari",
     "performance_week": "Pekan",
     "performance_not_reported_by_platform": "Tidak dilaporkan platform mana pun",
-    "performance_full_report": "Laporan lengkap"
+    "performance_full_report": "Laporan lengkap",
+    "project_archive_title": "Arsip proyek",
+    "project_archive_export_title": "Unduh arsip proyek",
+    "project_archive_export_description": "Postingan, saluran, dan pengaturan proyek. Detail masuk dan feed tidak pernah disertakan.",
+    "project_archive_export_button": "Unduh arsip",
+    "project_archive_preparing_message": "Menyiapkan arsip Anda. Ini bisa memakan waktu satu menit.",
+    "project_archive_downloaded_message": "Arsip diunduh.",
+    "project_archive_failed_message": "Arsip tidak dapat disiapkan. Coba lagi.",
+    "project_archive_expired_message": "Tautan unduhan ini sudah kedaluwarsa. Unduh arsip baru.",
+    "project_archive_import_title": "Impor arsip proyek",
+    "project_archive_import_description": "Buat proyek baru dari arsip proyek.",
+    "project_archive_import_button": "Impor arsip",
+    "project_archive_import_dialog_description": "Arsip menjadi proyek baru di sini. Postingannya tiba tanpa saluran.",
+    "project_archive_import_note": "Saluran, publikasi, komentar, dan media dalam arsip tidak dibuat ulang.",
+    "project_archive_import_limit_note": "Gunakan arsip Postdot hingga 12 MB.",
+    "project_archive_choose_file_label": "Pilih file arsip",
+    "project_archive_change_file_label": "Ganti file",
+    "project_archive_confirm_button": "Impor proyek",
+    "project_archive_open_button": "Buka proyek",
+    "project_archive_skipped_channels_message": "Saluran dan publikasinya tidak diimpor.",
+    "project_archive_skipped_comments_message": "Komentar tidak diimpor.",
+    "project_archive_skipped_media_message": "Media tidak diimpor.",
+    "project_archive_skipped_feeds_message": "Feed tidak diimpor.",
+    "project_archive_too_large_message": "Arsip ini lebih besar dari 12 MB. Pilih arsip yang lebih kecil.",
+    "project_archive_too_many_files_message": "Arsip ini berisi terlalu banyak file. Pilih arsip yang lebih kecil.",
+    "project_archive_not_archive_message": "File ini bukan arsip proyek Postdot. Pilih arsip yang diunduh dari Postdot.",
+    "project_archive_newer_message": "Arsip ini dibuat oleh Postdot yang lebih baru. Perbarui Postdot, lalu coba lagi.",
+    "project_archive_damaged_message": "Arsip ini rusak atau tidak lengkap. Unduh arsip baru dan coba lagi.",
+    "project_archive_empty_message": "Arsip ini kosong. Pilih file lain.",
+    "project_archive_forbidden_message": "Anda harus mengelola ruang kerja ini untuk mengimpor proyek.",
+    "project_archive_import_failed_message": "Arsip tidak dapat diimpor. Coba lagi.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} postingan diimpor",
+                "countPlural=other": "{c} postingan diimpor"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} tag diimpor",
+                "countPlural=other": "{c} tag diimpor"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} tanda tangan diimpor",
+                "countPlural=other": "{c} tanda tangan diimpor"
+            }
+        }
+    ]
 }

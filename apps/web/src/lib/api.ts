@@ -51,6 +51,25 @@ export type PublicationSummary = PublicationSummaryPage['publications'][number]
 export type PublicationClientReview = NonNullable<PublicationSummary['clientReview']>
 export type ProviderAnalyticsItem = ProviderAnalyticsItemContract
 
+/** One requested project archive and its download window, as the API reports it. */
+export interface ProjectExport {
+    readonly id: string
+    readonly status: 'queued' | 'running' | 'ready' | 'failed'
+    readonly bytes: number | null
+    readonly error: string | null
+    readonly createdAt: number
+    readonly completedAt: number | null
+    readonly expiresAt: number
+    readonly downloadUrl: string | null
+}
+
+/** What an archive import recreated, and what it carried but did not. */
+export interface ProjectArchiveImportResult {
+    readonly projectId: string
+    readonly counts: Readonly<Record<string, number>>
+    readonly skipped: readonly string[]
+}
+
 export type { PublicationFirstCommentItem, PublicationFirstCommentResponse } from '@postdot/client'
 
 import {
@@ -2159,6 +2178,39 @@ export const api = {
         )
     },
 
+    async listProjectExports(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).exports.get())
+    },
+
+    async createProjectExport(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).exports.post())
+    },
+
+    async importProjectArchive(input: { readonly archive: string; readonly workspaceId?: string }) {
+        return unwrap(
+            await client.api.exports.import.post({
+                archive: input.archive,
+                ...(input.workspaceId === undefined ? {} : { workspaceId: input.workspaceId }),
+            })
+        )
+    },
+
+    /**
+     * Reads a ready archive through its expiring link so a refusal (an expired
+     * link, lost editor access) arrives as an error to show, not as a downloaded
+     * error document. The caller saves the blob under the returned file name.
+     */
+    async fetchProjectArchiveDownload(downloadUrl: string, fallbackFileName: string) {
+        const response = await fetch(downloadUrl, { credentials: 'same-origin' })
+        if (!response.ok) throw errorFrom(response.status, await response.json().catch(() => null))
+        const disposition = response.headers.get('content-disposition') ?? ''
+        const named = /filename="([^"]+)"/.exec(disposition)
+        return {
+            blob: await response.blob(),
+            filename: named?.[1] ?? fallbackFileName,
+        }
+    },
+
     async createPost(projectId: string, input: WebApiRequests['createPost']) {
         return withCadenceConfirmation(async cadenceConfirmation =>
             unwrap(
@@ -3315,6 +3367,22 @@ function apiErrorMessage(code: string): string | null {
             return m.api_server_failed({ code: 'internal_error' })
         case 'notification_test_failed':
             return m.personal_notifications_test_failed()
+        case 'payload_too_large':
+            return m.project_archive_too_large_message()
+        case 'not_a_postdot_archive':
+            return m.project_archive_not_archive_message()
+        case 'unsupported_archive_version':
+            return m.project_archive_newer_message()
+        case 'invalid_archive':
+            return m.project_archive_damaged_message()
+        case 'empty_archive':
+            return m.project_archive_empty_message()
+        case 'no_workspace':
+            return m.project_archive_forbidden_message()
+        case 'expired':
+            return m.project_archive_expired_message()
+        case 'not_ready':
+            return m.project_archive_preparing_message()
         default:
             return null
     }

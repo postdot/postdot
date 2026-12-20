@@ -6176,5 +6176,80 @@
     "performance_day": "Giorno",
     "performance_week": "Settimana",
     "performance_not_reported_by_platform": "Non riportato da nessuna piattaforma",
-    "performance_full_report": "Report completo"
+    "performance_full_report": "Report completo",
+    "project_archive_title": "Archivio del progetto",
+    "project_archive_export_title": "Scarica archivio del progetto",
+    "project_archive_export_description": "Post, canali e impostazioni del progetto. Credenziali di accesso e feed non sono mai inclusi.",
+    "project_archive_export_button": "Scarica archivio",
+    "project_archive_preparing_message": "Preparazione dell’archivio in corso. Può richiedere un minuto.",
+    "project_archive_downloaded_message": "Archivio scaricato.",
+    "project_archive_failed_message": "Impossibile preparare l’archivio. Riprova.",
+    "project_archive_expired_message": "Questo collegamento di download è scaduto. Scarica un nuovo archivio.",
+    "project_archive_import_title": "Importa archivio del progetto",
+    "project_archive_import_description": "Crea un nuovo progetto da un archivio di progetto.",
+    "project_archive_import_button": "Importa archivio",
+    "project_archive_import_dialog_description": "L’archivio diventa un nuovo progetto qui. I suoi post arrivano senza canali.",
+    "project_archive_import_note": "Canali, pubblicazioni, commenti e media dell’archivio non vengono ricreati.",
+    "project_archive_import_limit_note": "Usa un archivio Postdot fino a 12 MB.",
+    "project_archive_choose_file_label": "Scegli file di archivio",
+    "project_archive_change_file_label": "Cambia file",
+    "project_archive_confirm_button": "Importa progetto",
+    "project_archive_open_button": "Apri progetto",
+    "project_archive_skipped_channels_message": "Canali e relative pubblicazioni non sono stati importati.",
+    "project_archive_skipped_comments_message": "I commenti non sono stati importati.",
+    "project_archive_skipped_media_message": "I media non sono stati importati.",
+    "project_archive_skipped_feeds_message": "I feed non sono stati importati.",
+    "project_archive_too_large_message": "Questo archivio supera i 12 MB. Scegli un archivio più piccolo.",
+    "project_archive_too_many_files_message": "Questo archivio contiene troppi file. Scegli un archivio più piccolo.",
+    "project_archive_not_archive_message": "Questo file non è un archivio di progetto Postdot. Scegline uno scaricato da Postdot.",
+    "project_archive_newer_message": "Questo archivio proviene da un Postdot più recente. Aggiorna Postdot e riprova.",
+    "project_archive_damaged_message": "Questo archivio è danneggiato o incompleto. Scarica un archivio nuovo e riprova.",
+    "project_archive_empty_message": "Questo archivio è vuoto. Scegli un altro file.",
+    "project_archive_forbidden_message": "Devi gestire questo spazio di lavoro per importare un progetto.",
+    "project_archive_import_failed_message": "Impossibile importare l’archivio. Riprova.",
+    "project_archive_imported_posts_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post importato",
+                "countPlural=many": "{c} post importati",
+                "countPlural=other": "{c} post importati"
+            }
+        }
+    ],
+    "project_archive_imported_tags_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} tag importato",
+                "countPlural=many": "{c} tag importati",
+                "countPlural=other": "{c} tag importati"
+            }
+        }
+    ],
+    "project_archive_imported_signatures_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} firma importata",
+                "countPlural=many": "{c} firme importate",
+                "countPlural=other": "{c} firme importate"
+            }
+        }
+    ]
 }
