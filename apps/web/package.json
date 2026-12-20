@@ -16,8 +16,8 @@
         "i18n:copy-length": "bun ../../scripts/i18n-copy-length.ts",
         "lint": "oxlint --deny-warnings .",
         "lint:fix": "oxlint --fix .",
-        "format": "oxfmt --check .",
-        "format:fix": "oxfmt --write .",
+        "format": "bun fmt --check .",
+        "format:fix": "bun fmt --write .",
         "typecheck": "tsc --noEmit",
         "test": "bun test",
         "clean": "rimraf dist .turbo"

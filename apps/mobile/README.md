@@ -146,7 +146,7 @@ From this directory:
 - `bun test src`: unit tests for the API helpers, queue grouping, server
   address handling and the query cache
 - `bun run lint`: oxlint with warnings denied
-- `bun run format`: oxfmt check
+- `bun run format`: bun fmt check
 
 App and test types are split: `tsconfig.json` typechecks the app without Bun
 globals, and `tsconfig.test.json` adds them for the unit tests only. The

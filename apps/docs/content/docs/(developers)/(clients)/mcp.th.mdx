@@ -171,13 +171,13 @@ agent ทำหน้าที่เป็นบัญชีของคุณ�
 
 Postdot เปิดเฉพาะเครื่องมือที่ได้รับอนุญาตตามความสามารถของการเชื่อมต่อและบทบาทปัจจุบันของบัญชีคุณ คีย์ที่จำกัดขอบเขตตามโปรเจกต์จัดการเวิร์กสเปซหรือการตั้งค่าของระบบไม่ได้
 
-| ด้าน                  | ตัวอย่าง                                                              |
-| -------------------- | ------------------------------------------------------------------- |
-| เวิร์กสเปซและการเข้าถึง  | จัดการเวิร์กสเปซ โปรเจกต์ สมาชิก ทีม และคำเชิญ                             |
-| ช่องทางและการเชื่อมต่อ   | อ่านช่องทางและการเชื่อมต่อ จัดการข้อมูลรับรองที่ไม่ใช่ OAuth และโปรไฟล์ของช่องทาง  |
-| โพสต์และการเผยแพร่     | สร้างฉบับร่าง แก้ไขและจัดตารางงาน เผยแพร่ ลองใหม่ หรือจัดการผลลัพธ์ที่ไม่ชัดเจน    |
-| แท็ก สื่อ และการวิเคราะห์ | จัดการแท็กและสื่อ อ่านเมตริกที่บันทึกไว้ หรือขอรีเฟรชที่รองรับ                      |
-| การติดตั้ง              | จัดการคีย์ API สมาชิก อีเมล การกู้คืน และแอปพลิเคชันของผู้ให้บริการด้วยอำนาจที่จำเป็น |
+| ด้าน                      | ตัวอย่าง                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| เวิร์กสเปซและการเข้าถึง   | จัดการเวิร์กสเปซ โปรเจกต์ สมาชิก ทีม และคำเชิญ                                        |
+| ช่องทางและการเชื่อมต่อ    | อ่านช่องทางและการเชื่อมต่อ จัดการข้อมูลรับรองที่ไม่ใช่ OAuth และโปรไฟล์ของช่องทาง     |
+| โพสต์และการเผยแพร่        | สร้างฉบับร่าง แก้ไขและจัดตารางงาน เผยแพร่ ลองใหม่ หรือจัดการผลลัพธ์ที่ไม่ชัดเจน       |
+| แท็ก สื่อ และการวิเคราะห์ | จัดการแท็กและสื่อ อ่านเมตริกที่บันทึกไว้ หรือขอรีเฟรชที่รองรับ                        |
+| การติดตั้ง                | จัดการคีย์ API สมาชิก อีเมล การกู้คืน และแอปพลิเคชันของผู้ให้บริการด้วยอำนาจที่จำเป็น |
 
 ใช้สคีมาของเครื่องมือเพื่อดูอาร์กิวเมนต์ สิทธิ์ ผลภายนอก และข้อกำหนดการยืนยันที่แน่นอนของแต่ละการดำเนินการ
 
@@ -193,13 +193,13 @@ Postdot เปิดเฉพาะเครื่องมือที่ได
 
 เปิด **บทสนทนา Assistant ที่แชร์ได้** ใน **การตั้งค่า → การติดตั้ง → ทั่วไป → Labs** ให้การกระทำที่ agent ต้องการ ทั้ง `conversation:read`, `conversation:write`, `conversation:manage` หรือ `conversation:approve` และการเข้าถึงโปรเจกต์ที่เกี่ยวข้อง ทุกการเรียกตรวจสอบการเข้าถึงปัจจุบัน มีเพียงผู้เขียนรอบสนทนาเท่านั้นที่อนุมัติการกระทำของรอบนั้นได้ และสิทธิ์เขียนหรือจัดการไม่ได้ให้สิทธิ์อนุมัติ
 
-| งาน           | เครื่องมือ MCP                                                                                                                                                                                                                                                                     |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| อ่านและดึงสถานะ | `list_shared_assistant_conversations`, `get_shared_assistant_conversation`, `get_shared_assistant_conversation_history`, `get_shared_assistant_conversation_status`                                                                                                             |
-| ค้นหา          | `search_shared_assistant_conversations`; คีย์ที่จำกัดตามโปรเจกต์ใช้ `list_project_shared_assistant_conversations` และ `search_project_shared_assistant_conversations` ด้วย                                                                                                              |
+| งาน              | เครื่องมือ MCP                                                                                                                                                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| อ่านและดึงสถานะ  | `list_shared_assistant_conversations`, `get_shared_assistant_conversation`, `get_shared_assistant_conversation_history`, `get_shared_assistant_conversation_status`                                                                                                             |
+| ค้นหา            | `search_shared_assistant_conversations`; คีย์ที่จำกัดตามโปรเจกต์ใช้ `list_project_shared_assistant_conversations` และ `search_project_shared_assistant_conversations` ด้วย                                                                                                      |
 | กล่าวถึงบุคคล    | `list_shared_assistant_mention_candidates`, `list_shared_assistant_mentions`, `read_shared_assistant_mentions`                                                                                                                                                                  |
-| เขียนและจัดการ  | `create_shared_assistant_conversation`, `send_shared_assistant_message`, `join_shared_assistant_conversation`, `leave_shared_assistant_conversation`, `update_shared_assistant_conversation`, `set_shared_assistant_conversation_state`, `delete_shared_assistant_conversation` |
-| ตัดสินใจหรือหยุด  | `decide_shared_assistant_effect`, `stop_shared_assistant_turn`                                                                                                                                                                                                                  |
+| เขียนและจัดการ   | `create_shared_assistant_conversation`, `send_shared_assistant_message`, `join_shared_assistant_conversation`, `leave_shared_assistant_conversation`, `update_shared_assistant_conversation`, `set_shared_assistant_conversation_state`, `delete_shared_assistant_conversation` |
+| ตัดสินใจหรือหยุด | `decide_shared_assistant_effect`, `stop_shared_assistant_turn`                                                                                                                                                                                                                  |
 
 ขอบเขตของบทสนทนาถูกกำหนดตอนสร้างและลดได้เท่านั้น การค้นหากรองขอบเขตก่อนจัดอันดับ การแบ่งหน้า ข้อความตัดตอน และจำนวนนับ การลบบทสนทนาต้องเก็บมันเข้าคลังก่อน [คู่มือ Studio](/th/docs/assistant#share-an-assistant-conversation) อธิบายว่าใครอ่านประวัติที่แชร์ได้บ้าง
 
@@ -218,11 +218,11 @@ Postdot เปิดเฉพาะเครื่องมือที่ได
 
 ใช้[ตั้งค่า Assistant](/th/docs/assistant-setup)สำหรับขั้นตอนการตั้งค่าและตัวแปรสภาพแวดล้อม ผู้ดูแลระบบต้องมี `instance:admin` ส่วนการเขียนและการลบต้องใช้ `confirm: true`
 
-| งาน                    | เครื่องมือ MCP                                                                                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| การเชื่อมต่อผู้ให้บริการ      | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection` |
+| งาน                       | เครื่องมือ MCP                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| การเชื่อมต่อผู้ให้บริการ  | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection` |
 | โมเดลและการตั้งค่าของระบบ | `list_assistant_models`, `get_assistant_settings`, `save_assistant_settings`                                                                           |
-| การพูดข้อความ            | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings`                                                             |
+| การพูดข้อความ             | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings`                                                             |
 
 ใช้ Studio เพื่อตรวจบทสนทนา เครื่องมือสำหรับตั้งค่าเปลี่ยนการเชื่อมต่อผู้ให้บริการและการตั้งค่าของระบบ แต่ไม่อ่านประวัติบทสนทนา
 

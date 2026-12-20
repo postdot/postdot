@@ -11,7 +11,7 @@
     },
     "scripts": {
         "lint": "oxlint --deny-warnings .",
-        "format": "oxfmt --check .",
+        "format": "bun fmt --check .",
         "typecheck": "tsc --noEmit",
         "test": "bun test"
     },
