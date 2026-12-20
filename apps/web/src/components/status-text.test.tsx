@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { motionFeaturesReady } from '@postdot/ui/motion/prefetch'
+import { useMotionFeaturesReady } from '@postdot/ui/motion'
 import type { ReactNode } from 'react'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -75,6 +75,12 @@ describe('PublicationStatus', () => {
 
 // The exit surface is a client behavior: presence flips the moment AnimatePresence
 // keeps a removed child for its exit, so the DOM test drives a real word change.
+// The word change must happen only after the async domMax features are ready:
+// StatusWordRoll mounts no AnimatePresence until useMotionFeaturesReady() flips,
+// because a word mounted inside AnimatePresence before the features register
+// holds no presence child and is evicted in the same commit as the swap. The
+// probe below waits on that same hook — resolving the feature chunk alone is
+// one microtask shorter than LazyMotion registering it.
 // requestAnimationFrame is frozen so no exit animation can complete mid-test and
 // the leaving word is always observed mid-exit. The complement — the leaving word
 // is actually unmounted once its exit completes — cannot be asserted in this
@@ -95,20 +101,37 @@ afterAll(() => {
     Reflect.deleteProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT')
 })
 
+let probeFeaturesReady = false
+
+/** Mirrors the gate inside StatusWordRoll so the test waits on the component's own signal. */
+function FeaturesReadyProbe() {
+    probeFeaturesReady = useMotionFeaturesReady()
+    return null
+}
+
 describe('StatusWordRoll exit surface', () => {
     test('the word sliding out leaves every query and interaction surface at once', async () => {
+        probeFeaturesReady = false
         const container = document.createElement('div')
         document.body.append(container)
         const root = createRoot(container)
         try {
             await act(async () => {
-                root.render(<StatusWordRoll word="Scheduled" tone="progress" />)
+                root.render(
+                    <>
+                        <StatusWordRoll word="Scheduled" tone="progress" />
+                        <FeaturesReadyProbe />
+                    </>
+                )
             })
-            // A cold LazyMotion swaps immediately. Wait for the same feature
-            // chunk it loads so this change exercises the animated path.
-            await act(async () => {
-                await motionFeaturesReady()
-            })
+            // A cold LazyMotion swaps immediately. Wait until the gate inside
+            // StatusWordRoll has opened (the probe reads the same hook), so
+            // the leaving word was mounted post-features inside
+            // AnimatePresence and this change exercises the animated path.
+            for (let attempt = 0; attempt < 50 && !probeFeaturesReady; attempt++) {
+                await act(async () => {})
+            }
+            expect(probeFeaturesReady).toBe(true)
             await act(async () => {
                 root.render(<StatusWordRoll word="Published" tone="positive" />)
             })
