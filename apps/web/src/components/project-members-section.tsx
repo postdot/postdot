@@ -209,6 +209,12 @@ export function ProjectMembersSection({
     const canManageAccess = canManageProject || canManageWorkspace
     const pendingInvitations =
         invitations?.filter(invitation => invitation.status === 'pending') ?? []
+    const assignableMembers =
+        workspace?.members.filter(
+            member => !userGrants?.some(grant => grant.userId === member.userId)
+        ) ?? []
+    const selectedMember =
+        assignableMembers.find(member => member.userId === selectedUserId) ?? null
     const assignableTeams =
         workspace?.teams.filter(team => !teamGrants?.some(grant => grant.teamId === team.id)) ?? []
 
@@ -400,17 +406,32 @@ export function ProjectMembersSection({
         <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
             <AccessPageHeader
                 column="management"
+                description={m.access_project_scope_description()}
                 title={m.access_title()}
                 action={
-                    canManageWorkspace ? (
-                        <Button
-                            onClick={() => {
-                                setError(null)
-                                setForm('invite')
-                            }}>
-                            <UserPlusRoundedIcon aria-hidden="true" />
-                            {m.access_project_invite_button()}
-                        </Button>
+                    canManageWorkspace || (canManageAccess && assignableMembers.length > 0) ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                            {canManageAccess && assignableMembers.length > 0 ? (
+                                <Button
+                                    variant={canManageWorkspace ? 'outline' : 'default'}
+                                    onClick={() => {
+                                        setError(null)
+                                        setForm('member')
+                                    }}>
+                                    {m.access_project_add_member()}
+                                </Button>
+                            ) : null}
+                            {canManageWorkspace ? (
+                                <Button
+                                    onClick={() => {
+                                        setError(null)
+                                        setForm('invite')
+                                    }}>
+                                    <UserPlusRoundedIcon aria-hidden="true" />
+                                    {m.access_project_invite_button()}
+                                </Button>
+                            ) : null}
+                        </div>
                     ) : undefined
                 }
             />
@@ -530,20 +551,6 @@ export function ProjectMembersSection({
                         })}
                     </ul>
                 )}
-                {canManageAccess &&
-                workspace?.members.some(
-                    member => !userGrants?.some(grant => grant.userId === member.userId)
-                ) ? (
-                    <Button
-                        className="mt-4"
-                        variant="outline"
-                        onClick={() => {
-                            setError(null)
-                            setForm('member')
-                        }}>
-                        {m.access_project_add_member()}
-                    </Button>
-                ) : null}
                 {pendingInvitations.length > 0 ? (
                     <section className="mt-8" aria-labelledby="project-invitations-title">
                         <h2
@@ -660,7 +667,7 @@ export function ProjectMembersSection({
                         </DialogTitle>
                     </DialogHeader>
                     {error ? (
-                        <p role="alert" className="text-sm text-destructive">
+                        <p role="alert" className="text-sm text-state-failed">
                             {error}
                         </p>
                     ) : null}
@@ -690,26 +697,25 @@ export function ProjectMembersSection({
                                     <Select
                                         value={selectedUserId}
                                         onValueChange={value => setSelectedUserId(value ?? '')}>
-                                        <SelectTrigger id="project-member-invite-email">
+                                        <SelectTrigger
+                                            className="w-full"
+                                            id="project-member-invite-email">
                                             <SelectValue
-                                                placeholder={m.access_project_member_placeholder()}
-                                            />
+                                                placeholder={m.access_project_member_placeholder()}>
+                                                {selectedMember ? selectedMember.name : undefined}
+                                            </SelectValue>
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {workspace?.members
-                                                .filter(
-                                                    member =>
-                                                        !userGrants?.some(
-                                                            grant => grant.userId === member.userId
-                                                        )
-                                                )
-                                                .map(member => (
-                                                    <SelectItem
-                                                        key={member.userId}
-                                                        value={member.userId}>
-                                                        {member.name}
-                                                    </SelectItem>
-                                                ))}
+                                            {assignableMembers.map(member => (
+                                                <SelectItem
+                                                    key={member.userId}
+                                                    value={member.userId}>
+                                                    <span className="truncate">{member.name}</span>
+                                                    <span className="ms-1.5 truncate text-xs text-muted-foreground">
+                                                        {member.email}
+                                                    </span>
+                                                </SelectItem>
+                                            ))}
                                         </SelectContent>
                                     </Select>
                                 )}
@@ -745,6 +751,20 @@ export function ProjectMembersSection({
                                 </Select>
                             </Field>
                         </div>
+                        {form === 'invite' && canManageAccess && assignableMembers.length > 0 ? (
+                            <p className="text-xs text-muted-foreground">
+                                {m.access_project_invite_existing_help()}{' '}
+                                <button
+                                    type="button"
+                                    className="cursor-pointer font-medium text-foreground underline underline-offset-4 hover:text-foreground/80"
+                                    onClick={() => {
+                                        setError(null)
+                                        setForm('member')
+                                    }}>
+                                    {m.access_project_add_member()}
+                                </button>
+                            </p>
+                        ) : null}
                         <DialogFooter>
                             <DialogClose
                                 render={

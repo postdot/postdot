@@ -1,4 +1,11 @@
 import { Button, buttonVariants } from '@postdot/ui/components/button'
+import {
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@postdot/ui/components/dialog'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { toast } from '@postdot/ui/components/toast'
@@ -36,6 +43,7 @@ export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps)
     const queryClient = useQueryClient()
     const [draft, setDraft] = useState('')
     const [deletingId, setDeletingId] = useState<string | null>(null)
+    const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(null)
     const queryKey = projectQueryKeys.ideas(projectId)
     const canWrite = access.canWrite()
 
@@ -87,6 +95,16 @@ export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps)
     })
 
     const ideas = ideasQuery.data?.ideas ?? []
+    const selectedIdea = ideas.find(item => item.post.id === selectedIdeaId) ?? null
+    const selectedSource = selectedIdea
+        ? (selectedIdea.post.sourceContent as { body?: { text?: string } })
+        : null
+    const selectedBody = selectedSource?.body?.text?.trim() ?? ''
+    const selectedAssigneeName =
+        selectedIdea === null || selectedIdea.post.assigneeUserId === null
+            ? null
+            : (memberNameById.get(selectedIdea.post.assigneeUserId) ??
+              selectedIdea.post.assigneeUserId)
 
     return (
         <div className="w-full">
@@ -147,7 +165,11 @@ export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps)
                             <li
                                 key={idea.post.id}
                                 className="flex items-start gap-4 px-4 py-3.5 transition-colors duration-(--duration-fast) hover:bg-surface-hover/40">
-                                <div className="min-w-0 flex-1">
+                                <button
+                                    type="button"
+                                    aria-haspopup="dialog"
+                                    className="min-w-0 flex-1 cursor-pointer rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-raised"
+                                    onClick={() => setSelectedIdeaId(idea.post.id)}>
                                     <p className="text-sm font-medium" dir="auto">
                                         {heading || m.ideas_title()}
                                     </p>
@@ -182,7 +204,7 @@ export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps)
                                             </span>
                                         ))}
                                     </p>
-                                </div>
+                                </button>
                                 <div className="flex shrink-0 items-center gap-1.5">
                                     <Link
                                         className={buttonVariants({
@@ -211,6 +233,75 @@ export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps)
                     })}
                 </ul>
             )}
+            <Dialog
+                open={selectedIdea !== null}
+                onOpenChange={open => {
+                    if (!open) setSelectedIdeaId(null)
+                }}>
+                <DialogContent
+                    aria-describedby={undefined}
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden"
+                    size="form">
+                    {selectedIdea !== null ? (
+                        <>
+                            <DialogHeader className="shrink-0">
+                                <DialogTitle className="pe-6" dir="auto">
+                                    {selectedIdea.post.title ?? m.ideas_title()}
+                                </DialogTitle>
+                            </DialogHeader>
+                            <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain pe-1 pb-2">
+                                {selectedBody.length > 0 ? (
+                                    <p
+                                        className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground"
+                                        dir="auto">
+                                        {selectedBody}
+                                    </p>
+                                ) : null}
+                                <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                    <span>
+                                        {formatProjectDateTime(
+                                            selectedIdea.post.updatedAt,
+                                            timeZone,
+                                            locale
+                                        )}
+                                    </span>
+                                    {selectedAssigneeName !== null ? (
+                                        <span dir="auto">
+                                            {m.post_assignee_label()}: {selectedAssigneeName}
+                                        </span>
+                                    ) : null}
+                                    {selectedIdea.tagIds.map(tagId => (
+                                        <span
+                                            key={tagId}
+                                            className="rounded-full bg-surface-control px-2 py-0.5"
+                                            dir="auto">
+                                            {tagNameById.get(tagId) ?? tagId}
+                                        </span>
+                                    ))}
+                                </p>
+                            </div>
+                            <DialogFooter className="shrink-0">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setSelectedIdeaId(null)}>
+                                    {m.common_close()}
+                                </Button>
+                                <Link
+                                    className={buttonVariants({
+                                        variant: 'default',
+                                        size: 'sm',
+                                    })}
+                                    params={{ projectId, postId: selectedIdea.post.id }}
+                                    to="/dashboard/projects/$projectId/posts/$postId">
+                                    {m.ideas_turn_into_post_label()}
+                                </Link>
+                            </DialogFooter>
+                        </>
+                    ) : null}
+                </DialogContent>
+            </Dialog>
         </div>
     )
 }

@@ -140,7 +140,7 @@ export function ChannelCreationDialog({
         setDefinitionIssueCount(0)
     }
 
-    function selectProfile(nextChoice: ProfileChoice) {
+    function selectProfile(nextChoice: ProfileChoice, fallbackName?: string) {
         if (nextChoice !== choice) {
             setValidationError(null)
             setDefinitionIssues([])
@@ -152,10 +152,14 @@ export function ChannelCreationDialog({
         }
         setChoice(nextChoice)
         // The manual name starts empty; its suggestion is only a placeholder,
-        // so typing never appends to a prefilled value. A name the person
-        // already typed survives switching profiles and back.
-        if (nextChoice === 'manual-message' && !nameEdited) setName('')
-        else if (!nameEdited) setName(suggestedName(nextChoice))
+        // so typing never appends to a prefilled value. When picking the manual
+        // fallback after an unmatched platform search, carry the searched name
+        // forward unless the person already typed a custom name.
+        if (nextChoice === 'manual-message' && !nameEdited) {
+            setName(fallbackName?.trim() ?? '')
+        } else if (!nameEdited) {
+            setName(suggestedName(nextChoice))
+        }
         if (nextChoice === 'custom' && (profileText === '' || nextChoice !== choice)) {
             const profile = profileForTemplate(templateId, templates)
             if (profile !== undefined) setProfileText(creationTextForTemplate(profile))
@@ -339,9 +343,29 @@ export function ChannelCreationDialog({
                                         value={platformSearch}
                                     />
                                     {visibleProfileChoices.length === 0 ? (
-                                        <p className="text-sm text-muted-foreground">
-                                            {m.search_empty()}
-                                        </p>
+                                        <div className="grid gap-2.5">
+                                            <p className="text-sm text-muted-foreground">
+                                                {m.channel_platform_search_manual_help({
+                                                    query: platformSearch.trim(),
+                                                })}
+                                            </p>
+                                            <div
+                                                className="grid gap-2 sm:grid-cols-2"
+                                                role="radiogroup"
+                                                aria-label={m.channel_profile()}>
+                                                <ProfileChoiceButton
+                                                    label={m.channel_manual_profile()}
+                                                    selected={choice === 'manual-message'}
+                                                    value="manual-message"
+                                                    onSelect={() =>
+                                                        selectProfile(
+                                                            'manual-message',
+                                                            platformSearch
+                                                        )
+                                                    }
+                                                />
+                                            </div>
+                                        </div>
                                     ) : (
                                         <div
                                             className="grid gap-2 sm:grid-cols-2"
