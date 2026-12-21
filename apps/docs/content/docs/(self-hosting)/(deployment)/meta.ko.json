@@ -4,6 +4,7 @@
     "pages": [
         "installation",
         "reverse-proxy",
+        "demo-mode",
         "studio-hosting",
         "cloudflare-studio",
         "kubernetes",

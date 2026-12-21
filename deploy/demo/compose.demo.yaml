@@ -1,0 +1,44 @@
+# Official demo deployment: one Postdot container behind your reverse proxy.
+# Copy demo.env.example to .env beside this file, fill the secrets and the
+# public origin, then start from this folder:
+#   docker compose -f compose.demo.yaml up -d --build --wait
+# The published image carries its own healthcheck (/health); --wait uses it,
+# and GET /ready confirms the demo session routes are mounted.
+services:
+    postdot-demo:
+        image: ${POSTDOT_IMAGE:-${POSTBOT_IMAGE:-postdot:local}}
+        build:
+            context: ../..
+        init: true
+        restart: unless-stopped
+        stop_grace_period: 30s
+        mem_limit: 2g
+        cpus: 2
+        pids_limit: 256
+        logging:
+            driver: json-file
+            options:
+                max-size: '10m'
+                max-file: '3'
+        ports:
+            - '127.0.0.1:${POSTDOT_HTTP_PORT:-${POSTBOT_HTTP_PORT:-3000}}:3000'
+        env_file:
+            - .env
+        environment:
+            NODE_ENV: production
+            PORT: '3000'
+            DB_FILE_NAME: /data/postdot.sqlite
+            POSTDOT_MIGRATIONS_DIR: /app/migrations
+            POSTDOT_WEB_ASSETS_DIR: /app/public
+            POSTDOT_MEDIA_DIRECTORY: /data/media
+            LOG_PRETTY: 'false'
+            POSTDOT_DEMO_MODE: 'true'
+            POSTDOT_DEMO_TTL_HOURS: '${POSTDOT_DEMO_TTL_HOURS:-4}'
+            POSTDOT_DEMO_MAX_WORKSPACE_MEDIA_BYTES: '${POSTDOT_DEMO_MAX_WORKSPACE_MEDIA_BYTES:-26214400}'
+            POSTDOT_TRUSTED_PROXIES: '${POSTDOT_TRUSTED_PROXIES:-}'
+        volumes:
+            - postdot-demo-data:/data
+
+volumes:
+    postdot-demo-data:
+        name: ${POSTDOT_DEMO_DATA_VOLUME:-postdot-demo-data}

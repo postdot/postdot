@@ -1,0 +1,136 @@
+---
+title: Official demo mode
+description: Run a public demo where each visitor gets an isolated workspace that expires on its own.
+---
+
+Official demo mode turns a normal installation into a public try-it instance. Each
+visitor who opens it gets a throwaway account and an isolated `demo-<uuid>`
+workspace with one seeded project. When the time to live runs out, Postdot deletes
+the workspace, its project and its media, and the visitor can start over with a
+fresh one. Use it for a hosted demo on your own domain. For a private team
+installation, follow [Installation](/docs/installation) instead and leave demo
+mode off: a normal installation never creates demo workspaces.
+
+The kit in `deploy/demo/` runs the same single container as the standard Compose
+setup, bound to loopback, with no browser sidecar and no email configuration. Put
+your HTTPS reverse proxy in front of it as described in
+[Reverse proxy](/docs/reverse-proxy).
+
+## What a demo workspace can and cannot do
+
+- **Nothing leaves the instance.** Publications settle locally and record a
+  `demo://postdot.demo/publications/<id>` receipt instead of contacting a
+  network. Replies and first comments settle the same way.
+- **Webhooks and feeds are refused.** Creating a webhook or a project feed from
+  a demo workspace returns `403` with code `demo_mode_disabled`.
+- **Email is never sent.** Demo mode ignores SMTP settings, so invitations and
+  password resets cannot leave the demo instance.
+- **The browser service stays off.** Demo mode runs without the Assistant
+  browser, and the kit starts no browser sidecar.
+- **Egress stays at its strictest.** Configured private outbound destinations
+  are ignored in demo mode. Leave `POSTDOT_OUTBOUND_PRIVATE_DESTINATIONS` unset.
+- **Media has a per-workspace quota.** Uploads stop with `413` and code
+  `demo_media_quota_exceeded` once the workspace reaches its byte budget.
+- **Demo users are not administrators.** A demo account is a workspace member
+  only. It cannot open installation settings or create other workspaces.
+
+A visitor can reset the current workspace with `POST /api/demo/reset`, which
+wipes and reseeds it and starts a fresh time to live.
+
+## Settings
+
+`deploy/demo/compose.demo.yaml` sets demo mode on and binds the container to
+`127.0.0.1`. Copy `deploy/demo/demo.env.example` to `.env` beside it and adjust:
+
+| Variable                                 | Kit value              | Meaning                                                           |
+| ---------------------------------------- | ---------------------- | ----------------------------------------------------------------- |
+| `POSTDOT_DEMO_MODE`                      | `true`                 | Mounts `POST /api/demo/session` and `POST /api/demo/reset`.       |
+| `POSTDOT_DEMO_TTL_HOURS`                 | `4`                    | Hours a demo workspace lives before cleanup deletes it (1 to 72). |
+| `POSTDOT_DEMO_MAX_WORKSPACE_MEDIA_BYTES` | `26214400`             | Stored media bytes allowed per demo workspace (25 MiB).           |
+| `POSTDOT_TRUSTED_PROXIES`                | `127.0.0.1/32,::1/128` | Reverse-proxy peers trusted for per-client limits. See below.     |
+
+The cleanup pass runs every minute and deletes each workspace older than the
+time to live, together with its demo user and stored media. A real workspace
+that happens to use a `demo-` slug is never treated as a demo workspace: cleanup
+requires an explicit demo marker in the workspace metadata.
+
+## Trusted proxies and the session limit
+
+`POST /api/demo/session` allows 10 requests per minute per client. Postdot
+identifies the client from the verified socket peer plus
+`POSTDOT_TRUSTED_PROXIES`. Behind Cloudflare, Nginx, Caddy or an ingress gateway,
+set `POSTDOT_TRUSTED_PROXIES` to the IP addresses or CIDR ranges your proxy
+actually connects from. Without a correct value, every visitor behind the proxy
+shares one bucket and a small burst of visitors exhausts the limit for everyone.
+
+The kit default trusts host loopback only (`127.0.0.1/32,::1/128`), which fits a
+proxy on the same host. For a container or ingress network, use the gateway
+address your proxy connects from instead. See
+[Trusted proxy addresses](/docs/reverse-proxy#trusted-proxy-addresses) for the
+forwarded-header rules. Invalid entries or `/0` ranges stop startup, so restart
+and confirm readiness after every change.
+
+## Quick start
+
+### 1. Configure the demo instance
+
+Clone the repository, enter the kit folder and create `.env` with three new
+secrets:
+
+```sh
+git clone https://github.com/postdot/postdot.git postdot-demo
+cd postdot-demo/deploy/demo
+cp demo.env.example .env
+for key in BETTER_AUTH_SECRET POSTDOT_MEDIA_PUBLIC_URL_SECRET POSTDOT_PUBLISHER_ENCRYPTION_KEY; do
+  sed "s/^$key=\$/$key=$(openssl rand -hex 32)/" .env > .env.new && mv .env.new .env
+done
+chmod 600 .env
+```
+
+Keep `.env` private and out of Git. Never share the output of
+`docker compose config`: it prints these secrets. Then set `BETTER_AUTH_URL` and
+`POSTDOT_WEB_ORIGIN` in `.env` to your public HTTPS origin (no trailing slash),
+and set `POSTDOT_TRUSTED_PROXIES` for your proxy topology as described above.
+If port 3000 on loopback is taken, change `POSTDOT_HTTP_PORT` too.
+
+### 2. Build, start and check readiness
+
+```sh
+docker compose -f compose.demo.yaml config --quiet
+docker compose -f compose.demo.yaml up -d --build --wait
+curl --fail http://127.0.0.1:3000/ready
+```
+
+When the last command succeeds, open your public origin and choose the demo.
+Each visitor lands in a fresh workspace that expires after
+`POSTDOT_DEMO_TTL_HOURS` hours.
+
+The kit builds Postdot from this source tree, so it always carries demo mode.
+To run a published image instead, set `POSTDOT_IMAGE` in `.env` and replace
+`--build` with `--no-build`. Use that only with an image that contains demo
+mode: the [`edge` image](/docs/stability#testing-unreleased-changes-edge-and-labs)
+works today, and a numbered release will once demo mode ships in one.
+
+### 3. Operate the demo instance
+
+Restart, inspect logs and stop the demo from the kit folder:
+
+```sh
+docker compose -f compose.demo.yaml restart postdot-demo
+docker compose -f compose.demo.yaml logs --tail 100 postdot-demo
+docker compose -f compose.demo.yaml down
+```
+
+To wipe the instance completely, including every demo workspace that has not
+expired yet, remove its volume after stopping:
+
+```sh
+docker compose -f compose.demo.yaml down
+docker volume rm postdot-demo-data
+```
+
+There is nothing to back up in a demo instance: workspaces are temporary by
+design. Back up `.env` instead, since losing `POSTDOT_PUBLISHER_ENCRYPTION_KEY`
+means sealed demo credentials in a restored volume can no longer be read. Put
+TLS termination and app-level rate limiting at your reverse proxy, and keep
+direct access to the loopback port restricted to that proxy.
