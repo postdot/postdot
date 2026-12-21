@@ -169,7 +169,14 @@ export async function runBrowserSmoke(options: BrowserSmokeOptions): Promise<Bro
                 if (await tokenField.isVisible().catch(() => false))
                     await tokenField.fill(options.bootstrapToken)
                 await page.locator('button[type="submit"]').click()
-                await page.waitForURL(/\/dashboard/, { timeout: navigationTimeoutMs })
+                // Studio uses TanStack Router client-side navigation (no browser "load" event).
+                await page.waitForURL(/\/dashboard/, {
+                    timeout: navigationTimeoutMs,
+                    waitUntil: 'commit',
+                })
+                await page
+                    .waitForLoadState('networkidle', { timeout: navigationTimeoutMs })
+                    .catch(() => {})
                 visitedPaths.push(new URL(page.url()).pathname)
             }
         }
@@ -178,7 +185,14 @@ export async function runBrowserSmoke(options: BrowserSmokeOptions): Promise<Bro
             await page.getByLabel('Email', { exact: true }).fill(options.email!)
             await page.getByLabel('Password', { exact: true }).fill(options.password!)
             await page.locator('button[type="submit"]').click()
-            await page.waitForURL(/\/dashboard/, { timeout: navigationTimeoutMs })
+            // Studio uses TanStack Router client-side navigation (no browser "load" event).
+            await page.waitForURL(/\/dashboard/, {
+                timeout: navigationTimeoutMs,
+                waitUntil: 'commit',
+            })
+            await page
+                .waitForLoadState('networkidle', { timeout: navigationTimeoutMs })
+                .catch(() => {})
             visitedPaths.push(new URL(page.url()).pathname)
         }
 
