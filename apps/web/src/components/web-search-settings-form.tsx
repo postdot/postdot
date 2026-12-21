@@ -1,5 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
-import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Input } from '@postdot/ui/components/input'
 import {
     Select,
@@ -15,6 +15,7 @@ import {
     SettingsCard,
     SettingsErrorState,
     SettingsLoadingState,
+    SettingsRow,
     SettingsSection,
     SettingsStatusLine,
     useTransientStatus,
@@ -96,18 +97,40 @@ function WebSearchFields({
         setNotice(null)
         setError(null)
     }
+    const parsedSearches = /^\d+$/.test(form.searchesPerDay.trim())
+        ? Number.parseInt(form.searchesPerDay.trim(), 10)
+        : Number.NaN
+    const parsedPageReads = /^\d+$/.test(form.pageReadsPerDay.trim())
+        ? Number.parseInt(form.pageReadsPerDay.trim(), 10)
+        : Number.NaN
+    const budgetsInvalid =
+        !Number.isSafeInteger(parsedSearches) ||
+        parsedSearches < 1 ||
+        parsedSearches > budgetMaximum ||
+        !Number.isSafeInteger(parsedPageReads) ||
+        parsedPageReads < 1 ||
+        parsedPageReads > budgetMaximum
+
     const input = () => {
-        const { apiKey, searchesPerDay, pageReadsPerDay, ...rest } = form
+        const { apiKey, searchesPerDay: _s, pageReadsPerDay: _p, ...rest } = form
         return {
             ...rest,
-            searchesPerDay: Number(searchesPerDay),
-            pageReadsPerDay: Number(pageReadsPerDay),
+            searchesPerDay: Number.isSafeInteger(parsedSearches)
+                ? parsedSearches
+                : saved.searchesPerDay,
+            pageReadsPerDay: Number.isSafeInteger(parsedPageReads)
+                ? parsedPageReads
+                : saved.pageReadsPerDay,
             ...(apiKey === undefined ? {} : { apiKey }),
         }
     }
 
     async function save(event: FormEvent) {
         event.preventDefault()
+        if (budgetsInvalid) {
+            setError(m.settings_limits_out_of_range())
+            return
+        }
         setPending('save')
         setError(null)
         setNotice(null)
@@ -171,12 +194,11 @@ function WebSearchFields({
                 className="space-y-4"
                 onSubmit={event => void save(event)}>
                 <SettingsCard>
-                    <fieldset disabled={pending !== null}>
-                        <div className="space-y-5 p-4">
-                            <Field>
-                                <FieldLabel htmlFor="web-search-provider">
-                                    {m.web_search_settings_provider()}
-                                </FieldLabel>
+                    <fieldset className="divide-y divide-border/50" disabled={pending !== null}>
+                        <SettingsRow
+                            htmlFor="web-search-provider"
+                            title={m.web_search_settings_provider()}
+                            control={
                                 <Select
                                     items={Object.fromEntries(
                                         providers.map(id => [id, providerLabels[id]()])
@@ -185,10 +207,12 @@ function WebSearchFields({
                                     onValueChange={value => {
                                         if (value !== null) update({ provider: value as Provider })
                                     }}>
-                                    <SelectTrigger id="web-search-provider">
+                                    <SelectTrigger
+                                        id="web-search-provider"
+                                        className="w-56 max-w-full">
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent align="start">
+                                    <SelectContent align="end">
                                         {providers.map(id => (
                                             <SelectItem key={id} value={id}>
                                                 {providerLabels[id]()}
@@ -196,13 +220,16 @@ function WebSearchFields({
                                         ))}
                                     </SelectContent>
                                 </Select>
-                            </Field>
-                            {tinyfish ? (
-                                <>
-                                    <Field>
-                                        <FieldLabel htmlFor="web-search-api-key">
-                                            {m.assistant_settings_api_key()}
-                                        </FieldLabel>
+                            }
+                        />
+                        {tinyfish ? (
+                            <SettingsRow
+                                align="start"
+                                htmlFor="web-search-api-key"
+                                title={m.assistant_settings_api_key()}
+                                info={m.web_search_settings_api_key_hint()}
+                                control={
+                                    <div className="flex w-64 max-w-full flex-col items-end gap-1">
                                         <Input
                                             id="web-search-api-key"
                                             type="password"
@@ -217,29 +244,30 @@ function WebSearchFields({
                                                     : undefined
                                             }
                                         />
-                                        <FieldDescription>
-                                            {m.web_search_settings_api_key_hint()}
-                                        </FieldDescription>
-                                    </Field>
-                                    {keyKept ? (
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => update({ apiKey: null })}>
-                                            {m.assistant_settings_api_key_remove()}
-                                        </Button>
-                                    ) : null}
-                                </>
-                            ) : (
-                                <Field>
-                                    <FieldLabel htmlFor="web-search-searxng-url">
-                                        {m.web_search_settings_searxng_url()}
-                                    </FieldLabel>
+                                        {keyKept ? (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-auto px-1.5 py-0.5 text-xs text-muted-foreground"
+                                                onClick={() => update({ apiKey: null })}>
+                                                {m.assistant_settings_api_key_remove()}
+                                            </Button>
+                                        ) : null}
+                                    </div>
+                                }
+                            />
+                        ) : (
+                            <SettingsRow
+                                htmlFor="web-search-searxng-url"
+                                title={m.web_search_settings_searxng_url()}
+                                info={m.web_search_settings_searxng_url_hint()}
+                                control={
                                     <Input
                                         id="web-search-searxng-url"
                                         type="url"
                                         required
+                                        className="w-64 max-w-full"
                                         value={form.searxngUrl}
                                         onChange={event =>
                                             update({ searxngUrl: event.target.value })
@@ -247,12 +275,17 @@ function WebSearchFields({
                                         autoComplete="off"
                                         placeholder="http://searxng:8080"
                                     />
-                                    <FieldDescription>
-                                        {m.web_search_settings_searxng_url_hint()}
-                                    </FieldDescription>
-                                </Field>
-                            )}
-                            <div className="grid gap-5 sm:grid-cols-2">
+                                }
+                            />
+                        )}
+                        <Disclosure
+                            summary={
+                                <span className="text-sm font-medium">
+                                    {m.assistant_settings_limits()}
+                                </span>
+                            }
+                            summaryClassName="px-4 py-3">
+                            <div className="divide-y divide-border/50 border-t border-border/50">
                                 <BudgetField
                                     id="web-search-searches-per-day"
                                     label={m.web_search_settings_searches_per_day()}
@@ -267,19 +300,20 @@ function WebSearchFields({
                                     value={form.pageReadsPerDay}
                                     onChange={pageReadsPerDay => update({ pageReadsPerDay })}
                                 />
+                                <div className="space-y-1.5 px-4 py-3 text-xs text-muted-foreground">
+                                    <p>
+                                        {tinyfish
+                                            ? m.web_search_settings_privacy_tinyfish()
+                                            : m.web_search_settings_privacy_searxng()}
+                                    </p>
+                                    <p>{m.web_search_settings_pages()}</p>
+                                </div>
                             </div>
-                            <div className="space-y-2 text-sm text-muted-foreground">
-                                <p>
-                                    {tinyfish
-                                        ? m.web_search_settings_privacy_tinyfish()
-                                        : m.web_search_settings_privacy_searxng()}
-                                </p>
-                                <p>{m.web_search_settings_pages()}</p>
-                            </div>
-                        </div>
-                        <div className="border-t border-border px-4 py-3">
+                        </Disclosure>
+                        <div className="px-4 py-3">
                             <Button
                                 type="button"
+                                size="sm"
                                 variant="outline"
                                 disabled={
                                     pending !== null ||
@@ -295,7 +329,7 @@ function WebSearchFields({
                 </SettingsCard>
 
                 {error && !dirty && (
-                    <p role="alert" className="text-sm text-destructive">
+                    <p role="alert" className="text-sm text-state-failed">
                         {error}
                     </p>
                 )}
@@ -307,6 +341,7 @@ function WebSearchFields({
             </form>
             {dirty ? (
                 <UnsavedChangesBar
+                    canSave={!budgetsInvalid}
                     error={dirty ? error : null}
                     message={m.common_unsaved_changes()}
                     pending={pending !== null}
@@ -348,21 +383,25 @@ function BudgetField({
     readonly value: string
     readonly onChange: (value: string) => void
 }) {
+    const parsed = /^\d+$/.test(value.trim()) ? Number.parseInt(value.trim(), 10) : Number.NaN
+    const invalid = !Number.isSafeInteger(parsed) || parsed < 1 || parsed > budgetMaximum
     return (
-        <Field>
-            <FieldLabel htmlFor={id}>{label}</FieldLabel>
-            <Input
-                id={id}
-                type="number"
-                inputMode="numeric"
-                required
-                min={1}
-                max={budgetMaximum}
-                step={1}
-                value={value}
-                onChange={event => onChange(event.target.value)}
-            />
-            <FieldDescription>{hint}</FieldDescription>
-        </Field>
+        <SettingsRow
+            htmlFor={id}
+            title={label}
+            info={hint}
+            control={
+                <Input
+                    id={id}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    className="w-24 text-right tabular-nums"
+                    aria-invalid={invalid}
+                    value={value}
+                    onChange={event => onChange(event.target.value)}
+                />
+            }
+        />
     )
 }

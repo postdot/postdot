@@ -525,7 +525,7 @@ function DictationSetupAdminForm({
         provider: initial.provider,
         baseUrl: initial.baseUrl,
         model: initial.model,
-        maxSeconds: initial.maxSeconds,
+        maxSeconds: String(initial.maxSeconds),
         apiKey: undefined as string | null | undefined,
     }))
     const [pending, setPending] = useState<'save' | 'test' | null>(null)
@@ -538,17 +538,29 @@ function DictationSetupAdminForm({
         setError(null)
     }
 
+    const parsedMaxSeconds = Number.parseInt(form.maxSeconds.trim(), 10)
+    const maxSecondsInvalid =
+        form.maxSeconds.trim() === '' ||
+        !Number.isSafeInteger(parsedMaxSeconds) ||
+        parsedMaxSeconds < 10 ||
+        parsedMaxSeconds > 600
+
     const payload = () => {
-        const { apiKey, ...rest } = form
+        const { apiKey, maxSeconds: _raw, ...rest } = form
         return {
             enabled: true,
             ...rest,
+            maxSeconds: maxSecondsInvalid ? initial.maxSeconds : parsedMaxSeconds,
             ...(apiKey === undefined ? {} : { apiKey }),
         }
     }
 
     async function handleSave(event: FormEvent) {
         event.preventDefault()
+        if (maxSecondsInvalid) {
+            setError(m.settings_limits_out_of_range())
+            return
+        }
         setPending('save')
         setError(null)
         setNotice(null)
@@ -696,16 +708,12 @@ function DictationSetupAdminForm({
                     </FieldLabel>
                     <Input
                         id="dictation-setup-max-seconds"
-                        type="number"
+                        type="text"
                         inputMode="numeric"
-                        required
-                        min={10}
-                        max={600}
+                        autoComplete="off"
+                        aria-invalid={maxSecondsInvalid}
                         value={form.maxSeconds}
-                        onChange={event => {
-                            const parsed = Number.parseInt(event.target.value, 10)
-                            if (!Number.isNaN(parsed)) update({ maxSeconds: parsed })
-                        }}
+                        onChange={event => update({ maxSeconds: event.target.value })}
                     />
                     <FieldDescription>
                         {m.transcription_settings_max_seconds_hint()}

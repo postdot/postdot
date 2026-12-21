@@ -7,7 +7,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
-import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Input } from '@postdot/ui/components/input'
 import {
     Select,
@@ -54,6 +54,31 @@ import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
 type Limits = AssistantSettings['limits']
+type LimitDrafts = Record<keyof Limits, string>
+
+const limitRanges: Record<keyof Limits, { readonly min: number; readonly max: number }> = {
+    maxRunning: { min: 1, max: 50 },
+    maxTurns: { min: 1, max: 50 },
+    answerTimeoutSeconds: { min: 10, max: 900 },
+    retentionDays: { min: 1, max: 3650 },
+}
+
+function limitsToDrafts(limits: Limits): LimitDrafts {
+    return {
+        maxRunning: String(limits.maxRunning),
+        maxTurns: String(limits.maxTurns),
+        answerTimeoutSeconds: String(limits.answerTimeoutSeconds),
+        retentionDays: String(limits.retentionDays),
+    }
+}
+
+function parseLimitDraft(raw: string, range: { readonly min: number; readonly max: number }) {
+    const trimmed = raw.trim()
+    if (!/^\d+$/.test(trimmed)) return undefined
+    const parsed = Number.parseInt(trimmed, 10)
+    if (!Number.isSafeInteger(parsed) || parsed < range.min || parsed > range.max) return undefined
+    return parsed
+}
 
 const defaultChoiceValue = (connectionId: string, model: string) =>
     connectionId && model ? `${connectionId}\0${model}` : ''
@@ -115,7 +140,7 @@ function AssistantFields({
         enabled: initial.enabled,
         defaultConnectionId: initial.defaultConnectionId,
         defaultModel: initial.defaultModel,
-        limits: initial.limits,
+        limits: limitsToDrafts(initial.limits),
     }))
     const [dirty, setDirty] = useState(false)
     const [pending, setPending] = useState(false)
@@ -168,10 +193,19 @@ function AssistantFields({
     }
 
     function updateLimit(key: keyof Limits, value: string) {
-        const parsed = Number.parseInt(value, 10)
-        if (Number.isNaN(parsed)) return
-        update({ limits: { ...form.limits, [key]: parsed } })
+        update({ limits: { ...form.limits, [key]: value } })
     }
+
+    const parsedLimits = {
+        maxRunning: parseLimitDraft(form.limits.maxRunning, limitRanges.maxRunning),
+        maxTurns: parseLimitDraft(form.limits.maxTurns, limitRanges.maxTurns),
+        answerTimeoutSeconds: parseLimitDraft(
+            form.limits.answerTimeoutSeconds,
+            limitRanges.answerTimeoutSeconds
+        ),
+        retentionDays: parseLimitDraft(form.limits.retentionDays, limitRanges.retentionDays),
+    }
+    const limitsInvalid = Object.values(parsedLimits).some(value => value === undefined)
 
     function reconcileForm(previous: typeof form, next: AssistantSettings): typeof form {
         if (!dirty) {
@@ -179,7 +213,7 @@ function AssistantFields({
                 enabled: next.enabled,
                 defaultConnectionId: next.defaultConnectionId,
                 defaultModel: next.defaultModel,
-                limits: next.limits,
+                limits: limitsToDrafts(next.limits),
             }
         }
         // Keep unsaved page toggles/limits while ensuring the selected default stays valid.
@@ -206,6 +240,15 @@ function AssistantFields({
 
     async function save(event: FormEvent) {
         event.preventDefault()
+        if (
+            parsedLimits.maxRunning === undefined ||
+            parsedLimits.maxTurns === undefined ||
+            parsedLimits.answerTimeoutSeconds === undefined ||
+            parsedLimits.retentionDays === undefined
+        ) {
+            setError(m.settings_limits_out_of_range())
+            return
+        }
         setPending(true)
         setError(null)
         setNotice(null)
@@ -214,14 +257,19 @@ function AssistantFields({
                 enabled: form.enabled,
                 defaultConnectionId: form.defaultConnectionId,
                 defaultModel: form.defaultModel,
-                limits: form.limits,
+                limits: {
+                    maxRunning: parsedLimits.maxRunning,
+                    maxTurns: parsedLimits.maxTurns,
+                    answerTimeoutSeconds: parsedLimits.answerTimeoutSeconds,
+                    retentionDays: parsedLimits.retentionDays,
+                },
             })
             onSaved(value)
             setForm({
                 enabled: value.enabled,
                 defaultConnectionId: value.defaultConnectionId,
                 defaultModel: value.defaultModel,
-                limits: value.limits,
+                limits: limitsToDrafts(value.limits),
             })
             setDirty(false)
             setNotice(
@@ -334,11 +382,11 @@ function AssistantFields({
                             </p>
                         ) : null}
                         {form.enabled && defaultOptions.length > 0 ? (
-                            <div className="px-4 pt-2 pb-4">
-                                <Field>
-                                    <FieldLabel htmlFor="assistant-default-model">
-                                        {m.assistant_default_model()}
-                                    </FieldLabel>
+                            <SettingsRow
+                                className="border-t border-border/50"
+                                htmlFor="assistant-default-model"
+                                title={m.assistant_default_model()}
+                                control={
                                     <Select
                                         items={defaultItems}
                                         value={selectedDefaultValue || null}
@@ -350,10 +398,12 @@ function AssistantFields({
                                                 defaultModel: parsed.model,
                                             })
                                         }}>
-                                        <SelectTrigger id="assistant-default-model">
+                                        <SelectTrigger
+                                            id="assistant-default-model"
+                                            className="w-60 max-w-full">
                                             <SelectValue />
                                         </SelectTrigger>
-                                        <SelectContent align="start">
+                                        <SelectContent align="end">
                                             {defaultOptions.map(option => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}
@@ -361,8 +411,8 @@ function AssistantFields({
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                </Field>
-                            </div>
+                                }
+                            />
                         ) : null}
                     </fieldset>
                 </SettingsCard>
@@ -501,15 +551,23 @@ function AssistantFields({
 
                 {form.enabled ? (
                     <SettingsCard>
-                        <fieldset className="space-y-4 p-4" disabled={pending}>
-                            <legend className="sr-only">{m.assistant_settings_limits()}</legend>
-                            <p className="text-sm font-medium">{m.assistant_settings_limits()}</p>
-                            <div className="grid gap-4 page-sm:grid-cols-2">
+                        <Disclosure
+                            open={limitsInvalid ? true : undefined}
+                            summary={
+                                <span className="text-sm font-medium">
+                                    {m.assistant_settings_limits()}
+                                </span>
+                            }
+                            summaryClassName="px-4 py-3">
+                            <fieldset
+                                className="divide-y divide-border/50 border-t border-border/50"
+                                disabled={pending}>
+                                <legend className="sr-only">{m.assistant_settings_limits()}</legend>
                                 <LimitField
                                     id="assistant-max-running"
                                     label={m.assistant_settings_max_running()}
                                     hint={m.assistant_settings_max_running_hint()}
-                                    max={50}
+                                    invalid={parsedLimits.maxRunning === undefined}
                                     value={form.limits.maxRunning}
                                     onChange={value => updateLimit('maxRunning', value)}
                                 />
@@ -517,7 +575,7 @@ function AssistantFields({
                                     id="assistant-max-turns"
                                     label={m.assistant_settings_max_turns()}
                                     hint={m.assistant_settings_max_turns_hint()}
-                                    max={50}
+                                    invalid={parsedLimits.maxTurns === undefined}
                                     value={form.limits.maxTurns}
                                     onChange={value => updateLimit('maxTurns', value)}
                                 />
@@ -525,8 +583,7 @@ function AssistantFields({
                                     id="assistant-timeout"
                                     label={m.assistant_settings_timeout()}
                                     hint={m.assistant_settings_timeout_hint()}
-                                    min={10}
-                                    max={900}
+                                    invalid={parsedLimits.answerTimeoutSeconds === undefined}
                                     value={form.limits.answerTimeoutSeconds}
                                     onChange={value => updateLimit('answerTimeoutSeconds', value)}
                                 />
@@ -534,17 +591,24 @@ function AssistantFields({
                                     id="assistant-retention"
                                     label={m.assistant_settings_retention()}
                                     hint={m.assistant_settings_retention_hint()}
-                                    max={3650}
+                                    invalid={parsedLimits.retentionDays === undefined}
                                     value={form.limits.retentionDays}
                                     onChange={value => updateLimit('retentionDays', value)}
                                 />
-                            </div>
-                        </fieldset>
+                            </fieldset>
+                            {limitsInvalid ? (
+                                <p
+                                    role="alert"
+                                    className="border-t border-border/50 px-4 py-2.5 text-sm text-state-failed">
+                                    {m.settings_limits_out_of_range()}
+                                </p>
+                            ) : null}
+                        </Disclosure>
                     </SettingsCard>
                 ) : null}
 
                 {error && !dirty && (
-                    <p role="alert" className="text-sm text-destructive">
+                    <p role="alert" className="text-sm text-state-failed">
                         {error}
                     </p>
                 )}
@@ -557,6 +621,7 @@ function AssistantFields({
 
             {dirty ? (
                 <UnsavedChangesBar
+                    canSave={!limitsInvalid}
                     error={dirty ? error : null}
                     message={m.common_unsaved_changes()}
                     pending={pending}
@@ -566,7 +631,7 @@ function AssistantFields({
                             enabled: saved.enabled,
                             defaultConnectionId: saved.defaultConnectionId,
                             defaultModel: saved.defaultModel,
-                            limits: saved.limits,
+                            limits: limitsToDrafts(saved.limits),
                         })
                         setDirty(false)
                         setError(null)
@@ -652,33 +717,34 @@ function LimitField({
     id,
     label,
     hint,
-    min = 1,
-    max,
+    invalid,
     value,
     onChange,
 }: {
     readonly id: string
     readonly label: string
     readonly hint: string
-    readonly min?: number
-    readonly max: number
-    readonly value: number
+    readonly invalid: boolean
+    readonly value: string
     readonly onChange: (value: string) => void
 }) {
     return (
-        <Field>
-            <FieldLabel htmlFor={id}>{label}</FieldLabel>
-            <Input
-                id={id}
-                type="number"
-                inputMode="numeric"
-                required
-                min={min}
-                max={max}
-                value={value}
-                onChange={event => onChange(event.target.value)}
-            />
-            <FieldDescription>{hint}</FieldDescription>
-        </Field>
+        <SettingsRow
+            htmlFor={id}
+            title={label}
+            info={hint}
+            control={
+                <Input
+                    id={id}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    className="w-24 text-right tabular-nums"
+                    aria-invalid={invalid}
+                    value={value}
+                    onChange={event => onChange(event.target.value)}
+                />
+            }
+        />
     )
 }

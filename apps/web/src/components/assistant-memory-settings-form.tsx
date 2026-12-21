@@ -9,7 +9,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
-import { Field, FieldLabel } from '@postdot/ui/components/field'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Input } from '@postdot/ui/components/input'
 import { Switch } from '@postdot/ui/components/switch'
 import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmark'
@@ -63,16 +63,28 @@ export function AssistantMemorySettingsForm() {
     return <MemoryFields key={JSON.stringify(query.data.memory)} settings={query.data} />
 }
 
+function entryText(raw: string, locale: string): string {
+    if (raw.trim() === '') return ''
+    const parsed = parseLocalizedNumber(raw, locale)
+    return Number.isFinite(parsed) ? String(Math.trunc(parsed)) : raw
+}
+
+function limitFieldValue(text: string, locale: string): string {
+    if (text.trim() === '') return ''
+    const parsed = parseLocalizedNumber(text, locale)
+    return Number.isFinite(parsed) ? formatNumber(parsed, locale) : text
+}
+
 function MemoryFields({ settings }: { readonly settings: Settings }) {
     const { locale } = useLanguage()
     const client = useQueryClient()
     const saved = settings.memory
     const [form, setForm] = useState(() => ({
         enabled: saved.enabled,
-        maxEntriesAllProjects: saved.maxEntriesAllProjects,
-        maxEntriesPerProject: saved.maxEntriesPerProject,
-        maxCharactersAllProjects: saved.maxCharactersAllProjects,
-        maxCharactersPerProject: saved.maxCharactersPerProject,
+        maxEntriesAllProjects: String(saved.maxEntriesAllProjects),
+        maxEntriesPerProject: String(saved.maxEntriesPerProject),
+        maxCharactersAllProjects: String(saved.maxCharactersAllProjects),
+        maxCharactersPerProject: String(saved.maxCharactersPerProject),
     }))
     const [dirty, setDirty] = useState(false)
     const [pending, setPending] = useState(false)
@@ -85,15 +97,32 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
         setError(null)
     }
 
+    const parsedValues = Object.fromEntries(
+        limitFields.map(field => {
+            const trimmed = form[field.key].trim()
+            if (trimmed === '') return [field.key, undefined]
+            const parsed = parseLocalizedNumber(trimmed, locale)
+            const truncated = Math.trunc(parsed)
+            const range = assistantMemoryLimitRanges[field.key]
+            return [
+                field.key,
+                Number.isFinite(parsed) && truncated >= range.minimum && truncated <= range.maximum
+                    ? truncated
+                    : undefined,
+            ]
+        })
+    ) as Record<Limit, number | undefined>
+    const outOfRange = limitFields.some(field => parsedValues[field.key] === undefined)
+
     async function save(event: FormEvent) {
         event.preventDefault()
-        const outOfRange = limitFields.some(
-            field =>
-                form[field.key] < assistantMemoryLimitRanges[field.key].minimum ||
-                form[field.key] > assistantMemoryLimitRanges[field.key].maximum
-        )
-        if (outOfRange) {
-            setError(m.memory_settings_save_failed())
+        if (
+            parsedValues.maxEntriesAllProjects === undefined ||
+            parsedValues.maxEntriesPerProject === undefined ||
+            parsedValues.maxCharactersAllProjects === undefined ||
+            parsedValues.maxCharactersPerProject === undefined
+        ) {
+            setError(m.settings_limits_out_of_range())
             return
         }
         setPending(true)
@@ -102,7 +131,13 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
             const value = await api.saveAssistantSettings({
                 enabled: settings.enabled,
                 limits: settings.limits,
-                memory: form,
+                memory: {
+                    enabled: form.enabled,
+                    maxEntriesAllProjects: parsedValues.maxEntriesAllProjects,
+                    maxEntriesPerProject: parsedValues.maxEntriesPerProject,
+                    maxCharactersAllProjects: parsedValues.maxCharactersAllProjects,
+                    maxCharactersPerProject: parsedValues.maxCharactersPerProject,
+                },
             })
             client.setQueryData(assistantSettingsQueryKey, value)
             setDirty(false)
@@ -138,7 +173,7 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                 noValidate
                 onSubmit={event => void save(event)}>
                 <SettingsCard>
-                    <fieldset disabled={pending}>
+                    <fieldset className="divide-y divide-border/50" disabled={pending}>
                         <SettingsRow
                             htmlFor="assistant-memory-installation"
                             icon={<NotebookBookmarkIcon />}
@@ -152,50 +187,53 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                                 />
                             }
                         />
-                        <div className="grid gap-4 px-4 py-3 page-sm:grid-cols-2">
-                            {limitFields.map(field => (
-                                <Field key={field.key}>
-                                    <FieldLabel htmlFor={`assistant-memory-${field.key}`}>
-                                        {field.label()}
-                                    </FieldLabel>
-                                    <Input
-                                        id={`assistant-memory-${field.key}`}
-                                        type="text"
-                                        inputMode="numeric"
-                                        aria-invalid={
-                                            form[field.key] <
-                                                assistantMemoryLimitRanges[field.key].minimum ||
-                                            form[field.key] >
-                                                assistantMemoryLimitRanges[field.key].maximum
+                        <Disclosure
+                            open={outOfRange ? true : undefined}
+                            summary={
+                                <span className="text-sm font-medium">
+                                    {m.assistant_settings_limits()}
+                                </span>
+                            }
+                            summaryClassName="px-4 py-3">
+                            <div className="divide-y divide-border/50 border-t border-border/50">
+                                {limitFields.map(field => (
+                                    <SettingsRow
+                                        key={field.key}
+                                        htmlFor={`assistant-memory-${field.key}`}
+                                        title={field.label()}
+                                        control={
+                                            <Input
+                                                id={`assistant-memory-${field.key}`}
+                                                type="text"
+                                                inputMode="numeric"
+                                                autoComplete="off"
+                                                className="w-24 text-right tabular-nums"
+                                                aria-invalid={parsedValues[field.key] === undefined}
+                                                value={limitFieldValue(form[field.key], locale)}
+                                                onChange={event =>
+                                                    update({
+                                                        [field.key]: entryText(
+                                                            event.target.value,
+                                                            locale
+                                                        ),
+                                                    })
+                                                }
+                                            />
                                         }
-                                        value={formatNumber(form[field.key], locale)}
-                                        onChange={event => {
-                                            const parsed = parseLocalizedNumber(
-                                                event.target.value,
-                                                locale
-                                            )
-                                            if (Number.isFinite(parsed))
-                                                update({ [field.key]: Math.trunc(parsed) })
-                                        }}
                                     />
-                                </Field>
-                            ))}
-                            <p className="text-xs text-muted-foreground page-sm:col-span-2">
-                                {m.memory_settings_limits_hint()}
-                            </p>
-                            {limitFields.some(
-                                field =>
-                                    form[field.key] <
-                                        assistantMemoryLimitRanges[field.key].minimum ||
-                                    form[field.key] > assistantMemoryLimitRanges[field.key].maximum
-                            ) ? (
-                                <p
-                                    role="alert"
-                                    className="text-sm text-destructive page-sm:col-span-2">
-                                    {m.settings_limits_out_of_range()}
+                                ))}
+                                <p className="px-4 py-2.5 text-xs text-muted-foreground">
+                                    {m.memory_settings_limits_hint()}
                                 </p>
-                            ) : null}
-                        </div>
+                                {outOfRange ? (
+                                    <p
+                                        role="alert"
+                                        className="px-4 py-2.5 text-sm text-state-failed">
+                                        {m.settings_limits_out_of_range()}
+                                    </p>
+                                ) : null}
+                            </div>
+                        </Disclosure>
                         <SettingsRow
                             title={m.memory_settings_count({
                                 count: saved.entryCount,
@@ -215,13 +253,14 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                     </fieldset>
                 </SettingsCard>
                 {error && !dirty ? (
-                    <p role="alert" className="text-sm text-destructive">
+                    <p role="alert" className="text-sm text-state-failed">
                         {error}
                     </p>
                 ) : null}
             </form>
             {dirty ? (
                 <UnsavedChangesBar
+                    canSave={!outOfRange}
                     error={error}
                     message={m.common_unsaved_changes()}
                     pending={pending}
@@ -229,10 +268,10 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                     onDiscard={() => {
                         setForm({
                             enabled: saved.enabled,
-                            maxEntriesAllProjects: saved.maxEntriesAllProjects,
-                            maxEntriesPerProject: saved.maxEntriesPerProject,
-                            maxCharactersAllProjects: saved.maxCharactersAllProjects,
-                            maxCharactersPerProject: saved.maxCharactersPerProject,
+                            maxEntriesAllProjects: String(saved.maxEntriesAllProjects),
+                            maxEntriesPerProject: String(saved.maxEntriesPerProject),
+                            maxCharactersAllProjects: String(saved.maxCharactersAllProjects),
+                            maxCharactersPerProject: String(saved.maxCharactersPerProject),
                         })
                         setDirty(false)
                         setError(null)
