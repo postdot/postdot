@@ -2106,7 +2106,7 @@ export function registerAdminCommands(program: Command) {
         .description(
             'Inspect and configure dictation: the transcription model that turns recordings into text. Off by default.'
         )
-    const transcriptionProviders = ['openai-compatible', 'openai'] as const
+    const transcriptionProviders = ['openai-compatible', 'openai', 'groq', 'mistral'] as const
     type TranscriptionProvider = (typeof transcriptionProviders)[number]
     type TranscriptionOptions = Options & {
         provider?: TranscriptionProvider

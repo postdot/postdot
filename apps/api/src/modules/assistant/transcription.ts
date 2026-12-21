@@ -10,12 +10,18 @@ import { Value } from 'typebox/value'
 
 export const transcriptionProviderSchema = Type.Union([
     Type.Literal('openai'),
+    Type.Literal('groq'),
+    Type.Literal('mistral'),
     Type.Literal('openai-compatible'),
 ])
 export type TranscriptionProvider = Static<typeof transcriptionProviderSchema>
 
 export const defaultTranscriptionMaxSeconds = 120
-const openaiBaseUrl = 'https://api.openai.com/v1'
+const providerBaseUrls: Record<Exclude<TranscriptionProvider, 'openai-compatible'>, string> = {
+    openai: 'https://api.openai.com/v1',
+    groq: 'https://api.groq.com/openai/v1',
+    mistral: 'https://api.mistral.ai/v1',
+}
 
 const sharedFields = {
     enabled: Type.Boolean(),
@@ -221,7 +227,10 @@ export async function createTranscriptionSettingsService(options: {
 
     const toConfig = (settings: StoredTranscriptionSettings): TranscriptionConfig => ({
         provider: settings.provider,
-        baseUrl: settings.provider === 'openai' ? openaiBaseUrl : settings.baseUrl,
+        baseUrl:
+            settings.provider === 'openai-compatible'
+                ? settings.baseUrl
+                : providerBaseUrls[settings.provider],
         model: settings.model,
         maxSeconds: settings.maxSeconds,
         ...(settings.apiKey === undefined ? {} : { apiKey: settings.apiKey }),
