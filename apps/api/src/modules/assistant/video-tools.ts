@@ -379,6 +379,24 @@ function safeMessage(text: string, apiKey: string | undefined): string {
     return cleaned.slice(0, 300)
 }
 
+/**
+ * A failed video submission, classified for the money fence. `rejected` means
+ * the provider definitely refused the request (a parsed 4xx error body: no
+ * charge, safe to fail the job). `ambiguous` means the request may have
+ * landed (timeout, network error, unreadable reply, accepted response
+ * without a job id): the runner parks the job as `submit_ambiguous` and
+ * never submits again, because a retry could pay twice.
+ */
+export class VideoSubmitError extends Error {
+    constructor(
+        readonly kind: 'rejected' | 'ambiguous',
+        message: string
+    ) {
+        super(message)
+        this.name = 'VideoSubmitError'
+    }
+}
+
 export interface VideoSubmitInput {
     readonly apiKey: string
     readonly modelId: string
@@ -505,7 +523,8 @@ export function createGoogleVideoAdapter(options: {
         apiKey: string,
         url: string,
         init: { method: string; body?: string },
-        signal: AbortSignal
+        signal: AbortSignal,
+        operation: 'submit' | 'poll' = 'poll'
     ): Promise<Record<string, unknown>> {
         const timeout = AbortSignal.timeout(timeoutMs)
         const combined = AbortSignal.any([signal, timeout])
@@ -522,21 +541,63 @@ export function createGoogleVideoAdapter(options: {
                 signal: combined,
             })
         } catch (error) {
-            if (combined.aborted && !signal.aborted)
-                throw new Error('The Google video API did not answer in time.')
+            if (combined.aborted && !signal.aborted) {
+                const message = 'The Google video API did not answer in time.'
+                throw operation === 'submit'
+                    ? new VideoSubmitError('ambiguous', message)
+                    : new Error(message)
+            }
+            if (operation === 'submit' && !signal.aborted)
+                throw new VideoSubmitError(
+                    'ambiguous',
+                    `The Google video API could not be reached: ${error instanceof Error ? safeMessage(error.message, apiKey) : 'network error'}`
+                )
             throw error
         }
         const text = await response.text().catch(() => '')
-        if (!response.ok)
+        if (!response.ok) {
+            if (operation === 'submit') {
+                // Definite only: a 4xx whose JSON body carries a provider
+                // error. Anything else (5xx, gateway text, unparseable) may
+                // still have accepted the work, so it stays ambiguous.
+                let definiteMessage: string | undefined
+                if (response.status >= 400 && response.status < 500) {
+                    try {
+                        const parsedBody: unknown = JSON.parse(text)
+                        if (isRecord(parsedBody)) {
+                            const providerError = parsedBody.error
+                            definiteMessage = isRecord(providerError)
+                                ? stringField(providerError, 'message')
+                                : (stringField(parsedBody, 'message') ??
+                                  stringField(parsedBody, 'code'))
+                        }
+                    } catch {
+                        definiteMessage = undefined
+                    }
+                }
+                if (definiteMessage !== undefined)
+                    throw new VideoSubmitError(
+                        'rejected',
+                        `The Google video API refused the request (${response.status}): ${safeMessage(definiteMessage, apiKey)}`
+                    )
+                throw new VideoSubmitError(
+                    'ambiguous',
+                    `The Google video API answered ${response.status}: ${safeMessage(text || 'request refused', apiKey)}`
+                )
+            }
             throw new Error(
                 `The Google video API answered ${response.status}: ${safeMessage(text || 'request refused', apiKey)}`
             )
+        }
         try {
             const parsedBody: unknown = JSON.parse(text)
             if (!isRecord(parsedBody)) throw new Error('not an object')
             return parsedBody
         } catch {
-            throw new Error('The Google video API answered with an unreadable response.')
+            const message = 'The Google video API answered with an unreadable response.'
+            throw operation === 'submit'
+                ? new VideoSubmitError('ambiguous', message)
+                : new Error(message)
         }
     }
 
@@ -556,11 +617,15 @@ export function createGoogleVideoAdapter(options: {
                         aspect_ratio: input.aspectRatio,
                     }),
                 },
-                input.signal
+                input.signal,
+                'submit'
             )
             const externalJobId = stringField(body, 'id') ?? stringField(body, 'name')
             if (externalJobId === undefined)
-                throw new Error('The Google video API accepted the request without a job id.')
+                throw new VideoSubmitError(
+                    'ambiguous',
+                    'The Google video API accepted the request without a job id.'
+                )
             return { externalJobId }
         },
         async poll(input) {

@@ -8,6 +8,7 @@ import {
 } from '@postdot/db'
 
 import {
+    VideoSubmitError,
     defaultVideoModelId,
     ingestGeneratedVideo,
     readVideoJobParameters,
@@ -41,6 +42,10 @@ export const mediaGenerationDefaults = {
     pollIntervalMs: 5 * 1000,
     /** Hard ceiling for one claim's polling; the job fails past it. */
     maxPollMs: 30 * 60 * 1000,
+    /** A stalled result download gives up after this long. */
+    downloadTimeoutMs: 120 * 1000,
+    /** RAM ceiling for one buffered clip, whatever the media policy allows. */
+    maxDownloadBytes: 64 * 1024 * 1024,
 } as const
 
 export interface MediaGenerationRuntimeOptions {
@@ -49,6 +54,8 @@ export interface MediaGenerationRuntimeOptions {
     readonly adapter: VideoProviderAdapter
     /** Resolves the API key for a job's connection, or undefined when it is gone. */
     readonly resolveApiKey: (connectionId: string | null) => string | undefined
+    /** Labs gate, read each tick: while off, queued jobs are never claimed. */
+    readonly enabled?: () => Promise<boolean>
     readonly now?: () => number
     readonly newId?: () => string
     readonly intervalMs?: number
@@ -57,6 +64,7 @@ export interface MediaGenerationRuntimeOptions {
     readonly heartbeatMs?: number
     readonly pollIntervalMs?: number
     readonly maxPollMs?: number
+    readonly downloadTimeoutMs?: number
     readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>
     /** Downloads a finished clip under `maxBytes`; oversize must throw. */
     readonly download?: (
@@ -131,6 +139,7 @@ export function createMediaGenerationRuntime(options: MediaGenerationRuntimeOpti
     const heartbeatMs = options.heartbeatMs ?? mediaGenerationDefaults.heartbeatMs
     const pollIntervalMs = options.pollIntervalMs ?? mediaGenerationDefaults.pollIntervalMs
     const maxPollMs = options.maxPollMs ?? mediaGenerationDefaults.maxPollMs
+    const downloadTimeoutMs = options.downloadTimeoutMs ?? mediaGenerationDefaults.downloadTimeoutMs
     const sleep = options.sleep ?? defaultSleep
     const download = options.download ?? defaultDownload
     const leaseOwner = `media-generation:${newId()}`
@@ -157,14 +166,32 @@ export function createMediaGenerationRuntime(options: MediaGenerationRuntimeOpti
         let externalJobId = job.externalJobId
         if (action === 'submit') {
             const parameters = readVideoJobParameters(job.parametersJson)
-            const submitted = await options.adapter.submit({
-                apiKey,
-                modelId: job.modelId ?? defaultVideoModelId,
-                prompt: job.prompt,
-                durationSeconds: parameters.durationSeconds,
-                aspectRatio: parameters.aspectRatio,
-                signal,
-            })
+            let submitted: Awaited<ReturnType<VideoProviderAdapter['submit']>>
+            try {
+                submitted = await options.adapter.submit({
+                    apiKey,
+                    modelId: job.modelId ?? defaultVideoModelId,
+                    prompt: job.prompt,
+                    durationSeconds: parameters.durationSeconds,
+                    aspectRatio: parameters.aspectRatio,
+                    signal,
+                })
+            } catch (error) {
+                if (signal.aborted || lostLease()) return
+                // An ambiguous submit may have been charged: park it, never
+                // fail-and-let-retry. A definite rejection fails cleanly.
+                if (error instanceof VideoSubmitError && error.kind === 'ambiguous') {
+                    await options.jobs
+                        .markVideoJobSubmitAmbiguous({
+                            id: job.id,
+                            leaseOwner,
+                            at: now(),
+                        })
+                        .catch(parkError => options.onError?.(parkError, { jobId: job.id }))
+                    return
+                }
+                throw error
+            }
             externalJobId = submitted.externalJobId
             const marked = await options.jobs.markRunning({
                 id: job.id,
@@ -204,7 +231,10 @@ export function createMediaGenerationRuntime(options: MediaGenerationRuntimeOpti
             return
         }
         const policy = await options.media.getUploadPolicy(job.projectId, job.userId)
-        const maxBytes = policy?.maxFileSize ?? 0
+        const maxBytes = Math.min(
+            policy?.maxFileSize ?? 0,
+            mediaGenerationDefaults.maxDownloadBytes
+        )
         if (maxBytes <= 0) {
             await fail(job.id, 'The person who asked for this video can no longer store media.')
             return
@@ -223,7 +253,11 @@ export function createMediaGenerationRuntime(options: MediaGenerationRuntimeOpti
             bytes = ready.inlineBytes
             contentType = 'video/mp4'
         } else if (ready.downloadUrl !== undefined) {
-            const downloaded = await download(ready.downloadUrl, maxBytes, signal)
+            const downloaded = await download(
+                ready.downloadUrl,
+                maxBytes,
+                AbortSignal.any([signal, AbortSignal.timeout(downloadTimeoutMs)])
+            )
             bytes = downloaded.bytes
             contentType = downloaded.contentType
             const declared = contentType.toLowerCase()
@@ -244,6 +278,16 @@ export function createMediaGenerationRuntime(options: MediaGenerationRuntimeOpti
             return
         }
         if (signal.aborted || lostLease()) return
+        // Re-assert ownership right before ingest: a suspended process whose
+        // lease was taken over must not store a duplicate orphan asset. The
+        // heartbeat itself is the check (fenced by owner and live lease).
+        const stillMine = await options.jobs.heartbeatVideoJob({
+            id: job.id,
+            leaseOwner,
+            at: now(),
+            leaseExpiresAt: now() + leaseMs,
+        })
+        if (!stillMine || signal.aborted) return
 
         let mediaAssetId: string
         try {
@@ -318,9 +362,11 @@ export function createMediaGenerationRuntime(options: MediaGenerationRuntimeOpti
     async function tick(): Promise<void> {
         // Park interrupted submissions first: a fenced row whose lease lapsed
         // may already have been charged and must never be submitted again.
+        // Scoped to video so this 10s sweep never touches a live image job.
         await options.jobs
-            .recoverInterruptedSubmissions({ at: now() })
+            .recoverInterruptedSubmissions({ at: now(), modality: 'video' })
             .catch(error => options.onError?.(error, {}))
+        if (options.enabled !== undefined && !(await options.enabled())) return
         const claimable = await options.jobs.claimableVideoJobs(batchSize, now())
         for (const candidate of claimable) {
             if (stopped.signal.aborted) return

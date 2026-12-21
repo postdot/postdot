@@ -589,4 +589,88 @@ describe('media generation store', () => {
             await closeTestDatabase(database)
         }
     })
+
+    test('recovery sweep scoped to a modality leaves the other modality untouched', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { projectId } = await seed(database)
+            const store = createMediaGenerationStore(database, { now: () => june })
+
+            const video = await store.createJob({
+                projectId,
+                prompt: 'a clip',
+                modality: 'video',
+                at: june,
+            })
+            await store.markSubmitting({
+                id: video.id,
+                leaseOwner: 'video-runner',
+                at: june,
+                leaseExpiresAt: june + 1000,
+            })
+            const image = await store.createJob({ projectId, prompt: 'a poster', at: june })
+            await store.markSubmitting({
+                id: image.id,
+                leaseOwner: 'image-worker',
+                at: june,
+                leaseExpiresAt: june + 1000,
+            })
+
+            const parked = await store.recoverInterruptedSubmissions({
+                at: june + 2000,
+                modality: 'video',
+            })
+            expect(parked).toEqual([video.id])
+            expect((await store.getJob(projectId, video.id))?.status).toBe('submit_ambiguous')
+            expect((await store.getJob(projectId, image.id))?.status).toBe('submitting')
+
+            // The unscoped sweep parks the image row afterwards.
+            expect(await store.recoverInterruptedSubmissions({ at: june + 2000 })).toEqual([
+                image.id,
+            ])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('ambiguous park is owner-fenced and keeps the may-have-been-charged message', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { projectId } = await seed(database)
+            const store = createMediaGenerationStore(database, { now: () => june })
+            const job = await store.createJob({
+                projectId,
+                prompt: 'a clip',
+                modality: 'video',
+                at: june,
+            })
+            await store.claimVideoJob({
+                id: job.id,
+                leaseOwner: 'runner-1',
+                at: june,
+                leaseExpiresAt: june + 60_000,
+            })
+
+            expect(
+                await store.markVideoJobSubmitAmbiguous({
+                    id: job.id,
+                    leaseOwner: 'runner-2',
+                    at: june + 1000,
+                })
+            ).toBe(false)
+            expect(
+                await store.markVideoJobSubmitAmbiguous({
+                    id: job.id,
+                    leaseOwner: 'runner-1',
+                    at: june + 1000,
+                })
+            ).toBe(true)
+            const parked = await store.getJob(projectId, job.id)
+            expect(parked?.status).toBe('submit_ambiguous')
+            expect(parked?.errorMessage).toContain('may have been charged')
+            expect(parked?.leaseOwner).toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
 })

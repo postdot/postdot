@@ -16,7 +16,7 @@ import {
     createMediaGenerationRuntime,
     type MediaGenerationRuntimeOptions,
 } from './media-generation-runtime'
-import type { VideoPollResult, VideoProviderAdapter } from './video-tools'
+import { VideoSubmitError, type VideoPollResult, type VideoProviderAdapter } from './video-tools'
 
 /**
  * The runner's money contract, exercised against the real job store and
@@ -45,6 +45,10 @@ interface Fixture {
     setNow: (value: number) => void
     setPollResults: (results: readonly VideoPollResult[]) => void
     setDownloadBytes: (bytes: Uint8Array) => void
+    setSubmitError: (error: Error | undefined) => void
+    setLabsEnabled: (value: boolean) => void
+    /** During the next download, hand this job's lease to a thief runner. */
+    stealLeaseOnDownload: (jobId: string) => void
 }
 
 async function withFixture<T>(
@@ -91,6 +95,9 @@ async function withFixture<T>(
             now: number
             pollResults: VideoPollResult[]
             downloadBytes: Uint8Array
+            submitError: Error | undefined
+            labsEnabled: boolean
+            stealJobId: string | null
         } = {
             now: t0,
             pollResults: [
@@ -101,10 +108,14 @@ async function withFixture<T>(
                 },
             ],
             downloadBytes: mp4Bytes,
+            submitError: undefined,
+            labsEnabled: true,
+            stealJobId: null,
         }
         const adapter: VideoProviderAdapter = {
             async submit() {
                 calls.submit += 1
+                if (state.submitError !== undefined) throw state.submitError
                 return { externalJobId: 'ext-1' }
             },
             async poll() {
@@ -117,11 +128,21 @@ async function withFixture<T>(
             media,
             adapter,
             resolveApiKey: () => (options.missingKey === true ? undefined : 'test-key'),
+            enabled: async () => state.labsEnabled,
             now: () => state.now,
             sleep: async () => {},
             pollIntervalMs: 0,
             download: async () => {
                 calls.download += 1
+                if (state.stealJobId !== null) {
+                    await database.sql
+                        .statement(
+                            `update "media_generation_jobs"
+                             set "lease_owner" = 'thief-runner', "lease_expires_at" = ?2
+                             where "id" = ?1`
+                        )
+                        .run(state.stealJobId, t0 - 1)
+                }
                 return { bytes: state.downloadBytes, contentType: 'video/mp4' }
             },
         }
@@ -141,6 +162,15 @@ async function withFixture<T>(
             },
             setDownloadBytes: bytes => {
                 state.downloadBytes = bytes
+            },
+            setSubmitError: error => {
+                state.submitError = error
+            },
+            setLabsEnabled: value => {
+                state.labsEnabled = value
+            },
+            stealLeaseOnDownload: jobId => {
+                state.stealJobId = jobId
             },
         })
     } finally {
@@ -312,5 +342,85 @@ describe('media generation runtime', () => {
             },
             { missingKey: true }
         )
+    })
+
+    test('an ambiguous submit parks submit_ambiguous, never failed', async () => {
+        await withFixture(async ({ jobs, runtime, calls, setSubmitError }) => {
+            const job = await queueVideo(jobs)
+            setSubmitError(
+                new VideoSubmitError('ambiguous', 'The Google video API did not answer in time.')
+            )
+
+            await runtime.tick()
+
+            expect(calls.submit).toBe(1)
+            const parked = await jobs.getJob(projectId, job.id)
+            expect(parked?.status).toBe('submit_ambiguous')
+            expect(parked?.errorMessage).toContain('may have been charged')
+            expect(parked?.effectStartedAt).toBe(t0)
+            expect(parked?.leaseOwner).toBeNull()
+            expect(parked?.mediaAssetId).toBeNull()
+
+            // A later tick never submits it again either.
+            await runtime.tick()
+            expect(calls.submit).toBe(1)
+        })
+    })
+
+    test('a definite provider rejection fails the job without parking', async () => {
+        await withFixture(async ({ jobs, runtime, calls, setSubmitError }) => {
+            const job = await queueVideo(jobs)
+            setSubmitError(
+                new VideoSubmitError(
+                    'rejected',
+                    'The Google video API refused the request (400): bad prompt'
+                )
+            )
+
+            await runtime.tick()
+
+            expect(calls.submit).toBe(1)
+            const failed = await jobs.getJob(projectId, job.id)
+            expect(failed?.status).toBe('failed')
+            expect(failed?.errorMessage).toContain('refused the request (400)')
+            expect(failed?.mediaAssetId).toBeNull()
+        })
+    })
+
+    test('a lease stolen during download aborts before ingest, storing no asset', async () => {
+        await withFixture(async ({ jobs, runtime, calls, database, stealLeaseOnDownload }) => {
+            const job = await queueVideo(jobs)
+            stealLeaseOnDownload(job.id)
+
+            await runtime.tick()
+
+            expect(calls.submit).toBe(1)
+            expect(calls.download).toBe(1)
+            const stolen = await jobs.getJob(projectId, job.id)
+            expect(stolen?.status).not.toBe('completed')
+            expect(stolen?.mediaAssetId).toBeNull()
+            expect(stolen?.leaseOwner).toBe('thief-runner')
+            const assets = await database.sql
+                .statement<{ readonly count: number }>(
+                    `select count(*) as "count" from "media_assets" where "project_id" = ?1`
+                )
+                .get(projectId)
+            expect(Number(assets?.count ?? -1)).toBe(0)
+        })
+    })
+
+    test('while the Labs gate is off the runner claims nothing', async () => {
+        await withFixture(async ({ jobs, runtime, calls, setLabsEnabled }) => {
+            const job = await queueVideo(jobs)
+            setLabsEnabled(false)
+
+            await runtime.tick()
+
+            expect(calls.submit).toBe(0)
+            const waiting = await jobs.getJob(projectId, job.id)
+            expect(waiting?.status).toBe('queued')
+            expect(waiting?.effectStartedAt).toBeNull()
+            expect(waiting?.leaseOwner).toBeNull()
+        })
     })
 })

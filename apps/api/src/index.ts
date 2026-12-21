@@ -1225,6 +1225,7 @@ export async function assembleProductionApp(
         jobs: createMediaGenerationStore(database),
         media,
         adapter: createGoogleVideoAdapter({}),
+        enabled: () => isLabsFeatureEnabled(labsSettings, 'assistant-media-generation'),
         resolveApiKey: connectionId => {
             const active = assistantSettings.current()
             if (active === undefined) return undefined

@@ -321,26 +321,39 @@ export function createMediaGenerationStore(
          */
         async recoverInterruptedSubmissions(input: {
             readonly at: number
+            /** When set, only this modality is swept (the video runner's 10s tick). */
+            readonly modality?: MediaGenerationModality
         }): Promise<readonly string[]> {
-            const parked = await sql
-                .statement<{ readonly id: string }, [number, string]>(`
+            const modalityFilter = input.modality === undefined ? '' : ' and "modality" = ?3'
+            const parkSql = `
                     update "media_generation_jobs"
                     set "status" = 'submit_ambiguous', "error_message" = ?2, "updated_at" = ?1,
                         "lease_owner" = null, "lease_expires_at" = null
                     where "status" = 'submitting' and "effect_started_at" is not null
-                      and ("lease_expires_at" is null or "lease_expires_at" <= ?1)
+                      and ("lease_expires_at" is null or "lease_expires_at" <= ?1)${modalityFilter}
                     returning "id"
-                `)
-                .all(input.at, submitAmbiguousMessage)
+                `
+            const parked =
+                input.modality === undefined
+                    ? await sql
+                          .statement<{ readonly id: string }, [number, string]>(parkSql)
+                          .all(input.at, submitAmbiguousMessage)
+                    : await sql
+                          .statement<{ readonly id: string }, [number, string, string]>(parkSql)
+                          .all(input.at, submitAmbiguousMessage, input.modality)
             await sql
                 .statement(
                     `update "media_generation_jobs"
                      set "status" = 'queued', "updated_at" = ?1,
                          "lease_owner" = null, "lease_expires_at" = null
                      where "status" = 'submitting' and "effect_started_at" is null
-                       and ("lease_expires_at" is null or "lease_expires_at" <= ?1)`
+                       and ("lease_expires_at" is null or "lease_expires_at" <= ?1)${input.modality === undefined ? '' : ' and "modality" = ?2'}`
                 )
-                .run(input.at)
+                .run(
+                    ...(input.modality === undefined
+                        ? ([input.at] as const)
+                        : ([input.at, input.modality] as const))
+                )
             return parked.map(row => row.id)
         },
 
@@ -691,6 +704,28 @@ export function createMediaGenerationStore(
                      where "id" = ?1 and "lease_owner" = ?2 and "status" in ('submitting', 'running')`
                 )
                 .run(input.id, input.leaseOwner, input.errorMessage.slice(0, 500), input.at)
+            return result.changes > 0
+        },
+
+        /**
+         * Owner-fenced park for an ambiguous submission: the provider call
+         * may have landed (timeout, dropped connection, unreadable reply), so
+         * the job stops as `submit_ambiguous` with the may-have-been-charged
+         * message instead of a plain failure a person might retry blindly.
+         */
+        async markVideoJobSubmitAmbiguous(input: {
+            readonly id: string
+            readonly leaseOwner: string
+            readonly at: number
+        }): Promise<boolean> {
+            const result = await sql
+                .statement(
+                    `update "media_generation_jobs"
+                     set "status" = 'submit_ambiguous', "error_message" = ?3, "updated_at" = ?4,
+                         "lease_owner" = null, "lease_expires_at" = null
+                     where "id" = ?1 and "lease_owner" = ?2 and "status" = 'submitting'`
+                )
+                .run(input.id, input.leaseOwner, submitAmbiguousMessage, input.at)
             return result.changes > 0
         },
     }

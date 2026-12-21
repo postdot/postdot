@@ -4,9 +4,10 @@ import type { AssistantApprovalSnapshot } from '@postdot/core'
 import { createMediaGenerationStore, type DatabaseHandle } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '@postdot/db/testing'
 
-import { AssistantToolError, type AssistantApi } from './assistant-tools'
+import { AssistantToolError, captureApprovalSnapshot, type AssistantApi } from './assistant-tools'
 import { classifyAutomationTool, createAutomationPolicyGuard } from './automation-policy-guard'
 import {
+    VideoSubmitError,
     createGoogleVideoAdapter,
     defaultVideoModelId,
     generateVideoToolName,
@@ -274,6 +275,22 @@ describe('generate_video tool', () => {
         })
     })
 
+    test('the approval card shows the estimated cost for the clip length', async () => {
+        const snap = await captureApprovalSnapshot(
+            'generate_video',
+            { project: projectId, prompt: 'a glass koi pond' },
+            fakeApi()
+        )
+        expect(snap.summaryLines).toContain('Estimated cost: ~$0.35')
+
+        const longSnap = await captureApprovalSnapshot(
+            'generate_video',
+            { project: projectId, prompt: 'a glass koi pond', durationSeconds: 15 },
+            fakeApi()
+        )
+        expect(longSnap.summaryLines).toContain('Estimated cost: ~$1.04')
+    })
+
     test('defaults are a 5 second 16:9 clip on the default model', async () => {
         await withFixture(async ({ access, database }) => {
             const result = await runGenerateVideoTool(
@@ -468,5 +485,96 @@ describe('google video adapter', () => {
                 signal: AbortSignal.timeout(5000),
             })
         ).rejects.toThrow(/\[key\]/)
+    })
+
+    test('submit classifies definite refusals separately from ambiguous failures', async () => {
+        const submit = {
+            apiKey: 'secret-key-123',
+            modelId: defaultVideoModelId,
+            prompt: 'x',
+            durationSeconds: 5,
+            aspectRatio: '16:9' as const,
+            signal: AbortSignal.timeout(5000),
+        }
+        const kindOf = async (adapter: ReturnType<typeof createGoogleVideoAdapter>) => {
+            try {
+                await adapter.submit(submit)
+                return 'accepted'
+            } catch (error) {
+                if (error instanceof VideoSubmitError) return error.kind
+                throw error
+            }
+        }
+
+        // A parsed 4xx error body is a definite refusal: nothing was charged.
+        const refused = createGoogleVideoAdapter({
+            transport: async () =>
+                Response.json({ error: { message: 'bad prompt' } }, { status: 400 }),
+        })
+        expect(await kindOf(refused)).toBe('rejected')
+
+        // A 4xx without a parsable provider error may still have landed.
+        const opaque4xx = createGoogleVideoAdapter({
+            transport: async () => new Response('<html>denied</html>', { status: 403 }),
+        })
+        expect(await kindOf(opaque4xx)).toBe('ambiguous')
+
+        // A 5xx is never definite, even with a JSON body.
+        const serverError = createGoogleVideoAdapter({
+            transport: async () => Response.json({ error: { message: 'boom' } }, { status: 503 }),
+        })
+        expect(await kindOf(serverError)).toBe('ambiguous')
+
+        // A network failure leaves the outcome unknown.
+        const unreachable = createGoogleVideoAdapter({
+            transport: async () => {
+                throw new TypeError('fetch failed')
+            },
+        })
+        expect(await kindOf(unreachable)).toBe('ambiguous')
+
+        // An accepted reply without a job id cannot be polled or safely retried.
+        const noId = createGoogleVideoAdapter({
+            transport: async () => Response.json({ status: 'queued' }),
+        })
+        expect(await kindOf(noId)).toBe('ambiguous')
+
+        // An unreadable success body is ambiguous too.
+        const garbled = createGoogleVideoAdapter({
+            transport: async () => new Response('not json', { status: 200 }),
+        })
+        expect(await kindOf(garbled)).toBe('ambiguous')
+    })
+
+    test('a submit that times out is ambiguous, while poll stays a plain error', async () => {
+        const hanging = (_url: string, init: { signal?: AbortSignal }) =>
+            new Promise<Response>((_resolve, reject) => {
+                init.signal?.addEventListener('abort', () => reject(new Error('aborted')), {
+                    once: true,
+                })
+            })
+        const adapter = createGoogleVideoAdapter({ transport: hanging, timeoutMs: 10 })
+        const submitError = await adapter
+            .submit({
+                apiKey: 'secret-key-123',
+                modelId: defaultVideoModelId,
+                prompt: 'x',
+                durationSeconds: 5,
+                aspectRatio: '16:9',
+                signal: AbortSignal.timeout(5000),
+            })
+            .catch((error: unknown) => error)
+        expect(submitError).toBeInstanceOf(VideoSubmitError)
+        if (submitError instanceof VideoSubmitError) {
+            expect(submitError.kind).toBe('ambiguous')
+            expect(submitError.message).toContain('did not answer in time')
+        }
+        await expect(
+            adapter.poll({
+                apiKey: 'secret-key-123',
+                externalJobId: 'x',
+                signal: AbortSignal.timeout(5000),
+            })
+        ).rejects.toThrow(/did not answer in time/)
     })
 })
