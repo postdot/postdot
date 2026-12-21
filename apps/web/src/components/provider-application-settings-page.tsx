@@ -344,12 +344,14 @@ export function ProviderApplicationSettingsPage() {
             <SettingsPage
                 title={m.provider_apps_title()}
                 action={
-                    <DialogTrigger
-                        onClick={() => beginCreate()}
-                        render={<Button disabled={pending} />}>
-                        <AddIcon aria-hidden="true" />
-                        {m.provider_apps_new()}
-                    </DialogTrigger>
+                    applications !== null && applications.length > 0 ? (
+                        <DialogTrigger
+                            onClick={() => beginCreate()}
+                            render={<Button disabled={pending} />}>
+                            <AddIcon aria-hidden="true" />
+                            {m.provider_apps_new()}
+                        </DialogTrigger>
+                    ) : undefined
                 }>
                 {error && !formOpen ? (
                     <Alert className="mt-6" variant="destructive">
