@@ -145,8 +145,11 @@ export function ResourceLifecycleSection({
         return inArchives ? (
             <SettingsLoadingState inCard label={m.common_loading()} />
         ) : (
-            <SettingsSection id={`lifecycle-${kind}-${id}`} title={m.lifecycle_title()}>
-                <SettingsCard>
+            <SettingsSection
+                id={`lifecycle-${kind}-${id}`}
+                title={m.lifecycle_title()}
+                tone="destructive">
+                <SettingsCard className="border border-destructive/30">
                     <SettingsLoadingState inCard label={m.common_loading()} />
                 </SettingsCard>
             </SettingsSection>
@@ -301,8 +304,8 @@ export function ResourceLifecycleSection({
                         title={m.lifecycle_delete()}
                         control={
                             <Button
-                                variant="ghost"
-                                className="text-muted-foreground"
+                                variant="outline"
+                                className="border-state-failed/40 text-state-failed hover:border-state-failed hover:bg-destructive/15 hover:text-state-failed"
                                 onClick={() => open('delete')}>
                                 {m.common_delete()}
                             </Button>
@@ -497,8 +500,11 @@ export function ResourceLifecycleSection({
             {content}
         </div>
     ) : (
-        <SettingsSection id={`lifecycle-${kind}-${id}`} title={m.lifecycle_title()}>
-            <SettingsCard>{content}</SettingsCard>
+        <SettingsSection
+            id={`lifecycle-${kind}-${id}`}
+            title={m.lifecycle_title()}
+            tone="destructive">
+            <SettingsCard className="border border-destructive/30">{content}</SettingsCard>
         </SettingsSection>
     )
 }

@@ -12,6 +12,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@postdot/ui/components/sidebar'
+import { cn } from '@postdot/ui/lib/utils'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
@@ -641,16 +642,17 @@ export function DashboardSidebar({
                         the account menu (audit S4). */}
                     <SidebarMenu>
                         <WorkspaceMenuItem
-                            destination="preferences"
-                            icon={<SettingsIcon aria-hidden="true" />}
-                            label={m.nav_preferences()}
-                            projectId={selectedProjectId}
-                            workspaceId={selectedWorkspaceId}
-                        />
-                        <WorkspaceMenuItem
                             destination="settings-help"
                             icon={<BookIcon aria-hidden="true" />}
                             label={m.help_title()}
+                            projectId={selectedProjectId}
+                            subtle
+                            workspaceId={selectedWorkspaceId}
+                        />
+                        <WorkspaceMenuItem
+                            destination="preferences"
+                            icon={<SettingsIcon aria-hidden="true" />}
+                            label={m.nav_preferences()}
                             projectId={selectedProjectId}
                             workspaceId={selectedWorkspaceId}
                         />
@@ -738,6 +740,7 @@ function WorkspaceMenuItem({
     icon,
     label,
     projectId,
+    subtle = false,
     workspaceId,
 }: {
     readonly active?: boolean
@@ -745,6 +748,7 @@ function WorkspaceMenuItem({
     readonly icon: ReactNode
     readonly label: string
     readonly projectId: string | null
+    readonly subtle?: boolean
     readonly workspaceId: string | null
 }) {
     const requiresProject =
@@ -784,7 +788,10 @@ function WorkspaceMenuItem({
                 }
                 render={workspaceLink(destination, projectId, workspaceId, label, active)}
                 isActive={active}
-                className="h-auto min-h-9 py-2 pointer-coarse:min-h-11 [&>span:last-child]:leading-snug [&>span:last-child]:whitespace-normal"
+                className={cn(
+                    'h-auto min-h-9 py-2 pointer-coarse:min-h-11 [&>span:last-child]:leading-snug [&>span:last-child]:whitespace-normal',
+                    subtle && 'text-muted-foreground hover:text-foreground'
+                )}
                 tooltip={label}>
                 {icon}
                 <span className="group-data-[collapsible=icon]:hidden">{label}</span>

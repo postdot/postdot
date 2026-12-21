@@ -163,11 +163,11 @@ export function ChannelRow({
                 ) : null}
             </div>
             {action ? (
-                <div className="col-span-full row-start-2 flex justify-start page-sm:col-span-1 page-sm:row-auto page-sm:justify-end">
+                <div className="col-span-full row-start-2 flex justify-start page-sm:col-span-1 page-sm:col-start-3 page-sm:row-auto page-sm:justify-end">
                     {action}
                 </div>
             ) : null}
-            {menu ? <div>{menu}</div> : null}
+            {menu ? <div className="col-start-4 justify-self-end">{menu}</div> : null}
         </article>
     )
 }
