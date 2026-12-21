@@ -360,8 +360,9 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
         (node: HTMLTextAreaElement | null) => {
             if (node === null || editingLayer === null) return
             node.select()
+            node.style.fontFamily = liveTextFontFamily(editingLayer.face)
         },
-        [editingLayer?.id]
+        [editingLayer?.id, editingLayer?.face]
     )
 
     function pushHistory(before: MemeDocument) {
@@ -1169,7 +1170,7 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
                                                         key={item.asset.id}
                                                         type="button"
                                                         disabled={busy}
-                                                        title={item.asset.originalFilename}
+                                                        aria-label={item.asset.originalFilename}
                                                         className="aspect-square overflow-hidden rounded-md border border-border/60 bg-surface-inset transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-ring"
                                                         onClick={() =>
                                                             void addImageAssetLayer(item.asset.id)
@@ -1365,7 +1366,6 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
                                         top: offset.y + editingLayer.y * scale,
                                         width: Math.max(40, editingLayer.width * scale),
                                         minHeight: editingLayer.fontSize * scale * 1.12,
-                                        fontFamily: liveTextFontFamily(editingLayer.face),
                                         fontSize: Math.max(10, editingLayer.fontSize * scale),
                                         lineHeight: 1.12,
                                         fontWeight:
