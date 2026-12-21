@@ -205,6 +205,7 @@ export function AssistantConversation({
     const { locale } = useLanguage()
     const workspace = useAssistantWorkspace()
     const browserLabsEnabled = useIsLabsFeatureEnabled('assistant-browser')
+    const imageGenerationLabsEnabled = useIsLabsFeatureEnabled('assistant-media-generation')
     const {
         state,
         draft,
@@ -832,6 +833,7 @@ export function AssistantConversation({
                             <AssistantMentionComposer
                                 value={draft}
                                 projectId={projectId}
+                                imageGenerationEnabled={imageGenerationLabsEnabled}
                                 scopeKey={conversationId ?? ''}
                                 onChange={next => {
                                     setDraft(next)
