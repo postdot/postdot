@@ -43,6 +43,14 @@ const transcriptionQueryKey = ['installation-transcription'] as const
 const providerLabels: Record<Provider, () => string> = {
     'openai-compatible': m.transcription_settings_provider_compatible,
     openai: () => 'OpenAI',
+    groq: () => 'Groq',
+    mistral: () => 'Mistral',
+}
+const providerModelPlaceholders: Record<Provider, string> = {
+    'openai-compatible': 'Systran/faster-whisper-small',
+    openai: 'gpt-4o-mini-transcribe',
+    groq: 'whisper-large-v3-turbo',
+    mistral: 'voxtral-mini-latest',
 }
 const providers = Object.keys(providerLabels) as Provider[]
 
@@ -485,7 +493,18 @@ function DictationSetupAdminForm({
                         items={Object.fromEntries(providers.map(id => [id, providerLabels[id]()]))}
                         value={form.provider}
                         onValueChange={value => {
-                            if (value !== null) update({ provider: value as Provider })
+                            if (value === null) return
+                            const nextProvider = value as Provider
+                            const currentModel = form.model.trim()
+                            const isPreviousDefault =
+                                currentModel === '' ||
+                                currentModel === providerModelPlaceholders[form.provider]
+                            update({
+                                provider: nextProvider,
+                                ...(isPreviousDefault && nextProvider !== 'openai-compatible'
+                                    ? { model: providerModelPlaceholders[nextProvider] }
+                                    : {}),
+                            })
                         }}>
                         <SelectTrigger id="dictation-setup-provider">
                             <SelectValue />
@@ -529,11 +548,7 @@ function DictationSetupAdminForm({
                         value={form.model}
                         onChange={event => update({ model: event.target.value })}
                         autoComplete="off"
-                        placeholder={
-                            form.provider === 'openai'
-                                ? 'gpt-4o-mini-transcribe'
-                                : 'Systran/faster-whisper-small'
-                        }
+                        placeholder={providerModelPlaceholders[form.provider]}
                     />
                     <FieldDescription>{m.transcription_settings_model_hint()}</FieldDescription>
                 </Field>
@@ -565,7 +580,7 @@ function DictationSetupAdminForm({
                     <Input
                         id="dictation-setup-api-key"
                         type="password"
-                        required={form.provider === 'openai' && !keyKept}
+                        required={form.provider !== 'openai-compatible' && !keyKept}
                         value={form.apiKey ?? ''}
                         onChange={event => update({ apiKey: event.target.value || undefined })}
                         autoComplete="new-password"

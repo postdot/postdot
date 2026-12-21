@@ -161,7 +161,12 @@ const environmentDefinitions = {
     POSTDOT_ASSISTANT_API_KEY: env.optionalString({ minLength: 1 }),
     POSTDOT_ASSISTANT_CONTEXT_WINDOW: env.optionalInteger({ minimum: 4_000 }),
     // Initial dictation model; Studio, the API, MCP and the CLI replace it once saved.
-    POSTDOT_ASSISTANT_TRANSCRIPTION_PROVIDER: env.optionalEnum(['openai-compatible', 'openai']),
+    POSTDOT_ASSISTANT_TRANSCRIPTION_PROVIDER: env.optionalEnum([
+        'openai-compatible',
+        'openai',
+        'groq',
+        'mistral',
+    ]),
     POSTDOT_ASSISTANT_TRANSCRIPTION_BASE_URL: env.optionalString({ minLength: 1 }),
     POSTDOT_ASSISTANT_TRANSCRIPTION_MODEL: env.optionalString({ minLength: 1 }),
     POSTDOT_ASSISTANT_TRANSCRIPTION_API_KEY: env.optionalString({ minLength: 1 }),
@@ -385,7 +390,7 @@ export interface PostdotConfig {
         }
         /** Initial dictation model from the environment; saved settings replace it. */
         readonly transcription?: {
-            readonly provider: 'openai-compatible' | 'openai'
+            readonly provider: 'openai-compatible' | 'openai' | 'groq' | 'mistral'
             readonly baseUrl?: string
             readonly model: string
             readonly apiKey?: string

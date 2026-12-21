@@ -130,6 +130,67 @@ describe('transcription settings', () => {
         await service.save({ ...speaches, enabled: false, model: '' })
     })
 
+    test('supports Groq and Mistral built-in transcription presets with isolated keys', async () => {
+        const service = await createTranscriptionSettingsService({ store: memoryStore() })
+
+        await expect(
+            service.save({
+                enabled: true,
+                provider: 'groq',
+                baseUrl: '',
+                model: 'whisper-large-v3-turbo',
+                maxSeconds: 120,
+            })
+        ).rejects.toMatchObject({ reason: 'missing_api_key' })
+
+        await service.save({
+            enabled: true,
+            provider: 'groq',
+            baseUrl: 'https://ignored.example/v1',
+            model: 'whisper-large-v3-turbo',
+            maxSeconds: 120,
+            apiKey: 'gsk-groq-key',
+        })
+        expect(service.view()).toMatchObject({
+            provider: 'groq',
+            baseUrl: '',
+            model: 'whisper-large-v3-turbo',
+            hasApiKey: true,
+        })
+        expect(service.current()).toMatchObject({
+            provider: 'groq',
+            baseUrl: 'https://api.groq.com/openai/v1',
+            model: 'whisper-large-v3-turbo',
+            apiKey: 'gsk-groq-key',
+        })
+
+        // Switching from Groq to Mistral must never carry over the Groq API key.
+        await expect(
+            service.save({
+                enabled: true,
+                provider: 'mistral',
+                baseUrl: '',
+                model: 'voxtral-mini-latest',
+                maxSeconds: 120,
+            })
+        ).rejects.toMatchObject({ reason: 'missing_api_key' })
+
+        await service.save({
+            enabled: true,
+            provider: 'mistral',
+            baseUrl: '',
+            model: 'voxtral-mini-latest',
+            maxSeconds: 120,
+            apiKey: 'mistral-secret-key',
+        })
+        expect(service.current()).toMatchObject({
+            provider: 'mistral',
+            baseUrl: 'https://api.mistral.ai/v1',
+            model: 'voxtral-mini-latest',
+            apiKey: 'mistral-secret-key',
+        })
+    })
+
     test('bounds recordings by type and by size for the allowed length', () => {
         expect(transcriptionAudioType('audio/webm;codecs=opus')).toBe('audio/webm')
         expect(transcriptionAudioType('AUDIO/MP4')).toBe('audio/mp4')
