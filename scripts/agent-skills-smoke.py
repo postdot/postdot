@@ -6,7 +6,7 @@ Requires Python 3, Docker and the pinned image locally. No provider is connected
 import json, os, pathlib, secrets, socket, subprocess, tempfile, time, urllib.request, urllib.error, http.cookiejar
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-IMAGE = "ghcr.io/postdot/postdot@sha256:d6fc15c4bdb22ba9859f94f8da7e7936dbef0903ede2f47f29779dfbde67bd43"
+IMAGE = "ghcr.io/postdot/postdot@sha256:6a882df14b636e9ae62c81d0580a8b4efba04272ce6e44ac76603d758edf3996"
 name = "postdot-agent580-" + secrets.token_hex(4)
 with tempfile.TemporaryDirectory(prefix="postdot-agent580-live-") as d:
     p = pathlib.Path(d)
