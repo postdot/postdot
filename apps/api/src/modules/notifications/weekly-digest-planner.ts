@@ -120,7 +120,8 @@ export function createWeeklyDigestPlanner(
     })
 
     return {
-        start: () => scheduler.start(),
+        // Startup supervision retries after a partial failure; never restart.
+        start: () => (scheduler.state === 'idle' ? scheduler.start() : Promise.resolve()),
         stop: () => scheduler.stop(),
         replan: () =>
             scheduler.state === 'started' || scheduler.state === 'running'

@@ -347,7 +347,9 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
         scheduler,
         processDueEvents,
         async start() {
-            await scheduler.start()
+            // Startup supervision retries after a partial failure; a scheduler
+            // that already started must not be started again.
+            if (scheduler.state === 'idle') await scheduler.start()
         },
         async stop() {
             stopping = true

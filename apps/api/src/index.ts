@@ -157,6 +157,7 @@ import {
 import { createTelegramPersonalAlertAdapter } from './providers/telegram/personal-alert-adapter'
 import { createRecoveryService } from './recovery'
 import { printReleaseVersion, readReleaseInfo } from './release'
+import { createRuntimeStartupSupervisor } from './runtime-startup'
 import { registerServingHandle } from './serving'
 import {
     createShutdownDependencies,
@@ -1605,13 +1606,50 @@ async function startServerWithRuntimeLock(
         assembled.automationScheduler.start()
         await Promise.all([
             assembled.worker.start(),
-            ...(outboundEnabled ? assembled.postPublishSchedulers.map(check => check.start()) : []),
+            // A startup retry must not restart a scheduler that already started.
+            ...(outboundEnabled
+                ? assembled.postPublishSchedulers.map(check =>
+                      check.state === 'idle' ? check.start() : Promise.resolve()
+                  )
+                : []),
             assembled.mediaMaintenance.start(),
             assembled.posterRuntime.start(),
             assembled.emailRuntime.start(),
             assembled.personalRuntime.start(),
         ])
     }
+    // A transient startup failure (for example S3 refusing a connection during
+    // a rollout) must not leave a leader idle forever: retry with backoff
+    // while this process leads, and cancel cleanly on shutdown or loss. The
+    // attempt is safe to rerun after a partial failure because every runtime
+    // start is guarded against double-starting.
+    const runtimeStartup = createRuntimeStartupSupervisor({
+        isActive: () => !shutdownRequested() && coordination.isLeader(),
+        start: async () => {
+            await letPendingTerminationRun()
+            if (shutdownRequested()) return
+            // Several servers reconcile at startup on the leader; a single
+            // server already reconciled during assembly.
+            if (coordination.mode === 'multiple') await assembled.reconcileAtStart()
+            if (!(coordination.mode === 'single' && recovery.held())) {
+                await resumeRuntimes.current?.()
+            }
+            await letPendingTerminationRun()
+            if (shutdownRequested()) return
+            assembled.notificationProjection.start()
+        },
+        onFailure: (error, attempt, delayMs) => {
+            if (delayMs === null) {
+                console.error(`[postdot-runtime] start failed after ${attempt} attempt(s)`, error)
+            } else {
+                console.error(
+                    `[postdot-runtime] start failed (attempt ${attempt}); retrying in ${delayMs}ms`,
+                    error
+                )
+            }
+        },
+    })
+    dependencies.cancelRuntimeStartup = () => runtimeStartup.stop()
     await coordination.subscribe({
         signal: signal => {
             const leader = coordination.isLeader()
@@ -1711,39 +1749,29 @@ async function startServerWithRuntimeLock(
             `${topologyLabel}`
     )
     if (coordination.mode === 'single') {
-        // One server: it leads at once, and runtimes start before serving.
+        // One server: it leads at once. Runtimes start under supervision in
+        // the background, so serving is never blocked on a transient
+        // dependency; /ready reports the truth until they have started.
         coordination.lead({ acquired: () => {}, lost: () => server.lose('Runtime leadership') })
         // A termination received during startup must not start a runtime that is
         // already draining, and must not start serving.
         await letPendingTerminationRun()
         if (shutdownRequested()) return
-        if (!recovery.held()) {
-            await resumeRuntimes
-                .current?.()
-                .catch(error => console.error('[postdot-runtime] start failed', error))
-        }
-        await letPendingTerminationRun()
-        if (shutdownRequested()) return
-        assembled.notificationProjection.start()
         if (recovery.held())
             console.warn('[postdot-recovery] inspection only; resume from installation settings')
+        void runtimeStartup.start()
     } else {
         // Several servers: every one serves; the elected leader runs the runtimes.
         coordination.lead({
             acquired: () => {
                 console.info('[postdot-topology] this server now leads the background runtimes')
                 assembled.getAssistantLeadership()?.acquired()
-                void (async () => {
-                    await letPendingTerminationRun()
-                    if (shutdownRequested()) return
-                    await assembled.reconcileAtStart()
-                    await resumeRuntimes.current?.()
-                    await letPendingTerminationRun()
-                    if (shutdownRequested()) return
-                    assembled.notificationProjection.start()
-                })().catch(error => console.error('[postdot-runtime] start failed', error))
+                void runtimeStartup.start()
             },
-            lost: () => server.lose('Runtime leadership'),
+            lost: () => {
+                runtimeStartup.stop()
+                server.lose('Runtime leadership')
+            },
         })
         if (shutdownRequested()) return
     }

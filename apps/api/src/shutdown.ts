@@ -24,6 +24,11 @@ export type ShutdownExitCode =
     | 2
 
 export interface ShutdownDependencies {
+    /**
+     * Cancels a pending background-runtime startup retry, when one exists.
+     * Called before any drain so a retry cannot start runtimes mid-drain.
+     */
+    readonly cancelRuntimeStartup?: () => void
     readonly stopWorker: () => Promise<void>
     readonly stopMediaMaintenance: () => Promise<void>
     readonly stopNotificationProjection: () => Promise<void> | void
@@ -62,6 +67,7 @@ export function createShutdownDependencies(
     exit: (code: ShutdownExitCode) => void
 ): MutableShutdownDependencies {
     return {
+        cancelRuntimeStartup: () => {},
         stopWorker: async () => {},
         stopMediaMaintenance: async () => {},
         stopNotificationProjection: () => {},
@@ -97,8 +103,10 @@ export function createShutdownHandler(
 
         log(`${signal} received; draining worker and runtimes`)
         let exitCode: ShutdownExitCode = minimumExitCode
-        let step = 'worker-stop'
+        let step = 'runtime-startup-cancel'
         try {
+            dependencies.cancelRuntimeStartup?.()
+            step = 'worker-stop'
             await dependencies.stopWorker()
             step = 'media-maintenance-stop'
             await dependencies.stopMediaMaintenance()
