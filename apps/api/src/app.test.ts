@@ -1821,6 +1821,7 @@ describe('Postdot API', () => {
                 '/api/settings/assistant/models',
                 '/api/settings/assistant/transcription',
                 '/api/settings/assistant/transcription/test',
+                '/api/settings/assistant/transcription/models',
                 '/api/settings/assistant/web-search',
                 '/api/settings/assistant/web-search/test',
                 '/api/settings/composer-assist',
