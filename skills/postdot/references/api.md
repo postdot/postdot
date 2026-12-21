@@ -142,8 +142,11 @@ Newer servers add these surfaces. Confirm the running server offers them in
   `save_assistant_budgets`, CLI `postdot settings assistant usage` and
   `postdot settings assistant budgets set --confirm` (installation
   administrators only). Budget fields are `monthlyInstallationTokenCap`,
-  `monthlyUserTokenCap`, `perRunTokenCap` (`null` means unlimited; omitted
-  fields keep their value) and `automationsPaused`, the kill switch.
+  `monthlyUserTokenCap`, `perRunTokenCap` and `monthlyImageGenerationCap`
+  (`null` means unlimited; omitted fields keep their value) and
+  `automationsPaused`, the kill switch. The usage answer also carries
+  `monthlyImageGenerationCount`, billable images started this month; the CLI
+  sets the cap with `--monthly-image-cap <count|none>`.
 - Campaigns and UTM: opt-in per project (`projects marketing set`); while off,
   campaign routes answer not found. Campaigns label posts and feed
   `utm_campaign` at publish time alongside `utm_source` and

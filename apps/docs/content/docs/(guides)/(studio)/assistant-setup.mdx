@@ -79,22 +79,28 @@ people, include Assistant memory in your privacy information.
 ## Usage and budgets
 
 Open **Settings → Installation → Assistant** and find **Assistant usage and budgets**.
-The section shows this month's token use per person, with each person's call count.
+The section shows this month's token use per person, with each person's call count,
+and how many images the Assistant generated this month.
 Postdot records every model's reported input and output tokens in a durable ledger,
 so the totals survive restarts and cover chat and automation runs alike.
 
 Set the caps that fit your installation:
 
-| Cap                               | Effect                                                           |
-| --------------------------------- | ---------------------------------------------------------------- |
-| **Installation tokens per month** | Stops new turns for everyone once this month's total reaches it. |
-| **Tokens per person each month**  | Stops new turns for one person once their month reaches it.      |
-| **Tokens per automation run**     | Meters each automation run against this many tokens.             |
+| Cap                               | Effect                                                            |
+| --------------------------------- | ----------------------------------------------------------------- |
+| **Installation tokens per month** | Stops new turns for everyone once this month's total reaches it.  |
+| **Tokens per person each month**  | Stops new turns for one person once their month reaches it.       |
+| **Tokens per automation run**     | Meters each automation run against this many tokens.              |
+| **Images per month**              | Refuses new image generations once this month's count reaches it. |
 
 Leave a field empty for no limit. Enter a whole number of 1 or more to set one.
 Postdot checks the monthly caps before a new turn starts. A turn that would exceed
 a cap never reaches the model. The person gets a message that an administrator can
-raise the budget in settings.
+raise the budget in settings. The image cap counts billable generations started this
+month; reaching it refuses a new generation before any provider spend. Image
+generation also needs the `assistant-media-generation` Labs feature; see
+[Assistant](/docs/assistant). The CLI sets the same caps with
+`postdot settings assistant budgets set --confirm --monthly-image-cap <count|none>`.
 
 **Pause all automations** is the kill switch for automated runs. While it is on, new
 automation runs stop and chat conversations keep working. Use it when an automation

@@ -96,8 +96,9 @@ them, and never widen a key's capabilities to reach them.
   /api/settings/assistant/usage/budgets` (MCP `get_assistant_usage`,
   `save_assistant_budgets`; CLI `postdot settings assistant usage` and
   `postdot settings assistant budgets set --confirm`). Caps are monthly per
-  installation, monthly per person and per run (`null` means unlimited);
-  `automationsPaused` is the kill switch that stops new automation runs.
+  installation, monthly per person, per run and images per month (`null` means
+  unlimited; CLI `--monthly-image-cap <count|none>`); `automationsPaused` is
+  the kill switch that stops new automation runs.
 - **Campaigns and UTM** are opt-in per project (off by default; campaign
   commands answer not found while off). A campaign labels posts, and at
   publish time links gain `utm_source`, `utm_medium=social` and

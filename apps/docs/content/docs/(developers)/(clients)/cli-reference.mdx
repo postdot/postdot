@@ -1029,12 +1029,13 @@ switch or a spent budget answers 429 and is recorded in `runs`.
 
 ### Assistant usage and budgets
 
-Installation administrators read this month's assistant token usage with `postdot settings
-assistant usage`. `postdot settings assistant budgets set --confirm` saves the caps:
-`--monthly-installation-cap <tokens|none>`, `--monthly-user-cap <tokens|none>` and
-`--per-run-cap <tokens|none>` (`none` means unlimited), plus `--pause-automations` or
-`--resume-automations` for the automations kill switch. New turns are refused once a monthly
-cap is reached.
+Installation administrators read this month's assistant token usage and image generation
+count with `postdot settings assistant usage`. `postdot settings assistant budgets set --confirm`
+saves the caps: `--monthly-installation-cap <tokens|none>`, `--monthly-user-cap <tokens|none>`,
+`--per-run-cap <tokens|none>` and `--monthly-image-cap <count|none>` (`none` means unlimited),
+plus `--pause-automations` or `--resume-automations` for the automations kill switch. New turns
+are refused once a monthly token cap is reached; reaching the image cap refuses a new image
+generation before any provider spend.
 
 ## Administer the installation, access, keys and settings
 

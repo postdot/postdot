@@ -114,8 +114,8 @@ used and when Postdot last summarized older messages. The transcript keeps the o
 messages.
 
 An installation administrator can cap monthly token use for the whole installation
-and per person, and pause automation runs while chat keeps working. See
-[Usage and budgets](/docs/assistant-setup#usage-and-budgets).
+and per person, cap image generations per month, and pause automation runs while chat
+keeps working. See [Usage and budgets](/docs/assistant-setup#usage-and-budgets).
 
 To give Assistant a recurring job instead of asking each time, set up an
 [automation](/docs/automations): a mission that runs in a project on a
@@ -133,6 +133,37 @@ with each reference in your latest two messages. If a preview is unavailable or 
 the model gets the file name. Other models get the name and description. Ask Assistant to
 create a draft with media or attach media to an existing post. Existing channel versions keep
 their content until you apply the change on the post page, so scheduled work does not change.
+
+## Generate an image (Labs)
+
+An installation administrator can turn on **Assistant image generation** in
+**Settings → Installation → General → Labs**. It is off by default. With it on, ask
+Assistant to create an image for the open project. You approve every generation on its
+approval card before Postdot spends credits on the provider connection. Automations
+cannot generate images. The image lands in the project's media library with an
+**AI-generated** badge, so it stays easy to tell apart from an uploaded file.
+
+Administrators cap billable generations per month in
+[Usage and budgets](/docs/assistant-setup#usage-and-budgets). Once the cap is reached,
+new generations are refused before any provider spend. Generation uses the configured
+provider connection, and the provider's terms apply to the image it returns.
+
+## Get help while you write
+
+Writing help puts a spark button beside the composer title and body when an installation
+administrator has turned it on in **Settings → Installation → Assistant**. Each person can
+turn it off for their own account. Choose the spark to improve, shorten, or fix the
+grammar of the text or your selection, change its tone or language, adapt a channel
+version to that channel's limit, or follow your own instruction (up to 500 characters).
+The same spark is available in thread replies and first comments. An image attachment
+can also ask for accessibility text. Assistant proposes a change on a card; nothing
+changes until you accept it, and accepting edits the text through the editor like typing.
+
+The composer and Assistant also pass text to each other. **Continue in Assistant** opens
+a new Assistant conversation with the composer text prefilled; nothing is sent until you
+send it. When the composer is open, an Assistant answer can offer **Apply to composer**,
+which replaces the composer body with that text. Applying only edits the open composer;
+it never saves or publishes for you.
 
 ## Dictate a message
 
