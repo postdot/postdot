@@ -110,9 +110,31 @@ function ChipWithTip({ label, tip }: { readonly label: string; readonly tip?: st
     )
 }
 
+function MetaFactWithTip({ label, tip }: { readonly label: string; readonly tip?: string }) {
+    if (tip === undefined) {
+        return <span className="text-xs text-muted-foreground">{label}</span>
+    }
+    return (
+        <Tooltip>
+            <TooltipTrigger
+                render={
+                    <button
+                        type="button"
+                        aria-label={`${label}. ${tip}`}
+                        className="min-w-0 cursor-help rounded-sm text-xs text-muted-foreground underline decoration-border decoration-dashed underline-offset-3 transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+                        {label}
+                    </button>
+                }
+            />
+            <TooltipContent className="max-w-72 whitespace-normal">{tip}</TooltipContent>
+        </Tooltip>
+    )
+}
+
 /**
- * The scannable facts under a key name: a scope chip, an actions chip whose
- * tooltip holds the full list, then expiry and last use as labelled meta.
+ * The scannable facts under a key name: calm inline scope/actions metadata
+ * (with tooltip for full lists) alongside expiry and last use on one compact
+ * line so each key reads as a cohesive two-line object without badge soup.
  */
 export function ApiKeyDetails({
     apiKey,
@@ -123,11 +145,11 @@ export function ApiKeyDetails({
     readonly locale: string
     readonly projectNames: ReadonlyMap<string, string>
 }) {
-    const scopeChip =
+    const scopeFact =
         apiKey.projectAccess === 'all' ? (
-            <ChipWithTip label={m.api_keys_scope_all()} />
+            <MetaFactWithTip label={m.api_keys_scope_all()} />
         ) : (
-            <ChipWithTip
+            <MetaFactWithTip
                 label={m.api_keys_scope_selected_chip({
                     count: apiKey.projectAccess.length,
                 })}
@@ -137,11 +159,11 @@ export function ApiKeyDetails({
                 })}
             />
         )
-    const actionsChip =
+    const actionsFact =
         apiKey.actionAccess === 'all' ? (
-            <ChipWithTip label={m.api_keys_capability_all_chip()} />
+            <MetaFactWithTip label={m.api_keys_capability_all_chip()} />
         ) : (
-            <ChipWithTip
+            <MetaFactWithTip
                 label={m.api_keys_capability_limited_chip({
                     count: apiKey.actionAccess.length,
                 })}
@@ -151,29 +173,30 @@ export function ApiKeyDetails({
             />
         )
     return (
-        <span className="grid gap-1">
-            <span className="flex flex-wrap items-center gap-1.5">
-                {scopeChip}
-                {actionsChip}
+        <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span className="inline-flex flex-wrap items-center gap-x-2">
+                {scopeFact}
+                <span aria-hidden="true" className="text-border">
+                    /
+                </span>
+                {actionsFact}
             </span>
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                <span className="inline-flex items-center gap-1">
-                    <CalendarIcon aria-hidden="true" className="size-3.5 shrink-0" />
-                    {apiKey.expiresAt === null
-                        ? m.common_never_expires()
-                        : m.common_expires_on({
-                              date: formatDateTime(apiKey.expiresAt, 'UTC', locale),
-                          })}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                    <ClockCircleIcon aria-hidden="true" className="size-3.5 shrink-0" />
-                    {apiKey.lastUsedAt === null
-                        ? m.api_keys_never_used()
-                        : m.api_keys_last_used({
-                              date: formatDateTime(apiKey.lastUsedAt, 'UTC', locale),
-                          })}
-                    {apiKey.lastClient !== null ? <span>{apiKey.lastClient}</span> : null}
-                </span>
+            <span className="inline-flex items-center gap-1">
+                <CalendarIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                {apiKey.expiresAt === null
+                    ? m.common_never_expires()
+                    : m.common_expires_on({
+                          date: formatDateTime(apiKey.expiresAt, 'UTC', locale),
+                      })}
+            </span>
+            <span className="inline-flex items-center gap-1">
+                <ClockCircleIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                {apiKey.lastUsedAt === null
+                    ? m.api_keys_never_used()
+                    : m.api_keys_last_used({
+                          date: formatDateTime(apiKey.lastUsedAt, 'UTC', locale),
+                      })}
+                {apiKey.lastClient !== null ? <span>{apiKey.lastClient}</span> : null}
             </span>
         </span>
     )
@@ -513,12 +536,20 @@ export function UserApiKeysPage() {
                         title={m.api_keys_empty()}
                     />
                 ) : (
-                    <SettingsCard>
-                        <ul aria-label={m.api_keys_title()} className="grid">
+                    <SettingsCard className="p-1.5">
+                        <ul aria-label={m.api_keys_title()} className="grid gap-1">
                             {keys.map(key => (
                                 <li key={key.id}>
                                     <SettingsRow
-                                        icon={<KeyMinimalisticIcon />}
+                                        align="start"
+                                        className="rounded-md px-3 py-3 transition-colors hover:bg-surface-hover/50"
+                                        media={
+                                            <span
+                                                aria-hidden="true"
+                                                className="mt-0.5 flex size-8 items-center justify-center rounded-md bg-surface-control/70 text-muted-foreground [&_svg]:size-4">
+                                                <KeyMinimalisticIcon />
+                                            </span>
+                                        }
                                         title={
                                             <span className="flex min-w-0 items-center gap-2">
                                                 <span className="truncate">{key.name}</span>

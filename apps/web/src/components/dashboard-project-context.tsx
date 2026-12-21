@@ -147,7 +147,7 @@ function ContextSelector({
                 breadcrumb &&
                     segment === 'project' &&
                     'h-8 w-auto max-w-72 shrink gap-1.5 rounded-[3px] bg-transparent px-1.5 text-sm font-medium text-muted-foreground shadow-none hover:bg-surface-control hover:text-foreground data-popup-open:bg-surface-control data-popup-open:text-foreground',
-                !breadcrumb && 'w-full',
+                !breadcrumb && 'h-auto min-h-11 w-full py-2',
                 className
             )}>
             <ComboboxValue placeholder={placeholder}>

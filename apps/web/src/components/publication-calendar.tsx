@@ -1030,15 +1030,15 @@ export function PublicationCalendar({
                         'size-6 rounded-md bg-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground',
                     eventTooltip:
                         'block w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-overlay *:data-side:hidden',
-                    // A month chip spends its height on two rows instead of its padding, so the
-                    // lane the view measures holds both of them.
-                    event: 'inset-ring-0 !shadow-none !bg-transparent dark:!bg-transparent hover:!bg-surface-hover dark:hover:!bg-surface-hover data-selected:!bg-primary/15 dark:data-selected:!bg-primary/20 data-selected:!inset-ring-primary/55 rounded-sm data-[view=month]:py-0 has-[[data-calendar-entry-planned]]:outline-1 has-[[data-calendar-entry-planned]]:-outline-offset-1 has-[[data-calendar-entry-planned]]:outline-dashed has-[[data-calendar-entry-planned]]:outline-muted-foreground/50',
+                    // Month entries sit inside a subtle card surface with clear spacing so
+                    // adjacent posts in the same day cell read as separate items at a glance.
+                    event: 'inset-ring-0 !shadow-none !bg-transparent dark:!bg-transparent hover:!bg-surface-hover dark:hover:!bg-surface-hover data-selected:!bg-primary/15 dark:data-selected:!bg-primary/20 data-selected:!inset-ring-primary/55 rounded-sm data-[view=month]:rounded-md data-[view=month]:!bg-surface-control/75 dark:data-[view=month]:!bg-surface-control/70 data-[view=month]:!inset-ring-1 data-[view=month]:!inset-ring-border/60 data-[view=month]:px-1.5 data-[view=month]:py-1 has-[[data-calendar-entry-planned]]:outline-1 has-[[data-calendar-entry-planned]]:-outline-offset-1 has-[[data-calendar-entry-planned]]:outline-dashed has-[[data-calendar-entry-planned]]:outline-muted-foreground/50',
                     monthBar: 'px-0.5',
                     monthBarOverlay: 'pt-8',
                     // C3/C5: one hairline grid with equal rows instead of 35 separate tiles.
                     monthBody: 'gap-px',
                     monthCell: '!border-0 rounded-none bg-surface-raised',
-                    monthCellContent: 'gap-0.5 px-1 pt-1 pb-1',
+                    monthCellContent: 'gap-1.5 px-1.5 pt-1.5 pb-1.5',
                     monthCellFooter: 'px-1 pt-0.5',
                     monthDayHeader:
                         '!border-0 rounded-none bg-surface-raised px-2 py-1.5 text-muted-foreground',
@@ -1954,7 +1954,7 @@ function PublicationEventContent({
                 // for one row, and the week position already says the time.
                 className={cn(
                     'flex min-w-0 flex-1',
-                    month ? 'flex-col items-stretch' : 'items-center gap-1.5'
+                    month ? 'flex-col items-stretch gap-0.5' : 'items-center gap-1.5'
                 )}
                 data-calendar-entry-channels={members.length}
                 // RC-080: the chip's dashed outline keys off this mark (the chip itself is

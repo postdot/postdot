@@ -71,6 +71,7 @@ export function SettingsSection({
     id,
     info,
     title,
+    tone = 'default',
 }: {
     readonly action?: ReactNode
     readonly children: ReactNode
@@ -78,13 +79,19 @@ export function SettingsSection({
     /** One short sentence of extra detail behind the title info icon (hover and focus). */
     readonly info?: string
     readonly title: string
+    readonly tone?: 'default' | 'destructive'
 }) {
     return (
         <section aria-labelledby={id} className="space-y-3" data-settings-section="true">
             <div className="flex items-end justify-between gap-4">
                 <div className="min-w-0">
                     <div className="flex items-center gap-1">
-                        <h2 id={id} className="text-sm font-semibold">
+                        <h2
+                            id={id}
+                            className={cn(
+                                'text-sm font-semibold',
+                                tone === 'destructive' && 'text-destructive'
+                            )}>
                             {title}
                         </h2>
                         {info ? (
@@ -158,6 +165,7 @@ export function SettingsStatusLine({
 }
 
 interface SettingsRowContent {
+    readonly align?: 'center' | 'start'
     readonly description?: ReactNode
     readonly icon?: ReactNode
     /** One short sentence of extra detail behind the title info icon (hover and focus). */
@@ -168,6 +176,7 @@ interface SettingsRowContent {
 }
 
 function RowText({
+    align = 'center',
     description,
     icon,
     info,
@@ -176,12 +185,19 @@ function RowText({
     htmlFor,
 }: SettingsRowContent & { readonly htmlFor?: string }) {
     return (
-        <span className="flex min-w-52 flex-1 items-center gap-3">
+        <span
+            className={cn(
+                'flex min-w-52 flex-1 gap-3',
+                align === 'start' ? 'items-start' : 'items-center'
+            )}>
             {media ? <span className="shrink-0">{media}</span> : null}
             {icon && !media ? (
                 <span
                     aria-hidden="true"
-                    className="flex w-8 shrink-0 justify-center text-muted-foreground [&_svg]:size-[18px]">
+                    className={cn(
+                        'flex w-8 shrink-0 justify-center text-muted-foreground [&_svg]:size-[18px]',
+                        align === 'start' && 'mt-0.5'
+                    )}>
                     {icon}
                 </span>
             ) : null}
@@ -216,13 +232,24 @@ function RowText({
 
 /** A row whose control acts in place: a switch, a select, a button. */
 export function SettingsRow({
+    align = 'center',
+    className,
     control,
     htmlFor,
     ...content
-}: SettingsRowContent & { readonly control?: ReactNode; readonly htmlFor?: string }) {
+}: SettingsRowContent & {
+    readonly className?: string
+    readonly control?: ReactNode
+    readonly htmlFor?: string
+}) {
     return (
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
-            <RowText {...content} htmlFor={htmlFor} />
+        <div
+            className={cn(
+                'flex flex-wrap justify-between gap-x-6 gap-y-2 px-4 py-3',
+                align === 'start' ? 'items-start' : 'items-center',
+                className
+            )}>
+            <RowText {...content} align={align} htmlFor={htmlFor} />
             {control ? <div className="min-w-0 max-w-full shrink-0">{control}</div> : null}
         </div>
     )

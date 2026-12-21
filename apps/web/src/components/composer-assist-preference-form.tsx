@@ -1,5 +1,5 @@
-import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
 import { Switch } from '@postdot/ui/components/switch'
+import { StarsMinimalisticIcon } from '@solar-icons/react/linear/stars-minimalistic'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -7,6 +7,7 @@ import {
     SettingsCard,
     SettingsErrorState,
     SettingsLoadingState,
+    SettingsRow,
     SettingsSection,
     SettingsStatusLine,
     useTransientStatus,
@@ -64,26 +65,30 @@ function ComposerAssistPreferenceFields({ optedOut }: { readonly optedOut: boole
     return (
         <SettingsSection id="composer-assist-preference" title={m.composer_assist_settings_title()}>
             <SettingsCard>
-                <Field>
-                    <div className="flex items-center justify-between gap-4">
-                        <FieldLabel htmlFor="composer-assist-preference-enabled">
-                            {m.composer_assist_settings_enabled()}
-                        </FieldLabel>
+                <SettingsRow
+                    icon={<StarsMinimalisticIcon aria-hidden="true" />}
+                    htmlFor="composer-assist-preference-enabled"
+                    title={m.composer_assist_settings_enabled()}
+                    description={m.composer_assist_settings_description()}
+                    control={
                         <Switch
                             id="composer-assist-preference-enabled"
                             checked={!optedOut}
                             onCheckedChange={enabled => void change(enabled)}
                             disabled={pending}
                         />
-                    </div>
-                    <FieldDescription>{m.composer_assist_settings_description()}</FieldDescription>
-                </Field>
+                    }
+                />
                 {error !== null ? (
-                    <p role="alert" className="text-sm text-destructive">
+                    <p role="alert" className="px-4 pb-3 text-sm text-destructive">
                         {error}
                     </p>
                 ) : null}
-                {notice !== null ? <SettingsStatusLine>{notice}</SettingsStatusLine> : null}
+                {notice !== null ? (
+                    <div className="px-4 pb-3">
+                        <SettingsStatusLine>{notice}</SettingsStatusLine>
+                    </div>
+                ) : null}
             </SettingsCard>
         </SettingsSection>
     )
