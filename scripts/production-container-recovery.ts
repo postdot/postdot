@@ -239,7 +239,7 @@ async function startServer(dataDirectory: string, stage: 'source' | 'restored'):
                     'run',
                     'scripts/production-container-browser-smoke.ts',
                     '--url',
-                    `http://127.0.0.1:${port}`,
+                    `http://localhost:${port}`,
                     '--require-auth',
                 ],
                 {

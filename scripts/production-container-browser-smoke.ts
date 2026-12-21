@@ -186,10 +186,16 @@ export async function runBrowserSmoke(options: BrowserSmokeOptions): Promise<Bro
             await page.getByLabel('Password', { exact: true }).fill(options.password!)
             await page.locator('button[type="submit"]').click()
             // Studio uses TanStack Router client-side navigation (no browser "load" event).
-            await page.waitForURL(/\/dashboard/, {
-                timeout: navigationTimeoutMs,
-                waitUntil: 'commit',
-            })
+            try {
+                await page.waitForURL(/\/dashboard/, {
+                    timeout: navigationTimeoutMs,
+                    waitUntil: 'commit',
+                })
+            } catch (error) {
+                throw new Error(
+                    `Sign-in did not reach /dashboard (stayed at ${page.url()}; serverErrors=${JSON.stringify(serverErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; pageErrors=${JSON.stringify(pageErrors)}): ${error instanceof Error ? error.message : String(error)}`
+                )
+            }
             await page
                 .waitForLoadState('networkidle', { timeout: navigationTimeoutMs })
                 .catch(() => {})
