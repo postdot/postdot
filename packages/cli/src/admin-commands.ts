@@ -1680,7 +1680,18 @@ export function registerAdminCommands(program: Command) {
             throw new InvalidArgumentError('Expected a token cap of at least 1, or none.')
         return parsed
     }
+    const parseImageCap = (value: string): number | 'none' => {
+        if (value === 'none') return 'none'
+        const parsed = nonnegativeInteger(value)
+        if (parsed < 1)
+            throw new InvalidArgumentError(
+                'Expected an image generation cap of at least 1, or none.'
+            )
+        return parsed
+    }
     const capText = (value: number | null) => (value === null ? 'unlimited' : `${value} tokens`)
+    const imageCapText = (value: number | null) =>
+        value === null ? 'unlimited' : `${value} images`
     const describeAssistantUsage = (body: {
         monthStart: number
         installation: {
@@ -1694,21 +1705,31 @@ export function registerAdminCommands(program: Command) {
             monthlyInstallationTokenCap: number | null
             monthlyUserTokenCap: number | null
             perRunTokenCap: number | null
+            monthlyImageGenerationCap?: number | null
             automationsPaused: boolean
         }
+        monthlyImageGenerationCount?: number
     }) =>
         [
             `Assistant usage since ${new Date(body.monthStart).toISOString().slice(0, 10)}: ${body.installation.totalTokens} tokens (${body.installation.inputTokens} in, ${body.installation.outputTokens} out, ${body.installation.events} events).`,
             `Monthly installation cap: ${capText(body.budgets.monthlyInstallationTokenCap)}`,
             `Monthly per-person cap: ${capText(body.budgets.monthlyUserTokenCap)}`,
             `Per-run cap: ${capText(body.budgets.perRunTokenCap)}`,
+            ...(body.budgets.monthlyImageGenerationCap === undefined
+                ? []
+                : [
+                      `Monthly image generation cap: ${imageCapText(body.budgets.monthlyImageGenerationCap)}`,
+                  ]),
+            ...(body.monthlyImageGenerationCount === undefined
+                ? []
+                : [`Image generations this month: ${body.monthlyImageGenerationCount}`]),
             `Automations: ${body.budgets.automationsPaused ? 'paused (kill switch on)' : 'active'}`,
             ...body.perUser.map(user => `${user.userId}\t${user.totalTokens} tokens`),
         ].join('\n')
     assistant
         .command('usage')
         .description(
-            'Show this month’s assistant token usage and budget caps (administrators only).'
+            'Show this month’s assistant usage, image generations and budget caps (administrators only).'
         )
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options>()
@@ -1717,7 +1738,7 @@ export function registerAdminCommands(program: Command) {
         })
     const assistantBudgets = assistant
         .command('budgets')
-        .description('Set assistant token budget caps and pause or resume automations.')
+        .description('Set assistant budget caps and pause or resume automations.')
     assistantBudgets
         .command('set')
         .description(
@@ -1739,6 +1760,11 @@ export function registerAdminCommands(program: Command) {
             'Per-run token cap, or none for unlimited',
             parseTokenCap
         )
+        .option(
+            '--monthly-image-cap <count|none>',
+            'Monthly image generation cap, or none for unlimited',
+            parseImageCap
+        )
         .option('--pause-automations', 'Pause automations (kill switch on)')
         .option('--resume-automations', 'Resume automations (kill switch off)')
         .action(async (_options, command: Command) => {
@@ -1747,6 +1773,7 @@ export function registerAdminCommands(program: Command) {
                     monthlyInstallationCap?: number | 'none'
                     monthlyUserCap?: number | 'none'
                     perRunCap?: number | 'none'
+                    monthlyImageCap?: number | 'none'
                     pauseAutomations?: boolean
                     resumeAutomations?: boolean
                 }
@@ -1761,6 +1788,7 @@ export function registerAdminCommands(program: Command) {
                 options.monthlyInstallationCap === undefined &&
                 options.monthlyUserCap === undefined &&
                 options.perRunCap === undefined &&
+                options.monthlyImageCap === undefined &&
                 !options.pauseAutomations &&
                 !options.resumeAutomations
             )
@@ -1776,6 +1804,7 @@ export function registerAdminCommands(program: Command) {
                     monthlyInstallationTokenCap: capValue(options.monthlyInstallationCap),
                     monthlyUserTokenCap: capValue(options.monthlyUserCap),
                     perRunTokenCap: capValue(options.perRunCap),
+                    monthlyImageGenerationCap: capValue(options.monthlyImageCap),
                     ...(options.pauseAutomations
                         ? { automationsPaused: true }
                         : options.resumeAutomations

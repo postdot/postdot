@@ -1551,8 +1551,10 @@ test('settings assistant usage reads the month totals and budgets set saves caps
             monthlyInstallationTokenCap: 100000,
             monthlyUserTokenCap: null,
             perRunTokenCap: null,
+            monthlyImageGenerationCap: 20,
             automationsPaused: false,
         },
+        monthlyImageGenerationCount: 3,
     }
     const calls: { method: string; path: string; body: unknown }[] = []
     try {
@@ -1588,7 +1590,31 @@ test('settings assistant usage reads the month totals and budgets set saves caps
                 expect(usageOut).toContain('500 tokens')
                 expect(usageOut).toContain('Monthly installation cap: 100000 tokens')
                 expect(usageOut).toContain('Monthly per-person cap: unlimited')
+                expect(usageOut).toContain('Monthly image generation cap: 20 images')
+                expect(usageOut).toContain('Image generations this month: 3')
                 expect(usageOut).toContain('Automations: active')
+
+                const usageJson = await captureStdout(() =>
+                    createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                        [
+                            '--config-dir',
+                            dir,
+                            '--base-url',
+                            origin,
+                            '--json',
+                            'settings',
+                            'assistant',
+                            'usage',
+                        ],
+                        { from: 'user' }
+                    )
+                )
+                const parsedUsage = JSON.parse(usageJson) as {
+                    budgets: { monthlyImageGenerationCap: number | null }
+                    monthlyImageGenerationCount: number
+                }
+                expect(parsedUsage.budgets.monthlyImageGenerationCap).toBe(20)
+                expect(parsedUsage.monthlyImageGenerationCount).toBe(3)
 
                 await run([
                     'settings',
@@ -1602,9 +1628,12 @@ test('settings assistant usage reads the month totals and budgets set saves caps
                     '20000',
                     '--per-run-cap',
                     'none',
+                    '--monthly-image-cap',
+                    '40',
                     '--pause-automations',
                 ])
                 expect(calls).toEqual([
+                    { method: 'GET', path: '/api/settings/assistant/usage', body: null },
                     { method: 'GET', path: '/api/settings/assistant/usage', body: null },
                     {
                         method: 'PUT',
@@ -1613,6 +1642,7 @@ test('settings assistant usage reads the month totals and budgets set saves caps
                             monthlyInstallationTokenCap: 100000,
                             monthlyUserTokenCap: 20000,
                             perRunTokenCap: null,
+                            monthlyImageGenerationCap: 40,
                             automationsPaused: true,
                         },
                     },
@@ -1624,6 +1654,102 @@ test('settings assistant usage reads the month totals and budgets set saves caps
                 await expect(
                     run(['settings', 'assistant', 'budgets', 'set', '--confirm'])
                 ).rejects.toThrow(/Pass a cap flag/)
+                expect(calls).toHaveLength(3)
+            }
+        )
+    } finally {
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+        rmSync(dir, { recursive: true, force: true })
+    }
+})
+
+test('settings assistant budgets set --monthly-image-cap clears with none and rejects bad counts', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-image-cap-'))
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_admin_key'
+    // Minimal apps omit monthlyImageGenerationCount; the cap line still shows.
+    const usageBody = {
+        monthStart: 1_800_000_000_000,
+        installation: { inputTokens: 0, outputTokens: 0, totalTokens: 0, events: 0 },
+        perUser: [],
+        budgets: {
+            monthlyInstallationTokenCap: null,
+            monthlyUserTokenCap: null,
+            perRunTokenCap: null,
+            monthlyImageGenerationCap: null,
+            automationsPaused: false,
+        },
+    }
+    const calls: { method: string; path: string; body: unknown }[] = []
+    try {
+        await withMockServer(
+            async (request, url) => {
+                const body =
+                    request.method === 'GET' ? null : await request.json().catch(() => null)
+                calls.push({ method: request.method, path: url.pathname, body })
+                if (url.pathname === '/api/settings/assistant/usage' && request.method === 'GET')
+                    return jsonResponse(usageBody)
+                if (
+                    url.pathname === '/api/settings/assistant/usage/budgets' &&
+                    request.method === 'PUT'
+                )
+                    return jsonResponse({
+                        ...usageBody,
+                        budgets: { ...usageBody.budgets, ...(body as object) },
+                    })
+                return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
+            },
+            async origin => {
+                const run = (args: string[]) =>
+                    createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                        ['--config-dir', dir, '--base-url', origin, ...args],
+                        { from: 'user' }
+                    )
+                const usageOut = await captureStdout(() => run(['settings', 'assistant', 'usage']))
+                expect(usageOut).toContain('Monthly image generation cap: unlimited')
+                expect(usageOut).not.toContain('Image generations this month')
+
+                await run([
+                    'settings',
+                    'assistant',
+                    'budgets',
+                    'set',
+                    '--confirm',
+                    '--monthly-image-cap',
+                    'none',
+                ])
+                expect(calls).toEqual([
+                    { method: 'GET', path: '/api/settings/assistant/usage', body: null },
+                    {
+                        method: 'PUT',
+                        path: '/api/settings/assistant/usage/budgets',
+                        body: { monthlyImageGenerationCap: null },
+                    },
+                ])
+
+                await expect(
+                    run([
+                        'settings',
+                        'assistant',
+                        'budgets',
+                        'set',
+                        '--confirm',
+                        '--monthly-image-cap',
+                        '0',
+                    ])
+                ).rejects.toThrow(/at least 1/)
+                await expect(
+                    run([
+                        'settings',
+                        'assistant',
+                        'budgets',
+                        'set',
+                        '--confirm',
+                        '--monthly-image-cap',
+                        'abc',
+                    ])
+                ).rejects.toThrow(/nonnegative safe integer/)
                 expect(calls).toHaveLength(2)
             }
         )
