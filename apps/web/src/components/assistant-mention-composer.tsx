@@ -58,6 +58,11 @@ import {
     validateComposerMediaFile,
     type AssistantPendingUpload,
 } from '@/lib/assistant-composer-doc'
+import {
+    detectAssistantSlashQuery,
+    filterSlashCommands,
+    type AssistantSlashCommand,
+} from '@/lib/assistant-slash-commands'
 import { formatBytes } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { MediaVerificationError } from '@/lib/media-errors'
@@ -320,6 +325,20 @@ function isAtomicChipNode(name: string): boolean {
     return name === ASSISTANT_MENTION_NODE || name === ASSISTANT_MEDIA_NODE
 }
 
+/** Palette copy per catalog description key, one table as `actionLabels` does in the panel. */
+const slashCommandDescriptions: Record<string, () => string> = {
+    assistant_slash_command_draft_description: m.assistant_slash_command_draft_description,
+    assistant_slash_command_idea_description: m.assistant_slash_command_idea_description,
+    assistant_slash_command_adapt_description: m.assistant_slash_command_adapt_description,
+    assistant_slash_command_image_description: m.assistant_slash_command_image_description,
+    assistant_slash_command_queue_description: m.assistant_slash_command_queue_description,
+    assistant_slash_command_schedule_description: m.assistant_slash_command_schedule_description,
+    assistant_slash_command_stats_description: m.assistant_slash_command_stats_description,
+}
+
+const slashCommandDescription = (command: AssistantSlashCommand) =>
+    slashCommandDescriptions[command.descriptionKey]?.() ?? command.name
+
 /**
  * Rich Assistant message composer built on TipTap 3 / ProseMirror.
  *
@@ -334,6 +353,7 @@ function isAtomicChipNode(name: string): boolean {
 export function AssistantMentionComposer({
     value,
     projectId,
+    imageGenerationEnabled,
     scopeKey,
     onChange,
     onSend,
@@ -344,6 +364,8 @@ export function AssistantMentionComposer({
 }: {
     readonly value: string
     readonly projectId: string | null
+    /** The Assistant image generation Labs feature: it gates the `/image` slash command. */
+    readonly imageGenerationEnabled?: boolean
     /** The conversation the draft belongs to: changing it cancels running uploads. */
     readonly scopeKey?: string
     readonly onChange: (value: string) => void
@@ -355,6 +377,7 @@ export function AssistantMentionComposer({
 }) {
     const { locale } = useLanguage()
     const listId = useId()
+    const slashListId = useId()
     const lastEmitted = useRef(value)
     const lastSelection = useRef<{ from: number; to: number } | null>(null)
     const [trigger, setTrigger] = useState<{
@@ -364,6 +387,8 @@ export function AssistantMentionComposer({
     } | null>(null)
     const [dismissed, setDismissed] = useState(false)
     const [active, setActive] = useState(0)
+    const [slashDismissed, setSlashDismissed] = useState(false)
+    const [slashActive, setSlashActive] = useState(0)
     const [isEmpty, setIsEmpty] = useState(() => value.length === 0)
     const [dragActive, setDragActive] = useState(false)
     const dragDepth = useRef(0)
@@ -410,6 +435,22 @@ export function AssistantMentionComposer({
     const results = matches.data?.results ?? []
     const selection = results.length > 0 ? Math.min(active, results.length - 1) : -1
 
+    const slashQuery = detectAssistantSlashQuery(value)
+    const slashCommands = useMemo(
+        () =>
+            slashQuery === null ? [] : filterSlashCommands(slashQuery, { imageGenerationEnabled }),
+        [slashQuery, imageGenerationEnabled]
+    )
+    const slashOpened = slashQuery !== null && !slashDismissed
+    const slashSelection =
+        slashCommands.length > 0 ? Math.min(slashActive, slashCommands.length - 1) : -1
+
+    // A changed query starts the highlight over and brings back a palette Escape dismissed.
+    useEffect(() => {
+        setSlashActive(0)
+        setSlashDismissed(false)
+    }, [slashQuery])
+
     // Keep fresh callbacks accessible inside ProseMirror's editorProps handlers.
     const stateRef = useRef({
         opened,
@@ -419,6 +460,10 @@ export function AssistantMentionComposer({
         projectId,
         locale,
         listId,
+        slashOpened,
+        slashCommands,
+        slashSelection,
+        slashListId,
         onChange,
         onSend,
         onMediaError,
@@ -432,6 +477,10 @@ export function AssistantMentionComposer({
         projectId,
         locale,
         listId,
+        slashOpened,
+        slashCommands,
+        slashSelection,
+        slashListId,
         onChange,
         onSend,
         onMediaError,
@@ -477,6 +526,7 @@ export function AssistantMentionComposer({
 
     const editorRef = useRef<ReturnType<typeof useEditor>>(null)
     const insertMentionRef = useRef<(reference: AssistantReference) => void>(() => {})
+    const applySlashCommandRef = useRef<(command: AssistantSlashCommand) => void>(() => {})
     const uploadFilesRef = useRef<(files: readonly File[], from: number, to: number) => void>(
         () => {}
     )
@@ -508,6 +558,41 @@ export function AssistantMentionComposer({
             handleKeyDown(view, event) {
                 if (event.isComposing || view.composing) return false
                 const current = stateRef.current
+
+                if (current.slashOpened) {
+                    const choices = current.slashCommands
+                    if (event.key === 'Escape') {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        setSlashDismissed(true)
+                        return true
+                    }
+                    if (
+                        choices.length > 0 &&
+                        (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+                    ) {
+                        event.preventDefault()
+                        const delta = event.key === 'ArrowDown' ? 1 : -1
+                        const next =
+                            (Math.max(current.slashSelection, 0) + delta + choices.length) %
+                            choices.length
+                        setSlashActive(next)
+                        document
+                            .getElementById(`${current.slashListId}-${next}`)
+                            ?.scrollIntoView({ block: 'nearest' })
+                        return true
+                    }
+                    if (
+                        choices.length > 0 &&
+                        (event.key === 'Tab' || event.key === 'Enter') &&
+                        !event.shiftKey
+                    ) {
+                        event.preventDefault()
+                        const chosen = choices[current.slashSelection]
+                        if (chosen) applySlashCommandRef.current(chosen)
+                        return true
+                    }
+                }
 
                 if (current.opened && event.key === 'Escape') {
                     event.preventDefault()
@@ -676,6 +761,10 @@ export function AssistantMentionComposer({
         },
         onBlur() {
             setDismissed(true)
+            setSlashDismissed(true)
+        },
+        onFocus() {
+            setSlashDismissed(false)
         },
     })
 
@@ -713,18 +802,23 @@ export function AssistantMentionComposer({
         stateRef.current.onUploadingChange?.(false)
     }, [editor, value])
 
-    // Update ARIA combobox/textbox attributes reactively as mention popup opens/closes.
+    // Update ARIA combobox/textbox attributes reactively as either suggestion list opens or closes.
     useLayoutEffect(() => {
         if (!editor || editor.isDestroyed) return
         const dom = editor.view.dom
         dom.setAttribute('aria-label', m.assistant_placeholder())
-        if (opened) {
+        const openList = opened
+            ? { id: listId, active: selection }
+            : slashOpened
+              ? { id: slashListId, active: slashSelection }
+              : null
+        if (openList) {
             dom.setAttribute('role', 'combobox')
             dom.removeAttribute('aria-multiline')
             dom.setAttribute('aria-expanded', 'true')
-            dom.setAttribute('aria-controls', listId)
-            if (selection >= 0) {
-                dom.setAttribute('aria-activedescendant', `${listId}-${selection}`)
+            dom.setAttribute('aria-controls', openList.id)
+            if (openList.active >= 0) {
+                dom.setAttribute('aria-activedescendant', `${openList.id}-${openList.active}`)
             } else {
                 dom.removeAttribute('aria-activedescendant')
             }
@@ -735,7 +829,19 @@ export function AssistantMentionComposer({
             dom.removeAttribute('aria-controls')
             dom.removeAttribute('aria-activedescendant')
         }
-    }, [editor, opened, listId, selection])
+    }, [editor, opened, listId, selection, slashOpened, slashListId, slashSelection])
+
+    /**
+     * Replaces the slash token with the command's prompt and puts the caret at its end, so the part
+     * the person still has to write is the next thing they type.
+     */
+    function applySlashCommand(command: AssistantSlashCommand) {
+        if (!editor) return
+        editor.chain().setContent(parseAssistantComposerDoc(command.prompt)).focus('end').run()
+        lastSelection.current = null
+        setSlashDismissed(true)
+    }
+    applySlashCommandRef.current = applySlashCommand
 
     function insertMention(reference: AssistantReference) {
         const currentTrigger = stateRef.current.trigger
@@ -1070,6 +1176,40 @@ export function AssistantMentionComposer({
                     </div>
                     {footer}
                 </div>
+                {slashOpened ? (
+                    <div className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-60 overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1 shadow-overlay">
+                        <ul
+                            id={slashListId}
+                            role="listbox"
+                            aria-label={m.assistant_slash_commands_label()}>
+                            {slashCommands.map((command, index) => (
+                                <li
+                                    id={`${slashListId}-${index}`}
+                                    key={command.id}
+                                    role="option"
+                                    aria-selected={index === slashSelection}
+                                    className="flex cursor-pointer items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-sm aria-selected:bg-surface-hover"
+                                    onMouseDown={event => event.preventDefault()}
+                                    onMouseEnter={() => setSlashActive(index)}
+                                    onClick={() => applySlashCommand(command)}>
+                                    <span className="shrink-0 rounded-[4px] bg-surface-inset px-1.5 py-0.5 font-mono text-xs text-foreground">
+                                        /{command.name}
+                                    </span>
+                                    <span className="min-w-0 truncate text-muted-foreground">
+                                        {slashCommandDescription(command)}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                        {slashCommands.length === 0 ? (
+                            <p
+                                role="status"
+                                className="px-2.5 py-1.5 text-sm text-muted-foreground">
+                                {m.assistant_slash_commands_empty()}
+                            </p>
+                        ) : null}
+                    </div>
+                ) : null}
                 {opened ? (
                     <div className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-60 overflow-y-auto overscroll-contain rounded-[12px] border border-border bg-popover p-1.5 shadow-overlay">
                         <ul id={listId} role="listbox" aria-label={m.assistant_references()}>
