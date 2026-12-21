@@ -23,6 +23,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import {
+    TranscriptionModelPicker,
+    transcriptionProviderLabels,
+    transcriptionProviders,
+    type TranscriptionProvider,
+} from '@/components/transcription-model-picker'
 import { api, ApiError } from '@/lib/api'
 import {
     dictationErrorMessage,
@@ -32,27 +38,90 @@ import {
 import { assistantSettingsHref } from '@/lib/assistant-settings-location'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { formatMessageNumber } from '@/lib/message-number'
+import { getModifierKey } from '@/lib/shortcuts'
+import { useReducedMotion } from '@/lib/use-reduced-motion'
 import * as m from '@/paraglide/messages.js'
 
 type Phase = 'idle' | 'starting' | 'recording' | 'transcribing'
 type TranscriptionSettings = Awaited<ReturnType<typeof api.getTranscriptionSettings>>
-type Provider = TranscriptionSettings['provider']
 
 const transcriptionQueryKey = ['installation-transcription'] as const
+const WAVEFORM_BAR_COUNT = 24
+const WAVEFORM_REST_HEIGHTS = Array.from({ length: WAVEFORM_BAR_COUNT }, (_, index) => {
+    const center = (WAVEFORM_BAR_COUNT - 1) / 2
+    const distance = Math.abs(index - center) / center
+    return Math.round(18 + (1 - distance) * 18)
+})
 
-const providerLabels: Record<Provider, () => string> = {
-    'openai-compatible': m.transcription_settings_provider_compatible,
-    openai: () => 'OpenAI',
-    groq: () => 'Groq',
-    mistral: () => 'Mistral',
+function DictationWaveform({ stream }: { readonly stream: MediaStream | null }) {
+    const reduceMotion = useReducedMotion()
+    const barsRef = useRef<(HTMLSpanElement | null)[]>([])
+
+    useEffect(() => {
+        if (stream === null || reduceMotion) return
+        const AudioCtx =
+            typeof window === 'undefined'
+                ? undefined
+                : (window.AudioContext ??
+                  (window as unknown as { webkitAudioContext?: typeof AudioContext })
+                      .webkitAudioContext)
+        if (AudioCtx === undefined) return
+
+        let context: AudioContext | null = null
+        let frameId = 0
+        try {
+            context = new AudioCtx()
+            const source = context.createMediaStreamSource(stream)
+            const analyser = context.createAnalyser()
+            analyser.fftSize = 128
+            analyser.smoothingTimeConstant = 0.72
+            source.connect(analyser)
+            const bins = new Uint8Array(analyser.frequencyBinCount)
+
+            const tick = () => {
+                analyser.getByteFrequencyData(bins)
+                const half = WAVEFORM_BAR_COUNT / 2
+                for (let index = 0; index < WAVEFORM_BAR_COUNT; index += 1) {
+                    const bar = barsRef.current[index]
+                    if (bar === null || bar === undefined) continue
+                    // Mirror lower speech frequencies outward from the center for a balanced pill.
+                    const mirrored = Math.floor(Math.abs(index - half + 0.5))
+                    const binIndex = Math.min(bins.length - 1, mirrored + 1)
+                    const level = (bins[binIndex] ?? 0) / 255
+                    const envelope = 1 - (mirrored / half) * 0.45
+                    const heightPercent = Math.round(16 + Math.min(1, level * 1.45) * 84 * envelope)
+                    bar.style.height = `${heightPercent}%`
+                }
+                frameId = window.requestAnimationFrame(tick)
+            }
+            frameId = window.requestAnimationFrame(tick)
+        } catch {
+            // Fall back to calm rest bars if audio analysis is unavailable.
+        }
+        return () => {
+            if (frameId !== 0) window.cancelAnimationFrame(frameId)
+            if (context !== null) void context.close().catch(() => {})
+        }
+    }, [reduceMotion, stream])
+
+    return (
+        <span
+            aria-hidden="true"
+            data-dictation-waveform="true"
+            className="flex h-6 items-center gap-[2px] rounded-full border border-border/70 bg-surface-inset px-2.5">
+            {WAVEFORM_REST_HEIGHTS.map((restHeight, index) => (
+                <span
+                    key={index}
+                    ref={element => {
+                        barsRef.current[index] = element
+                    }}
+                    style={{ height: `${restHeight}%` }}
+                    className="w-[2px] rounded-full bg-foreground/85 transition-[height] duration-75"
+                />
+            ))}
+        </span>
+    )
 }
-const providerModelPlaceholders: Record<Provider, string> = {
-    'openai-compatible': 'Systran/faster-whisper-small',
-    openai: 'gpt-4o-mini-transcribe',
-    groq: 'whisper-large-v3-turbo',
-    mistral: 'voxtral-mini-latest',
-}
-const providers = Object.keys(providerLabels) as Provider[]
 
 function sameOrigin(left: string, right: string): boolean {
     try {
@@ -100,6 +169,7 @@ export function AssistantDictation({
     const [phase, setPhase] = useState<Phase>('idle')
     const [elapsed, setElapsed] = useState(0)
     const [setupOpen, setSetupOpen] = useState(false)
+    const [activeStream, setActiveStream] = useState<MediaStream | null>(null)
     const recorder = useRef<MediaRecorder | null>(null)
     const stream = useRef<MediaStream | null>(null)
     const chunks = useRef<Blob[]>([])
@@ -107,7 +177,12 @@ export function AssistantDictation({
     const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
     const upload = useRef<AbortController | null>(null)
     const stopButton = useRef<HTMLButtonElement>(null)
+    const phaseRef = useRef<Phase>(phase)
+    phaseRef.current = phase
+    const startRef = useRef<() => Promise<void>>(async () => {})
+    const stopRef = useRef<(keep: boolean) => void>(() => {})
     const maxSeconds = transcription?.maxSeconds ?? 120
+    const shortcutLabel = `${getModifierKey()}⇧D`
 
     useEffect(() => {
         onActiveChange?.(phase === 'recording' || phase === 'transcribing')
@@ -117,6 +192,7 @@ export function AssistantDictation({
         clearInterval(timer.current)
         stream.current?.getTracks().forEach(track => track.stop())
         stream.current = null
+        setActiveStream(null)
         recorder.current = null
     }
 
@@ -133,6 +209,36 @@ export function AssistantDictation({
     useEffect(() => {
         if (phase === 'recording') stopButton.current?.focus()
     }, [phase])
+
+    // Ctrl+Shift+D (Cmd+Shift+D on macOS) toggles dictation from anywhere in the
+    // assistant composer; Escape cancels an active recording.
+    useEffect(() => {
+        if (disabled) return
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && phaseRef.current === 'recording') {
+                event.preventDefault()
+                event.stopPropagation()
+                stopRef.current(false)
+                return
+            }
+            if (
+                event.shiftKey &&
+                (event.ctrlKey || event.metaKey) &&
+                !event.altKey &&
+                event.key.toLowerCase() === 'd'
+            ) {
+                if (phaseRef.current === 'idle') {
+                    event.preventDefault()
+                    void startRef.current()
+                } else if (phaseRef.current === 'recording') {
+                    event.preventDefault()
+                    stopRef.current(true)
+                }
+            }
+        }
+        window.addEventListener('keydown', onKeyDown)
+        return () => window.removeEventListener('keydown', onKeyDown)
+    }, [disabled])
 
     async function transcribe(audio: Blob) {
         setPhase('transcribing')
@@ -190,6 +296,7 @@ export function AssistantDictation({
             audioBitsPerSecond: 64_000,
         })
         stream.current = media
+        setActiveStream(media)
         recorder.current = next
         chunks.current = []
         discard.current = false
@@ -223,6 +330,9 @@ export function AssistantDictation({
         if (recorder.current?.state === 'recording') recorder.current.stop()
     }
 
+    startRef.current = start
+    stopRef.current = stop
+
     if (phase === 'recording')
         return (
             <div
@@ -233,14 +343,18 @@ export function AssistantDictation({
                     event.stopPropagation()
                     stop(false)
                 }}>
-                <div className="flex min-w-0 items-center gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
                     <span className="flex shrink-0 items-center gap-1.5 text-xs" role="status">
-                        <span aria-hidden="true" className="size-2 rounded-full bg-destructive" />
+                        <span
+                            aria-hidden="true"
+                            className="size-2 animate-pulse rounded-full bg-destructive"
+                        />
                         {/* The composer's width, not the window's: the docked panel is narrow on a wide screen. */}
                         <span className="sr-only @[460px]/composer:not-sr-only">
                             {m.assistant_dictation_recording()}
                         </span>
                     </span>
+                    <DictationWaveform stream={activeStream} />
                     <span
                         aria-hidden="true"
                         className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
@@ -281,10 +395,12 @@ export function AssistantDictation({
     return (
         <>
             <IconButton
+                shortcut={shortcutLabel}
                 type="button"
                 variant="ghost"
                 size="icon"
                 label={m.assistant_dictate()}
+                aria-keyshortcuts="Control+Shift+D Meta+Shift+D"
                 disabled={disabled || phase === 'starting'}
                 className="rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                 onClick={() => void start()}>
@@ -490,29 +606,28 @@ function DictationSetupAdminForm({
                         {m.assistant_settings_provider()}
                     </FieldLabel>
                     <Select
-                        items={Object.fromEntries(providers.map(id => [id, providerLabels[id]()]))}
+                        items={Object.fromEntries(
+                            transcriptionProviders.map(id => [
+                                id,
+                                transcriptionProviderLabels[id](),
+                            ])
+                        )}
                         value={form.provider}
                         onValueChange={value => {
                             if (value === null) return
-                            const nextProvider = value as Provider
-                            const currentModel = form.model.trim()
-                            const isPreviousDefault =
-                                currentModel === '' ||
-                                currentModel === providerModelPlaceholders[form.provider]
+                            const nextProvider = value as TranscriptionProvider
                             update({
                                 provider: nextProvider,
-                                ...(isPreviousDefault && nextProvider !== 'openai-compatible'
-                                    ? { model: providerModelPlaceholders[nextProvider] }
-                                    : {}),
+                                ...(nextProvider !== form.provider ? { model: '' } : {}),
                             })
                         }}>
                         <SelectTrigger id="dictation-setup-provider">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent align="start">
-                            {providers.map(id => (
+                            {transcriptionProviders.map(id => (
                                 <SelectItem key={id} value={id}>
-                                    {providerLabels[id]()}
+                                    {transcriptionProviderLabels[id]()}
                                 </SelectItem>
                             ))}
                         </SelectContent>
@@ -537,42 +652,6 @@ function DictationSetupAdminForm({
                         </FieldDescription>
                     </Field>
                 ) : null}
-                <Field>
-                    <FieldLabel htmlFor="dictation-setup-model">
-                        {m.assistant_settings_model()}
-                    </FieldLabel>
-                    <Input
-                        id="dictation-setup-model"
-                        required
-                        maxLength={200}
-                        value={form.model}
-                        onChange={event => update({ model: event.target.value })}
-                        autoComplete="off"
-                        placeholder={providerModelPlaceholders[form.provider]}
-                    />
-                    <FieldDescription>{m.transcription_settings_model_hint()}</FieldDescription>
-                </Field>
-                <Field>
-                    <FieldLabel htmlFor="dictation-setup-max-seconds">
-                        {m.transcription_settings_max_seconds()}
-                    </FieldLabel>
-                    <Input
-                        id="dictation-setup-max-seconds"
-                        type="number"
-                        inputMode="numeric"
-                        required
-                        min={10}
-                        max={600}
-                        value={form.maxSeconds}
-                        onChange={event => {
-                            const parsed = Number.parseInt(event.target.value, 10)
-                            if (!Number.isNaN(parsed)) update({ maxSeconds: parsed })
-                        }}
-                    />
-                    <FieldDescription>
-                        {m.transcription_settings_max_seconds_hint()}
-                    </FieldDescription>
-                </Field>
                 <Field>
                     <FieldLabel htmlFor="dictation-setup-api-key">
                         {m.assistant_settings_api_key()}
@@ -601,6 +680,37 @@ function DictationSetupAdminForm({
                         {m.assistant_settings_api_key_remove()}
                     </Button>
                 ) : null}
+                <TranscriptionModelPicker
+                    id="dictation-setup-model"
+                    provider={form.provider}
+                    baseUrl={form.baseUrl}
+                    apiKey={form.apiKey}
+                    keyKept={keyKept}
+                    value={form.model}
+                    disabled={pending !== null}
+                    onChange={model => update({ model })}
+                />
+                <Field>
+                    <FieldLabel htmlFor="dictation-setup-max-seconds">
+                        {m.transcription_settings_max_seconds()}
+                    </FieldLabel>
+                    <Input
+                        id="dictation-setup-max-seconds"
+                        type="number"
+                        inputMode="numeric"
+                        required
+                        min={10}
+                        max={600}
+                        value={form.maxSeconds}
+                        onChange={event => {
+                            const parsed = Number.parseInt(event.target.value, 10)
+                            if (!Number.isNaN(parsed)) update({ maxSeconds: parsed })
+                        }}
+                    />
+                    <FieldDescription>
+                        {m.transcription_settings_max_seconds_hint()}
+                    </FieldDescription>
+                </Field>
                 <p className="text-xs text-muted-foreground">
                     {m.transcription_settings_privacy()}
                 </p>

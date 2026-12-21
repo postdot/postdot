@@ -6757,5 +6757,12 @@
     "demo_mode_description": "يُحاكى النشر محليًا ولا يغادر هذا الخادم شيئًا. تنتهي مساحة العمل هذه تلقائيًا.",
     "demo_reset_button": "إعادة تعيين العرض",
     "demo_unavailable_message": "تعذّر بدء العرض التفاعلي. حاول مرة أخرى.",
-    "demo_reset_failed_message": "تعذّر إعادة تعيين مساحة العرض. حاول مرة أخرى."
+    "demo_reset_failed_message": "تعذّر إعادة تعيين مساحة العرض. حاول مرة أخرى.",
+    "transcription_settings_language_label": "اللغة",
+    "transcription_settings_language_auto_label": "كشف تلقائي",
+    "transcription_settings_vocabulary_label": "المفردات",
+    "transcription_settings_vocabulary_hint": "الأسماء والمصطلحات بالهجاء المطلوب، مفصولة بفواصل.",
+    "transcription_settings_models_refresh_button": "تحميل النماذج",
+    "transcription_settings_models_loading_label": "جارٍ تحميل النماذج…",
+    "transcription_settings_models_empty_note": "لم يُعد هذا المزوّد أي نماذج. أدخل معرّف النموذج."
 }

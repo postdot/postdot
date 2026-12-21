@@ -6341,5 +6341,12 @@
     "demo_mode_description": "Publishing is simulated locally. Nothing leaves this server. This workspace expires automatically.",
     "demo_reset_button": "Reset demo",
     "demo_unavailable_message": "The interactive demo could not be started. Try again.",
-    "demo_reset_failed_message": "The demo workspace could not be reset. Try again."
+    "demo_reset_failed_message": "The demo workspace could not be reset. Try again.",
+    "transcription_settings_language_label": "Language",
+    "transcription_settings_language_auto_label": "Auto-detect",
+    "transcription_settings_vocabulary_label": "Vocabulary",
+    "transcription_settings_vocabulary_hint": "Names and terms to spell your way, separated by commas.",
+    "transcription_settings_models_refresh_button": "Load models",
+    "transcription_settings_models_loading_label": "Loading models…",
+    "transcription_settings_models_empty_note": "No models returned by this provider. Enter a model ID."
 }

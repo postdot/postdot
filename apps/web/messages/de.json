@@ -6343,5 +6343,12 @@
     "demo_mode_description": "Veröffentlichen wird lokal simuliert. Nichts verlässt diesen Server. Dieser Arbeitsbereich läuft automatisch ab.",
     "demo_reset_button": "Demo zurücksetzen",
     "demo_unavailable_message": "Die interaktive Demo konnte nicht gestartet werden. Versuchen Sie es erneut.",
-    "demo_reset_failed_message": "Der Demo-Arbeitsbereich konnte nicht zurückgesetzt werden. Versuchen Sie es erneut."
+    "demo_reset_failed_message": "Der Demo-Arbeitsbereich konnte nicht zurückgesetzt werden. Versuchen Sie es erneut.",
+    "transcription_settings_language_label": "Sprache",
+    "transcription_settings_language_auto_label": "Automatisch erkennen",
+    "transcription_settings_vocabulary_label": "Wortschatz",
+    "transcription_settings_vocabulary_hint": "Namen und Begriffe nach deiner Schreibweise, durch Kommas getrennt.",
+    "transcription_settings_models_refresh_button": "Modelle laden",
+    "transcription_settings_models_loading_label": "Modelle werden geladen…",
+    "transcription_settings_models_empty_note": "Kein Modell vom Anbieter zurückgegeben. Gib eine Modell-ID ein."
 }

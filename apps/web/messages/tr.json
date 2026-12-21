@@ -6341,5 +6341,12 @@
     "demo_mode_description": "Yayınlama yerel olarak simüle edilir. Hiçbir şey bu sunucudan ayrılmaz. Bu çalışma alanı otomatik olarak süresi dolar.",
     "demo_reset_button": "Demoyu sıfırla",
     "demo_unavailable_message": "Etkileşimli demo başlatılamadı. Tekrar dene.",
-    "demo_reset_failed_message": "Demo çalışma alanı sıfırlanamadı. Tekrar dene."
+    "demo_reset_failed_message": "Demo çalışma alanı sıfırlanamadı. Tekrar dene.",
+    "transcription_settings_language_label": "Dil",
+    "transcription_settings_language_auto_label": "Otomatik algıla",
+    "transcription_settings_vocabulary_label": "Sözlük",
+    "transcription_settings_vocabulary_hint": "Kendi yazımınla adlar ve terimler, virgülle ayırarak.",
+    "transcription_settings_models_refresh_button": "Modelleri yükle",
+    "transcription_settings_models_loading_label": "Modeller yükleniyor…",
+    "transcription_settings_models_empty_note": "Bu sağlayıcı model döndürmedi. Bir model kimliği gir."
 }

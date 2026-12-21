@@ -7,6 +7,7 @@ import { createAssistantRoutes } from './routes'
 import type { AssistantRuntime } from './runtime'
 import {
     createTranscriptionSettingsService,
+    listTranscriptionModels,
     silentWav,
     testTranscription,
     transcribe,
@@ -188,6 +189,81 @@ describe('transcription settings', () => {
             baseUrl: 'https://api.mistral.ai/v1',
             model: 'voxtral-mini-latest',
             apiKey: 'mistral-secret-key',
+        })
+    })
+
+    test('persists optional language and vocabulary and forwards them to transcribe', async () => {
+        const service = await createTranscriptionSettingsService({ store: memoryStore() })
+        await service.save({
+            enabled: true,
+            provider: 'groq',
+            baseUrl: '',
+            model: 'whisper-large-v3-turbo',
+            maxSeconds: 120,
+            language: 'fr',
+            vocabulary: 'Postdot, Mastodon',
+            apiKey: 'gsk-groq-key',
+        })
+        expect(service.view()).toMatchObject({
+            language: 'fr',
+            vocabulary: 'Postdot, Mastodon',
+        })
+        const current = service.current()!
+        const { fetcher, requests } = fakeProvider(() => Response.json({ text: 'Bonjour Postdot' }))
+        const text = await transcribe(current, silentWav(), 'audio/wav', { fetch: fetcher })
+        expect(text).toBe('Bonjour Postdot')
+        expect(requests[0]?.url).toBe('https://api.groq.com/openai/v1/audio/transcriptions')
+        expect(requests[0]?.form.get('language')).toBe('fr')
+        expect(requests[0]?.form.get('prompt')).toBe('Postdot, Mastodon')
+    })
+
+    test('lists live models from /models with speech models prioritized and keys redacted', async () => {
+        const result = await listTranscriptionModels(
+            {
+                provider: 'groq',
+                baseUrl: 'https://api.groq.com/openai/v1',
+                apiKey: 'gsk-secret-123456',
+            },
+            {
+                fetch: (async (input: string | URL | Request) => {
+                    expect(String(input)).toBe('https://api.groq.com/openai/v1/models')
+                    return Response.json({
+                        data: [
+                            { id: 'llama-3.3-70b-versatile' },
+                            { id: 'whisper-large-v3-turbo' },
+                            { id: 'whisper-large-v3' },
+                            { id: 'whisper-large-v3' },
+                        ],
+                    })
+                }) as unknown as typeof fetch,
+            }
+        )
+        expect(result).toEqual({
+            ok: true,
+            models: [
+                { id: 'whisper-large-v3', recommended: true },
+                { id: 'whisper-large-v3-turbo', recommended: true },
+                { id: 'llama-3.3-70b-versatile', recommended: false },
+            ],
+        })
+
+        const failed = await listTranscriptionModels(
+            {
+                provider: 'groq',
+                baseUrl: 'https://api.groq.com/openai/v1',
+                apiKey: 'gsk-secret-123456',
+            },
+            {
+                fetch: (async () =>
+                    Response.json(
+                        { error: { message: 'Invalid key gsk-secret-123456' } },
+                        { status: 401 }
+                    )) as unknown as typeof fetch,
+            }
+        )
+        expect(failed).toEqual({
+            ok: false,
+            message: 'Invalid key [key]',
         })
     })
 

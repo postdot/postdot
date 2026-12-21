@@ -288,6 +288,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'listSharedAssistantMentionCandidates',
     'listSharedAssistantMentions',
     'listSignatures',
+    'listTranscriptionModels',
     'listTrashedPosts',
     'listUncertainPublicationPlatformActions',
     'listUserApiKeys',

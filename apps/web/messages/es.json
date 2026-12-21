@@ -6445,5 +6445,12 @@
     "demo_mode_description": "La publicación se simula localmente. Nada sale de este servidor. Este espacio caduca automáticamente.",
     "demo_reset_button": "Reiniciar la demo",
     "demo_unavailable_message": "No se pudo iniciar la demo interactiva. Inténtalo de nuevo.",
-    "demo_reset_failed_message": "No se pudo reiniciar el espacio demo. Inténtalo de nuevo."
+    "demo_reset_failed_message": "No se pudo reiniciar el espacio demo. Inténtalo de nuevo.",
+    "transcription_settings_language_label": "Idioma",
+    "transcription_settings_language_auto_label": "Detección automática",
+    "transcription_settings_vocabulary_label": "Vocabulario",
+    "transcription_settings_vocabulary_hint": "Nombres y términos escritos a tu manera, separados por comas.",
+    "transcription_settings_models_refresh_button": "Cargar modelos",
+    "transcription_settings_models_loading_label": "Cargando modelos…",
+    "transcription_settings_models_empty_note": "Este proveedor no devolvió modelos. Introduce un ID de modelo."
 }

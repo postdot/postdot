@@ -23,6 +23,12 @@ import {
     SettingsStatusLine,
     useTransientStatus,
 } from '@/components/settings-layout'
+import {
+    TranscriptionModelPicker,
+    transcriptionProviderLabels,
+    transcriptionProviders,
+    type TranscriptionProvider,
+} from '@/components/transcription-model-picker'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
@@ -30,9 +36,26 @@ import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 type TranscriptionSettings = Awaited<ReturnType<typeof api.getTranscriptionSettings>>
-type Provider = TranscriptionSettings['provider']
 
 const queryKey = ['installation-transcription'] as const
+
+const languageOptions = [
+    ['', () => m.transcription_settings_language_auto_label()],
+    ['en', () => 'English'],
+    ['fr', () => 'Français'],
+    ['es', () => 'Español'],
+    ['de', () => 'Deutsch'],
+    ['it', () => 'Italiano'],
+    ['pt', () => 'Português'],
+    ['nl', () => 'Nederlands'],
+    ['pl', () => 'Polski'],
+    ['ja', () => '日本語'],
+    ['zh', () => '中文'],
+    ['ko', () => '한국어'],
+    ['ar', () => 'العربية'],
+    ['ru', () => 'Русский'],
+    ['tr', () => 'Türkçe'],
+] as const
 
 function sameOrigin(left: string, right: string): boolean {
     try {
@@ -41,20 +64,6 @@ function sameOrigin(left: string, right: string): boolean {
         return false
     }
 }
-
-const providerLabels: Record<Provider, () => string> = {
-    'openai-compatible': m.transcription_settings_provider_compatible,
-    openai: () => 'OpenAI',
-    groq: () => 'Groq',
-    mistral: () => 'Mistral',
-}
-const providerModelPlaceholders: Record<Provider, string> = {
-    'openai-compatible': 'Systran/faster-whisper-small',
-    openai: 'gpt-4o-mini-transcribe',
-    groq: 'whisper-large-v3-turbo',
-    mistral: 'voxtral-mini-latest',
-}
-const providers = Object.keys(providerLabels) as Provider[]
 
 /** Dictation for the assistant composer (SPEC-019): off until a transcription model is set. */
 export function TranscriptionSettingsForm() {
@@ -95,6 +104,8 @@ function TranscriptionFields({
         baseUrl: initial.baseUrl,
         model: initial.model,
         maxSeconds: initial.maxSeconds,
+        language: initial.language ?? '',
+        vocabulary: initial.vocabulary ?? '',
         apiKey: undefined as string | null | undefined,
     }))
     const [saved, setSaved] = useState(initial)
@@ -128,6 +139,8 @@ function TranscriptionFields({
                 baseUrl: value.baseUrl,
                 model: value.model,
                 maxSeconds: value.maxSeconds,
+                language: value.language ?? '',
+                vocabulary: value.vocabulary ?? '',
                 apiKey: undefined,
             }))
             setDirty(false)
@@ -206,26 +219,19 @@ function TranscriptionFields({
                                     </FieldLabel>
                                     <Select
                                         items={Object.fromEntries(
-                                            providers.map(id => [id, providerLabels[id]()])
+                                            transcriptionProviders.map(id => [
+                                                id,
+                                                transcriptionProviderLabels[id](),
+                                            ])
                                         )}
                                         value={form.provider}
                                         onValueChange={value => {
                                             if (value === null) return
-                                            const nextProvider = value as Provider
-                                            const currentModel = form.model.trim()
-                                            const isPreviousDefault =
-                                                currentModel === '' ||
-                                                currentModel ===
-                                                    providerModelPlaceholders[form.provider]
+                                            const nextProvider = value as TranscriptionProvider
                                             update({
                                                 provider: nextProvider,
-                                                ...(isPreviousDefault &&
-                                                nextProvider !== 'openai-compatible'
-                                                    ? {
-                                                          model: providerModelPlaceholders[
-                                                              nextProvider
-                                                          ],
-                                                      }
+                                                ...(nextProvider !== form.provider
+                                                    ? { model: '' }
                                                     : {}),
                                             })
                                         }}>
@@ -233,9 +239,9 @@ function TranscriptionFields({
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent align="start">
-                                            {providers.map(id => (
+                                            {transcriptionProviders.map(id => (
                                                 <SelectItem key={id} value={id}>
-                                                    {providerLabels[id]()}
+                                                    {transcriptionProviderLabels[id]()}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
@@ -262,45 +268,6 @@ function TranscriptionFields({
                                         </FieldDescription>
                                     </Field>
                                 ) : null}
-                                <Field>
-                                    <FieldLabel htmlFor="transcription-model">
-                                        {m.assistant_settings_model()}
-                                    </FieldLabel>
-                                    <Input
-                                        id="transcription-model"
-                                        required
-                                        maxLength={200}
-                                        value={form.model}
-                                        onChange={event => update({ model: event.target.value })}
-                                        autoComplete="off"
-                                        placeholder={providerModelPlaceholders[form.provider]}
-                                    />
-                                    <FieldDescription>
-                                        {m.transcription_settings_model_hint()}
-                                    </FieldDescription>
-                                </Field>
-                                <Field>
-                                    <FieldLabel htmlFor="transcription-max-seconds">
-                                        {m.transcription_settings_max_seconds()}
-                                    </FieldLabel>
-                                    <Input
-                                        id="transcription-max-seconds"
-                                        type="number"
-                                        inputMode="numeric"
-                                        required
-                                        min={10}
-                                        max={600}
-                                        value={form.maxSeconds}
-                                        onChange={event => {
-                                            const parsed = Number.parseInt(event.target.value, 10)
-                                            if (!Number.isNaN(parsed))
-                                                update({ maxSeconds: parsed })
-                                        }}
-                                    />
-                                    <FieldDescription>
-                                        {m.transcription_settings_max_seconds_hint()}
-                                    </FieldDescription>
-                                </Field>
                                 <Field>
                                     <FieldLabel htmlFor="transcription-api-key">
                                         {m.assistant_settings_api_key()}
@@ -335,6 +302,79 @@ function TranscriptionFields({
                                         {m.assistant_settings_api_key_remove()}
                                     </Button>
                                 ) : null}
+                                <TranscriptionModelPicker
+                                    id="transcription-model"
+                                    provider={form.provider}
+                                    baseUrl={form.baseUrl}
+                                    apiKey={form.apiKey}
+                                    keyKept={keyKept}
+                                    value={form.model}
+                                    disabled={pending !== null}
+                                    onChange={model => update({ model })}
+                                />
+                                <Field>
+                                    <FieldLabel htmlFor="transcription-language">
+                                        {m.transcription_settings_language_label()}
+                                    </FieldLabel>
+                                    <Select
+                                        items={Object.fromEntries(
+                                            languageOptions.map(([code, label]) => [code, label()])
+                                        )}
+                                        value={form.language}
+                                        onValueChange={value => {
+                                            if (value !== null) update({ language: value })
+                                        }}>
+                                        <SelectTrigger id="transcription-language">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent align="start">
+                                            {languageOptions.map(([code, label]) => (
+                                                <SelectItem key={code || 'auto'} value={code}>
+                                                    {label()}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                                <Field>
+                                    <FieldLabel htmlFor="transcription-vocabulary">
+                                        {m.transcription_settings_vocabulary_label()}
+                                    </FieldLabel>
+                                    <Input
+                                        id="transcription-vocabulary"
+                                        maxLength={1000}
+                                        value={form.vocabulary}
+                                        onChange={event =>
+                                            update({ vocabulary: event.target.value })
+                                        }
+                                        autoComplete="off"
+                                    />
+                                    <FieldDescription>
+                                        {m.transcription_settings_vocabulary_hint()}
+                                    </FieldDescription>
+                                </Field>
+                                <Field>
+                                    <FieldLabel htmlFor="transcription-max-seconds">
+                                        {m.transcription_settings_max_seconds()}
+                                    </FieldLabel>
+                                    <Input
+                                        id="transcription-max-seconds"
+                                        type="number"
+                                        inputMode="numeric"
+                                        required
+                                        min={10}
+                                        max={600}
+                                        value={form.maxSeconds}
+                                        onChange={event => {
+                                            const parsed = Number.parseInt(event.target.value, 10)
+                                            if (!Number.isNaN(parsed))
+                                                update({ maxSeconds: parsed })
+                                        }}
+                                    />
+                                    <FieldDescription>
+                                        {m.transcription_settings_max_seconds_hint()}
+                                    </FieldDescription>
+                                </Field>
                                 <p className="text-sm text-muted-foreground">
                                     {m.transcription_settings_privacy()}
                                 </p>
@@ -380,6 +420,8 @@ function TranscriptionFields({
                             baseUrl: saved.baseUrl,
                             model: saved.model,
                             maxSeconds: saved.maxSeconds,
+                            language: saved.language ?? '',
+                            vocabulary: saved.vocabulary ?? '',
                             apiKey: undefined,
                         })
                         setDirty(false)

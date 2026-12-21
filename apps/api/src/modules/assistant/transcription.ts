@@ -34,7 +34,37 @@ const sharedFields = {
         maximum: 600,
         description: 'Longest recording Studio accepts, in seconds.',
     }),
+    /** Optional ISO-639-1 language code (e.g. `fr`, `en`). Empty or omitted auto-detects. */
+    language: Type.Optional(Type.String({ maxLength: 16 })),
+    /** Optional terms and proper nouns sent as a transcription prompt. */
+    vocabulary: Type.Optional(Type.String({ maxLength: 1000 })),
 }
+
+export const transcriptionModelsInputSchema = Type.Object({
+    provider: transcriptionProviderSchema,
+    baseUrl: Type.String({ maxLength: 2048 }),
+    /** Omitted keeps the stored key, `null` removes it. */
+    apiKey: Type.Optional(
+        Type.Union([Type.String({ minLength: 1, maxLength: 4096 }), Type.Null()])
+    ),
+})
+export type TranscriptionModelsInput = Static<typeof transcriptionModelsInputSchema>
+
+export const transcriptionModelItemSchema = Type.Object({
+    id: Type.String(),
+    recommended: Type.Boolean(),
+})
+export const transcriptionModelsResultSchema = Type.Union([
+    Type.Object({
+        ok: Type.Literal(true),
+        models: Type.Array(transcriptionModelItemSchema),
+    }),
+    Type.Object({
+        ok: Type.Literal(false),
+        message: Type.String(),
+    }),
+])
+export type TranscriptionModelsResult = Static<typeof transcriptionModelsResultSchema>
 
 export const transcriptionSettingsInputSchema = Type.Object({
     ...sharedFields,
@@ -61,12 +91,17 @@ const storedSchema = Type.Object({
 })
 type StoredTranscriptionSettings = Static<typeof storedSchema>
 
-export interface TranscriptionConfig {
+export interface TranscriptionDestination {
     readonly provider: TranscriptionProvider
     readonly baseUrl: string
-    readonly model: string
     readonly apiKey?: string
+}
+
+export interface TranscriptionConfig extends TranscriptionDestination {
+    readonly model: string
     readonly maxSeconds: number
+    readonly language?: string
+    readonly vocabulary?: string
 }
 
 export interface TranscriptionInitialSettings {
@@ -195,34 +230,66 @@ export async function createTranscriptionSettingsService(options: {
             baseUrl: settings?.baseUrl ?? '',
             model: settings?.model ?? '',
             maxSeconds: settings?.maxSeconds ?? defaultTranscriptionMaxSeconds,
+            ...(settings?.language ? { language: settings.language } : {}),
+            ...(settings?.vocabulary ? { vocabulary: settings.vocabulary } : {}),
             hasApiKey: settings?.apiKey !== undefined,
             source: stored !== null ? 'database' : options.initial ? 'deployment' : 'none',
         }
     }
 
-    const resolve = (input: TranscriptionSettingsInput): StoredTranscriptionSettings => {
-        const baseUrl = input.provider === 'openai-compatible' ? input.baseUrl.trim() : ''
+    const resolveApiKey = (
+        input: Pick<TranscriptionModelsInput, 'provider' | 'baseUrl' | 'apiKey'>,
+        normalizedBaseUrl: string
+    ): string | undefined => {
         const previous = configured()
         const sameDestination =
             previous !== undefined &&
             previous.provider === input.provider &&
-            (input.provider !== 'openai-compatible' || sameOrigin(previous.baseUrl, baseUrl))
-        const apiKey =
-            input.apiKey === undefined
-                ? sameDestination
-                    ? previous?.apiKey
-                    : undefined
-                : (input.apiKey ?? undefined)
+            (input.provider !== 'openai-compatible' ||
+                sameOrigin(previous.baseUrl, normalizedBaseUrl))
+        return input.apiKey === undefined
+            ? sameDestination
+                ? previous?.apiKey
+                : undefined
+            : (input.apiKey ?? undefined)
+    }
+
+    const resolve = (input: TranscriptionSettingsInput): StoredTranscriptionSettings => {
+        const baseUrl = input.provider === 'openai-compatible' ? input.baseUrl.trim() : ''
+        const apiKey = resolveApiKey(input, baseUrl)
+        const language = input.language?.trim() ?? ''
+        const vocabulary = input.vocabulary?.trim() ?? ''
         const next: StoredTranscriptionSettings = {
             enabled: input.enabled,
             provider: input.provider,
             baseUrl,
             model: input.model.trim(),
             maxSeconds: input.maxSeconds,
+            ...(language === '' ? {} : { language }),
+            ...(vocabulary === '' ? {} : { vocabulary }),
             ...(apiKey === undefined ? {} : { apiKey }),
         }
         validate(next)
         return next
+    }
+
+    const resolveDestination = (input: TranscriptionModelsInput): TranscriptionDestination => {
+        const baseUrl = input.provider === 'openai-compatible' ? input.baseUrl.trim() : ''
+        const apiKey = resolveApiKey(input, baseUrl)
+        if (input.provider === 'openai-compatible') {
+            validateBaseUrl(baseUrl)
+        } else if (apiKey === undefined) {
+            throw new TranscriptionSettingsError(
+                'missing_api_key',
+                'This provider needs an API key'
+            )
+        }
+        return {
+            provider: input.provider,
+            baseUrl:
+                input.provider === 'openai-compatible' ? baseUrl : providerBaseUrls[input.provider],
+            ...(apiKey === undefined ? {} : { apiKey }),
+        }
     }
 
     const toConfig = (settings: StoredTranscriptionSettings): TranscriptionConfig => ({
@@ -233,6 +300,8 @@ export async function createTranscriptionSettingsService(options: {
                 : providerBaseUrls[settings.provider],
         model: settings.model,
         maxSeconds: settings.maxSeconds,
+        ...(settings.language ? { language: settings.language } : {}),
+        ...(settings.vocabulary ? { vocabulary: settings.vocabulary } : {}),
         ...(settings.apiKey === undefined ? {} : { apiKey: settings.apiKey }),
     })
 
@@ -246,6 +315,9 @@ export async function createTranscriptionSettingsService(options: {
         },
         candidate(input: TranscriptionSettingsInput): TranscriptionConfig {
             return toConfig(resolve({ ...input, enabled: true }))
+        },
+        destination(input: TranscriptionModelsInput): TranscriptionDestination {
+            return resolveDestination(input)
         },
         async reload() {
             stored = await read()
@@ -299,7 +371,7 @@ export class TranscriptionError extends Error {
     }
 }
 
-function safeMessage(text: string, config: TranscriptionConfig): string {
+function safeMessage(text: string, config: Pick<TranscriptionDestination, 'apiKey'>): string {
     const key = config.apiKey
     const cleaned = key === undefined || key.length < 8 ? text : text.split(key).join('[key]')
     return cleaned.slice(0, 300)
@@ -369,6 +441,8 @@ export async function transcribe(
     form.append('file', new Blob([audio], { type }), `dictation.${audioExtensions[type] ?? 'webm'}`)
     form.append('model', config.model)
     form.append('response_format', 'json')
+    if (config.language) form.append('language', config.language)
+    if (config.vocabulary) form.append('prompt', config.vocabulary)
     const url = `${config.baseUrl.replace(/\/+$/, '')}/audio/transcriptions`
     let response: Response
     try {
@@ -463,4 +537,110 @@ export async function testTranscription(
                     : 'The transcription model did not answer',
         }
     }
+}
+
+const maxModelsResponseBytes = 2 * 1024 * 1024
+const transcriptionModelPattern =
+    /(whisper|transcribe|voxtral|speech-to-text|parakeet|canary|audio)/i
+
+/**
+ * Queries the provider's live `/models` endpoint so Studio can present real, up-to-date
+ * model IDs instead of hardcoding names. Speech-to-text models are marked `recommended`
+ * and sorted first; every other model stays selectable for custom gateways or new families.
+ */
+export async function listTranscriptionModels(
+    destination: TranscriptionDestination,
+    options: { readonly fetch?: typeof fetch; readonly signal?: AbortSignal } = {}
+): Promise<TranscriptionModelsResult> {
+    if (destination.provider === 'openai-compatible') {
+        try {
+            validateBaseUrl(destination.baseUrl)
+        } catch (error) {
+            return {
+                ok: false,
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : 'The transcription server address is invalid',
+            }
+        }
+    }
+    const url = `${destination.baseUrl.replace(/\/+$/, '')}/models`
+    let response: Response
+    try {
+        response = await (options.fetch ?? fetch)(url, {
+            method: 'GET',
+            headers: {
+                accept: 'application/json',
+                'user-agent': 'Postdot',
+                ...(destination.apiKey === undefined
+                    ? {}
+                    : { authorization: `Bearer ${destination.apiKey}` }),
+            },
+            signal: options.signal ?? AbortSignal.timeout(15_000),
+            redirect: 'error',
+        })
+    } catch (error) {
+        return {
+            ok: false,
+            message: safeMessage(
+                error instanceof Error ? error.message : 'The provider did not answer',
+                destination
+            ),
+        }
+    }
+    let body: unknown
+    try {
+        body = await readBoundedJson(response, maxModelsResponseBytes)
+    } catch (error) {
+        return {
+            ok: false,
+            message:
+                error instanceof TranscriptionError
+                    ? error.message
+                    : 'The provider returned an unreadable model list',
+        }
+    }
+    if (!response.ok) {
+        const detail =
+            typeof body === 'object' &&
+            body !== null &&
+            'error' in body &&
+            typeof body.error === 'object' &&
+            body.error !== null &&
+            'message' in body.error &&
+            typeof body.error.message === 'string'
+                ? body.error.message
+                : `The provider answered ${response.status}`
+        return { ok: false, message: safeMessage(detail, destination) }
+    }
+    const rawList = Array.isArray(body)
+        ? body
+        : typeof body === 'object' && body !== null && 'data' in body && Array.isArray(body.data)
+          ? body.data
+          : null
+    if (rawList === null) {
+        return { ok: false, message: 'The provider did not return a model list' }
+    }
+    const seen = new Set<string>()
+    const models: { id: string; recommended: boolean }[] = []
+    for (const entry of rawList) {
+        const id =
+            typeof entry === 'string'
+                ? entry.trim()
+                : typeof entry === 'object' &&
+                    entry !== null &&
+                    'id' in entry &&
+                    typeof entry.id === 'string'
+                  ? entry.id.trim()
+                  : ''
+        if (id === '' || seen.has(id)) continue
+        seen.add(id)
+        models.push({ id, recommended: transcriptionModelPattern.test(id) })
+    }
+    models.sort((left, right) => {
+        if (left.recommended !== right.recommended) return left.recommended ? -1 : 1
+        return left.id.localeCompare(right.id)
+    })
+    return { ok: true, models }
 }

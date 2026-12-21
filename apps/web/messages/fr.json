@@ -6445,5 +6445,12 @@
     "demo_mode_description": "La publication est simulée localement. Rien ne quitte ce serveur. Cet espace expire automatiquement.",
     "demo_reset_button": "Réinitialiser la démo",
     "demo_unavailable_message": "La démo interactive n’a pas pu démarrer. Réessayez.",
-    "demo_reset_failed_message": "L’espace de démo n’a pas pu être réinitialisé. Réessayez."
+    "demo_reset_failed_message": "L’espace de démo n’a pas pu être réinitialisé. Réessayez.",
+    "transcription_settings_language_label": "Langue",
+    "transcription_settings_language_auto_label": "Détection automatique",
+    "transcription_settings_vocabulary_label": "Vocabulaire",
+    "transcription_settings_vocabulary_hint": "Noms et termes à orthographier à votre façon, séparés par des virgules.",
+    "transcription_settings_models_refresh_button": "Charger les modèles",
+    "transcription_settings_models_loading_label": "Chargement des modèles…",
+    "transcription_settings_models_empty_note": "Aucun modèle renvoyé par ce fournisseur. Saisissez un identifiant."
 }
