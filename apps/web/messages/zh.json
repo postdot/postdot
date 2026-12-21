@@ -1863,7 +1863,7 @@
     "notification_assistant_done_title": "助理回复已就绪",
     "notification_assistant_done_body": "助理回复已完成。",
     "notification_new_title": "新通知",
-    "notification_new_body": "您有一条新通知。",
+    "notification_new_body": "你有一条新通知。",
     "access_title": "成员",
     "access_project_invitations_title": "邀请",
     "access_action_failed": "无法更新访问权限",
