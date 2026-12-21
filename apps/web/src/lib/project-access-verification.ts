@@ -108,6 +108,48 @@ export function classifyMembershipVerificationError(
     return 'verification-failed'
 }
 
+/**
+ * Whether a failure may mean access changed. Structural like
+ * `classifyMembershipVerificationError`, so this module keeps no runtime
+ * dependency on the API client. A post in the trash answers 404 with its own
+ * code: that is the post's state, never an access signal (ADR-107).
+ */
+export function isAccessRefusalError(error: unknown): boolean {
+    if (typeof error !== 'object' || error === null) return false
+    const { status, code } = error as { readonly status?: unknown; readonly code?: unknown }
+    return (status === 403 || status === 404) && code !== 'post_in_trash'
+}
+
+/**
+ * One query failure, identified by its hash and error time. Re-emitting the
+ * same failure keeps the fingerprint; a later refetch that refuses again is
+ * a new failure at a new time.
+ */
+export function accessFailureFingerprint(queryHash: string, errorUpdatedAt: number): string {
+    return `${queryHash}@${errorUpdatedAt}`
+}
+
+export type VerificationRecovery = 'restore-only' | 'reconcile'
+
+/**
+ * What a successful membership read may set in motion. When access was
+ * already confirmed and the role is unchanged, only the transient
+ * `verifying` state is walked back: invalidating project reads or
+ * restarting realtime would refetch the very query that just refused, so a
+ * sub-resource 404 (a deleted post, missing media, no first comment) would
+ * loop forever. A role change and a recovery from `technical-error` still
+ * reconcile every project read and restart realtime, as before.
+ */
+export function decideVerificationRecovery(input: {
+    readonly previousStatus: string
+    readonly previousRole: ProjectMemberRole
+    readonly nextRole: ProjectMemberRole
+}): VerificationRecovery {
+    if (input.previousStatus === 'confirmed' && input.previousRole === input.nextRole)
+        return 'restore-only'
+    return 'reconcile'
+}
+
 export interface ConfirmedReconcileInput {
     readonly hasLocalChanges: boolean
     readonly serverRevision: number

@@ -33,6 +33,7 @@ import {
     firstCommentSubmitRevision,
     firstCommentTextProblem,
     firstCommentVersion,
+    publicationFirstCommentOrNull,
     type FirstCommentDelayOption,
     type FirstCommentEditState,
     type PublicationFirstCommentState,
@@ -91,7 +92,12 @@ export function PublicationFirstCommentPanel({
     )
     const query = useQuery({
         queryKey: key,
-        queryFn: () => api.getPublicationFirstComment(projectId, publicationId),
+        // No first comment capability answers 404: without one the panel is
+        // simply absent, never an access refusal.
+        queryFn: () =>
+            publicationFirstCommentOrNull(() =>
+                api.getPublicationFirstComment(projectId, publicationId)
+            ),
         staleTime: 0,
         refetchOnWindowFocus: false,
         retry: false,
@@ -236,7 +242,7 @@ export function PublicationFirstCommentPanel({
         )
     }
 
-    if (response === undefined) return null
+    if (response === undefined || response === null) return null
 
     const editable = firstCommentFormEditable(response, disabled)
     const creatable = editable && item === null && creatablePublicationStates.has(publicationState)
