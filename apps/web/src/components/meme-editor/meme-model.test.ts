@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 
 import {
     coverRect,
+    createMemeShapeLayer,
     createMemeTextLayer,
     memeDisplayText,
     memeFontStyleForText,
@@ -121,6 +122,20 @@ describe('meme document persistence', () => {
             ],
         }
         expect(parseMemeDocument(JSON.parse(serializeMemeDocument(document)))).toEqual(document)
+    })
+
+    it('round-trips shape layers and rounds fractional text font sizes', () => {
+        const shape = createMemeShapeLayer('circle', { id: 'shape-1', x: 50, y: 60 })
+        const raw = {
+            version: 1,
+            canvas: { width: 1080, height: 1080 },
+            background: { kind: 'color', color: '#111827' },
+            layers: [createMemeTextLayer({ id: 'text-float', fontSize: 326.96092 }), shape],
+        }
+        const parsed = parseMemeDocument(JSON.parse(JSON.stringify(raw)))
+        expect(parsed?.layers).toHaveLength(2)
+        expect(parsed?.layers[0]?.kind === 'text' ? parsed.layers[0].fontSize : null).toBe(327)
+        expect(parsed?.layers[1]).toEqual(shape)
     })
 
     it('rejects foreign versions and malformed canvases, drops bad layers', () => {

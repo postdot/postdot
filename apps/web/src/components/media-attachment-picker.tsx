@@ -82,10 +82,6 @@ import {
 } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
 
-const MediaImageEditorDialog = lazy(async () => {
-    const module = await import('@/components/media-image-editor-dialog')
-    return { default: module.MediaImageEditorDialog }
-})
 const MediaViewer = lazy(async () => {
     const module = await import('@/components/media-viewer')
     return { default: module.MediaViewer }
@@ -250,8 +246,8 @@ function MediaAttachmentPickerView({
     useEffect(() => {
         prefetchMotionFeatures()
     }, [])
-    const [editorAsset, setEditorAsset] = useState<MediaReference | null>(null)
     const [memeAsset, setMemeAsset] = useState<MediaReference | null>(null)
+    const [memeInitialMode, setMemeInitialMode] = useState<'canvas' | 'crop'>('canvas')
     const [memeBlank, setMemeBlank] = useState(false)
     const [savingMeme, setSavingMeme] = useState(false)
     const [informationAsset, setInformationAsset] = useState<MediaReference | null>(null)
@@ -356,7 +352,8 @@ function MediaAttachmentPickerView({
         urlImportDialogOpen ||
         webcamOpen ||
         viewerAsset !== null ||
-        editorAsset !== null ||
+        memeAsset !== null ||
+        memeBlank ||
         deletionAsset !== null ||
         permanentDeletionAsset !== null ||
         bulkDeletionAssets.length > 0 ||
@@ -1343,19 +1340,23 @@ function MediaAttachmentPickerView({
     function openEditor(asset: MediaReference) {
         if (readOnly) return
         closeViewer()
-        setEditorAsset(asset)
+        setMemeBlank(false)
+        setMemeInitialMode(asset.asset.editorState ? 'canvas' : 'crop')
+        setMemeAsset(asset)
     }
 
     function openMeme(asset: MediaReference) {
         if (readOnly) return
         closeViewer()
         setMemeBlank(false)
+        setMemeInitialMode('canvas')
         setMemeAsset(asset)
     }
 
     function openBlankMeme() {
         if (readOnly) return
         setSourcePickerOpen(false)
+        setMemeInitialMode('canvas')
         setMemeAsset(null)
         setMemeBlank(true)
     }
@@ -1466,7 +1467,8 @@ function MediaAttachmentPickerView({
         try {
             const editedAsset = await uploadAndRegister(file)
             swapEditedSelection(sourceAssetId, editedAsset)
-            setEditorAsset(null)
+            setMemeAsset(null)
+            setMemeBlank(false)
             setViewerAsset(null)
         } catch (caughtError) {
             setError(describeError(caughtError))
@@ -2290,34 +2292,27 @@ function MediaAttachmentPickerView({
                         onRequestDelete={canManageLibrary ? openDeletion : undefined}
                     />
                 ) : null}
-                <MediaImageEditorDialog
-                    asset={editorAsset}
-                    open={editorAsset !== null && !readOnly}
-                    saving={savingEdited}
-                    onOpenChange={open => {
-                        if (!open && !savingEdited) setEditorAsset(null)
-                    }}
-                    onSave={file =>
-                        editorAsset === null
-                            ? Promise.resolve()
-                            : saveEditedAsset(editorAsset.asset.id, file)
-                    }
-                />
                 {memeAsset !== null || memeBlank ? (
                     <MemeEditorDialog
-                        key={memeAsset?.asset.id ?? 'blank'}
+                        key={`${memeAsset?.asset.id ?? 'blank'}:${memeInitialMode}`}
                         asset={memeAsset}
                         blank={memeBlank}
+                        initialMode={memeInitialMode}
                         open={!readOnly}
-                        saving={savingMeme}
+                        saving={savingMeme || savingEdited}
                         projectId={projectId}
                         onOpenChange={nextOpen => {
-                            if (!nextOpen && !savingMeme) {
+                            if (!nextOpen && !savingMeme && !savingEdited) {
                                 setMemeAsset(null)
                                 setMemeBlank(false)
                             }
                         }}
                         onSave={(file, editorState) => saveMemeAsset(file, editorState)}
+                        onSaveCropOnly={file =>
+                            memeAsset === null
+                                ? Promise.resolve()
+                                : saveEditedAsset(memeAsset.asset.id, file)
+                        }
                         onUploadImage={uploadImageForMeme}
                     />
                 ) : null}

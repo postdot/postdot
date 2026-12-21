@@ -1,6 +1,7 @@
 import type Konva from 'konva'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+    Ellipse,
     Group,
     Image as KonvaImage,
     Layer,
@@ -22,6 +23,7 @@ import {
     type MemeFontFamily,
     type MemeImageLayer,
     type MemeLayer,
+    type MemeShapeLayer,
     type MemeTextLayer,
 } from './meme-model'
 
@@ -118,11 +120,12 @@ interface MemeCanvasProps {
     readonly measureText: (text: string, fontCss: string) => number
     readonly stageRef: React.RefObject<Konva.Stage | null>
     readonly selectedId: string | null
+    readonly editingId?: string | null
     readonly onSelect: (layerId: string | null) => void
     readonly onEditText: (layer: MemeTextLayer) => void
     readonly onLayerCommitted: (
         layerId: string,
-        patch: Partial<MemeTextLayer> | Partial<MemeImageLayer>,
+        patch: Partial<MemeTextLayer> | Partial<MemeImageLayer> | Partial<MemeShapeLayer>,
         before: MemeDocument
     ) => void
     readonly onViewChange: (next: { zoom: number; pan: { x: number; y: number } }) => void
@@ -142,6 +145,7 @@ export function MemeCanvas(props: MemeCanvasProps) {
         measureText,
         stageRef,
         selectedId,
+        editingId = null,
         onSelect,
         onEditText,
         onLayerCommitted,
@@ -207,13 +211,13 @@ export function MemeCanvas(props: MemeCanvasProps) {
     useEffect(() => {
         const transformer = transformerRef.current
         if (transformer === null) return
-        if (selectedNode === null || exporting) {
+        if (selectedNode === null || exporting || editingId !== null) {
             transformer.nodes([])
         } else {
             transformer.nodes([selectedNode])
         }
         transformer.getLayer()?.batchDraw()
-    }, [selectedId, selectedNode, exporting, doc.layers])
+    }, [selectedId, selectedNode, exporting, editingId, doc.layers])
 
     function textHeight(layer: MemeTextLayer): number {
         return memeTextHeight(layer, fontStacks, measureText)
@@ -229,7 +233,7 @@ export function MemeCanvas(props: MemeCanvasProps) {
             x: layer.x,
             y: layer.y,
             width: layer.width,
-            height: layer.kind === 'image' ? layer.height : textHeight(layer),
+            height: layer.kind === 'text' ? textHeight(layer) : layer.height,
         }
     }
 
@@ -266,11 +270,13 @@ export function MemeCanvas(props: MemeCanvasProps) {
             onLayerCommitted(
                 layer.id,
                 {
-                    x: node.x(),
-                    y: node.y(),
-                    width: Math.max(20, layer.width * node.scaleX()),
-                    fontSize: Math.max(6, layer.fontSize * node.scaleY()),
-                    rotation: node.rotation(),
+                    x: Math.round(node.x()),
+                    y: Math.round(node.y()),
+                    width: Math.round(Math.max(20, layer.width * node.scaleX())),
+                    fontSize: Math.round(
+                        Math.min(512, Math.max(6, layer.fontSize * node.scaleY()))
+                    ),
+                    rotation: Math.round(node.rotation()),
                 },
                 before
             )
@@ -278,11 +284,16 @@ export function MemeCanvas(props: MemeCanvasProps) {
             onLayerCommitted(
                 layer.id,
                 {
-                    x: node.x(),
-                    y: node.y(),
-                    width: Math.max(10, layer.width * node.scaleX()),
-                    height: Math.max(10, layer.height * node.scaleY()),
-                    rotation: node.rotation(),
+                    x: Math.round(node.x()),
+                    y: Math.round(node.y()),
+                    width: Math.round(Math.max(10, layer.width * node.scaleX())),
+                    height: Math.round(
+                        Math.max(
+                            layer.kind === 'shape' && layer.shape === 'line' ? 4 : 10,
+                            layer.height * node.scaleY()
+                        )
+                    ),
+                    rotation: Math.round(node.rotation()),
                 },
                 before
             )
@@ -376,6 +387,7 @@ export function MemeCanvas(props: MemeCanvasProps) {
                         <TextLayerNode
                             key={layer.id}
                             layer={layer}
+                            hidden={layer.id === editingId}
                             selected={layer.id === selectedId}
                             fontStacks={fontStacks}
                             bandHeight={layer.background ? textHeight(layer) : 0}
@@ -388,11 +400,23 @@ export function MemeCanvas(props: MemeCanvasProps) {
                             onTransformStart={handleTransformStart}
                             onTransformEnd={node => handleTransformEnd(layer, node)}
                         />
-                    ) : (
+                    ) : layer.kind === 'image' ? (
                         <ImageLayerNode
                             key={layer.id}
                             layer={layer}
                             imageUrlFor={imageUrlFor}
+                            registerRef={registerNode(layer.id)}
+                            onSelect={onSelect}
+                            onDragStart={handleDragStart}
+                            onDragMove={node => handleDragMove(layer, node)}
+                            onDragEnd={node => handleDragEnd(layer, node)}
+                            onTransformStart={handleTransformStart}
+                            onTransformEnd={node => handleTransformEnd(layer, node)}
+                        />
+                    ) : (
+                        <ShapeLayerNode
+                            key={layer.id}
+                            layer={layer}
                             registerRef={registerNode(layer.id)}
                             onSelect={onSelect}
                             onDragStart={handleDragStart}
@@ -433,10 +457,12 @@ export function MemeCanvas(props: MemeCanvasProps) {
                     borderStrokeWidth={Math.min(2, 1 / scale)}
                     anchorStroke={accentColor}
                     anchorFill="#ffffff"
-                    anchorSize={Math.min(9, Math.max(5, 6 / scale))}
-                    anchorCornerRadius={Math.min(9, Math.max(5, 6 / scale)) / 2}
-                    rotateAnchorOffset={16 / scale}
+                    anchorSize={Math.min(10, Math.max(6, 7 / scale))}
+                    anchorCornerRadius={Math.min(10, Math.max(6, 7 / scale)) / 2}
+                    rotateAnchorOffset={24 / scale}
                     rotateAnchorCursor="grab"
+                    rotationSnaps={[0, 45, 90, 135, 180, 225, 270, 315]}
+                    rotationSnapTolerance={4}
                     keepRatio={selectedLayer?.kind === 'image'}
                     enabledAnchors={
                         selectedLayer?.kind === 'image'
@@ -509,6 +535,7 @@ function BackgroundNode({
 
 function TextLayerNode({
     layer,
+    hidden,
     selected,
     fontStacks,
     bandHeight,
@@ -522,6 +549,7 @@ function TextLayerNode({
     onTransformEnd,
 }: {
     readonly layer: MemeTextLayer
+    readonly hidden: boolean
     readonly selected: boolean
     readonly fontStacks: Record<MemeFontFamily, string>
     readonly bandHeight: number
@@ -538,6 +566,7 @@ function TextLayerNode({
     return (
         <Group
             ref={registerRef}
+            visible={!hidden}
             name={`meme-layer-${layer.id}`}
             x={layer.x}
             y={layer.y}
@@ -674,5 +703,89 @@ function ImageLayerNode({
             onTransformStart={onTransformStart}
             onTransformEnd={event => onTransformEnd(event.target)}
         />
+    )
+}
+
+function ShapeLayerNode({
+    layer,
+    registerRef,
+    onSelect,
+    onDragStart,
+    onDragMove,
+    onDragEnd,
+    onTransformStart,
+    onTransformEnd,
+}: {
+    readonly layer: MemeShapeLayer
+    readonly registerRef: (node: Konva.Node | null) => void
+    readonly onSelect: (layerId: string) => void
+    readonly onDragStart: () => void
+    readonly onDragMove: (node: Konva.Node) => void
+    readonly onDragEnd: (node: Konva.Node) => void
+    readonly onTransformStart: () => void
+    readonly onTransformEnd: (node: Konva.Node) => void
+}) {
+    return (
+        <Group
+            ref={registerRef}
+            name={`meme-layer-${layer.id}`}
+            x={layer.x}
+            y={layer.y}
+            width={layer.width}
+            height={layer.height}
+            rotation={layer.rotation}
+            draggable
+            onMouseEnter={event => {
+                const stage = event.target.getStage()
+                if (stage) stage.container().style.cursor = 'grab'
+            }}
+            onMouseLeave={event => {
+                const stage = event.target.getStage()
+                if (stage) stage.container().style.cursor = ''
+            }}
+            onClick={event => {
+                event.cancelBubble = true
+                onSelect(layer.id)
+            }}
+            onTap={event => {
+                event.cancelBubble = true
+                onSelect(layer.id)
+            }}
+            onDragStart={onDragStart}
+            onDragMove={event => onDragMove(event.target)}
+            onDragEnd={event => onDragEnd(event.target)}
+            onTransformStart={onTransformStart}
+            onTransformEnd={event => onTransformEnd(event.target)}>
+            {layer.shape === 'rect' ? (
+                <Rect
+                    x={0}
+                    y={0}
+                    width={layer.width}
+                    height={layer.height}
+                    cornerRadius={8}
+                    fill={layer.fill ?? undefined}
+                    stroke={layer.stroke ?? undefined}
+                    strokeWidth={layer.stroke ? layer.strokeWidth : 0}
+                />
+            ) : layer.shape === 'circle' ? (
+                <Ellipse
+                    x={layer.width / 2}
+                    y={layer.height / 2}
+                    radiusX={Math.max(1, layer.width / 2)}
+                    radiusY={Math.max(1, layer.height / 2)}
+                    fill={layer.fill ?? undefined}
+                    stroke={layer.stroke ?? undefined}
+                    strokeWidth={layer.stroke ? layer.strokeWidth : 0}
+                />
+            ) : (
+                <Line
+                    points={[0, layer.height / 2, layer.width, layer.height / 2]}
+                    stroke={layer.stroke ?? layer.fill ?? '#ef4444'}
+                    strokeWidth={Math.max(2, layer.strokeWidth)}
+                    lineCap="round"
+                    hitStrokeWidth={Math.max(18, layer.strokeWidth + 12)}
+                />
+            )}
+        </Group>
     )
 }
