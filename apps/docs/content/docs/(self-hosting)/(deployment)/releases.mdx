@@ -10,6 +10,46 @@ installation before you upgrade. The [stability page](/docs/stability) explains 
 each version number promises and how we test upgrades. So far, we've shipped about
 one release a week.
 
+## 0.9.1
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.9.1)
+
+- Released: December 21, 2026
+- Image: `ghcr.io/postdot/postdot:0.9.1`
+- Manifest digest: `sha256:6a882df14b636e9ae62c81d0580a8b4efba04272ce6e44ac76603d758edf3996`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.9.1.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/2c9f0c3f6750e9de1e59601a85528339be513553).
+- [Publication and native acceptance](https://github.com/postdot/postdot/actions/runs/50711144456).
+- [Source integration CI](https://github.com/postdot/postdot/actions/runs/50708739267).
+
+This is a surgical hotfix for 0.9.0. It fixes
+[#621](https://github.com/postdot/postdot/issues/621): in the compiled
+container image, Studio's lazily loaded chunks answered `500` instead of
+their files, so parts of Studio failed to load.
+[#622](https://github.com/postdot/postdot/pull/622) serves static assets
+through fixed wildcard routes and removes `@elysia/static`. Nothing else
+changes.
+
+### Upgrade from 0.9.0
+
+**Before you upgrade:** back up the database and media and preserve your
+deployment secrets, as with any release. This hotfix adds no database
+migrations: `0096` from 0.9.0 remains the latest, and no migration runs on
+start. Update the image pin and restart: 0.9.1 is a safe drop-in
+replacement for 0.9.0. Upgrading from 0.8.0 follows the 0.9.0 steps above:
+0.9.1 applies the same migrations, 0077 to 0096, so pin `0.9.1` where 0.9.0
+is named there.
+
+This release changes no packages: `@postdot/cli` stays at `0.9.0` and
+`@postdot/n8n-nodes-postdot` stays at `0.1.1`. If you pin the CLI,
+`npm install -g @postdot/cli@0.9.0` stays correct.
+
+### Other changes
+
+- This release ships with `@postdot/cli` `0.9.0` and
+  `@postdot/n8n-nodes-postdot` `0.1.1`.
+
 ## 0.9.0
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.9.0)
