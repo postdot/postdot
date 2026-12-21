@@ -659,61 +659,46 @@ function NotificationItem({
                             } ${unread ? 'pe-20 text-foreground' : 'pe-14 text-muted-foreground'}`}>
                             {title}
                         </p>
-                        <div className="mt-1 text-xs leading-5 break-words text-muted-foreground">
-                            {channels.length > 0 ? (
-                                <>
-                                    <span className="min-w-0 break-words">
-                                        {notificationOutcomeCopy(
-                                            notification,
-                                            notificationChannelSummary(
-                                                channels.map(channel => channel.name),
-                                                locale
-                                            ),
+                    </button>
+                    <div className="mt-1 text-xs leading-5 break-words text-muted-foreground">
+                        {channels.length > 0 ? (
+                            <>
+                                <span className="min-w-0 break-words">
+                                    {notificationOutcomeCopy(
+                                        notification,
+                                        notificationChannelSummary(
+                                            channels.map(channel => channel.name),
                                             locale
-                                        )}
-                                    </span>
-                                    <span aria-hidden="true">, </span>
-                                </>
-                            ) : null}
-                            {webhookPausedCopy !== null ? (
-                                <>
-                                    <span className="min-w-0 break-words">{webhookPausedCopy}</span>
-                                    <span aria-hidden="true">, </span>
-                                </>
-                            ) : null}
-                            <Tooltip>
-                                <TooltipTrigger
-                                    render={
-                                        <time
-                                            tabIndex={0}
-                                            aria-describedby={timeTooltipId}
-                                            className="relative z-10 cursor-default whitespace-nowrap rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                            dateTime={new Date(
-                                                notification.createdAt
-                                            ).toISOString()}
-                                            onClick={event => event.stopPropagation()}
-                                        />
-                                    }>
-                                    {notificationTime(
-                                        notification.createdAt,
-                                        timeZone,
-                                        locale,
-                                        now
-                                    )}
-                                </TooltipTrigger>
-                                <TooltipContent
-                                    container={rowRef}
-                                    role="tooltip"
-                                    id={timeTooltipId}>
-                                    {formatProjectDateTime(
-                                        notification.createdAt,
-                                        timeZone,
+                                        ),
                                         locale
                                     )}
-                                </TooltipContent>
-                            </Tooltip>
-                        </div>
-                    </button>
+                                </span>
+                                <span aria-hidden="true">, </span>
+                            </>
+                        ) : null}
+                        {webhookPausedCopy !== null ? (
+                            <>
+                                <span className="min-w-0 break-words">{webhookPausedCopy}</span>
+                                <span aria-hidden="true">, </span>
+                            </>
+                        ) : null}
+                        <Tooltip>
+                            <TooltipTrigger
+                                render={
+                                    <time
+                                        tabIndex={0}
+                                        aria-describedby={timeTooltipId}
+                                        className="relative z-10 cursor-default whitespace-nowrap rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        dateTime={new Date(notification.createdAt).toISOString()}
+                                    />
+                                }>
+                                {notificationTime(notification.createdAt, timeZone, locale, now)}
+                            </TooltipTrigger>
+                            <TooltipContent container={rowRef} role="tooltip" id={timeTooltipId}>
+                                {formatProjectDateTime(notification.createdAt, timeZone, locale)}
+                            </TooltipContent>
+                        </Tooltip>
+                    </div>
                     {expanded && notification.body ? (
                         <p className="mt-2 rounded-md bg-muted/40 px-2.5 py-2 text-xs leading-5 break-words text-foreground/90">
                             {notification.body}
