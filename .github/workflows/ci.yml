@@ -9,6 +9,7 @@ on:
         branches:
             - main
             - validation/**
+            - hotfix/*
 
 permissions:
     contents: read
@@ -56,7 +57,8 @@ jobs:
                   # The checked-out PR merge commit includes the current target branch.
                   # Only scope down after a successful, nonempty diff against that base.
                   if [[ "$EVENT" == pull_request && "$FULL_LABEL" == false &&
-                        "$HEAD_REF" != release/* && "$BASE_REF" != release/* ]] &&
+                        "$HEAD_REF" != release/* && "$HEAD_REF" != hotfix/* &&
+                        "$BASE_REF" != release/* && "$BASE_REF" != hotfix/* ]] &&
                      git diff --no-renames --name-only -z "$BASE" HEAD > "$RUNNER_TEMP/ci-paths" &&
                      [[ -s "$RUNNER_TEMP/ci-paths" ]]; then
                       static=prose
@@ -520,9 +522,19 @@ jobs:
               env:
                   BASE: ${{ github.event.pull_request.base.sha }}
                   HEAD_REF: ${{ github.head_ref }}
+                  REF: ${{ github.ref }}
               run: |
                   if [[ "$HEAD_REF" == release/* && -n "$BASE" ]]; then
                       previous=$(git show "$BASE:scripts/production-container-upgrade.py" |
+                          sed -n 's/^PREVIOUS = "\(ghcr.io\/postdot\/postdot@sha256:[0-9a-f]\{64\}\)"$/\1/p')
+                      test -n "$previous"
+                      python3 scripts/production-container-upgrade.py --image postdot:upgrade-candidate --previous-image "$previous"
+                  elif [[ "$REF" == refs/heads/hotfix/* ]]; then
+                      # The hotfix tree still pins the release before its base, so
+                      # test the upgrade production installs actually run: from
+                      # the last release pinned on main (the hotfix base digest).
+                      git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+                      previous=$(git show origin/main:scripts/production-container-upgrade.py |
                           sed -n 's/^PREVIOUS = "\(ghcr.io\/postdot\/postdot@sha256:[0-9a-f]\{64\}\)"$/\1/p')
                       test -n "$previous"
                       python3 scripts/production-container-upgrade.py --image postdot:upgrade-candidate --previous-image "$previous"
