@@ -168,23 +168,17 @@ function MediaGenerationJobBlock({ block }: { readonly block: MediaGenerationJob
     const shape =
         block.durationSeconds === undefined
             ? null
-            : `${block.durationSeconds}s${block.aspectRatio === undefined ? '' : ` · ${block.aspectRatio}`}`
+            : `${block.durationSeconds}s${block.aspectRatio === undefined ? '' : `, ${block.aspectRatio}`}`
     return (
         <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
                 <p className="min-w-0 text-sm">{block.prompt}</p>
                 <MediaAiGeneratedBadge />
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                 <bdi>{block.model}</bdi>
-                {shape === null ? null : (
-                    <>
-                        {' · '}
-                        <bdi>{shape}</bdi>
-                    </>
-                )}
-                {' · '}
-                {block.status}
+                {shape === null ? null : <bdi>{shape}</bdi>}
+                <span>{block.status}</span>
             </p>
         </div>
     )
