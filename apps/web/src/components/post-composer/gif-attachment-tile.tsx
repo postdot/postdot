@@ -1,3 +1,4 @@
+import { gifProviderAttribution } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 
 import { useLanguage } from '@/lib/i18n'
@@ -31,7 +32,7 @@ export function GifAttachmentTile({
             />
             <div className="text-muted-foreground flex items-center justify-between px-2 py-1 text-[10px]">
                 <span className="font-semibold tracking-wide">GIF</span>
-                <span>KLIPY</span>
+                <span>{gifProviderAttribution(gif.provider).siteName}</span>
             </div>
             {readOnly ? null : (
                 <Button

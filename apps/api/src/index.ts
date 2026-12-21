@@ -107,7 +107,7 @@ import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
 import { createProjectExportRuntime } from './modules/exports/export-runtime'
 import { createFeedFetcher, createFeedRuntime } from './modules/feeds/feed-runtime'
-import { createGifSettingsService, klipyAttribution } from './modules/gif'
+import { createGifSettingsService } from './modules/gif'
 import { createGifDownloader, gifDownloadLimits } from './modules/gif/download'
 import type { InstanceTopology } from './modules/health/routes'
 import { createIdentityImageResolver } from './modules/identity-images/resolver'
@@ -528,8 +528,9 @@ export async function assembleProductionApp(
             ],
         }),
     }
-    // The GIF picker holds the self-hoster's own Klipy key, encrypted like every other stored
-    // secret. Postdot ships no key, so the switch starts off until one is entered.
+    // The GIF picker holds the self-hoster's own provider key, encrypted like every other
+    // stored secret, beside the provider it belongs to. Postdot ships no key, so the switch
+    // starts off until one is entered.
     const channelGifSettings = createChannelGifSettingsStore(database)
     const gifSettings = await createGifSettingsService({
         store: createInstallationGifSettingsStore(
@@ -539,7 +540,6 @@ export async function assembleProductionApp(
                 ...secretKey,
             })
         ),
-        attributionUrl: klipyAttribution.siteUrl,
         // Every instance rereads the setting, so a saved key applies without a restart.
         onChange: () => coordination.publish({ kind: 'assistant-settings' }),
     })

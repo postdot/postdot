@@ -10,6 +10,17 @@ export {
     type KlipyRequest,
 } from './klipy'
 export {
+    createGiphyClient,
+    GiphyError,
+    giphyAttribution,
+    giphyLimits,
+    type GiphyClient,
+    type GiphyErrorCode,
+    type GiphyNetworkOptions,
+    type GiphyPage,
+    type GiphyRequest,
+} from './giphy'
+export {
     createGifSettingsService,
     gifSettingsInputSchema,
     gifSettingsSchema,
@@ -25,4 +36,4 @@ export {
     type ChannelGifRoutesOptions,
 } from './channel-routes'
 export { createGifDownloader, gifDownloadLimits, type GifDownloader } from './download'
-export { registerGifRoutes, type GifRoutesOptions } from './routes'
+export { registerGifRoutes, type GifRoutesOptions, type GifSearchClient } from './routes'

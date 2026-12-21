@@ -14,11 +14,11 @@ const searchDelayMs = 250
 type GifItem = Awaited<ReturnType<typeof api.searchGifs>>['gifs'][number]
 
 /**
- * The composer's GIF tab: search and trending through this installation's Klipy key.
+ * The composer's GIF tab: search and trending through this installation's provider key.
  *
  * The key stays on the server, and results are provider addresses only. The list lives only
  * while the panel is open and is dropped when it closes, so Postdot keeps no provider media
- * cache. Klipy's attribution travels with the results and is rendered beside them.
+ * cache. The provider's attribution travels with the results and is rendered beside them.
  */
 export function PublicationGifPicker({
     enabled,

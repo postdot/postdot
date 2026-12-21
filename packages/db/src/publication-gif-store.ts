@@ -1,4 +1,4 @@
-import type { GifDeliveryKind, GifOmissionReason, GifReference } from '@postdot/core'
+import type { GifDeliveryKind, GifOmissionReason, GifProvider, GifReference } from '@postdot/core'
 
 import type { DatabaseHandle } from './client'
 
@@ -135,7 +135,7 @@ export function createPublicationGifStore(
         return {
             publicationId: row.publicationId,
             gif: {
-                provider: 'klipy',
+                provider: row.provider as GifProvider,
                 id: row.gifId,
                 url: row.url,
                 title: row.title,

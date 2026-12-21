@@ -1,5 +1,12 @@
-import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
+import { gifProviderAttributions, gifProviders, type GifProvider } from '@postdot/core'
 import { Input } from '@postdot/ui/components/input'
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@postdot/ui/components/select'
 import { Switch } from '@postdot/ui/components/switch'
 import { toast } from '@postdot/ui/components/toast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -23,11 +30,16 @@ type Settings = Awaited<ReturnType<typeof api.getGifSettings>>
 
 const apiKeyMaxLength = 512
 
+const providerLabels: Record<GifProvider, string> = {
+    giphy: 'GIPHY',
+    klipy: 'KLIPY',
+}
+
 /**
- * The GIF picker setting: the self-hoster's own Klipy key and the switch.
+ * The GIF picker setting: the self-hoster's own provider key and the switch.
  *
- * Off until a key is saved, because whoever registers the key is the party bound by Klipy's
- * terms. Postdot ships no key and shares none between installations.
+ * Off until a key is saved, because whoever registers the key is the party bound by that
+ * provider's terms. Postdot ships no key and shares none between installations.
  */
 export function GifSettings() {
     useLanguage()
@@ -57,15 +69,17 @@ function GifSettingsForm({ settings }: { readonly settings: Settings }) {
     const client = useQueryClient()
     const router = useRouter()
     const [enabled, setEnabled] = useState(settings.enabled)
+    const [provider, setProvider] = useState<GifProvider>(settings.provider)
     const [value, setValue] = useState('')
     const apiKey = value.trim()
-    // The switch applies at once; the key waits for the save bar.
-    const changed = apiKey !== ''
+    const providerChanged = provider !== settings.provider
+    // The switch applies at once; provider/key edits wait for the save bar.
+    const changed = apiKey !== '' || providerChanged
     // Searching needs a saved key: until one exists the switch stays disabled rather than
     // saving an enabled state the API refuses.
-    const hasSavedKey = settings.hasApiKey
+    const hasSavedKey = settings.hasApiKey && !providerChanged
     const save = useMutation({
-        mutationFn: (input: { enabled: boolean; apiKey?: string | null }) =>
+        mutationFn: (input: { enabled: boolean; provider?: GifProvider; apiKey?: string | null }) =>
             api.saveGifSettings(input),
         onSuccess: saved => {
             client.setQueryData(queryKey, saved)
@@ -83,12 +97,14 @@ function GifSettingsForm({ settings }: { readonly settings: Settings }) {
         const previous = enabled
         setEnabled(next)
         save.mutate(
-            { enabled: next },
+            { enabled: next, provider },
             {
                 onError: () => setEnabled(previous),
             }
         )
     }
+
+    const providerSiteUrl = gifProviderAttributions[provider].siteUrl
 
     return (
         <form
@@ -96,54 +112,88 @@ function GifSettingsForm({ settings }: { readonly settings: Settings }) {
             noValidate
             onSubmit={event => {
                 event.preventDefault()
-                if (apiKey !== '' && !save.isPending) {
+                if (changed && !save.isPending) {
                     setValue('')
-                    save.mutate({ enabled, apiKey })
+                    save.mutate({
+                        enabled,
+                        provider,
+                        ...(apiKey !== '' ? { apiKey } : {}),
+                    })
                 }
             }}>
             <SettingsCard>
-                <SettingsRow
-                    control={
-                        <Switch
-                            checked={enabled}
-                            disabled={save.isPending || !hasSavedKey}
-                            id="gif-settings-enabled"
-                            onCheckedChange={toggleEnabled}
-                        />
-                    }
-                    description={m.gif_settings_enable_description()}
-                    htmlFor="gif-settings-enabled"
-                    title={m.gif_settings_enable()}
-                />
-                <div className="space-y-3 px-4 py-3">
-                    <Field>
-                        <FieldLabel htmlFor="gif-settings-api-key">
-                            {m.gif_settings_api_key()}
-                        </FieldLabel>
-                        <Input
-                            aria-describedby="gif-settings-api-key-hint"
-                            autoCapitalize="none"
-                            autoComplete="off"
-                            disabled={save.isPending}
-                            id="gif-settings-api-key"
-                            maxLength={apiKeyMaxLength}
-                            onChange={event => setValue(event.target.value)}
-                            placeholder={hasSavedKey ? m.gif_settings_api_key_stored() : undefined}
-                            spellCheck={false}
-                            type="password"
-                            value={value}
-                        />
-                        <FieldDescription id="gif-settings-api-key-hint">
-                            {m.gif_settings_api_key_hint()}
-                        </FieldDescription>
-                    </Field>
-                    <a
-                        className="text-link text-sm underline underline-offset-2"
-                        href={settings.attributionUrl}
-                        rel="noreferrer"
-                        target="_blank">
-                        {m.gif_settings_provider_link()}
-                    </a>
+                <div className="divide-y divide-border/50">
+                    <SettingsRow
+                        control={
+                            <Switch
+                                checked={enabled}
+                                disabled={save.isPending || !hasSavedKey}
+                                id="gif-settings-enabled"
+                                onCheckedChange={toggleEnabled}
+                            />
+                        }
+                        description={m.gif_settings_enable_description()}
+                        htmlFor="gif-settings-enabled"
+                        title={m.gif_settings_enable()}
+                    />
+                    <SettingsRow
+                        htmlFor="gif-settings-provider"
+                        title={m.assistant_settings_provider()}
+                        control={
+                            <Select
+                                items={providerLabels}
+                                value={provider}
+                                disabled={save.isPending}
+                                onValueChange={next => {
+                                    if (next !== null) setProvider(next as GifProvider)
+                                }}>
+                                <SelectTrigger
+                                    id="gif-settings-provider"
+                                    className="w-44 max-w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent align="end">
+                                    {gifProviders.map(id => (
+                                        <SelectItem key={id} value={id}>
+                                            {providerLabels[id]}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        }
+                    />
+                    <SettingsRow
+                        align="start"
+                        htmlFor="gif-settings-api-key"
+                        title={m.gif_settings_api_key()}
+                        info={m.gif_settings_api_key_hint()}
+                        description={
+                            <a
+                                className="text-link underline underline-offset-2"
+                                href={providerSiteUrl}
+                                rel="noreferrer"
+                                target="_blank">
+                                {providerLabels[provider]}
+                            </a>
+                        }
+                        control={
+                            <Input
+                                autoCapitalize="none"
+                                autoComplete="off"
+                                className="w-64 max-w-full"
+                                disabled={save.isPending}
+                                id="gif-settings-api-key"
+                                maxLength={apiKeyMaxLength}
+                                onChange={event => setValue(event.target.value)}
+                                placeholder={
+                                    hasSavedKey ? m.gif_settings_api_key_stored() : undefined
+                                }
+                                spellCheck={false}
+                                type="password"
+                                value={value}
+                            />
+                        }
+                    />
                 </div>
             </SettingsCard>
             {save.isError ? (
@@ -160,6 +210,7 @@ function GifSettingsForm({ settings }: { readonly settings: Settings }) {
                     onDiscard={() => {
                         save.reset()
                         setValue('')
+                        setProvider(settings.provider)
                         setEnabled(settings.enabled)
                     }}
                 />

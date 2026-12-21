@@ -266,6 +266,9 @@ fediverse
 Klipy
 klipy
 KLIPY
+GIPHY
+Giphy
+giphy
 gifs
 rehost
 rehosts

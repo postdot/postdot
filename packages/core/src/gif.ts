@@ -11,9 +11,48 @@ import type { ChannelProfileDefinition } from './channel-profile'
  * terms for the upload path.
  */
 
-export const gifProviders = ['klipy'] as const
+/**
+ * The GIF search services Postdot can talk to. A self-hoster registers the key, so the choice
+ * is theirs: Klipy asks for a platform registration, GIPHY hands out a developer key in a
+ * couple of minutes.
+ */
+export const gifProviderSchema = Type.Union([Type.Literal('klipy'), Type.Literal('giphy')])
 
-export type GifProvider = (typeof gifProviders)[number]
+export type GifProvider = Static<typeof gifProviderSchema>
+
+/** Every provider, for surfaces that offer the choice and for stored values to be checked. */
+export const gifProviders = ['klipy', 'giphy'] as const satisfies readonly GifProvider[]
+
+/** Klipy, so an installation that stored a key before GIPHY existed keeps searching. */
+export const defaultGifProvider: GifProvider = 'klipy'
+
+/**
+ * What a provider requires beside its results. The terms of both name the search placeholder
+ * verbatim and want the service's own name on every GIF, so the values travel with the results
+ * rather than living in each surface.
+ */
+export interface GifProviderAttribution {
+    readonly searchPlaceholder: string
+    readonly siteName: string
+    readonly siteUrl: string
+}
+
+export const gifProviderAttributions: Record<GifProvider, GifProviderAttribution> = {
+    klipy: {
+        searchPlaceholder: 'Search KLIPY',
+        siteName: 'KLIPY',
+        siteUrl: 'https://klipy.com',
+    },
+    giphy: {
+        searchPlaceholder: 'Search GIPHY',
+        siteName: 'GIPHY',
+        siteUrl: 'https://giphy.com',
+    },
+}
+
+export function gifProviderAttribution(provider: GifProvider): GifProviderAttribution {
+    return gifProviderAttributions[provider]
+}
 
 /**
  * Platforms whose client renders a linked GIF as an animation: Bluesky builds a link card from
@@ -40,7 +79,7 @@ export function gifUploadSupported(providerId: string): boolean {
 /** One picked GIF, as the provider described it. */
 export const gifReferenceSchema = Type.Object(
     {
-        provider: Type.Literal('klipy'),
+        provider: gifProviderSchema,
         id: Type.String({ minLength: 1, maxLength: 200 }),
         url: Type.String({ minLength: 1, maxLength: 2_048 }),
         title: Type.String({ maxLength: 500 }),

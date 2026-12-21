@@ -1761,3 +1761,90 @@ test('settings assistant budgets set --monthly-image-cap clears with none and re
         rmSync(dir, { recursive: true, force: true })
     }
 })
+
+test('settings gif stores the provider the key belongs to and shows it back', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-gif-'))
+    const keyFile = join(dir, 'giphy-key')
+    writeFileSync(keyFile, 'giphy-dev-key\n')
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_admin'
+    const bodies: unknown[] = []
+    const current = {
+        enabled: false,
+        provider: 'klipy',
+        hasApiKey: false,
+        ready: false,
+        attributionUrl: 'https://klipy.com',
+    }
+    try {
+        await withMockServer(
+            async (request, url) => {
+                if (url.pathname === '/api/settings/gif') {
+                    if (request.method === 'GET') return jsonResponse(current)
+                    const body = (await request.json()) as Record<string, unknown>
+                    bodies.push(body)
+                    return jsonResponse({
+                        ...current,
+                        ...body,
+                        hasApiKey: true,
+                        attributionUrl: 'https://giphy.com',
+                    })
+                }
+                return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
+            },
+            async origin => {
+                const run = (args: string[]) =>
+                    createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                        ['--config-dir', dir, '--base-url', origin, ...args],
+                        { from: 'user' }
+                    )
+                const shown = await captureStdout(() => run(['settings', 'gif', 'show']))
+                expect(shown).toContain('GIF provider: klipy')
+                expect(shown).toContain('API key: none')
+                expect(shown).toContain('Get a klipy key: https://klipy.com')
+
+                const stored = await captureStdout(() =>
+                    run([
+                        'settings',
+                        'gif',
+                        'key',
+                        '--provider',
+                        'giphy',
+                        '--api-key-file',
+                        keyFile,
+                    ])
+                )
+                expect(stored).toContain('The giphy API key is stored.')
+                expect(bodies[0]).toEqual({
+                    enabled: false,
+                    provider: 'giphy',
+                    apiKey: 'giphy-dev-key',
+                })
+
+                // Omitting the flag leaves the stored provider alone, so a key is never
+                // silently attributed to the other service.
+                await captureStdout(() =>
+                    run(['settings', 'gif', 'key', '--api-key-file', keyFile])
+                )
+                expect(bodies[1]).toEqual({ enabled: false, apiKey: 'giphy-dev-key' })
+
+                await expect(
+                    run([
+                        'settings',
+                        'gif',
+                        'key',
+                        '--provider',
+                        'tenor',
+                        '--api-key-file',
+                        keyFile,
+                    ])
+                ).rejects.toThrow()
+                expect(bodies).toHaveLength(2)
+            }
+        )
+    } finally {
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+        rmSync(dir, { recursive: true, force: true })
+    }
+})

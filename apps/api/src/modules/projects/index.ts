@@ -1,4 +1,5 @@
 import type { PostdotAuth } from '@postdot/auth'
+import type { GifProvider } from '@postdot/core'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
 import {
     createAgentOnboardingStore,
@@ -132,8 +133,9 @@ import { registerErrorReportingRoutes } from '../error-reporting/routes'
 import { registerExportRoutes } from '../exports/export-routes'
 import { registerFeedRoutes } from '../feeds/feed-routes'
 import { registerChannelGifRoutes } from '../gif/channel-routes'
-import { createKlipyClient, type KlipyClient } from '../gif/klipy'
-import { registerGifRoutes } from '../gif/routes'
+import { createGiphyClient } from '../gif/giphy'
+import { createKlipyClient } from '../gif/klipy'
+import { registerGifRoutes, type GifSearchClient } from '../gif/routes'
 import type { GifSettingsService } from '../gif/settings'
 import type { IdentityImageResolver } from '../identity-images/resolver'
 import { registerIdentityImageRoutes } from '../identity-images/routes'
@@ -311,8 +313,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     /** The GIF picker setting; absent in minimal test apps, which then serve no GIF routes. */
     readonly gifSettings?: GifSettingsService
     readonly channelGifSettings?: ChannelGifSettingsStore
-    /** Replaces the Klipy client in tests, so no request leaves the machine. */
-    readonly gifClient?: (apiKey: string) => KlipyClient
+    /** Replaces the provider client in tests, so no request leaves the machine. */
+    readonly gifClient?: (provider: GifProvider, apiKey: string) => GifSearchClient
     /** Replaces the inbox assist model call in tests, so no request leaves the machine. */
     readonly inboxAssistComplete?: InboxAssistComplete
     readonly updateSettings: InstallationUpdateSettingsStore
@@ -693,7 +695,10 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const gifRoutes = registerGifRoutes(widenAuthenticatedElysia(errorReportingRoutes), {
         access: options.access,
         ...(options.gifSettings === undefined ? {} : { settings: options.gifSettings }),
-        client: options.gifClient ?? (apiKey => createKlipyClient(apiKey)),
+        client:
+            options.gifClient ??
+            ((provider, apiKey) =>
+                provider === 'giphy' ? createGiphyClient(apiKey) : createKlipyClient(apiKey)),
     })
     const channelGifRoutes = registerChannelGifRoutes(widenAuthenticatedElysia(gifRoutes), {
         access: options.access,
