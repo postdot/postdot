@@ -125,8 +125,10 @@ export function createPersonalNotificationRuntime(options: {
         async start() {
             await store.recoverExpiredClaims(Date.now())
             await options.digest?.store.recoverExpiredClaims(Date.now())
-            await scheduler.start()
-            await digestScheduler?.start()
+            // A startup retry after a partial failure must not restart schedulers.
+            if (scheduler.state === 'idle') await scheduler.start()
+            if (digestScheduler !== undefined && digestScheduler.state === 'idle')
+                await digestScheduler.start()
             await planner?.start()
             await projection.start()
         },

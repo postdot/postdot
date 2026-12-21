@@ -87,6 +87,22 @@ describe('createShutdownHandler', () => {
         expect(outcome.exitCode).toBe(0)
     })
 
+    test('cancels a pending runtime startup retry before draining', async () => {
+        const calls: string[] = []
+        const outcome = recordOutcome()
+        const handleShutdown = createShutdownHandler({
+            ...baseDependencies(call => calls.push(call), outcome.exit),
+            cancelRuntimeStartup: () => calls.push('cancel-startup'),
+            log: () => {},
+        })
+
+        await handleShutdown('SIGTERM')
+
+        expect(calls[0]).toBe('cancel-startup')
+        expect(calls[1]).toBe('worker')
+        expect(outcome.exitCode).toBe(0)
+    })
+
     test('waits for an in-flight operation before touching cleanup resources', async () => {
         const calls: string[] = []
         const outcome = recordOutcome()

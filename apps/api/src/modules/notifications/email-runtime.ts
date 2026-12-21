@@ -151,7 +151,8 @@ export function createNotificationEmailRuntime(options: {
     return {
         async start() {
             await store.deliveries.recoverExpiredClaims(Date.now())
-            await scheduler.start()
+            // A startup retry after a partial failure must not restart the scheduler.
+            if (scheduler.state === 'idle') await scheduler.start()
             await projection.start()
         },
         runProjects: projection.runProjects,
