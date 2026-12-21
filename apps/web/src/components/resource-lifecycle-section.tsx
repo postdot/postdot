@@ -305,7 +305,7 @@ export function ResourceLifecycleSection({
                         control={
                             <Button
                                 variant="outline"
-                                className="border-destructive/40 text-destructive hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
+                                className="border-state-failed/40 text-state-failed hover:border-state-failed hover:bg-destructive/15 hover:text-state-failed"
                                 onClick={() => open('delete')}>
                                 {m.common_delete()}
                             </Button>

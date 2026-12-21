@@ -90,7 +90,7 @@ export function SettingsSection({
                             id={id}
                             className={cn(
                                 'text-sm font-semibold',
-                                tone === 'destructive' && 'text-destructive'
+                                tone === 'destructive' && 'text-state-failed'
                             )}>
                             {title}
                         </h2>
