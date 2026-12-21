@@ -8,7 +8,7 @@ on:
                 required: true
                 type: string
             source_sha:
-                description: Full commit SHA on main, or the head of the open release/<version> pull request, with successful CI
+                description: Full commit SHA on main, the head of the open release/<version> pull request, or the head of the hotfix/<version> branch, with successful CI
                 required: true
                 type: string
             release_notes:
@@ -70,7 +70,7 @@ jobs:
                           core.setFailed('Use a version tag such as 0.1.0-alpha.2, 0.1.0-rc.1 or 0.1.0; aliases are not release tags.')
                           return
                       }
-                      if (!/^ghcr\.io\/postdot\/postdot@sha256:[0-9a-f]{64}$/.test(process.env.PREVIOUS_IMAGE ?? '')) {
+                      if (!/^ghcr\.io\/postdot\/postdot(?::(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:alpha|beta|rc)\.(0|[1-9]\d*))?)?@sha256:[0-9a-f]{64}$/.test(process.env.PREVIOUS_IMAGE ?? '')) {
                           core.setFailed('previous_image must be an immutable published Postdot image digest.')
                           return
                       }
@@ -97,6 +97,18 @@ jobs:
                           run.status === 'completed' &&
                           run.conclusion === 'success'
 
+                      const isAdmin = async username => {
+                          try {
+                              const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
+                                  ...context.repo, username,
+                              })
+                              return data.permission === 'admin'
+                          } catch (error) {
+                              if (error.status !== 404) throw error
+                              return false
+                          }
+                      }
+
                       let origin = runs.some(run => passed(run, 'push', 'main')) ? 'main' : ''
                       const releaseBranch = `release/${imageTag}`
                       const releaseRuns = runs.filter(run => passed(run, 'pull_request', releaseBranch))
@@ -114,17 +126,6 @@ jobs:
                               pull.head?.repo?.full_name === `${context.repo.owner}/${context.repo.repo}`
                           )
                           if (pull) {
-                              const isAdmin = async username => {
-                                  try {
-                                      const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
-                                          ...context.repo, username,
-                                      })
-                                      return data.permission === 'admin'
-                                  } catch (error) {
-                                      if (error.status !== 404) throw error
-                                      return false
-                                  }
-                              }
                               // An admin's dispatch names and authorizes the exact SHA, including
                               // when the admin authored the PR and cannot approve their own PR.
                               if (!await isAdmin(context.actor)) {
@@ -167,7 +168,28 @@ jobs:
                           }
                       }
                       if (!origin) {
-                          core.setFailed(`${sourceSha} needs successful main push CI or Verify and upgrade acceptance on the matching open release PR.`)
+                          // A hotfix has no pull request to approve: only a repository
+                          // admin's dispatch authorizes it, and the push CI on the
+                          // hotfix branch must carry both Verify and the
+                          // previous-release upgrade acceptance for this SHA.
+                          const hotfixBranch = `hotfix/${imageTag}`
+                          const hotfixRuns = runs.filter(run => passed(run, 'push', hotfixBranch))
+                          if (hotfixRuns.length > 0 && await isAdmin(context.actor)) {
+                              for (const run of hotfixRuns) {
+                                  const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+                                      ...context.repo, run_id: run.id,
+                                  })
+                                  if (['Verify', 'Upgrade from the previous release'].every(name =>
+                                      jobs.some(job => job.name === name && job.conclusion === 'success')
+                                  )) {
+                                      origin = 'hotfix'
+                                      break
+                                  }
+                              }
+                          }
+                      }
+                      if (!origin) {
+                          core.setFailed(`${sourceSha} needs successful main push CI, Verify and upgrade acceptance on the matching open release PR, or an admin-dispatched hotfix whose push CI passed Verify and the previous-release upgrade.`)
                           return
                       }
                       core.setOutput('origin', origin)
@@ -200,7 +222,7 @@ jobs:
                           core.setFailed(`GHCR tag ${imageTag} already exists; version tags are immutable.`)
                           return
                       }
-                      core.notice(`Source ${sourceSha} (${origin === 'main' ? 'main' : `release/${imageTag}`}) passed CI; GHCR tag ${imageTag} is unused.`)
+                      core.notice(`Source ${sourceSha} (${origin === 'main' ? 'main' : `${origin}/${imageTag}`}) passed CI; GHCR tag ${imageTag} is unused.`)
 
             - name: Check out main history
               uses: actions/checkout@v7.0.1
@@ -212,6 +234,7 @@ jobs:
               id: history
               env:
                   SOURCE_SHA: ${{ inputs.source_sha }}
+                  IMAGE_TAG: ${{ inputs.image_tag }}
                   ORIGIN: ${{ steps.validate.outputs.origin }}
                   PREVIOUS_IMAGE: ${{ inputs.previous_image }}
               run: |
@@ -223,6 +246,33 @@ jobs:
                       git diff --quiet origin/main "$SOURCE_SHA" -- .github/workflows/ci.yml
                       git show origin/main:scripts/production-container-upgrade.py |
                           grep -Fx "PREVIOUS = \"$PREVIOUS_IMAGE\""
+                  elif [ "$ORIGIN" = hotfix ]; then
+                      # The hotfix branch is anchored on an already released tag:
+                      # fetch tags and the branch so ancestry is checked locally.
+                      git fetch --tags origin
+                      git fetch --no-tags origin "+refs/heads/hotfix/$IMAGE_TAG:refs/remotes/origin/hotfix/$IMAGE_TAG"
+                      test "$(git rev-parse "refs/remotes/origin/hotfix/$IMAGE_TAG")" = "$SOURCE_SHA"
+                      # The previous image names its version when tagged; a
+                      # digest-only pin resolves to the nearest release tag the
+                      # hotfix head descends from.
+                      previous_tag=$(printf '%s' "$PREVIOUS_IMAGE" |
+                          sed -n 's|^ghcr\.io/postdot/postdot:\([^@]*\)@sha256:[0-9a-f]\{64\}$|\1|p')
+                      if [ -z "$previous_tag" ]; then
+                          previous_tag=$(git describe --tags --match 'v*' --abbrev=0 "$SOURCE_SHA" | sed 's/^v//')
+                      fi
+                      test -n "$previous_tag"
+                      # Only a tag already released from main can be hotfixed,
+                      # and the tested commit must descend from that tag.
+                      git merge-base --is-ancestor "refs/tags/v$previous_tag" origin/main
+                      git merge-base --is-ancestor "refs/tags/v$previous_tag" "$SOURCE_SHA"
+                      # The tagged tree still pins the release before its base,
+                      # so accept the previous image pinned on main or on the
+                      # hotfix head; tagged and digest-only forms both match.
+                      previous_ref="ghcr.io/postdot/postdot@${PREVIOUS_IMAGE##*@}"
+                      { git show origin/main:scripts/production-container-upgrade.py |
+                            grep -Fx -e "PREVIOUS = \"$PREVIOUS_IMAGE\"" -e "PREVIOUS = \"$previous_ref\""; } ||
+                      { git show "$SOURCE_SHA:scripts/production-container-upgrade.py" |
+                            grep -Fx -e "PREVIOUS = \"$PREVIOUS_IMAGE\"" -e "PREVIOUS = \"$previous_ref\""; }
                   else
                       git merge-base --is-ancestor "$SOURCE_SHA" origin/main
                   fi
@@ -269,20 +319,26 @@ jobs:
                   ref: ${{ inputs.source_sha }}
                   persist-credentials: false
 
-            - name: Check that main and the release head stayed fixed during acceptance
-              if: needs.preflight.outputs.origin == 'release'
+            - name: Check that the release source stayed fixed during acceptance
+              if: needs.preflight.outputs.origin == 'release' || needs.preflight.outputs.origin == 'hotfix'
               env:
                   BASE_SHA: ${{ needs.preflight.outputs.base_sha }}
                   GH_TOKEN: ${{ github.token }}
+                  ORIGIN: ${{ needs.preflight.outputs.origin }}
                   PULL_NUMBER: ${{ needs.preflight.outputs.pull_number }}
                   SOURCE_SHA: ${{ inputs.source_sha }}
                   IMAGE_TAG: ${{ inputs.image_tag }}
               run: |
-                  state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_NUMBER" --jq .state)
-                  test "$state" = open
-                  refs=$(git ls-remote --exit-code origin refs/heads/main "refs/heads/release/$IMAGE_TAG")
-                  test "$(awk '$2 == "refs/heads/main" { print $1 }' <<< "$refs")" = "$BASE_SHA"
-                  test "$(awk -v branch="refs/heads/release/$IMAGE_TAG" '$2 == branch { print $1 }' <<< "$refs")" = "$SOURCE_SHA"
+                  if [ "$ORIGIN" = hotfix ]; then
+                      refs=$(git ls-remote --exit-code origin "refs/heads/hotfix/$IMAGE_TAG")
+                      test "$(awk -v branch="refs/heads/hotfix/$IMAGE_TAG" '$2 == branch { print $1 }' <<< "$refs")" = "$SOURCE_SHA"
+                  else
+                      state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_NUMBER" --jq .state)
+                      test "$state" = open
+                      refs=$(git ls-remote --exit-code origin refs/heads/main "refs/heads/release/$IMAGE_TAG")
+                      test "$(awk '$2 == "refs/heads/main" { print $1 }' <<< "$refs")" = "$BASE_SHA"
+                      test "$(awk -v branch="refs/heads/release/$IMAGE_TAG" '$2 == branch { print $1 }' <<< "$refs")" = "$SOURCE_SHA"
+                  fi
 
             - name: Verify native Docker architecture
               env:
@@ -360,20 +416,26 @@ jobs:
                   ref: ${{ inputs.source_sha }}
                   persist-credentials: false
 
-            - name: Check that main and the release head stayed fixed during acceptance
-              if: needs.preflight.outputs.origin == 'release'
+            - name: Check that the release source stayed fixed during acceptance
+              if: needs.preflight.outputs.origin == 'release' || needs.preflight.outputs.origin == 'hotfix'
               env:
                   BASE_SHA: ${{ needs.preflight.outputs.base_sha }}
                   GH_TOKEN: ${{ github.token }}
+                  ORIGIN: ${{ needs.preflight.outputs.origin }}
                   PULL_NUMBER: ${{ needs.preflight.outputs.pull_number }}
                   SOURCE_SHA: ${{ inputs.source_sha }}
                   IMAGE_TAG: ${{ inputs.image_tag }}
               run: |
-                  state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_NUMBER" --jq .state)
-                  test "$state" = open
-                  refs=$(git ls-remote --exit-code origin refs/heads/main "refs/heads/release/$IMAGE_TAG")
-                  test "$(awk '$2 == "refs/heads/main" { print $1 }' <<< "$refs")" = "$BASE_SHA"
-                  test "$(awk -v branch="refs/heads/release/$IMAGE_TAG" '$2 == branch { print $1 }' <<< "$refs")" = "$SOURCE_SHA"
+                  if [ "$ORIGIN" = hotfix ]; then
+                      refs=$(git ls-remote --exit-code origin "refs/heads/hotfix/$IMAGE_TAG")
+                      test "$(awk -v branch="refs/heads/hotfix/$IMAGE_TAG" '$2 == branch { print $1 }' <<< "$refs")" = "$SOURCE_SHA"
+                  else
+                      state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_NUMBER" --jq .state)
+                      test "$state" = open
+                      refs=$(git ls-remote --exit-code origin refs/heads/main "refs/heads/release/$IMAGE_TAG")
+                      test "$(awk '$2 == "refs/heads/main" { print $1 }' <<< "$refs")" = "$BASE_SHA"
+                      test "$(awk -v branch="refs/heads/release/$IMAGE_TAG" '$2 == branch { print $1 }' <<< "$refs")" = "$SOURCE_SHA"
+                  fi
 
             - name: Log in to GHCR
               uses: docker/login-action@v4.8.0

@@ -44,6 +44,25 @@ Everything for a release lands in one pull request from `release/<version>`:
 Changesets never opens a pull request: the npm workflow holds pending changesets until a
 release pull request versions them.
 
+## Hotfix releases
+
+When a released version needs a surgical fix while `main` has moved on, branch
+`hotfix/<patch>` from the released tag `v<base>` (for example `hotfix/0.9.1` from
+`v0.9.0`), cherry-pick only the fix, and push. Pushes to `hotfix/*` run the full CI
+suite, including upgrade acceptance from the previous release pinned on `main`. The
+fix also lands on `main` through its own pull request; the hotfix branch is never
+merged to `main`.
+
+A repository admin then dispatches "Publish container release" from `main` with
+`image_tag` `<patch>`, `source_sha` the hotfix head, and `previous_image` the base
+release's image (`PREVIOUS` on `origin/main`, digest-only or tagged
+`ghcr.io/postdot/postdot:<base>@sha256:...`). The workflow requires the hotfix head
+to descend from `v<base>`, that tag to be released from `main`, the previous image
+to match the pin on `main` or on the hotfix head, and green **Verify** and
+**Upgrade from the previous release** jobs on the exact head. It publishes
+`v<patch>` at the hotfix head without a pull request. Record the digest and run
+for `v<patch>` in the release notes as for a normal release.
+
 ## What blocks a release
 
 - A failing `release:preflight` check, CI job or upgrade acceptance.
