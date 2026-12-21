@@ -303,13 +303,14 @@ it('wires hotfix ancestry and stability checks into history, publish and merge',
         const stability = job.steps.find(
             step => step.name === 'Check that the release source stayed fixed during acceptance'
         )
+        const stabilityRun = stability?.run ?? ''
         expect(stability?.if).toContain("needs.preflight.outputs.origin == 'hotfix'")
-        expect(stability?.run).toContain('refs/heads/hotfix/$IMAGE_TAG')
+        expect(stabilityRun).toContain('refs/heads/hotfix/$IMAGE_TAG')
         // The hotfix branch must not consult the pull request API.
-        expect(stability?.run!.indexOf('refs/heads/hotfix/$IMAGE_TAG')).toBeLessThan(
-            stability?.run!.indexOf('gh api')
+        expect(stabilityRun.indexOf('refs/heads/hotfix/$IMAGE_TAG')).toBeLessThan(
+            stabilityRun.indexOf('gh api')
         )
-        expect(stability?.run).toContain('refs/heads/release/$IMAGE_TAG')
+        expect(stabilityRun).toContain('refs/heads/release/$IMAGE_TAG')
     }
 
     const workflowText = await Bun.file(
