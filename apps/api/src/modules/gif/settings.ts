@@ -1,26 +1,37 @@
+import {
+    defaultGifProvider,
+    gifProviderAttribution,
+    gifProviderSchema,
+    type GifProvider,
+} from '@postdot/core'
 import type { createInstallationGifSettingsStore } from '@postdot/db'
 import { Type, type Static } from 'typebox'
 import { Value } from 'typebox/value'
 
 /**
- * The installation's GIF picker setting: the self-hoster's own Klipy key beside an enabled
- * switch.
+ * The installation's GIF picker setting: the self-hoster's own provider key beside a provider
+ * choice and an enabled switch.
  *
- * Postdot ships no key and shares none between installations, which the provider's terms
- * require. Whoever registers the key is the party bound by Klipy's terms, so the switch starts
- * off and the Studio surface says so in one line before anyone turns it on.
+ * Postdot ships no key and shares none between installations, which both providers' terms
+ * require. Whoever registers the key is the party bound by that provider's terms, so the switch
+ * starts off and the Studio surface says so in one line before anyone turns it on. Klipy is the
+ * provider an installation starts on, so a stored key from before GIPHY existed keeps searching.
  */
 export const gifSettingsInputSchema = Type.Object({
     enabled: Type.Boolean(),
+    /** Omitted keeps the stored provider, so a surface that only saves the key cannot reset it. */
+    provider: Type.Optional(gifProviderSchema),
     /** Omitted keeps the stored key; `null` removes it. */
     apiKey: Type.Optional(Type.Union([Type.String({ minLength: 1, maxLength: 512 }), Type.Null()])),
 })
 export const gifSettingsSchema = Type.Object({
     enabled: Type.Boolean(),
+    /** Which provider this installation searches with. */
+    provider: gifProviderSchema,
     hasApiKey: Type.Boolean(),
     /** True when the picker can search: on, with a key. */
     ready: Type.Boolean(),
-    /** Where the required Klipy attribution points. */
+    /** Where the selected provider's key and terms live. */
     attributionUrl: Type.String(),
 })
 export type GifSettingsInput = Static<typeof gifSettingsInputSchema>
@@ -28,6 +39,7 @@ export type GifSettingsView = Static<typeof gifSettingsSchema>
 
 const storedSchema = Type.Object({
     enabled: Type.Boolean(),
+    provider: Type.Optional(gifProviderSchema),
     apiKey: Type.Optional(Type.String({ minLength: 1 })),
 })
 type StoredGifSettings = Static<typeof storedSchema>
@@ -47,11 +59,15 @@ export class GifSettingsError extends Error {
     }
 }
 
+/** A record stored before a provider could be chosen searches on the provider it was built on. */
+function providerOf(settings: StoredGifSettings | undefined): GifProvider {
+    return settings?.provider ?? defaultGifProvider
+}
+
 export async function createGifSettingsService(options: {
     readonly store: ReturnType<typeof createInstallationGifSettingsStore>
     /** Environment seed, used only until an administrator saves a value. */
     readonly initial?: GifInitialSettings
-    readonly attributionUrl: string
     readonly onChange?: () => void
 }) {
     const read = async (): Promise<StoredGifSettings | null> => {
@@ -77,18 +93,24 @@ export async function createGifSettingsService(options: {
 
     const view = (): GifSettingsView => {
         const settings = configured()
+        const provider = providerOf(settings)
         const hasApiKey = settings?.apiKey !== undefined
         return {
             enabled: settings?.enabled ?? false,
+            provider,
             hasApiKey,
             ready: (settings?.enabled ?? false) && hasApiKey,
-            attributionUrl: options.attributionUrl,
+            attributionUrl: gifProviderAttribution(provider).siteUrl,
         }
     }
 
     let tail: Promise<unknown> = Promise.resolve()
     return {
         view,
+        /** The provider in force, which is also the one a stored key belongs to. */
+        provider(): GifProvider {
+            return providerOf(configured())
+        },
         /** The API key in force, or undefined when the picker cannot search. */
         apiKey(): string | undefined {
             const settings = configured()
@@ -103,17 +125,20 @@ export async function createGifSettingsService(options: {
         },
         async save(input: GifSettingsInput): Promise<GifSettingsView> {
             const previous = configured()
-            // Keeping the stored key means an administrator can toggle the switch without
-            // pasting the key again; the key only ever leaves the database into an API call.
+            // Keeping the stored key means an administrator can toggle the switch or the
+            // provider without pasting the key again; the key only ever leaves the database
+            // into an API call.
             const apiKey =
                 input.apiKey === undefined ? previous?.apiKey : (input.apiKey ?? undefined)
+            const provider = input.provider ?? providerOf(previous)
             if (input.enabled && apiKey === undefined)
                 throw new GifSettingsError(
                     'missing_api_key',
-                    'Add your Klipy API key before turning the GIF picker on'
+                    `Add the ${gifProviderAttribution(provider).siteName} API key before turning the GIF picker on`
                 )
             const next: StoredGifSettings = {
                 enabled: input.enabled,
+                provider,
                 ...(apiKey === undefined ? {} : { apiKey }),
             }
             const operation = tail.then(async () => {

@@ -1,9 +1,16 @@
+import {
+    gifProviderAttribution,
+    gifProviderSchema,
+    type GifProvider,
+    type GifReference,
+} from '@postdot/core'
 import type { AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
-import { klipyAttribution, klipyLimits, KlipyError, type KlipyClient } from './klipy'
+import { GiphyError } from './giphy'
+import { KlipyError } from './klipy'
 import { gifSettingsInputSchema, gifSettingsSchema, GifSettingsError } from './settings'
 import type { GifSettingsService } from './settings'
 
@@ -12,7 +19,7 @@ const adminRequired = {
 }
 
 const gifSchema = Type.Object({
-    provider: Type.Literal('klipy'),
+    provider: gifProviderSchema,
     id: Type.String({ minLength: 1 }),
     url: Type.String({ minLength: 1 }),
     title: Type.String(),
@@ -24,7 +31,7 @@ const gifSchema = Type.Object({
 const gifPageSchema = Type.Object({
     gifs: Type.Array(gifSchema),
     hasNext: Type.Boolean(),
-    /** Klipy's attribution travels with the results, so no surface can render them alone. */
+    /** The provider's attribution travels with the results, so no surface renders them alone. */
     attribution: Type.Object({
         searchPlaceholder: Type.String(),
         siteName: Type.String(),
@@ -39,22 +46,34 @@ const gifPickerOff = {
     },
 }
 
-const attribution = {
-    searchPlaceholder: klipyAttribution.searchPlaceholder,
-    siteName: klipyAttribution.siteName,
-    siteUrl: klipyAttribution.siteUrl,
-}
+/**
+ * The bounds both providers share. The query is validated before the stored provider is read,
+ * so these stay one set rather than following whichever service is configured.
+ */
+const maxQueryLength = 100
+const maxPage = 200
 
 const pageQuerySchema = Type.Object({
-    page: Type.Optional(Type.Integer({ minimum: 1, maximum: klipyLimits.maxPage })),
+    page: Type.Optional(Type.Integer({ minimum: 1, maximum: maxPage })),
 })
+
+/**
+ * The one call a provider client must offer. Both providers implement it, so the routes name
+ * the stored provider and the key and remain unaware of which service answers.
+ */
+export interface GifSearchClient {
+    list(
+        request: { readonly query?: string; readonly page?: number },
+        signal?: AbortSignal
+    ): Promise<{ readonly gifs: readonly GifReference[]; readonly hasNext: boolean }>
+}
 
 export interface GifRoutesOptions {
     readonly access: AccessStore
     /** Absent in a minimal app with no secret cipher: the routes answer as if the picker is off. */
     readonly settings?: GifSettingsService
     /** Built from the stored key on each call, so a saved key applies without a restart. */
-    readonly client: (apiKey: string) => KlipyClient
+    readonly client: (provider: GifProvider, apiKey: string) => GifSearchClient
 }
 
 const gifUnavailable = {
@@ -84,7 +103,7 @@ export function registerGifRoutes<const Routes extends Record<string, unknown>>(
                     summary: 'Read the GIF picker setting for this installation',
                     tags: ['Configuration'],
                     description:
-                        'Returns whether the GIF picker is on and whether a Klipy API key is stored. The key itself is never returned. Installation administrators only. API keys need instance:admin.',
+                        'Returns whether the GIF picker is on, which provider it searches with, and whether a provider API key is stored. The key itself is never returned. Installation administrators only. API keys need instance:admin.',
                 },
             },
             async ({ user, status, set }) => {
@@ -108,10 +127,11 @@ export function registerGifRoutes<const Routes extends Record<string, unknown>>(
                 },
                 detail: {
                     operationId: 'saveGifSettings',
-                    summary: 'Turn the GIF picker on or off and store its Klipy API key',
+                    summary:
+                        'Choose the GIF provider, turn the picker on or off, and store its key',
                     tags: ['Configuration'],
                     description:
-                        'Stores the installation own Klipy API key, encrypted like other secrets, and the switch. Omit apiKey to keep the stored key; pass null to remove it. Turning the picker on needs a key. Whoever registers the key accepts the Klipy terms. Installation administrators only. API keys need instance:admin.',
+                        'Stores the installation own Klipy or GIPHY API key, encrypted like other secrets, the provider it belongs to, and the switch. Omit provider to keep the stored one, which starts as klipy. Omit apiKey to keep the stored key; pass null to remove it. Turning the picker on needs a key. Whoever registers the key accepts that provider terms. Installation administrators only. API keys need instance:admin.',
                 },
             },
             async ({ user, body, status, set }) => {
@@ -153,7 +173,7 @@ export function registerGifRoutes<const Routes extends Record<string, unknown>>(
             {
                 auth: true,
                 query: Type.Object({
-                    query: Type.Optional(Type.String({ maxLength: klipyLimits.maxQueryLength })),
+                    query: Type.Optional(Type.String({ maxLength: maxQueryLength })),
                     page: pageQuerySchema.properties.page,
                 }),
                 response: {
@@ -164,25 +184,31 @@ export function registerGifRoutes<const Routes extends Record<string, unknown>>(
                 },
                 detail: {
                     operationId: 'searchGifs',
-                    summary: 'Search GIFs through this installation Klipy key',
+                    summary: 'Search GIFs through this installation own provider key',
                     tags: ['Media'],
                     description:
-                        'Searches Klipy from the server, so the API key never reaches a browser, and returns provider addresses only. Nothing is stored. Results must be shown with the returned Klipy attribution. Answers 403 while the GIF picker is off, and 502 when Klipy cannot answer.',
+                        'Searches the provider this installation stored, Klipy or GIPHY, from the server, so the API key never reaches a browser, and returns provider addresses only. Nothing is stored. Results must be shown with the returned attribution. Answers 403 while the GIF picker is off, and 502 when the provider cannot answer.',
                 },
             },
             async ({ query, status }) => {
                 const apiKey = settings?.apiKey()
                 if (apiKey === undefined) return status(403, gifPickerOff)
+                const provider = settings?.provider() ?? 'klipy'
                 const trimmed = query.query?.trim() ?? ''
                 try {
-                    const page = await client(apiKey).list(
+                    const page = await client(provider, apiKey).list(
                         trimmed === '' ? { page: query.page } : { query: trimmed, page: query.page }
                     )
-                    return { gifs: [...page.gifs], hasNext: page.hasNext, attribution }
+                    return {
+                        gifs: [...page.gifs],
+                        hasNext: page.hasNext,
+                        attribution: gifProviderAttribution(provider),
+                    }
                 } catch (error) {
-                    if (!(error instanceof KlipyError)) throw error
+                    if (!(error instanceof KlipyError) && !(error instanceof GiphyError))
+                        throw error
                     return status(502, {
-                        error: { code: `klipy_${error.code}`, message: error.message },
+                        error: { code: `${provider}_${error.code}`, message: error.message },
                     })
                 }
             }
@@ -200,22 +226,28 @@ export function registerGifRoutes<const Routes extends Record<string, unknown>>(
                 },
                 detail: {
                     operationId: 'listTrendingGifs',
-                    summary: 'List trending GIFs through this installation Klipy key',
+                    summary: 'List trending GIFs through this installation own provider key',
                     tags: ['Media'],
                     description:
-                        'Lists Klipy trending GIFs from the server and returns provider addresses only. Nothing is stored. Results must be shown with the returned Klipy attribution. Answers 403 while the GIF picker is off, and 502 when Klipy cannot answer.',
+                        'Lists trending GIFs from the provider this installation stored, Klipy or GIPHY, from the server, and returns provider addresses only. Nothing is stored. Results must be shown with the returned attribution. Answers 403 while the GIF picker is off, and 502 when the provider cannot answer.',
                 },
             },
             async ({ query, status }) => {
                 const apiKey = settings?.apiKey()
                 if (apiKey === undefined) return status(403, gifPickerOff)
+                const provider = settings?.provider() ?? 'klipy'
                 try {
-                    const page = await client(apiKey).list({ page: query.page })
-                    return { gifs: [...page.gifs], hasNext: page.hasNext, attribution }
+                    const page = await client(provider, apiKey).list({ page: query.page })
+                    return {
+                        gifs: [...page.gifs],
+                        hasNext: page.hasNext,
+                        attribution: gifProviderAttribution(provider),
+                    }
                 } catch (error) {
-                    if (!(error instanceof KlipyError)) throw error
+                    if (!(error instanceof KlipyError) && !(error instanceof GiphyError))
+                        throw error
                     return status(502, {
-                        error: { code: `klipy_${error.code}`, message: error.message },
+                        error: { code: `${provider}_${error.code}`, message: error.message },
                     })
                 }
             }

@@ -1,3 +1,4 @@
+import type { GifProvider } from '@postdot/core'
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
 
 import { documentThreadMessages } from '@/lib/composer-thread'
@@ -13,7 +14,7 @@ export const postSharedScopeId = 'shared'
  * or an upload at publish time, and nothing is downloaded while the post is being written.
  */
 export interface PostGif {
-    readonly provider: 'klipy'
+    readonly provider: GifProvider
     readonly id: string
     readonly url: string
     readonly title: string

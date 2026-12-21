@@ -169,14 +169,14 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'getGifSettings',
         guidance:
-            'Returns whether the composer GIF picker is on and whether a Klipy API key is stored. The key is never returned.',
+            'Returns whether the composer GIF picker is on, which provider it searches with (klipy or giphy), and whether that provider API key is stored. The key is never returned.',
     },
     {
         operationId: 'saveGifSettings',
         confirm: true,
         openWorld: true,
         guidance:
-            'Stores the installation own Klipy API key, encrypted like other secrets, and the picker switch. Omit apiKey to keep the stored key; pass null to remove it. Turning the picker on needs a key. Whoever registers the key accepts the Klipy terms, and Postdot ships no key: never paste a key belonging to another installation.',
+            'Stores the installation own GIF provider API key, encrypted like other secrets, the provider the key belongs to, and the picker switch. Omit provider to keep the stored one, which starts as klipy; giphy needs a free developer key instead of a platform registration. Omit apiKey to keep the stored key; pass null to remove it. Turning the picker on needs a key. Whoever registers the key accepts that provider terms, and Postdot ships no key: never paste a key belonging to another installation.',
     },
     {
         operationId: 'getComposerAssistSettings',

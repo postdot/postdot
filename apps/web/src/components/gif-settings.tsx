@@ -24,10 +24,10 @@ type Settings = Awaited<ReturnType<typeof api.getGifSettings>>
 const apiKeyMaxLength = 512
 
 /**
- * The GIF picker setting: the self-hoster's own Klipy key and the switch.
+ * The GIF picker setting: the self-hoster's own provider key and the switch.
  *
- * Off until a key is saved, because whoever registers the key is the party bound by Klipy's
- * terms. Postdot ships no key and shares none between installations.
+ * Off until a key is saved, because whoever registers the key is the party bound by that
+ * provider's terms. Postdot ships no key and shares none between installations.
  */
 export function GifSettings() {
     useLanguage()

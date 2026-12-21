@@ -257,8 +257,8 @@ export function PostComposer({
         publicationTargets.filter(target => target.locked).map(target => target.id)
     )
     const [mediaToolbar, setMediaToolbar] = useState<HTMLDivElement | null>(null)
-    // The GIF tab appears only where an administrator saved a Klipy key and turned the picker
-    // on. When it is off, nothing renders and the availability read is all that happens.
+    // The GIF tab appears only where an administrator saved a provider key and turned the
+    // picker on. When it is off, nothing renders and the availability read is all that happens.
     const gifAvailability = useQuery({
         queryKey: ['gif-picker-availability'],
         queryFn: () => api.getGifAvailability(),
@@ -1259,7 +1259,7 @@ export function PostComposer({
                                         triggerContainer={mediaToolbar}
                                         onInsert={gif =>
                                             onSourceGifChange({
-                                                provider: 'klipy',
+                                                provider: gif.provider,
                                                 id: gif.id,
                                                 url: gif.url,
                                                 title: gif.title,

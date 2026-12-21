@@ -1,11 +1,17 @@
 import { describe, expect, test } from 'bun:test'
 
+import { Check } from 'typebox/value'
+
 import type { ChannelProfileDefinition } from './channel-profile'
 import {
     appendGifLink,
     applyGifToTargetContent,
     decideGifDelivery,
+    defaultGifProvider,
     gifLinkRenders,
+    gifProviderAttribution,
+    gifReferenceSchema,
+    gifProviders,
     type GifReference,
 } from './gif'
 import { adaptSourceContentToProfile } from './target-content'
@@ -257,5 +263,32 @@ describe('GIF carried from the post into a channel copy', () => {
         )
 
         expect(decisions).toEqual([])
+    })
+})
+
+describe('GIF provider model', () => {
+    test('a picked GIF names the provider that served it, and nothing else', () => {
+        const picked: GifReference = {
+            ...gif,
+            provider: 'giphy',
+            url: 'https://media.giphy.example/a.gif',
+            previewUrl: 'https://media.giphy.example/a-preview.gif',
+        }
+        expect(Check(gifReferenceSchema, picked)).toBe(true)
+        expect(Check(gifReferenceSchema, { ...picked, provider: 'tenor' })).toBe(false)
+    })
+
+    test('Klipy stays the provider an installation starts on', () => {
+        expect(defaultGifProvider).toBe('klipy')
+        expect(gifProviders).toEqual(['klipy', 'giphy'])
+    })
+
+    test('each provider names its own search placeholder and site', () => {
+        expect(gifProviderAttribution('klipy')).toMatchObject({ siteName: 'KLIPY' })
+        expect(gifProviderAttribution('giphy')).toEqual({
+            searchPlaceholder: 'Search GIPHY',
+            siteName: 'GIPHY',
+            siteUrl: 'https://giphy.com',
+        })
     })
 })

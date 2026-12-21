@@ -62,7 +62,7 @@ export function createInstallationWebSearchSettingsStore(
     })
 }
 
-/** GIF picker: the self-hoster's own Klipy key and the enabled switch. */
+/** GIF picker: the self-hoster's own provider key, the provider and the enabled switch. */
 export function createInstallationGifSettingsStore(database: DatabaseHandle, cipher: SecretCipher) {
     return createEncryptedSettingsStore(database, cipher, {
         table: 'installation_gif_settings',

@@ -1,4 +1,4 @@
-import type { GifReference } from '@postdot/core'
+import { gifProviderAttributions, type GifReference } from '@postdot/core'
 import {
     createNetworkControlledBinaryFetcher,
     type CustomHttpRequester,
@@ -21,12 +21,7 @@ const klipyBaseUrl = 'https://api.klipy.com/api/v1'
 const userAgent = 'Postdot (+https://postdot.app/docs)'
 
 /** The attribution Klipy requires beside the search field and on every result. */
-export const klipyAttribution = {
-    /** Klipy's terms name this placeholder verbatim. */
-    searchPlaceholder: 'Search KLIPY',
-    siteName: 'KLIPY',
-    siteUrl: 'https://klipy.com',
-} as const
+export const klipyAttribution = gifProviderAttributions.klipy
 
 export const klipyLimits = {
     maxQueryLength: 100,

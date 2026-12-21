@@ -6,7 +6,7 @@ import {
     type BlueskyFetcher,
     type BlueskyThreadReader,
 } from '@postdot/bluesky'
-import { ChannelProfileCompiler } from '@postdot/core'
+import { ChannelProfileCompiler, type GifProvider } from '@postdot/core'
 import {
     createCustomHttpTransport,
     type CustomHttpEgressOptions,
@@ -204,7 +204,7 @@ import {
     type DiagnosticsReportService,
 } from './modules/diagnostics/report'
 import type { EmailSettingsService } from './modules/email/settings'
-import type { KlipyClient } from './modules/gif/klipy'
+import type { GifSearchClient } from './modules/gif/routes'
 import type { GifSettingsService } from './modules/gif/settings'
 import { createHealthRoutes, type HealthRoutesOptions } from './modules/health/routes'
 import {
@@ -419,8 +419,8 @@ export interface PostdotAppOptions {
     /** Agentic automations (issue 573 step 2); store and runner are built here when absent. */
     readonly automations?: ProjectModuleOptions['automations']
     readonly channelGifSettings?: ChannelGifSettingsStore
-    /** Replaces the Klipy client in tests, so no request leaves the machine. */
-    readonly gifClient?: (apiKey: string) => KlipyClient
+    /** Replaces the provider client in tests, so no request leaves the machine. */
+    readonly gifClient?: (provider: GifProvider, apiKey: string) => GifSearchClient
     /** Replaces the inbox assist model call in tests, so no request leaves the machine. */
     readonly inboxAssistComplete?: InboxAssistComplete
     /** Whether this server asks GitHub for a newer release; seeded from the environment. */
