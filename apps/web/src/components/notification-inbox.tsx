@@ -742,7 +742,7 @@ function NotificationItem({
                                         postId: context.postId,
                                     }}
                                     onClick={onClose}>
-                                    <span>{m.post_view()}</span>
+                                    <span aria-hidden="true">{m.post_view()}</span>
                                     <ArrowRightUpIcon aria-hidden="true" className="size-3.5" />
                                 </Link>
                             ) : (
@@ -761,7 +761,7 @@ function NotificationItem({
                                         event.preventDefault()
                                         if (!navigationDisabled) void onOpen(notification)
                                     }}>
-                                    <span>{m.post_view()}</span>
+                                    <span aria-hidden="true">{m.post_view()}</span>
                                     <ArrowRightUpIcon aria-hidden="true" className="size-3.5" />
                                 </Link>
                             )
