@@ -26,6 +26,7 @@ import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { FullScreenIcon } from '@solar-icons/react/linear/full-screen'
+import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
 import { GalleryEditIcon } from '@solar-icons/react/linear/gallery-edit'
 import { QuitFullScreenIcon } from '@solar-icons/react/linear/quit-full-screen'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
@@ -151,6 +152,7 @@ export interface MediaViewerProps {
         readonly onChange: (value: string) => void
     }
     readonly onEdit?: (asset: MediaReference) => void
+    readonly onMakeMeme?: (asset: MediaReference) => void
     readonly onRequestDelete?: (asset: MediaReference) => void
 }
 
@@ -164,6 +166,7 @@ export function MediaViewer({
     getOriginRect,
     descriptionEditor,
     onEdit,
+    onMakeMeme,
     onRequestDelete,
 }: MediaViewerProps) {
     useLanguage()
@@ -200,6 +203,9 @@ export function MediaViewer({
     const [peek, setPeek] = useState<ViewerPeek | null>(null)
     const peekDirectionRef = useRef<1 | -1>(1)
     const [flight, setFlight] = useState<ViewerFlight | null>(null)
+    const [pendingOpenFlight, setPendingOpenFlight] = useState(
+        () => open && !reduceMotion && featuresReady && getOriginRect !== undefined
+    )
     const [dragging, setDragging] = useState(false)
     const pointerTypeRef = useRef('mouse')
     const closingRef = useRef(false)
@@ -350,6 +356,11 @@ export function MediaViewer({
         if (currentAsset !== null) onEdit?.(currentAsset)
     }
 
+    function handleMakeMeme() {
+        setExpanded(false)
+        if (currentAsset !== null) onMakeMeme?.(currentAsset)
+    }
+
     function handleDelete() {
         setExpanded(false)
         if (currentAsset !== null) onRequestDelete?.(currentAsset)
@@ -464,36 +475,67 @@ export function MediaViewer({
     })
 
     // The shared open: fly the image from the thumbnail it was opened from.
-    // Waits for the photo to decode so the flight lands on its real bounds,
-    // and for the async features so a cold chunk never strands the ghost.
-    // Runs once per open session; paging never re-triggers it.
+    // The stage slide stays hidden (`pendingOpenFlight`) from frame 0 until
+    // the flight hands off, so the user never sees a second full-size copy
+    // sitting behind the growing thumbnail.
     useLayoutEffect(() => {
         if (!open) {
             flightStartedRef.current = false
+            setPendingOpenFlight(false)
             return
         }
-        if (reduceMotion || !featuresReady || closingRef.current || flightStartedRef.current) {
+        if (
+            reduceMotion ||
+            !featuresReady ||
+            closingRef.current ||
+            flightStartedRef.current ||
+            !isImageAsset ||
+            getOriginRectRef.current === undefined
+        ) {
+            setPendingOpenFlight(false)
             return
         }
-        const img = stageRef.current?.querySelector('img') ?? null
-        if (img === null || !isImageAsset) return
+        if (stageNode === null) return
+        const img = stageNode.querySelector('img')
+        if (img === null) {
+            setPendingOpenFlight(false)
+            return
+        }
+        setPendingOpenFlight(true)
         const token = ++flightTokenRef.current
+        const fallbackTimer = window.setTimeout(() => {
+            if (flightTokenRef.current === token && !flightStartedRef.current) {
+                setPendingOpenFlight(false)
+            }
+        }, 350)
         const start = () => {
+            window.clearTimeout(fallbackTimer)
             if (flightTokenRef.current !== token || flightStartedRef.current) return
-            const getOrigin = getOriginRectRef.current
-            const origin = getOrigin?.() ?? null
+            const origin = getOriginRectRef.current?.() ?? null
             const target = visibleImageRect(img)
-            if (origin === null || target === null) return
+            if (origin === null || target === null) {
+                setPendingOpenFlight(false)
+                return
+            }
             flightStartedRef.current = true
-            slideOpacity.set(0)
             setFlight({ mode: 'open', from: origin, to: target, src: img.currentSrc || img.src })
         }
+        const abort = () => {
+            window.clearTimeout(fallbackTimer)
+            if (flightTokenRef.current === token && !flightStartedRef.current) {
+                setPendingOpenFlight(false)
+            }
+        }
         if (img.complete && img.naturalWidth > 0) start()
-        else img.addEventListener('load', start, { once: true })
+        else {
+            img.addEventListener('load', start, { once: true })
+            img.addEventListener('error', abort, { once: true })
+        }
         return () => {
+            window.clearTimeout(fallbackTimer)
             flightTokenRef.current += 1
         }
-    }, [open, reduceMotion, featuresReady, isImageAsset, slideOpacity])
+    }, [open, reduceMotion, featuresReady, isImageAsset, stageNode])
 
     function handleFlightComplete() {
         if (flight === null) return
@@ -501,14 +543,9 @@ export function MediaViewer({
             forwardClose()
             return
         }
-        // Open: hand off to the real image once it has decoded, in one frame.
-        const img = stageRef.current?.querySelector('img') ?? null
-        const reveal = () => {
-            slideOpacity.set(1)
-            setFlight(null)
-        }
-        if (img !== null && !img.complete) img.addEventListener('load', reveal, { once: true })
-        else reveal()
+        // Open: reveal the stage slide and unmount the ghost in the exact same render.
+        setPendingOpenFlight(false)
+        setFlight(null)
     }
 
     function showPeek(neighbor: MediaReference | null, direction: 1 | -1) {
@@ -782,6 +819,10 @@ export function MediaViewer({
                                             x,
                                             y,
                                             opacity: slideOpacity,
+                                            visibility:
+                                                pendingOpenFlight || flight !== null
+                                                    ? 'hidden'
+                                                    : 'visible',
                                             cursor: dragging
                                                 ? 'grabbing'
                                                 : canSwipe
@@ -896,8 +937,9 @@ export function MediaViewer({
                                 </Field>
                             ) : null}
 
-                            {allowDelete || (image && onEdit !== undefined) ? (
-                                <footer className="flex shrink-0 justify-end gap-1 border-t border-border/60 bg-muted px-4 py-3 sm:px-5">
+                            {allowDelete ||
+                            (image && (onEdit !== undefined || onMakeMeme !== undefined)) ? (
+                                <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border/60 bg-muted px-4 py-3 sm:px-5">
                                     {allowDelete ? (
                                         <Button
                                             type="button"
@@ -906,6 +948,16 @@ export function MediaViewer({
                                             onClick={handleDelete}>
                                             <TrashBinMinimalisticIcon aria-hidden="true" />
                                             {messages.media_delete_confirm()}
+                                        </Button>
+                                    ) : null}
+                                    {image && onMakeMeme !== undefined ? (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            data-media-viewer-meme="true"
+                                            onClick={handleMakeMeme}>
+                                            <GalleryAddIcon aria-hidden="true" />
+                                            {messages.meme_action()}
                                         </Button>
                                     ) : null}
                                     {image && onEdit !== undefined ? (

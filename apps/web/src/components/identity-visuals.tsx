@@ -1,7 +1,8 @@
 import { Icon } from '@iconify/react'
 import { Avatar, AvatarFallback, AvatarImage } from '@postdot/ui/components/avatar'
 import { cn } from '@postdot/ui/lib/utils'
-import { PenIcon } from '@solar-icons/react/linear/pen'
+import { GlobalIcon } from '@solar-icons/react/linear/global'
+import { PlugIcon } from '@solar-icons/react/linear/plug'
 import { useEffect, useState, type HTMLAttributes } from 'react'
 
 import { createDiceBearImage } from '@/components/dicebear-avatar'
@@ -214,7 +215,11 @@ export function ChannelAvatar({
             className={cn(
                 'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md',
                 channelAvatarSizeClass[size],
-                icon !== undefined ? 'bg-white' : imageUrl ? undefined : 'text-muted-foreground',
+                icon !== undefined
+                    ? 'bg-white'
+                    : imageUrl
+                      ? undefined
+                      : 'bg-surface-control text-foreground/80 ring-1 ring-inset ring-border',
                 className
             )}
             {...props}>
@@ -227,8 +232,10 @@ export function ChannelAvatar({
                     imageUrl={imageUrl}
                     seed={`channel:${channel.id}`}
                 />
+            ) : channel.profileId === 'custom' ? (
+                <PlugIcon aria-hidden="true" className={channelLogoSizeClass[size]} />
             ) : (
-                <PenIcon aria-hidden="true" className={channelLogoSizeClass[size]} />
+                <GlobalIcon aria-hidden="true" className={channelLogoSizeClass[size]} />
             )}
             {icon !== undefined && variant !== undefined && size !== 'xs' && size !== '2xs' ? (
                 <span

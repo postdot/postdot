@@ -2286,6 +2286,7 @@ function MediaAttachmentPickerView({
                             }
                         }}
                         onEdit={viewerAllowsFileActions ? openEditor : undefined}
+                        onMakeMeme={viewerAllowsFileActions ? openMeme : undefined}
                         onRequestDelete={canManageLibrary ? openDeletion : undefined}
                     />
                 ) : null}
