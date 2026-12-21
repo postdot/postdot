@@ -10,9 +10,9 @@ import {
     DialogTrigger,
 } from '@postdot/ui/components/dialog'
 import { AddIcon } from '@solar-icons/react/linear/add'
+import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
-import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type FormEvent } from 'react'
 
@@ -26,13 +26,14 @@ import type { ProviderApplicationFormState } from '@/components/provider-applica
 import { ProviderApplicationRow } from '@/components/provider-application-row'
 import {
     ProviderSetupRows,
+    publicUrlWarning,
     type ProviderSetupTestOutcome,
 } from '@/components/provider-setup-checklist'
 import {
     SettingsCard,
     SettingsLoadingState,
     SettingsPage,
-    SettingsSection,
+    SettingsStatusLine,
 } from '@/components/settings-layout'
 import {
     api,
@@ -43,6 +44,7 @@ import {
     type ProviderSetupChecklist,
     type ProviderSetupRow,
 } from '@/lib/api'
+import { buildDocsUrl, DOCS_PATHS } from '@/lib/docs-links'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -375,30 +377,37 @@ export function ProviderApplicationSettingsPage() {
                     </div>
                 ) : null}
 
-                <SettingsSection id="platform-setup" title={m.provider_setup_title()}>
-                    {setup !== null ? (
-                        <ProviderSetupRows
-                            checklist={setup}
-                            disabled={pending}
-                            onConfigure={configureFromChecklist}
-                            onTest={testFromChecklist}
-                            testResult={setupTest}
-                            testingProvider={testingProvider}
-                        />
-                    ) : error === null ? (
-                        <SettingsLoadingState label={m.provider_setup_loading()} rows={4} />
-                    ) : null}
-                </SettingsSection>
+                {setup !== null && publicUrlWarning(setup.publicUrl) !== null ? (
+                    <div className="mt-6">
+                        <SettingsStatusLine warning>
+                            <span>{publicUrlWarning(setup.publicUrl)}</span>{' '}
+                            <a
+                                className="underline underline-offset-4 hover:text-foreground"
+                                href={buildDocsUrl(DOCS_PATHS.providerConfiguration)}
+                                rel="noopener noreferrer"
+                                target="_blank">
+                                {m.provider_setup_public_url_link()}
+                            </a>
+                        </SettingsStatusLine>
+                    </div>
+                ) : null}
 
-                <SettingsSection id="platforms" title={m.provider_apps_provider()}>
+                <div className="mt-6" id="platforms">
                     {applications === null && !error ? (
-                        <p className="text-sm text-muted-foreground" role="status">
-                            {m.provider_apps_loading()}
-                        </p>
+                        <SettingsLoadingState label={m.provider_apps_loading()} rows={3} />
                     ) : applications === null ? null : applications.length === 0 ? (
                         <EmptyState
+                            action={
+                                <Button
+                                    disabled={pending}
+                                    type="button"
+                                    onClick={() => beginCreate()}>
+                                    <AddIcon aria-hidden="true" />
+                                    {m.provider_apps_new()}
+                                </Button>
+                            }
                             description={m.provider_apps_empty_description()}
-                            icon={<SettingsIcon aria-hidden="true" />}
+                            illustration="network"
                             title={m.provider_apps_empty()}
                         />
                     ) : (
@@ -415,7 +424,31 @@ export function ProviderApplicationSettingsPage() {
                             ))}
                         </SettingsCard>
                     )}
-                </SettingsSection>
+                </div>
+
+                {setup !== null ? (
+                    <details
+                        className="group mt-8 rounded-lg border border-border/70 bg-surface-raised/60"
+                        id="platform-setup">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                            <span>{m.provider_setup_title()}</span>
+                            <AltArrowDownIcon
+                                aria-hidden="true"
+                                className="size-4 transition-transform duration-(--duration-fast) group-open:rotate-180"
+                            />
+                        </summary>
+                        <div className="border-t border-border/60 p-4">
+                            <ProviderSetupRows
+                                checklist={setup}
+                                disabled={pending}
+                                onConfigure={configureFromChecklist}
+                                onTest={testFromChecklist}
+                                testResult={setupTest}
+                                testingProvider={testingProvider}
+                            />
+                        </div>
+                    </details>
+                ) : null}
             </SettingsPage>
             <DialogContent
                 size="form"
@@ -435,6 +468,7 @@ export function ProviderApplicationSettingsPage() {
                     editingId={editingId}
                     form={form}
                     callbacks={callbacks}
+                    setupRow={setup?.providers.find(row => row.providerId === form.providerId)}
                     onCancel={cancelEdit}
                     onFormChange={setForm}
                     onSubmit={event => void handleSubmit(event)}

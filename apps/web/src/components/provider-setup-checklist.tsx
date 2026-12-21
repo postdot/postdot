@@ -39,7 +39,7 @@ function stateWord(state: ProviderSetupRow['state']): {
     }
 }
 
-function publicUrlWarning(publicUrl: ProviderSetupChecklist['publicUrl']): string | null {
+export function publicUrlWarning(publicUrl: ProviderSetupChecklist['publicUrl']): string | null {
     const origin = publicUrl.value ?? ''
     switch (publicUrl.problem) {
         case 'missing':
@@ -286,6 +286,82 @@ function PlatformChecklist({
 
             <SetupGuideLink provider={row.guide} />
         </div>
+    )
+}
+
+/**
+ * Compact setup reference shown inside the platform credentials step so the
+ * operator has the exact callback URL, scopes and guide for the chosen
+ * platform right beside the Client ID / Secret inputs.
+ */
+export function PlatformSetupSummary({
+    defaultOpen = true,
+    row,
+}: {
+    readonly defaultOpen?: boolean
+    readonly row: ProviderSetupRow
+}) {
+    return (
+        <details
+            className="group rounded-lg border border-border/70 bg-surface-inset/40"
+            open={defaultOpen || undefined}>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                <span>{m.provider_setup_title()}</span>
+                <AltArrowDownIcon
+                    aria-hidden="true"
+                    className="size-3.5 transition-transform duration-(--duration-fast) group-open:rotate-180"
+                />
+            </summary>
+            <div className="space-y-3 border-t border-border/60 px-3 py-3">
+                {row.callbackUrl !== null ? (
+                    <div className="space-y-1">
+                        <h4 className="text-xs font-medium text-muted-foreground">
+                            {m.provider_setup_step_callback_heading()}
+                        </h4>
+                        <CopyableSecretBox
+                            boxClassName="text-xs"
+                            copiedLabel={m.provider_setup_copied()}
+                            text={row.callbackUrl}>
+                            {row.callbackUrl}
+                        </CopyableSecretBox>
+                    </div>
+                ) : null}
+
+                {row.scopes.length > 0 ? (
+                    <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                            <h4 className="text-xs font-medium text-muted-foreground">
+                                {m.provider_setup_step_scopes_heading()}
+                            </h4>
+                            <CopyButton
+                                copiedLabel={m.provider_setup_copied()}
+                                label={m.provider_setup_copy_all_scopes_button()}
+                                size="sm"
+                                text={row.scopes.join('\n')}
+                                variant="ghost"
+                            />
+                        </div>
+                        <ul className="flex flex-wrap gap-1">
+                            {row.scopes.map(scope => (
+                                <li
+                                    key={scope}
+                                    className="min-w-0 rounded-md bg-surface-field px-1.5 py-0.5">
+                                    <code className="min-w-0 text-[11px] break-all select-text">
+                                        {scope}
+                                    </code>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ) : null}
+
+                {row.review !== 'none' ? (
+                    <p className="text-xs text-muted-foreground">{reviewNote(row.review)}</p>
+                ) : null}
+
+                <SetupGuideLink provider={row.guide} />
+            </div>
+        </details>
     )
 }
 

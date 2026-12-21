@@ -12,12 +12,15 @@ import {
 import { Input } from '@postdot/ui/components/input'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { toast } from '@postdot/ui/components/toast'
+import { cn } from '@postdot/ui/lib/utils'
 import { AddIcon } from '@solar-icons/react/linear/add'
+import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { Pen2Icon } from '@solar-icons/react/linear/pen-2'
 import { PlayIcon } from '@solar-icons/react/linear/play'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 import { EmptyState } from '@/components/empty-state'
 import { SettingsErrorState, SettingsLoadingState } from '@/components/settings-layout'
@@ -160,7 +163,11 @@ export function automationRunErrorMessage(error: unknown): string {
     return formatApiError(error)
 }
 
-export function ProjectAutomationsPage() {
+export function ProjectAutomationsPage({
+    headerAction = null,
+}: {
+    readonly headerAction?: HTMLDivElement | null
+} = {}) {
     const { locale } = useLanguage()
     const queryClient = useQueryClient()
     const { access, project } = useProjectDashboard()
@@ -204,6 +211,7 @@ export function ProjectAutomationsPage() {
                     name: channel.name,
                 })),
             }}
+            headerAction={headerAction}
             locale={locale}
             timeZone={project.timeZone}
             onRefusal={caught => access.reportRefusal(caught)}
@@ -245,6 +253,7 @@ interface RunsState {
 
 export function ProjectAutomationsView({
     data,
+    headerAction = null,
     locale,
     timeZone,
     onRefusal,
@@ -255,6 +264,7 @@ export function ProjectAutomationsView({
     onListRuns,
 }: {
     readonly data: ProjectAutomationsData
+    readonly headerAction?: HTMLDivElement | null
     readonly locale: string
     readonly timeZone: string
     readonly onRefusal: (caught: unknown) => void
@@ -329,37 +339,45 @@ export function ProjectAutomationsView({
 
     const formBusy = busyKey === 'save'
     const removeBusy = removeTarget !== null && busyKey === `delete:${removeTarget.id}`
+    const createButton = data.canManage ? (
+        <Button
+            disabled={busyKey !== null}
+            onClick={() => {
+                setError(null)
+                setFormTarget({ kind: 'create' })
+            }}
+            type="button">
+            <AddIcon aria-hidden="true" />
+            {m.automations_create_button()}
+        </Button>
+    ) : null
 
     return (
-        <div className="mx-auto w-full max-w-3xl">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-muted-foreground">{m.automations_description()}</p>
-                {data.canManage ? (
-                    <Button
-                        disabled={busyKey !== null}
-                        onClick={() => {
-                            setError(null)
-                            setFormTarget({ kind: 'create' })
-                        }}
-                        type="button">
-                        <AddIcon aria-hidden="true" />
-                        {m.automations_create_button()}
-                    </Button>
-                ) : null}
-            </div>
+        <div className="w-full">
+            {data.automations.length > 0 && createButton !== null ? (
+                headerAction !== null ? (
+                    createPortal(createButton, headerAction)
+                ) : (
+                    <div className="mb-4 flex justify-end">{createButton}</div>
+                )
+            ) : null}
             {!data.canManage ? (
-                <p className="mt-3 text-sm text-muted-foreground">{m.automations_viewer_note()}</p>
+                <p className="mb-4 text-sm text-muted-foreground">{m.automations_viewer_note()}</p>
             ) : null}
             {error !== null ? (
-                <p className="mt-4 text-sm text-state-failed" role="alert">
+                <p className="mb-4 text-sm text-state-failed" role="alert">
                     {error}
                 </p>
             ) : null}
 
             {data.automations.length === 0 ? (
-                <EmptyState className="mt-8" title={m.automations_empty()} />
+                <EmptyState
+                    action={createButton ?? undefined}
+                    illustration="task"
+                    title={m.automations_empty()}
+                />
             ) : (
-                <ul className="mt-6 divide-y divide-border rounded-lg bg-surface-raised">
+                <ul className="divide-y divide-border rounded-lg border border-border/70 bg-surface-raised shadow-surface">
                     {data.automations.map(automation => (
                         <AutomationRowItem
                             key={automation.id}
@@ -814,11 +832,15 @@ export function AutomationFormContent({
                 <DialogTitle>
                     {editing ? m.automations_edit_title() : m.automations_create_title()}
                 </DialogTitle>
-                <DialogDescription>{m.automations_description()}</DialogDescription>
+                <DialogDescription className="sr-only">
+                    {m.automations_description()}
+                </DialogDescription>
             </DialogHeader>
 
             {errors.length > 0 ? (
-                <div className="flex flex-col gap-1" role="alert">
+                <div
+                    className="flex flex-col gap-1 rounded-lg border border-state-failed/30 bg-state-failed/5 px-3 py-2.5"
+                    role="alert">
                     {errors.map(message => (
                         <p className="text-sm text-state-failed" key={message}>
                             {message}
@@ -844,217 +866,267 @@ export function AutomationFormContent({
                 <FieldLabel htmlFor="automation-mission">
                     {m.automations_mission_label()}
                 </FieldLabel>
-                <p className="text-xs text-muted-foreground" id="automation-mission-hint">
-                    {m.automations_mission_description()}
-                </p>
                 <Textarea
-                    aria-describedby="automation-mission-hint"
                     disabled={pending}
                     id="automation-mission"
                     maxLength={8000}
                     onChange={event => setInstructions(event.target.value)}
                     placeholder={m.automations_mission_placeholder()}
-                    rows={5}
+                    rows={3}
                     value={instructions}
                 />
             </div>
 
-            <fieldset className="flex flex-col gap-2">
+            <fieldset className="flex flex-col gap-2.5">
                 <legend className="text-sm font-medium">{m.automations_trigger_label()}</legend>
-                <label className="flex items-center gap-2 text-sm">
-                    <input
-                        checked={triggerKind === 'manual'}
-                        disabled={pending}
-                        name="automation-trigger"
-                        onChange={() => setTriggerKind('manual')}
-                        type="radio"
-                        value="manual"
-                    />
-                    {m.automations_trigger_manual_label()}
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                    <input
-                        checked={triggerKind === 'schedule'}
-                        disabled={pending}
-                        name="automation-trigger"
-                        onChange={() => setTriggerKind('schedule')}
-                        type="radio"
-                        value="schedule"
-                    />
-                    {m.automations_trigger_schedule_label()}
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                    <input
-                        checked={triggerKind === 'event'}
-                        disabled={pending}
-                        name="automation-trigger"
-                        onChange={() => setTriggerKind('event')}
-                        type="radio"
-                        value="event"
-                    />
-                    {m.automations_trigger_event_label()}
-                </label>
-                {triggerKind === 'event' ? (
-                    <div className="flex flex-col gap-2 ps-6">
-                        {ALL_EVENT_KINDS.map(kind => (
-                            <label className="flex items-center gap-2 text-sm" key={kind}>
+                <div className="grid grid-cols-3 gap-1 rounded-lg border border-border/70 bg-surface-inset p-1">
+                    {(
+                        [
+                            ['manual', m.automations_trigger_manual_label()],
+                            ['schedule', m.automations_trigger_schedule_label()],
+                            ['event', m.automations_trigger_event_label()],
+                        ] as const
+                    ).map(([kind, label]) => {
+                        const selected = triggerKind === kind
+                        return (
+                            <label
+                                key={kind}
+                                className={cn(
+                                    'flex cursor-pointer items-center justify-center rounded-md px-2.5 py-1.5 text-center text-xs font-medium transition-colors duration-(--duration-fast) ease-(--ease-standard) focus-within:ring-2 focus-within:ring-ring/50',
+                                    selected
+                                        ? 'bg-surface-raised text-foreground shadow-surface'
+                                        : 'text-muted-foreground hover:text-foreground',
+                                    pending && 'pointer-events-none opacity-60'
+                                )}>
                                 <input
-                                    checked={eventKind === kind}
+                                    checked={selected}
+                                    className="sr-only"
                                     disabled={pending}
-                                    name="automation-event-kind"
-                                    onChange={() => setEventKind(kind)}
+                                    name="automation-trigger"
+                                    onChange={() => setTriggerKind(kind)}
                                     type="radio"
                                     value={kind}
                                 />
-                                {EVENT_LABELS[kind]()}
+                                {label}
                             </label>
-                        ))}
+                        )
+                    })}
+                </div>
+                {triggerKind === 'event' ? (
+                    <div className="flex flex-col gap-1.5 rounded-lg border border-border/60 bg-surface-inset/45 p-2">
+                        {ALL_EVENT_KINDS.map(kind => {
+                            const selected = eventKind === kind
+                            return (
+                                <label
+                                    key={kind}
+                                    className={cn(
+                                        'flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors duration-(--duration-fast)',
+                                        selected
+                                            ? 'bg-surface-raised font-medium text-foreground shadow-surface'
+                                            : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground'
+                                    )}>
+                                    <input
+                                        checked={selected}
+                                        className="sr-only"
+                                        disabled={pending}
+                                        name="automation-event-kind"
+                                        onChange={() => setEventKind(kind)}
+                                        type="radio"
+                                        value={kind}
+                                    />
+                                    <span
+                                        aria-hidden="true"
+                                        className={cn(
+                                            'flex size-3.5 shrink-0 items-center justify-center rounded-full border',
+                                            selected
+                                                ? 'border-primary bg-primary'
+                                                : 'border-muted-foreground/45'
+                                        )}>
+                                        {selected ? (
+                                            <span className="size-1.5 rounded-full bg-primary-foreground" />
+                                        ) : null}
+                                    </span>
+                                    {EVENT_LABELS[kind]()}
+                                </label>
+                            )
+                        })}
                     </div>
                 ) : null}
                 {triggerKind === 'schedule' ? (
-                    <div className="flex flex-col gap-3 ps-6">
-                        <div className="flex flex-wrap gap-2">
-                            {WEEKDAY_ORDER.map(day => (
-                                <label
-                                    className="flex items-center gap-1.5 text-sm"
-                                    key={day}
-                                    htmlFor={`automation-day-${day}`}>
-                                    <Checkbox
-                                        checked={daysOfWeek.includes(day)}
-                                        disabled={pending}
-                                        id={`automation-day-${day}`}
-                                        onCheckedChange={checked => toggleDay(day, checked)}
-                                    />
-                                    {formatWeekdayName(day, locale)}
-                                </label>
-                            ))}
+                    <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-surface-inset/45 p-3">
+                        <div className="flex flex-wrap gap-1.5">
+                            {WEEKDAY_ORDER.map(day => {
+                                const checked = daysOfWeek.includes(day)
+                                return (
+                                    <label
+                                        className={cn(
+                                            'flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors duration-(--duration-fast)',
+                                            checked
+                                                ? 'border-primary/60 bg-surface-selected text-foreground'
+                                                : 'border-border/70 bg-surface-raised text-muted-foreground hover:text-foreground'
+                                        )}
+                                        key={day}
+                                        htmlFor={`automation-day-${day}`}>
+                                        <Checkbox
+                                            checked={checked}
+                                            className="sr-only"
+                                            disabled={pending}
+                                            id={`automation-day-${day}`}
+                                            onCheckedChange={next => toggleDay(day, next)}
+                                        />
+                                        {formatWeekdayName(day, locale)}
+                                    </label>
+                                )
+                            })}
                         </div>
-                        <div className="flex flex-col gap-1.5">
+                        <div className="flex flex-wrap items-center gap-3">
                             <FieldLabel htmlFor="automation-time">
                                 {m.automations_time_label()}
                             </FieldLabel>
                             <Input
+                                className="w-32"
                                 disabled={pending}
                                 id="automation-time"
                                 onChange={event => setTime(event.target.value)}
                                 type="time"
                                 value={time}
                             />
+                            <span className="text-xs text-muted-foreground">
+                                {m.automations_timezone_note({ timeZone })}
+                            </span>
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                            {m.automations_timezone_note({ timeZone })}
-                        </p>
                     </div>
                 ) : null}
             </fieldset>
 
             <fieldset className="flex flex-col gap-2">
                 <legend className="text-sm font-medium">{m.automations_permissions_label()}</legend>
-                <p className="text-xs text-muted-foreground">
-                    {m.automations_permissions_description()}
-                </p>
-                {ALL_ACTIONS.map(action => (
-                    <div className="flex flex-col gap-1" key={action}>
-                        <label
-                            className="flex items-center gap-2 text-sm"
-                            htmlFor={`automation-action-${action}`}>
-                            <Checkbox
-                                checked={allowedActions.includes(action)}
-                                disabled={pending}
-                                id={`automation-action-${action}`}
-                                onCheckedChange={checked => toggleAction(action, checked)}
-                            />
-                            {ACTION_LABELS[action]()}
-                        </label>
-                        {action === 'publish' && publishAllowed ? (
-                            <p
-                                className="rounded-md border border-border bg-surface-inset/45 px-3 py-2 text-sm text-muted-foreground ps-8"
-                                role="note">
-                                {m.automations_publish_warning()}
-                            </p>
-                        ) : null}
-                    </div>
-                ))}
+                <div className="grid gap-2 sm:grid-cols-2">
+                    {ALL_ACTIONS.map(action => {
+                        const checked = allowedActions.includes(action)
+                        return (
+                            <label
+                                key={action}
+                                className={cn(
+                                    'flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm transition-colors duration-(--duration-fast)',
+                                    checked
+                                        ? 'border-primary/50 bg-surface-selected/70 text-foreground'
+                                        : 'border-border/70 bg-surface-inset/35 text-foreground hover:bg-surface-hover'
+                                )}
+                                htmlFor={`automation-action-${action}`}>
+                                <Checkbox
+                                    checked={checked}
+                                    className="mt-0.5 shrink-0"
+                                    disabled={pending}
+                                    id={`automation-action-${action}`}
+                                    onCheckedChange={next => toggleAction(action, next)}
+                                />
+                                <span className="min-w-0 leading-snug">
+                                    {ACTION_LABELS[action]()}
+                                </span>
+                            </label>
+                        )
+                    })}
+                </div>
+                {publishAllowed ? (
+                    <p
+                        className="rounded-md border border-state-attention/35 bg-state-attention/10 px-3 py-2 text-xs text-foreground"
+                        role="note">
+                        {m.automations_publish_warning()}
+                    </p>
+                ) : null}
             </fieldset>
 
             <fieldset className="flex flex-col gap-2">
                 <legend className="text-sm font-medium">{m.automations_channels_label()}</legend>
-                <p className="text-xs text-muted-foreground">
-                    {m.automations_channels_description()}
-                </p>
-                <label
-                    className="flex items-center gap-2 text-sm"
-                    htmlFor="automation-channels-all">
-                    <Checkbox
-                        checked={allChannels}
-                        disabled={pending}
-                        id="automation-channels-all"
-                        onCheckedChange={checked => setAllChannels(checked)}
-                    />
-                    {m.automations_channels_all_label()}
-                </label>
-                {!allChannels
-                    ? channels.map(channel => (
-                          <label
-                              className="flex items-center gap-2 ps-6 text-sm"
-                              key={channel.id}
-                              htmlFor={`automation-channel-${channel.id}`}>
-                              <Checkbox
-                                  checked={selectedChannels.includes(channel.id)}
-                                  disabled={pending}
-                                  id={`automation-channel-${channel.id}`}
-                                  onCheckedChange={checked =>
-                                      setSelectedChannels(current =>
-                                          checked
-                                              ? [...current, channel.id]
-                                              : current.filter(id => id !== channel.id)
-                                      )
-                                  }
-                              />
-                              <span dir="auto">{channel.name}</span>
-                          </label>
-                      ))
-                    : null}
+                <div className="rounded-lg border border-border/70 bg-surface-inset/35 px-3 py-2.5">
+                    <label
+                        className="flex cursor-pointer items-center gap-2.5 text-sm"
+                        htmlFor="automation-channels-all">
+                        <Checkbox
+                            checked={allChannels}
+                            disabled={pending}
+                            id="automation-channels-all"
+                            onCheckedChange={checked => setAllChannels(checked)}
+                        />
+                        {m.automations_channels_all_label()}
+                    </label>
+                    {!allChannels && channels.length > 0 ? (
+                        <div className="mt-2.5 flex flex-wrap gap-2 border-t border-border/60 pt-2.5">
+                            {channels.map(channel => (
+                                <label
+                                    className="flex cursor-pointer items-center gap-2 rounded-md border border-border/70 bg-surface-raised px-2.5 py-1.5 text-xs"
+                                    key={channel.id}
+                                    htmlFor={`automation-channel-${channel.id}`}>
+                                    <Checkbox
+                                        checked={selectedChannels.includes(channel.id)}
+                                        disabled={pending}
+                                        id={`automation-channel-${channel.id}`}
+                                        onCheckedChange={checked =>
+                                            setSelectedChannels(current =>
+                                                checked
+                                                    ? [...current, channel.id]
+                                                    : current.filter(id => id !== channel.id)
+                                            )
+                                        }
+                                    />
+                                    <span dir="auto">{channel.name}</span>
+                                </label>
+                            ))}
+                        </div>
+                    ) : null}
+                </div>
             </fieldset>
 
-            <div className="flex flex-wrap gap-4">
-                <div className="flex min-w-36 flex-1 flex-col gap-1.5">
-                    <FieldLabel htmlFor="automation-max-actions">
-                        {m.automations_max_actions_label()}
-                    </FieldLabel>
-                    <Input
-                        disabled={pending}
-                        id="automation-max-actions"
-                        inputMode="numeric"
-                        max={1000}
-                        min={1}
-                        onChange={event => setMaxActions(event.target.value)}
-                        type="number"
-                        value={maxActions}
+            <details
+                className="group rounded-lg border border-border/70 bg-surface-inset/30"
+                open={
+                    (initial !== null &&
+                        (initial.maxActionsPerRun !== 5 || initial.perRunTokenCap !== null)) ||
+                    undefined
+                }>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-xs font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                    <span>
+                        {m.automations_max_actions_label()} / {m.automations_token_cap_label()}
+                    </span>
+                    <AltArrowDownIcon
+                        aria-hidden="true"
+                        className="size-3.5 transition-transform duration-(--duration-fast) group-open:rotate-180"
                     />
-                    <p className="text-xs text-muted-foreground" id="automation-max-actions-hint">
-                        {m.automations_max_actions_hint()}
-                    </p>
+                </summary>
+                <div className="grid gap-3 border-t border-border/60 px-3 py-3 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1.5">
+                        <FieldLabel htmlFor="automation-max-actions">
+                            {m.automations_max_actions_label()}
+                        </FieldLabel>
+                        <Input
+                            disabled={pending}
+                            id="automation-max-actions"
+                            inputMode="numeric"
+                            max={1000}
+                            min={1}
+                            onChange={event => setMaxActions(event.target.value)}
+                            type="number"
+                            value={maxActions}
+                        />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                        <FieldLabel htmlFor="automation-token-cap">
+                            {m.automations_token_cap_label()}
+                        </FieldLabel>
+                        <Input
+                            disabled={pending}
+                            id="automation-token-cap"
+                            inputMode="numeric"
+                            min={1}
+                            onChange={event => setTokenCap(event.target.value)}
+                            placeholder={m.automations_token_cap_hint()}
+                            type="number"
+                            value={tokenCap}
+                        />
+                    </div>
                 </div>
-                <div className="flex min-w-36 flex-1 flex-col gap-1.5">
-                    <FieldLabel htmlFor="automation-token-cap">
-                        {m.automations_token_cap_label()}
-                    </FieldLabel>
-                    <Input
-                        aria-describedby="automation-token-cap-hint"
-                        disabled={pending}
-                        id="automation-token-cap"
-                        inputMode="numeric"
-                        min={1}
-                        onChange={event => setTokenCap(event.target.value)}
-                        type="number"
-                        value={tokenCap}
-                    />
-                    <p className="text-xs text-muted-foreground" id="automation-token-cap-hint">
-                        {m.automations_token_cap_hint()}
-                    </p>
-                </div>
-            </div>
+            </details>
 
             <DialogFooter>
                 <Button disabled={pending} onClick={onCancel} type="button" variant="ghost">
