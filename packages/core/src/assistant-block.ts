@@ -121,6 +121,29 @@ export const assistantBlockSchema = Type.Union([
         prompt: Type.String({ minLength: 1, maxLength: 2000 }),
         model: Type.String({ minLength: 1, maxLength: 200 }),
     }),
+    // One long-running generation (a video) the assistant queued and approved. There is
+    // no asset yet: Studio shows the job and reads the library again when it completes.
+    Type.Object({
+        kind: Type.Literal('media-generation-job'),
+        projectId: id,
+        jobId: id,
+        modality: Type.Union([Type.Literal('video'), Type.Literal('audio')]),
+        status: Type.Union([
+            Type.Literal('queued'),
+            Type.Literal('submitting'),
+            Type.Literal('running'),
+            Type.Literal('submit_ambiguous'),
+            Type.Literal('completed'),
+            Type.Literal('failed'),
+            Type.Literal('cancelled'),
+        ]),
+        prompt: Type.String({ minLength: 1, maxLength: 2000 }),
+        model: Type.String({ minLength: 1, maxLength: 200 }),
+        durationSeconds: Type.Optional(Type.Integer({ minimum: 3, maximum: 15 })),
+        aspectRatio: Type.Optional(
+            Type.Union([Type.Literal('16:9'), Type.Literal('9:16'), Type.Literal('1:1')])
+        ),
+    }),
     // The person's notification inbox. Notifications stay session-only, so the tool stores no
     // selection: Studio reads the latest items live with the person's session.
     Type.Object({

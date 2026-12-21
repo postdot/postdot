@@ -391,4 +391,202 @@ describe('media generation store', () => {
             await closeTestDatabase(database)
         }
     })
+
+    test('video reserve replays one queued job per idempotency key without fencing it', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { projectId } = await seed(database)
+            const store = createMediaGenerationStore(database, { now: () => june })
+
+            const first = await store.reserveVideoJob({
+                projectId,
+                userId: 'ada',
+                prompt: 'a clip',
+                idempotencyKey: 'call-v1',
+                at: june,
+            })
+            expect(first.kind).toBe('reserved')
+            if (first.kind !== 'reserved') throw new Error('expected reserved')
+            expect(first.job).toMatchObject({
+                modality: 'video',
+                status: 'queued',
+                effectStartedAt: null,
+            })
+
+            const retry = await store.reserveVideoJob({
+                projectId,
+                userId: 'ada',
+                prompt: 'a clip',
+                idempotencyKey: 'call-v1',
+                at: june + 1000,
+            })
+            expect(retry.kind).toBe('existing')
+            if (retry.kind === 'existing') expect(retry.job.id).toBe(first.job.id)
+            expect(await store.listJobs(projectId)).toHaveLength(1)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('video claim fences a queued row once, then refuses a live lease', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { projectId } = await seed(database)
+            const store = createMediaGenerationStore(database, { now: () => june })
+            const job = await store.createJob({
+                projectId,
+                prompt: 'a clip',
+                modality: 'video',
+                at: june,
+            })
+
+            expect(
+                await store.claimVideoJob({
+                    id: job.id,
+                    leaseOwner: 'runner-1',
+                    at: june,
+                    leaseExpiresAt: june + 60_000,
+                })
+            ).toBe('submit')
+            const fenced = await store.getJob(projectId, job.id)
+            expect(fenced?.status).toBe('submitting')
+            expect(fenced?.effectStartedAt).toBe(june)
+            expect(fenced?.leaseOwner).toBe('runner-1')
+
+            // A live lease cannot be taken, and claimable hides the row.
+            expect(
+                await store.claimVideoJob({
+                    id: job.id,
+                    leaseOwner: 'runner-2',
+                    at: june + 1000,
+                    leaseExpiresAt: june + 61_000,
+                })
+            ).toBeNull()
+            expect(await store.claimableVideoJobs(10, june + 1000)).toEqual([])
+
+            // An image job is never claimable as video work.
+            await store.createJob({ projectId, prompt: 'a poster', at: june })
+            expect(await store.claimableVideoJobs(10, june + 1000)).toEqual([])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('a lapsed running lease is reclaimed for polling and heartbeat keeps it alive', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { projectId } = await seed(database)
+            const store = createMediaGenerationStore(database, { now: () => june })
+            const job = await store.createJob({
+                projectId,
+                prompt: 'a clip',
+                modality: 'video',
+                at: june,
+            })
+            await store.claimVideoJob({
+                id: job.id,
+                leaseOwner: 'runner-1',
+                at: june,
+                leaseExpiresAt: june + 1000,
+            })
+            await store.markRunning({ id: job.id, externalJobId: 'ext-1', at: june + 100 })
+
+            // Heartbeat under the wrong owner, and after the lapse, cannot renew.
+            expect(
+                await store.heartbeatVideoJob({
+                    id: job.id,
+                    leaseOwner: 'runner-2',
+                    at: june + 500,
+                    leaseExpiresAt: june + 61_000,
+                })
+            ).toBe(false)
+            expect(
+                await store.heartbeatVideoJob({
+                    id: job.id,
+                    leaseOwner: 'runner-1',
+                    at: june + 2000,
+                    leaseExpiresAt: june + 62_000,
+                })
+            ).toBe(false)
+
+            // The lapsed running row is reclaimable for polling, fence untouched.
+            expect(
+                await store.claimVideoJob({
+                    id: job.id,
+                    leaseOwner: 'runner-2',
+                    at: june + 2000,
+                    leaseExpiresAt: june + 62_000,
+                })
+            ).toBe('poll')
+            const resumed = await store.getJob(projectId, job.id)
+            expect(resumed?.status).toBe('running')
+            expect(resumed?.effectStartedAt).toBe(june)
+            expect(resumed?.leaseOwner).toBe('runner-2')
+
+            expect(
+                await store.heartbeatVideoJob({
+                    id: job.id,
+                    leaseOwner: 'runner-2',
+                    at: june + 3000,
+                    leaseExpiresAt: june + 63_000,
+                })
+            ).toBe(true)
+            expect((await store.getJob(projectId, job.id))?.leaseExpiresAt).toBe(june + 63_000)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('video completion and failure are fenced by lease owner', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { projectId } = await seed(database)
+            await seedAsset(database, projectId, 'asset-video')
+            const store = createMediaGenerationStore(database, { now: () => june })
+            const job = await store.createJob({
+                projectId,
+                prompt: 'a clip',
+                modality: 'video',
+                at: june,
+            })
+            await store.claimVideoJob({
+                id: job.id,
+                leaseOwner: 'runner-1',
+                at: june,
+                leaseExpiresAt: june + 60_000,
+            })
+
+            expect(
+                await store.completeVideoJob({
+                    id: job.id,
+                    leaseOwner: 'runner-2',
+                    mediaAssetId: 'asset-video',
+                    at: june + 1000,
+                })
+            ).toBe(false)
+            expect(
+                await store.failVideoJob({
+                    id: job.id,
+                    leaseOwner: 'runner-2',
+                    errorMessage: 'superseded',
+                    at: june + 1000,
+                })
+            ).toBe(false)
+            expect((await store.getJob(projectId, job.id))?.status).toBe('submitting')
+
+            expect(
+                await store.completeVideoJob({
+                    id: job.id,
+                    leaseOwner: 'runner-1',
+                    mediaAssetId: 'asset-video',
+                    at: june + 2000,
+                })
+            ).toBe(true)
+            const completed = await store.getJob(projectId, job.id)
+            expect(completed?.status).toBe('completed')
+            expect(completed?.leaseOwner).toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
 })

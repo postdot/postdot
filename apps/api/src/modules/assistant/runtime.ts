@@ -143,6 +143,13 @@ import {
     type AssistantImageLoad,
 } from './user-content'
 import {
+    generateVideoToolDeclaration,
+    generateVideoToolName,
+    generateVideoToolSpec,
+    runGenerateVideoTool,
+    type AssistantVideoAccess,
+} from './video-tools'
+import {
     AssistantFrameTracker,
     latestAssistantMessageTime,
     renderEntry,
@@ -193,6 +200,8 @@ export interface AssistantRuntimeOptions {
     readonly web?: AssistantWebAccess
     /** Image generation (Track A1): offered only while its Labs switch is on; every call parks for approval. */
     readonly images?: AssistantImageAccess
+    /** Video generation (Track A3): same Labs switch; every call parks for approval and queues a runner job. */
+    readonly videos?: AssistantVideoAccess
     readonly browser?: AssistantBrowser
     /** Labs gate for the Assistant browser: checked before offering tools and on every call. */
     readonly browserEnabled?: () => Promise<boolean>
@@ -312,6 +321,7 @@ const approvalToolNames: ReadonlySet<string> = new Set([
     ...assistantApprovalToolNames,
     ...preferenceWriteTools,
     generateImageToolName,
+    generateVideoToolName,
     'browser_submit',
     'browser_click',
     'browser_press',
@@ -757,6 +767,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         // Image generation parks through the same approval flow, keyed by its spec here;
         // its definition is installed separately below, only while Labs allows it.
         if (options.images !== undefined) byName.set(generateImageToolName, generateImageToolSpec)
+        if (options.videos !== undefined) byName.set(generateVideoToolName, generateVideoToolSpec)
         // Set by background automation turns (issue 573 step 4) and cleared by
         // ordinary turns, so the hooks below enforce the run's grant mid-turn.
         const automationGuardRef: { current: AutomationPolicyGuard | null } = { current: null }
@@ -1001,6 +1012,91 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                   }
                                   report(error)
                                   return toolText('Not done: Postdot could not generate the image.')
+                              }
+                          },
+                      }),
+                  ]
+        // Video generation (Track A3): same shape as images, but execute only
+        // queues a runner job — the provider call happens later in the leased
+        // media generation runtime, never inside this turn.
+        const videos = options.videos
+        let videoTools = (await videos?.current({ connectionId, chatModel: model })) ?? false
+        const videoToolDefinitions =
+            videos === undefined
+                ? []
+                : [
+                      lib.durable.defineTool({
+                          name: generateVideoToolDeclaration.name,
+                          description: generateVideoToolDeclaration.description,
+                          parameters: generateVideoToolDeclaration.parameters as unknown as Record<
+                              string,
+                              unknown
+                          >,
+                          async execute(
+                              args: Record<string, unknown>,
+                              execApi,
+                              context
+                          ): Promise<ToolExecutionResult> {
+                              const rawSnapshot = await execApi.memo(
+                                  APPROVAL_SNAPSHOT_MEMO,
+                                  context
+                              )
+                              const snapshot = isApprovalSnapshot(rawSnapshot)
+                                  ? rawSnapshot
+                                  : undefined
+                              if (snapshot === undefined)
+                                  return toolText(
+                                      'Not done: approval details are missing. Ask again.'
+                                  )
+                              const client = await createAssistantApi(userId)
+                              if (client === null)
+                                  return toolText(
+                                      'Not done: the assistant has no access for this person. They can send a new message to restore it.'
+                                  )
+                              try {
+                                  const result = await runGenerateVideoTool(
+                                      args,
+                                      client.api,
+                                      snapshot,
+                                      videos,
+                                      {
+                                          userId,
+                                          connectionId,
+                                          callId: execApi.callId,
+                                      },
+                                      now
+                                  )
+                                  return {
+                                      output: [
+                                          {
+                                              type: 'text' as const,
+                                              text: untrustedData(
+                                                  generateVideoToolName,
+                                                  result.text
+                                              ),
+                                          },
+                                      ],
+                                      details: { block: result.block },
+                                  }
+                              } catch (error) {
+                                  if (client.isRevoked()) {
+                                      await options.credentials.invalidate(userId)
+                                      return toolText(
+                                          'Not done: the assistant’s access key was revoked. The person can send a new message to restore it.'
+                                      )
+                                  }
+                                  if (error instanceof AssistantToolError) {
+                                      return {
+                                          ...toolText(
+                                              `Not done: ${untrustedData(generateVideoToolName, error.message)}`
+                                          ),
+                                          details: {
+                                              displayError: `Not done: ${error.message.slice(0, 400)}`,
+                                          },
+                                      }
+                                  }
+                                  report(error)
+                                  return toolText('Not done: Postdot could not queue the video.')
                               }
                           },
                       }),
@@ -2529,6 +2625,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     ),
                     ...(webTools ? webToolDefinitions : []),
                     ...(due ? [] : imageTools ? imageToolDefinitions : []),
+                    ...(due ? [] : videoTools ? videoToolDefinitions : []),
                 ],
             })
         }
@@ -2537,17 +2634,21 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             const webEnabled = (await web?.current()) !== undefined
             const imagesEnabled =
                 (await images?.current({ connectionId, chatModel: model })) ?? false
+            const videosEnabled =
+                (await videos?.current({ connectionId, chatModel: model })) ?? false
             const nextBrowserAvailability = await browserState()
             if (
                 enabled === memoryTools &&
                 webEnabled === webTools &&
                 imagesEnabled === imageTools &&
+                videosEnabled === videoTools &&
                 nextBrowserAvailability === browserAvailability
             )
                 return
             memoryTools = enabled
             webTools = webEnabled
             imageTools = imagesEnabled
+            videoTools = videosEnabled
             browserAvailability = nextBrowserAvailability
             browserToolsEnabled = browser !== undefined && browserAvailability === 'connected'
             installPostdot()

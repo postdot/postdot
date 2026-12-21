@@ -497,7 +497,206 @@ export function createMediaGenerationStore(
                 return { kind: 'reserved', job: await loadById(id) }
             }, 'immediate')
         },
+
+        /**
+         * Records one video request as queued, replaying the row a durable
+         * call key already owns. Unlike images the job is not fenced here: the
+         * leased runner fences submission when it claims the row, because a
+         * video submit is followed by minutes of polling, not one call.
+         */
+        async reserveVideoJob(input: {
+            readonly projectId: string
+            readonly userId?: string | null
+            readonly providerConnectionId?: string | null
+            readonly modelId?: string | null
+            readonly prompt: string
+            readonly parameters?: Readonly<Record<string, unknown>>
+            readonly estimatedCostMicros?: number | null
+            readonly idempotencyKey: string | null
+            readonly at: number
+        }): Promise<
+            | { readonly kind: 'reserved'; readonly job: MediaGenerationJob }
+            | { readonly kind: 'existing'; readonly job: MediaGenerationJob }
+        > {
+            return sql.transaction(async () => {
+                const loadById = async (jobId: string) => {
+                    const row = await sql
+                        .statement<JobRow>(
+                            `select ${jobColumns} from "media_generation_jobs" where "id" = ?1`
+                        )
+                        .get(jobId)
+                    if (row === null) throw new Error('generation job row vanished in reserve')
+                    return toJob(row)
+                }
+                if (input.idempotencyKey !== null) {
+                    const existing = await sql
+                        .statement<JobRow>(
+                            `select ${jobColumns} from "media_generation_jobs"
+                             where "idempotency_key" = ?1`
+                        )
+                        .get(input.idempotencyKey)
+                    if (existing !== null) return { kind: 'existing', job: toJob(existing) }
+                }
+                const id = createId()
+                await sql
+                    .statement(
+                        `insert into "media_generation_jobs"
+                            ("id", "project_id", "user_id", "modality", "prompt", "parameters_json",
+                             "provider_connection_id", "model_id", "estimated_cost_micros",
+                             "idempotency_key", "created_at", "updated_at")
+                         values (?1, ?2, ?3, 'video', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)`
+                    )
+                    .run(
+                        id,
+                        input.projectId,
+                        input.userId ?? null,
+                        input.prompt,
+                        JSON.stringify(input.parameters ?? {}),
+                        input.providerConnectionId ?? null,
+                        input.modelId ?? null,
+                        input.estimatedCostMicros ?? null,
+                        input.idempotencyKey,
+                        input.at
+                    )
+                return { kind: 'reserved', job: await loadById(id) }
+            }, 'immediate')
+        },
+
+        /**
+         * Video jobs a runner may take, oldest first: queued rows, unfenced
+         * submissions whose lease lapsed (never reached the provider), and
+         * running rows whose lease lapsed (safe to resume polling). A fenced
+         * submission with no external id is never listed: recovery parks it
+         * as `submit_ambiguous` instead.
+         */
+        async claimableVideoJobs(
+            limit: number,
+            at: number
+        ): Promise<readonly MediaGenerationJob[]> {
+            const rows = await sql
+                .statement<JobRow>(
+                    `select ${jobColumns} from "media_generation_jobs"
+                     where "modality" = 'video' and (
+                         "status" = 'queued'
+                         or ("status" = 'submitting' and "effect_started_at" is null
+                             and ("lease_expires_at" is null or "lease_expires_at" <= ?1))
+                         or ("status" = 'running'
+                             and ("lease_expires_at" is null or "lease_expires_at" <= ?1))
+                     )
+                     order by "created_at" asc limit ?2`
+                )
+                .all(at, limit)
+            return rows.map(toJob)
+        },
+
+        /**
+         * Takes the lease for one attempt. A queued (or never-fenced) row is
+         * fenced in the same update — `submit` — so the provider call that
+         * follows can never be blindly repeated after a crash. A lapsed
+         * running row only changes lease owner — `poll` — because resuming a
+         * poll is free. Returns null when a live lease or a terminal status
+         * already owns the row.
+         */
+        async claimVideoJob(input: {
+            readonly id: string
+            readonly leaseOwner: string
+            readonly at: number
+            readonly leaseExpiresAt: number
+        }): Promise<MediaGenerationClaimAction | null> {
+            return sql.transaction(async () => {
+                const fence = await sql
+                    .statement(
+                        `update "media_generation_jobs"
+                         set "status" = 'submitting', "effect_started_at" = ?2, "lease_owner" = ?3,
+                             "lease_expires_at" = ?4, "updated_at" = ?2, "error_message" = null
+                         where "id" = ?1 and "status" = 'queued'`
+                    )
+                    .run(input.id, input.at, input.leaseOwner, input.leaseExpiresAt)
+                if (fence.changes > 0) return 'submit' as const
+                const unfencedClaim = await sql
+                    .statement(
+                        `update "media_generation_jobs"
+                         set "status" = 'submitting', "effect_started_at" = ?2, "lease_owner" = ?3,
+                             "lease_expires_at" = ?4, "updated_at" = ?2, "error_message" = null
+                         where "id" = ?1 and "status" = 'submitting' and "effect_started_at" is null
+                           and ("lease_expires_at" is null or "lease_expires_at" <= ?2)`
+                    )
+                    .run(input.id, input.at, input.leaseOwner, input.leaseExpiresAt)
+                if (unfencedClaim.changes > 0) return 'submit' as const
+                const resumed = await sql
+                    .statement(
+                        `update "media_generation_jobs"
+                         set "lease_owner" = ?3, "lease_expires_at" = ?4, "updated_at" = ?2
+                         where "id" = ?1 and "status" = 'running'
+                           and ("lease_expires_at" is null or "lease_expires_at" <= ?2)`
+                    )
+                    .run(input.id, input.at, input.leaseOwner, input.leaseExpiresAt)
+                return resumed.changes > 0 ? ('poll' as const) : null
+            }, 'immediate')
+        },
+
+        /**
+         * Renews a live video lease. Like the export heartbeat, a lapsed lease
+         * cannot be revived: the row stays reclaimable and this attempt loses
+         * the right to finish it.
+         */
+        async heartbeatVideoJob(input: {
+            readonly id: string
+            readonly leaseOwner: string
+            readonly at: number
+            readonly leaseExpiresAt: number
+        }): Promise<boolean> {
+            const result = await sql
+                .statement(
+                    `update "media_generation_jobs" set "lease_expires_at" = ?2
+                     where "id" = ?1 and "lease_owner" = ?3
+                       and "status" in ('submitting', 'running')
+                       and "lease_expires_at" is not null and "lease_expires_at" > ?4`
+                )
+                .run(input.id, input.leaseExpiresAt, input.leaseOwner, input.at)
+            return result.changes > 0
+        },
+
+        /** Owner-fenced completion: a superseded attempt cannot finish the row. */
+        async completeVideoJob(input: {
+            readonly id: string
+            readonly leaseOwner: string
+            readonly mediaAssetId: string
+            readonly at: number
+        }): Promise<boolean> {
+            const result = await sql
+                .statement(
+                    `update "media_generation_jobs"
+                     set "status" = 'completed', "media_asset_id" = ?3, "completed_at" = ?4,
+                         "updated_at" = ?4, "error_message" = null, "lease_owner" = null,
+                         "lease_expires_at" = null
+                     where "id" = ?1 and "lease_owner" = ?2 and "status" in ('submitting', 'running')`
+                )
+                .run(input.id, input.leaseOwner, input.mediaAssetId, input.at)
+            return result.changes > 0
+        },
+
+        /** Owner-fenced failure: a superseded attempt cannot fail the row. */
+        async failVideoJob(input: {
+            readonly id: string
+            readonly leaseOwner: string
+            readonly errorMessage: string
+            readonly at: number
+        }): Promise<boolean> {
+            const result = await sql
+                .statement(
+                    `update "media_generation_jobs"
+                     set "status" = 'failed', "error_message" = ?3, "completed_at" = ?4,
+                         "updated_at" = ?4, "lease_owner" = null, "lease_expires_at" = null
+                     where "id" = ?1 and "lease_owner" = ?2 and "status" in ('submitting', 'running')`
+                )
+                .run(input.id, input.leaseOwner, input.errorMessage.slice(0, 500), input.at)
+            return result.changes > 0
+        },
     }
 }
+
+/** What a claimed video job needs next: submit once, or resume polling. */
+export type MediaGenerationClaimAction = 'submit' | 'poll'
 
 export type MediaGenerationStore = ReturnType<typeof createMediaGenerationStore>

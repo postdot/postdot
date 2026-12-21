@@ -187,6 +187,7 @@ import type { WebSearchAdministration } from './modules/assistant/settings-route
 import { startSharedAssistantWorker } from './modules/assistant/shared-worker'
 import type { TranscriptionSettingsService } from './modules/assistant/transcription'
 import { loadAssistantMediaImage } from './modules/assistant/user-content'
+import { createAssistantVideoAccess } from './modules/assistant/video-tools'
 import type { WebPageFetcher } from './modules/assistant/web-fetch'
 import type { WebSearcher, WebSearchSettingsService } from './modules/assistant/web-search'
 import { createAssistantWebAccess, createWebUsage } from './modules/assistant/web-tools'
@@ -1541,6 +1542,19 @@ export function createApp({
                           access: assistantAccess,
                           jobs: createMediaGenerationStore(database),
                           media,
+                      }),
+                      // Video queues a runner job instead of spending inline; demo
+                      // instances never run that runner, so the tool stays off there.
+                      videos: createAssistantVideoAccess({
+                          enabled: async () =>
+                              demo === undefined &&
+                              (await isLabsFeatureEnabled(
+                                  resolvedLabsSettings,
+                                  'assistant-media-generation'
+                              )),
+                          settings: settings.settings,
+                          access: assistantAccess,
+                          jobs: createMediaGenerationStore(database),
                       }),
                   }),
             ...(settings.webSearch === undefined

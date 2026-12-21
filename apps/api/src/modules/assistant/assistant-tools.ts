@@ -1569,6 +1569,28 @@ export async function captureApprovalSnapshot(
                 ],
             }
         }
+        case 'generate_video': {
+            // Nothing to pin but the project: the card shows the exact prompt, clip
+            // shape and model the person approves; execution queues exactly one job.
+            const prompt = requiredText(input.prompt, 'a video prompt')
+            const model =
+                typeof input.model === 'string' && input.model.trim() ? input.model.trim() : null
+            const duration = typeof input.durationSeconds === 'number' ? input.durationSeconds : 5
+            const aspect =
+                typeof input.aspectRatio === 'string' && input.aspectRatio.trim()
+                    ? input.aspectRatio.trim()
+                    : '16:9'
+            return {
+                project,
+                ...cross,
+                targets: [],
+                summaryLines: [
+                    `Video prompt: ${prompt.slice(0, 200)}`,
+                    `Video: ${duration} seconds, ${aspect}`,
+                    ...(model === null ? [] : [`Video model: ${model.slice(0, 200)}`]),
+                ],
+            }
+        }
         default:
             throw new AssistantToolError(`Action ${name} cannot be snapshotted for approval.`)
     }
