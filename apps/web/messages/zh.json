@@ -854,6 +854,9 @@
     "publication_manual": "手动",
     "publication_manual_publish_future_description": "已排期到 {date}。现在标记为已发布，会记为今天发布。",
     "publication_due_manual": "手动发布",
+    "publication_confirmation_pending_past_due": "待确认 · 已逾期",
+    "publication_scheduled_for": "已排期到 {date}",
+    "publication_marked_published_at": "已于 {date} 标记为已发布",
     "publication_draft_changes_pending": "草稿更改待生效",
     "publication_state_queued": "已排期",
     "publication_state_planned_label": "待确认",
@@ -3897,6 +3900,15 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=other": "已排期"
+            }
+        }
+    ],
+    "overview_status_confirmation_pending": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "待确认"
             }
         }
     ],

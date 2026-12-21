@@ -899,6 +899,9 @@
     "publication_manual": "Ręczna",
     "publication_manual_publish_future_description": "Zaplanowano na {date}. Oznaczenie go jako opublikowanego teraz zapisze publikację jako opublikowaną dzisiaj.",
     "publication_due_manual": "Publikuj ręcznie",
+    "publication_confirmation_pending_past_due": "Oczekuje na potwierdzenie · po terminie",
+    "publication_scheduled_for": "Zaplanowano na {date}",
+    "publication_marked_published_at": "Oznaczono jako opublikowane: {date}",
     "publication_draft_changes_pending": "Oczekujące zmiany szkicu",
     "publication_state_queued": "Zaplanowana",
     "publication_state_planned_label": "Przewidziana",
@@ -4052,6 +4055,18 @@
                 "countPlural=few": "Zaplanowana",
                 "countPlural=many": "Zaplanowana",
                 "countPlural=other": "Zaplanowana"
+            }
+        }
+    ],
+    "overview_status_confirmation_pending": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Oczekuje na potwierdzenie",
+                "countPlural=few": "Oczekuje na potwierdzenie",
+                "countPlural=many": "Oczekuje na potwierdzenie",
+                "countPlural=other": "Oczekuje na potwierdzenie"
             }
         }
     ],

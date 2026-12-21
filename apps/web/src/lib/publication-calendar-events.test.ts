@@ -185,6 +185,37 @@ describe('publication calendar adapter', () => {
         expect(launch?.color).toBe('var(--color-state-failed)')
         expect(events.find(event => event.id === 'other')?.data?.publications).toHaveLength(1)
     })
+    test('keeps one anchored card when a manual channel is marked published the next day', () => {
+        // Issue #646: scheduled Jan 1 18:00, marked published Jan 2. The card stays on
+        // Jan 1 with both channels; no second card appears on the confirmation day.
+        const scheduledAt = Date.UTC(2026, 0, 1, 18, 0)
+        const markedAt = Date.UTC(2026, 0, 2, 9, 0)
+        const events = groupPublicationCalendarEvents(
+            toPublicationCalendarEvents(
+                [
+                    publication('linkedin', scheduledAt, {
+                        deliveryMode: 'automatic',
+                        postId: 'launch',
+                        publishedAt: scheduledAt,
+                        state: 'published',
+                    }),
+                    publication('x', scheduledAt, {
+                        deliveryMode: 'manual',
+                        postId: 'launch',
+                        publishedAt: markedAt,
+                        state: 'published',
+                    }),
+                ],
+                new Set()
+            ),
+            'UTC'
+        )
+
+        expect(events).toHaveLength(1)
+        expect(events[0]?.start.getTime()).toBe(scheduledAt)
+        expect(events[0]?.data?.publications.map(item => item.id)).toEqual(['linkedin', 'x'])
+    })
+
     test('groups a post staggered across one civil day into a single entry led by its earliest channel', () => {
         const morning = Date.UTC(2026, 10, 16, 8, 0)
         const events = groupPublicationCalendarEvents(

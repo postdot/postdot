@@ -854,6 +854,9 @@
     "publication_manual": "手動",
     "publication_manual_publish_future_description": "{date}に予約されています。今すぐ公開済みにすると、今日公開したものとして記録されます。",
     "publication_due_manual": "手動で公開",
+    "publication_confirmation_pending_past_due": "確認待ち · 期限超過",
+    "publication_scheduled_for": "{date}に予約されています",
+    "publication_marked_published_at": "{date}に公開済みにしました",
     "publication_draft_changes_pending": "下書きの変更あり",
     "publication_state_queued": "予約済み",
     "publication_state_planned_label": "予定済み",
@@ -3897,6 +3900,15 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=other": "予約済み"
+            }
+        }
+    ],
+    "overview_status_confirmation_pending": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "確認待ち"
             }
         }
     ],

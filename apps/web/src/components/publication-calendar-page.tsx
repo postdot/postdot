@@ -34,6 +34,7 @@ import {
     toPublicationCalendarEvents,
     type PublicationCalendarView,
 } from '@/lib/publication-calendar-events'
+import { upcomingScheduledCount } from '@/lib/publication-lifecycle'
 import { uniformScheduledAt } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
 import { Route } from '@/routes/dashboard/projects/$projectId/overview'
@@ -352,6 +353,7 @@ export function PublicationCalendarPage({
                             ariaLabel={m.overview_summary_aria()}
                             calendarDate={calendarDateKey}
                             calendarView={initialCalendarView}
+                            confirmationPendingCount={publicationSummary.confirmationPending}
                             failedCount={failedCount}
                             locale={locale}
                             nextChannel={
@@ -360,7 +362,7 @@ export function PublicationCalendarPage({
                                 ) ?? null
                             }
                             nextPublication={nextScheduledPublication}
-                            scheduledCount={publicationSummary.scheduled}
+                            scheduledCount={upcomingScheduledCount(publicationSummary)}
                             unscheduledCount={unscheduledPublications.length}
                             projectId={project.id}
                             timeZone={project.timeZone}

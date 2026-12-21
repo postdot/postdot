@@ -440,21 +440,17 @@ function PublicationMediaThumbnail({ publication }: { readonly publication: Publ
 }
 
 function PublicationDueIndicator() {
+    // Issue #646: the pending confirmation is visible words, not an icon a tooltip must
+    // explain. It says confirmation is pending, never that the post is not live.
     return (
-        <Tooltip>
-            <TooltipTrigger
-                render={
-                    <span
-                        aria-label={m.publication_due_manual()}
-                        className="inline-flex size-5 shrink-0 cursor-help items-center justify-center text-state-attention outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                        role="img"
-                        tabIndex={0}>
-                        <ClipboardCheckIcon aria-hidden="true" className="size-4" />
-                    </span>
-                }
-            />
-            <TooltipContent>{m.publication_due_manual()}</TooltipContent>
-        </Tooltip>
+        <span
+            className="inline-flex max-w-52 shrink-0 items-center gap-1 text-state-attention"
+            data-publication-confirmation-pending="true">
+            <ClipboardCheckIcon aria-hidden="true" className="size-3.5 shrink-0" />
+            <span className="truncate text-xs font-medium">
+                {m.publication_confirmation_pending_past_due()}
+            </span>
+        </span>
     )
 }
 

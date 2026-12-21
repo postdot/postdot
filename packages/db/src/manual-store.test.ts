@@ -671,6 +671,7 @@ describe('manual workflow store', () => {
                 manual: 1,
                 automatic: 0,
                 scheduled: 0,
+                confirmationPending: 0,
                 planned: 0,
                 draft: 1,
                 published: 0,
@@ -681,6 +682,7 @@ describe('manual workflow store', () => {
                     manual: 1,
                     automatic: 0,
                     scheduled: 0,
+                    confirmationPending: 0,
                     planned: 0,
                     draft: 1,
                     published: 0,
@@ -703,6 +705,7 @@ describe('manual workflow store', () => {
                 manual: 0,
                 automatic: 0,
                 scheduled: 0,
+                confirmationPending: 0,
                 planned: 0,
                 draft: 0,
                 published: 0,
@@ -713,6 +716,7 @@ describe('manual workflow store', () => {
                     manual: 0,
                     automatic: 0,
                     scheduled: 0,
+                    confirmationPending: 0,
                     planned: 0,
                     draft: 0,
                     published: 0,
@@ -951,6 +955,7 @@ describe('manual workflow store', () => {
                 manual: 100,
                 automatic: 1,
                 scheduled: 100,
+                confirmationPending: 0,
                 planned: 0,
                 draft: 1,
                 published: 0,
@@ -961,6 +966,7 @@ describe('manual workflow store', () => {
                     manual: 100,
                     automatic: 1,
                     scheduled: 100,
+                    confirmationPending: 0,
                     planned: 0,
                     draft: 1,
                     published: 0,
@@ -999,6 +1005,7 @@ describe('manual workflow store', () => {
                 manual: 1,
                 automatic: 0,
                 scheduled: 1,
+                confirmationPending: 0,
                 planned: 0,
                 draft: 0,
                 published: 0,
@@ -1009,6 +1016,7 @@ describe('manual workflow store', () => {
                     manual: 1,
                     automatic: 0,
                     scheduled: 1,
+                    confirmationPending: 0,
                     planned: 0,
                     draft: 0,
                     published: 0,
@@ -1525,6 +1533,7 @@ describe('manual workflow store', () => {
                 manual: 2,
                 automatic: 0,
                 scheduled: 0,
+                confirmationPending: 0,
                 planned: 0,
                 draft: 2,
                 published: 0,
@@ -1535,6 +1544,7 @@ describe('manual workflow store', () => {
                     manual: 1,
                     automatic: 0,
                     scheduled: 0,
+                    confirmationPending: 0,
                     planned: 0,
                     draft: 1,
                     published: 0,
@@ -1568,6 +1578,90 @@ describe('manual workflow store', () => {
                 scheduled: 2,
                 draft: 2,
                 posts: { total: 2, active: 2, manual: 2, scheduled: 1, draft: 1 },
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('counts past-due manual confirmations apart from upcoming scheduled work (issue #646)', async () => {
+        const database = (await openTestDatabase()).database
+        const now = 1_800_000_000_000
+        let currentNow = now
+
+        try {
+            const store = createManualStore(database, { now: () => currentNow })
+            const project = await store.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Confirmation Pending Project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            const manual = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Manual Destination',
+            })
+            const automatic = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Automatic Destination',
+                profile: automaticTestProfile,
+            })
+            if (manual === null || automatic === null)
+                throw new Error('Confirmation channels were not created')
+            await database.sql
+                .statement(
+                    'insert into "publishers" ("id", "workspace_id", "channel_id", "kind") values (?1, ?2, ?3, ?4)'
+                )
+                .run(
+                    'confirmation-pending-publisher',
+                    await workspaceOf(database, project.project.id),
+                    automatic.id,
+                    'future-provider'
+                )
+
+            // One manual destination due in a minute, one upcoming manual, one automatic
+            // due in a minute. Creation rejects past times, so the clock advances after.
+            await store.createPost({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                sourceContent: sourceContent('Past due manual'),
+                publications: [
+                    { channelId: manual.id, deliveryMode: 'manual', scheduledAt: now + 60_000 },
+                ],
+            })
+            await store.createPost({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                sourceContent: sourceContent('Upcoming manual'),
+                publications: [
+                    { channelId: manual.id, deliveryMode: 'manual', scheduledAt: now + 3_600_000 },
+                ],
+            })
+            await store.createPost({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                sourceContent: sourceContent('Past due automatic'),
+                publications: [
+                    {
+                        channelId: automatic.id,
+                        deliveryMode: 'automatic',
+                        scheduledAt: now + 60_000,
+                    },
+                ],
+            })
+            currentNow = now + 120_000
+
+            const summary = (
+                await store.listPublicationSummaryPage(project.project.id, 'user-1', {})
+            )?.summary
+            // Scheduled keeps its released meaning (all three); only the manual past-due
+            // destination counts as confirmation pending, in both units.
+            expect(summary).toMatchObject({
+                scheduled: 3,
+                confirmationPending: 1,
+                posts: { scheduled: 3, confirmationPending: 1 },
             })
         } finally {
             await closeTestDatabase(database)

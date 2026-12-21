@@ -151,6 +151,40 @@ test('a due publication is the row that needs a hand, whatever state it is in', 
     expect(tabs).toMatchObject({ all: 2, attention: 1, scheduled: 1 })
 })
 
+test('a past-due manual row is Needs attention by post, never Scheduled (issue #646)', () => {
+    const pastDue = publication({
+        deliveryMode: 'manual',
+        id: 'publication-past-due',
+        postId: 'post-past-due',
+        scheduledAt: 1,
+        state: 'scheduled',
+    })
+    const upcoming = publication({
+        deliveryMode: 'manual',
+        id: 'publication-upcoming',
+        postId: 'post-upcoming',
+        scheduledAt: 9_999_999,
+        state: 'scheduled',
+    })
+    const dueNow = new Set(['publication-past-due'])
+
+    expect(queueRowBucket([pastDue], dueNow)).toBe('attention')
+    const tabs = queueTabCounts({
+        composerDraftRows: 0,
+        duePublicationIds: dueNow,
+        publications: [pastDue, upcoming],
+        trashedRows: 0,
+        view: 'posts',
+    })
+    expect(tabs).toMatchObject({ all: 2, attention: 1, scheduled: 1 })
+    expect(queueTabPublications([pastDue, upcoming], dueNow, 'posts', 'scheduled')).toEqual([
+        upcoming,
+    ])
+    expect(queueTabPublications([pastDue, upcoming], dueNow, 'posts', 'attention')).toEqual([
+        pastDue,
+    ])
+})
+
 test('the composer draft is a row in All and in Drafts, on either basis', () => {
     const publications = [publication({ postId: 'post-a', state: 'scheduled' })]
 

@@ -854,6 +854,9 @@
     "publication_manual": "Manual",
     "publication_manual_publish_future_description": "Dijadwalkan untuk {date}. Menandainya dipublikasikan sekarang mencatatnya sebagai dipublikasikan hari ini.",
     "publication_due_manual": "Publikasikan manual",
+    "publication_confirmation_pending_past_due": "Menunggu konfirmasi · terlewat",
+    "publication_scheduled_for": "Dijadwalkan untuk {date}",
+    "publication_marked_published_at": "Ditandai dipublikasikan pada {date}",
     "publication_draft_changes_pending": "Perubahan draf tertunda",
     "publication_state_queued": "Dijadwalkan",
     "publication_state_planned_label": "Menunggu konfirmasi",
@@ -3897,6 +3900,15 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=other": "Dijadwalkan"
+            }
+        }
+    ],
+    "overview_status_confirmation_pending": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "Menunggu konfirmasi"
             }
         }
     ],

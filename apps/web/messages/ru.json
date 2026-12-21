@@ -899,6 +899,9 @@
     "publication_manual": "Вручную",
     "publication_manual_publish_future_description": "Запланировано на {date}. Если отметить публикацию сейчас, она будет записана как опубликованная сегодня.",
     "publication_due_manual": "Опубликовать вручную",
+    "publication_confirmation_pending_past_due": "Ожидается подтверждение · просрочено",
+    "publication_scheduled_for": "Запланировано на {date}",
+    "publication_marked_published_at": "Отмечено как опубликованное: {date}",
     "publication_draft_changes_pending": "Есть несохранённые изменения",
     "publication_state_queued": "Запланировано",
     "publication_state_planned_label": "Намечено",
@@ -4052,6 +4055,18 @@
                 "countPlural=few": "Запланировано",
                 "countPlural=many": "Запланировано",
                 "countPlural=other": "Запланировано"
+            }
+        }
+    ],
+    "overview_status_confirmation_pending": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Ожидается подтверждение",
+                "countPlural=few": "Ожидается подтверждение",
+                "countPlural=many": "Ожидается подтверждение",
+                "countPlural=other": "Ожидается подтверждение"
             }
         }
     ],

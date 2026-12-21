@@ -855,6 +855,9 @@
     "publication_manual": "Manual",
     "publication_manual_publish_future_description": "Scheduled for {date}. Marking it published now records it as published today.",
     "publication_due_manual": "Publish by hand",
+    "publication_confirmation_pending_past_due": "Confirmation pending · past due",
+    "publication_scheduled_for": "Scheduled for {date}",
+    "publication_marked_published_at": "Marked as published at {date}",
     "publication_draft_changes_pending": "Draft changes pending",
     "publication_state_queued": "Scheduled",
     "publication_state_planned_label": "Planned",
@@ -3900,6 +3903,16 @@
             "match": {
                 "countPlural=one": "Scheduled",
                 "countPlural=other": "Scheduled"
+            }
+        }
+    ],
+    "overview_status_confirmation_pending": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Confirmation pending",
+                "countPlural=other": "Confirmation pending"
             }
         }
     ],

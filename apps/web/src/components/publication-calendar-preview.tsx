@@ -61,7 +61,12 @@ import {
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { refreshPublicationResources } from '@/lib/project-resources'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
-import { canEditPublication, canRecordManualPublication } from '@/lib/publication-lifecycle'
+import {
+    canEditPublication,
+    canRecordManualPublication,
+    manualPublicationTimestamps,
+    showsBothManualTimes,
+} from '@/lib/publication-lifecycle'
 import * as m from '@/paraglide/messages.js'
 
 import { PublicationCadenceStatus } from './publication-cadence-status'
@@ -203,6 +208,8 @@ export function PublicationCalendarPreview({
                             data-calendar-preview-channels="true">
                             {group.map(item => {
                                 const selected = item.id === publication.id
+                                const due = duePublicationIds.has(item.id)
+                                const manualTimes = manualPublicationTimestamps(item)
                                 const row = (
                                     <>
                                         <ChannelAvatar channel={channelOf(item)} size="sm" />
@@ -211,11 +218,41 @@ export function PublicationCalendarPreview({
                                             dir="auto">
                                             {item.channelName}
                                         </span>
-                                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                                            {channelTime(item)}
+                                        <span className="flex shrink-0 flex-col items-end text-right leading-tight text-xs tabular-nums text-muted-foreground">
+                                            {showsBothManualTimes(manualTimes) ? (
+                                                <>
+                                                    <span>
+                                                        {m.publication_scheduled_for({
+                                                            date: formatSchedule(
+                                                                manualTimes.scheduledFor,
+                                                                timeZone,
+                                                                locale
+                                                            ),
+                                                        })}
+                                                    </span>
+                                                    <span>
+                                                        {m.publication_marked_published_at({
+                                                            date: formatSchedule(
+                                                                manualTimes.markedPublishedAt,
+                                                                timeZone,
+                                                                locale
+                                                            ),
+                                                        })}
+                                                    </span>
+                                                </>
+                                            ) : (
+                                                <span>{channelTime(item)}</span>
+                                            )}
+                                            {due && item.deliveryMode === 'manual' ? (
+                                                <span
+                                                    className="text-state-attention"
+                                                    data-calendar-preview-confirmation-pending="true">
+                                                    {m.publication_confirmation_pending_past_due()}
+                                                </span>
+                                            ) : null}
                                         </span>
                                         <PublicationStatus
-                                            due={duePublicationIds.has(item.id)}
+                                            due={due}
                                             state={item.state}
                                             variant="chip"
                                         />

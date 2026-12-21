@@ -855,6 +855,9 @@
     "publication_manual": "Thủ công",
     "publication_manual_publish_future_description": "Đã lên lịch cho {date}. Đánh dấu đã đăng ngay bây giờ sẽ ghi nhận là đã đăng hôm nay.",
     "publication_due_manual": "Đăng thủ công",
+    "publication_confirmation_pending_past_due": "Đang chờ xác nhận · quá hạn",
+    "publication_scheduled_for": "Đã lên lịch cho {date}",
+    "publication_marked_published_at": "Đã đánh dấu đã đăng lúc {date}",
     "publication_draft_changes_pending": "Có thay đổi chưa lưu",
     "publication_state_queued": "Đã lên lịch",
     "publication_state_planned_label": "Đã dự kiến",
@@ -3900,6 +3903,16 @@
             "match": {
                 "countPlural=one": "Đã lên lịch",
                 "countPlural=other": "Đã lên lịch"
+            }
+        }
+    ],
+    "overview_status_confirmation_pending": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Đang chờ xác nhận",
+                "countPlural=other": "Đang chờ xác nhận"
             }
         }
     ],

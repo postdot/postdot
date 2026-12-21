@@ -86,7 +86,9 @@ import { publicationIdentityLabel, shortExcerpt } from '@/lib/publication-identi
 import {
     canEditPublication,
     canRecordManualPublication,
+    manualPublicationTimestamps,
     needsManualPublishConfirmation,
+    showsBothManualTimes,
 } from '@/lib/publication-lifecycle'
 import { channelOrderOf } from '@/lib/publication-order'
 import {
@@ -883,13 +885,19 @@ const AgendaRow = memo(
                                         </span>
                                     </TooltipContent>
                                 </Tooltip>
+                            ) : rowState === 'due' ? (
+                                // Issue #646: a past-due manual destination still waits for a
+                                // confirmation, and the chip says so instead of reading as
+                                // merely Scheduled. It does not claim the post is not live.
+                                <StatusText tone="attention" variant="chip" className="max-w-48">
+                                    <span
+                                        className="truncate"
+                                        data-queue-confirmation-pending="true">
+                                        {m.publication_confirmation_pending_past_due()}
+                                    </span>
+                                </StatusText>
                             ) : (
-                                <PublicationStatus
-                                    due={rowState === 'due'}
-                                    roll
-                                    state={rowState === 'due' ? lead.state : rowState}
-                                    variant="chip"
-                                />
+                                <PublicationStatus roll state={rowState} variant="chip" />
                             )}
                         </span>
                     )}
@@ -1154,15 +1162,37 @@ function ChannelMarks({
                     const due = duePublicationIds.has(publication.id)
                     // The mark names the state and its time; the attention colour marks the
                     // work that waits for a person. The delivery mode stays in the composer.
-                    const state = publicationStateLabel(publication.state)
+                    // A past-due manual destination names the pending confirmation, and a
+                    // marked one names both of its times (issue #646).
+                    const state = due
+                        ? m.publication_confirmation_pending_past_due()
+                        : publicationStateLabel(publication.state)
+                    const manualTimes = manualPublicationTimestamps(publication)
                     const when = deliveredAt(publication)
-                    const label = [
-                        publication.channelName,
-                        state,
-                        when === null ? null : formatSchedule(when, timeZone, locale),
-                    ]
-                        .filter(Boolean)
-                        .join(', ')
+                    const label = showsBothManualTimes(manualTimes)
+                        ? [
+                              publication.channelName,
+                              state,
+                              m.publication_scheduled_for({
+                                  date: formatSchedule(manualTimes.scheduledFor, timeZone, locale),
+                              }),
+                              m.publication_marked_published_at({
+                                  date: formatSchedule(
+                                      manualTimes.markedPublishedAt,
+                                      timeZone,
+                                      locale
+                                  ),
+                              }),
+                          ]
+                              .filter(Boolean)
+                              .join(', ')
+                        : [
+                              publication.channelName,
+                              state,
+                              when === null ? null : formatSchedule(when, timeZone, locale),
+                          ]
+                              .filter(Boolean)
+                              .join(', ')
                     return (
                         <Tooltip key={publication.id}>
                             <TooltipTrigger

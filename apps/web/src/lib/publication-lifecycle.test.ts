@@ -3,8 +3,12 @@ import { describe, expect, test } from 'bun:test'
 import {
     canEditPublication,
     canRecordManualPublication,
+    isConfirmationPending,
     isManualPublicationDue,
+    manualPublicationTimestamps,
     needsManualPublishConfirmation,
+    showsBothManualTimes,
+    upcomingScheduledCount,
 } from './publication-lifecycle'
 
 describe('publication lifecycle helpers', () => {
@@ -49,6 +53,53 @@ test('only a future-scheduled manual publication needs publish confirmation', ()
         false
     )
     expect(needsManualPublishConfirmation({ ...future, state: 'draft' }, 1_000)).toBe(false)
+})
+
+test('a past-due manual destination waits for confirmation, without claiming it is not live', () => {
+    const pastDue = {
+        deliveryMode: 'manual' as const,
+        scheduledAt: 1_000,
+        state: 'scheduled' as const,
+    }
+    expect(isConfirmationPending(pastDue, 1_001)).toBe(true)
+    expect(isConfirmationPending(pastDue, 999)).toBe(false)
+    expect(isConfirmationPending({ ...pastDue, deliveryMode: 'automatic' as const }, 2_000)).toBe(
+        false
+    )
+    expect(isConfirmationPending({ ...pastDue, state: 'published' as const }, 2_000)).toBe(false)
+    expect(isConfirmationPending({ ...pastDue, scheduledAt: null }, 2_000)).toBe(false)
+})
+
+test('a marked manual destination carries its scheduled and confirmation times apart', () => {
+    const marked = {
+        deliveryMode: 'manual' as const,
+        publishedAt: 2_000,
+        scheduledAt: 1_000,
+        state: 'published' as const,
+    }
+    expect(manualPublicationTimestamps(marked)).toEqual({
+        scheduledFor: 1_000,
+        markedPublishedAt: 2_000,
+    })
+    expect(showsBothManualTimes(manualPublicationTimestamps(marked))).toBe(true)
+    // Marked in the same moment it was scheduled for: one time says it all.
+    expect(
+        showsBothManualTimes(manualPublicationTimestamps({ ...marked, publishedAt: 1_000 }))
+    ).toBe(false)
+    // Still waiting: only the scheduled time exists.
+    expect(
+        manualPublicationTimestamps({ ...marked, publishedAt: null, state: 'scheduled' as const })
+    ).toEqual({ scheduledFor: 1_000, markedPublishedAt: null })
+    // An automatic destination went out through the platform, not a click.
+    expect(
+        manualPublicationTimestamps({ ...marked, deliveryMode: 'automatic' as const })
+    ).toBeNull()
+})
+
+test('the Overview Scheduled figure counts only upcoming scheduled work', () => {
+    expect(upcomingScheduledCount({ scheduled: 3, confirmationPending: 1 })).toBe(2)
+    expect(upcomingScheduledCount({ scheduled: 1, confirmationPending: 1 })).toBe(0)
+    expect(upcomingScheduledCount({ scheduled: 0, confirmationPending: 0 })).toBe(0)
 })
 
 test('a scheduled manual publication can be recorded before its time', () => {
