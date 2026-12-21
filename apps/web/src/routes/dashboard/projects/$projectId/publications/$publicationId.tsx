@@ -1,20 +1,16 @@
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { useQuery } from '@tanstack/react-query'
-import {
-    createFileRoute,
-    Link,
-    redirect,
-    useRouter,
-    type ErrorComponentProps,
-} from '@tanstack/react-router'
+import { createFileRoute, Link, useRouter, type ErrorComponentProps } from '@tanstack/react-router'
 import { useId } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
 import { ExistingPostPage } from '@/components/post-composer/existing-post-page'
 import { loadExistingPost } from '@/components/post-composer/load-existing-post'
+import { SessionExpiredState } from '@/components/session-expired-state'
 import { ApiError } from '@/lib/api-error'
 import { authApi } from '@/lib/auth-api'
+import { isAuthenticationRequiredError, sessionRead, signInRedirect } from '@/lib/auth-required'
 import { useLanguage } from '@/lib/i18n'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { isCalendarDateKey } from '@/lib/publication-calendar'
@@ -39,12 +35,16 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/publication
         ...(isCalendarDateKey(search.date) ? { date: search.date } : {}),
         ...(isPublicationCalendarView(search.view) ? { view: search.view } : {}),
     }),
-    loader: async ({ params }) => {
-        if ((await authApi.getSession()) === null)
-            throw redirect({ to: '/login', search: { continue: undefined } })
+    loader: async ({ location, params }) => {
+        // A session that ended mid-edit signs in and comes back to this editor.
+        if ((await sessionRead(authApi.getSession())) === null) throw signInRedirect(location)
         // Loaders run in the application entry, so the authenticated client loads on demand.
         const { api } = await import('@/lib/api')
-        const { editor } = await api.getPublicationEditor(params.projectId, params.publicationId)
+        const publication = await sessionRead(
+            api.getPublicationEditor(params.projectId, params.publicationId)
+        )
+        if (publication === null) throw signInRedirect(location)
+        const { editor } = publication
         return loadExistingPost(params.projectId, editor.post.id, editor)
     },
     component: PublicationEditorRoute,
@@ -87,6 +87,8 @@ function PublicationUnavailable({ error, reset }: ErrorComponentProps) {
     const { projectId } = Route.useParams()
     const { from, date, view } = Route.useSearch()
     const router = useRouter()
+    // An ended session is not an unavailable publication: signing in brings this editor back.
+    if (isAuthenticationRequiredError(error)) return <SessionExpiredState layout="inline" />
     const unavailable = error instanceof ApiError && (error.status === 403 || error.status === 404)
     const inTrash = error instanceof ApiError && error.code === 'post_in_trash'
     return (

@@ -2,13 +2,20 @@ import { Button } from '@postdot/ui/components/button'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 
+import { SessionExpiredState } from '@/components/session-expired-state'
+import { isAuthenticationRequiredError } from '@/lib/auth-required'
 import * as m from '@/paraglide/messages.js'
 
 interface AppErrorStateProps {
+    /** The failure the boundary caught, so an expired session asks for a sign-in. */
+    readonly error?: unknown
     readonly reset: () => void
 }
 
-export function AppErrorState({ reset }: AppErrorStateProps) {
+export function AppErrorState({ error, reset }: AppErrorStateProps) {
+    // A missing session never recovers by itself: reloading or retrying answers 401 again.
+    if (isAuthenticationRequiredError(error)) return <SessionExpiredState />
+
     function retry() {
         reset()
         window.location.reload()

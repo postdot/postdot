@@ -1,7 +1,12 @@
 import type { PublicationEditorState } from '@postdot/client'
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
+import { QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
+import {
+    currentStudioContinuation,
+    goToLogin,
+    isAuthenticationRequiredError,
+} from './auth-required'
 import { projectRefreshKeys, projectEventRefreshScope } from './project-query-invalidation'
 import { notificationQueryKeys, projectQueryKeys } from './project-query-keys'
 import { createRealtimeRefreshQueue } from './realtime-refresh'
@@ -337,6 +342,15 @@ export function ProjectRealtimeProvider({
     const [queryClient] = useState(
         () =>
             new QueryClient({
+                // A background read answering 401 means the session ended after the page
+                // opened. Retrying it cannot help, so Studio signs in and comes back here
+                // instead of leaving the page on an error state (GitHub #647).
+                queryCache: new QueryCache({
+                    onError: error => {
+                        if (isAuthenticationRequiredError(error))
+                            goToLogin(currentStudioContinuation())
+                    },
+                }),
                 defaultOptions: {
                     queries: {
                         staleTime: Number.POSITIVE_INFINITY,

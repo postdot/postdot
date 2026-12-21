@@ -9,6 +9,7 @@ import {
     useProjectLifecycle,
 } from '@/components/resource-lifecycle-section'
 import { ApiError } from '@/lib/api-error'
+import { sessionRead, signInRedirect } from '@/lib/auth-required'
 import { ChannelIdentityProvider } from '@/lib/channel-identity-context'
 import {
     ProjectDashboardProvider,
@@ -26,15 +27,23 @@ export const Route = createFileRoute('/dashboard/projects/$projectId')({
         // The project list and the project's own shell are independent reads. Awaiting them in
         // sequence put two round trips before the first project paint on a 4G phone; a shell
         // read for a project the person cannot see resolves to null and takes the redirect.
-        const [projectList, shell] = await Promise.all([
-            api.listProjects(true),
-            loadProjectShell(params.projectId).catch(error => {
-                if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
-                    return null
-                }
-                throw error
-            }),
-        ])
+        // A 401 from either read means the session ended, so the page signs in instead.
+        const projectShell = await sessionRead(
+            Promise.all([
+                api.listProjects(true),
+                loadProjectShell(params.projectId).catch(error => {
+                    if (
+                        error instanceof ApiError &&
+                        (error.status === 403 || error.status === 404)
+                    ) {
+                        return null
+                    }
+                    throw error
+                }),
+            ])
+        )
+        if (projectShell === null) throw signInRedirect(location)
+        const [projectList, shell] = projectShell
         const project = projectList.projects.find(candidate => candidate.id === params.projectId)
         if (project === undefined || shell === null) {
             throw redirect({

@@ -26,6 +26,7 @@ import { ProjectCreationDialog } from '@/components/project-creation-dialog'
 import { api, type Project, type ProjectListItem } from '@/lib/api'
 import { formatApiError } from '@/lib/api-error'
 import { authApi } from '@/lib/auth-api'
+import { sessionRead, signInRedirect } from '@/lib/auth-required'
 import type { ChannelIdentityPeer } from '@/lib/channel-identity'
 import { ChannelIdentityProvider } from '@/lib/channel-identity-context'
 import {
@@ -93,32 +94,27 @@ export const Route = createFileRoute('/dashboard')({
             resolveStaleRememberedScope,
         } = scopeReaders
         // Session and instance access are independent reads: asking for them one after the other
-        // put two round trips before any dashboard data on a 4G phone.
+        // put two round trips before any dashboard data on a 4G phone. Either read answering 401
+        // means the session ended, which lands on sign-in rather than on the error boundary.
         const [session, instanceAccess] = await Promise.all([
-            sessionPromise,
-            authenticatedApi.getInstanceAccess(),
+            sessionRead(sessionPromise),
+            sessionRead(authenticatedApi.getInstanceAccess()),
         ])
-        if (session === null) {
-            const continuation = createLoginContinuation(
-                location.pathname,
-                location.search,
-                location.hash
-            )
-            throw redirect({
-                to: '/login',
-                search: { continue: continuation },
-            })
-        }
+        if (session === null || instanceAccess === null) throw signInRedirect(location)
         // The API refuses Studio calls until a required two-factor setup is done, so the lists
         // below still wait for this answer; only the two reads above run together.
         if (instanceAccess.twoFactorSetupRequired) {
             throw redirect({ to: '/two-factor-setup' })
         }
-        const [{ projects }, { categories }, workspaceResponse] = await Promise.all([
-            authenticatedApi.listProjects(),
-            authenticatedApi.listCategories({ includeArchived: true }),
-            authenticatedApi.listWorkspaces(),
-        ])
+        const dashboardLists = await sessionRead(
+            Promise.all([
+                authenticatedApi.listProjects(),
+                authenticatedApi.listCategories({ includeArchived: true }),
+                authenticatedApi.listWorkspaces(),
+            ])
+        )
+        if (dashboardLists === null) throw signInRedirect(location)
+        const [{ projects }, { categories }, workspaceResponse] = dashboardLists
         const { workspaces, canCreateWorkspace } = workspaceResponse
         const remembered = readDashboardScope(session.user.id)
         const scope = resolveDashboardScope({
@@ -531,25 +527,6 @@ function isPreferencesPath(pathname: string) {
 
 function readProjectContextId(search: unknown) {
     return readSearchString(search, 'projectId')
-}
-
-function createLoginContinuation(pathname: string, search: unknown, hash: string) {
-    if (pathname !== '/dashboard' && !pathname.startsWith('/dashboard/')) return undefined
-
-    const params = new URLSearchParams()
-    for (const key of [
-        'invitation',
-        'organizationInvitation',
-        'projectId',
-        'workspaceId',
-        'scope',
-    ]) {
-        const value = readSearchString(search, key)
-        if (value !== undefined) params.set(key, value)
-    }
-
-    const query = params.toString()
-    return `${pathname}${query === '' ? '' : `?${query}`}${hash === '' ? '' : `#${hash}`}`
 }
 
 function readSearchString(search: unknown, key: string) {
