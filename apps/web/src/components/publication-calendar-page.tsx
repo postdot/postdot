@@ -353,7 +353,7 @@ export function PublicationCalendarPage({
                             ariaLabel={m.overview_summary_aria()}
                             calendarDate={calendarDateKey}
                             calendarView={initialCalendarView}
-                            confirmationPendingCount={publicationSummary.confirmationPending}
+                            confirmationPendingCount={publicationSummary.confirmationPending ?? 0}
                             failedCount={failedCount}
                             locale={locale}
                             nextChannel={
