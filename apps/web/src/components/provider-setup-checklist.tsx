@@ -315,9 +315,9 @@ export function PlatformSetupSummary({
             <div className="space-y-3 border-t border-border/60 px-3 py-3">
                 {row.callbackUrl !== null ? (
                     <div className="space-y-1">
-                        <h4 className="text-xs font-medium text-muted-foreground">
+                        <h3 className="text-xs font-medium text-muted-foreground">
                             {m.provider_setup_step_callback_heading()}
-                        </h4>
+                        </h3>
                         <CopyableSecretBox
                             boxClassName="text-xs"
                             copiedLabel={m.provider_setup_copied()}
@@ -330,9 +330,9 @@ export function PlatformSetupSummary({
                 {row.scopes.length > 0 ? (
                     <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                            <h4 className="text-xs font-medium text-muted-foreground">
+                            <h3 className="text-xs font-medium text-muted-foreground">
                                 {m.provider_setup_step_scopes_heading()}
-                            </h4>
+                            </h3>
                             <CopyButton
                                 copiedLabel={m.provider_setup_copied()}
                                 label={m.provider_setup_copy_all_scopes_button()}
@@ -375,6 +375,7 @@ export function PlatformSetupSummary({
 export function ProviderSetupRows({
     checklist,
     disabled,
+    hidePublicUrlWarning = false,
     onConfigure,
     onTest,
     testResult,
@@ -382,6 +383,7 @@ export function ProviderSetupRows({
 }: {
     readonly checklist: ProviderSetupChecklist
     readonly disabled: boolean
+    readonly hidePublicUrlWarning?: boolean
     readonly onConfigure: (row: ProviderSetupRow) => void
     readonly onTest: (row: ProviderSetupRow) => void
     readonly testResult: ProviderSetupTestOutcome | null
@@ -395,7 +397,7 @@ export function ProviderSetupRows({
                 <SettingsStatusLine>
                     {m.provider_setup_public_url_ok({ origin: checklist.publicUrl.value ?? '' })}
                 </SettingsStatusLine>
-            ) : (
+            ) : hidePublicUrlWarning ? null : (
                 <SettingsStatusLine warning>
                     <span>{warning}</span>{' '}
                     <a

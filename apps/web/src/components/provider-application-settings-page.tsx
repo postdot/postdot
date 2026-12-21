@@ -431,7 +431,7 @@ export function ProviderApplicationSettingsPage() {
                         className="group mt-8 rounded-lg border border-border/70 bg-surface-raised/60"
                         id="platform-setup">
                         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-                            <span>{m.provider_setup_title()}</span>
+                            <h2 className="text-sm font-medium">{m.provider_setup_title()}</h2>
                             <AltArrowDownIcon
                                 aria-hidden="true"
                                 className="size-4 transition-transform duration-(--duration-fast) group-open:rotate-180"
@@ -441,6 +441,7 @@ export function ProviderApplicationSettingsPage() {
                             <ProviderSetupRows
                                 checklist={setup}
                                 disabled={pending}
+                                hidePublicUrlWarning
                                 onConfigure={configureFromChecklist}
                                 onTest={testFromChecklist}
                                 testResult={setupTest}
