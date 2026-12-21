@@ -10,6 +10,93 @@ installation before you upgrade. The [stability page](/docs/stability) explains 
 each version number promises and how we test upgrades. So far, we've shipped about
 one release a week.
 
+## 0.10.0
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.10.0)
+
+- Released: pending
+- Image: `ghcr.io/postdot/postdot:0.10.0`
+- Manifest digest: `pending`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.10.0.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/pending).
+- [Publication and native acceptance](pending).
+
+### Upgrade from 0.9.1
+
+**Before you upgrade:** back up the database and media and preserve your
+deployment secrets. This release applies one migration, `0097`, on start:
+
+- `0097` adds AI media provenance columns on `media_assets`, the leased
+  `media_generation_jobs` table with its submission fence, and the optional
+  `monthly_image_generation_cap` column on `installation_assistant_config`.
+
+Upgrading from 0.9.0 applies the same migration (`0097`). Upgrading from
+0.8.0 applies migrations `0077` to `0097`.
+
+### AI media generation
+
+- **AI image generation (Labs):** the Assistant can generate images through
+  connected providers using your own keys with explicit human approval, atomic monthly caps
+  in Settings and the CLI (`--monthly-image-cap`), idempotent submission
+  fencing and an `AI-generated` provenance badge in the Media Library
+  ([#616](https://github.com/postdot/postdot/pull/616),
+  [#620](https://github.com/postdot/postdot/pull/620),
+  [#626](https://github.com/postdot/postdot/pull/626)).
+- **AI video generation (Labs):** adds a leased asynchronous media generation
+  runner with heartbeat renewal, crash recovery (`submit_ambiguous` fencing)
+  and SSRF-bounded downloads ([#627](https://github.com/postdot/postdot/pull/627)).
+
+### Composer Assist and dictation
+
+- **Composer Assist everywhere:** guidelines and per-channel instructions are
+  included in prompts, multi-channel adaptation runs in parallel, channel
+  titles and threads/first comments gain writing-help triggers, freeform
+  instructions and AI alt-text generation are supported, and the composer and
+  Assistant now bridge in both directions
+  ([#612](https://github.com/postdot/postdot/pull/612),
+  [#617](https://github.com/postdot/postdot/pull/617),
+  [#618](https://github.com/postdot/postdot/pull/618)).
+- **Voice dictation upgrade:** adds built-in Groq and Mistral presets, live
+  model discovery from each provider's `/models` endpoint (Studio, API, CLI
+  and MCP), a real-time Web Audio waveform visualizer, `Ctrl+Shift+D`
+  (`⌘⇧D`) start/stop and `Esc` cancel shortcuts, and optional language and
+  vocabulary hints
+  ([#631](https://github.com/postdot/postdot/pull/631),
+  [#632](https://github.com/postdot/postdot/pull/632)).
+
+### Official Demo Mode
+
+- Adds `POSTDOT_DEMO_MODE=true` for running a single-instance public demo
+  with isolated ephemeral workspaces, TTL purge, per-workspace media quotas,
+  simulated publishing/replies/first comments, Studio banner and a ready-to-run
+  Docker Compose kit in `deploy/demo/`
+  ([#619](https://github.com/postdot/postdot/pull/619),
+  [#625](https://github.com/postdot/postdot/pull/625)).
+
+### Studio craft, reliability and release pipeline
+
+- Refines Studio surfaces across Automations (page and creation modal), Ideas
+  (including deletion), Platforms (focused view with inline step-2 setup
+  details), Sidebar, Channels alignment, Danger Zone contrast, Calendar month
+  entries, API Keys, Media Viewer (fixed slide transitions, flicker-free open
+  flight, browser-viewport fullscreen), Meme Editor entry points and native
+  platform icons for Matrix, Discourse and Micropub
+  ([#629](https://github.com/postdot/postdot/pull/629),
+  [#630](https://github.com/postdot/postdot/pull/630)).
+- Consolidates MCP binary export handling, streamed archive import,
+  diagnostics pagination, `PORT` handling and CLI `--force`, and adds native
+  parallel AMD64+ARM64 release builds with real-browser Chromium container
+  smoke verification
+  ([#611](https://github.com/postdot/postdot/pull/611),
+  [#614](https://github.com/postdot/postdot/pull/614),
+  [#623](https://github.com/postdot/postdot/pull/623)).
+
+### Other changes
+
+- This release ships with `@postdot/cli` `0.10.0` and
+  `@postdot/n8n-nodes-postdot` `0.1.1`.
+
 ## 0.9.1
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.9.1)

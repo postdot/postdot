@@ -1,5 +1,11 @@
 # @postdot/cli
 
+## 0.10.0
+
+### Minor Changes
+
+- 700d300: Add `--monthly-image-cap` to `settings assistant budgets set`, add `settings assistant transcription models` plus `groq` and `mistral` dictation providers, and add `--force` to `exports download` alongside streamed archive import parity.
+
 ## 0.9.0
 
 ### Minor Changes

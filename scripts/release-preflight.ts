@@ -26,6 +26,7 @@ import {
 import {
     latestPublishedRelease,
     PACKAGE_MANIFESTS as PACKAGES,
+    parseReleaseSections,
     RELEASES_FILE,
     resolveRuleFiles,
 } from './release/pins'
@@ -252,13 +253,30 @@ function remoteState(): RemoteState | undefined {
     }
 }
 
+const publishedSections = parseReleaseSections(baseline.stdout).filter(
+    section => section.digest !== null
+)
+const previousOnMain =
+    tagExists &&
+    (git('merge-base', '--is-ancestor', previousTag, 'origin/main').ok ||
+        // A surgical hotfix tag (SKILL.md §6) stays on its hotfix branch and is anchored
+        // on an earlier published release tag that is on origin/main.
+        publishedSections.slice(1).some(ancestor => {
+            const ancestorTag = `v${ancestor.version}`
+            return (
+                git('rev-parse', '--quiet', '--verify', `refs/tags/${ancestorTag}`).ok &&
+                git('merge-base', '--is-ancestor', ancestorTag, previousTag).ok &&
+                git('merge-base', '--is-ancestor', ancestorTag, 'origin/main').ok
+            )
+        }))
+
 const context: ReleaseContext = {
     target: options.version,
     previous,
     containsMain: git('merge-base', '--is-ancestor', 'origin/main', 'HEAD').ok,
     previousTag: {
         exists: tagExists,
-        onMain: tagExists && git('merge-base', '--is-ancestor', previousTag, 'origin/main').ok,
+        onMain: previousOnMain,
     },
     targetTagExists:
         options.version !== undefined &&
