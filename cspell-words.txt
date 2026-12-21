@@ -64,6 +64,7 @@ highp
 hitboxes
 hostable
 hosters
+hotfixed
 hotspot
 hoverable
 IDAT
@@ -224,6 +225,7 @@ seccomp
 setpcap
 unsandboxed
 unspaced
+uploadpack
 userns
 académique
 androidx

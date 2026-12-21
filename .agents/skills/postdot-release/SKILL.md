@@ -50,7 +50,7 @@ and [#78](https://github.com/postdot/postdot/issues/78) track the recurring part
 ## 2. Prepare the release PR
 
 - Fetch tags and branch from current `origin/main` as `release/<version>`. Pick the
-  version the [stability page](../../../apps/docs/content/docs/(self-hosting)/(deployment)/stability.mdx)
+  version the [stability page](<../../../apps/docs/content/docs/(self-hosting)/(deployment)/stability.mdx>)
   promises: a minor bump (`0.3.0`) when the release breaks an API, CLI or MCP contract,
   stored settings or a deployment step, a patch bump (`0.2.1`) for compatible changes.
   No prerelease suffix: the release after `0.1.0-alpha.16` is `0.2.0`. For that first
@@ -62,9 +62,9 @@ and [#78](https://github.com/postdot/postdot/issues/78) track the recurring part
   accepted specs. The tag is the source SHA, so the previous release's pins PR shows
   up in this range. Add a `## <version>` section to `releases.mdx` using the previous
   section as a model. Set `- Released: pending` as the first bullet and
-  `Manifest digest: \`pending\``, link the source as `tree/pending` and the publication
-  run as `(pending)`; `release:pins` fills all four.
-  Include `### Upgrade from <previous>`, the migration range and any breaking or
+  `Manifest digest: \`pending\``, link the source as `tree/pending`and the publication
+  run as`(pending)`; `release:pins`fills all four.
+  Include`### Upgrade from <previous>`, the migration range and any breaking or
   behavior changes for API, MCP and CLI clients and for stored settings.
 - Check each open GitHub issue against the scope: close the ones the release fixes with a
   comment naming the commits, and update the deferred-work issues.
@@ -158,3 +158,32 @@ and [#78](https://github.com/postdot/postdot/issues/78) track the recurring part
 - Upgrade the team's instance using its infrastructure repository. Check `/ready`
   and Studio. Record results, deferred work, run links and digest, then hand the
   release links to the owner for announcements.
+
+## 6. Hotfix a released version
+
+Use this for a critical fix to an already released version while `main` has moved
+ahead with features and migrations that must not ship unvalidated. A hotfix is a
+surgical patch anchored on the released tag, never a pull request that reverts
+`main`.
+
+- Branch `hotfix/<patch>` from the released tag `v<base>` (for example
+  `hotfix/0.9.1` from `v0.9.0`) and cherry-pick only the fix commits. Keep the
+  version bump to the patch the branch names; do not run `release:version`.
+- Push the branch. CI runs the full suite on `hotfix/*` pushes, including
+  **Upgrade from the previous release** against the previous release pinned on
+  `main` (the tagged tree still pins its own predecessor).
+- A repository admin dispatches **Publish container release** from `main` with
+  `image_tag` `<patch>`, `source_sha` the hotfix head, and `previous_image` the
+  base release's image: `PREVIOUS` on `origin/main`, digest-only or in the tagged
+  `ghcr.io/postdot/postdot:<base>@sha256:...` form. The workflow verifies that
+  `v<base>` was released from `main` and is an ancestor of the hotfix head, that
+  the previous image matches the pin on `main` or on the hotfix head, that the
+  branch head stayed fixed during acceptance, and that **Verify** and
+  **Upgrade from the previous release** passed on the exact head. It creates
+  `v<patch>` at the hotfix head and the GitHub Release; no pull request is
+  involved, so only an admin dispatch can authorize it.
+- Land the same fix on `main` separately (its own pull request, or a cherry-pick
+  when the fix was authored there) so the next release keeps it. Never merge the
+  hotfix branch to `main`.
+- Record the digest, run URL and source in the release notes for `v<patch>`, then
+  verify the published image and upgrade the team's instance as in step 5.
