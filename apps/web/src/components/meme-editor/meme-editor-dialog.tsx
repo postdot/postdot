@@ -34,10 +34,13 @@ import { ToggleGroup, ToggleGroupItem } from '@postdot/ui/components/toggle-grou
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
+import { CropMinimalisticIcon } from '@solar-icons/react/linear/crop-minimalistic'
+import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
 import { GalleryEditIcon } from '@solar-icons/react/linear/gallery-edit'
 import { LayersArrowDownIcon } from '@solar-icons/react/linear/layers-arrow-down'
 import { LayersArrowUpIcon } from '@solar-icons/react/linear/layers-arrow-up'
+import { LayersMinimalisticIcon } from '@solar-icons/react/linear/layers-minimalistic'
 import { MagnifierZoomInIcon } from '@solar-icons/react/linear/magnifier-zoom-in'
 import { MagnifierZoomOutIcon } from '@solar-icons/react/linear/magnifier-zoom-out'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
@@ -48,17 +51,32 @@ import { TextAlignRightIcon } from '@solar-icons/react/linear/text-align-right'
 import { TextFieldIcon } from '@solar-icons/react/linear/text-field'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
+import { UploadMinimalisticIcon } from '@solar-icons/react/linear/upload-minimalistic'
+import { exportCrop } from '@zriz/core/dom'
+import type { Cropper as CropperApi } from '@zriz/react'
 import type Konva from 'konva'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 
 import { ActionTooltip } from '@/components/action-tooltip'
+import {
+    Cropper,
+    CropperAngle,
+    CropperAspect,
+    CropperAspectItem,
+    CropperDial,
+    CropperFlip,
+    CropperReset,
+    CropperRotate,
+    CropperViewport,
+} from '@/components/media-cropper'
 import PublicationEmojiPicker from '@/components/publication-emoji-picker'
 import { api, type MediaReference } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
-import { MemeCanvas, memeTextHeight, resolveMemeFontStacks } from './meme-canvas'
+import { MemeCanvas } from './meme-canvas'
 import {
+    createMemeShapeLayer,
     createMemeTextLayer,
     fitScale,
     memeExportSize,
@@ -70,6 +88,8 @@ import {
     type MemeFontFamily,
     type MemeImageLayer,
     type MemeLayer,
+    type MemeShapeKind,
+    type MemeShapeLayer,
     type MemeTextLayer,
     type MemeTextStylePreset,
 } from './meme-model'
@@ -77,11 +97,13 @@ import {
 export interface MemeEditorDialogProps {
     readonly asset: MediaReference | null
     readonly blank: boolean
+    readonly initialMode?: 'canvas' | 'crop'
     readonly open: boolean
     readonly saving: boolean
     readonly projectId: string
     readonly onOpenChange: (open: boolean) => void
     readonly onSave: (file: File, editorState: string) => Promise<void>
+    readonly onSaveCropOnly?: (file: File) => Promise<void>
     readonly onUploadImage: (file: File) => Promise<MediaReference>
 }
 
@@ -136,10 +158,22 @@ function loadImageSize(url: string): Promise<{ width: number; height: number }> 
 }
 
 export function MemeEditorDialog(props: MemeEditorDialogProps) {
-    const { asset, blank, open, saving, projectId, onOpenChange, onSave, onUploadImage } = props
+    const {
+        asset,
+        blank,
+        initialMode = 'canvas',
+        open,
+        saving,
+        projectId,
+        onOpenChange,
+        onSave,
+        onSaveCropOnly,
+        onUploadImage,
+    } = props
     useLanguage()
     const containerRef = useRef<HTMLDivElement>(null)
     const stageRef = useRef<Konva.Stage | null>(null)
+    const cropperRef = useRef<CropperApi>(null)
     const imageInputRef = useRef<HTMLInputElement>(null)
     const measureContextRef = useRef<CanvasRenderingContext2D | null>(null)
     const nudgeRunRef = useRef<string | null>(null)
@@ -192,6 +226,14 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
     const [sourceSize, setSourceSize] = useState<{ width: number; height: number } | null>(null)
     const [exporting, setExporting] = useState(false)
     const [addingImage, setAddingImage] = useState(false)
+    const [mode, setMode] = useState<'canvas' | 'crop'>(() =>
+        !blank && !startsFromSaved && asset !== null ? initialMode : 'canvas'
+    )
+    const [layersOpen, setLayersOpen] = useState(false)
+    const [draggingFile, setDraggingFile] = useState(false)
+    const [libraryOpen, setLibraryOpen] = useState(false)
+    const [libraryAssets, setLibraryAssets] = useState<MediaReference[] | null>(null)
+    const [libraryLoading, setLibraryLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [accentColor, setAccentColor] = useState('#2563eb')
     const [loadState, setLoadState] = useState<LoadState>(() =>
@@ -200,10 +242,7 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
     // Radix mounts the dialog content after this component first renders, so the
     // measured node arrives through a callback ref rather than an effect read.
     const [containerNode, setContainerNode] = useState<HTMLDivElement | null>(null)
-    const [toolbarNode, setToolbarNode] = useState<HTMLDivElement | null>(null)
-    const [toolbarSize, setToolbarSize] = useState<{ width: number; height: number } | null>(null)
     const sliderStartRef = useRef<MemeDocument | null>(null)
-    const fontStacks = useMemo(resolveMemeFontStacks, [])
 
     useEffect(() => {
         if (containerNode === null) return
@@ -216,14 +255,28 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
     }, [containerNode])
 
     useEffect(() => {
-        if (toolbarNode === null) return
-        const observer = new ResizeObserver(entries => {
-            const rect = entries[0]?.contentRect
-            if (rect) setToolbarSize({ width: rect.width, height: rect.height })
-        })
-        observer.observe(toolbarNode)
-        return () => observer.disconnect()
-    }, [toolbarNode])
+        if (!libraryOpen || libraryAssets !== null || libraryLoading) return
+        let cancelled = false
+        setLibraryLoading(true)
+        void api
+            .listMedia(projectId, { limit: 60 })
+            .then(result => {
+                if (cancelled) return
+                const images = result.media.filter(item =>
+                    item.representations.some(rep => rep.family === 'image')
+                )
+                setLibraryAssets(images)
+            })
+            .catch(() => {
+                if (!cancelled) setLibraryAssets([])
+            })
+            .finally(() => {
+                if (!cancelled) setLibraryLoading(false)
+            })
+        return () => {
+            cancelled = true
+        }
+    }, [libraryOpen, libraryAssets, libraryLoading, projectId])
 
     useEffect(() => {
         if (!open) return
@@ -301,26 +354,14 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
                   | MemeTextLayer
                   | undefined) ?? null)
 
-    const toolbarRef = useCallback((node: HTMLDivElement | null) => {
-        setToolbarNode(node)
-    }, [])
-
     // Stable across keystrokes: an inline ref callback re-runs on every render
     // and would re-select the draft after each character.
     const editTextRef = useCallback(
         (node: HTMLTextAreaElement | null) => {
             if (node === null || editingLayer === null) return
             node.select()
-            node.style.fontFamily =
-                editingLayer.face === 'arabic'
-                    ? 'var(--font-canvas-arabic)'
-                    : editingLayer.face === 'persian'
-                      ? 'var(--font-canvas-persian)'
-                      : editingLayer.face === 'body'
-                        ? 'var(--font-canvas-body)'
-                        : 'var(--font-canvas-display)'
         },
-        [editingLayer?.id, editingLayer?.face]
+        [editingLayer?.id]
     )
 
     function pushHistory(before: MemeDocument) {
@@ -336,7 +377,7 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
 
     function commitLayer(
         layerId: string,
-        patch: Partial<MemeTextLayer> | Partial<MemeImageLayer>,
+        patch: Partial<MemeTextLayer> | Partial<MemeImageLayer> | Partial<MemeShapeLayer>,
         before: MemeDocument
     ) {
         pushHistory(before)
@@ -349,7 +390,10 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
         }))
     }
 
-    function updateLayer(layerId: string, patch: Partial<MemeTextLayer> | Partial<MemeImageLayer>) {
+    function updateLayer(
+        layerId: string,
+        patch: Partial<MemeTextLayer> | Partial<MemeImageLayer> | Partial<MemeShapeLayer>
+    ) {
         commit({
             ...doc,
             layers: doc.layers.map(layer =>
@@ -423,18 +467,34 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
         setSelectedId(layer.id)
     }
 
-    async function addImageLayer(file: File) {
+    function addShapeLayer(shape: MemeShapeKind) {
+        const width =
+            shape === 'line'
+                ? Math.round(doc.canvas.width * 0.45)
+                : Math.round(doc.canvas.width * 0.28)
+        const height = shape === 'line' ? 12 : Math.round(width * (shape === 'circle' ? 1 : 0.72))
+        const layer = createMemeShapeLayer(shape, {
+            x: Math.round((doc.canvas.width - width) / 2),
+            y: Math.round((doc.canvas.height - height) / 2),
+            width,
+            height,
+        })
+        commit({ ...doc, layers: [...doc.layers, layer] })
+        setSelectedId(layer.id)
+        setEditingId(null)
+    }
+
+    async function addImageAssetLayer(assetId: string) {
         setAddingImage(true)
         setError(null)
         try {
-            const uploaded = await onUploadImage(file)
-            const size = await loadImageSize(imageUrlFor(uploaded.asset.id))
+            const size = await loadImageSize(imageUrlFor(assetId))
             const width = Math.round(doc.canvas.width * 0.45)
             const height = Math.round((width * size.height) / Math.max(1, size.width))
             const layer: MemeImageLayer = {
                 id: crypto.randomUUID(),
                 kind: 'image',
-                assetId: uploaded.asset.id,
+                assetId,
                 x: Math.round((doc.canvas.width - width) / 2),
                 y: Math.round((doc.canvas.height - height) / 2),
                 width,
@@ -443,11 +503,113 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
             }
             commit({ ...doc, layers: [...doc.layers, layer] })
             setSelectedId(layer.id)
+            setLibraryOpen(false)
         } catch {
             setError(m.media_editor_failed())
         } finally {
             setAddingImage(false)
         }
+    }
+
+    async function addImageLayer(file: File) {
+        setAddingImage(true)
+        setError(null)
+        try {
+            const uploaded = await onUploadImage(file)
+            await addImageAssetLayer(uploaded.asset.id)
+        } catch {
+            setError(m.media_editor_failed())
+            setAddingImage(false)
+        }
+    }
+
+    async function saveCropDirect() {
+        const current = cropperRef.current
+        if (current === null || busy) return
+        setError(null)
+        setExporting(true)
+        try {
+            const sourceType =
+                asset?.representations.find(rep => rep.family === 'image')?.detectedContentType ??
+                asset?.representations.find(rep => rep.family === 'image')?.declaredContentType ??
+                ''
+            const type = sourceType === 'image/jpeg' ? 'image/jpeg' : 'image/png'
+            const { blob } = await exportCrop(current, { type, quality: 0.92 })
+            const base =
+                (asset?.asset.originalFilename ?? 'media').replace(/\.[^.]+$/, '') || 'media'
+            const extension = (blob.type || type) === 'image/jpeg' ? 'jpg' : 'png'
+            const file = new File([blob], `${base}-edited.${extension}`, {
+                type: blob.type || type,
+                lastModified: Date.now(),
+            })
+            if (onSaveCropOnly) {
+                await onSaveCropOnly(file)
+            } else {
+                await onSave(file, serializeMemeDocument(doc))
+            }
+        } catch {
+            setError(m.media_editor_failed())
+        } finally {
+            setExporting(false)
+        }
+    }
+
+    async function applyCrop() {
+        const current = cropperRef.current
+        if (current === null || busy) return
+        setError(null)
+        setAddingImage(true)
+        try {
+            const { blob } = await exportCrop(current, { type: 'image/png', quality: 0.92 })
+            const base =
+                (asset?.asset.originalFilename ?? 'image').replace(/\.[^.]+$/, '') || 'image'
+            const file = new File([blob], `${base}-cropped.png`, {
+                type: blob.type || 'image/png',
+                lastModified: Date.now(),
+            })
+            const uploaded = await onUploadImage(file)
+            const size = await loadImageSize(imageUrlFor(uploaded.asset.id))
+            const target = memeExportSize('source', size)
+            setSourceSize(size)
+            setPreset('source')
+            setZoom(1)
+            setPan({ x: 0, y: 0 })
+            commit({
+                ...doc,
+                canvas: target,
+                background: { kind: 'asset', assetId: uploaded.asset.id },
+            })
+            setMode('canvas')
+        } catch {
+            setError(m.media_editor_failed())
+        } finally {
+            setAddingImage(false)
+        }
+    }
+
+    function handleCanvasDragOver(event: DragEvent<HTMLDivElement>) {
+        event.preventDefault()
+        event.stopPropagation()
+        if (mode === 'canvas' && !busy) setDraggingFile(true)
+    }
+
+    function handleCanvasDragLeave(event: DragEvent<HTMLDivElement>) {
+        event.preventDefault()
+        event.stopPropagation()
+        if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
+        setDraggingFile(false)
+    }
+
+    function handleCanvasDrop(event: DragEvent<HTMLDivElement>) {
+        event.preventDefault()
+        event.stopPropagation()
+        setDraggingFile(false)
+        if (mode !== 'canvas' || busy) return
+        const files = Array.from(event.dataTransfer.files).filter(file =>
+            file.type.startsWith('image/')
+        )
+        const first = files[0]
+        if (first) void addImageLayer(first)
     }
 
     function deleteSelected() {
@@ -623,16 +785,18 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
 
     const busy = saving || exporting || addingImage
     const isMemeStyle = selectedLayer?.kind === 'text' && selectedLayer.stroke !== null
+    const canCrop = doc.background.kind === 'asset'
 
     function handleSizeChange(nextSize: number) {
         if (selectedLayer === null || selectedLayer.kind !== 'text') return
         if (sliderStartRef.current === null) sliderStartRef.current = doc
         const layerId = selectedLayer.id
+        const rounded = Math.round(nextSize)
         setDoc(current => ({
             ...current,
             layers: current.layers.map(layer =>
                 layer.id === layerId && layer.kind === 'text'
-                    ? { ...layer, fontSize: nextSize }
+                    ? { ...layer, fontSize: rounded }
                     : layer
             ),
         }))
@@ -646,32 +810,13 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
         }
     }
 
-    const floatingPosition = (() => {
-        if (selectedLayer === null || editingId !== null || toolbarSize === null) return null
-        const boxHeight =
-            selectedLayer.kind === 'image'
-                ? selectedLayer.height
-                : memeTextHeight(selectedLayer, fontStacks, measureText)
-        const centerX = offset.x + (selectedLayer.x + selectedLayer.width / 2) * scale
-        const topY = offset.y + selectedLayer.y * scale
-        const bottomY = offset.y + (selectedLayer.y + boxHeight) * scale
-        // Keep clear of the selection itself: glyphs can paint outside the
-        // text box (tall Arabic ascenders) and the rotate handle sits above
-        // the box, so both edges get breathing room on top of the gap.
-        const overshoot = selectedLayer.kind === 'text' ? selectedLayer.fontSize * scale * 0.22 : 0
-        const visualTop = topY - overshoot - 18
-        const visualBottom = bottomY + overshoot + 6
-        const left = Math.min(
-            Math.max(centerX - toolbarSize.width / 2, 8),
-            Math.max(8, viewport.width - toolbarSize.width - 8)
-        )
-        const above = visualTop - toolbarSize.height - 8
-        const top =
-            above >= 8
-                ? above
-                : Math.min(visualBottom + 8, Math.max(8, viewport.height - toolbarSize.height - 8))
-        return { left, top }
-    })()
+    function liveTextFontFamily(face: MemeFontFamily): string {
+        if (face === 'arabic') return 'var(--font-canvas-arabic)'
+        if (face === 'persian') return 'var(--font-canvas-persian)'
+        if (face === 'body') return 'var(--font-canvas-body)'
+        if (face === 'meme') return 'var(--font-canvas-meme)'
+        return 'var(--font-canvas-display)'
+    }
 
     return (
         <Dialog
@@ -683,369 +828,667 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
                 size="editor"
                 padding="none"
                 showCloseButton
-                className="flex h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden">
-                <div className="flex items-center gap-2 border-b border-border/60 px-3 py-2">
-                    <TextFieldIcon aria-hidden="true" className="shrink-0 text-muted-foreground" />
-                    <DialogTitle className="max-w-44 truncate text-sm font-medium sm:max-w-64">
+                className="flex h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden"
+                onDragOver={handleCanvasDragOver}
+                onDragLeave={handleCanvasDragLeave}
+                onDrop={handleCanvasDrop}>
+                <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-3 py-2 pe-12">
+                    <GalleryEditIcon
+                        aria-hidden="true"
+                        className="shrink-0 text-muted-foreground"
+                    />
+                    <DialogTitle className="max-w-44 truncate text-sm font-medium sm:max-w-56">
                         {asset !== null ? asset.asset.originalFilename : m.meme_editor_title()}
                     </DialogTitle>
                     <DialogDescription className="sr-only">
                         {m.meme_editor_description()}
                     </DialogDescription>
-                    <Select
-                        value={preset}
-                        disabled={busy}
-                        onValueChange={value => {
-                            if (value) applyPreset(value as MemeCanvasPreset)
-                        }}>
-                        <SelectTrigger
-                            size="sm"
-                            className="w-36"
-                            aria-label={m.media_editor_aspect()}
-                            data-meme-preset="true">
-                            <SelectValue>
-                                {(value: string | null) => presetLabel(value)}
-                            </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectItem value="source">
-                                    {m.meme_preset_source_label()}
-                                </SelectItem>
-                                <SelectItem value="square">
-                                    {m.meme_preset_square_label()}
-                                </SelectItem>
-                                <SelectItem value="portrait">
-                                    {m.meme_preset_portrait_label()}
-                                </SelectItem>
-                                <SelectItem value="wide">{m.meme_preset_wide_label()}</SelectItem>
-                                <SelectItem value="story">{m.meme_preset_story_label()}</SelectItem>
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-                    {doc.background.kind === 'color' ? (
-                        <MemeColorField
-                            label={m.meme_canvas_color_label()}
-                            value={doc.background.color}
-                            disabled={busy}
-                            onChange={color =>
-                                commit({ ...doc, background: { kind: 'color', color } })
-                            }
-                        />
+                    {canCrop ? (
+                        <>
+                            <Separator orientation="vertical" className="mx-0.5 h-5" />
+                            <ToggleGroup
+                                aria-label={m.media_editor_save()}
+                                className="h-8 overflow-hidden rounded-md border border-input"
+                                value={[mode]}
+                                disabled={busy}
+                                onValueChange={value => {
+                                    const next = value[0]
+                                    if (next === 'canvas' || next === 'crop') {
+                                        if (next === 'crop') setEditingId(null)
+                                        setMode(next)
+                                    }
+                                }}>
+                                <ToggleGroupItem value="canvas" className="h-8 px-2.5 text-xs">
+                                    <LayersMinimalisticIcon
+                                        aria-hidden="true"
+                                        className="size-3.5"
+                                    />
+                                    {m.meme_editor_title()}
+                                </ToggleGroupItem>
+                                <ToggleGroupItem value="crop" className="h-8 px-2.5 text-xs">
+                                    <CropMinimalisticIcon aria-hidden="true" className="size-3.5" />
+                                    {m.media_editor_aspect()}
+                                </ToggleGroupItem>
+                            </ToggleGroup>
+                        </>
                     ) : null}
-                    <Separator orientation="vertical" className="mx-1 h-6" />
-                    <ActionTooltip label={m.meme_zoom_out()}>
-                        <IconButton
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            label={m.meme_zoom_out()}
-                            disabled={busy}
-                            onClick={() => setZoom(Math.max(0.2, zoom / 1.25))}>
-                            <MagnifierZoomOutIcon aria-hidden="true" />
-                        </IconButton>
-                    </ActionTooltip>
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled={busy}
-                        aria-label={m.meme_zoom_fit_label()}
-                        className="min-w-14 px-1 text-xs tabular-nums"
-                        onClick={() => {
-                            setZoom(1)
-                            setPan({ x: 0, y: 0 })
-                        }}>
-                        {Math.round(zoom * 100)}%
-                    </Button>
-                    <ActionTooltip label={m.meme_zoom_in()}>
-                        <IconButton
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            label={m.meme_zoom_in()}
-                            disabled={busy}
-                            onClick={() => setZoom(Math.min(6, zoom * 1.25))}>
-                            <MagnifierZoomInIcon aria-hidden="true" />
-                        </IconButton>
-                    </ActionTooltip>
-                    <Separator orientation="vertical" className="mx-1 h-6" />
-                    <ActionTooltip label={m.common_undo()}>
-                        <IconButton
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            label={m.common_undo()}
-                            disabled={busy || past.length === 0}
-                            data-meme-action="undo"
-                            onClick={undo}>
-                            <UndoLeftIcon aria-hidden="true" />
-                        </IconButton>
-                    </ActionTooltip>
-                    <ActionTooltip label={m.meme_redo_label()}>
-                        <IconButton
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            label={m.meme_redo_label()}
-                            disabled={busy || future.length === 0}
-                            data-meme-action="redo"
-                            onClick={redo}>
-                            <RefreshIcon aria-hidden="true" />
-                        </IconButton>
-                    </ActionTooltip>
+                    {mode === 'canvas' ? (
+                        <>
+                            <Select
+                                value={preset}
+                                disabled={busy}
+                                onValueChange={value => {
+                                    if (value) applyPreset(value as MemeCanvasPreset)
+                                }}>
+                                <SelectTrigger
+                                    size="sm"
+                                    className="h-8 w-36"
+                                    aria-label={m.media_editor_aspect()}
+                                    data-meme-preset="true">
+                                    <SelectValue>
+                                        {(value: string | null) => presetLabel(value)}
+                                    </SelectValue>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value="source">
+                                            {m.meme_preset_source_label()}
+                                        </SelectItem>
+                                        <SelectItem value="square">
+                                            {m.meme_preset_square_label()}
+                                        </SelectItem>
+                                        <SelectItem value="portrait">
+                                            {m.meme_preset_portrait_label()}
+                                        </SelectItem>
+                                        <SelectItem value="wide">
+                                            {m.meme_preset_wide_label()}
+                                        </SelectItem>
+                                        <SelectItem value="story">
+                                            {m.meme_preset_story_label()}
+                                        </SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                            {doc.background.kind === 'color' ? (
+                                <MemeColorField
+                                    label={m.meme_canvas_color_label()}
+                                    value={doc.background.color}
+                                    disabled={busy}
+                                    onChange={color =>
+                                        commit({ ...doc, background: { kind: 'color', color } })
+                                    }
+                                />
+                            ) : null}
+                            <Separator orientation="vertical" className="mx-0.5 h-5" />
+                            <ActionTooltip label={m.meme_zoom_out()}>
+                                <IconButton
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    label={m.meme_zoom_out()}
+                                    disabled={busy}
+                                    onClick={() => setZoom(Math.max(0.2, zoom / 1.25))}>
+                                    <MagnifierZoomOutIcon aria-hidden="true" />
+                                </IconButton>
+                            </ActionTooltip>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={busy}
+                                aria-label={m.meme_zoom_fit_label()}
+                                className="h-8 min-w-12 px-1 text-xs tabular-nums"
+                                onClick={() => {
+                                    setZoom(1)
+                                    setPan({ x: 0, y: 0 })
+                                }}>
+                                {Math.round(zoom * 100)}%
+                            </Button>
+                            <ActionTooltip label={m.meme_zoom_in()}>
+                                <IconButton
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    label={m.meme_zoom_in()}
+                                    disabled={busy}
+                                    onClick={() => setZoom(Math.min(6, zoom * 1.25))}>
+                                    <MagnifierZoomInIcon aria-hidden="true" />
+                                </IconButton>
+                            </ActionTooltip>
+                            <Separator orientation="vertical" className="mx-0.5 h-5" />
+                            <ActionTooltip label={m.common_undo()}>
+                                <IconButton
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    label={m.common_undo()}
+                                    disabled={busy || past.length === 0}
+                                    data-meme-action="undo"
+                                    onClick={undo}>
+                                    <UndoLeftIcon aria-hidden="true" />
+                                </IconButton>
+                            </ActionTooltip>
+                            <ActionTooltip label={m.meme_redo_label()}>
+                                <IconButton
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    label={m.meme_redo_label()}
+                                    disabled={busy || future.length === 0}
+                                    data-meme-action="redo"
+                                    onClick={redo}>
+                                    <RefreshIcon aria-hidden="true" />
+                                </IconButton>
+                            </ActionTooltip>
+                            <ActionTooltip label={`${doc.layers.length}`}>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant={layersOpen ? 'secondary' : 'ghost'}
+                                    aria-pressed={layersOpen}
+                                    className="h-8 gap-1.5 px-2 text-xs tabular-nums"
+                                    onClick={() => setLayersOpen(openState => !openState)}>
+                                    <LayersMinimalisticIcon aria-hidden="true" className="size-4" />
+                                    <span>{doc.layers.length}</span>
+                                </Button>
+                            </ActionTooltip>
+                        </>
+                    ) : null}
                     <div className="ms-auto flex items-center gap-2">
                         <Button
                             type="button"
+                            size="sm"
                             variant="ghost"
                             disabled={busy}
                             onClick={() => onOpenChange(false)}>
                             {m.common_cancel()}
                         </Button>
-                        <div className="flex items-center">
-                            <Button
-                                type="button"
-                                disabled={busy || loadState !== 'ready'}
-                                data-meme-action="save"
-                                className="rounded-r-none"
-                                onClick={() => void save(format)}>
-                                <GalleryEditIcon aria-hidden="true" />
-                                {busy ? m.media_editor_saving() : m.media_editor_save()}
-                            </Button>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger
-                                    render={
-                                        <Button
-                                            type="button"
-                                            disabled={busy || loadState !== 'ready'}
-                                            aria-label={m.meme_format()}
-                                            data-meme-format-menu="true"
-                                            className="rounded-l-none border-l border-primary-foreground/25 px-1.5">
-                                            <AltArrowDownIcon aria-hidden="true" />
-                                        </Button>
-                                    }
-                                />
-                                <DropdownMenuContent align="end" className="min-w-44">
-                                    <DropdownMenuItem
-                                        onClick={() => {
-                                            setFormat('image/png')
-                                            void save('image/png')
-                                        }}>
-                                        <GalleryEditIcon aria-hidden="true" />
-                                        {m.meme_save_png_label()}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        onClick={() => {
-                                            setFormat('image/jpeg')
-                                            void save('image/jpeg')
-                                        }}>
-                                        <GalleryEditIcon aria-hidden="true" />
-                                        {m.meme_save_jpeg_label()}
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </div>
+                        {mode === 'crop' ? (
+                            <>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={busy}
+                                    onClick={() => void applyCrop()}>
+                                    <CropMinimalisticIcon aria-hidden="true" />
+                                    {m.common_apply()}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    disabled={busy}
+                                    onClick={() => void saveCropDirect()}>
+                                    <GalleryEditIcon aria-hidden="true" />
+                                    {busy ? m.media_editor_saving() : m.media_editor_save()}
+                                </Button>
+                            </>
+                        ) : (
+                            <div className="flex items-center">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    disabled={busy || loadState !== 'ready'}
+                                    data-meme-action="save"
+                                    className="h-8 rounded-r-none"
+                                    onClick={() => void save(format)}>
+                                    <GalleryEditIcon aria-hidden="true" />
+                                    {busy ? m.media_editor_saving() : m.media_editor_save()}
+                                </Button>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger
+                                        render={
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                disabled={busy || loadState !== 'ready'}
+                                                aria-label={m.meme_format()}
+                                                data-meme-format-menu="true"
+                                                className="h-8 rounded-l-none border-l border-primary-foreground/25 px-1.5">
+                                                <AltArrowDownIcon aria-hidden="true" />
+                                            </Button>
+                                        }
+                                    />
+                                    <DropdownMenuContent align="end" className="min-w-44">
+                                        <DropdownMenuItem
+                                            onClick={() => {
+                                                setFormat('image/png')
+                                                void save('image/png')
+                                            }}>
+                                            <GalleryEditIcon aria-hidden="true" />
+                                            {m.meme_save_png_label()}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            onClick={() => {
+                                                setFormat('image/jpeg')
+                                                void save('image/jpeg')
+                                            }}>
+                                            <GalleryEditIcon aria-hidden="true" />
+                                            {m.meme_save_jpeg_label()}
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </div>
+                        )}
                     </div>
                 </div>
 
-                <div className="flex min-h-0 flex-1">
-                    <div
-                        className="flex w-14 shrink-0 flex-col items-center gap-1 border-e border-border/60 p-2"
-                        data-meme-rail="true">
-                        <ActionTooltip label={m.meme_add_text()}>
-                            <IconButton
-                                type="button"
-                                variant="ghost"
-                                size="icon-lg"
-                                label={m.meme_add_text()}
-                                disabled={busy}
-                                data-meme-action="add-text"
-                                onClick={() => addTextLayer('meme')}>
-                                <TextFieldIcon aria-hidden="true" />
-                            </IconButton>
-                        </ActionTooltip>
-                        <ActionTooltip label={m.meme_add_image()}>
-                            <IconButton
-                                type="button"
-                                variant="ghost"
-                                size="icon-lg"
-                                label={m.meme_add_image()}
-                                disabled={busy}
-                                data-meme-action="add-image"
-                                onClick={() => imageInputRef.current?.click()}>
-                                <GalleryAddIcon aria-hidden="true" />
-                            </IconButton>
-                        </ActionTooltip>
-                        <Popover>
-                            <PopoverTrigger
-                                render={
-                                    <IconButton
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-lg"
-                                        label={m.meme_add_emoji()}
-                                        disabled={busy}
-                                        data-meme-action="add-emoji"
-                                    />
-                                }>
-                                <SmileCircleIcon aria-hidden="true" />
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                                <PublicationEmojiPicker onSelect={emoji => addEmojiLayer(emoji)} />
-                            </PopoverContent>
-                        </Popover>
-                        <input
-                            ref={imageInputRef}
-                            type="file"
-                            accept="image/*"
-                            className="sr-only"
-                            aria-hidden="true"
-                            tabIndex={-1}
-                            onChange={event => {
-                                const file = event.target.files?.[0]
-                                event.target.value = ''
-                                if (file) void addImageLayer(file)
-                            }}
-                        />
-                    </div>
-
-                    <div
-                        ref={node => {
-                            containerRef.current = node
-                            setContainerNode(node)
-                        }}
-                        data-meme-canvas="true"
-                        className="relative min-w-0 flex-1 touch-none overflow-hidden bg-surface-canvas">
-                        <MemeCanvas
-                            document={doc}
-                            viewport={viewport}
-                            fit={fit}
-                            zoom={zoom}
-                            pan={pan}
-                            exporting={exporting}
-                            accentColor={accentColor}
-                            imageUrlFor={imageUrlFor}
-                            measureText={measureText}
-                            stageRef={stageRef}
-                            selectedId={selectedId}
-                            onSelect={setSelectedId}
-                            onEditText={beginEditText}
-                            onLayerCommitted={commitLayer}
-                            onViewChange={next => {
-                                setZoom(next.zoom)
-                                setPan(next.pan)
-                            }}
-                            onSourceSize={handleSourceSize}
-                        />
-                        {doc.layers.length === 0 && loadState === 'ready' ? (
-                            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-4">
-                                <div className="flex flex-col items-center gap-2 rounded-lg bg-background/70 px-5 py-4 text-center text-muted-foreground backdrop-blur-sm">
-                                    <GalleryAddIcon
-                                        aria-hidden="true"
-                                        className="size-8 opacity-70"
-                                    />
-                                    <p className="max-w-56 text-sm">{m.meme_empty_hint()}</p>
+                {mode === 'crop' && doc.background.kind === 'asset' ? (
+                    <div className="flex min-h-0 flex-1 flex-col bg-surface-canvas">
+                        <Cropper
+                            key={doc.background.assetId}
+                            actionsRef={cropperRef}
+                            src={imageUrlFor(doc.background.assetId)}
+                            defaultValue={{ aspect: 'original' }}>
+                            <CropperViewport className="min-h-0 flex-1 bg-surface-canvas" />
+                            <div className="grid gap-3 border-t border-border/60 bg-muted px-5 py-3 sm:px-6">
+                                <div className="mx-auto flex w-full max-w-md items-end gap-1">
+                                    <CropperRotate className="mb-1" />
+                                    <div className="flex min-w-0 flex-1 flex-col items-center">
+                                        <CropperAngle />
+                                        <CropperDial className="w-full flex-none" />
+                                    </div>
+                                    <CropperFlip className="mb-1" />
+                                </div>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <CropperAspect>
+                                        <CropperAspectItem value="original">
+                                            {m.media_editor_aspect_source()}
+                                        </CropperAspectItem>
+                                        <CropperAspectItem value="free">
+                                            {m.media_editor_aspect_free()}
+                                        </CropperAspectItem>
+                                        <CropperAspectItem value={1}>1:1</CropperAspectItem>
+                                        <CropperAspectItem value={4 / 5}>4:5</CropperAspectItem>
+                                        <CropperAspectItem value={16 / 9}>16:9</CropperAspectItem>
+                                    </CropperAspect>
+                                    <CropperReset />
                                 </div>
                             </div>
-                        ) : null}
-                        {selectedLayer !== null && editingId === null ? (
-                            <div
-                                ref={toolbarRef}
-                                data-meme-layer-toolbar="true"
-                                className="absolute z-20 flex max-w-[calc(100%-16px)] flex-wrap items-center gap-1.5 rounded-lg border border-border bg-popover p-1.5 shadow-overlay"
-                                style={
-                                    floatingPosition
-                                        ? { left: floatingPosition.left, top: floatingPosition.top }
-                                        : { left: 8, top: 8, opacity: 0, pointerEvents: 'none' }
-                                }>
-                                <FloatingLayerToolbar
-                                    layer={selectedLayer}
-                                    isMemeStyle={isMemeStyle}
+                        </Cropper>
+                    </div>
+                ) : (
+                    <div className="flex min-h-0 flex-1">
+                        <div
+                            className="flex w-14 shrink-0 flex-col items-center gap-1 border-e border-border/60 p-2"
+                            data-meme-rail="true">
+                            <ActionTooltip label={m.meme_add_text()}>
+                                <IconButton
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-lg"
+                                    label={m.meme_add_text()}
                                     disabled={busy}
-                                    onPatch={patch => updateLayer(selectedLayer.id, patch)}
-                                    onApplyPreset={presetName => {
-                                        if (selectedLayer.kind !== 'text') return
-                                        updateLayer(
-                                            selectedLayer.id,
-                                            memeTextPreset(
-                                                selectedLayer,
-                                                presetName
-                                            ) as MemeTextLayer
-                                        )
-                                    }}
-                                    onEditText={() => {
-                                        if (selectedLayer.kind === 'text')
-                                            beginEditText(selectedLayer)
-                                    }}
-                                    onSizeChange={handleSizeChange}
-                                    onSizeCommit={handleSizeCommit}
-                                    onDuplicate={() => duplicateLayer(selectedLayer)}
-                                    onMove={direction => moveLayer(selectedLayer.id, direction)}
-                                    onDelete={deleteSelected}
-                                />
-                            </div>
-                        ) : null}
-                        {editingLayer !== null ? (
-                            <textarea
-                                key={editingLayer.id}
-                                data-meme-text-input="true"
-                                ref={editTextRef}
-                                dir="auto"
-                                value={draftText}
-                                placeholder={m.meme_text_placeholder()}
-                                aria-label={m.meme_text_placeholder()}
-                                className="absolute z-10 resize-none overflow-hidden rounded-sm outline-2 outline-primary"
-                                style={{
-                                    left: offset.x + editingLayer.x * scale,
-                                    top: offset.y + editingLayer.y * scale,
-                                    width: Math.max(40, editingLayer.width * scale),
-                                    minHeight: editingLayer.fontSize * scale * 1.12,
-                                    fontSize: Math.max(10, editingLayer.fontSize * scale),
-                                    lineHeight: 1.12,
-                                    fontWeight: /(\d{3})/.exec(editingLayer.fontStyle)?.[1] ?? 400,
-                                    fontStretch: editingLayer.fontStyle.includes('condensed')
-                                        ? 'condensed'
-                                        : undefined,
-                                    textAlign: editingLayer.align,
-                                    color: editingLayer.fill,
-                                    backgroundColor:
-                                        editingLayer.background ?? 'rgba(0, 0, 0, 0.35)',
-                                    transform: `rotate(${editingLayer.rotation}deg)`,
-                                    transformOrigin: 'top left',
-                                }}
-                                onChange={event => setDraftText(event.target.value)}
-                                onBlur={finishEditText}
-                                onKeyDown={event => {
-                                    if (event.key === 'Escape') {
-                                        editCancelledRef.current = true
-                                        setEditingId(null)
-                                    } else if (
-                                        event.key === 'Enter' &&
-                                        (event.metaKey || event.ctrlKey)
-                                    ) {
-                                        event.preventDefault()
-                                        event.currentTarget.blur()
-                                    }
-                                    event.stopPropagation()
+                                    data-meme-action="add-text"
+                                    onClick={() => addTextLayer('meme')}>
+                                    <TextFieldIcon aria-hidden="true" />
+                                </IconButton>
+                            </ActionTooltip>
+                            <Popover open={libraryOpen} onOpenChange={setLibraryOpen}>
+                                <PopoverTrigger
+                                    render={
+                                        <IconButton
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-lg"
+                                            label={m.meme_add_image()}
+                                            disabled={busy}
+                                            data-meme-action="add-image"
+                                        />
+                                    }>
+                                    <GalleryAddIcon aria-hidden="true" />
+                                </PopoverTrigger>
+                                <PopoverContent className="w-72 p-2.5" align="start" side="right">
+                                    <div className="space-y-2.5">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            className="w-full justify-start"
+                                            disabled={busy}
+                                            onClick={() => {
+                                                setLibraryOpen(false)
+                                                imageInputRef.current?.click()
+                                            }}>
+                                            <UploadMinimalisticIcon aria-hidden="true" />
+                                            {m.media_upload_image()}
+                                        </Button>
+                                        <Separator />
+                                        <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                                            <GalleryIcon aria-hidden="true" className="size-3.5" />
+                                            {m.nav_media()}
+                                        </p>
+                                        {libraryLoading ? (
+                                            <p className="py-4 text-center text-xs text-muted-foreground">
+                                                {m.common_loading()}
+                                            </p>
+                                        ) : libraryAssets && libraryAssets.length > 0 ? (
+                                            <div className="grid max-h-56 grid-cols-3 gap-1.5 overflow-y-auto pe-0.5">
+                                                {libraryAssets.map(item => (
+                                                    <button
+                                                        key={item.asset.id}
+                                                        type="button"
+                                                        disabled={busy}
+                                                        title={item.asset.originalFilename}
+                                                        className="aspect-square overflow-hidden rounded-md border border-border/60 bg-surface-inset transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-ring"
+                                                        onClick={() =>
+                                                            void addImageAssetLayer(item.asset.id)
+                                                        }>
+                                                        <img
+                                                            src={imageUrlFor(item.asset.id)}
+                                                            alt={item.asset.originalFilename}
+                                                            loading="lazy"
+                                                            className="size-full object-cover"
+                                                        />
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="py-3 text-center text-xs text-muted-foreground">
+                                                {m.media_empty_title()}
+                                            </p>
+                                        )}
+                                    </div>
+                                </PopoverContent>
+                            </Popover>
+                            <Popover>
+                                <PopoverTrigger
+                                    render={
+                                        <IconButton
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-lg"
+                                            label="Shape"
+                                            disabled={busy}
+                                            data-meme-action="add-shape"
+                                        />
+                                    }>
+                                    <ShapeRectIcon />
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-1.5" align="start" side="right">
+                                    <div className="flex items-center gap-1">
+                                        <IconButton
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            label="Rectangle"
+                                            onClick={() => addShapeLayer('rect')}>
+                                            <ShapeRectIcon />
+                                        </IconButton>
+                                        <IconButton
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            label="Circle"
+                                            onClick={() => addShapeLayer('circle')}>
+                                            <ShapeCircleIcon />
+                                        </IconButton>
+                                        <IconButton
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            label="Line"
+                                            onClick={() => addShapeLayer('line')}>
+                                            <ShapeLineIcon />
+                                        </IconButton>
+                                    </div>
+                                </PopoverContent>
+                            </Popover>
+                            <Popover>
+                                <PopoverTrigger
+                                    render={
+                                        <IconButton
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-lg"
+                                            label={m.meme_add_emoji()}
+                                            disabled={busy}
+                                            data-meme-action="add-emoji"
+                                        />
+                                    }>
+                                    <SmileCircleIcon aria-hidden="true" />
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start" side="right">
+                                    <PublicationEmojiPicker
+                                        onSelect={emoji => addEmojiLayer(emoji)}
+                                    />
+                                </PopoverContent>
+                            </Popover>
+                            <input
+                                ref={imageInputRef}
+                                type="file"
+                                accept="image/*"
+                                className="sr-only"
+                                aria-hidden="true"
+                                tabIndex={-1}
+                                onChange={event => {
+                                    const file = event.target.files?.[0]
+                                    event.target.value = ''
+                                    if (file) void addImageLayer(file)
                                 }}
                             />
-                        ) : null}
-                        {loadState === 'loading' ? (
-                            <div className="absolute inset-0 z-10 flex items-center justify-center text-sm text-muted-foreground">
-                                {m.common_loading()}
-                            </div>
-                        ) : null}
-                        {loadState === 'failed' || error !== null ? (
-                            <div className="absolute inset-x-0 bottom-3 z-20 flex justify-center px-3">
-                                <Alert variant="destructive" className="w-max max-w-full">
-                                    <AlertDescription>
-                                        {error ?? m.media_editor_unreadable()}
-                                    </AlertDescription>
-                                </Alert>
-                            </div>
+                        </div>
+
+                        <div
+                            ref={node => {
+                                containerRef.current = node
+                                setContainerNode(node)
+                            }}
+                            data-meme-canvas="true"
+                            className={cn(
+                                'relative min-w-0 flex-1 touch-none overflow-hidden bg-surface-canvas',
+                                draggingFile && 'ring-2 ring-inset ring-primary/70'
+                            )}>
+                            <MemeCanvas
+                                document={doc}
+                                viewport={viewport}
+                                fit={fit}
+                                zoom={zoom}
+                                pan={pan}
+                                exporting={exporting}
+                                accentColor={accentColor}
+                                imageUrlFor={imageUrlFor}
+                                measureText={measureText}
+                                stageRef={stageRef}
+                                selectedId={selectedId}
+                                editingId={editingId}
+                                onSelect={setSelectedId}
+                                onEditText={beginEditText}
+                                onLayerCommitted={commitLayer}
+                                onViewChange={next => {
+                                    setZoom(next.zoom)
+                                    setPan(next.pan)
+                                }}
+                                onSourceSize={handleSourceSize}
+                            />
+                            {blank &&
+                            doc.background.kind === 'color' &&
+                            doc.layers.length === 0 &&
+                            loadState === 'ready' ? (
+                                <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-4">
+                                    <div className="flex flex-col items-center gap-2 rounded-lg bg-background/70 px-5 py-4 text-center text-muted-foreground backdrop-blur-sm">
+                                        <GalleryAddIcon
+                                            aria-hidden="true"
+                                            className="size-8 opacity-70"
+                                        />
+                                        <p className="max-w-56 text-sm">{m.meme_empty_hint()}</p>
+                                    </div>
+                                </div>
+                            ) : null}
+                            {selectedLayer !== null ? (
+                                <div
+                                    data-meme-layer-toolbar="true"
+                                    onMouseDown={event => {
+                                        // Keep the live text editor focused when tweaking style controls.
+                                        if (editingId !== null) event.preventDefault()
+                                    }}
+                                    className="absolute bottom-4 left-1/2 z-20 flex max-w-[calc(100%-24px)] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-xl border border-border bg-popover/95 px-2.5 py-1.5 shadow-overlay backdrop-blur-sm">
+                                    <FloatingLayerToolbar
+                                        layer={selectedLayer}
+                                        isMemeStyle={isMemeStyle}
+                                        disabled={busy}
+                                        onPatch={patch => updateLayer(selectedLayer.id, patch)}
+                                        onApplyPreset={presetName => {
+                                            if (selectedLayer.kind !== 'text') return
+                                            updateLayer(
+                                                selectedLayer.id,
+                                                memeTextPreset(
+                                                    selectedLayer,
+                                                    presetName
+                                                ) as MemeTextLayer
+                                            )
+                                        }}
+                                        onEditText={() => {
+                                            if (selectedLayer.kind === 'text')
+                                                beginEditText(selectedLayer)
+                                        }}
+                                        onSizeChange={handleSizeChange}
+                                        onSizeCommit={handleSizeCommit}
+                                        onDuplicate={() => duplicateLayer(selectedLayer)}
+                                        onMove={direction => moveLayer(selectedLayer.id, direction)}
+                                        onDelete={deleteSelected}
+                                    />
+                                </div>
+                            ) : null}
+                            {editingLayer !== null ? (
+                                <textarea
+                                    key={editingLayer.id}
+                                    data-meme-text-input="true"
+                                    ref={editTextRef}
+                                    dir="auto"
+                                    value={draftText}
+                                    placeholder={m.meme_text_placeholder()}
+                                    aria-label={m.meme_text_placeholder()}
+                                    className="absolute z-10 resize-none overflow-hidden rounded-sm outline-2 outline-primary"
+                                    style={{
+                                        left: offset.x + editingLayer.x * scale,
+                                        top: offset.y + editingLayer.y * scale,
+                                        width: Math.max(40, editingLayer.width * scale),
+                                        minHeight: editingLayer.fontSize * scale * 1.12,
+                                        fontFamily: liveTextFontFamily(editingLayer.face),
+                                        fontSize: Math.max(10, editingLayer.fontSize * scale),
+                                        lineHeight: 1.12,
+                                        fontWeight:
+                                            /(\d{3})/.exec(editingLayer.fontStyle)?.[1] ?? 400,
+                                        fontStretch: editingLayer.fontStyle.includes('condensed')
+                                            ? 'condensed'
+                                            : undefined,
+                                        textAlign: editingLayer.align,
+                                        textTransform: editingLayer.uppercase
+                                            ? 'uppercase'
+                                            : 'none',
+                                        color: editingLayer.fill,
+                                        WebkitTextStroke: editingLayer.stroke
+                                            ? `${Math.max(1, Math.round((editingLayer.fontSize * scale) / 24))}px ${editingLayer.stroke}`
+                                            : undefined,
+                                        backgroundColor:
+                                            editingLayer.background ?? 'rgba(0, 0, 0, 0.25)',
+                                        transform: `rotate(${editingLayer.rotation}deg)`,
+                                        transformOrigin: 'top left',
+                                    }}
+                                    onChange={event => setDraftText(event.target.value)}
+                                    onBlur={finishEditText}
+                                    onKeyDown={event => {
+                                        if (event.key === 'Escape') {
+                                            editCancelledRef.current = true
+                                            setEditingId(null)
+                                        } else if (
+                                            event.key === 'Enter' &&
+                                            (event.metaKey || event.ctrlKey)
+                                        ) {
+                                            event.preventDefault()
+                                            event.currentTarget.blur()
+                                        }
+                                        event.stopPropagation()
+                                    }}
+                                />
+                            ) : null}
+                            {loadState === 'loading' ? (
+                                <div className="absolute inset-0 z-10 flex items-center justify-center text-sm text-muted-foreground">
+                                    {m.common_loading()}
+                                </div>
+                            ) : null}
+                            {loadState === 'failed' || error !== null ? (
+                                <div className="absolute inset-x-0 bottom-3 z-20 flex justify-center px-3">
+                                    <Alert variant="destructive" className="w-max max-w-full">
+                                        <AlertDescription>
+                                            {error ?? m.media_editor_unreadable()}
+                                        </AlertDescription>
+                                    </Alert>
+                                </div>
+                            ) : null}
+                        </div>
+
+                        {layersOpen ? (
+                            <aside className="flex w-56 shrink-0 flex-col border-s border-border/60 bg-surface-raised">
+                                <div className="flex items-center justify-between border-b border-border/60 px-3 py-2 text-xs font-medium text-muted-foreground">
+                                    <span>{doc.layers.length}</span>
+                                </div>
+                                <div className="flex-1 space-y-1 overflow-y-auto p-2">
+                                    {doc.layers.length === 0 ? (
+                                        <p className="py-6 text-center text-xs text-muted-foreground">
+                                            {m.meme_empty_hint()}
+                                        </p>
+                                    ) : (
+                                        [...doc.layers].reverse().map(layer => {
+                                            const active = layer.id === selectedId
+                                            const label =
+                                                layer.kind === 'text'
+                                                    ? layer.text.trim() || m.meme_text_placeholder()
+                                                    : layer.kind === 'shape'
+                                                      ? layer.shape
+                                                      : m.nav_media()
+                                            return (
+                                                <div
+                                                    key={layer.id}
+                                                    className={cn(
+                                                        'flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs',
+                                                        active
+                                                            ? 'bg-accent text-accent-foreground'
+                                                            : 'hover:bg-accent/50'
+                                                    )}>
+                                                    <button
+                                                        type="button"
+                                                        className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                                                        onClick={() => setSelectedId(layer.id)}>
+                                                        {layer.kind === 'text' ? (
+                                                            <TextFieldIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                                                        ) : layer.kind === 'shape' ? (
+                                                            <ShapeRectIcon />
+                                                        ) : (
+                                                            <GalleryIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                                                        )}
+                                                        <span className="truncate">{label}</span>
+                                                    </button>
+                                                    <IconButton
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon-sm"
+                                                        className="size-6"
+                                                        label={m.common_delete()}
+                                                        onClick={() => {
+                                                            commit({
+                                                                ...doc,
+                                                                layers: doc.layers.filter(
+                                                                    item => item.id !== layer.id
+                                                                ),
+                                                            })
+                                                            if (selectedId === layer.id)
+                                                                setSelectedId(null)
+                                                            if (editingId === layer.id)
+                                                                setEditingId(null)
+                                                        }}>
+                                                        <TrashBinMinimalisticIcon aria-hidden="true" />
+                                                    </IconButton>
+                                                </div>
+                                            )
+                                        })
+                                    )}
+                                </div>
+                            </aside>
                         ) : null}
                     </div>
-                </div>
+                )}
                 <p className="sr-only">{m.meme_instructions()}</p>
             </DialogContent>
         </Dialog>
@@ -1089,7 +1532,7 @@ function MemeColorField({
                         size="sm"
                         disabled={disabled}
                         aria-label={label}
-                        className="gap-2 px-2">
+                        className="h-8 gap-2 px-2">
                         <span
                             aria-hidden="true"
                             className="size-4 shrink-0 rounded-sm border border-border/70"
@@ -1138,6 +1581,72 @@ function MemeColorField({
     )
 }
 
+function ShapeRectIcon() {
+    return (
+        <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5">
+            <rect x="2.25" y="3.25" width="11.5" height="9.5" rx="1.75" />
+        </svg>
+    )
+}
+
+function ShapeCircleIcon() {
+    return (
+        <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5">
+            <circle cx="8" cy="8" r="5.5" />
+        </svg>
+    )
+}
+
+function ShapeLineIcon() {
+    return (
+        <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round">
+            <line x1="2.5" y1="13.5" x2="13.5" y2="2.5" />
+        </svg>
+    )
+}
+
+function TextBandIcon() {
+    return (
+        <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4">
+            <rect
+                x="2"
+                y="3.5"
+                width="12"
+                height="9"
+                rx="1.75"
+                fill="currentColor"
+                fillOpacity="0.18"
+            />
+            <path d="M5.25 6.25h5.5M8 6.25v4" strokeLinecap="round" />
+        </svg>
+    )
+}
+
 function FloatingLayerToolbar({
     layer,
     isMemeStyle,
@@ -1154,7 +1663,7 @@ function FloatingLayerToolbar({
     readonly layer: MemeLayer
     readonly isMemeStyle: boolean
     readonly disabled: boolean
-    readonly onPatch: (patch: Partial<MemeTextLayer>) => void
+    readonly onPatch: (patch: Partial<MemeTextLayer> | Partial<MemeShapeLayer>) => void
     readonly onApplyPreset: (preset: MemeTextStylePreset) => void
     readonly onEditText: () => void
     readonly onSizeChange: (size: number) => void
@@ -1182,7 +1691,7 @@ function FloatingLayerToolbar({
                     <Separator orientation="vertical" className="h-5" />
                     <ToggleGroup
                         aria-label={m.meme_text_style_label()}
-                        className="overflow-hidden rounded-md border border-input"
+                        className="h-8 overflow-hidden rounded-md border border-input"
                         value={[isMemeStyle ? 'meme' : 'plain']}
                         disabled={disabled}
                         onValueChange={value => {
@@ -1191,10 +1700,16 @@ function FloatingLayerToolbar({
                                 if ((next === 'meme') !== isMemeStyle) onApplyPreset(next)
                             }
                         }}>
-                        <ToggleGroupItem value="meme" data-meme-style="meme">
+                        <ToggleGroupItem
+                            value="meme"
+                            className="h-8 px-2 text-xs"
+                            data-meme-style="meme">
                             {m.meme_style_meme_label()}
                         </ToggleGroupItem>
-                        <ToggleGroupItem value="plain" data-meme-style="plain">
+                        <ToggleGroupItem
+                            value="plain"
+                            className="h-8 px-2 text-xs"
+                            data-meme-style="plain">
                             {m.meme_style_plain()}
                         </ToggleGroupItem>
                     </ToggleGroup>
@@ -1206,7 +1721,7 @@ function FloatingLayerToolbar({
                         }}>
                         <SelectTrigger
                             size="sm"
-                            className="w-28"
+                            className="h-8 w-28"
                             aria-label={m.meme_font_label()}
                             data-meme-font-select="true">
                             <SelectValue>{(value: string | null) => faceLabel(value)}</SelectValue>
@@ -1225,7 +1740,7 @@ function FloatingLayerToolbar({
                     </Select>
                     <span className="sr-only">{m.meme_font_size()}</span>
                     <Slider
-                        value={layer.fontSize}
+                        value={Math.round(layer.fontSize)}
                         min={6}
                         max={512}
                         step={1}
@@ -1244,8 +1759,8 @@ function FloatingLayerToolbar({
                             <SliderThumb />
                         </SliderControl>
                     </Slider>
-                    <span className="w-8 text-xs tabular-nums text-muted-foreground">
-                        {layer.fontSize}
+                    <span className="w-10 text-right text-xs tabular-nums text-muted-foreground">
+                        {Math.round(layer.fontSize)}
                     </span>
                     <MemeColorField
                         label={m.meme_text_color_label()}
@@ -1255,7 +1770,7 @@ function FloatingLayerToolbar({
                     />
                     <ToggleGroup
                         aria-label={m.meme_alignment_label()}
-                        className="overflow-hidden rounded-md border border-input"
+                        className="h-8 overflow-hidden rounded-md border border-input"
                         value={[layer.align]}
                         disabled={disabled}
                         onValueChange={value => {
@@ -1264,38 +1779,55 @@ function FloatingLayerToolbar({
                                 onPatch({ align: next })
                             }
                         }}>
-                        <ToggleGroupItem value="left" aria-label={m.meme_align_left_label()}>
+                        <ToggleGroupItem
+                            value="left"
+                            className="h-8 px-2"
+                            aria-label={m.meme_align_left_label()}>
                             <TextAlignLeftIcon aria-hidden="true" />
                         </ToggleGroupItem>
-                        <ToggleGroupItem value="center" aria-label={m.meme_align_center_label()}>
+                        <ToggleGroupItem
+                            value="center"
+                            className="h-8 px-2"
+                            aria-label={m.meme_align_center_label()}>
                             <TextAlignCenterIcon aria-hidden="true" />
                         </ToggleGroupItem>
-                        <ToggleGroupItem value="right" aria-label={m.meme_align_right_label()}>
+                        <ToggleGroupItem
+                            value="right"
+                            className="h-8 px-2"
+                            aria-label={m.meme_align_right_label()}>
                             <TextAlignRightIcon aria-hidden="true" />
                         </ToggleGroupItem>
                     </ToggleGroup>
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant={layer.uppercase ? 'secondary' : 'outline'}
-                        disabled={disabled}
-                        aria-pressed={layer.uppercase}
-                        data-meme-uppercase="true"
-                        onClick={() => onPatch({ uppercase: !layer.uppercase })}>
-                        {m.meme_uppercase_label()}
-                    </Button>
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant={layer.background !== null ? 'secondary' : 'outline'}
-                        disabled={disabled}
-                        aria-pressed={layer.background !== null}
-                        data-meme-band="true"
-                        onClick={() =>
-                            onPatch({ background: layer.background === null ? '#000000' : null })
-                        }>
-                        {m.meme_background_band_label()}
-                    </Button>
+                    <ActionTooltip label={m.meme_uppercase_label()}>
+                        <IconButton
+                            type="button"
+                            size="icon-sm"
+                            variant={layer.uppercase ? 'secondary' : 'ghost'}
+                            disabled={disabled}
+                            aria-pressed={layer.uppercase}
+                            label={m.meme_uppercase_label()}
+                            data-meme-uppercase="true"
+                            onClick={() => onPatch({ uppercase: !layer.uppercase })}>
+                            <span className="text-[11px] font-semibold tracking-tight">AA</span>
+                        </IconButton>
+                    </ActionTooltip>
+                    <ActionTooltip label={m.meme_background_band_label()}>
+                        <IconButton
+                            type="button"
+                            size="icon-sm"
+                            variant={layer.background !== null ? 'secondary' : 'ghost'}
+                            disabled={disabled}
+                            aria-pressed={layer.background !== null}
+                            label={m.meme_background_band_label()}
+                            data-meme-band="true"
+                            onClick={() =>
+                                onPatch({
+                                    background: layer.background === null ? '#000000' : null,
+                                })
+                            }>
+                            <TextBandIcon />
+                        </IconButton>
+                    </ActionTooltip>
                     {layer.background !== null ? (
                         <MemeColorField
                             label={m.meme_background_band_label()}
@@ -1304,6 +1836,24 @@ function FloatingLayerToolbar({
                             onChange={color => onPatch({ background: color })}
                         />
                     ) : null}
+                    <Separator orientation="vertical" className="h-5" />
+                </>
+            ) : layer.kind === 'shape' ? (
+                <>
+                    {layer.shape !== 'line' ? (
+                        <MemeColorField
+                            label={m.meme_canvas_color_label()}
+                            value={layer.fill ?? '#ef4444'}
+                            disabled={disabled}
+                            onChange={color => onPatch({ fill: color })}
+                        />
+                    ) : null}
+                    <MemeColorField
+                        label={m.meme_text_color_label()}
+                        value={layer.stroke ?? '#ffffff'}
+                        disabled={disabled}
+                        onChange={color => onPatch({ stroke: color })}
+                    />
                     <Separator orientation="vertical" className="h-5" />
                 </>
             ) : null}
@@ -1347,7 +1897,7 @@ function FloatingLayerToolbar({
                     size="icon-sm"
                     label={m.common_delete()}
                     disabled={disabled}
-                    className="text-destructive"
+                    className="text-state-failed"
                     onClick={onDelete}>
                     <TrashBinMinimalisticIcon aria-hidden="true" />
                 </IconButton>

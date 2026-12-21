@@ -8,6 +8,7 @@ export const MEME_SNAP_THRESHOLD = 6
 export type MemeTextAlign = 'left' | 'center' | 'right'
 export type MemeTextStylePreset = 'meme' | 'plain'
 export type MemeFontFamily = 'meme' | 'display' | 'body' | 'arabic' | 'persian'
+export type MemeShapeKind = 'rect' | 'circle' | 'line'
 
 export interface MemeTextLayer {
     id: string
@@ -38,7 +39,21 @@ export interface MemeImageLayer {
     rotation: number
 }
 
-export type MemeLayer = MemeTextLayer | MemeImageLayer
+export interface MemeShapeLayer {
+    id: string
+    kind: 'shape'
+    shape: MemeShapeKind
+    x: number
+    y: number
+    width: number
+    height: number
+    rotation: number
+    fill: string | null
+    stroke: string | null
+    strokeWidth: number
+}
+
+export type MemeLayer = MemeTextLayer | MemeImageLayer | MemeShapeLayer
 
 export type MemeCanvasPreset = 'source' | 'square' | 'portrait' | 'wide' | 'story'
 
@@ -54,6 +69,30 @@ export interface MemeBox {
     y: number
     width: number
     height: number
+}
+
+export function createMemeShapeLayer(
+    shape: MemeShapeKind,
+    overrides: Partial<MemeShapeLayer> = {}
+): MemeShapeLayer {
+    return {
+        id: overrides.id ?? crypto.randomUUID(),
+        kind: 'shape',
+        shape,
+        x: overrides.x ?? 0,
+        y: overrides.y ?? 0,
+        width: overrides.width ?? (shape === 'line' ? 320 : 240),
+        height: overrides.height ?? (shape === 'line' ? 12 : 180),
+        rotation: overrides.rotation ?? 0,
+        fill: overrides.fill !== undefined ? overrides.fill : shape === 'line' ? null : '#ef4444',
+        stroke:
+            overrides.stroke !== undefined
+                ? overrides.stroke
+                : shape === 'line'
+                  ? '#ef4444'
+                  : '#ffffff',
+        strokeWidth: overrides.strokeWidth ?? (shape === 'line' ? 8 : 4),
+    }
 }
 
 export function createMemeTextLayer(overrides: Partial<MemeTextLayer> = {}): MemeTextLayer {
@@ -275,7 +314,7 @@ function parseTextLayer(value: Record<string, unknown>): MemeTextLayer | null {
         width: Math.max(10, numberOr(value.width, 600)),
         rotation: numberOr(value.rotation, 0),
         text: stringOr(value.text, ''),
-        fontSize: Math.min(512, Math.max(6, numberOr(value.fontSize, 72))),
+        fontSize: Math.round(Math.min(512, Math.max(6, numberOr(value.fontSize, 72)))),
         face,
         fontStyle: stringOr(value.fontStyle, '700'),
         align,
@@ -298,6 +337,26 @@ function parseImageLayer(value: Record<string, unknown>): MemeImageLayer | null 
         width: Math.max(1, numberOr(value.width, 100)),
         height: Math.max(1, numberOr(value.height, 100)),
         rotation: numberOr(value.rotation, 0),
+    }
+}
+
+function parseShapeLayer(value: Record<string, unknown>): MemeShapeLayer | null {
+    if (typeof value.id !== 'string' || !value.id) return null
+    const shape: MemeShapeKind = ['rect', 'circle', 'line'].includes(value.shape as string)
+        ? (value.shape as MemeShapeKind)
+        : 'rect'
+    return {
+        id: value.id,
+        kind: 'shape',
+        shape,
+        x: numberOr(value.x, 0),
+        y: numberOr(value.y, 0),
+        width: Math.max(10, numberOr(value.width, 200)),
+        height: Math.max(4, numberOr(value.height, shape === 'line' ? 12 : 160)),
+        rotation: numberOr(value.rotation, 0),
+        fill: typeof value.fill === 'string' ? value.fill : null,
+        stroke: typeof value.stroke === 'string' ? value.stroke : null,
+        strokeWidth: Math.min(48, Math.max(0, Math.round(numberOr(value.strokeWidth, 4)))),
     }
 }
 
@@ -329,7 +388,9 @@ export function parseMemeDocument(value: unknown): MemeDocument | null {
                     ? parseTextLayer(entry)
                     : entry.kind === 'image'
                       ? parseImageLayer(entry)
-                      : null
+                      : entry.kind === 'shape'
+                        ? parseShapeLayer(entry)
+                        : null
             if (layer) layers.push(layer)
         }
     }
