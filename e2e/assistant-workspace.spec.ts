@@ -1661,7 +1661,6 @@ for (const width of [1440, 390]) {
             await expect(
                 section.getByRole('textbox', { name: en.assistant_settings_model, exact: true })
             ).toHaveValue('fake-whisper')
-            await expect(section).toContainText(en.transcription_settings_privacy)
             await expect(
                 section.getByRole('button', { name: en.common_save, exact: true })
             ).toHaveCount(0)
@@ -1670,6 +1669,8 @@ for (const width of [1440, 390]) {
                     .locator('[data-settings-card="true"]')
                     .getByRole('button', { name: en.assistant_settings_test, exact: true })
             ).toBeVisible()
+            await section.locator('[data-slot="disclosure-trigger"]').click()
+            await expect(section).toContainText(en.transcription_settings_privacy)
             const maxSecondsInput = section.getByLabel(en.transcription_settings_max_seconds, {
                 exact: true,
             })
