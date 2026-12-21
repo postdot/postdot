@@ -39,6 +39,7 @@ import { assistantSettingsHref } from '@/lib/assistant-settings-location'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { formatMessageNumber } from '@/lib/message-number'
 import { getModifierKey } from '@/lib/shortcuts'
+import { playSoundCue } from '@/lib/sound-cues'
 import { useReducedMotion } from '@/lib/use-reduced-motion'
 import * as m from '@/paraglide/messages.js'
 
@@ -319,15 +320,22 @@ export function AssistantDictation({
             const seconds = Math.floor((Date.now() - started) / 1000)
             setElapsed(seconds)
             // The limit the administrator set; the server bounds the size the same way.
-            if (seconds >= transcription.maxSeconds && next.state === 'recording') next.stop()
+            if (seconds >= transcription.maxSeconds && next.state === 'recording') {
+                playSoundCue('dictation-stop')
+                next.stop()
+            }
         }, 250)
         next.start()
         setPhase('recording')
+        playSoundCue('dictation-start')
     }
 
     function stop(keep: boolean) {
         discard.current = !keep
-        if (recorder.current?.state === 'recording') recorder.current.stop()
+        if (recorder.current?.state === 'recording') {
+            playSoundCue('dictation-stop')
+            recorder.current.stop()
+        }
     }
 
     startRef.current = start

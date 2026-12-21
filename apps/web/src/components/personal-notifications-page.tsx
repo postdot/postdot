@@ -23,6 +23,7 @@ import {
     SettingsStatusLine,
     useTransientStatus,
 } from '@/components/settings-layout'
+import { SoundNotificationSettingsRows } from '@/components/sound-notification-preferences'
 import { api, describeApiError, formatApiError } from '@/lib/api'
 import {
     browserTimeZone,
@@ -156,6 +157,13 @@ export function PersonalNotificationsPage() {
                             />
                         ))}
                     </div>
+                </SettingsCard>
+            </SettingsSection>
+            <SettingsSection
+                id="personal-notifications-browser"
+                title={m.notification_browser_section_title()}>
+                <SettingsCard>
+                    <SoundNotificationSettingsRows />
                 </SettingsCard>
             </SettingsSection>
         </SettingsPage>

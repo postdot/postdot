@@ -56,10 +56,12 @@ import { notificationQueryKeys } from '@/lib/project-query-keys'
 import { subscribeUserRealtimeStatus } from '@/lib/project-realtime'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
 import { sharedAssistant, sharedAssistantKey } from '@/lib/shared-assistant'
+import { playSoundCue, sendBrowserNotification } from '@/lib/sound-cues'
 import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
 
 import { NotificationEmailPreferences } from './notification-email-preferences'
+import { SoundNotificationPreferenceFields } from './sound-notification-preferences'
 
 interface NotificationInboxProps {
     readonly projectId: string | null
@@ -320,6 +322,16 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
     const unreadCount =
         (mentionInbox?.unread ?? 0) +
         (projectId === null ? (inbox?.totalUnreadCount ?? 0) : (inbox?.unreadCount ?? 0))
+    // A new arrival earns one soft cue, and a browser alert while hidden.
+    // The first load only sets the baseline, so opening Studio stays quiet.
+    const previousUnreadCount = useRef<number | null>(null)
+    useEffect(() => {
+        if (previousUnreadCount.current !== null && unreadCount > previousUnreadCount.current) {
+            playSoundCue('notification')
+            sendBrowserNotification(m.notification_new_title(), m.notification_new_body())
+        }
+        previousUnreadCount.current = unreadCount
+    }, [unreadCount])
     const notifications = inbox?.notifications ?? []
     const groups = groupNotifications(notifications)
     const zoneFor = (notification: Notification) =>
@@ -553,6 +565,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                                 workingKind={workingPreferenceKind}
                                 onChange={updatePreference}
                             />
+                            <SoundNotificationPreferenceFields />
                             <NotificationEmailPreferences
                                 key={projectId}
                                 onNavigate={() => setOpen(false)}

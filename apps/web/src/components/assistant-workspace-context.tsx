@@ -36,6 +36,8 @@ import {
     sharedAssistantKey,
     type SharedScope,
 } from '@/lib/shared-assistant'
+import { playSoundCue, sendBrowserNotification } from '@/lib/sound-cues'
+import * as m from '@/paraglide/messages.js'
 
 type AssistantStatusReason =
     | 'not_configured'
@@ -435,6 +437,20 @@ function useWorkspace(userId: string) {
         }
         wasRunning.current = state.running
     }, [state.running])
+    // A finished reply earns a soft cue, and a browser alert while this tab is
+    // hidden. The run must be over, not only paused for approval, and a failed
+    // run gets neither the ready chime nor the ready alert.
+    const wasWorking = useRef(false)
+    useEffect(() => {
+        if (wasWorking.current && !working && !state.running && state.failure === null) {
+            playSoundCue('assistant-done')
+            sendBrowserNotification(
+                m.notification_assistant_done_title(),
+                m.notification_assistant_done_body()
+            )
+        }
+        wasWorking.current = working
+    }, [working, state.running, state.failure])
     // The panel opens by itself when the Assistant starts using the browser
     // in this conversation. It never takes focus, it never reopens after the
     // person closed it during the same turn, and on a phone it stays a strip
