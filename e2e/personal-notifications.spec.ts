@@ -31,7 +31,9 @@ test('configures a personal notification channel and turns on its alerts', async
     await expect(
         page.getByText(en.personal_notifications_events_empty, { exact: true })
     ).toBeVisible()
-    await expect(page.getByRole('switch')).toHaveCount(0)
+    await expect(
+        page.locator('section[aria-labelledby="personal-notifications-events"]').getByRole('switch')
+    ).toHaveCount(0)
 
     const alertName = (event: string, channel: string) =>
         renderCatalogMessage(en.personal_notifications_alert_by, 'en', {
