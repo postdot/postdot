@@ -7,16 +7,15 @@ function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
         <SwitchPrimitive.Root
             data-slot="switch"
             className={cn(
-                // An off switch is a control, so its track has to be perceivable on the card it
-                // sits on. A muted-foreground track keeps 3:1 against the raised surface in both
-                // themes (QA2A-14), where the old accent fill measured about 1.2:1.
-                'group/switch relative inline-flex h-5.5 w-10 shrink-0 cursor-pointer items-center rounded-full bg-muted-foreground/70 shadow-field transition-[background-color,box-shadow] duration-(--duration-fast) ease-(--ease-standard) outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:bg-primary data-disabled:pointer-events-none data-disabled:opacity-50 data-checked:data-disabled:opacity-100',
+                // Exact even pixel geometry (20px track, 2px inset, 16px thumb) avoids
+                // sub-pixel / odd-pixel vertical rounding drift in Firefox at 100% zoom.
+                'group/switch relative inline-flex h-[20px] w-[36px] shrink-0 cursor-pointer items-center rounded-full bg-muted-foreground/70 p-[2px] transition-[background-color,box-shadow] duration-(--duration-fast) ease-(--ease-standard) outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:bg-primary data-disabled:pointer-events-none data-disabled:opacity-50 data-checked:data-disabled:opacity-100',
                 className
             )}
             {...props}>
             <SwitchPrimitive.Thumb
                 data-slot="switch-thumb"
-                className="pointer-events-none block size-4 translate-x-0.75 rounded-full bg-white shadow-control transition-transform duration-(--duration-fast) ease-(--ease-standard) group-data-checked/switch:translate-x-5.25"
+                className="pointer-events-none block size-[16px] translate-x-0 rounded-full bg-white shadow-xs transition-transform duration-(--duration-fast) ease-(--ease-standard) group-data-checked/switch:translate-x-[16px]"
             />
         </SwitchPrimitive.Root>
     )
