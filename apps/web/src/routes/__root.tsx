@@ -18,8 +18,8 @@ export const Route = createRootRoute({
     notFoundComponent: NotFoundState,
 })
 
-function RootError({ reset }: ErrorComponentProps) {
-    return <AppErrorState reset={reset} />
+function RootError({ error, reset }: ErrorComponentProps) {
+    return <AppErrorState error={error} reset={reset} />
 }
 
 function RootLayout() {
