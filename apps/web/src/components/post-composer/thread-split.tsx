@@ -11,6 +11,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { api } from '@/lib/api'
 import { formatMessageNumber } from '@/lib/message-number'
 import { projectQueryKeys } from '@/lib/project-realtime'
+import { publicationFirstCommentOrNull } from '@/lib/publication-first-comment'
 import { readTargetField, updateTargetField } from '@/lib/target-editor'
 import * as m from '@/paraglide/messages.js'
 
@@ -82,9 +83,14 @@ export function ThreadSplitSuggestion({
         'first-comment',
     ]
     // The same read as the first comment panel, so the two share one answer.
+    // No first comment capability answers 404: that resolves to no comment,
+    // never an error state that looks like revoked access.
     const comment = useQuery({
         queryKey: commentKey,
-        queryFn: () => api.getPublicationFirstComment(projectId, publicationId),
+        queryFn: () =>
+            publicationFirstCommentOrNull(() =>
+                api.getPublicationFirstComment(projectId, publicationId)
+            ),
         enabled: detection?.reply != null,
         staleTime: 0,
         refetchOnWindowFocus: false,

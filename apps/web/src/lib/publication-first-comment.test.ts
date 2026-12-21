@@ -19,6 +19,8 @@ import {
     firstCommentSubmitRevision,
     firstCommentTextProblem,
     firstCommentVersion,
+    isMissingPublicationFirstComment,
+    publicationFirstCommentOrNull,
     type FirstCommentVersion,
     type PublicationFirstCommentItem,
     type PublicationFirstCommentResponse,
@@ -402,5 +404,35 @@ describe('Mastodon prepared comment envelope', () => {
         expect(
             firstCommentExternalLinkAllowed('https://social.example/@owner/123', 'mastodon', null)
         ).toBe(false)
+    })
+
+    test('a 404 not_found read is no first comment, not an access refusal', async () => {
+        // The API answers 404 `not_found` when a publication has no first
+        // comment capability or row. That is an ordinary state for the
+        // editor, so the shared query must resolve to null instead of
+        // entering an error state that looks like revoked access.
+        const missing = Object.assign(new Error('Publication not found'), {
+            status: 404,
+            code: 'not_found',
+        })
+        expect(isMissingPublicationFirstComment(missing)).toBe(true)
+        expect(isMissingPublicationFirstComment({ status: 404, code: 'post_in_trash' })).toBe(false)
+        expect(isMissingPublicationFirstComment({ status: 403, code: 'forbidden' })).toBe(false)
+        await expect(
+            publicationFirstCommentOrNull(async () => {
+                throw missing
+            })
+        ).resolves.toBeNull()
+        await expect(publicationFirstCommentOrNull(async () => response())).resolves.toEqual(
+            response()
+        )
+        await expect(
+            publicationFirstCommentOrNull(async () => {
+                throw Object.assign(new Error('Forbidden'), {
+                    status: 403,
+                    code: 'forbidden',
+                })
+            })
+        ).rejects.toMatchObject({ status: 403 })
     })
 })

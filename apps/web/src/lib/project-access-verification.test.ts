@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
+    accessFailureFingerprint,
     classifyMembershipVerificationError,
     createProjectAccessState,
     decideConfirmedReconcile,
+    decideVerificationRecovery,
+    isAccessRefusalError,
     projectAccessReducer,
 } from '@/lib/project-access-verification'
 
@@ -116,6 +119,58 @@ describe('project access verification', () => {
                 serverSourceConflict: true,
             })
         ).toEqual({ kind: 'keep-local', conflict: true })
+    })
+
+    test('classifies only 403 and 404 refusals as possible access changes', () => {
+        expect(isAccessRefusalError({ status: 403, code: 'forbidden' })).toBe(true)
+        expect(isAccessRefusalError({ status: 404, code: 'not_found' })).toBe(true)
+        // A post in the trash is post state, never an access signal.
+        expect(isAccessRefusalError({ status: 404, code: 'post_in_trash' })).toBe(false)
+        expect(isAccessRefusalError({ status: 401, code: 'unauthenticated' })).toBe(false)
+        expect(isAccessRefusalError({ status: 500, code: 'not_found' })).toBe(false)
+        expect(isAccessRefusalError(new TypeError('fetch failed'))).toBe(false)
+        expect(isAccessRefusalError(null)).toBe(false)
+    })
+
+    test('fingerprints one query failure by its hash and error time', () => {
+        expect(accessFailureFingerprint('["project","p1"]', 1234)).toBe('["project","p1"]@1234')
+        // The same failure re-emitted keeps its fingerprint; a refetch that
+        // refuses again is a new failure at a new time.
+        expect(accessFailureFingerprint('["project","p1"]', 1234)).toBe(
+            accessFailureFingerprint('["project","p1"]', 1234)
+        )
+        expect(accessFailureFingerprint('["project","p1"]', 5678)).not.toBe(
+            accessFailureFingerprint('["project","p1"]', 1234)
+        )
+    })
+
+    test('restores confirmed access without reconciling when membership is unchanged', () => {
+        // A sub-resource 404 (for example first-comment) while membership
+        // still confirms the same role must not invalidate project reads or
+        // restart realtime: either one refetches the failing query and the
+        // refusal loop restarts.
+        expect(
+            decideVerificationRecovery({
+                previousStatus: 'confirmed',
+                previousRole: 'owner',
+                nextRole: 'owner',
+            })
+        ).toBe('restore-only')
+        // A role change and a recovery from technical-error still reconcile.
+        expect(
+            decideVerificationRecovery({
+                previousStatus: 'confirmed',
+                previousRole: 'editor',
+                nextRole: 'viewer',
+            })
+        ).toBe('reconcile')
+        expect(
+            decideVerificationRecovery({
+                previousStatus: 'technical-error',
+                previousRole: 'owner',
+                nextRole: 'owner',
+            })
+        ).toBe('reconcile')
     })
 
     test('keeps a divergent draft without conflict when revisions agree', () => {

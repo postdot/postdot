@@ -110,7 +110,7 @@ function ProjectDashboardFrame() {
                 publisherConnections={projectDashboard.connections}
                 projectRole={
                     lifecycle.data?.state === 'active' &&
-                    projectDashboard.access.status === 'confirmed'
+                    projectDashboard.access.status !== 'denied'
                         ? projectDashboard.projectRole
                         : 'viewer'
                 }

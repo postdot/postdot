@@ -123,6 +123,33 @@ export function firstCommentFormEditable(
     )
 }
 
+/**
+ * The first-comment read answers 404 `not_found` when a publication has no
+ * first comment capability or row. Structural like the access checks, so
+ * this module keeps no runtime dependency on the API client.
+ */
+export function isMissingPublicationFirstComment(error: unknown): boolean {
+    if (typeof error !== 'object' || error === null) return false
+    const { status, code } = error as { readonly status?: unknown; readonly code?: unknown }
+    return status === 404 && code === 'not_found'
+}
+
+/**
+ * Load the first comment, resolving to `null` when none can exist. The
+ * missing case is an ordinary editor state, never an access refusal: it
+ * must not enter a query error state that looks like revoked access.
+ */
+export async function publicationFirstCommentOrNull(
+    load: () => Promise<PublicationFirstCommentResponse>
+): Promise<PublicationFirstCommentResponse | null> {
+    try {
+        return await load()
+    } catch (error) {
+        if (isMissingPublicationFirstComment(error)) return null
+        throw error
+    }
+}
+
 /** Cancelling unsent work is the destructive action, so it needs management. */
 export function firstCommentCancellable(
     response: PublicationFirstCommentResponse,
