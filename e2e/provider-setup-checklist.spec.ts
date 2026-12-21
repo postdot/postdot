@@ -57,6 +57,12 @@ const oneStateWord = new RegExp(
         .join('|')})$`
 )
 
+async function openSetupChecklist(page: Page) {
+    const summary = page.locator('#platform-setup > summary')
+    await expect(summary).toBeVisible()
+    await summary.click()
+}
+
 test('shows one state word per platform and opens the X checklist with its callback and scopes', async ({
     page,
 }, info) => {
@@ -65,6 +71,7 @@ test('shows one state word per platform and opens the X checklist with its callb
     await expect(
         page.getByRole('heading', { name: en.provider_setup_title, exact: true })
     ).toBeVisible()
+    await openSetupChecklist(page)
 
     // Every platform says where it stands in exactly one of the four words. A
     // deployment may supply an application from its environment, so the word
@@ -126,6 +133,7 @@ test('reports a saved application as needing the callback on a loopback address,
     })
     expect(created.status()).toBe(201)
     await page.goto('/dashboard/settings/provider-applications?projectId=none')
+    await openSetupChecklist(page)
     const x = row(page, 'X')
     await expect(x).toContainText(en.provider_setup_state_callback_needed_label)
     await expect(page.getByRole('link', { name: en.provider_setup_public_url_link })).toBeVisible()
@@ -191,6 +199,7 @@ test('names every state and shows the LinkedIn review boundary on a public addre
         })
     )
     await page.goto('/dashboard/settings/provider-applications?projectId=none')
+    await openSetupChecklist(page)
     await expect(
         page.getByText(
             renderCatalogMessage(en.provider_setup_public_url_ok, 'en', {
@@ -273,6 +282,7 @@ test('runs the connection test and names the step that failed', async ({ page },
         })
     })
     await page.goto('/dashboard/settings/provider-applications?projectId=none')
+    await openSetupChecklist(page)
 
     const x = row(page, 'X')
     await x.getByRole('button', { name: en.provider_setup_open, exact: true }).click()

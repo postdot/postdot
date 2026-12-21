@@ -12,7 +12,7 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/ideas')({
 function IdeasRoute() {
     const { project } = useProjectDashboard()
     return (
-        <PageFrame title={m.ideas_title()}>
+        <PageFrame column="management" title={m.ideas_title()}>
             <ProjectIdeasPage projectId={project.id} timeZone={project.timeZone} />
         </PageFrame>
     )

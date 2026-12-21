@@ -22,10 +22,12 @@ import {
     ApplicationPlatformPill,
     selectApplicationPlatform,
 } from '@/components/provider-application-form-fields'
+import { PlatformSetupSummary } from '@/components/provider-setup-checklist'
 import {
     type ProviderApplication,
     type ProviderApplicationInput,
     type ProviderApplicationProvider,
+    type ProviderSetupRow,
 } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 import { defaultApplicationProvider, defaultHandleResolver } from '@/providers/application-settings'
@@ -73,6 +75,7 @@ interface ProviderApplicationFormProps {
     readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void
     readonly pending: boolean
     readonly callbacks: Readonly<Record<string, string>>
+    readonly setupRow?: ProviderSetupRow
 }
 
 /**
@@ -99,6 +102,7 @@ function ProviderApplicationWizard({
     onSubmit,
     pending,
     callbacks,
+    setupRow,
 }: ProviderApplicationFormProps) {
     const [step, setStep] = useState<WizardStep>('platform')
     const [showsErrors, setShowsErrors] = useState(false)
@@ -171,6 +175,9 @@ function ProviderApplicationWizard({
                             onChange={() => show('platform')}
                             disabled={pending}
                         />
+                        {setupRow !== undefined ? (
+                            <PlatformSetupSummary defaultOpen row={setupRow} />
+                        ) : null}
                         <FieldGroup className="gap-4">
                             <ApplicationCredentialFields
                                 editingId={editingId}
@@ -312,6 +319,7 @@ function ProviderApplicationFormView({
     onSubmit,
     pending,
     callbacks,
+    setupRow,
 }: ProviderApplicationFormProps) {
     const canSubmit =
         form.name.trim() !== '' &&
@@ -322,6 +330,9 @@ function ProviderApplicationFormView({
         <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={onSubmit}>
             <fieldset disabled={pending} className="min-h-0 min-w-0 space-y-5 overflow-y-auto">
                 <ApplicationPlatformBadge providerId={form.providerId} />
+                {setupRow !== undefined ? (
+                    <PlatformSetupSummary defaultOpen={false} row={setupRow} />
+                ) : null}
                 <FieldGroup className="gap-4">
                     <ApplicationCredentialFields
                         editingId={editingId}

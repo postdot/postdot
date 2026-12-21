@@ -151,7 +151,7 @@ test('assigning a post narrows the queue to mine, and an idea becomes a post', a
     await page.goto(`/dashboard/projects/${projectId}/ideas`)
     await expect(page.getByRole('heading', { name: 'Ideas' })).toBeVisible()
     await page.getByLabel('New idea').fill('Ask the pilot about the last crossing.')
-    await page.getByRole('button', { name: 'New idea' }).click()
+    await page.getByRole('button', { name: 'Add' }).click()
     await expect(page.getByText('Ask the pilot about the last crossing.')).toBeVisible()
     await page.getByRole('link', { name: 'Turn into a post' }).click()
     await expect(page).toHaveURL(new RegExp(`/posts/[A-Za-z0-9-]+$`))

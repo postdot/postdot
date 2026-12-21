@@ -9,6 +9,7 @@ import {
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CameraIcon } from '@solar-icons/react/linear/camera'
+import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { UploadIcon } from '@solar-icons/react/linear/upload'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -44,6 +45,7 @@ export function MediaLibraryPage() {
                     }}
                     renderHeader={({
                         disabled,
+                        onCreateMeme,
                         onImport,
                         onImportFromUrl,
                         onTakePhoto,
@@ -53,7 +55,8 @@ export function MediaLibraryPage() {
                         headerAction
                             ? createPortal(
                                   readOnly || view === 'trash' ? null : onImportFromUrl ||
-                                    onTakePhoto ? (
+                                    onTakePhoto ||
+                                    onCreateMeme ? (
                                       <ButtonGroup>
                                           <Button
                                               type="button"
@@ -102,6 +105,15 @@ export function MediaLibraryPage() {
                                                           onClick={onTakePhoto}>
                                                           <CameraIcon aria-hidden="true" />
                                                           {m.media_import_take_photo()}
+                                                      </DropdownMenuItem>
+                                                  ) : null}
+                                                  {onCreateMeme ? (
+                                                      <DropdownMenuItem
+                                                          disabled={disabled}
+                                                          data-media-import-menu-item="meme"
+                                                          onClick={onCreateMeme}>
+                                                          <GalleryAddIcon aria-hidden="true" />
+                                                          {m.media_source_blank_meme_label()}
                                                       </DropdownMenuItem>
                                                   ) : null}
                                               </DropdownMenuContent>

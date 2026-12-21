@@ -26,6 +26,7 @@ import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { FullScreenIcon } from '@solar-icons/react/linear/full-screen'
+import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
 import { GalleryEditIcon } from '@solar-icons/react/linear/gallery-edit'
 import { QuitFullScreenIcon } from '@solar-icons/react/linear/quit-full-screen'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
@@ -40,7 +41,6 @@ import {
     type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { FullScreen, useFullScreenHandle } from 'react-full-screen'
 
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaReference } from '@/lib/api'
@@ -152,6 +152,7 @@ export interface MediaViewerProps {
         readonly onChange: (value: string) => void
     }
     readonly onEdit?: (asset: MediaReference) => void
+    readonly onMakeMeme?: (asset: MediaReference) => void
     readonly onRequestDelete?: (asset: MediaReference) => void
 }
 
@@ -165,12 +166,13 @@ export function MediaViewer({
     getOriginRect,
     descriptionEditor,
     onEdit,
+    onMakeMeme,
     onRequestDelete,
 }: MediaViewerProps) {
     useLanguage()
 
     const descriptionId = useId()
-    const fullScreenHandle = useFullScreenHandle()
+    const [expanded, setExpanded] = useState(false)
     const reduceMotion = useReducedMotion()
     const featuresReady = useMotionFeaturesReady()
     const zoomControlsRef = useRef<MediaViewerZoomControlsHandle>(null)
@@ -188,7 +190,12 @@ export function MediaViewer({
     const currentAsset = gallery[assetIndex] ?? asset
     const hasNavigation = gallery.length > 1
 
-    const stageRef = useRef<HTMLDivElement>(null)
+    const stageRef = useRef<HTMLDivElement | null>(null)
+    const [stageNode, setStageNode] = useState<HTMLDivElement | null>(null)
+    const setStageElement = useCallback((node: HTMLDivElement | null) => {
+        stageRef.current = node
+        setStageNode(node)
+    }, [])
     const contentRef = useRef<HTMLDivElement>(null)
     const [stageSize, setStageSize] = useState({ width: 0, height: 0 })
     const stageSizeRef = useRef(stageSize)
@@ -196,6 +203,9 @@ export function MediaViewer({
     const [peek, setPeek] = useState<ViewerPeek | null>(null)
     const peekDirectionRef = useRef<1 | -1>(1)
     const [flight, setFlight] = useState<ViewerFlight | null>(null)
+    const [pendingOpenFlight, setPendingOpenFlight] = useState(
+        () => open && !reduceMotion && featuresReady && getOriginRect !== undefined
+    )
     const [dragging, setDragging] = useState(false)
     const pointerTypeRef = useRef('mouse')
     const closingRef = useRef(false)
@@ -221,23 +231,25 @@ export function MediaViewer({
     )
 
     useEffect(() => {
-        const stage = stageRef.current
-        if (stage === null || typeof ResizeObserver === 'undefined') return
-        const observer = new ResizeObserver(() => {
-            const rect = stage.getBoundingClientRect()
+        if (stageNode === null) return
+        const measure = () => {
+            const rect = stageNode.getBoundingClientRect()
             setStageSize(current =>
                 current.width === rect.width && current.height === rect.height
                     ? current
                     : { width: rect.width, height: rect.height }
             )
-        })
-        observer.observe(stage)
+        }
+        measure()
+        if (typeof ResizeObserver === 'undefined') return
+        const observer = new ResizeObserver(measure)
+        observer.observe(stageNode)
         return () => observer.disconnect()
-    }, [])
+    }, [stageNode])
 
     useEffect(() => {
-        if (!open && fullScreenHandle.active) void fullScreenHandle.exit()
-    }, [fullScreenHandle, open])
+        if (!open) setExpanded(false)
+    }, [open])
 
     useEffect(() => {
         setZoomStatus(defaultZoomStatus)
@@ -298,7 +310,7 @@ export function MediaViewer({
     const requestClose = useCallback(() => {
         if (closingRef.current) return
         closingRef.current = true
-        if (fullScreenHandle.active) void fullScreenHandle.exit()
+        setExpanded(false)
         if (reduceMotion || !featuresReady) {
             forwardClose()
             return
@@ -325,15 +337,7 @@ export function MediaViewer({
             to: origin,
             src: img.currentSrc || img.src,
         })
-    }, [
-        featuresReady,
-        forwardClose,
-        fullScreenHandle,
-        isImageAsset,
-        isZoomed,
-        reduceMotion,
-        slideOpacity,
-    ])
+    }, [featuresReady, forwardClose, isImageAsset, isZoomed, reduceMotion, slideOpacity])
 
     function handleOpenChange(nextOpen: boolean) {
         if (!nextOpen) {
@@ -344,16 +348,21 @@ export function MediaViewer({
     }
 
     function handleFullscreenToggle() {
-        void (fullScreenHandle.active ? fullScreenHandle.exit() : fullScreenHandle.enter())
+        setExpanded(current => !current)
     }
 
     function handleEdit() {
-        if (fullScreenHandle.active) void fullScreenHandle.exit()
+        setExpanded(false)
         if (currentAsset !== null) onEdit?.(currentAsset)
     }
 
+    function handleMakeMeme() {
+        setExpanded(false)
+        if (currentAsset !== null) onMakeMeme?.(currentAsset)
+    }
+
     function handleDelete() {
-        if (fullScreenHandle.active) void fullScreenHandle.exit()
+        setExpanded(false)
         if (currentAsset !== null) onRequestDelete?.(currentAsset)
     }
 
@@ -372,7 +381,19 @@ export function MediaViewer({
             const token = ++navTokenRef.current
             peekDirectionRef.current = direction
             setPeek({ asset: neighbor, direction })
-            const width = stageSizeRef.current.width
+            const width =
+                stageSizeRef.current.width ||
+                stageRef.current?.getBoundingClientRect().width ||
+                (typeof window !== 'undefined' ? window.innerWidth : 0)
+            if (width > 0 && stageSizeRef.current.width !== width) {
+                stageSizeRef.current = {
+                    width,
+                    height:
+                        stageSizeRef.current.height ||
+                        stageRef.current?.getBoundingClientRect().height ||
+                        0,
+                }
+            }
             const target = direction > 0 ? -width : width
             const progress = fromDrag ? clampProgress(Math.abs(x.get()) / Math.max(1, width)) : 0
             const durationMs = fromDrag
@@ -454,36 +475,67 @@ export function MediaViewer({
     })
 
     // The shared open: fly the image from the thumbnail it was opened from.
-    // Waits for the photo to decode so the flight lands on its real bounds,
-    // and for the async features so a cold chunk never strands the ghost.
-    // Runs once per open session; paging never re-triggers it.
+    // The stage slide stays hidden (`pendingOpenFlight`) from frame 0 until
+    // the flight hands off, so the user never sees a second full-size copy
+    // sitting behind the growing thumbnail.
     useLayoutEffect(() => {
         if (!open) {
             flightStartedRef.current = false
+            setPendingOpenFlight(false)
             return
         }
-        if (reduceMotion || !featuresReady || closingRef.current || flightStartedRef.current) {
+        if (
+            reduceMotion ||
+            !featuresReady ||
+            closingRef.current ||
+            flightStartedRef.current ||
+            !isImageAsset ||
+            getOriginRectRef.current === undefined
+        ) {
+            setPendingOpenFlight(false)
             return
         }
-        const img = stageRef.current?.querySelector('img') ?? null
-        if (img === null || !isImageAsset) return
+        if (stageNode === null) return
+        const img = stageNode.querySelector('img')
+        if (img === null) {
+            setPendingOpenFlight(false)
+            return
+        }
+        setPendingOpenFlight(true)
         const token = ++flightTokenRef.current
+        const fallbackTimer = window.setTimeout(() => {
+            if (flightTokenRef.current === token && !flightStartedRef.current) {
+                setPendingOpenFlight(false)
+            }
+        }, 350)
         const start = () => {
+            window.clearTimeout(fallbackTimer)
             if (flightTokenRef.current !== token || flightStartedRef.current) return
-            const getOrigin = getOriginRectRef.current
-            const origin = getOrigin?.() ?? null
+            const origin = getOriginRectRef.current?.() ?? null
             const target = visibleImageRect(img)
-            if (origin === null || target === null) return
+            if (origin === null || target === null) {
+                setPendingOpenFlight(false)
+                return
+            }
             flightStartedRef.current = true
-            slideOpacity.set(0)
             setFlight({ mode: 'open', from: origin, to: target, src: img.currentSrc || img.src })
         }
+        const abort = () => {
+            window.clearTimeout(fallbackTimer)
+            if (flightTokenRef.current === token && !flightStartedRef.current) {
+                setPendingOpenFlight(false)
+            }
+        }
         if (img.complete && img.naturalWidth > 0) start()
-        else img.addEventListener('load', start, { once: true })
+        else {
+            img.addEventListener('load', start, { once: true })
+            img.addEventListener('error', abort, { once: true })
+        }
         return () => {
+            window.clearTimeout(fallbackTimer)
             flightTokenRef.current += 1
         }
-    }, [open, reduceMotion, featuresReady, isImageAsset, slideOpacity])
+    }, [open, reduceMotion, featuresReady, isImageAsset, stageNode])
 
     function handleFlightComplete() {
         if (flight === null) return
@@ -491,14 +543,9 @@ export function MediaViewer({
             forwardClose()
             return
         }
-        // Open: hand off to the real image once it has decoded, in one frame.
-        const img = stageRef.current?.querySelector('img') ?? null
-        const reveal = () => {
-            slideOpacity.set(1)
-            setFlight(null)
-        }
-        if (img !== null && !img.complete) img.addEventListener('load', reveal, { once: true })
-        else reveal()
+        // Open: reveal the stage slide and unmount the ghost in the exact same render.
+        setPendingOpenFlight(false)
+        setFlight(null)
     }
 
     function showPeek(neighbor: MediaReference | null, direction: 1 | -1) {
@@ -660,11 +707,15 @@ export function MediaViewer({
                     showCloseButton={false}
                     contentTransition={false}
                     data-media-viewer="true"
-                    className="flex h-[calc(100vh-1rem)] max-h-[calc(100vh-1rem)] flex-col gap-0 overflow-hidden sm:h-[min(82vh,52rem)] sm:max-h-[min(82vh,52rem)] sm:w-full">
+                    data-media-viewer-expanded={expanded ? 'true' : undefined}
+                    className={
+                        expanded
+                            ? 'flex h-dvh max-h-dvh w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 sm:h-dvh sm:max-h-dvh sm:w-screen sm:max-w-none'
+                            : 'flex h-[calc(100vh-1rem)] max-h-[calc(100vh-1rem)] flex-col gap-0 overflow-hidden sm:h-[min(82vh,52rem)] sm:max-h-[min(82vh,52rem)] sm:w-full'
+                    }>
                     <TooltipProvider delay={450}>
-                        <FullScreen
-                            handle={fullScreenHandle}
-                            className={`flex min-h-0 w-full flex-1 flex-col ${fullScreenHandle.active ? 'bg-background' : 'bg-surface-canvas'}`}>
+                        <div
+                            className={`flex min-h-0 w-full flex-1 flex-col ${expanded ? 'bg-background' : 'bg-surface-canvas'}`}>
                             <DialogHeader className="flex shrink-0 flex-row items-center gap-3 border-b border-border/60 bg-surface-inset px-4 py-3 sm:px-5">
                                 <div className="min-w-0 flex-1">
                                     <div className="flex min-w-0 items-baseline gap-3 pe-2">
@@ -704,7 +755,7 @@ export function MediaViewer({
                                             variant="secondary"
                                             size="icon-sm"
                                             label={
-                                                fullScreenHandle.active
+                                                expanded
                                                     ? messages.media_viewer_exit_fullscreen()
                                                     : messages.media_viewer_fullscreen()
                                             }
@@ -712,7 +763,7 @@ export function MediaViewer({
                                             data-media-viewer-fullscreen="true"
                                             className="bg-surface-overlay text-foreground shadow-field hover:bg-surface-field"
                                             onClick={handleFullscreenToggle}>
-                                            {fullScreenHandle.active ? (
+                                            {expanded ? (
                                                 <QuitFullScreenIcon aria-hidden="true" />
                                             ) : (
                                                 <FullScreenIcon aria-hidden="true" />
@@ -737,7 +788,7 @@ export function MediaViewer({
 
                             <main className="flex min-h-0 flex-1 flex-col">
                                 <div
-                                    ref={stageRef}
+                                    ref={setStageElement}
                                     data-media-viewer-image-stage="true"
                                     className="group/media-stage relative min-h-0 flex-1 overflow-hidden bg-background">
                                     {peek !== null ? (
@@ -768,6 +819,10 @@ export function MediaViewer({
                                             x,
                                             y,
                                             opacity: slideOpacity,
+                                            visibility:
+                                                pendingOpenFlight || flight !== null
+                                                    ? 'hidden'
+                                                    : 'visible',
                                             cursor: dragging
                                                 ? 'grabbing'
                                                 : canSwipe
@@ -882,8 +937,9 @@ export function MediaViewer({
                                 </Field>
                             ) : null}
 
-                            {allowDelete || (image && onEdit !== undefined) ? (
-                                <footer className="flex shrink-0 justify-end gap-1 border-t border-border/60 bg-muted px-4 py-3 sm:px-5">
+                            {allowDelete ||
+                            (image && (onEdit !== undefined || onMakeMeme !== undefined)) ? (
+                                <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border/60 bg-muted px-4 py-3 sm:px-5">
                                     {allowDelete ? (
                                         <Button
                                             type="button"
@@ -892,6 +948,16 @@ export function MediaViewer({
                                             onClick={handleDelete}>
                                             <TrashBinMinimalisticIcon aria-hidden="true" />
                                             {messages.media_delete_confirm()}
+                                        </Button>
+                                    ) : null}
+                                    {image && onMakeMeme !== undefined ? (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            data-media-viewer-meme="true"
+                                            onClick={handleMakeMeme}>
+                                            <GalleryAddIcon aria-hidden="true" />
+                                            {messages.meme_action()}
                                         </Button>
                                     ) : null}
                                     {image && onEdit !== undefined ? (
@@ -906,7 +972,7 @@ export function MediaViewer({
                                     ) : null}
                                 </footer>
                             ) : null}
-                        </FullScreen>
+                        </div>
                     </TooltipProvider>
                 </DialogContent>
             </Dialog>

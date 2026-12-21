@@ -136,6 +136,7 @@ export interface MediaAttachmentPickerProps {
     readonly attachmentShortcut?: boolean
     readonly renderHeader?: (actions: {
         readonly disabled: boolean
+        readonly onCreateMeme?: () => void
         readonly onImport: () => void
         readonly onImportFromUrl?: () => void
         readonly onTakePhoto?: () => void
@@ -1753,6 +1754,7 @@ function MediaAttachmentPickerView({
     const hasUrlSource = mediaSources.some(source => source.id === 'url')
     const header = renderHeader?.({
         disabled: mediaWriteDisabled,
+        onCreateMeme: openBlankMeme,
         onImport: manageOnly ? openDevicePicker : openSourcePicker,
         onImportFromUrl: hasUrlSource ? openUrlImportDialog : undefined,
         onTakePhoto: hasWebcamSource ? openWebcamPicker : undefined,
@@ -2284,6 +2286,7 @@ function MediaAttachmentPickerView({
                             }
                         }}
                         onEdit={viewerAllowsFileActions ? openEditor : undefined}
+                        onMakeMeme={viewerAllowsFileActions ? openMeme : undefined}
                         onRequestDelete={canManageLibrary ? openDeletion : undefined}
                     />
                 ) : null}

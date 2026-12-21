@@ -1,6 +1,7 @@
 import blueskyIcon from '@iconify-icons/logos/bluesky'
 import devIcon from '@iconify-icons/logos/dev-icon'
 import discordIcon from '@iconify-icons/logos/discord-icon'
+import discourseIcon from '@iconify-icons/logos/discourse-icon'
 import facebookIcon from '@iconify-icons/logos/facebook'
 import ghostIcon from '@iconify-icons/logos/ghost'
 import hashnodeIcon from '@iconify-icons/logos/hashnode-icon'
@@ -17,8 +18,16 @@ import wordpressIcon from '@iconify-icons/logos/wordpress'
 import xIcon from '@iconify-icons/logos/x'
 import youtubeIcon from '@iconify-icons/logos/youtube-icon'
 import lemmyIcon from '@iconify-icons/simple-icons/lemmy'
+import matrixIcon from '@iconify-icons/simple-icons/matrix'
 import misskeyIcon from '@iconify-icons/simple-icons/misskey'
 import pixelfedIcon from '@iconify-icons/simple-icons/pixelfed'
+
+/** Micropub endpoint mark (stylized IndieWeb µ glyph), drawn directly because no icon set ships it. */
+const micropubIcon = {
+    body: '<path d="M5.5 5.5v13m0-3.25c0 1.933 1.455 3.25 3.25 3.25 1.85 0 3.25-1.35 3.25-3.25V5.5m0 9.75c0 1.933 1.35 3.25 3.1 3.25 1.15 0 2.15-.55 2.9-1.55" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18.25" cy="6.25" r="2.25" fill="currentColor"/>',
+    width: 24,
+    height: 24,
+}
 
 /** Threads glyph (Simple Icons, CC0), vendored because the installed icon sets predate it. */
 const threadsIcon = {
@@ -54,11 +63,14 @@ export const channelIcons = {
     hashnode: inked(hashnodeIcon),
     wordpress: inked(wordpressIcon),
     discord: inked(discordIcon),
+    discourse: inked(discourseIcon),
     facebook: inked(facebookIcon),
     instagram: inked(instagramIcon),
     telegram: inked(telegramIcon),
     linkedin: inked(linkedinIcon),
     mastodon: inked(mastodonIcon),
+    matrix: inked(matrixIcon),
+    micropub: inked(micropubIcon),
     misskey: inked(misskeyIcon),
     pinterest: inked(pinterestIcon),
     pixelfed: inked(pixelfedIcon),

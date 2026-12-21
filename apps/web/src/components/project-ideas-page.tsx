@@ -1,11 +1,17 @@
 import { Button, buttonVariants } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Textarea } from '@postdot/ui/components/textarea'
+import { toast } from '@postdot/ui/components/toast'
+import { AddIcon } from '@solar-icons/react/linear/add'
+import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
-import { api } from '@/lib/api'
+import { SettingsLoadingState } from '@/components/settings-layout'
+import { api, formatApiError } from '@/lib/api'
+import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import { useProjectTagCatalog } from '@/lib/project-tags'
@@ -25,9 +31,12 @@ interface ProjectIdeasPageProps {
 
 export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps) {
     const { locale } = useLanguage()
+    const { access } = useProjectDashboard()
     const queryClient = useQueryClient()
     const [draft, setDraft] = useState('')
+    const [deletingId, setDeletingId] = useState<string | null>(null)
     const queryKey = ['project-ideas', projectId] as const
+    const canWrite = access.canWrite()
 
     const ideasQuery = useQuery({
         queryKey,
@@ -52,42 +61,72 @@ export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps)
             setDraft('')
             await queryClient.invalidateQueries({ queryKey })
         },
+        onError: caught => {
+            access.reportRefusal(caught)
+            toast.add({ title: formatApiError(caught), type: 'error' })
+        },
+    })
+
+    const removeIdea = useMutation({
+        mutationFn: (postId: string) => api.deletePost(projectId, postId, []),
+        onMutate: postId => {
+            setDeletingId(postId)
+        },
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey })
+        },
+        onError: caught => {
+            access.reportRefusal(caught)
+            toast.add({ title: formatApiError(caught), type: 'error' })
+        },
+        onSettled: () => {
+            setDeletingId(null)
+        },
     })
 
     const ideas = ideasQuery.data?.ideas ?? []
 
     return (
-        <div className="mx-auto w-full max-w-3xl">
-            <form
-                className="flex flex-col gap-2"
-                onSubmit={event => {
-                    event.preventDefault()
-                    const text = draft.trim()
-                    if (text.length > 0) capture.mutate(text)
-                }}>
-                <label htmlFor="idea-capture" className="text-sm font-medium">
-                    {m.ideas_capture_label()}
-                </label>
-                <Textarea
-                    id="idea-capture"
-                    value={draft}
-                    onChange={event => setDraft(event.target.value)}
-                    placeholder={m.ideas_capture_placeholder()}
-                    rows={2}
-                />
-                <div>
-                    <Button type="submit" disabled={draft.trim().length === 0 || capture.isPending}>
+        <div className="w-full">
+            {canWrite ? (
+                <form
+                    className="rounded-lg border border-border/70 bg-surface-raised p-3.5 shadow-surface"
+                    onSubmit={event => {
+                        event.preventDefault()
+                        const text = draft.trim()
+                        if (text.length > 0) capture.mutate(text)
+                    }}>
+                    <label htmlFor="idea-capture" className="sr-only">
                         {m.ideas_capture_label()}
-                    </Button>
-                </div>
-            </form>
+                    </label>
+                    <Textarea
+                        id="idea-capture"
+                        value={draft}
+                        onChange={event => setDraft(event.target.value)}
+                        placeholder={m.ideas_capture_placeholder()}
+                        rows={2}
+                        className="resize-none border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
+                    />
+                    <div className="mt-2 flex justify-end border-t border-border/50 pt-2.5">
+                        <Button
+                            size="sm"
+                            type="submit"
+                            disabled={draft.trim().length === 0 || capture.isPending}>
+                            <AddIcon aria-hidden="true" />
+                            {m.common_add()}
+                        </Button>
+                    </div>
+                </form>
+            ) : null}
 
             {ideasQuery.isPending ? (
-                <p className="mt-8 text-sm text-muted-foreground">{m.common_loading()}</p>
+                <div className="mt-6">
+                    <SettingsLoadingState label={m.common_loading()} rows={3} />
+                </div>
             ) : ideas.length === 0 ? (
-                <EmptyState className="mt-8" title={m.ideas_empty()} />
+                <EmptyState className="mt-6" illustration="task" title={m.ideas_empty()} />
             ) : (
-                <ul className="mt-8 divide-y divide-border">
+                <ul className="mt-6 divide-y divide-border rounded-lg border border-border/70 bg-surface-raised shadow-surface">
                     {ideas.map(idea => {
                         const source = idea.post.sourceContent as {
                             body?: { text?: string }
@@ -101,10 +140,13 @@ export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps)
                                 ? null
                                 : (memberNameById.get(idea.post.assigneeUserId) ??
                                   idea.post.assigneeUserId)
+                        const isDeleting = deletingId === idea.post.id
                         return (
-                            <li key={idea.post.id} className="flex items-start gap-4 py-4">
+                            <li
+                                key={idea.post.id}
+                                className="flex items-start gap-4 px-4 py-3.5 transition-colors duration-(--duration-fast) hover:bg-surface-hover/40">
                                 <div className="min-w-0 flex-1">
-                                    <p className="font-medium" dir="auto">
+                                    <p className="text-sm font-medium" dir="auto">
                                         {heading || m.ideas_title()}
                                     </p>
                                     {idea.post.title !== null && excerpt.length > 0 ? (
@@ -116,7 +158,7 @@ export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps)
                                                 : excerpt}
                                         </p>
                                     ) : null}
-                                    <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                    <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                                         <span>
                                             {formatProjectDateTime(
                                                 idea.post.updatedAt,
@@ -132,19 +174,36 @@ export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps)
                                         {idea.tagIds.map(tagId => (
                                             <span
                                                 key={tagId}
-                                                className="rounded-full bg-muted px-2 py-0.5"
+                                                className="rounded-full bg-surface-control px-2 py-0.5"
                                                 dir="auto">
                                                 {tagNameById.get(tagId) ?? tagId}
                                             </span>
                                         ))}
                                     </p>
                                 </div>
-                                <Link
-                                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                                    params={{ projectId, postId: idea.post.id }}
-                                    to="/dashboard/projects/$projectId/posts/$postId">
-                                    {m.ideas_turn_into_post_label()}
-                                </Link>
+                                <div className="flex shrink-0 items-center gap-1.5">
+                                    <Link
+                                        className={buttonVariants({
+                                            variant: 'outline',
+                                            size: 'sm',
+                                        })}
+                                        params={{ projectId, postId: idea.post.id }}
+                                        to="/dashboard/projects/$projectId/posts/$postId">
+                                        {m.ideas_turn_into_post_label()}
+                                    </Link>
+                                    {canWrite ? (
+                                        <IconButton
+                                            disabled={isDeleting || removeIdea.isPending}
+                                            label={m.common_delete()}
+                                            size="icon-sm"
+                                            type="button"
+                                            variant="ghost"
+                                            className="text-muted-foreground hover:text-destructive"
+                                            onClick={() => removeIdea.mutate(idea.post.id)}>
+                                            <TrashBinMinimalisticIcon aria-hidden="true" />
+                                        </IconButton>
+                                    ) : null}
+                                </div>
                             </li>
                         )
                     })}
