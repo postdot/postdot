@@ -855,7 +855,7 @@
     "publication_manual": "Elle",
     "publication_manual_publish_future_description": "{date} için zamanlandı. Şimdi yayınlandı olarak işaretlerseniz bugün yayınlanmış sayılır.",
     "publication_due_manual": "Elle yayınla",
-    "publication_confirmation_pending_past_due": "Onay bekleniyor · zamanı geçti",
+    "publication_confirmation_pending_past_due": "Onay bekleniyor, zamanı geçti",
     "publication_scheduled_for": "{date} için zamanlandı",
     "publication_marked_published_at": "{date} tarihinde yayınlandı olarak işaretlendi",
     "publication_draft_changes_pending": "Bekleyen taslak değişiklikleri",

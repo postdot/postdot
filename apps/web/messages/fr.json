@@ -877,7 +877,7 @@
     "publication_manual": "Manuel",
     "publication_manual_publish_future_description": "Programmé le {date}. Le marquer comme publié maintenant l’enregistre comme publié aujourd’hui.",
     "publication_due_manual": "À publier à la main",
-    "publication_confirmation_pending_past_due": "Confirmation en attente · en retard",
+    "publication_confirmation_pending_past_due": "Confirmation en attente, en retard",
     "publication_scheduled_for": "Programmé le {date}",
     "publication_marked_published_at": "Marquée comme publiée le {date}",
     "publication_draft_changes_pending": "Modifications du brouillon en attente",

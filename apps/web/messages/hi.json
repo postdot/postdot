@@ -855,7 +855,7 @@
     "publication_manual": "हाथ से",
     "publication_manual_publish_future_description": "{date} के लिए शेड्यूल किया गया। अभी प्रकाशित चिह्नित करने पर यह आज प्रकाशित दर्ज होगा।",
     "publication_due_manual": "हाथ से प्रकाशित करें",
-    "publication_confirmation_pending_past_due": "पुष्टि लंबित · अवधि बीत गई",
+    "publication_confirmation_pending_past_due": "पुष्टि लंबित, अवधि बीत गई",
     "publication_scheduled_for": "{date} के लिए शेड्यूल किया गया",
     "publication_marked_published_at": "{date} को प्रकाशित के रूप में चिह्नित",
     "publication_draft_changes_pending": "बिना सहेजे बदलाव",

@@ -855,7 +855,7 @@
     "publication_manual": "Thủ công",
     "publication_manual_publish_future_description": "Đã lên lịch cho {date}. Đánh dấu đã đăng ngay bây giờ sẽ ghi nhận là đã đăng hôm nay.",
     "publication_due_manual": "Đăng thủ công",
-    "publication_confirmation_pending_past_due": "Đang chờ xác nhận · quá hạn",
+    "publication_confirmation_pending_past_due": "Đang chờ xác nhận, quá hạn",
     "publication_scheduled_for": "Đã lên lịch cho {date}",
     "publication_marked_published_at": "Đã đánh dấu đã đăng lúc {date}",
     "publication_draft_changes_pending": "Có thay đổi chưa lưu",

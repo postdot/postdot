@@ -877,7 +877,7 @@
     "publication_manual": "Manuale",
     "publication_manual_publish_future_description": "Programmato per il {date}. Segnarlo come pubblicato ora lo registra come pubblicato oggi.",
     "publication_due_manual": "Pubblica a mano",
-    "publication_confirmation_pending_past_due": "Conferma in sospeso · in ritardo",
+    "publication_confirmation_pending_past_due": "Conferma in sospeso, in ritardo",
     "publication_scheduled_for": "Programmato per il {date}",
     "publication_marked_published_at": "Segnata come pubblicata il {date}",
     "publication_draft_changes_pending": "Modifiche alla bozza in sospeso",

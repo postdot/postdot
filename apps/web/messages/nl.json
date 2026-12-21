@@ -855,7 +855,7 @@
     "publication_manual": "Handmatig",
     "publication_manual_publish_future_description": "Gepland voor {date}. Dit nu als gepubliceerd markeren legt vast dat het vandaag is gepubliceerd.",
     "publication_due_manual": "Handmatig publiceren",
-    "publication_confirmation_pending_past_due": "Bevestiging in afwachting · te laat",
+    "publication_confirmation_pending_past_due": "Bevestiging in afwachting, te laat",
     "publication_scheduled_for": "Gepland voor {date}",
     "publication_marked_published_at": "Als gepubliceerd gemarkeerd op {date}",
     "publication_draft_changes_pending": "Conceptwijzigingen in afwachting",

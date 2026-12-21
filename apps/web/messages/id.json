@@ -854,7 +854,7 @@
     "publication_manual": "Manual",
     "publication_manual_publish_future_description": "Dijadwalkan untuk {date}. Menandainya dipublikasikan sekarang mencatatnya sebagai dipublikasikan hari ini.",
     "publication_due_manual": "Publikasikan manual",
-    "publication_confirmation_pending_past_due": "Menunggu konfirmasi · terlewat",
+    "publication_confirmation_pending_past_due": "Menunggu konfirmasi, terlewat",
     "publication_scheduled_for": "Dijadwalkan untuk {date}",
     "publication_marked_published_at": "Ditandai dipublikasikan pada {date}",
     "publication_draft_changes_pending": "Perubahan draf tertunda",

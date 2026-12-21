@@ -855,7 +855,7 @@
     "publication_manual": "Manuell",
     "publication_manual_publish_future_description": "Geplant für {date}. Als veröffentlicht zu markieren speichert es als heute veröffentlicht.",
     "publication_due_manual": "Von Hand veröffentlichen",
-    "publication_confirmation_pending_past_due": "Bestätigung ausstehend · überfällig",
+    "publication_confirmation_pending_past_due": "Bestätigung ausstehend, überfällig",
     "publication_scheduled_for": "Geplant für {date}",
     "publication_marked_published_at": "Als veröffentlicht markiert am {date}",
     "publication_draft_changes_pending": "Ausstehende Entwurfsänderungen",

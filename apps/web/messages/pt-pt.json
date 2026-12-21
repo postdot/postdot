@@ -877,7 +877,7 @@
     "publication_manual": "Manual",
     "publication_manual_publish_future_description": "Agendada para {date}. Ao marcar agora como publicada, fica registada como publicada hoje.",
     "publication_due_manual": "Publicar à mão",
-    "publication_confirmation_pending_past_due": "Confirmação pendente · atrasada",
+    "publication_confirmation_pending_past_due": "Confirmação pendente, atrasada",
     "publication_scheduled_for": "Agendada para {date}",
     "publication_marked_published_at": "Marcada como publicada em {date}",
     "publication_draft_changes_pending": "Alterações ao rascunho pendentes",

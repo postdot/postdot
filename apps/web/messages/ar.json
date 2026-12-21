@@ -943,7 +943,7 @@
     "publication_manual": "يدوي",
     "publication_manual_publish_future_description": "مجدول في {date}. تعليمه منشورًا الآن يسجله منشورًا اليوم.",
     "publication_due_manual": "انشر يدويًا",
-    "publication_confirmation_pending_past_due": "بانتظار التأكيد · تجاوز الموعد",
+    "publication_confirmation_pending_past_due": "بانتظار التأكيد، تجاوز الموعد",
     "publication_scheduled_for": "مجدول في {date}",
     "publication_marked_published_at": "عُلّم منشورًا في {date}",
     "publication_draft_changes_pending": "تغييرات المسودة معلقة",
