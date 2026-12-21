@@ -56,6 +56,11 @@ const authSecret = 'production-image-recovery-test-auth-secret'
 // Production images require a one-time token for the first account (AUTH-648).
 const bootstrapToken = 'production-image-recovery-test-bootstrap-token'
 const mediaUrlSecret = 'production-image-recovery-test-media-secret'
+const acceptanceEmail = `container-${runId}@postdot.local`
+const acceptancePassword = 'production-container-test-password'
+// The real-browser smoke runs only when opted in (CI sets this and installs
+// Chromium), so local HTTP acceptance stays fast without a browser binary.
+const browserSmokeEnabled = process.env.POSTDOT_CONTAINER_BROWSER_SMOKE === '1'
 const publisherEncryptionKey = '0123456789abcdef'.repeat(4)
 let imageBuilt = false
 let imageAvailable = false
@@ -134,13 +139,19 @@ async function waitForReadiness(port: number): Promise<void> {
 
 async function startServer(dataDirectory: string, stage: 'source' | 'restored'): Promise<void> {
     await mkdir(dataDirectory, { recursive: true })
+    // The browser smoke signs in from origin http://127.0.0.1:3000, which the
+    // API trusts as the loopback twin of POSTDOT_WEB_ORIGIN; an ephemeral
+    // mapped port would fail the auth origin check. Only the source stage
+    // runs the smoke, and only when it is opted in.
+    const publishSpec =
+        browserSmokeEnabled && stage === 'source' ? '127.0.0.1:3000:3000' : '127.0.0.1::3000'
     runDocker([
         'run',
         '--detach',
         '--name',
         containerName,
         '--publish',
-        '127.0.0.1::3000',
+        publishSpec,
         ...serverEnvironment(dataDirectory),
         executionImage,
     ])
@@ -218,6 +229,36 @@ async function startServer(dataDirectory: string, stage: 'source' | 'restored'):
         console.log(
             `The ${stage} production container served the dashboard shell and ${dashboard.assetCount} built assets.`
         )
+        // HTTP fetches cannot prove the compiled image renders in a browser
+        // (#621 third blind spot): load Studio in headless Chromium and fail
+        // on any page error, console error, 5xx, or failed asset load.
+        if (browserSmokeEnabled && stage === 'source') {
+            const smoke = spawnSync(
+                'bun',
+                [
+                    'run',
+                    'scripts/production-container-browser-smoke.ts',
+                    '--url',
+                    `http://127.0.0.1:${port}`,
+                    '--require-auth',
+                ],
+                {
+                    cwd: repositoryRoot,
+                    stdio: 'inherit',
+                    env: {
+                        ...process.env,
+                        POSTDOT_CONTAINER_BROWSER_EMAIL: acceptanceEmail,
+                        POSTDOT_CONTAINER_BROWSER_PASSWORD: acceptancePassword,
+                    },
+                }
+            )
+            if (smoke.error !== undefined) throw smoke.error
+            if (smoke.status !== 0) {
+                throw new Error(
+                    `Production container browser smoke failed with exit code ${smoke.status ?? 'unknown'}`
+                )
+            }
+        }
     } catch (error) {
         const containerState = runDocker(['inspect', '--format', '{{json .State}}', containerName])
         const logs = runDocker(['logs', '--tail', '100', containerName])
@@ -272,8 +313,8 @@ async function verifyAuthenticatedProject(port: number): Promise<void> {
         },
         body: JSON.stringify({
             name: 'Container acceptance operator',
-            email: `container-${runId}@postdot.local`,
-            password: 'production-container-test-password',
+            email: acceptanceEmail,
+            password: acceptancePassword,
         }),
     })
     if (!signup.ok) throw new Error(`Production account setup failed: HTTP ${signup.status}`)

@@ -477,10 +477,22 @@ jobs:
               run: |
                   sudo install -m 0644 containers/postdot-browser/apparmor-profile /etc/apparmor.d/postdot-browser
                   sudo apparmor_parser -r -W /etc/apparmor.d/postdot-browser
+            # The container browser smoke loads Studio from the compiled
+            # image in headless Chromium; cache the shell like the e2e jobs.
+            - id: playwright-cache
+              uses: actions/cache@v6.1.0
+              with:
+                  path: ~/.cache/ms-playwright
+                  key: playwright-shell-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
+
+            - name: Install Playwright Chromium headless shell
+              if: steps.playwright-cache.outputs.cache-hit != 'true'
+              run: npx --no-install playwright install --only-shell chromium
             - name: Verify production image backup and restore
               env:
                   POSTDOT_CONTAINER_TEST_IMAGE: postdot:recovery
                   POSTDOT_BROWSER_APPARMOR_PROFILE: postdot-browser
+                  POSTDOT_CONTAINER_BROWSER_SMOKE: '1'
               run: bun run test:container:recovery
 
     upgrade:
