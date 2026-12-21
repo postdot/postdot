@@ -90,9 +90,9 @@ export function showsBothManualTimes(
  */
 export function upcomingScheduledCount(summary: {
     readonly scheduled: number
-    readonly confirmationPending: number
+    readonly confirmationPending?: number
 }): number {
-    return Math.max(0, summary.scheduled - summary.confirmationPending)
+    return Math.max(0, summary.scheduled - (summary.confirmationPending ?? 0))
 }
 
 /**
