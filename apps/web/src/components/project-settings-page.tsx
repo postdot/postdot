@@ -33,6 +33,7 @@ export function ProjectSettingsPage() {
     return (
         <SettingsPage title={m.nav_project_configuration()}>
             <UnsavedChangesGroup message={m.common_unsaved_changes()}>
+                {/* 1. Identity: image, website, client association */}
                 <IdentityImageSection
                     key={project.id}
                     target={{ kind: 'project', id: project.id }}
@@ -41,28 +42,36 @@ export function ProjectSettingsPage() {
                     onRefusal={access.reportRefusal}
                 />
                 <ProjectClientSection />
+
+                {/* 2. Publishing: time zone, guidelines, approval policy */}
+                <ProjectTimeZoneSection />
+                <ProjectGuidelinesSection key={`guidelines:${project.id}`} />
+                <ProjectPostPolicySection key={`policy:${project.id}`} projectId={project.id} />
+
+                {/* 3. Optional tools: share links, marketing, feeds, webhooks */}
                 <ProjectShareLinksSection />
                 <ProjectMarketingSection />
                 <ProjectFeedsSection key={`feeds:${project.id}`} />
-                <ProjectTimeZoneSection />
-                <ProjectGuidelinesSection key={`guidelines:${project.id}`} />
-                <ProjectVideoRetentionSection
-                    key={`video-retention:${project.id}`}
-                    projectId={project.id}
-                    canManage={projectRole === 'owner' && access.canWrite()}
-                />
                 <ProjectWebhooksSection
                     projectId={project.id}
                     timeZone={project.timeZone}
                     canManage={projectRole === 'owner' && access.canWrite()}
                 />
-                <ProjectPostPolicySection key={`policy:${project.id}`} projectId={project.id} />
+
+                {/* 4. Maintenance: media retention, export/import archive */}
+                <ProjectVideoRetentionSection
+                    key={`video-retention:${project.id}`}
+                    projectId={project.id}
+                    canManage={projectRole === 'owner' && access.canWrite()}
+                />
                 <ProjectArchivesSection
                     projectId={project.id}
                     workspaceId={project.workspaceId ?? importWorkspace?.id ?? null}
                     canExport={canDownloadProjectArchive(projectRole)}
                     canImport={canImportProjectArchive(importWorkspace?.role)}
                 />
+
+                {/* 5. Danger zone: archive and delete */}
                 <ResourceLifecycleSection kind="project" id={project.id} />
             </UnsavedChangesGroup>
         </SettingsPage>

@@ -65,7 +65,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} bericht",
                 "countPlural=other": "{c} berichten"
@@ -107,7 +109,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} publicatie",
                 "countPlural=other": "{c} publicaties"
@@ -121,7 +125,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} gepland",
                 "countPlural=other": "{c} gepland"
@@ -135,7 +141,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} kanaal",
                 "countPlural=other": "{c} kanalen"
@@ -149,7 +157,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} verbonden",
                 "countPlural=other": "{c} verbonden"
@@ -163,7 +173,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} token",
                 "countPlural=other": "{c} tokens"
@@ -177,7 +189,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} API-sleutel",
                 "countPlural=other": "{c} API-sleutels"
@@ -191,7 +205,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} geselecteerd",
                 "countPlural=other": "{c} geselecteerd"
@@ -206,7 +222,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} ongelezen",
                 "countPlural=other": "{c} ongelezen"
@@ -220,7 +238,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} regelwijziging",
                 "countPlural=other": "{c} regelwijzigingen"
@@ -234,7 +254,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} concept geraakt",
                 "countPlural=other": "{c} concepten geraakt"
@@ -248,7 +270,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} kanaalversie geraakt",
                 "countPlural=other": "{c} kanaalversies geraakt"
@@ -550,7 +574,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} geselecteerd",
                 "countPlural=other": "{c} geselecteerd"
@@ -585,7 +611,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} bericht importeren",
                 "countPlural=other": "{c} berichten importeren"
@@ -601,7 +629,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} bericht geïmporteerd",
                 "countPlural=other": "{c} berichten geïmporteerd"
@@ -615,7 +645,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} rij mislukt",
                 "countPlural=other": "{c} rijen mislukt"
@@ -717,7 +749,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} geselecteerd",
                 "countPlural=other": "{c} geselecteerd"
@@ -731,7 +765,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} geselecteerd",
                 "countPlural=other": "{c} geselecteerd"
@@ -767,7 +803,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "en nog {c}",
                 "countPlural=other": "en nog {c}"
@@ -788,7 +826,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} bericht opnieuw plannen",
                 "countPlural=other": "{c} berichten opnieuw plannen"
@@ -802,7 +842,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} kanaalpublicatie wordt mee verplaatst",
                 "countPlural=other": "{c} kanaalpublicaties worden samen verplaatst"
@@ -821,7 +863,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} publicatie annuleren",
                 "countPlural=other": "{c} publicaties annuleren"
@@ -873,7 +917,9 @@
                 "local m = confirmed: number numberingSystem=latn",
                 "local c = total: number numberingSystem=latn"
             ],
-            "selectors": ["totalPlural"],
+            "selectors": [
+                "totalPlural"
+            ],
             "match": {
                 "totalPlural=one": "{m} van {c} kanaal bevestigd",
                 "totalPlural=other": "{m} van {c} kanalen bevestigd"
@@ -888,7 +934,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} kanaal bevestigd",
                 "countPlural=other": "{c} kanalen bevestigd"
@@ -971,7 +1019,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} kanaal",
                 "countPlural=other": "{c} kanalen"
@@ -993,6 +1043,7 @@
     "channel_profile": "Platform",
     "channel_name_placeholder": "Communityforum",
     "channel_manual_profile": "Andere (handmatig publiceren)",
+    "channel_platform_search_manual_help": "Geen platform komt overeen met ‘{query}’. Voeg een handmatig kanaal toe om zelf te publiceren.",
     "channel_linkedin_profile": "LinkedIn",
     "channel_bluesky_profile": "Bluesky",
     "channel_mastodon_profile": "Mastodon",
@@ -1180,7 +1231,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} bestand hersteld.",
                 "countPlural=other": "{c} bestanden hersteld."
@@ -1194,7 +1247,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} bestand moet opnieuw worden geselecteerd.",
                 "countPlural=other": "{c} bestanden moeten opnieuw worden geselecteerd."
@@ -1259,7 +1314,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} actieve publicatie",
                 "countPlural=other": "{c} actieve publicaties"
@@ -1273,7 +1330,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} publicatie in geschiedenis",
                 "countPlural=other": "{c} publicaties in geschiedenis"
@@ -1287,7 +1346,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} item in projectgeschiedenis",
                 "countPlural=other": "{c} items in projectgeschiedenis"
@@ -1315,7 +1376,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} geselecteerd",
                 "countPlural=other": "{c} geselecteerd"
@@ -1330,7 +1393,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Dit bestand verwijderen?",
                 "countPlural=other": "{c} bestanden verwijderen?"
@@ -1340,8 +1405,14 @@
     "media_bulk_delete_preview_label": "Geselecteerde media",
     "media_bulk_delete_description": [
         {
-            "declarations": ["input count", "input duration", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "input duration",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Blijft {duration} in de prullenbak en wordt daarna definitief verwijderd.",
                 "countPlural=other": "Blijven {duration} in de prullenbak en worden daarna definitief verwijderd."
@@ -1355,7 +1426,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Definitief verwijderd, zonder herstelmogelijkheid.",
                 "countPlural=other": "{c} bestanden definitief verwijderd, zonder herstelmogelijkheid."
@@ -1369,7 +1442,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Controleren waar dit bestand wordt gebruikt…",
                 "countPlural=other": "Controleren waar deze {c} bestanden worden gebruikt…"
@@ -1383,7 +1458,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Gebruik van één bestand kon niet worden gecontroleerd.",
                 "countPlural=other": "Gebruik van {c} bestanden kon niet worden gecontroleerd."
@@ -1397,7 +1474,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Eén geselecteerd bestand wordt nog gebruikt.",
                 "countPlural=other": "{c} geselecteerde bestanden worden nog gebruikt."
@@ -1411,7 +1490,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Nog één bestand is geblokkeerd.",
                 "countPlural=other": "Nog {c} bestanden zijn geblokkeerd."
@@ -1427,7 +1508,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Eén bestand kon niet worden verwijderd. Het gebruik is mogelijk gewijzigd.",
                 "countPlural=other": "{c} bestanden konden niet worden verwijderd. Hun gebruik is mogelijk gewijzigd."
@@ -1485,7 +1568,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Bestand naar de prullenbak verplaatst.",
                 "countPlural=other": "{c} bestanden naar de prullenbak verplaatst."
@@ -1499,7 +1584,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} seconde",
                 "countPlural=other": "{c} seconden"
@@ -1513,7 +1600,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} minuut",
                 "countPlural=other": "{c} minuten"
@@ -1527,7 +1616,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} uur",
                 "countPlural=other": "{c} uur"
@@ -1541,7 +1632,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} dag",
                 "countPlural=other": "{c} dagen"
@@ -1637,7 +1730,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} mislukte upload",
                 "countPlural=other": "{c} mislukte uploads"
@@ -1683,7 +1778,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} ongelezen",
                 "countPlural=other": "{c} ongelezen"
@@ -1729,7 +1826,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 project",
                 "countPlural=other": "{c} projecten"
@@ -1744,7 +1843,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 project: {projects}",
                 "countPlural=other": "{c} projecten: {projects}"
@@ -1758,7 +1859,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 project",
                 "countPlural=other": "{c} projecten"
@@ -1773,7 +1876,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 actie",
                 "countPlural=other": "{c} acties"
@@ -2013,7 +2118,9 @@
                 "countPlural=one": "{t} openstaande uitnodiging noemt deze groep. Ze wordt lid van de werkruimte zonder groep.",
                 "countPlural=other": "{t} openstaande uitnodigingen noemen deze groep. Ze worden lid van de werkruimte zonder groep."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "access_workspace_group_delete": "Groep verwijderen",
@@ -2057,6 +2164,8 @@
     "access_project_effective_empty": "Niemand anders heeft toegang tot dit project",
     "access_project_groups_title": "Groepstoegang",
     "access_project_add_member": "Werkruimtelid toevoegen",
+    "access_project_scope_description": "Toegang geldt per project. Werkruimte- en beheerdersrollen openen niet elk project.",
+    "access_project_invite_existing_help": "Al lid van deze werkruimte?",
     "access_project_add_group": "Werkruimtegroep toevoegen",
     "access_project_member_placeholder": "Selecteer een werkruimtelid",
     "access_project_group_placeholder": "Selecteer een werkruimtegroep",
@@ -2178,7 +2287,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} publicatie",
                 "countPlural=other": "{c} publicaties"
@@ -2194,7 +2305,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "+1 meer",
                 "countPlural=other": "+{c} meer"
@@ -2220,7 +2333,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} dag",
                 "countPlural=other": "{c} dagen"
@@ -2279,7 +2394,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} kanaal",
                 "countPlural=other": "{c} kanalen"
@@ -2298,7 +2415,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Plannen",
                 "countPlural=other": "Plannen op {c} kanalen"
@@ -2517,7 +2636,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Selecteer minstens {c} item.",
                 "countPlural=other": "Selecteer minstens {c} items."
@@ -2531,7 +2652,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Selecteer hoogstens {c} item.",
                 "countPlural=other": "Selecteer hoogstens {c} items."
@@ -2686,7 +2809,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Het bericht veranderde. {c} kanaal gebruikt nog de vorige versie.",
                 "countPlural=other": "Het bericht veranderde. {c} kanalen gebruiken nog de vorige versie."
@@ -2700,7 +2825,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} kanaal bijwerken",
                 "countPlural=other": "{c} kanalen bijwerken"
@@ -2725,7 +2852,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} mediabestand",
                 "countPlural=other": "{c} mediabestanden"
@@ -2755,7 +2884,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Het geplande kanaal annuleren?",
                 "countPlural=other": "{c} geplande kanalen annuleren?"
@@ -2764,8 +2895,13 @@
     ],
     "post_cancel_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Het wordt niet gepubliceerd. Het bericht en de geschiedenis blijven en concepten blijven werken.",
                 "countPlural=other": "Ze worden niet gepubliceerd. Het bericht en de geschiedenis blijven en concepten blijven werken."
@@ -2779,7 +2915,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} kanaal annuleren",
                 "countPlural=other": "{c} kanalen annuleren"
@@ -2794,7 +2932,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} kanaal geannuleerd.",
                 "countPlural=other": "{c} kanalen geannuleerd."
@@ -3236,7 +3376,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "van {c} post",
                 "countPlural=other": "van {c} posts"
@@ -3411,8 +3553,13 @@
     "thread_overflow_limit": "Deze thread zit aan Postdots berichtlimiet, de splitsing past niet.",
     "pending_quote_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Openstaand citaat",
                 "countPlural=other": "Openstaande citaten"
@@ -3579,7 +3726,9 @@
                 "countPlural=one": "{t} geplande publicatie wordt geannuleerd.",
                 "countPlural=other": "{t} geplande publicaties worden geannuleerd."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_scheduled_pending": [
@@ -3594,7 +3743,9 @@
                 "countPlural=one": "{t} geplande publicatie blijft gepland tot je het vakje hieronder aanvinkt.",
                 "countPlural=other": "{t} geplande publicaties blijven gepland tot je het vakje hieronder aanvinkt."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_project_channels_removed": [
@@ -3609,7 +3760,9 @@
                 "countPlural=one": "{t} kanaal wordt ontkoppeld. Het blijft beschikbaar in de werkruimte.",
                 "countPlural=other": "{t} kanalen worden ontkoppeld. Ze blijven beschikbaar in de werkruimte."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_workspace_channels_deleted": [
@@ -3624,7 +3777,9 @@
                 "countPlural=one": "{t} kanaal wordt definitief verwijderd uit alle projecten.",
                 "countPlural=other": "{t} kanalen worden definitief verwijderd uit alle projecten."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_project_channels_stopped": [
@@ -3639,7 +3794,9 @@
                 "countPlural=one": "{t} kanaal stopt met publiceren in dit project.",
                 "countPlural=other": "{t} kanalen stoppen met publiceren in dit project."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_workspace_channels_stopped": [
@@ -3654,7 +3811,9 @@
                 "countPlural=one": "{t} kanaal stopt met publiceren in alle projecten.",
                 "countPlural=other": "{t} kanalen stoppen met publiceren in alle projecten."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_media_deleted": [
@@ -3669,7 +3828,9 @@
                 "countPlural=one": "{t} mediabestand en alle lokale berichten worden definitief verwijderd. Gepubliceerde berichten blijven online.",
                 "countPlural=other": "{t} mediabestanden en alle lokale berichten worden definitief verwijderd. Gepubliceerde berichten blijven online."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_media_retained": [
@@ -3684,7 +3845,9 @@
                 "countPlural=one": "{t} mediabestand en alle berichten blijven behouden voor herstel.",
                 "countPlural=other": "{t} mediabestanden en alle berichten blijven behouden voor herstel."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_posts_retained": "Alle berichten en media blijven behouden voor herstel.",
@@ -3693,8 +3856,13 @@
     "overview_status_nothing_next": "Nog niets gepland",
     "overview_status_scheduled": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Gepland",
                 "countPlural=other": "Gepland"
@@ -3703,8 +3871,13 @@
     ],
     "overview_status_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Mislukt",
                 "countPlural=other": "Mislukt"
@@ -3713,8 +3886,13 @@
     ],
     "overview_status_unscheduled": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Nog geen tijd",
                 "countPlural=other": "Nog geen tijd"
@@ -3780,7 +3958,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 meer",
                 "countPlural=other": "{c} meer"
@@ -4086,7 +4266,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} controle mislukt.",
                 "countPlural=other": "{c} controles mislukt."
@@ -4100,7 +4282,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} controle vereist aandacht.",
                 "countPlural=other": "{c} controles vereisen aandacht."
@@ -4134,7 +4318,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} probleem weergegeven.",
                 "countPlural=other": "{c} problemen weergegeven."
@@ -4174,7 +4360,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} kanaal gewijzigd",
                 "countPlural=other": "{c} kanalen gewijzigd"
@@ -4446,7 +4634,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} model",
                 "countPlural=other": "{c} modellen"
@@ -4464,7 +4654,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} gesprek gebruikt deze aanbieder. Geschiedenis blijft. Kies een ander model. De API-sleutel wordt verwijderd.",
                 "countPlural=other": "{c} gesprekken gebruiken deze aanbieder. Geschiedenis blijft. Kies een ander model. De API-sleutel wordt verwijderd."
@@ -4479,7 +4671,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} gesprek gebruikt deze aanbieder. Er wordt gevraagd een ander model te kiezen. Zet deze aanbieder weer aan om te herstellen.",
                 "countPlural=other": "{c} gesprekken gebruiken deze aanbieder. Er wordt gevraagd een ander model te kiezen. Zet deze aanbieder weer aan om te herstellen."
@@ -4593,7 +4787,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Dit verwijdert {c} voorkeur in één keer. Dit kan niet ongedaan worden gemaakt.",
                 "countPlural=other": "Dit verwijdert {c} voorkeuren in één keer. Dit kan niet ongedaan worden gemaakt."
@@ -4624,7 +4820,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} opgeslagen voorkeur op deze installatie",
                 "countPlural=other": "{c} opgeslagen voorkeuren op deze installatie"
@@ -4640,7 +4838,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Dit verwijdert {c} opgeslagen voorkeur van elk lid in één keer. Dit kan niet ongedaan worden gemaakt.",
                 "countPlural=other": "Dit verwijdert {c} opgeslagen voorkeuren van elk lid in één keer. Dit kan niet ongedaan worden gemaakt."
@@ -4655,7 +4855,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} opgeslagen Assistent-voorkeur",
                 "countPlural=other": "{c} opgeslagen Assistent-voorkeuren"
@@ -4671,7 +4873,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Dit verwijdert {c} opgeslagen voorkeur. Je ziet haar tekst nooit.",
                 "countPlural=other": "Dit verwijdert {c} opgeslagen voorkeuren. Je ziet hun tekst nooit."
@@ -4718,7 +4922,9 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=one": "Het blijft {d} dag in de prullenbak en wordt daarna definitief verwijderd. Tot dan kun je het herstellen.",
                 "daysPlural=other": "Het blijft {d} dagen in de prullenbak en wordt daarna definitief verwijderd. Tot dan kun je het herstellen."
@@ -4733,7 +4939,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Dit geplande kanaal is geannuleerd:",
                 "countPlural=other": "Deze {c} geplande kanalen zijn geannuleerd:"
@@ -4747,7 +4955,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Gepubliceerd op dit kanaal:",
                 "countPlural=other": "Gepubliceerd op deze {c} kanalen:"
@@ -4773,7 +4983,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Het is gepubliceerd op {c} kanaal: het blijft op dat platform.",
                 "countPlural=other": "Het is gepubliceerd op {c} kanalen: het blijft op die platforms."
@@ -4790,7 +5002,9 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=one": "Verwijderde berichten blijven hier {d} dag voordat ze definitief worden verwijderd.",
                 "daysPlural=other": "Verwijderde berichten blijven hier {d} dagen voordat ze definitief worden verwijderd."
@@ -4804,7 +5018,9 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=one": "Verwijderde berichten blijven hier {d} dag. Herstel er één om het terug te brengen zoals het was. Geannuleerde kanalen blijven geannuleerd.",
                 "daysPlural=other": "Verwijderde berichten blijven hier {d} dagen. Herstel er één om het terug te brengen zoals het was. Geannuleerde kanalen blijven geannuleerd."
@@ -5311,7 +5527,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 project",
                 "countPlural=other": "{c} projecten"
@@ -5339,7 +5557,9 @@
                 "local m = max: number numberingSystem=latn",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 van {m} projecten geselecteerd",
                 "countPlural=other": "{c} van {m} projecten geselecteerd"
@@ -5701,7 +5921,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} bericht geselecteerd",
                 "countPlural=other": "{c} berichten geselecteerd"
@@ -6005,7 +6227,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} onopgeloste reactie",
                 "countPlural=other": "{c} onopgeloste reacties"
@@ -6174,7 +6398,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} bericht geïmporteerd",
                 "countPlural=other": "{c} berichten geïmporteerd"
@@ -6188,7 +6414,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} tag geïmporteerd",
                 "countPlural=other": "{c} tags geïmporteerd"
@@ -6202,7 +6430,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} handtekening geïmporteerd",
                 "countPlural=other": "{c} handtekeningen geïmporteerd"
