@@ -2,6 +2,7 @@ import type { AgenticAutomationAction } from '@postdot/db'
 
 import { assistantAllTools } from './assistant-tools'
 import { generateImageToolName } from './image-tools'
+import { generateVideoToolName } from './video-tools'
 import { webFetchToolName, webSearchToolName } from './web-tools'
 
 /**
@@ -123,9 +124,9 @@ const extraReadOnlyTools: ReadonlySet<string> = new Set([
  * automation harness does not know the tool at all.
  */
 export function classifyAutomationTool(name: string): ToolClass {
-    // Image generation spends provider credits per call. Phase 1 keeps it out of
+    // Image and video generation spend provider credits per call. Both stay out of
     // unattended runs entirely: fail closed as a mutating tool outside the grants.
-    if (name === generateImageToolName) return 'mutating'
+    if (name === generateImageToolName || name === generateVideoToolName) return 'mutating'
     const mapped = toolActionClasses[name]
     if (mapped !== undefined) return mapped
     if (extraReadOnlyTools.has(name)) return 'read-only'
@@ -206,6 +207,13 @@ export class AutomationPolicyGuard {
                 call,
                 null,
                 'Not done: image generation spends provider credits, so it is refused in an automation run. Nothing was generated.'
+            )
+        }
+        if (call.name === generateVideoToolName) {
+            return this.block(
+                call,
+                null,
+                'Not done: video generation spends provider credits, so it is refused in an automation run. Nothing was queued.'
             )
         }
         const toolClass = classifyAutomationTool(call.name)

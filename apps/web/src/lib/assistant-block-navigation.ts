@@ -46,6 +46,7 @@ export function assistantBlockHref(block: AssistantBlock): string | undefined {
         case 'channel-list':
             return assistantProjectPath(block.projectId, 'channels')
         case 'media-asset':
+        case 'media-generation-job':
             return assistantProjectPath(block.projectId, 'media')
         case 'analytics-overview':
             return assistantProjectPath(block.projectId, 'performance', {

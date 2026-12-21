@@ -93,10 +93,12 @@ import { createAssistantBrowser } from './modules/assistant/browser'
 import { createBrowserArchivePurger } from './modules/assistant/browser-purge'
 import { createAssistantDueRuntime } from './modules/assistant/due-runtime'
 import type { AssistantLeadership } from './modules/assistant/leadership'
+import { createMediaGenerationRuntime } from './modules/assistant/media-generation-runtime'
 import { defaultAssistantInternalUrl } from './modules/assistant/relay'
 import type { AssistantRuntime } from './modules/assistant/runtime'
 import { createAssistantSettingsService } from './modules/assistant/settings'
 import { createTranscriptionSettingsService } from './modules/assistant/transcription'
+import { createGoogleVideoAdapter } from './modules/assistant/video-tools'
 import { createWebPageFetcher } from './modules/assistant/web-fetch'
 import { createWebSearcher, createWebSearchSettingsService } from './modules/assistant/web-search'
 import { createDemoService } from './modules/demo/demo-service'
@@ -693,6 +695,7 @@ export async function assembleProductionApp(
     const posterExtractor = createVideoPosterExtractor(objectStorage)
     let analyticsCollectionRuntime: AnalyticsCollectionRuntime | undefined
     let projectExportRuntime: ReturnType<typeof createProjectExportRuntime> | undefined
+    let mediaGenerationRuntime: ReturnType<typeof createMediaGenerationRuntime> | undefined
     let connectionHealthRuntime: ConnectionHealthRuntime | undefined
     let feedPollingRuntime: ReturnType<typeof createFeedRuntime> | undefined
     let posterRuntime: ReturnType<typeof createVideoPosterRuntime> | undefined
@@ -1191,6 +1194,7 @@ export async function assembleProductionApp(
         await assistantRuntime?.close()
         await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
         await analyticsCollectionRuntime?.stop()
+        await mediaGenerationRuntime?.stop()
         await projectExportRuntime?.stop()
         await connectionHealthRuntime?.stop()
         await feedPollingRuntime?.stop()
@@ -1211,6 +1215,32 @@ export async function assembleProductionApp(
             problemRecorder.record({
                 source: 'worker',
                 code: 'project_export_error',
+                error,
+            })
+        },
+    })
+    // AI video generation (Track A3): the leader claims queued jobs, polls the
+    // provider, and ingests clips. Started only outside demo mode (below).
+    mediaGenerationRuntime = createMediaGenerationRuntime({
+        jobs: createMediaGenerationStore(database),
+        media,
+        adapter: createGoogleVideoAdapter({}),
+        enabled: () => isLabsFeatureEnabled(labsSettings, 'assistant-media-generation'),
+        resolveApiKey: connectionId => {
+            const active = assistantSettings.current()
+            if (active === undefined) return undefined
+            const connection =
+                connectionId === null
+                    ? (active.connections.find(candidate => candidate.provider === 'google') ??
+                      undefined)
+                    : active.connections.find(candidate => candidate.id === connectionId)
+            return connection?.provider === 'google' ? connection.apiKey : undefined
+        },
+        onError: (error, context) => {
+            console.error('[postdot-media-generation] job failed', context.jobId ?? '', error)
+            problemRecorder.record({
+                source: 'worker',
+                code: 'media_generation_error',
                 error,
             })
         },
@@ -1473,6 +1503,7 @@ export async function assembleProductionApp(
         personalRuntime,
         webhookRuntime,
         projectExportRuntime,
+        mediaGenerationRuntime,
         feedPollingRuntime,
         assistantDueRuntime,
         automationScheduler,
@@ -1558,6 +1589,12 @@ async function startServerWithRuntimeLock(
         void assembled.projectExportRuntime
             ?.start()
             .catch(error => console.error('[postdot-export] runtime start failed', error))
+        if (outboundEnabled)
+            void assembled.mediaGenerationRuntime
+                ?.start()
+                .catch(error =>
+                    console.error('[postdot-media-generation] runtime start failed', error)
+                )
         if (outboundEnabled) assembled.getConnectionHealthRuntime()?.start()
         if (outboundEnabled) assembled.feedPollingRuntime.start()
         if (outboundEnabled) assembled.usagePulseRuntime.start()

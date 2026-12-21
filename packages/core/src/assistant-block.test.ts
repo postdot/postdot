@@ -60,6 +60,17 @@ describe('assistant block schema', () => {
                 days: 30,
             },
             { kind: 'notification-inbox', limit: 5 },
+            {
+                kind: 'media-generation-job',
+                projectId: 'p1',
+                jobId: 'job1',
+                modality: 'video',
+                status: 'running',
+                prompt: 'a koi pond',
+                model: 'gemini-omni-1.2-flash',
+                durationSeconds: 5,
+                aspectRatio: '16:9',
+            },
         ] as const
         for (const block of blocks) {
             expect(readAssistantBlock(block)?.kind).toBe(block.kind)
@@ -153,6 +164,26 @@ describe('assistant block schema', () => {
         }
         expect(Check(assistantHistoryProvider, 'threads')).toBe(false)
         expect(Check(assistantHistoryProvider, 'youtube')).toBe(false)
+    })
+
+    test('media-generation-job keeps the generation bounds', () => {
+        const base = {
+            kind: 'media-generation-job',
+            projectId: 'p1',
+            jobId: 'job1',
+            modality: 'video',
+            status: 'queued',
+            prompt: 'a koi pond',
+            model: 'gemini-omni-1.2-flash',
+        }
+        expect(
+            readAssistantBlock({ ...base, durationSeconds: 15, aspectRatio: '9:16' })
+        ).toMatchObject({ kind: 'media-generation-job', durationSeconds: 15, aspectRatio: '9:16' })
+        expect(readAssistantBlock({ ...base, durationSeconds: 16 })).toBeUndefined()
+        expect(readAssistantBlock({ ...base, durationSeconds: 2 })).toBeUndefined()
+        expect(readAssistantBlock({ ...base, aspectRatio: '4:3' })).toBeUndefined()
+        expect(readAssistantBlock({ ...base, status: 'done' })).toBeUndefined()
+        expect(readAssistantBlock({ ...base, modality: 'image' })).toBeUndefined()
     })
 
     test('the display tool names cover the block-emitting tools', () => {

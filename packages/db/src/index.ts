@@ -167,6 +167,7 @@ export {
     createMediaGenerationStore,
     mediaGenerationJobStatuses,
     mediaGenerationModalities,
+    submitAmbiguousMessage,
 } from './media-generation-store'
 export { createNotificationStore } from './notification-store'
 export { createNotificationDeliveryStore } from './notification-delivery-store'
@@ -466,6 +467,7 @@ export type {
 } from './media-asset-store'
 export type {
     CreateMediaGenerationJobInput,
+    MediaGenerationClaimAction,
     MediaGenerationJob,
     MediaGenerationJobStatus,
     MediaGenerationModality,

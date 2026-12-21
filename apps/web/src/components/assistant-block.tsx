@@ -73,6 +73,8 @@ export function AssistantBlockView({
                 <PerformanceBlock block={block} />
             ) : block.kind === 'media-asset' ? (
                 <MediaAssetBlock block={block} />
+            ) : block.kind === 'media-generation-job' ? (
+                <MediaGenerationJobBlock block={block} />
             ) : block.kind === 'channel-list' ? (
                 <ChannelListBlock block={block} />
             ) : block.kind === 'analytics-overview' ? (
@@ -152,6 +154,33 @@ function MediaAssetBlock({ block }: { readonly block: MediaAssetBlockData }) {
                 <MediaAssetBlockFallback block={block} />
             )}
         </BlockContent>
+    )
+}
+
+type MediaGenerationJobBlockData = Extract<AssistantBlock, { kind: 'media-generation-job' }>
+
+/**
+ * A queued long-running generation: there is no asset to read yet, so the card
+ * shows the approved prompt with its model, shape and live status. Studio
+ * replaces it with the media card once the runner reports completion.
+ */
+function MediaGenerationJobBlock({ block }: { readonly block: MediaGenerationJobBlockData }) {
+    const shape =
+        block.durationSeconds === undefined
+            ? null
+            : `${block.durationSeconds}s${block.aspectRatio === undefined ? '' : `, ${block.aspectRatio}`}`
+    return (
+        <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+                <p className="min-w-0 text-sm">{block.prompt}</p>
+                <MediaAiGeneratedBadge />
+            </div>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                <bdi>{block.model}</bdi>
+                {shape === null ? null : <bdi>{shape}</bdi>}
+                <span>{block.status}</span>
+            </p>
+        </div>
     )
 }
 
