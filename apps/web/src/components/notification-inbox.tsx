@@ -723,18 +723,17 @@ function NotificationItem({
                         {canOpen ? (
                             notification.subject.type === 'webhook_subscription' ? (
                                 <Link
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                    className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                                     aria-label={m.notifications_open_webhook_settings()}
                                     to="/dashboard/projects/$projectId/settings"
                                     params={{ projectId: notification.projectId! }}
                                     hash="project-webhooks"
                                     onClick={onClose}>
-                                    <span>{m.notifications_open_webhook_settings()}</span>
-                                    <ArrowRightUpIcon aria-hidden="true" className="size-3.5" />
+                                    <ArrowRightUpIcon aria-hidden="true" className="size-4" />
                                 </Link>
                             ) : context ? (
                                 <Link
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                    className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                                     aria-label={m.notifications_open_subject({ title })}
                                     to="/dashboard/projects/$projectId/posts/$postId"
                                     params={{
@@ -742,12 +741,11 @@ function NotificationItem({
                                         postId: context.postId,
                                     }}
                                     onClick={onClose}>
-                                    <span aria-hidden="true">{m.post_view()}</span>
-                                    <ArrowRightUpIcon aria-hidden="true" className="size-3.5" />
+                                    <ArrowRightUpIcon aria-hidden="true" className="size-4" />
                                 </Link>
                             ) : (
                                 <Link
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                    className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                                     aria-label={m.notifications_open_subject({ title })}
                                     aria-busy={opening}
                                     aria-disabled={navigationDisabled}
@@ -761,8 +759,7 @@ function NotificationItem({
                                         event.preventDefault()
                                         if (!navigationDisabled) void onOpen(notification)
                                     }}>
-                                    <span aria-hidden="true">{m.post_view()}</span>
-                                    <ArrowRightUpIcon aria-hidden="true" className="size-3.5" />
+                                    <ArrowRightUpIcon aria-hidden="true" className="size-4" />
                                 </Link>
                             )
                         ) : null}
