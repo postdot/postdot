@@ -1,6 +1,6 @@
 import { Button } from '@postdot/ui/components/button'
-import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
 import { Switch } from '@postdot/ui/components/switch'
+import { PenIcon } from '@solar-icons/react/linear/pen'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
@@ -8,6 +8,7 @@ import {
     SettingsCard,
     SettingsErrorState,
     SettingsLoadingState,
+    SettingsRow,
     SettingsSection,
     SettingsStatusLine,
     useTransientStatus,
@@ -81,44 +82,46 @@ function ComposerAssistFields({
 
     return (
         <SettingsSection id="composer-assist-settings" title={m.composer_assist_settings_title()}>
-            <SettingsCard>
-                <form onSubmit={event => void save(event)}>
-                    <Field>
-                        <div className="flex items-center justify-between gap-4">
-                            <FieldLabel htmlFor="composer-assist-enabled">
-                                {m.composer_assist_settings_enabled()}
-                            </FieldLabel>
+            <form className="space-y-3" onSubmit={event => void save(event)}>
+                <SettingsCard>
+                    <SettingsRow
+                        htmlFor="composer-assist-enabled"
+                        icon={<PenIcon />}
+                        title={m.composer_assist_settings_enabled()}
+                        description={m.composer_assist_settings_description()}
+                        control={
                             <Switch
                                 id="composer-assist-enabled"
                                 checked={enabled}
                                 onCheckedChange={setEnabled}
                                 disabled={pending}
                             />
+                        }
+                    />
+                    {usageCount > 0 || dirty ? (
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2.5">
+                            <span className="text-xs text-muted-foreground">
+                                {usageCount > 0
+                                    ? m.composer_assist_usage({
+                                          count: formatMessageNumber(usageCount, locale),
+                                      })
+                                    : null}
+                            </span>
+                            {dirty ? (
+                                <Button type="submit" size="sm" disabled={pending}>
+                                    {m.common_save()}
+                                </Button>
+                            ) : null}
                         </div>
-                        <FieldDescription>
-                            {m.composer_assist_settings_description()}
-                        </FieldDescription>
-                    </Field>
-                    {usageCount > 0 ? (
-                        <SettingsStatusLine>
-                            {m.composer_assist_usage({
-                                count: formatMessageNumber(usageCount, locale),
-                            })}
-                        </SettingsStatusLine>
                     ) : null}
-                    {error !== null ? (
-                        <p role="alert" className="text-sm text-destructive">
-                            {error}
-                        </p>
-                    ) : null}
-                    {notice !== null ? <SettingsStatusLine>{notice}</SettingsStatusLine> : null}
-                    {dirty ? (
-                        <Button type="submit" size="sm" disabled={pending}>
-                            {m.common_save()}
-                        </Button>
-                    ) : null}
-                </form>
-            </SettingsCard>
+                </SettingsCard>
+                {error !== null ? (
+                    <p role="alert" className="text-sm text-state-failed">
+                        {error}
+                    </p>
+                ) : null}
+                {notice !== null ? <SettingsStatusLine>{notice}</SettingsStatusLine> : null}
+            </form>
         </SettingsSection>
     )
 }

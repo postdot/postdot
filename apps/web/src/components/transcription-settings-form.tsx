@@ -1,5 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
-import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Input } from '@postdot/ui/components/input'
 import {
     Select,
@@ -103,7 +103,7 @@ function TranscriptionFields({
         provider: initial.provider,
         baseUrl: initial.baseUrl,
         model: initial.model,
-        maxSeconds: initial.maxSeconds,
+        maxSeconds: String(initial.maxSeconds),
         language: initial.language ?? '',
         vocabulary: initial.vocabulary ?? '',
         apiKey: undefined as string | null | undefined,
@@ -120,13 +120,28 @@ function TranscriptionFields({
         setNotice(null)
         setError(null)
     }
+
+    const parsedMaxSeconds = /^\d+$/.test(form.maxSeconds.trim())
+        ? Number.parseInt(form.maxSeconds.trim(), 10)
+        : Number.NaN
+    const maxSecondsInvalid =
+        !Number.isSafeInteger(parsedMaxSeconds) || parsedMaxSeconds < 10 || parsedMaxSeconds > 600
+
     const input = () => {
-        const { apiKey, ...rest } = form
-        return { ...rest, ...(apiKey === undefined ? {} : { apiKey }) }
+        const { apiKey, maxSeconds: _raw, ...rest } = form
+        return {
+            ...rest,
+            maxSeconds: maxSecondsInvalid ? saved.maxSeconds : parsedMaxSeconds,
+            ...(apiKey === undefined ? {} : { apiKey }),
+        }
     }
 
     async function save(event: FormEvent) {
         event.preventDefault()
+        if (form.enabled && maxSecondsInvalid) {
+            setError(m.settings_limits_out_of_range())
+            return
+        }
         setPending('save')
         setError(null)
         setNotice(null)
@@ -138,7 +153,7 @@ function TranscriptionFields({
                 ...previous,
                 baseUrl: value.baseUrl,
                 model: value.model,
-                maxSeconds: value.maxSeconds,
+                maxSeconds: String(value.maxSeconds),
                 language: value.language ?? '',
                 vocabulary: value.vocabulary ?? '',
                 apiKey: undefined,
@@ -212,178 +227,216 @@ function TranscriptionFields({
                             title={m.transcription_settings_enabled()}
                         />
                         {form.enabled ? (
-                            <div className="space-y-5 border-t border-border p-4">
-                                <Field>
-                                    <FieldLabel htmlFor="transcription-provider">
-                                        {m.assistant_settings_provider()}
-                                    </FieldLabel>
-                                    <Select
-                                        items={Object.fromEntries(
-                                            transcriptionProviders.map(id => [
-                                                id,
-                                                transcriptionProviderLabels[id](),
-                                            ])
-                                        )}
-                                        value={form.provider}
-                                        onValueChange={value => {
-                                            if (value === null) return
-                                            const nextProvider = value as TranscriptionProvider
-                                            update({
-                                                provider: nextProvider,
-                                                ...(nextProvider !== form.provider
-                                                    ? { model: '' }
-                                                    : {}),
-                                            })
-                                        }}>
-                                        <SelectTrigger id="transcription-provider">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent align="start">
-                                            {transcriptionProviders.map(id => (
-                                                <SelectItem key={id} value={id}>
-                                                    {transcriptionProviderLabels[id]()}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </Field>
-                                {form.provider === 'openai-compatible' ? (
-                                    <Field>
-                                        <FieldLabel htmlFor="transcription-base-url">
-                                            {m.assistant_settings_base_url()}
-                                        </FieldLabel>
-                                        <Input
-                                            id="transcription-base-url"
-                                            type="url"
-                                            required
-                                            value={form.baseUrl}
-                                            onChange={event =>
-                                                update({ baseUrl: event.target.value })
-                                            }
-                                            autoComplete="off"
-                                            placeholder="http://speaches:8000/v1"
-                                        />
-                                        <FieldDescription>
-                                            {m.transcription_settings_base_url_hint()}
-                                        </FieldDescription>
-                                    </Field>
-                                ) : null}
-                                <Field>
-                                    <FieldLabel htmlFor="transcription-api-key">
-                                        {m.assistant_settings_api_key()}
-                                    </FieldLabel>
-                                    <Input
-                                        id="transcription-api-key"
-                                        type="password"
-                                        required={form.provider !== 'openai-compatible' && !keyKept}
-                                        value={form.apiKey ?? ''}
-                                        onChange={event =>
-                                            update({ apiKey: event.target.value || undefined })
-                                        }
-                                        autoComplete="new-password"
-                                        placeholder={
-                                            keyKept
-                                                ? m.assistant_settings_api_key_saved()
-                                                : undefined
-                                        }
-                                    />
-                                    <FieldDescription>
-                                        {form.provider === 'openai-compatible'
-                                            ? m.assistant_settings_api_key_hint_server()
-                                            : m.assistant_settings_api_key_hint()}
-                                    </FieldDescription>
-                                </Field>
-                                {keyKept ? (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => update({ apiKey: null })}>
-                                        {m.assistant_settings_api_key_remove()}
-                                    </Button>
-                                ) : null}
-                                <TranscriptionModelPicker
-                                    id="transcription-model"
-                                    provider={form.provider}
-                                    baseUrl={form.baseUrl}
-                                    apiKey={form.apiKey}
-                                    keyKept={keyKept}
-                                    value={form.model}
-                                    disabled={pending !== null}
-                                    onChange={model => update({ model })}
+                            <div className="divide-y divide-border/50 border-t border-border/50">
+                                <SettingsRow
+                                    htmlFor="transcription-provider"
+                                    title={m.assistant_settings_provider()}
+                                    control={
+                                        <Select
+                                            items={Object.fromEntries(
+                                                transcriptionProviders.map(id => [
+                                                    id,
+                                                    transcriptionProviderLabels[id](),
+                                                ])
+                                            )}
+                                            value={form.provider}
+                                            onValueChange={value => {
+                                                if (value === null) return
+                                                const nextProvider = value as TranscriptionProvider
+                                                update({
+                                                    provider: nextProvider,
+                                                    ...(nextProvider !== form.provider
+                                                        ? { model: '' }
+                                                        : {}),
+                                                })
+                                            }}>
+                                            <SelectTrigger
+                                                id="transcription-provider"
+                                                className="w-56 max-w-full">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent align="end">
+                                                {transcriptionProviders.map(id => (
+                                                    <SelectItem key={id} value={id}>
+                                                        {transcriptionProviderLabels[id]()}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    }
                                 />
-                                <Field>
-                                    <FieldLabel htmlFor="transcription-language">
-                                        {m.transcription_settings_language_label()}
-                                    </FieldLabel>
-                                    <Select
-                                        items={Object.fromEntries(
-                                            languageOptions.map(([code, label]) => [code, label()])
-                                        )}
-                                        value={form.language}
-                                        onValueChange={value => {
-                                            if (value !== null) update({ language: value })
-                                        }}>
-                                        <SelectTrigger id="transcription-language">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent align="start">
-                                            {languageOptions.map(([code, label]) => (
-                                                <SelectItem key={code || 'auto'} value={code}>
-                                                    {label()}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </Field>
-                                <Field>
-                                    <FieldLabel htmlFor="transcription-vocabulary">
-                                        {m.transcription_settings_vocabulary_label()}
-                                    </FieldLabel>
-                                    <Input
-                                        id="transcription-vocabulary"
-                                        maxLength={1000}
-                                        value={form.vocabulary}
-                                        onChange={event =>
-                                            update({ vocabulary: event.target.value })
+                                {form.provider === 'openai-compatible' ? (
+                                    <SettingsRow
+                                        htmlFor="transcription-base-url"
+                                        title={m.assistant_settings_base_url()}
+                                        info={m.transcription_settings_base_url_hint()}
+                                        control={
+                                            <Input
+                                                id="transcription-base-url"
+                                                type="url"
+                                                required
+                                                className="w-64 max-w-full"
+                                                value={form.baseUrl}
+                                                onChange={event =>
+                                                    update({ baseUrl: event.target.value })
+                                                }
+                                                autoComplete="off"
+                                                placeholder="http://speaches:8000/v1"
+                                            />
                                         }
-                                        autoComplete="off"
                                     />
-                                    <FieldDescription>
-                                        {m.transcription_settings_vocabulary_hint()}
-                                    </FieldDescription>
-                                </Field>
-                                <Field>
-                                    <FieldLabel htmlFor="transcription-max-seconds">
-                                        {m.transcription_settings_max_seconds()}
-                                    </FieldLabel>
-                                    <Input
-                                        id="transcription-max-seconds"
-                                        type="number"
-                                        inputMode="numeric"
-                                        required
-                                        min={10}
-                                        max={600}
-                                        value={form.maxSeconds}
-                                        onChange={event => {
-                                            const parsed = Number.parseInt(event.target.value, 10)
-                                            if (!Number.isNaN(parsed))
-                                                update({ maxSeconds: parsed })
-                                        }}
+                                ) : null}
+                                <SettingsRow
+                                    align="start"
+                                    htmlFor="transcription-api-key"
+                                    title={m.assistant_settings_api_key()}
+                                    info={
+                                        form.provider === 'openai-compatible'
+                                            ? m.assistant_settings_api_key_hint_server()
+                                            : m.assistant_settings_api_key_hint()
+                                    }
+                                    control={
+                                        <div className="flex w-64 max-w-full flex-col items-end gap-1">
+                                            <Input
+                                                id="transcription-api-key"
+                                                type="password"
+                                                required={
+                                                    form.provider !== 'openai-compatible' &&
+                                                    !keyKept
+                                                }
+                                                value={form.apiKey ?? ''}
+                                                onChange={event =>
+                                                    update({
+                                                        apiKey: event.target.value || undefined,
+                                                    })
+                                                }
+                                                autoComplete="new-password"
+                                                placeholder={
+                                                    keyKept
+                                                        ? m.assistant_settings_api_key_saved()
+                                                        : undefined
+                                                }
+                                            />
+                                            {keyKept ? (
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="h-auto px-1.5 py-0.5 text-xs text-muted-foreground"
+                                                    onClick={() => update({ apiKey: null })}>
+                                                    {m.assistant_settings_api_key_remove()}
+                                                </Button>
+                                            ) : null}
+                                        </div>
+                                    }
+                                />
+                                <div className="px-4 py-3">
+                                    <TranscriptionModelPicker
+                                        id="transcription-model"
+                                        provider={form.provider}
+                                        baseUrl={form.baseUrl}
+                                        apiKey={form.apiKey}
+                                        keyKept={keyKept}
+                                        value={form.model}
+                                        disabled={pending !== null}
+                                        onChange={model => update({ model })}
                                     />
-                                    <FieldDescription>
-                                        {m.transcription_settings_max_seconds_hint()}
-                                    </FieldDescription>
-                                </Field>
-                                <p className="text-sm text-muted-foreground">
-                                    {m.transcription_settings_privacy()}
-                                </p>
+                                </div>
+                                <SettingsRow
+                                    htmlFor="transcription-language"
+                                    title={m.transcription_settings_language_label()}
+                                    control={
+                                        <Select
+                                            items={Object.fromEntries(
+                                                languageOptions.map(([code, label]) => [
+                                                    code,
+                                                    label(),
+                                                ])
+                                            )}
+                                            value={form.language}
+                                            onValueChange={value => {
+                                                if (value !== null) update({ language: value })
+                                            }}>
+                                            <SelectTrigger
+                                                id="transcription-language"
+                                                className="w-56 max-w-full">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent align="end">
+                                                {languageOptions.map(([code, label]) => (
+                                                    <SelectItem key={code || 'auto'} value={code}>
+                                                        {label()}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    }
+                                />
+                                <Disclosure
+                                    open={maxSecondsInvalid ? true : undefined}
+                                    summary={
+                                        <span className="text-sm font-medium">
+                                            {m.transcription_settings_vocabulary_label()} &amp;{' '}
+                                            {m.assistant_settings_limits().toLowerCase()}
+                                        </span>
+                                    }
+                                    summaryClassName="px-4 py-3">
+                                    <div className="divide-y divide-border/50 border-t border-border/50">
+                                        <SettingsRow
+                                            htmlFor="transcription-vocabulary"
+                                            title={m.transcription_settings_vocabulary_label()}
+                                            description={m.transcription_settings_vocabulary_hint()}
+                                            control={
+                                                <Input
+                                                    id="transcription-vocabulary"
+                                                    maxLength={1000}
+                                                    className="w-64 max-w-full"
+                                                    value={form.vocabulary}
+                                                    onChange={event =>
+                                                        update({ vocabulary: event.target.value })
+                                                    }
+                                                    autoComplete="off"
+                                                />
+                                            }
+                                        />
+                                        <SettingsRow
+                                            htmlFor="transcription-max-seconds"
+                                            title={m.transcription_settings_max_seconds()}
+                                            description={m.transcription_settings_max_seconds_hint()}
+                                            control={
+                                                <Input
+                                                    id="transcription-max-seconds"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    autoComplete="off"
+                                                    className="w-24 text-right tabular-nums"
+                                                    aria-invalid={maxSecondsInvalid}
+                                                    value={form.maxSeconds}
+                                                    onChange={event =>
+                                                        update({ maxSeconds: event.target.value })
+                                                    }
+                                                />
+                                            }
+                                        />
+                                        {maxSecondsInvalid ? (
+                                            <p
+                                                role="alert"
+                                                className="px-4 py-2.5 text-sm text-state-failed">
+                                                {m.settings_limits_out_of_range()}
+                                            </p>
+                                        ) : null}
+                                        <p className="px-4 py-3 text-xs text-muted-foreground">
+                                            {m.transcription_settings_privacy()}
+                                        </p>
+                                    </div>
+                                </Disclosure>
                             </div>
                         ) : null}
                         {form.enabled ? (
                             <div className="border-t border-border px-4 py-3">
                                 <Button
                                     type="button"
+                                    size="sm"
                                     variant="outline"
                                     disabled={pending !== null || form.model.trim() === ''}
                                     onClick={() => void test()}>
@@ -397,7 +450,7 @@ function TranscriptionFields({
                 </SettingsCard>
 
                 {error && !dirty && (
-                    <p role="alert" className="text-sm text-destructive">
+                    <p role="alert" className="text-sm text-state-failed">
                         {error}
                     </p>
                 )}
@@ -409,6 +462,7 @@ function TranscriptionFields({
             </form>
             {dirty ? (
                 <UnsavedChangesBar
+                    canSave={!form.enabled || !maxSecondsInvalid}
                     error={dirty ? error : null}
                     message={m.common_unsaved_changes()}
                     pending={pending !== null}
@@ -419,7 +473,7 @@ function TranscriptionFields({
                             provider: saved.provider,
                             baseUrl: saved.baseUrl,
                             model: saved.model,
-                            maxSeconds: saved.maxSeconds,
+                            maxSeconds: String(saved.maxSeconds),
                             language: saved.language ?? '',
                             vocabulary: saved.vocabulary ?? '',
                             apiKey: undefined,

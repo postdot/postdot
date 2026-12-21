@@ -1,5 +1,4 @@
 import { Button } from '@postdot/ui/components/button'
-import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import { Switch } from '@postdot/ui/components/switch'
 import { toast } from '@postdot/ui/components/toast'
@@ -226,16 +225,20 @@ export function AssistantUsageBudgetsForm({
             <AssistantUsageSummary installation={saved.installation} perUser={saved.perUser} />
             <form id="assistant-usage-budgets-form" noValidate onSubmit={event => void save(event)}>
                 <SettingsCard>
-                    <fieldset disabled={busy}>
-                        <div className="space-y-4 p-4">
-                            {capFields.map(field => (
-                                <Field key={field.key}>
-                                    <FieldLabel htmlFor={field.id}>{field.label()}</FieldLabel>
+                    <fieldset className="divide-y divide-border/50" disabled={busy}>
+                        {capFields.map(field => (
+                            <SettingsRow
+                                key={field.key}
+                                htmlFor={field.id}
+                                title={field.label()}
+                                control={
                                     <Input
                                         id={field.id}
                                         type="text"
                                         inputMode="numeric"
                                         autoComplete="off"
+                                        placeholder="∞"
+                                        className="w-32 text-right tabular-nums"
                                         aria-invalid={parsedCaps[field.key] === undefined}
                                         value={caps[field.key]}
                                         onChange={event => {
@@ -247,13 +250,22 @@ export function AssistantUsageBudgetsForm({
                                             setNotice(null)
                                         }}
                                     />
-                                </Field>
-                            ))}
-                            <p className="text-xs text-muted-foreground">
-                                {m.assistant_budgets_unlimited_hint()}
-                            </p>
+                                }
+                            />
+                        ))}
+                    </fieldset>
+                    {invalid ? (
+                        <p
+                            role="alert"
+                            className="border-t border-border px-4 py-2.5 text-sm text-state-failed">
+                            {m.assistant_budgets_invalid_message()}
+                        </p>
+                    ) : null}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
+                        <div className="space-y-0.5 text-xs text-muted-foreground">
+                            <p>{m.assistant_budgets_unlimited_hint()}</p>
                             {saved.monthlyImageGenerationCount !== undefined ? (
-                                <p className="text-xs text-muted-foreground">
+                                <p>
                                     {m.assistant_budgets_image_count_message({
                                         count: formatNumber(
                                             saved.monthlyImageGenerationCount,
@@ -262,16 +274,10 @@ export function AssistantUsageBudgetsForm({
                                     })}
                                 </p>
                             ) : null}
-                            {invalid ? (
-                                <p role="alert" className="text-sm text-destructive">
-                                    {m.assistant_budgets_invalid_message()}
-                                </p>
-                            ) : null}
                         </div>
-                    </fieldset>
-                    <div className="flex items-center justify-end border-t border-border px-4 py-3">
                         <Button
                             type="submit"
+                            size="sm"
                             aria-busy={capsPending}
                             disabled={capsPending || togglePending || !dirty || invalid}>
                             {m.common_save()}
@@ -279,7 +285,7 @@ export function AssistantUsageBudgetsForm({
                     </div>
                 </SettingsCard>
                 {capsError ? (
-                    <p role="alert" className="mt-2 text-sm text-destructive">
+                    <p role="alert" className="mt-2 text-sm text-state-failed">
                         {capsError}
                     </p>
                 ) : null}
