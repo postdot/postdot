@@ -73,10 +73,10 @@
         "cspell": "^10.7.0",
         "husky": "9.1.7",
         "oxc-parser": "0.163.0",
-        "rimraf": "^6.1.5",
+        "rimraf": "^6.1.6",
         "turbo": "^2.11.17",
         "typescript": "7.1.2",
-        "wrangler": "4.176.0",
+        "wrangler": "4.176.1",
         "ws": "8.23.4"
     },
     "overrides": {
