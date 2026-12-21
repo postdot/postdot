@@ -6341,5 +6341,12 @@
     "demo_mode_description": "Publiceren wordt lokaal gesimuleerd. Niets verlaat deze server. Deze werkruimte verloopt automatisch.",
     "demo_reset_button": "Demo resetten",
     "demo_unavailable_message": "De interactieve demo kon niet starten. Probeer het opnieuw.",
-    "demo_reset_failed_message": "De demowerkruimte kon niet worden gereset. Probeer het opnieuw."
+    "demo_reset_failed_message": "De demowerkruimte kon niet worden gereset. Probeer het opnieuw.",
+    "transcription_settings_language_label": "Taal",
+    "transcription_settings_language_auto_label": "Automatisch herkennen",
+    "transcription_settings_vocabulary_label": "Woordenlijst",
+    "transcription_settings_vocabulary_hint": "Namen en termen in jouw spelling, gescheiden door komma’s.",
+    "transcription_settings_models_refresh_button": "Modellen laden",
+    "transcription_settings_models_loading_label": "Modellen laden…",
+    "transcription_settings_models_empty_note": "Geen modellen ontvangen van deze aanbieder. Voer een model-ID in."
 }

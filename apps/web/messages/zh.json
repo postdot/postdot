@@ -6336,5 +6336,12 @@
     "demo_mode_description": "发布在本地模拟进行，不会离开此服务器。此工作区将自动过期。",
     "demo_reset_button": "重置演示",
     "demo_unavailable_message": "无法启动交互式演示。请重试。",
-    "demo_reset_failed_message": "无法重置演示工作区。请重试。"
+    "demo_reset_failed_message": "无法重置演示工作区。请重试。",
+    "transcription_settings_language_label": "语言",
+    "transcription_settings_language_auto_label": "自动检测",
+    "transcription_settings_vocabulary_label": "词库",
+    "transcription_settings_vocabulary_hint": "按你的拼写输入专有名词和术语，用逗号分隔。",
+    "transcription_settings_models_refresh_button": "加载模型",
+    "transcription_settings_models_loading_label": "正在加载模型…",
+    "transcription_settings_models_empty_note": "该服务未返回模型列表，请手动输入模型 ID。"
 }

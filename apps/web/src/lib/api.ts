@@ -476,6 +476,14 @@ export const api = {
         return unwrap(await client.api.settings.assistant.transcription.test.post(input))
     },
 
+    async listTranscriptionModels(
+        input: Parameters<
+            (typeof client.api.settings)['assistant']['transcription']['models']['post']
+        >[0]
+    ) {
+        return unwrap(await client.api.settings.assistant.transcription.models.post(input))
+    },
+
     async getWebSearchSettings() {
         return unwrap(await client.api.settings.assistant['web-search'].get())
     },

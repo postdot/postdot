@@ -2235,6 +2235,36 @@ export function registerAdminCommands(program: Command) {
             )
         output(body, `The transcription model answered in ${body.latencyMs} ms.`, options)
     })
+    withTranscriptionOptions(
+        transcription
+            .command('models')
+            .description('List live models returned by the transcription provider; saves nothing.')
+    ).action(async (_options, command: Command) => {
+        const options = command.optsWithGlobals<TranscriptionOptions>()
+        const input = await transcriptionInput(options)
+        const body = await result(
+            connection(options).api.settings.assistant.transcription.models.post({
+                provider: input.provider,
+                baseUrl: input.baseUrl,
+                ...('apiKey' in input ? { apiKey: input.apiKey } : {}),
+            })
+        )
+        if (!body.ok)
+            throw new CliError(
+                `Could not list transcription models: ${body.message}`,
+                'transcription_unreachable',
+                1
+            )
+        output(
+            body,
+            body.models.length === 0
+                ? 'No models returned by this provider.'
+                : body.models
+                      .map(item => (item.recommended ? `${item.id}\trecommended` : item.id))
+                      .join('\n'),
+            options
+        )
+    })
 
     const webSearch = assistant
         .command('web-search')

@@ -20,8 +20,11 @@ import {
     type AssistantSettingsService,
 } from './settings'
 import {
+    listTranscriptionModels,
     TranscriptionSettingsError,
     testTranscription,
+    transcriptionModelsInputSchema,
+    transcriptionModelsResultSchema,
     transcriptionSettingsInputSchema,
     transcriptionSettingsSchema,
     type TranscriptionSettingsService,
@@ -522,6 +525,37 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                 if (!transcription) return status(503, transcriptionUnavailable)
                 try {
                     return await testTranscription(transcription.candidate(body))
+                } catch (error) {
+                    if (!(error instanceof TranscriptionSettingsError)) throw error
+                    return status(400, invalidDictation(error))
+                }
+            }
+        )
+        .post(
+            '/api/settings/assistant/transcription/models',
+            {
+                auth: true,
+                body: transcriptionModelsInputSchema,
+                response: {
+                    200: transcriptionModelsResultSchema,
+                    400: invalidTranscription,
+                    401: errorResponse,
+                    403: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'listTranscriptionModels',
+                    summary: 'List models returned by a dictation provider, without saving',
+                    description:
+                        'Queries the provider’s live `/models` endpoint using the given destination and API key (or the stored key when omitted) so Studio can offer up-to-date model choices.',
+                    tags: ['Configuration'],
+                },
+            },
+            async ({ user, body, status }) => {
+                if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
+                if (!transcription) return status(503, transcriptionUnavailable)
+                try {
+                    return await listTranscriptionModels(transcription.destination(body))
                 } catch (error) {
                     if (!(error instanceof TranscriptionSettingsError)) throw error
                     return status(400, invalidDictation(error))

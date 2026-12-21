@@ -6549,5 +6549,12 @@
     "demo_mode_description": "Публикация имитируется локально. Ничто не покидает этот сервер. Это рабочее пространство автоматически истекает.",
     "demo_reset_button": "Сбросить демо",
     "demo_unavailable_message": "Интерактивное демо не удалось запустить. Попробуйте снова.",
-    "demo_reset_failed_message": "Не удалось сбросить демо-пространство. Попробуйте снова."
+    "demo_reset_failed_message": "Не удалось сбросить демо-пространство. Попробуйте снова.",
+    "transcription_settings_language_label": "Язык",
+    "transcription_settings_language_auto_label": "Автоопределение",
+    "transcription_settings_vocabulary_label": "Словарь",
+    "transcription_settings_vocabulary_hint": "Имена и термины в нужном написании, через запятую.",
+    "transcription_settings_models_refresh_button": "Загрузить модели",
+    "transcription_settings_models_loading_label": "Загрузка моделей…",
+    "transcription_settings_models_empty_note": "Провайдер не вернул список моделей. Введите ID модели."
 }

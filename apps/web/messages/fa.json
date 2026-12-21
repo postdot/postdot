@@ -6341,5 +6341,12 @@
     "demo_mode_description": "انتشار به‌صورت محلی شبیه‌سازی می‌شود و چیزی از این سرور خارج نمی‌شود. این فضای کاری به‌طور خودکار منقضی می‌شود.",
     "demo_reset_button": "بازنشانی نمایش",
     "demo_unavailable_message": "نمایش تعاملی شروع نشد. دوباره تلاش کنید.",
-    "demo_reset_failed_message": "بازنشانی فضای نمایشی ممکن نشد. دوباره تلاش کنید."
+    "demo_reset_failed_message": "بازنشانی فضای نمایشی ممکن نشد. دوباره تلاش کنید.",
+    "transcription_settings_language_label": "زبان",
+    "transcription_settings_language_auto_label": "تشخیص خودکار",
+    "transcription_settings_vocabulary_label": "واژگان",
+    "transcription_settings_vocabulary_hint": "نام‌ها و اصطلاحات با املای دلخواه، جداشده با ویرگول.",
+    "transcription_settings_models_refresh_button": "بارگذاری مدل‌ها",
+    "transcription_settings_models_loading_label": "در حال بارگذاری مدل‌ها…",
+    "transcription_settings_models_empty_note": "این ارائه‌دهنده مدلی برنگرداند. شناسه مدل را وارد کنید."
 }

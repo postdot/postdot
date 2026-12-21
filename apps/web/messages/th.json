@@ -6336,5 +6336,12 @@
     "demo_mode_description": "การเผยแพร่จำลองในเครื่อง ไม่มีอะไรออกจากเซิร์ฟเวอร์นี้ พื้นที่ทำงานนี้จะหมดอายุโดยอัตโนมัติ",
     "demo_reset_button": "รีเซ็ตสาธิต",
     "demo_unavailable_message": "เริ่มสาธิตแบบโต้ตอบไม่ได้ โปรดลองอีกครั้ง",
-    "demo_reset_failed_message": "รีเซ็ตพื้นที่สาธิตไม่ได้ โปรดลองอีกครั้ง"
+    "demo_reset_failed_message": "รีเซ็ตพื้นที่สาธิตไม่ได้ โปรดลองอีกครั้ง",
+    "transcription_settings_language_label": "ภาษา",
+    "transcription_settings_language_auto_label": "ตรวจจับอัตโนมัติ",
+    "transcription_settings_vocabulary_label": "คำศัพท์เฉพาะ",
+    "transcription_settings_vocabulary_hint": "ชื่อและคำศัพท์ที่ต้องการสะกดให้ถูกต้อง คั่นด้วยเครื่องหมายจุลภาค",
+    "transcription_settings_models_refresh_button": "โหลดโมเดล",
+    "transcription_settings_models_loading_label": "กำลังโหลดโมเดล…",
+    "transcription_settings_models_empty_note": "ผู้ให้บริการไม่ส่งรายการโมเดล กรุณากรอกรหัสโมเดล"
 }

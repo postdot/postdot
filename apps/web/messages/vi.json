@@ -6341,5 +6341,12 @@
     "demo_mode_description": "Việc xuất bản được mô phỏng cục bộ. Không có gì rời khỏi máy chủ này. Không gian làm việc tự hết hạn.",
     "demo_reset_button": "Đặt lại demo",
     "demo_unavailable_message": "Không khởi động được demo tương tác. Hãy thử lại.",
-    "demo_reset_failed_message": "Không đặt lại được không gian demo. Hãy thử lại."
+    "demo_reset_failed_message": "Không đặt lại được không gian demo. Hãy thử lại.",
+    "transcription_settings_language_label": "Ngôn ngữ",
+    "transcription_settings_language_auto_label": "Tự động nhận diện",
+    "transcription_settings_vocabulary_label": "Từ vựng",
+    "transcription_settings_vocabulary_hint": "Tên riêng và thuật ngữ theo cách viết của bạn, cách nhau bằng dấu phẩy.",
+    "transcription_settings_models_refresh_button": "Tải mô hình",
+    "transcription_settings_models_loading_label": "Đang tải mô hình…",
+    "transcription_settings_models_empty_note": "Nhà cung cấp không trả về mô hình nào. Hãy nhập ID mô hình."
 }

@@ -6341,5 +6341,12 @@
     "demo_mode_description": "اشاعت مقامی طور پر نقل کی جاتی ہے؛ کچھ بھی اس سرور سے باہر نہیں جاتا۔ یہ ورک اسپیس خودکار طور پر ختم ہو جاتا ہے۔",
     "demo_reset_button": "ڈیمو ری سیٹ کریں",
     "demo_unavailable_message": "انٹرایکٹو ڈیمو شروع نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
-    "demo_reset_failed_message": "ڈیمو ورک اسپیس ری سیٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
+    "demo_reset_failed_message": "ڈیمو ورک اسپیس ری سیٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
+    "transcription_settings_language_label": "زبان",
+    "transcription_settings_language_auto_label": "خودکار شناخت",
+    "transcription_settings_vocabulary_label": "ذخیرہ الفاظ",
+    "transcription_settings_vocabulary_hint": "اپنی ہجے کے مطابق نام اور اصطلاحات، کوما سے الگ کریں۔",
+    "transcription_settings_models_refresh_button": "ماڈلز لوڈ کریں",
+    "transcription_settings_models_loading_label": "ماڈلز لوڈ ہو رہے ہیں…",
+    "transcription_settings_models_empty_note": "اس فراہم کنندہ نے کوئی ماڈل نہیں بھیجا۔ ماڈل آئی ڈی درج کریں۔"
 }

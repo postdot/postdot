@@ -444,8 +444,9 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             if (
                 segments.length === 5 &&
-                (segments[3] === 'transcription' || segments[3] === 'web-search') &&
-                segments[4] === 'test' &&
+                ((segments[3] === 'transcription' &&
+                    (segments[4] === 'test' || segments[4] === 'models')) ||
+                    (segments[3] === 'web-search' && segments[4] === 'test')) &&
                 normalizedMethod === 'POST'
             )
                 return 'instance:admin'

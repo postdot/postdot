@@ -6549,5 +6549,12 @@
     "demo_mode_description": "Publikowanie jest symulowane lokalnie. Nic nie opuszcza tego serwera. Ten obszar roboczy wygasa automatycznie.",
     "demo_reset_button": "Resetuj demo",
     "demo_unavailable_message": "Nie udało się uruchomić interaktywnego dema. Spróbuj ponownie.",
-    "demo_reset_failed_message": "Nie udało się zresetować obszaru demo. Spróbuj ponownie."
+    "demo_reset_failed_message": "Nie udało się zresetować obszaru demo. Spróbuj ponownie.",
+    "transcription_settings_language_label": "Język",
+    "transcription_settings_language_auto_label": "Wykryj automatycznie",
+    "transcription_settings_vocabulary_label": "Słownik",
+    "transcription_settings_vocabulary_hint": "Nazwy i terminy w Twojej pisowni, oddzielone przecinkami.",
+    "transcription_settings_models_refresh_button": "Wczytaj modele",
+    "transcription_settings_models_loading_label": "Wczytywanie modeli…",
+    "transcription_settings_models_empty_note": "Dostawca nie zwrócił modeli. Wpisz identyfikator modelu."
 }

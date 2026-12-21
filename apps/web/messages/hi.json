@@ -6341,5 +6341,12 @@
     "demo_mode_description": "प्रकाशन स्थानीय रूप से अनुकरण किया जाता है. कुछ भी इस सर्वर से बाहर नहीं जाता। यह वर्कस्पेस स्वतः समाप्त हो जाता है।",
     "demo_reset_button": "डेमो रीसेट करें",
     "demo_unavailable_message": "इंटरैक्टिव डेमो शुरू नहीं हो सका। कृपया फिर प्रयास करें।",
-    "demo_reset_failed_message": "डेमो वर्कस्पेस रीसेट नहीं हो सका। कृपया फिर प्रयास करें।"
+    "demo_reset_failed_message": "डेमो वर्कस्पेस रीसेट नहीं हो सका। कृपया फिर प्रयास करें।",
+    "transcription_settings_language_label": "भाषा",
+    "transcription_settings_language_auto_label": "स्वतः पहचानें",
+    "transcription_settings_vocabulary_label": "शब्दावली",
+    "transcription_settings_vocabulary_hint": "अपने अनुसार वर्तनी वाले नाम और शब्द, अल्पविराम से अलग करें।",
+    "transcription_settings_models_refresh_button": "मॉडल लोड करें",
+    "transcription_settings_models_loading_label": "मॉडल लोड हो रहे हैं…",
+    "transcription_settings_models_empty_note": "इस प्रदाता ने कोई मॉडल नहीं लौटाया। मॉडल आईडी दर्ज करें।"
 }

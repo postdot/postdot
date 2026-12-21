@@ -561,6 +561,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         openWorld: true,
         guidance: 'Sends one second of silence to the transcription model; saves nothing.',
     },
+    {
+        operationId: 'listTranscriptionModels',
+        readOnly: true,
+        openWorld: true,
+        guidance:
+            'Queries the transcription provider’s live /models endpoint with the given destination and API key (or the stored key when omitted); saves nothing.',
+    },
     { operationId: 'getWebSearchSettings' },
     {
         operationId: 'saveWebSearchSettings',

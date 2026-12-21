@@ -6445,5 +6445,12 @@
     "demo_mode_description": "La pubblicazione è simulata in locale. Nulla lascia questo server. Questo spazio scade automaticamente.",
     "demo_reset_button": "Reimposta la demo",
     "demo_unavailable_message": "Impossibile avviare la demo interattiva. Riprova.",
-    "demo_reset_failed_message": "Impossibile reimpostare lo spazio demo. Riprova."
+    "demo_reset_failed_message": "Impossibile reimpostare lo spazio demo. Riprova.",
+    "transcription_settings_language_label": "Lingua",
+    "transcription_settings_language_auto_label": "Rilevamento automatico",
+    "transcription_settings_vocabulary_label": "Vocabolario",
+    "transcription_settings_vocabulary_hint": "Nomi e termini scritti a modo tuo, separati da virgole.",
+    "transcription_settings_models_refresh_button": "Carica modelli",
+    "transcription_settings_models_loading_label": "Caricamento modelli…",
+    "transcription_settings_models_empty_note": "Nessun modello restituito dal fornitore. Inserisci un ID modello."
 }

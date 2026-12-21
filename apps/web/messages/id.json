@@ -6336,5 +6336,12 @@
     "demo_mode_description": "Publikasi disimulasikan secara lokal. Tidak ada yang keluar dari server ini. Ruang kerja ini kedaluwarsa otomatis.",
     "demo_reset_button": "Atur ulang demo",
     "demo_unavailable_message": "Demo interaktif tidak dapat dimulai. Coba lagi.",
-    "demo_reset_failed_message": "Ruang kerja demo tidak dapat diatur ulang. Coba lagi."
+    "demo_reset_failed_message": "Ruang kerja demo tidak dapat diatur ulang. Coba lagi.",
+    "transcription_settings_language_label": "Bahasa",
+    "transcription_settings_language_auto_label": "Deteksi otomatis",
+    "transcription_settings_vocabulary_label": "Kosakata",
+    "transcription_settings_vocabulary_hint": "Nama dan istilah sesuai ejaanmu, dipisahkan dengan koma.",
+    "transcription_settings_models_refresh_button": "Muat model",
+    "transcription_settings_models_loading_label": "Memuat model…",
+    "transcription_settings_models_empty_note": "Tidak ada model dari penyedia ini. Masukkan ID model."
 }

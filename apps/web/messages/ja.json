@@ -6336,5 +6336,12 @@
     "demo_mode_description": "公開はローカルでシミュレーションされ、このサーバーから外部送信されません。このワークスペースは自動的に期限切れになります。",
     "demo_reset_button": "デモをリセット",
     "demo_unavailable_message": "インタラクティブデモを開始できませんでした。もう一度お試しください。",
-    "demo_reset_failed_message": "デモワークスペースをリセットできませんでした。もう一度お試しください。"
+    "demo_reset_failed_message": "デモワークスペースをリセットできませんでした。もう一度お試しください。",
+    "transcription_settings_language_label": "言語",
+    "transcription_settings_language_auto_label": "自動検出",
+    "transcription_settings_vocabulary_label": "単語登録",
+    "transcription_settings_vocabulary_hint": "固有名詞や用語をカンマ区切りで入力します。",
+    "transcription_settings_models_refresh_button": "モデルを読み込む",
+    "transcription_settings_models_loading_label": "モデルを読み込み中…",
+    "transcription_settings_models_empty_note": "モデル一覧を取得できませんでした。モデルIDを入力してください。"
 }
