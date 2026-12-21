@@ -15,6 +15,7 @@ import { Switch } from '@postdot/ui/components/switch'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@postdot/ui/components/tooltip'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { ArrowLeftIcon } from '@solar-icons/react/linear/arrow-left'
+import { ArrowRightUpIcon } from '@solar-icons/react/linear/arrow-right-up'
 import { BellIcon } from '@solar-icons/react/linear/bell'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
@@ -392,7 +393,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                     align="end"
                     className="flex w-[min(26rem,calc(100vw-1rem))] flex-col sm:w-[26rem]"
                     onKeyDown={event => closePanelOnEscape(event, () => setOpen(false))}>
-                    <div className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-3">
                         <div className="flex min-w-0 items-center gap-2">
                             <PopoverTitle>
                                 {panel === 'inbox'
@@ -465,9 +466,11 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                     ) : null}
 
                     {panel === 'inbox' ? (
-                        <ScrollArea className="max-h-[min(36rem,calc(100dvh-5rem))] px-3 pb-3">
+                        <ScrollArea className="max-h-[min(36rem,calc(100dvh-5rem))]">
                             {mentionInbox?.notices.length ? (
-                                <section aria-label={m.shared_mentions()} className="mb-3">
+                                <section
+                                    aria-label={m.shared_mentions()}
+                                    className="border-b border-border/60 px-3 py-2">
                                     <h3 className="px-2 py-1 text-xs font-medium text-muted-foreground">
                                         {m.shared_mentions()}
                                     </h3>
@@ -512,7 +515,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                                     title={m.notifications_empty()}
                                 />
                             ) : (
-                                <ul className="grid grid-cols-1 gap-2">
+                                <ul className="divide-y divide-border/50">
                                     {groups.map((group, index) => {
                                         const notification = group.notification
                                         const timeZone = zoneFor(notification)
@@ -615,12 +618,12 @@ function NotificationItem({
 }) {
     const rowRef = useRef<HTMLDivElement>(null)
     const timeTooltipId = useId()
+    const [expanded, setExpanded] = useState(false)
     const notification = group.notification
     const unread = group.members.some(item => item.readAt === null)
     const context = notification.context
-    const title = context
-        ? publicationIdentityLabel(context)
-        : notificationContent(notification, locale).title
+    const content = notificationContent(notification, locale)
+    const title = context ? publicationIdentityLabel(context) : content.title
     const channels = notificationChannels(group)
     const webhookPausedCopy = notificationWebhookPausedCopy(notification, locale)
     const canOpen =
@@ -636,69 +639,40 @@ function NotificationItem({
     return (
         <li className="min-w-0">
             {section !== null ? (
-                <h3 className="px-2 pb-1 pt-3 text-xs font-medium text-muted-foreground">
+                <h3 className="bg-muted/30 px-4 py-1.5 text-xs font-medium text-muted-foreground">
                     {sectionLabels[section]()}
                 </h3>
             ) : null}
             <div
                 data-notification-row
                 ref={rowRef}
-                className="group relative flex items-start gap-2 rounded-md px-2 py-3 hover:bg-muted/60 focus-within:bg-muted/60">
-                {canOpen ? (
-                    notification.subject.type === 'webhook_subscription' ? (
-                        <Link
-                            className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            aria-label={m.notifications_open_webhook_settings()}
-                            to="/dashboard/projects/$projectId/settings"
-                            params={{ projectId: notification.projectId! }}
-                            hash="project-webhooks"
-                            onClick={onClose}
-                        />
-                    ) : context ? (
-                        <Link
-                            className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            aria-label={m.notifications_open_subject({ title })}
-                            to="/dashboard/projects/$projectId/posts/$postId"
-                            params={{ projectId: context.projectId, postId: context.postId }}
-                            onClick={onClose}
-                        />
-                    ) : (
-                        <Link
-                            className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            aria-label={m.notifications_open_subject({ title })}
-                            aria-busy={opening}
-                            aria-disabled={navigationDisabled}
-                            to="/dashboard/projects/$projectId/publications/$publicationId"
-                            params={{
-                                projectId: notification.projectId!,
-                                publicationId: notification.subject.id,
-                            }}
-                            search={{ from: undefined, date: undefined, view: undefined }}
-                            onClick={event => {
-                                event.preventDefault()
-                                if (!navigationDisabled) void onOpen(notification)
-                            }}
-                        />
-                    )
-                ) : null}
-                <span
-                    aria-hidden="true"
-                    className={`mt-3 size-1.5 shrink-0 rounded-full ${unread ? 'bg-primary' : 'bg-transparent'}`}
-                />
-                <div className="pointer-events-none mt-0.5 w-14 shrink-0" aria-hidden="true">
+                className={`group relative flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus-within:bg-muted/50 ${
+                    unread ? 'bg-primary/[0.04]' : ''
+                }`}>
+                <div
+                    className="mt-0.5 flex size-7 shrink-0 items-center justify-center"
+                    aria-hidden="true">
                     {channels.length === 0 ? (
-                        <span className="flex size-6 items-center justify-center rounded-md bg-muted">
+                        <span className="flex size-7 items-center justify-center rounded-md bg-muted">
                             <BellIcon className="size-4 text-muted-foreground" />
                         </span>
                     ) : (
                         <ChannelAvatar channel={{ ...channels[0]!, profileId: '' }} size="sm" />
                     )}
                 </div>
-                <div className="pointer-events-none min-w-0 flex-1 ps-1">
-                    <p
-                        className={`truncate text-sm font-medium ${unread ? 'pe-24 text-foreground sm:pe-18' : 'pe-12 text-muted-foreground sm:pe-9'}`}>
-                        {title}
-                    </p>
+                <div className="min-w-0 flex-1">
+                    <button
+                        type="button"
+                        aria-expanded={expanded}
+                        className="block w-full text-start outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                        onClick={() => setExpanded(current => !current)}>
+                        <p
+                            className={`text-sm font-medium ${
+                                expanded ? 'break-words whitespace-normal' : 'truncate'
+                            } ${unread ? 'pe-20 text-foreground' : 'pe-14 text-muted-foreground'}`}>
+                            {title}
+                        </p>
+                    </button>
                     <div className="mt-1 text-xs leading-5 break-words text-muted-foreground">
                         {channels.length > 0 ? (
                             <>
@@ -727,7 +701,7 @@ function NotificationItem({
                                     <time
                                         tabIndex={0}
                                         aria-describedby={timeTooltipId}
-                                        className="pointer-events-auto relative z-10 cursor-default whitespace-nowrap rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="relative z-10 cursor-default whitespace-nowrap rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         dateTime={new Date(notification.createdAt).toISOString()}
                                     />
                                 }>
@@ -737,10 +711,59 @@ function NotificationItem({
                                 {formatProjectDateTime(notification.createdAt, timeZone, locale)}
                             </TooltipContent>
                         </Tooltip>
+                    </div>
+                    {expanded && notification.body ? (
+                        <p className="mt-2 rounded-md bg-muted/40 px-2.5 py-2 text-xs leading-5 break-words text-foreground/90">
+                            {notification.body}
+                        </p>
+                    ) : null}
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                        {canOpen ? (
+                            notification.subject.type === 'webhook_subscription' ? (
+                                <Link
+                                    className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                                    aria-label={m.notifications_open_webhook_settings()}
+                                    to="/dashboard/projects/$projectId/settings"
+                                    params={{ projectId: notification.projectId! }}
+                                    hash="project-webhooks"
+                                    onClick={onClose}>
+                                    <ArrowRightUpIcon aria-hidden="true" className="size-4" />
+                                </Link>
+                            ) : context ? (
+                                <Link
+                                    className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                                    aria-label={m.notifications_open_subject({ title })}
+                                    to="/dashboard/projects/$projectId/posts/$postId"
+                                    params={{
+                                        projectId: context.projectId,
+                                        postId: context.postId,
+                                    }}
+                                    onClick={onClose}>
+                                    <ArrowRightUpIcon aria-hidden="true" className="size-4" />
+                                </Link>
+                            ) : (
+                                <Link
+                                    className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                                    aria-label={m.notifications_open_subject({ title })}
+                                    aria-busy={opening}
+                                    aria-disabled={navigationDisabled}
+                                    to="/dashboard/projects/$projectId/publications/$publicationId"
+                                    params={{
+                                        projectId: notification.projectId!,
+                                        publicationId: notification.subject.id,
+                                    }}
+                                    search={{ from: undefined, date: undefined, view: undefined }}
+                                    onClick={event => {
+                                        event.preventDefault()
+                                        if (!navigationDisabled) void onOpen(notification)
+                                    }}>
+                                    <ArrowRightUpIcon aria-hidden="true" className="size-4" />
+                                </Link>
+                            )
+                        ) : null}
                         {notification.kind === 'publication_failed' &&
                         group.members.some(item => item.context?.canRetry) ? (
                             <Button
-                                className="pointer-events-auto relative z-10 ms-2"
                                 size="xs"
                                 variant="secondary"
                                 disabled={disabled}

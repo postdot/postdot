@@ -14,6 +14,7 @@ import { api, formatApiError } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
+import { projectQueryKeys } from '@/lib/project-query-keys'
 import { useProjectTagCatalog } from '@/lib/project-tags'
 import * as m from '@/paraglide/messages.js'
 
@@ -35,12 +36,13 @@ export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps)
     const queryClient = useQueryClient()
     const [draft, setDraft] = useState('')
     const [deletingId, setDeletingId] = useState<string | null>(null)
-    const queryKey = ['project-ideas', projectId] as const
+    const queryKey = projectQueryKeys.ideas(projectId)
     const canWrite = access.canWrite()
 
     const ideasQuery = useQuery({
         queryKey,
         queryFn: () => api.listIdeas(projectId),
+        staleTime: 0,
     })
     const tagsQuery = useProjectTagCatalog(projectId)
     const tagNameById = new Map((tagsQuery.data?.tags ?? []).map(tag => [tag.id, tag.name]))

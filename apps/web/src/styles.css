@@ -118,57 +118,14 @@ body,
     --navigation-rose: #e4a0bd;
 }
 
-:is(
-        [data-navigation-destination='overview'],
-        [data-navigation-destination='projects'],
-        [data-navigation-destination='preferences'],
-        [data-navigation-destination='settings-general']
-    )
-    > svg {
-    color: var(--navigation-neutral);
+/* Calm monochrome sidebar icons: uniform muted tone, brightening on active/hover. */
+[data-navigation-destination] > svg {
+    color: var(--muted-foreground);
+    transition: color var(--duration-fast) var(--ease-standard);
 }
 
-:is(
-        [data-navigation-destination='performance'],
-        [data-navigation-destination='preferences-account'],
-        [data-navigation-destination='settings-access'],
-        [data-navigation-destination='settings-workspace']
-    )
-    > svg {
-    color: var(--navigation-blue);
-}
-
-:is(
-        [data-navigation-destination='queue'],
-        [data-navigation-destination='access'],
-        [data-navigation-destination='preferences-api-keys'],
-        [data-navigation-destination='settings-security']
-    )
-    > svg {
-    color: var(--navigation-amber);
-}
-
-[data-navigation-destination='channels'] > svg {
-    color: var(--navigation-teal);
-}
-
-[data-navigation-destination='invitations'] > svg {
-    color: var(--navigation-cyan);
-}
-
-:is(
-        [data-navigation-destination='media'],
-        [data-navigation-destination='settings-provider-applications'],
-        [data-navigation-destination='settings-diagnostics'],
-        [data-navigation-destination='settings-email']
-    )
-    > svg {
-    color: var(--navigation-violet);
-}
-
-:is([data-navigation-destination='tags'], [data-navigation-destination='settings-assistant'])
-    > svg {
-    color: var(--navigation-rose);
+[data-navigation-destination]:is([data-active='true'], :hover, :focus-visible) > svg {
+    color: var(--foreground);
 }
 
 .postdot-scrollbar-none {

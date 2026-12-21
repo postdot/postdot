@@ -1003,7 +1003,7 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
                     .filter({ hasText: 'An outcome to review' })
                     .getByRole('button', { name: copy.common_retry, exact: true })
             ).toHaveCount(0)
-            await group.getByRole('link').focus()
+            await group.getByRole('button').first().focus()
             await page.keyboard.press('Tab')
             const tooltip = page.getByRole('tooltip')
             await expect(tooltip).toBeVisible()

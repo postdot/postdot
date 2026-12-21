@@ -310,7 +310,10 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
                 toggleSidebar()
             }}
             {...props}>
-            <SidebarMinimalisticIcon className="rotate-180 rtl:rotate-0" aria-hidden="true" />
+            <SidebarMinimalisticIcon
+                className="size-[18px] rotate-180 rtl:rotate-0"
+                aria-hidden="true"
+            />
         </IconButton>
     )
 }

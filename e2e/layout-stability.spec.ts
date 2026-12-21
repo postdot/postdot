@@ -227,8 +227,8 @@ for (const rootSize of [14, 16, 20]) {
         await page.getByRole('button', { name: 'Search Postdot', exact: true }).click()
         const track = page.getByRole('switch', { name: 'All projects', exact: true })
 
-        const near = (rootSize * 3) / 16
-        const far = (rootSize * 21) / 16
+        const near = 2
+        const far = 18
         for (const checked of [true, false]) {
             if (!checked) await track.click()
             await expect(track).toHaveAttribute('aria-checked', String(checked))

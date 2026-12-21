@@ -16,14 +16,20 @@ import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const modeClass =
-    'flex-1 text-muted-foreground hover:bg-transparent aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-surface'
+    'relative z-10 flex-1 text-muted-foreground transition-colors duration-(--duration-fast) hover:bg-transparent hover:text-foreground/80 aria-pressed:bg-transparent aria-pressed:text-foreground'
 
 export function AssistantModeSwitch() {
     const workspace = useAssistantWorkspace()
     const assistantSelected = workspace.assistant && !workspace.phonePage
     const approvals = workspace.state.approvals.length
     return (
-        <div className="flex gap-0.5 rounded-lg bg-muted p-0.75 group-data-[collapsible=icon]:hidden md:mx-3 md:mb-2">
+        <div className="relative grid grid-cols-2 rounded-lg bg-muted p-0.75 group-data-[collapsible=icon]:hidden md:mx-3 md:mb-2">
+            <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-y-0.75 left-0.75 w-[calc(50%-0.1875rem)] rounded-md bg-background shadow-surface transition-transform duration-200 ease-(--ease-out-quart) ${
+                    assistantSelected ? 'translate-x-full' : 'translate-x-0'
+                }`}
+            />
             <Button
                 aria-pressed={!assistantSelected}
                 className={modeClass}

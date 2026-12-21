@@ -19,23 +19,22 @@ import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { BellIcon } from '@solar-icons/react/linear/bell'
 import { BookIcon } from '@solar-icons/react/linear/book'
 import { BotIcon } from '@solar-icons/react/linear/bot'
+import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { ChatDotsIcon } from '@solar-icons/react/linear/chat-dots'
+import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LightbulbIcon } from '@solar-icons/react/linear/lightbulb'
-import { LinkIcon } from '@solar-icons/react/linear/link'
-import { ListIcon } from '@solar-icons/react/linear/list'
 import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmark'
+import { PlugIcon } from '@solar-icons/react/linear/plug'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
-import { SettingsMinimalisticIcon } from '@solar-icons/react/linear/settings-minimalistic'
 import { TagIcon } from '@solar-icons/react/linear/tag'
 import { UserIcon } from '@solar-icons/react/linear/user'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
-import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import { Widget5Icon } from '@solar-icons/react/linear/widget-5'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useEffect, useRef, type ReactNode } from 'react'
@@ -460,9 +459,7 @@ export function DashboardSidebar({
                                                     activeSection === 'settings-workspace-settings'
                                                 }
                                                 destination="settings-workspace-settings"
-                                                icon={
-                                                    <SettingsMinimalisticIcon aria-hidden="true" />
-                                                }
+                                                icon={<SettingsIcon aria-hidden="true" />}
                                                 label={m.nav_workspace_settings()}
                                                 projectId={selectedProjectId}
                                                 workspaceId={selectedWorkspaceId}
@@ -483,7 +480,7 @@ export function DashboardSidebar({
                                         <WorkspaceMenuItem
                                             active={activeSection === 'overview'}
                                             destination="overview"
-                                            icon={<Widget2Icon aria-hidden="true" />}
+                                            icon={<CalendarMinimalisticIcon aria-hidden="true" />}
                                             label={
                                                 selectedProjectId === null
                                                     ? m.nav_projects()
@@ -495,7 +492,7 @@ export function DashboardSidebar({
                                         <WorkspaceMenuItem
                                             active={activeSection === 'queue'}
                                             destination="queue"
-                                            icon={<ListIcon aria-hidden="true" />}
+                                            icon={<ClockCircleIcon aria-hidden="true" />}
                                             label={m.nav_queue()}
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
@@ -559,7 +556,7 @@ export function DashboardSidebar({
                                         <SidebarMenu>
                                             <WorkspaceMenuItem
                                                 destination="channels"
-                                                icon={<LinkIcon aria-hidden="true" />}
+                                                icon={<PlugIcon aria-hidden="true" />}
                                                 label={m.nav_channels()}
                                                 projectId={selectedProjectId}
                                                 workspaceId={selectedWorkspaceId}
@@ -616,9 +613,7 @@ export function DashboardSidebar({
                                             <WorkspaceMenuItem
                                                 active={activeSection === 'project-settings'}
                                                 destination="project-settings"
-                                                icon={
-                                                    <SettingsMinimalisticIcon aria-hidden="true" />
-                                                }
+                                                icon={<SettingsIcon aria-hidden="true" />}
                                                 label={m.nav_project_configuration()}
                                                 projectId={selectedProjectId}
                                                 workspaceId={selectedWorkspaceId}
