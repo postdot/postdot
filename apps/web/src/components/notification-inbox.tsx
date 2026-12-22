@@ -701,7 +701,7 @@ function NotificationItem({
                                     <time
                                         tabIndex={0}
                                         aria-describedby={timeTooltipId}
-                                        className="relative z-10 cursor-default rounded-sm whitespace-nowrap text-muted-foreground/75 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="relative z-10 cursor-default rounded-sm whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         dateTime={new Date(notification.createdAt).toISOString()}
                                     />
                                 }>
