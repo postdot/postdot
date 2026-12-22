@@ -6389,5 +6389,11 @@
     "auth_create_account_tab": "アカウント作成",
     "oauth_consent_details_label": "接続の詳細",
     "composer_delivery_mixed_label": "自動 {automatic}、手動 {manual}",
-    "publication_new_saved_drafts_label": "保存済み下書き"
+    "publication_new_saved_drafts_label": "保存済み下書き",
+    "image_layers_label": "レイヤー",
+    "image_rotation_label": "回転",
+    "image_properties_label": "プロパティ",
+    "image_rectangle_label": "長方形",
+    "image_circle_label": "円",
+    "image_line_label": "直線"
 }

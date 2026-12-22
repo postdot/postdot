@@ -6389,5 +6389,11 @@
     "auth_create_account_tab": "创建账号",
     "oauth_consent_details_label": "连接详情",
     "composer_delivery_mixed_label": "{automatic} 个自动，{manual} 个手动",
-    "publication_new_saved_drafts_label": "已保存的草稿"
+    "publication_new_saved_drafts_label": "已保存的草稿",
+    "image_layers_label": "图层",
+    "image_rotation_label": "旋转",
+    "image_properties_label": "属性",
+    "image_rectangle_label": "矩形",
+    "image_circle_label": "圆形",
+    "image_line_label": "直线"
 }

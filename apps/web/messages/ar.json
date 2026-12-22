@@ -6815,5 +6815,11 @@
     "auth_create_account_tab": "إنشاء حساب",
     "oauth_consent_details_label": "تفاصيل الاتصال",
     "composer_delivery_mixed_label": "{automatic} تلقائي، {manual} يدوياً",
-    "publication_new_saved_drafts_label": "المسودات المحفوظة"
+    "publication_new_saved_drafts_label": "المسودات المحفوظة",
+    "image_layers_label": "الطبقات",
+    "image_rotation_label": "التدوير",
+    "image_properties_label": "الخصائص",
+    "image_rectangle_label": "المستطيل",
+    "image_circle_label": "الدائرة",
+    "image_line_label": "الخط"
 }

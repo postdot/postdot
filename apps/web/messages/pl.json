@@ -6605,5 +6605,11 @@
     "auth_create_account_tab": "Utwórz konto",
     "oauth_consent_details_label": "Szczegóły połączenia",
     "composer_delivery_mixed_label": "{automatic} automatycznie, {manual} ręcznie",
-    "publication_new_saved_drafts_label": "Zapisane szkice"
+    "publication_new_saved_drafts_label": "Zapisane szkice",
+    "image_layers_label": "Warstwy",
+    "image_rotation_label": "Obrót",
+    "image_properties_label": "Właściwości",
+    "image_rectangle_label": "Prostokąt",
+    "image_circle_label": "Koło",
+    "image_line_label": "Linia"
 }

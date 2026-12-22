@@ -6395,5 +6395,11 @@
     "auth_create_account_tab": "Account maken",
     "oauth_consent_details_label": "Verbindingsdetails",
     "composer_delivery_mixed_label": "{automatic} automatisch, {manual} handmatig",
-    "publication_new_saved_drafts_label": "Opgeslagen concepten"
+    "publication_new_saved_drafts_label": "Opgeslagen concepten",
+    "image_layers_label": "Lagen",
+    "image_rotation_label": "Rotatie",
+    "image_properties_label": "Eigenschappen",
+    "image_rectangle_label": "Rechthoek",
+    "image_circle_label": "Cirkel",
+    "image_line_label": "Lijn"
 }

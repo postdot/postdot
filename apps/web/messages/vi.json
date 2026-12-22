@@ -6395,5 +6395,11 @@
     "auth_create_account_tab": "Tạo tài khoản",
     "oauth_consent_details_label": "Chi tiết kết nối",
     "composer_delivery_mixed_label": "{automatic} tự động, {manual} thủ công",
-    "publication_new_saved_drafts_label": "Bản nháp đã lưu"
+    "publication_new_saved_drafts_label": "Bản nháp đã lưu",
+    "image_layers_label": "Lớp",
+    "image_rotation_label": "Xoay",
+    "image_properties_label": "Thuộc tính",
+    "image_rectangle_label": "Hình chữ nhật",
+    "image_circle_label": "Hình tròn",
+    "image_line_label": "Đường thẳng"
 }

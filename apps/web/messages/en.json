@@ -6395,5 +6395,11 @@
     "auth_create_account_tab": "Create account",
     "oauth_consent_details_label": "Connection details",
     "composer_delivery_mixed_label": "{automatic} automatic, {manual} by hand",
-    "publication_new_saved_drafts_label": "Saved drafts"
+    "publication_new_saved_drafts_label": "Saved drafts",
+    "image_layers_label": "Layers",
+    "image_rotation_label": "Rotation",
+    "image_properties_label": "Properties",
+    "image_rectangle_label": "Rectangle",
+    "image_circle_label": "Circle",
+    "image_line_label": "Line"
 }

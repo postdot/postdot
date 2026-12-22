@@ -6395,5 +6395,11 @@
     "auth_create_account_tab": "ساخت حساب",
     "oauth_consent_details_label": "جزئیات اتصال",
     "composer_delivery_mixed_label": "{automatic} خودکار، {manual} دستی",
-    "publication_new_saved_drafts_label": "پیش‌نویس‌های ذخیره‌شده"
+    "publication_new_saved_drafts_label": "پیش‌نویس‌های ذخیره‌شده",
+    "image_layers_label": "لایه‌ها",
+    "image_rotation_label": "چرخش",
+    "image_properties_label": "ویژگی‌ها",
+    "image_rectangle_label": "مستطیل",
+    "image_circle_label": "دایره",
+    "image_line_label": "خط"
 }

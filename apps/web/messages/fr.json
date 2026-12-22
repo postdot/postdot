@@ -6500,5 +6500,11 @@
     "auth_create_account_tab": "Créer un compte",
     "oauth_consent_details_label": "Détails de la connexion",
     "composer_delivery_mixed_label": "{automatic} auto, {manual} à la main",
-    "publication_new_saved_drafts_label": "Brouillons enregistrés"
+    "publication_new_saved_drafts_label": "Brouillons enregistrés",
+    "image_layers_label": "Calques",
+    "image_rotation_label": "Rotation",
+    "image_properties_label": "Propriétés",
+    "image_rectangle_label": "Rectangle",
+    "image_circle_label": "Cercle",
+    "image_line_label": "Ligne"
 }

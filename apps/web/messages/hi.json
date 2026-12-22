@@ -6395,5 +6395,11 @@
     "auth_create_account_tab": "खाता बनाएँ",
     "oauth_consent_details_label": "कनेक्शन विवरण",
     "composer_delivery_mixed_label": "{automatic} स्वचालित, {manual} मैनुअल",
-    "publication_new_saved_drafts_label": "सहेजे गए ड्राफ्ट"
+    "publication_new_saved_drafts_label": "सहेजे गए ड्राफ्ट",
+    "image_layers_label": "परतें",
+    "image_rotation_label": "घूर्णन",
+    "image_properties_label": "गुण",
+    "image_rectangle_label": "आयत",
+    "image_circle_label": "वृत्त",
+    "image_line_label": "रेखा"
 }

@@ -13,6 +13,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { Input } from '@postdot/ui/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import {
     Select,
@@ -74,7 +75,8 @@ import { api, type MediaReference } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
-import { MemeCanvas } from './meme-canvas'
+import { MemeCanvas, memeTextHeight, resolveMemeFontStacks } from './meme-canvas'
+import { rotatePlacedBox } from './meme-canvas-transform'
 import {
     createMemeShapeLayer,
     createMemeTextLayer,
@@ -1085,12 +1087,13 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
                                         <RefreshIcon aria-hidden="true" />
                                     </IconButton>
                                 </ActionTooltip>
-                                <ActionTooltip label={`${doc.layers.length}`}>
+                                <ActionTooltip label={m.image_layers_label()}>
                                     <Button
                                         type="button"
                                         size="sm"
                                         variant={layersOpen ? 'secondary' : 'ghost'}
                                         aria-pressed={layersOpen}
+                                        aria-label={m.image_layers_label()}
                                         className="h-8 gap-1.5 px-2 text-xs tabular-nums"
                                         onClick={() => setLayersOpen(openState => !openState)}>
                                         <LayersMinimalisticIcon
@@ -1339,7 +1342,7 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
                                             type="button"
                                             variant="ghost"
                                             size="icon-sm"
-                                            label="Rectangle"
+                                            label={m.image_rectangle_label()}
                                             onClick={() => addShapeLayer('rect')}>
                                             <ShapeRectIcon />
                                         </IconButton>
@@ -1347,7 +1350,7 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
                                             type="button"
                                             variant="ghost"
                                             size="icon-sm"
-                                            label="Circle"
+                                            label={m.image_circle_label()}
                                             onClick={() => addShapeLayer('circle')}>
                                             <ShapeCircleIcon />
                                         </IconButton>
@@ -1355,7 +1358,7 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
                                             type="button"
                                             variant="ghost"
                                             size="icon-sm"
-                                            label="Line"
+                                            label={m.image_line_label()}
                                             onClick={() => addShapeLayer('line')}>
                                             <ShapeLineIcon />
                                         </IconButton>
@@ -1521,6 +1524,74 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
                                             if (editingId !== null) event.preventDefault()
                                         }}
                                         className="flex flex-wrap items-center gap-2 border-b border-border/60 p-3">
+                                        <div className="flex w-full items-center justify-between gap-2 pb-1">
+                                            <span className="text-sm font-medium">
+                                                {m.image_properties_label()}
+                                            </span>
+                                            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                                                {m.image_rotation_label()}
+                                                <span className="relative">
+                                                    <Input
+                                                        key={
+                                                            selectedLayer.id +
+                                                            ':' +
+                                                            selectedLayer.rotation
+                                                        }
+                                                        className="h-8 w-20 pe-5 text-end tabular-nums"
+                                                        type="number"
+                                                        step="any"
+                                                        disabled={busy || editingId !== null}
+                                                        defaultValue={Math.round(
+                                                            selectedLayer.rotation
+                                                        )}
+                                                        onKeyDown={event => {
+                                                            if (event.key === 'Escape') {
+                                                                event.stopPropagation()
+                                                                event.currentTarget.value =
+                                                                    event.currentTarget.defaultValue
+                                                                event.currentTarget.blur()
+                                                            } else if (event.key === 'Enter')
+                                                                event.currentTarget.blur()
+                                                        }}
+                                                        onBlur={event => {
+                                                            const input = event.currentTarget
+                                                            const angle = input.valueAsNumber
+                                                            if (
+                                                                !Number.isFinite(angle) ||
+                                                                angle === Number(input.defaultValue)
+                                                            ) {
+                                                                input.value = input.defaultValue
+                                                                return
+                                                            }
+                                                            const height =
+                                                                selectedLayer.kind === 'text'
+                                                                    ? memeTextHeight(
+                                                                          selectedLayer,
+                                                                          resolveMemeFontStacks(),
+                                                                          measureText
+                                                                      )
+                                                                    : selectedLayer.height
+                                                            const { x, y, rotation } =
+                                                                rotatePlacedBox(
+                                                                    { ...selectedLayer, height },
+                                                                    angle
+                                                                )
+                                                            input.value = String(rotation)
+                                                            updateLayer(selectedLayer.id, {
+                                                                x,
+                                                                y,
+                                                                rotation,
+                                                            })
+                                                        }}
+                                                    />
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className="pointer-events-none absolute end-2 top-1.5">
+                                                        °
+                                                    </span>
+                                                </span>
+                                            </label>
+                                        </div>
                                         <LayerProperties
                                             layer={selectedLayer}
                                             isMemeStyle={isMemeStyle}
@@ -1553,6 +1624,7 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
                                 {layersOpen ? (
                                     <>
                                         <div className="flex items-center justify-between border-b border-border/60 px-3 py-2 text-xs font-medium text-muted-foreground">
+                                            <span>{m.image_layers_label()}</span>
                                             <span>{doc.layers.length}</span>
                                         </div>
                                         <div className="flex-1 space-y-1 overflow-y-auto p-2">
@@ -1568,7 +1640,11 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
                                                             ? layer.text.trim() ||
                                                               m.meme_text_placeholder()
                                                             : layer.kind === 'shape'
-                                                              ? layer.shape
+                                                              ? layer.shape === 'rect'
+                                                                  ? m.image_rectangle_label()
+                                                                  : layer.shape === 'circle'
+                                                                    ? m.image_circle_label()
+                                                                    : m.image_line_label()
                                                               : m.nav_media()
                                                     return (
                                                         <div

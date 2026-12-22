@@ -6395,5 +6395,11 @@
     "auth_create_account_tab": "Hesap oluştur",
     "oauth_consent_details_label": "Bağlantı ayrıntıları",
     "composer_delivery_mixed_label": "{automatic} otomatik, {manual} elle",
-    "publication_new_saved_drafts_label": "Kayıtlı taslaklar"
+    "publication_new_saved_drafts_label": "Kayıtlı taslaklar",
+    "image_layers_label": "Katmanlar",
+    "image_rotation_label": "Döndürme",
+    "image_properties_label": "Özellikler",
+    "image_rectangle_label": "Dikdörtgen",
+    "image_circle_label": "Daire",
+    "image_line_label": "Çizgi"
 }

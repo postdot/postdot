@@ -6500,5 +6500,11 @@
     "auth_create_account_tab": "Crear cuenta",
     "oauth_consent_details_label": "Detalles de la conexión",
     "composer_delivery_mixed_label": "{automatic} automático, {manual} a mano",
-    "publication_new_saved_drafts_label": "Borradores guardados"
+    "publication_new_saved_drafts_label": "Borradores guardados",
+    "image_layers_label": "Capas",
+    "image_rotation_label": "Rotación",
+    "image_properties_label": "Propiedades",
+    "image_rectangle_label": "Rectángulo",
+    "image_circle_label": "Círculo",
+    "image_line_label": "Línea"
 }

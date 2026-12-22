@@ -1713,6 +1713,15 @@ test('creates a two-caption image from a blank canvas and attaches it', async ({
     await secondCaptionInput.fill('BOTTOM TEXT')
     await secondCaptionInput.press('Control+Enter')
 
+    const angle = memeEditor.getByRole('spinbutton', { name: en.image_rotation_label })
+    await angle.fill('15')
+    await angle.press('Enter')
+    await memeEditor.locator('[data-meme-action="undo"]').click()
+    await expect(angle).toHaveValue('0')
+    await memeEditor.locator('[data-meme-action="redo"]').click()
+    await expect(angle).toHaveValue('15')
+    await memeEditor.locator('[data-meme-action="undo"]').click()
+
     await memeEditor.locator('[data-meme-action="save"]').click()
     await expect(memeEditor).toHaveCount(0)
     await expect(page.getByRole('button', { name: /Remove image-edited\.png/ })).toBeVisible()

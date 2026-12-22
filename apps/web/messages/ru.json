@@ -6605,5 +6605,11 @@
     "auth_create_account_tab": "Создать аккаунт",
     "oauth_consent_details_label": "Подробности подключения",
     "composer_delivery_mixed_label": "{automatic} авто, {manual} вручную",
-    "publication_new_saved_drafts_label": "Сохранённые черновики"
+    "publication_new_saved_drafts_label": "Сохранённые черновики",
+    "image_layers_label": "Слои",
+    "image_rotation_label": "Поворот",
+    "image_properties_label": "Свойства",
+    "image_rectangle_label": "Прямоугольник",
+    "image_circle_label": "Круг",
+    "image_line_label": "Линия"
 }

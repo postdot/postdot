@@ -39,6 +39,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'image_rotation_label', // Rotation is also the French noun.
+            'image_rectangle_label', // Rectangle is also the French noun.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
             'post_comment_thread_title', // Discussion is the French noun too.

@@ -6389,5 +6389,11 @@
     "auth_create_account_tab": "สร้างบัญชี",
     "oauth_consent_details_label": "รายละเอียดการเชื่อมต่อ",
     "composer_delivery_mixed_label": "อัตโนมัติ {automatic}, ด้วยตนเอง {manual}",
-    "publication_new_saved_drafts_label": "ฉบับร่างที่บันทึกไว้"
+    "publication_new_saved_drafts_label": "ฉบับร่างที่บันทึกไว้",
+    "image_layers_label": "ชั้น",
+    "image_rotation_label": "การหมุน",
+    "image_properties_label": "คุณสมบัติ",
+    "image_rectangle_label": "สี่เหลี่ยมผืนผ้า",
+    "image_circle_label": "วงกลม",
+    "image_line_label": "เส้น"
 }

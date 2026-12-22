@@ -6389,5 +6389,11 @@
     "auth_create_account_tab": "계정 만들기",
     "oauth_consent_details_label": "연결 세부 정보",
     "composer_delivery_mixed_label": "자동 {automatic}, 수동 {manual}",
-    "publication_new_saved_drafts_label": "저장된 초안"
+    "publication_new_saved_drafts_label": "저장된 초안",
+    "image_layers_label": "레이어",
+    "image_rotation_label": "회전",
+    "image_properties_label": "속성",
+    "image_rectangle_label": "직사각형",
+    "image_circle_label": "원",
+    "image_line_label": "선"
 }

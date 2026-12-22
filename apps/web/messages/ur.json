@@ -6395,5 +6395,11 @@
     "auth_create_account_tab": "اکاؤنٹ بنائیں",
     "oauth_consent_details_label": "کنکشن کی تفصیلات",
     "composer_delivery_mixed_label": "{automatic} خودکار، {manual} دستی",
-    "publication_new_saved_drafts_label": "محفوظ مسودے"
+    "publication_new_saved_drafts_label": "محفوظ مسودے",
+    "image_layers_label": "تہیں",
+    "image_rotation_label": "گردش",
+    "image_properties_label": "خصوصیات",
+    "image_rectangle_label": "مستطیل",
+    "image_circle_label": "دائرہ",
+    "image_line_label": "خط"
 }

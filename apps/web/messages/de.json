@@ -6397,5 +6397,11 @@
     "auth_create_account_tab": "Konto erstellen",
     "oauth_consent_details_label": "Verbindungsdetails",
     "composer_delivery_mixed_label": "{automatic} automatisch, {manual} von Hand",
-    "publication_new_saved_drafts_label": "Gespeicherte Entwürfe"
+    "publication_new_saved_drafts_label": "Gespeicherte Entwürfe",
+    "image_layers_label": "Ebenen",
+    "image_rotation_label": "Drehung",
+    "image_properties_label": "Eigenschaften",
+    "image_rectangle_label": "Rechteck",
+    "image_circle_label": "Kreis",
+    "image_line_label": "Linie"
 }
