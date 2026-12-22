@@ -1,5 +1,11 @@
 # @postdot/cli
 
+## 0.11.0
+
+### Minor Changes
+
+- Add `--provider <klipy|giphy>` support to `postdot settings gif key` and display the active GIF provider in `postdot settings gif get`.
+
 ## 0.10.0
 
 ### Minor Changes
@@ -71,8 +77,8 @@
   ceiling and capabilities, and one safe read succeeds. It prints the fix for each failure
   and exits non-zero when a check fails, with `--json` for scripts.
 
-  Add `settings updates get` and `settings updates set`, which read or turn off the Studio
-  update notice for the installation.
+    Add `settings updates get` and `settings updates set`, which read or turn off the Studio
+    update notice for the installation.
 
 ## 0.3.0
 
@@ -157,7 +163,8 @@
   and the `memory:read` and `memory:write` API key actions. Requires a Postdot 0.1.0-alpha.15
   server.
 
-  Add `postdot assistant memory status` to inspect the personal and installation switches.
+    Add `postdot assistant memory status` to inspect the personal and installation switches.
+
 - 6d4685e: `postdot settings assistant` and `postdot settings assistant connections` accept `"images": true`
   on a model in `--models` for an OpenAI-compatible server whose model reads images, and mark such
   models with `[images]` when listing connections. Requires a Postdot 0.1.0-alpha.14 server.
@@ -246,7 +253,8 @@
   and the `memory:read` and `memory:write` API key actions. Requires a Postdot 0.1.0-alpha.15
   server.
 
-  Add `postdot assistant memory status` to inspect the personal and installation switches.
+    Add `postdot assistant memory status` to inspect the personal and installation switches.
+
 - 83f052c: Add platform edit, pin and unpin, repost and undo repost, and like and unlike commands
   for published channel versions. Expand remote removal beyond the initial three providers.
   Support native quotes when saving channel drafts. X quotes and likes require the

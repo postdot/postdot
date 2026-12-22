@@ -57,6 +57,30 @@
             "reason": "Follows @dicebear/core 11; the style payloads it generates change with the same visual review."
         },
         {
+            "name": "@earendil-works/chord",
+            "from": "1.10.0",
+            "to": "1.11.0",
+            "reason": "Published during the 0.11.0 release window; take in the next dependency baseline refresh (#78)."
+        },
+        {
+            "name": "@earendil-works/pi-ai",
+            "from": "1.10.0",
+            "to": "1.11.0",
+            "reason": "Published during the 0.11.0 release window; take in the next dependency baseline refresh (#78)."
+        },
+        {
+            "name": "@earendil-works/pi-durable",
+            "from": "1.10.0",
+            "to": "1.11.0",
+            "reason": "Published during the 0.11.0 release window; take in the next dependency baseline refresh (#78)."
+        },
+        {
+            "name": "@earendil-works/pi-schema",
+            "from": "1.10.0",
+            "to": "1.11.0",
+            "reason": "Published during the 0.11.0 release window; take in the next dependency baseline refresh (#78)."
+        },
+        {
             "name": "@expo/config-plugins",
             "from": "54.0.6",
             "to": "58.0.14",
@@ -249,12 +273,6 @@
             "reason": "Moves with fumadocs-core 17: the layout, navigation and search components of the Base UI entry point change with the same docs review."
         },
         {
-            "name": "openapi-types",
-            "from": "12.1.3",
-            "to": "13.1.1",
-            "reason": "The 13 major restructures the OpenAPI type namespaces the API routes annotate against; it needs its own pass over apps/api rather than riding the release."
-        },
-        {
             "name": "marked",
             "from": "17.0.6",
             "to": "18.4.2",
@@ -265,6 +283,18 @@
             "from": "12.43.0",
             "to": "15.0.3",
             "reason": "Motion 15 is three majors past the 12.43 pin; the animation API changes need their own pass over Studio motion instead of riding the release baseline."
+        },
+        {
+            "name": "openapi-types",
+            "from": "12.1.3",
+            "to": "13.1.1",
+            "reason": "The 13 major restructures the OpenAPI type namespaces the API routes annotate against; it needs its own pass over apps/api rather than riding the release."
+        },
+        {
+            "name": "oxc-parser",
+            "from": "0.163.0",
+            "to": "0.164.0",
+            "reason": "Published during the 0.11.0 release window; take in the next dependency baseline refresh (#78)."
         },
         {
             "name": "react",
@@ -327,10 +357,22 @@
             "reason": "The Storybook 11 CLI moves with its addons and builder."
         },
         {
+            "name": "typebox",
+            "from": "1.4.10",
+            "to": "1.4.11",
+            "reason": "Published during the 0.11.0 release window; take in the next dependency baseline refresh (#78)."
+        },
+        {
             "name": "typescript",
             "from": "5.9.3",
             "to": "7.1.2",
             "reason": "Mobile stays on TypeScript 5.9.3 until the Expo tooling supports 7; every other workspace runs 7.1.2. The earlier 7.0.2 pin this entry named was retired by the 7.1.2 upgrade (#597), so the deferral now names the mobile pin it covers."
+        },
+        {
+            "name": "wrangler",
+            "from": "4.176.1",
+            "to": "4.176.2",
+            "reason": "Published during the 0.11.0 release window; take in the next dependency baseline refresh (#78)."
         }
     ],
     "advisoriesAccepted": [
