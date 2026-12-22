@@ -4523,6 +4523,7 @@
     "assistant_settings_enabled": "Aktifkan asisten",
     "assistant_unconfigured_admin": "Tambahkan koneksi penyedia untuk memakai Asisten.",
     "assistant_unconfigured_member": "Admin perlu menghubungkan model.",
+    "assistant_unconfigured_demo_description": "Asisten dinonaktifkan di demo ini. Host Postdot sendiri untuk menghubungkan model AI Anda.",
     "assistant_no_model_admin": "Tidak ada model yang tersedia untuk Anda.",
     "assistant_no_model_member": "Tidak ada model yang tersedia. Minta admin mengaktifkan satu.",
     "assistant_temporarily_unreachable": "Asisten sementara tidak dapat dijangkau.",

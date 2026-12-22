@@ -4294,6 +4294,7 @@
     "assistant_settings_enabled": "Assistent inschakelen",
     "assistant_unconfigured_admin": "Voeg een aanbiederverbinding toe om de Assistent te gebruiken.",
     "assistant_unconfigured_member": "Een beheerder moet een model verbinden.",
+    "assistant_unconfigured_demo_description": "De Assistent is uitgeschakeld in deze demo. Host Postdot zelf om je eigen AI-model te verbinden.",
     "assistant_no_model_admin": "Er is geen model beschikbaar voor jou.",
     "assistant_no_model_member": "Er is geen model beschikbaar voor jou. Vraag een beheerder er één in te schakelen.",
     "assistant_temporarily_unreachable": "De Assistent is tijdelijk onbereikbaar.",

@@ -550,26 +550,26 @@ export function AssistantConversation({
                                             </Button>
                                         </div>
                                     ) : (
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="ghost"
+                                        <IconButton
+                                            label={m.assistant_browser_title()}
+                                            variant={workspace.browserOpen ? 'secondary' : 'ghost'}
+                                            size="icon-sm"
                                             aria-pressed={workspace.browserOpen}
+                                            className="relative"
                                             onClick={() =>
                                                 workspace.browserOpen
                                                     ? workspace.closeBrowser()
                                                     : workspace.openBrowser('person')
                                             }>
-                                            <GlobalIcon aria-hidden="true" className="size-4" />
-                                            {m.assistant_browser_title()}
+                                            <GlobalIcon aria-hidden="true" />
                                             {workspace.agentBrowserActive &&
                                             !workspace.browserOpen ? (
                                                 <span
                                                     aria-hidden="true"
-                                                    className="size-1.5 rounded-full bg-primary"
+                                                    className="pointer-events-none absolute top-1 right-1 size-1.5 rounded-full bg-primary"
                                                 />
                                             ) : null}
-                                        </Button>
+                                        </IconButton>
                                     )
                                 ) : null}
                                 {controls}

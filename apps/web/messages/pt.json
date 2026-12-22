@@ -4378,6 +4378,7 @@
     "assistant_settings_enabled": "Ativar o assistente",
     "assistant_unconfigured_admin": "Adicione uma conexão de provedor para usar o Assistente.",
     "assistant_unconfigured_member": "Um administrador precisa conectar um modelo.",
+    "assistant_unconfigured_demo_description": "O Assistente está desativado nesta demo. Hospede o Postdot por conta própria para conectar seu modelo de IA.",
     "assistant_no_model_admin": "Nenhum modelo disponível para você.",
     "assistant_no_model_member": "Nenhum modelo disponível para você. Peça a um administrador para ativar um.",
     "assistant_temporarily_unreachable": "O Assistente está temporariamente inacessível.",

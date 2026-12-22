@@ -1,14 +1,12 @@
 import { parseQuoteUrl, QUOTE_URL_PATH } from '@postdot/core'
-import { Button } from '@postdot/ui/components/button'
 import { cn } from '@postdot/ui/lib/utils'
 import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { HeartIcon } from '@solar-icons/react/linear/heart'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
-import { MonitorSmartphoneIcon } from '@solar-icons/react/linear/monitor-smartphone'
 import { RepeatIcon } from '@solar-icons/react/linear/repeat'
 import { ShareIcon } from '@solar-icons/react/linear/share'
-import { Suspense, useState, type ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 
 import { CustomEmojiText } from '@/components/custom-emoji-text'
 import { EmptyState } from '@/components/empty-state'
@@ -91,7 +89,6 @@ export function PublicationDraftPreview({
         text: preview.body,
         media,
     })
-    const [narrow, setNarrow] = useState(false)
     // The first link is the one the feed unfurls; a platform without cards keeps it as text.
     const link = definition?.preview.linkCard === 'card' ? firstPreviewLink(preview.body) : null
     const gallery = definition?.preview.gallery
@@ -426,24 +423,10 @@ export function PublicationDraftPreview({
             data-publication-draft-preview="true"
             aria-label={m.publication_new_preview()}
             className={cn('min-w-0', className)}>
-            <div className="flex justify-end pb-1.5">
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-pressed={narrow}
-                    data-preview-mobile-toggle="true"
-                    onClick={() => setNarrow(current => !current)}>
-                    <MonitorSmartphoneIcon aria-hidden="true" className="size-4" />
-                    {m.preview_mobile_toggle()}
-                </Button>
-            </div>
             <article
                 data-preview-platform={platform}
                 className={cn(
                     'min-w-0 overflow-hidden bg-surface-raised shadow-surface',
-                    // A narrow frame shows the post as a phone draws it (ADR-103 §8).
-                    narrow ? 'mx-auto w-[22.5rem] max-w-full' : '',
                     // The platform's own fonts are never loaded: the system stack reads close
                     // enough to every platform without weight or licenses (GH #146). The stack
                     // is a token because it still has to reach Arabic-script glyphs, which the

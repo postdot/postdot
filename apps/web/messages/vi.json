@@ -4529,6 +4529,7 @@
     "assistant_settings_enabled": "Bật trợ lý",
     "assistant_unconfigured_admin": "Thêm kết nối nhà cung cấp để dùng trợ lý.",
     "assistant_unconfigured_member": "Quản trị viên cần kết nối một mô hình.",
+    "assistant_unconfigured_demo_description": "Trợ lý đang tắt trong bản demo này. Hãy tự lưu trữ Postdot để kết nối mô hình AI của riêng bạn.",
     "assistant_no_model_admin": "Bạn không có mô hình nào.",
     "assistant_no_model_member": "Bạn không có mô hình nào. Nhờ quản trị viên bật một mô hình.",
     "assistant_temporarily_unreachable": "Tạm thời không kết nối được tới trợ lý.",

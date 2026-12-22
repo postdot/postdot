@@ -383,38 +383,34 @@ export function DashboardSearch({
 
     return (
         <>
-            {/* The hint is a flex sibling of the button: outside the button
-                element the accessible name stays exactly the search label,
-                and in flow it mirrors with the icon and can never overlap
-                it in either direction (QA1B-38; the earlier absolute overlay
-                on the button's inline-end padding still crowded the icon in
-                RTL). Hidden while the palette is open: a focused trigger
-                otherwise keeps its tooltip alive over the palette and the
-                page after (PUB-15). */}
-            <div className="inline-flex items-center gap-1.5">
-                <Tooltip open={tooltipOpen && !open} onOpenChange={setTooltipOpen}>
-                    <TooltipTrigger
-                        render={
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="px-2"
-                                aria-label={m.search_open()}
-                                aria-keyshortcuts={isMac() ? 'Meta+K' : 'Control+K'}
-                                onClick={() => setOpen(true)}
-                            />
-                        }>
-                        <MagnifierIcon aria-hidden="true" className="size-4 shrink-0" />
-                    </TooltipTrigger>
-                    <TooltipContent className="flex items-center gap-2">
-                        {m.search_open()}
-                        <Kbd>{isMac() ? '⌘ K' : 'Ctrl K'}</Kbd>
-                    </TooltipContent>
-                </Tooltip>
-                <Kbd aria-hidden="true" className="hidden page-sm:inline-flex">
-                    {isMac() ? '⌘ K' : 'Ctrl K'}
-                </Kbd>
-            </div>
+            {/* Keep the keyboard shortcut inside the button so clicking either
+                the icon or the keycap opens search. The explicit aria-label
+                preserves the exact accessible name, and aria-hidden hides the
+                visual keycap from assistive technology. Hidden while the
+                palette is open so a focused trigger never leaves its tooltip
+                floating over the dialog (PUB-15). */}
+            <Tooltip open={tooltipOpen && !open} onOpenChange={setTooltipOpen}>
+                <TooltipTrigger
+                    render={
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 gap-2 px-2 text-muted-foreground hover:text-foreground"
+                            aria-label={m.search_open()}
+                            aria-keyshortcuts={isMac() ? 'Meta+K' : 'Control+K'}
+                            onClick={() => setOpen(true)}
+                        />
+                    }>
+                    <MagnifierIcon aria-hidden="true" className="size-4 shrink-0" />
+                    <Kbd aria-hidden="true" className="hidden page-sm:inline-flex">
+                        {isMac() ? '⌘ K' : 'Ctrl K'}
+                    </Kbd>
+                </TooltipTrigger>
+                <TooltipContent className="flex items-center gap-2">
+                    {m.search_open()}
+                    <Kbd>{isMac() ? '⌘ K' : 'Ctrl K'}</Kbd>
+                </TooltipContent>
+            </Tooltip>
             <CommandDialog
                 open={open}
                 onOpenChange={setOpen}

@@ -89,16 +89,11 @@ test('a narrow frame shows the post as a phone draws it', async ({ page }, info)
     await page.goto(`/dashboard/projects/${projectId}/publications/new`)
     await page
         .getByRole('textbox', { name: 'Content', exact: true })
-        .fill('A post shown in a narrow frame.')
-    const toggle = page.getByRole('button', { name: en.preview_mobile_toggle, exact: true })
+        .fill('A post shown in a clean preview frame.')
     const article = page.locator('[data-publication-draft-preview] article')
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
-    await expect(article).not.toHaveCSS('max-width', '360px')
-
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
-    await expect(article).toHaveCSS('width', '360px')
-    await captureEvidenceScreenshot(page, info, 'preview-mobile-toggle-en.png')
+    await expect(article).toBeVisible()
+    await expect(page.locator('[data-preview-mobile-toggle]')).toHaveCount(0)
+    await captureEvidenceScreenshot(page, info, 'preview-clean-frame-en.png')
 })
 
 test('a Bluesky thread shows every part of it in one preview', async ({ page }, info) => {

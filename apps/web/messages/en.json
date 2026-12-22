@@ -4529,6 +4529,7 @@
     "assistant_settings_enabled": "Enable the assistant",
     "assistant_unconfigured_admin": "Add a provider connection to use the Assistant.",
     "assistant_unconfigured_member": "An administrator needs to connect a model.",
+    "assistant_unconfigured_demo_description": "The Assistant is disabled in this demo. Self-host Postdot to connect your own AI model.",
     "assistant_no_model_admin": "No model is available to you.",
     "assistant_no_model_member": "No model is available to you. Ask an administrator to enable one.",
     "assistant_temporarily_unreachable": "The Assistant is temporarily unreachable.",

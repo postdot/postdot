@@ -324,15 +324,20 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
         (mentionInbox?.unread ?? 0) +
         (projectId === null ? (inbox?.totalUnreadCount ?? 0) : (inbox?.unreadCount ?? 0))
     // A new arrival earns one soft cue, and a browser alert while hidden.
-    // The first load only sets the baseline, so opening Studio stays quiet.
-    const previousUnreadCount = useRef<number | null>(null)
+    // The first load and navigation across project/global scopes only reset the
+    // baseline, so opening Studio or switching to Settings never chimes.
+    const previousUnread = useRef<{ readonly scope: string | null; readonly count: number } | null>(
+        null
+    )
     useEffect(() => {
-        if (previousUnreadCount.current !== null && unreadCount > previousUnreadCount.current) {
+        if (inboxQuery.isPending || inboxQuery.isPlaceholderData || inbox === undefined) return
+        const previous = previousUnread.current
+        if (previous !== null && previous.scope === projectId && unreadCount > previous.count) {
             playSoundCue('notification')
             sendBrowserNotification(m.notification_new_title(), m.notification_new_body())
         }
-        previousUnreadCount.current = unreadCount
-    }, [unreadCount])
+        previousUnread.current = { scope: projectId, count: unreadCount }
+    }, [inbox, inboxQuery.isPending, inboxQuery.isPlaceholderData, projectId, unreadCount])
     const notifications = inbox?.notifications ?? []
     const groups = groupNotifications(notifications)
     const zoneFor = (notification: Notification) =>

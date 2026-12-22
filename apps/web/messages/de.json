@@ -4531,6 +4531,7 @@
     "assistant_settings_enabled": "Assistent aktivieren",
     "assistant_unconfigured_admin": "Fügen Sie eine Anbieterverbindung hinzu, um den Assistenten zu nutzen.",
     "assistant_unconfigured_member": "Eine Person mit Administratorrechten muss ein Modell verbinden.",
+    "assistant_unconfigured_demo_description": "Der Assistent ist in dieser Demo deaktiviert. Hosten Sie Postdot selbst, um Ihr eigenes KI-Modell zu verbinden.",
     "assistant_no_model_admin": "Ihnen steht kein Modell zur Verfügung.",
     "assistant_no_model_member": "Bitten Sie eine Person mit Administratorrechten, ein Modell für Sie freizugeben.",
     "assistant_temporarily_unreachable": "Der Assistent ist vorübergehend nicht erreichbar.",

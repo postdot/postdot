@@ -8,7 +8,6 @@ import { SettingsRow } from '@/components/settings-layout'
 import {
     isBrowserNotificationsEnabled,
     isSoundCuesEnabled,
-    playSoundCue,
     setBrowserNotificationsEnabled,
     setSoundCuesEnabled,
 } from '@/lib/sound-cues'
@@ -36,7 +35,6 @@ function useSoundNotificationPreferences() {
     const toggleSound = (enabled: boolean) => {
         setSoundCuesEnabled(enabled)
         setSoundEnabled(enabled)
-        if (enabled) playSoundCue('notification')
     }
 
     const toggleBrowser = async (enabled: boolean) => {

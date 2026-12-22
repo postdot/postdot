@@ -24,6 +24,7 @@ export const POSTDOT_DOCS_ORIGIN: string = normalizeDocsOrigin(
 )
 
 export const DOCS_PATHS = {
+    assistant: '/docs/assistant',
     mcp: '/docs/mcp',
     connectYourAgent: '/docs/connect-your-agent',
     /** Where the public address that callbacks are built from is configured. */

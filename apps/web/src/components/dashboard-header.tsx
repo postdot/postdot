@@ -24,6 +24,7 @@ import type { FormEvent } from 'react'
 import { useAgentConnect } from '@/components/agent-connect'
 import { DashboardProjectContext } from '@/components/dashboard-project-context'
 import { DashboardSearch } from '@/components/dashboard-search'
+import { DemoModeBanner } from '@/components/demo-mode-banner'
 import {
     FirstRunChecklistLauncher,
     reopenFirstRunChecklist,
@@ -156,6 +157,7 @@ export function DashboardHeader({
                         workspaceId={workspaceId}
                     />
                 )}
+                <DemoModeBanner />
                 <UpdateNotice isInstanceAdmin={isInstanceAdmin} />
                 <DashboardSearch
                     projectId={projectId}

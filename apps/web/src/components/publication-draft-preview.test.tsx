@@ -205,11 +205,11 @@ describe('preview fidelity', () => {
 // The feed counts its images and draws its own card: five images with a four-image feed show
 // four and a count, and a platform without cards keeps the link as plain text.
 describe('preview media and links', () => {
-    test('every preview offers its own narrow frame', () => {
+    test('preview renders cleanly without a redundant narrow-frame toggle', () => {
         for (const contractId of ['x', 'linkedin', 'instagram']) {
             const html = renderFidelity({ contractId, profile: xChannelProfile, text: 'Hello' })
-            expect(html).toContain('data-preview-mobile-toggle')
-            expect(html).toContain('aria-pressed="false"')
+            expect(html).toContain('data-publication-draft-preview')
+            expect(html).not.toContain('data-preview-mobile-toggle')
         }
     })
 

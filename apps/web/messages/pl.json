@@ -4697,6 +4697,7 @@
     "assistant_settings_enabled": "Włącz asystenta",
     "assistant_unconfigured_admin": "Dodaj połączenie dostawcy, aby używać Asystenta.",
     "assistant_unconfigured_member": "Administrator musi połączyć model.",
+    "assistant_unconfigured_demo_description": "Asystent jest wyłączony w tej wersji demo. Uruchom własną instancję Postdot, aby podłączyć swój model AI.",
     "assistant_no_model_admin": "Brak dostępnego dla Ciebie modelu.",
     "assistant_no_model_member": "Brak dostępnego dla Ciebie modelu. Poproś administratora o włączenie jednego.",
     "assistant_temporarily_unreachable": "Asystent jest tymczasowo niedostępny.",

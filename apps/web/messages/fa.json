@@ -4529,6 +4529,7 @@
     "assistant_settings_enabled": "فعال کردن دستیار",
     "assistant_unconfigured_admin": "برای استفاده از دستیار، یک اتصال سرویس‌دهنده بیفزایید.",
     "assistant_unconfigured_member": "مدیر باید یک مدل متصل کند.",
+    "assistant_unconfigured_demo_description": "دستیار در این نسخه آزمایشی غیرفعال است. برای اتصال مدل هوش مصنوعی خود، Postdot را خودتان میزبانی کنید.",
     "assistant_no_model_admin": "مدلی برای شما در دسترس نیست.",
     "assistant_no_model_member": "مدلی برای شما در دسترس نیست. از مدیر بخواهید یکی را فعال کند.",
     "assistant_temporarily_unreachable": "دستیار موقتا در دسترس نیست.",
