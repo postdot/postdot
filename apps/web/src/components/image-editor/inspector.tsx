@@ -26,6 +26,7 @@ import { TextBoldIcon } from '@solar-icons/react/linear/text-bold'
 import { TextItalicIcon } from '@solar-icons/react/linear/text-italic'
 import type { ReactNode } from 'react'
 
+import { ActionTooltip } from '@/components/action-tooltip'
 import * as m from '@/paraglide/messages.js'
 
 import { ColorField, type ColorEdits } from './color-picker'
@@ -57,7 +58,7 @@ import {
     type TextStyle,
 } from './image-document'
 import { NumberField } from './number-field'
-import { fitText, FONT_IDS, FONT_NAMES, fontStack, layerHeight, loadFont } from './text-layout'
+import { fitText, FONT_IDS, FONT_NAMES, layerHeight, loadFont } from './text-layout'
 import type { DocumentHistory } from './use-document-history'
 
 interface InspectorProps {
@@ -347,22 +348,22 @@ function TextProperties({
             <Section title={m.image_text_label()}>
                 <div className="grid grid-cols-4 gap-1.5">
                     {STYLES.map(style => (
-                        <button
-                            key={style}
-                            type="button"
-                            title={styleName(style)}
-                            aria-label={styleName(style)}
-                            data-image-text-style={style}
-                            className="flex h-11 items-center justify-center rounded-md bg-surface-inset text-lg outline-none hover:bg-surface-selected focus-visible:ring-2 focus-visible:ring-ring"
-                            onClick={() => void restyle(textStyle(style, layer.fontSize, ink))}>
-                            <StylePreview style={style} />
-                        </button>
+                        <ActionTooltip key={style} label={styleName(style)}>
+                            <button
+                                type="button"
+                                aria-label={styleName(style)}
+                                data-image-text-style={style}
+                                className="flex h-11 items-center justify-center rounded-md bg-surface-inset text-lg outline-none hover:bg-surface-selected focus-visible:ring-2 focus-visible:ring-ring"
+                                onClick={() => void restyle(textStyle(style, layer.fontSize, ink))}>
+                                <StylePreview style={style} />
+                            </button>
+                        </ActionTooltip>
                     ))}
                 </div>
                 <Select
-                    value={layer.font}
+                    value={layer.typeface}
                     onValueChange={value => {
-                        if (value) void restyle({ font: value as FontId })
+                        if (value) void restyle({ typeface: value as FontId })
                     }}>
                     <SelectTrigger
                         size="sm"
@@ -378,7 +379,7 @@ function TextProperties({
                                 <SelectItem key={font} value={font}>
                                     <span
                                         className="text-base"
-                                        style={{ fontFamily: fontStack(font) }}>
+                                        style={{ fontFamily: `var(--font-canvas-${font})` }}>
                                         {FONT_NAMES[font]}
                                     </span>
                                 </SelectItem>
@@ -429,7 +430,7 @@ function TextProperties({
                             value="bold"
                             aria-label={m.image_bold_label()}
                             className={segment}
-                            disabled={layer.font === 'poster'}>
+                            disabled={layer.typeface === 'poster'}>
                             <TextBoldIcon aria-hidden="true" />
                         </ToggleGroupItem>
                         <ToggleGroupItem

@@ -6425,7 +6425,7 @@
     "image_color_used_label": "در این تصویر",
     "image_discard_title": "تغییرات کنار گذاشته شود؟",
     "image_discard_description": "ویرایش‌های این تصویر از دست می‌رود.",
-    "image_keep_editing": "ادامه ویرایش",
+    "image_keep_editing_button": "ادامه ویرایش",
     "image_layer_front_label": "آوردن به جلوترین لایه",
     "image_layer_back_label": "بردن به عقب‌ترین لایه",
     "image_paste_label": "چسباندن",

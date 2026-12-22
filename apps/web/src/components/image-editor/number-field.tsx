@@ -1,6 +1,8 @@
 import { cn } from '@postdot/ui/lib/utils'
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 
+import { ActionTooltip } from '@/components/action-tooltip'
+
 interface NumberFieldProps {
     readonly label: string
     /** One letter or an icon; dragging it sideways changes the value. */
@@ -69,21 +71,24 @@ export function NumberField({
                 'flex h-8 min-w-0 items-center rounded-md bg-surface-inset text-xs transition-colors focus-within:bg-surface-field focus-within:ring-1 focus-within:ring-field-focus focus-within:ring-inset hover:not-focus-within:bg-surface-selected pointer-coarse:h-10',
                 disabled && 'pointer-events-none opacity-50',
                 className
-            )}
-            title={label}>
-            <span
-                aria-hidden="true"
-                className="flex h-full w-7 shrink-0 cursor-ew-resize touch-none items-center justify-center text-muted-foreground select-none [&_svg]:size-3.5"
-                onPointerDown={startScrub}
-                onPointerMove={event => {
-                    if (scrub.current === null) return
-                    const moved = event.clientX - scrub.current.x
-                    onChange(limit(scrub.current.value + moved * step * (event.shiftKey ? 10 : 1)))
-                }}
-                onPointerUp={endScrub}
-                onPointerCancel={endScrub}>
-                {mark}
-            </span>
+            )}>
+            <ActionTooltip label={label}>
+                <span
+                    aria-hidden="true"
+                    className="flex h-full w-7 shrink-0 cursor-ew-resize touch-none items-center justify-center text-muted-foreground select-none [&_svg]:size-3.5"
+                    onPointerDown={startScrub}
+                    onPointerMove={event => {
+                        if (scrub.current === null) return
+                        const moved = event.clientX - scrub.current.x
+                        onChange(
+                            limit(scrub.current.value + moved * step * (event.shiftKey ? 10 : 1))
+                        )
+                    }}
+                    onPointerUp={endScrub}
+                    onPointerCancel={endScrub}>
+                    {mark}
+                </span>
+            </ActionTooltip>
             <input
                 role="spinbutton"
                 inputMode="decimal"

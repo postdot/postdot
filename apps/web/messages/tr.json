@@ -6425,7 +6425,7 @@
     "image_color_used_label": "Bu görselde",
     "image_discard_title": "Değişiklikler silinsin mi?",
     "image_discard_description": "Bu görseldeki düzenlemeleriniz kaybolacak.",
-    "image_keep_editing": "Düzenlemeye devam et",
+    "image_keep_editing_button": "Düzenlemeye devam et",
     "image_layer_front_label": "En öne getir",
     "image_layer_back_label": "En arkaya gönder",
     "image_paste_label": "Yapıştır",

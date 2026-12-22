@@ -294,7 +294,8 @@
     --font-body: 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
     --font-preview: var(--font-preview-latin), 'Vazirmatn', sans-serif;
-    --font-canvas-poster: 'Anton', 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
+    --font-canvas-poster:
+        'Anton', 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
     --font-canvas-grotesk: 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
     --font-canvas-system: var(--font-preview-latin), 'Vazirmatn', sans-serif;
     --font-canvas-persian: 'Vazirmatn', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;

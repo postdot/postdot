@@ -1,16 +1,5 @@
 import type { FontId, Layer, TextLayer } from './image-document'
 
-/** The stacks live in globals.css because canvas 2d cannot read var() itself. */
-const FONT_TOKENS: Record<FontId, string> = {
-    grotesk: '--font-canvas-grotesk',
-    poster: '--font-canvas-poster',
-    system: '--font-canvas-system',
-    serif: '--font-canvas-serif',
-    mono: '--font-canvas-mono',
-    arabic: '--font-canvas-arabic',
-    persian: '--font-canvas-persian',
-}
-
 export const FONT_NAMES: Record<FontId, string> = {
     grotesk: 'Host Grotesk',
     poster: 'Anton',
@@ -23,9 +12,10 @@ export const FONT_NAMES: Record<FontId, string> = {
 
 export const FONT_IDS = Object.keys(FONT_NAMES) as FontId[]
 
-export function fontStack(font: FontId): string {
+/** The stacks live in globals.css; canvas 2d cannot read var() itself. */
+function fontStack(font: FontId): string {
     const styles = getComputedStyle(document.documentElement)
-    let value = styles.getPropertyValue(FONT_TOKENS[font]).trim()
+    let value = styles.getPropertyValue(`--font-canvas-${font}`).trim()
     for (let depth = 0; depth < 3 && value.includes('var('); depth += 1) {
         value = value.replace(/var\((--[a-z\d-]+)\)/gu, (_match, name: string) =>
             styles.getPropertyValue(name).trim()
@@ -37,12 +27,12 @@ export function fontStack(font: FontId): string {
 const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/u
 
 /** Anton has one heavy weight and no Arabic: Arabic text beside it needs its Black. */
-export function fontWeight(layer: Pick<TextLayer, 'font' | 'weight' | 'text'>): number {
-    return layer.font === 'poster' && ARABIC_SCRIPT.test(layer.text) ? 900 : layer.weight
+export function fontWeight(layer: Pick<TextLayer, 'typeface' | 'weight' | 'text'>): number {
+    return layer.typeface === 'poster' && ARABIC_SCRIPT.test(layer.text) ? 900 : layer.weight
 }
 
 export function fontCss(layer: TextLayer): string {
-    return `${layer.italic ? 'italic ' : ''}${fontWeight(layer)} ${layer.fontSize}px ${fontStack(layer.font)}`
+    return `${layer.italic ? 'italic ' : ''}${fontWeight(layer)} ${layer.fontSize}px ${fontStack(layer.typeface)}`
 }
 
 export function displayText(layer: Pick<TextLayer, 'text' | 'uppercase'>): string {

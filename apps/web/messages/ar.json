@@ -6845,7 +6845,7 @@
     "image_color_used_label": "في هذه الصورة",
     "image_discard_title": "هل تريد تجاهل التغييرات؟",
     "image_discard_description": "ستفقد تعديلاتك على هذه الصورة.",
-    "image_keep_editing": "متابعة التحرير",
+    "image_keep_editing_button": "متابعة التحرير",
     "image_layer_front_label": "إحضار إلى المقدمة",
     "image_layer_back_label": "إرسال إلى الخلفية",
     "image_paste_label": "لصق",

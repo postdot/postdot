@@ -6419,7 +6419,7 @@
     "image_color_used_label": "此图片中的颜色",
     "image_discard_title": "放弃更改？",
     "image_discard_description": "对此图片的编辑将会丢失。",
-    "image_keep_editing": "继续编辑",
+    "image_keep_editing_button": "继续编辑",
     "image_layer_front_label": "移到最前",
     "image_layer_back_label": "移到最后",
     "image_paste_label": "粘贴",

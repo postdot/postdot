@@ -42,7 +42,7 @@ export interface TextLayer extends LayerBase {
     /** The box follows the text until someone gives it a width. */
     autoWidth: boolean
     fontSize: number
-    font: FontId
+    typeface: FontId
     weight: number
     italic: boolean
     uppercase: boolean
@@ -100,7 +100,7 @@ export function createText(overrides: Partial<TextLayer> = {}): TextLayer {
         text: '',
         autoWidth: true,
         fontSize: 72,
-        font: 'grotesk',
+        typeface: 'grotesk',
         weight: 700,
         italic: false,
         uppercase: false,
@@ -323,11 +323,11 @@ export function textStyle(style: TextStyle, fontSize: number, ink: string): Part
     const plain = { italic: false, uppercase: false, outline: null, background: null }
     switch (style) {
         case 'title':
-            return { ...plain, font: 'grotesk', weight: 800, color: ink }
+            return { ...plain, typeface: 'grotesk', weight: 800, color: ink }
         case 'outline':
             return {
                 ...plain,
-                font: 'poster',
+                typeface: 'poster',
                 weight: 400,
                 uppercase: true,
                 color: '#ffffff',
@@ -336,13 +336,13 @@ export function textStyle(style: TextStyle, fontSize: number, ink: string): Part
         case 'label':
             return {
                 ...plain,
-                font: 'grotesk',
+                typeface: 'grotesk',
                 weight: 700,
                 color: '#ffffff',
                 background: '#111111',
             }
         case 'plain':
-            return { ...plain, font: 'grotesk', weight: 400, color: ink }
+            return { ...plain, typeface: 'grotesk', weight: 400, color: ink }
     }
 }
 
@@ -457,7 +457,7 @@ function readLayer(value: unknown): Layer | null {
             text: typeof value.text === 'string' ? value.text : '',
             autoWidth: value.autoWidth === true,
             fontSize: number(value.fontSize, 72, MIN_FONT_SIZE, MAX_FONT_SIZE),
-            font: oneOf(value.font, FONT_IDS, 'grotesk'),
+            typeface: oneOf(value.typeface, FONT_IDS, 'grotesk'),
             weight: number(value.weight, 700, 100, 900),
             italic: value.italic === true,
             uppercase: value.uppercase === true,
@@ -512,7 +512,7 @@ function upgrade(value: Fields): Fields {
             return {
                 ...layer,
                 autoWidth: false,
-                font: fonts[String(layer.face ?? layer.fontFamily)] ?? 'grotesk',
+                typeface: fonts[String(layer.face ?? layer.fontFamily)] ?? 'grotesk',
                 weight: Number(/\d{3}/u.exec(style)?.[0] ?? 700),
                 italic: style.includes('italic'),
                 lineHeight: 1.12,

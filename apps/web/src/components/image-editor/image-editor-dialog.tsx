@@ -376,7 +376,9 @@ function Workspace({
     function addEmoji(emoji: string) {
         const { page } = history.read()
         const fontSize = Math.round(Math.min(page.width, page.height) / 5)
-        const layer = fitText(createText({ text: emoji, fontSize, font: 'system', weight: 400 }))
+        const layer = fitText(
+            createText({ text: emoji, fontSize, typeface: 'system', weight: 400 })
+        )
         add([
             {
                 ...layer,
@@ -899,7 +901,7 @@ function Workspace({
                                 setLeaving(false)
                                 blocker.reset?.()
                             }}>
-                            {m.image_keep_editing()}
+                            {m.image_keep_editing_button()}
                         </Button>
                         <Button
                             type="button"

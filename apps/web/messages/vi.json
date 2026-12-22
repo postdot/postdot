@@ -6425,7 +6425,7 @@
     "image_color_used_label": "Trong hình này",
     "image_discard_title": "Bỏ các thay đổi?",
     "image_discard_description": "Các chỉnh sửa trên hình này sẽ bị mất.",
-    "image_keep_editing": "Tiếp tục chỉnh sửa",
+    "image_keep_editing_button": "Tiếp tục chỉnh sửa",
     "image_layer_front_label": "Đưa lên trên cùng",
     "image_layer_back_label": "Đưa xuống dưới cùng",
     "image_paste_label": "Dán",

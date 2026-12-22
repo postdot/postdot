@@ -6425,7 +6425,7 @@
     "image_color_used_label": "इस छवि में",
     "image_discard_title": "बदलाव छोड़ दें?",
     "image_discard_description": "इस छवि में किए गए बदलाव खो जाएँगे।",
-    "image_keep_editing": "संपादन जारी रखें",
+    "image_keep_editing_button": "संपादन जारी रखें",
     "image_layer_front_label": "सबसे आगे लाएँ",
     "image_layer_back_label": "सबसे पीछे भेजें",
     "image_paste_label": "चिपकाएँ",

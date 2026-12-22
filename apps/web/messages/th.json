@@ -6419,7 +6419,7 @@
     "image_color_used_label": "ในภาพนี้",
     "image_discard_title": "ทิ้งการเปลี่ยนแปลงหรือไม่",
     "image_discard_description": "การแก้ไขภาพนี้จะหายไป",
-    "image_keep_editing": "แก้ไขต่อ",
+    "image_keep_editing_button": "แก้ไขต่อ",
     "image_layer_front_label": "นำไปไว้หน้าสุด",
     "image_layer_back_label": "ส่งไปไว้หลังสุด",
     "image_paste_label": "วาง",

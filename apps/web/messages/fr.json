@@ -6530,7 +6530,7 @@
     "image_color_used_label": "Dans cette image",
     "image_discard_title": "Abandonner vos modifications ?",
     "image_discard_description": "Les retouches de cette image seront perdues.",
-    "image_keep_editing": "Continuer l’édition",
+    "image_keep_editing_button": "Continuer l’édition",
     "image_layer_front_label": "Mettre au premier plan",
     "image_layer_back_label": "Mettre à l’arrière-plan",
     "image_paste_label": "Coller",

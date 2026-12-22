@@ -6635,7 +6635,7 @@
     "image_color_used_label": "Na tym obrazie",
     "image_discard_title": "Odrzucić zmiany?",
     "image_discard_description": "Zmiany na tym obrazie zostaną utracone.",
-    "image_keep_editing": "Edytuj dalej",
+    "image_keep_editing_button": "Edytuj dalej",
     "image_layer_front_label": "Przenieś na wierzch",
     "image_layer_back_label": "Przenieś na spód",
     "image_paste_label": "Wklej",

@@ -49,7 +49,7 @@ import {
     type TextLayer,
 } from './image-document'
 import { paintDocument, paintTransparency } from './paint'
-import { fitText, fontStack, fontWeight, layerHeight, layoutText } from './text-layout'
+import { fitText, fontWeight, layerHeight, layoutText } from './text-layout'
 import type { CanvasView } from './use-canvas-view'
 import type { DocumentHistory } from './use-document-history'
 import type { LayerImages } from './use-layer-images'
@@ -854,7 +854,7 @@ function TextInput({
             : layer.width,
         height: Math.max(layout.height, layout.lineHeight),
         transform: `translate(${view.x + layer.x * view.scale}px, ${view.y + layer.y * view.scale}px) rotate(${layer.rotation}deg) scale(${view.scale})`,
-        fontFamily: fontStack(layer.font),
+        fontFamily: `var(--font-canvas-${layer.typeface})`,
         fontSize: layer.fontSize,
         fontWeight: fontWeight(layer),
         fontStyle: layer.italic ? 'italic' : 'normal',

@@ -6419,7 +6419,7 @@
     "image_color_used_label": "この画像の色",
     "image_discard_title": "変更を破棄しますか？",
     "image_discard_description": "この画像への編集内容は失われます。",
-    "image_keep_editing": "編集を続ける",
+    "image_keep_editing_button": "編集を続ける",
     "image_layer_front_label": "最前面へ",
     "image_layer_back_label": "最背面へ",
     "image_paste_label": "貼り付け",

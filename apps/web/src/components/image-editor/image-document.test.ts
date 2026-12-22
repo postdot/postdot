@@ -90,7 +90,7 @@ describe('stored documents', () => {
             { kind: 'image', assetId: 'photo-asset', locked: true },
             {
                 id: 'caption',
-                font: 'poster',
+                typeface: 'poster',
                 weight: 400,
                 width: 600,
                 autoWidth: false,

@@ -6635,7 +6635,7 @@
     "image_color_used_label": "В этом изображении",
     "image_discard_title": "Отменить изменения?",
     "image_discard_description": "Правки этого изображения будут потеряны.",
-    "image_keep_editing": "Продолжить редактирование",
+    "image_keep_editing_button": "Продолжить редактирование",
     "image_layer_front_label": "На передний план",
     "image_layer_back_label": "На задний план",
     "image_paste_label": "Вставить",
