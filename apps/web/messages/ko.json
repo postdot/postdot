@@ -854,6 +854,9 @@
     "publication_manual": "수동",
     "publication_manual_publish_future_description": "{date}에 예약되어 있습니다. 지금 게시됨으로 표시하면 오늘 게시된 것으로 기록됩니다.",
     "publication_due_manual": "직접 게시",
+    "publication_confirmation_pending_past_due": "확인 대기 중, 기한 지남",
+    "publication_scheduled_for": "{date}에 예약되어 있습니다",
+    "publication_marked_published_at": "{date}에 게시됨으로 표시함",
     "publication_draft_changes_pending": "저장하지 않은 초안 변경",
     "publication_state_queued": "예약됨",
     "publication_state_planned_label": "확인 대기",
@@ -3903,6 +3906,15 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=other": "예약됨"
+            }
+        }
+    ],
+    "overview_status_confirmation_pending": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "확인 대기 중"
             }
         }
     ],

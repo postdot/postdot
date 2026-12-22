@@ -855,6 +855,9 @@
     "publication_manual": "دستی",
     "publication_manual_publish_future_description": "برای {date} زمان‌بندی شده. علامت‌گذاری به‌عنوان منتشرشده اکنون، آن را امروز منتشرشده ثبت می‌کند.",
     "publication_due_manual": "دستی منتشر کنید",
+    "publication_confirmation_pending_past_due": "در انتظار تأیید، موعد گذشته",
+    "publication_scheduled_for": "برای {date} زمان‌بندی شده",
+    "publication_marked_published_at": "به‌عنوان منتشرشده علامت خورد در {date}",
     "publication_draft_changes_pending": "تغییرات پیش‌نویس در انتظار است",
     "publication_state_queued": "زمان‌بندی‌شده",
     "publication_state_planned_label": "در انتظار تأیید",
@@ -3906,6 +3909,16 @@
             "match": {
                 "countPlural=one": "زمان‌بندی‌شده",
                 "countPlural=other": "زمان‌بندی‌شده"
+            }
+        }
+    ],
+    "overview_status_confirmation_pending": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "در انتظار تأیید",
+                "countPlural=other": "در انتظار تأیید"
             }
         }
     ],

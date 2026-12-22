@@ -19,6 +19,7 @@ export function PublicationSummaryBar({
     ariaLabel,
     calendarDate,
     calendarView,
+    confirmationPendingCount = 0,
     failedCount,
     locale,
     nextChannel,
@@ -32,6 +33,8 @@ export function PublicationSummaryBar({
     /** Where "back" should return to: this overview, at this date and view (PUB-14). */
     readonly calendarDate?: string
     readonly calendarView?: PublicationCalendarView
+    /** Past-due manual confirmations (issue #646): counted apart from upcoming Scheduled. */
+    readonly confirmationPendingCount?: number
     readonly failedCount: number
     readonly locale: string
     readonly nextChannel: Pick<Channel, 'id' | 'name' | 'profileId'> | null
@@ -93,6 +96,18 @@ export function PublicationSummaryBar({
                         label={m.overview_status_scheduled({ count: scheduledCount })}
                         locale={locale}
                         projectId={projectId}
+                    />
+                ) : null}
+                {confirmationPendingCount > 0 ? (
+                    <StatusFigure
+                        count={confirmationPendingCount}
+                        filter="attention"
+                        label={m.overview_status_confirmation_pending({
+                            count: confirmationPendingCount,
+                        })}
+                        locale={locale}
+                        projectId={projectId}
+                        tone="text-state-attention"
                     />
                 ) : null}
                 {unscheduledCount > 0 ? (

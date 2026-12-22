@@ -854,6 +854,9 @@
     "publication_manual": "ด้วยตัวเอง",
     "publication_manual_publish_future_description": "ตั้งเวลาไว้สำหรับ {date} หากทำเครื่องหมายว่าเผยแพร่แล้วตอนนี้ ระบบจะบันทึกว่าเผยแพร่วันนี้",
     "publication_due_manual": "เผยแพร่ด้วยตัวเอง",
+    "publication_confirmation_pending_past_due": "รอการยืนยัน, เกินกำหนด",
+    "publication_scheduled_for": "ตั้งเวลาไว้สำหรับ {date}",
+    "publication_marked_published_at": "ทำเครื่องหมายว่าเผยแพร่แล้วเมื่อ {date}",
     "publication_draft_changes_pending": "มีการเปลี่ยนแปลงที่ยังไม่บันทึก",
     "publication_state_queued": "ตั้งเวลาแล้ว",
     "publication_state_planned_label": "รอการยืนยัน",
@@ -3903,6 +3906,15 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=other": "ตั้งเวลาแล้ว"
+            }
+        }
+    ],
+    "overview_status_confirmation_pending": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "รอการยืนยัน"
             }
         }
     ],

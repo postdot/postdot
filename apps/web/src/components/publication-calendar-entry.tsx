@@ -18,13 +18,18 @@ import type { ReactNode } from 'react'
 import {
     PublicationRecurrenceMark,
     PublicationStatus,
+    formatSchedule,
     publicationStateLabel,
 } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import type { Channel, PublicationSummary } from '@/lib/api'
 import { formatProjectTime } from '@/lib/date-time'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
-import { canRecordManualPublication } from '@/lib/publication-lifecycle'
+import {
+    canRecordManualPublication,
+    manualPublicationTimestamps,
+    showsBothManualTimes,
+} from '@/lib/publication-lifecycle'
 import * as m from '@/paraglide/messages.js'
 
 type ChannelIdentity = Pick<Channel, 'id' | 'name' | 'profileId'>
@@ -126,33 +131,66 @@ export function PublicationHoverCard({
                 {publicationIdentityLabel(lead)}
             </p>
             <ul className="grid gap-1.5">
-                {publications.map(item => (
-                    <li className="flex min-w-0 items-center gap-2 text-xs" key={item.id}>
-                        <ChannelAvatar
-                            channel={
-                                channelsById.get(item.channelId) ?? {
-                                    id: item.channelId,
-                                    name: item.channelName,
-                                    profileId: '',
+                {publications.map(item => {
+                    const due = duePublicationIds.has(item.id)
+                    const manualTimes = manualPublicationTimestamps(item)
+                    return (
+                        <li className="flex min-w-0 items-center gap-2 text-xs" key={item.id}>
+                            <ChannelAvatar
+                                channel={
+                                    channelsById.get(item.channelId) ?? {
+                                        id: item.channelId,
+                                        name: item.channelName,
+                                        profileId: '',
+                                    }
                                 }
-                            }
-                            size="xs"
-                        />
-                        <span className="min-w-0 flex-1 truncate" dir="auto">
-                            {item.channelName}
-                        </span>
-                        <span className="shrink-0 tabular-nums text-muted-foreground">
-                            {item.scheduledAt === null
-                                ? null
-                                : formatProjectTime(item.scheduledAt, timeZone, locale)}
-                        </span>
-                        <PublicationStatus
-                            due={duePublicationIds.has(item.id)}
-                            state={item.state}
-                        />
-                        <PublicationRecurrenceMark publication={item} />
-                    </li>
-                ))}
+                                size="xs"
+                            />
+                            <span className="min-w-0 flex-1 truncate" dir="auto">
+                                {item.channelName}
+                            </span>
+                            <span className="flex shrink-0 flex-col items-end text-right leading-tight tabular-nums text-muted-foreground">
+                                {showsBothManualTimes(manualTimes) ? (
+                                    <>
+                                        <span>
+                                            {m.publication_scheduled_for({
+                                                date: formatSchedule(
+                                                    manualTimes.scheduledFor,
+                                                    timeZone,
+                                                    locale
+                                                ),
+                                            })}
+                                        </span>
+                                        <span>
+                                            {m.publication_marked_published_at({
+                                                date: formatSchedule(
+                                                    manualTimes.markedPublishedAt,
+                                                    timeZone,
+                                                    locale
+                                                ),
+                                            })}
+                                        </span>
+                                    </>
+                                ) : (
+                                    <span>
+                                        {item.scheduledAt === null
+                                            ? null
+                                            : formatProjectTime(item.scheduledAt, timeZone, locale)}
+                                    </span>
+                                )}
+                                {due && item.deliveryMode === 'manual' ? (
+                                    <span
+                                        className="text-state-attention"
+                                        data-calendar-confirmation-pending="true">
+                                        {m.publication_confirmation_pending_past_due()}
+                                    </span>
+                                ) : null}
+                            </span>
+                            <PublicationStatus due={due} state={item.state} />
+                            <PublicationRecurrenceMark publication={item} />
+                        </li>
+                    )
+                })}
             </ul>
             <p className="text-[0.6875rem] text-muted-foreground">{m.calendar_entry_hint()}</p>
         </div>

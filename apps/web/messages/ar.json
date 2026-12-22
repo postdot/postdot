@@ -943,6 +943,9 @@
     "publication_manual": "يدوي",
     "publication_manual_publish_future_description": "مجدول في {date}. تعليمه منشورًا الآن يسجله منشورًا اليوم.",
     "publication_due_manual": "انشر يدويًا",
+    "publication_confirmation_pending_past_due": "بانتظار التأكيد، تجاوز الموعد",
+    "publication_scheduled_for": "مجدول في {date}",
+    "publication_marked_published_at": "عُلّم منشورًا في {date}",
     "publication_draft_changes_pending": "تغييرات المسودة معلقة",
     "publication_state_queued": "مجدولة",
     "publication_state_planned_label": "بانتظار التأكيد",
@@ -4210,6 +4213,20 @@
                 "countPlural=few": "مجدولات",
                 "countPlural=many": "مجدولة",
                 "countPlural=other": "مجدولة"
+            }
+        }
+    ],
+    "overview_status_confirmation_pending": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "بانتظار التأكيد",
+                "countPlural=one": "بانتظار التأكيد",
+                "countPlural=two": "بانتظار التأكيد",
+                "countPlural=few": "بانتظار التأكيد",
+                "countPlural=many": "بانتظار التأكيد",
+                "countPlural=other": "بانتظار التأكيد"
             }
         }
     ],

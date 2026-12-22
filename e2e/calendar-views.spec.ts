@@ -166,7 +166,7 @@ test('the calendar quick view leads with the next action and keeps the rest in a
     await captureEvidenceScreenshot(page, info, 'quick-view-desktop.png')
 
     await quickView.locator('[data-calendar-preview-primary]').click()
-    await expect(page.getByText('Marked as published')).toBeVisible()
+    await expect(page.getByText('Marked as published.', { exact: true })).toBeVisible()
     await expect(quickView.locator('[data-status-variant="chip"]')).toHaveText('Published')
     await expect(quickView.locator('[data-calendar-preview-primary]')).toHaveText('View')
 

@@ -877,6 +877,9 @@
     "publication_manual": "Manual",
     "publication_manual_publish_future_description": "Agendada para {date}. Ao marcar agora como publicada, fica registada como publicada hoje.",
     "publication_due_manual": "Publicar à mão",
+    "publication_confirmation_pending_past_due": "Confirmação pendente, atrasada",
+    "publication_scheduled_for": "Agendada para {date}",
+    "publication_marked_published_at": "Marcada como publicada em {date}",
     "publication_draft_changes_pending": "Alterações ao rascunho pendentes",
     "publication_state_queued": "Agendada",
     "publication_state_planned_label": "Por confirmar",
@@ -3982,6 +3985,17 @@
                 "countPlural=one": "Agendada",
                 "countPlural=many": "Agendada",
                 "countPlural=other": "Agendada"
+            }
+        }
+    ],
+    "overview_status_confirmation_pending": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Confirmação pendente",
+                "countPlural=many": "Confirmação pendente",
+                "countPlural=other": "Confirmação pendente"
             }
         }
     ],

@@ -842,6 +842,11 @@ const publicationSummaryCountsSchema = Type.Object({
         minimum: 0,
         description: 'Scheduled publications in the filtered set.',
     }),
+    confirmationPending: Type.Integer({
+        minimum: 0,
+        description:
+            'Manual publications past their scheduled time with no confirmation yet, inside the scheduled count.',
+    }),
     planned: Type.Integer({
         minimum: 0,
         description: 'Planned publications in the filtered set.',
@@ -879,6 +884,10 @@ const publicationSummaryCountsSchema = Type.Object({
             scheduled: Type.Integer({
                 minimum: 0,
                 description: 'Posts with a scheduled publication.',
+            }),
+            confirmationPending: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a manual publication past its scheduled time.',
             }),
             planned: Type.Integer({
                 minimum: 0,

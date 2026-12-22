@@ -217,6 +217,12 @@ export interface PublicationSummaryCounts {
     readonly manual: number
     readonly automatic: number
     readonly scheduled: number
+    /**
+     * Manual destinations past their scheduled time with no confirmation yet (issue
+     * #646). They stay inside `scheduled`, whose released meaning never changes, and
+     * Studio subtracts them for its upcoming-only Scheduled figure.
+     */
+    readonly confirmationPending: number
     readonly planned: number
     readonly draft: number
     readonly published: number
@@ -227,6 +233,7 @@ export interface PublicationSummaryCounts {
         readonly manual: number
         readonly automatic: number
         readonly scheduled: number
+        readonly confirmationPending: number
         readonly planned: number
         readonly draft: number
         readonly published: number
@@ -239,6 +246,7 @@ interface PublicationSummaryCountsRow {
     readonly manual: number
     readonly automatic: number
     readonly scheduled: number
+    readonly confirmationPending: number
     readonly planned: number
     readonly draft: number
     readonly published: number
@@ -248,6 +256,7 @@ interface PublicationSummaryCountsRow {
     readonly postsManual: number
     readonly postsAutomatic: number
     readonly postsScheduled: number
+    readonly postsConfirmationPending: number
     readonly postsPlanned: number
     readonly postsDraft: number
     readonly postsPublished: number
@@ -891,6 +900,7 @@ export function createPublicationReadStore(
             postId: string | null,
             assigneeUserId: string | null,
             campaignId: string | null,
+            now: number,
         ]
     >(`
         with selected_tag_ids as (
@@ -911,7 +921,9 @@ export function createPublicationReadStore(
                    publications.post_id as postId,
                    publications.delivery_mode,
                    publications.scheduled_at,
-                   publications.state
+                   publications.state,
+                   publications.review_state,
+                   publications.recurrence_paused_at
             from publications
             inner join posts
                 on posts.project_id = publications.project_id
@@ -943,6 +955,12 @@ export function createPublicationReadStore(
                coalesce(sum(case when delivery_mode = 'manual' then 1 else 0 end), 0) as manual,
                coalesce(sum(case when delivery_mode = 'automatic' then 1 else 0 end), 0) as automatic,
                coalesce(sum(case when state = 'scheduled' then 1 else 0 end), 0) as scheduled,
+               coalesce(sum(case when state = 'scheduled'
+                                    and delivery_mode = 'manual'
+                                    and review_state = 'compatible'
+                                    and recurrence_paused_at is null
+                                    and scheduled_at <= ?9
+                               then 1 else 0 end), 0) as confirmationPending,
                coalesce(sum(case when state = 'planned' then 1 else 0 end), 0) as planned,
                coalesce(sum(case when state = 'draft' then 1 else 0 end), 0) as draft,
                coalesce(sum(case when state = 'published' then 1 else 0 end), 0) as published,
@@ -952,6 +970,12 @@ export function createPublicationReadStore(
                count(distinct case when delivery_mode = 'manual' then postId end) as postsManual,
                count(distinct case when delivery_mode = 'automatic' then postId end) as postsAutomatic,
                count(distinct case when state = 'scheduled' then postId end) as postsScheduled,
+               count(distinct case when state = 'scheduled'
+                                    and delivery_mode = 'manual'
+                                    and review_state = 'compatible'
+                                    and recurrence_paused_at is null
+                                    and scheduled_at <= ?9
+                               then postId end) as postsConfirmationPending,
                count(distinct case when state = 'planned' then postId end) as postsPlanned,
                count(distinct case when state = 'draft' then postId end) as postsDraft,
                count(distinct case when state = 'published' then postId end) as postsPublished,
@@ -1320,7 +1344,8 @@ export function createPublicationReadStore(
                       channelId,
                       postId,
                       assigneeUserId,
-                      campaignId
+                      campaignId,
+                      options.now?.() ?? Date.now()
                   )
                 : null
             if (includeSummary && countsRow === null) {
@@ -1337,6 +1362,7 @@ export function createPublicationReadStore(
                           manual: countsRow.manual,
                           automatic: countsRow.automatic,
                           scheduled: countsRow.scheduled,
+                          confirmationPending: countsRow.confirmationPending,
                           planned: countsRow.planned,
                           draft: countsRow.draft,
                           published: countsRow.published,
@@ -1347,6 +1373,7 @@ export function createPublicationReadStore(
                               manual: countsRow.postsManual,
                               automatic: countsRow.postsAutomatic,
                               scheduled: countsRow.postsScheduled,
+                              confirmationPending: countsRow.postsConfirmationPending,
                               planned: countsRow.postsPlanned,
                               draft: countsRow.postsDraft,
                               published: countsRow.postsPublished,

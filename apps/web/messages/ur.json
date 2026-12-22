@@ -855,6 +855,9 @@
     "publication_manual": "دستی",
     "publication_manual_publish_future_description": "{date} کے لیے شیڈول شدہ۔ ابھی شائع شدہ قرار دینے سے یہ آج شائع شدہ درج ہوگی۔",
     "publication_due_manual": "ہاتھ سے شائع کریں",
+    "publication_confirmation_pending_past_due": "تصدیق باقی، وقت گزر گیا",
+    "publication_scheduled_for": "{date} کے لیے شیڈول شدہ",
+    "publication_marked_published_at": "{date} کو شائع شدہ قرار دی گئی",
     "publication_draft_changes_pending": "مسودے کی تبدیلیاں زیر التوا",
     "publication_state_queued": "شیڈول شدہ",
     "publication_state_planned_label": "تصدیق کے منتظر",
@@ -3906,6 +3909,16 @@
             "match": {
                 "countPlural=one": "شیڈول شدہ",
                 "countPlural=other": "شیڈول شدہ"
+            }
+        }
+    ],
+    "overview_status_confirmation_pending": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "تصدیق باقی",
+                "countPlural=other": "تصدیق باقی"
             }
         }
     ],

@@ -855,6 +855,9 @@
     "publication_manual": "हाथ से",
     "publication_manual_publish_future_description": "{date} के लिए शेड्यूल किया गया। अभी प्रकाशित चिह्नित करने पर यह आज प्रकाशित दर्ज होगा।",
     "publication_due_manual": "हाथ से प्रकाशित करें",
+    "publication_confirmation_pending_past_due": "पुष्टि लंबित, अवधि बीत गई",
+    "publication_scheduled_for": "{date} के लिए शेड्यूल किया गया",
+    "publication_marked_published_at": "{date} को प्रकाशित के रूप में चिह्नित",
     "publication_draft_changes_pending": "बिना सहेजे बदलाव",
     "publication_state_queued": "शेड्यूल किया गया",
     "publication_state_planned_label": "पुष्टि लंबित",
@@ -3906,6 +3909,16 @@
             "match": {
                 "countPlural=one": "शेड्यूल किया",
                 "countPlural=other": "शेड्यूल किया"
+            }
+        }
+    ],
+    "overview_status_confirmation_pending": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "पुष्टि लंबित",
+                "countPlural=other": "पुष्टि लंबित"
             }
         }
     ],

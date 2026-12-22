@@ -877,6 +877,9 @@
     "publication_manual": "Manuel",
     "publication_manual_publish_future_description": "Programmé le {date}. Le marquer comme publié maintenant l’enregistre comme publié aujourd’hui.",
     "publication_due_manual": "À publier à la main",
+    "publication_confirmation_pending_past_due": "Confirmation en attente, en retard",
+    "publication_scheduled_for": "Programmé le {date}",
+    "publication_marked_published_at": "Marquée comme publiée le {date}",
     "publication_draft_changes_pending": "Modifications du brouillon en attente",
     "publication_state_queued": "Programmée",
     "publication_state_planned_label": "À confirmer",
@@ -3982,6 +3985,17 @@
                 "countPlural=one": "Programmées",
                 "countPlural=many": "Programmées",
                 "countPlural=other": "Programmées"
+            }
+        }
+    ],
+    "overview_status_confirmation_pending": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Confirmation en attente",
+                "countPlural=many": "Confirmation en attente",
+                "countPlural=other": "Confirmation en attente"
             }
         }
     ],
