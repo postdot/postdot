@@ -450,8 +450,8 @@ export function PostComposer({
     const hasMixedDelivery = automaticDeliveryCount > 0 && manualDeliveryCount > 0
     const deliverySummaryLabel = hasMixedDelivery
         ? m.composer_delivery_mixed_label({
-              automatic: automaticDeliveryCount,
-              manual: manualDeliveryCount,
+              automatic: formatMessageNumber(automaticDeliveryCount),
+              manual: formatMessageNumber(manualDeliveryCount),
           })
         : publishesByHand
           ? m.publication_new_manual_publication()
