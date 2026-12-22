@@ -10,6 +10,82 @@ installation before you upgrade. The [stability page](/docs/stability) explains 
 each version number promises and how we test upgrades. So far, we've shipped about
 one release a week.
 
+## 0.11.0
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.11.0)
+
+- Released: December 22, 2026
+- Image: `ghcr.io/postdot/postdot:0.11.0`
+- Manifest digest: `sha256:084fffde7aa6c1a145dbc76f5126c892727a375cdd8de2efd9e17f869726eff8`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.11.0.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/2be1a9d2c7f1582a0f473375c2d85389e4d6012c).
+- [Publication and native acceptance](https://github.com/postdot/postdot/actions/runs/50947470546).
+- [Source integration CI](https://github.com/postdot/postdot/actions/runs/50944268826).
+
+### Upgrade from 0.10.0
+
+**Before you upgrade:** back up the database and media and preserve your
+deployment secrets. This release applies one migration, `0098`, on start:
+
+- `0098` adds the `provider` column (`klipy` default) on
+  `installation_gif_settings` to support GIPHY alongside Klipy.
+
+Upgrading from 0.9.1 or 0.9.0 applies migrations `0097` and `0098`. Upgrading
+from 0.8.0 applies migrations `0077` to `0098`.
+
+Packages shipped with this release: `@postdot/cli` `0.11.0` and
+`@postdot/n8n-nodes-postdot` `0.1.1`.
+
+### GIF providers, image editor and Assistant upgrades
+
+- **GIPHY GIF provider:** adds GIPHY alongside Klipy across Settings, API,
+  MCP and the CLI (`postdot settings gif key --provider giphy`)
+  ([#637](https://github.com/postdot/postdot/pull/637)).
+- **Unified image editor:** merges Crop and Canvas editing into one editor with
+  a fixed bottom dock, live text styling, shapes, collapsible layers,
+  drag-and-drop onto canvas and a Media Library image picker
+  ([#638](https://github.com/postdot/postdot/pull/638)).
+- **Assistant slash commands and settings:** adds a fuzzy `/slash` command
+  palette in the Assistant composer (`/idea`, `/draft`, `/adapt`, `/queue`,
+  `/schedule`, `/stats`, and `/image` when Labs image generation is enabled)
+  and redesigns Assistant Settings with horizontal rows, collapsed disclosures
+  and freely editable numeric fields
+  ([#635](https://github.com/postdot/postdot/pull/635),
+  [#641](https://github.com/postdot/postdot/pull/641)).
+- **Sound cues and browser notifications:** adds subtle Web Audio API cues
+  (dictation, Assistant completion, incoming notifications) and opt-in browser
+  notifications when the tab is hidden
+  ([#640](https://github.com/postdot/postdot/pull/640)).
+
+### Reliability and Studio polish
+
+- **Transient boot recovery:** retries background-runtime startup with
+  exponential backoff when S3 or a dependency is briefly unreachable at boot so
+  `/ready` recovers automatically instead of staying at 503
+  ([#653](https://github.com/postdot/postdot/pull/653)).
+- **Post editor stability and auth handling:** fixes an infinite 404
+  access-verification and sidebar flicker loop when opening scheduled posts,
+  and redirects to `/login?continue=...` or shows a clear **Sign in again**
+  state on 401 responses without losing in-progress composer drafts
+  ([#636](https://github.com/postdot/postdot/pull/636),
+  [#656](https://github.com/postdot/postdot/pull/656)).
+- **Manual publication status clarity:** aligns Overview and Queue counts for
+  past-due manual confirmations (**Confirmation pending, past due** linked to
+  **Needs attention**) and shows **Scheduled for** and **Marked as published
+  at** separately on grouped calendar cards
+  ([#655](https://github.com/postdot/postdot/pull/655)).
+- **Studio UX refinements:** polishes switches, the animated Studio/Assistant
+  mode pill, monochrome sidebar icons, expandable notification items, live
+  Ideas refresh, full-text Idea reading dialogs, existing workspace member
+  selection in Project People, manual channel fallback on platform search,
+  logical Project Settings ordering, clearer invitation scope and step
+  guidance, a more scannable OAuth consent screen, mixed automatic/manual
+  delivery summaries in the composer, and a Saved drafts shortcut from New post
+  ([#639](https://github.com/postdot/postdot/pull/639),
+  [#654](https://github.com/postdot/postdot/pull/654),
+  [#657](https://github.com/postdot/postdot/pull/657)).
+
 ## 0.10.0
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.10.0)
