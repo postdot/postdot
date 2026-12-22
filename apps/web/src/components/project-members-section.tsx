@@ -665,6 +665,11 @@ export function ProjectMembersSection({
                                 ? m.access_invite_to_scope({ name: projectName })
                                 : m.access_project_add_member()}
                         </DialogTitle>
+                        {form === 'invite' ? (
+                            <DialogDescription>
+                                {m.access_project_invite_scope_description({ name: projectName })}
+                            </DialogDescription>
+                        ) : null}
                     </DialogHeader>
                     {error ? (
                         <p role="alert" className="text-sm text-state-failed">

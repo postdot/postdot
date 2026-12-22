@@ -6380,5 +6380,15 @@
     "transcription_settings_vocabulary_hint": "원하는 표기의 이름과 용어를 쉼표로 구분해 입력하세요.",
     "transcription_settings_models_refresh_button": "모델 불러오기",
     "transcription_settings_models_loading_label": "모델 불러오는 중…",
-    "transcription_settings_models_empty_note": "제공업체에서 모델을 반환하지 않았습니다. 모델 ID를 입력하세요."
+    "transcription_settings_models_empty_note": "제공업체에서 모델을 반환하지 않았습니다. 모델 ID를 입력하세요.",
+    "access_project_invite_scope_description": "{name}에만 접근 권한을 부여합니다. 수신자는 먼저 로그인하거나 계정을 만듭니다.",
+    "access_instance_invite_scope_description": "이 설치 환경에 계정을 만듭니다. 프로젝트 접근 권한은 나중에 프로젝트별로 추가합니다.",
+    "auth_invitation_step_one_label": "1/2단계: 로그인 또는 계정 만들기",
+    "auth_invitation_step_two_label": "2/2단계: 초대 수락",
+    "auth_invitation_account_choice_label": "계정 옵션",
+    "auth_sign_in_tab": "로그인",
+    "auth_create_account_tab": "계정 만들기",
+    "oauth_consent_details_label": "연결 세부 정보",
+    "composer_delivery_mixed_label": "자동 {automatic}, 수동 {manual}",
+    "publication_new_saved_drafts_label": "저장된 초안"
 }

@@ -6388,5 +6388,15 @@
     "transcription_settings_vocabulary_hint": "Namen und Begriffe nach Ihrer Schreibweise, durch Kommas getrennt.",
     "transcription_settings_models_refresh_button": "Modelle laden",
     "transcription_settings_models_loading_label": "Modelle werden geladen…",
-    "transcription_settings_models_empty_note": "Kein Modell vom Anbieter zurückgegeben. Geben Sie eine Modell-ID ein."
+    "transcription_settings_models_empty_note": "Kein Modell vom Anbieter zurückgegeben. Geben Sie eine Modell-ID ein.",
+    "access_project_invite_scope_description": "Gewährt nur Zugriff auf {name}. Die Person meldet sich zuerst an oder erstellt ein Konto.",
+    "access_instance_invite_scope_description": "Erstellt ein Konto für diese Installation. Projektzugriff wird danach pro Projekt vergeben.",
+    "auth_invitation_step_one_label": "Schritt 1 von 2: Anmelden oder Konto erstellen",
+    "auth_invitation_step_two_label": "Schritt 2 von 2: Einladung annehmen",
+    "auth_invitation_account_choice_label": "Kontooption",
+    "auth_sign_in_tab": "Anmelden",
+    "auth_create_account_tab": "Konto erstellen",
+    "oauth_consent_details_label": "Verbindungsdetails",
+    "composer_delivery_mixed_label": "{automatic} automatisch, {manual} von Hand",
+    "publication_new_saved_drafts_label": "Gespeicherte Entwürfe"
 }

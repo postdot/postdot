@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
 import { Switch } from '@postdot/ui/components/switch'
 import { cn } from '@postdot/ui/lib/utils'
@@ -279,26 +280,10 @@ export function OAuthConsentPanel({
                 redirectUriHost={detail.redirectUriHost}
                 selfDeclared={detail.unverified}
             />
-            <p className="mt-2 text-sm text-muted-foreground">
-                {m.oauth_consent_description({ client: detail.clientName })}{' '}
-                {m.oauth_consent_revoke_hint()}{' '}
-                <Link
-                    to="/dashboard/preferences/api-keys"
-                    className="text-link underline-offset-2 hover:underline">
-                    {m.oauth_grants_title()}
-                </Link>
-                .
-            </p>
-            <div className="mt-3 grid gap-1.5 text-sm text-muted-foreground">
-                {detail.redirectUriHost === null ? null : (
-                    <p>{m.oauth_consent_redirect_host({ host: detail.redirectUriHost })}</p>
-                )}
-                {!detail.resource.endsWith('/mcp') ? <p>{m.oauth_consent_resource_api()}</p> : null}
-            </div>
 
-            <div className="mt-6">
+            <div className="mt-5">
                 <h2 className="text-sm font-medium">{m.oauth_consent_projects()}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                     {m.oauth_consent_projects_help()}
                 </p>
                 {projects.length === 0 ? (
@@ -309,7 +294,7 @@ export function OAuthConsentPanel({
                     <div
                         role="group"
                         aria-label={m.oauth_consent_projects()}
-                        className="mt-3 space-y-0.5 rounded-md bg-surface-inset p-1.5">
+                        className="mt-2.5 space-y-0.5 rounded-md bg-surface-inset p-1.5">
                         {projects.map(project => {
                             const checked = selected.has(project.id)
                             return (
@@ -340,30 +325,58 @@ export function OAuthConsentPanel({
                 )}
             </div>
 
-            <div className="mt-6">
+            <div className="mt-5">
                 <h2 className="text-sm font-medium">{m.oauth_consent_actions()}</h2>
-                <ul className="mt-2 grid gap-1.5 text-sm text-muted-foreground">
+                <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
                     {baseCapabilities.map(capability => (
                         <li key={capability}>
                             {capabilityLabel(capability as UserApiKeyCapability)}
                         </li>
                     ))}
                 </ul>
-                <div className="mt-4 flex items-start gap-3">
+                <div className="mt-3 flex items-start justify-between gap-3 rounded-md border border-border bg-surface-inset/50 px-3 py-2.5">
+                    <div className="min-w-0">
+                        <p className="text-sm font-medium">{m.oauth_consent_publish()}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                            {m.oauth_consent_publish_description()}
+                        </p>
+                    </div>
                     <Switch
                         aria-label={m.oauth_consent_publish()}
                         checked={allowPublishing}
                         disabled={pending}
                         onCheckedChange={setAllowPublishing}
                     />
-                    <div className="min-w-0">
-                        <p className="text-sm font-medium">{m.oauth_consent_publish()}</p>
-                        <p className="mt-0.5 text-sm text-muted-foreground">
-                            {m.oauth_consent_publish_description()}
-                        </p>
-                    </div>
                 </div>
             </div>
+
+            <Disclosure
+                className="mt-5 rounded-md border border-border/60 bg-surface-inset/30 px-3"
+                summary={
+                    <span className="text-xs font-medium text-muted-foreground">
+                        {m.oauth_consent_details_label()}
+                    </span>
+                }
+                summaryClassName="flex min-h-9 cursor-pointer list-none items-center justify-between py-2 marker:hidden [&::-webkit-details-marker]:hidden">
+                <div className="space-y-1.5 pb-3 text-xs text-muted-foreground">
+                    <p>
+                        {m.oauth_consent_description({ client: detail.clientName })}{' '}
+                        {m.oauth_consent_revoke_hint()}{' '}
+                        <Link
+                            to="/dashboard/preferences/api-keys"
+                            className="text-link underline-offset-2 hover:underline">
+                            {m.oauth_grants_title()}
+                        </Link>
+                        .
+                    </p>
+                    {detail.redirectUriHost === null ? null : (
+                        <p>{m.oauth_consent_redirect_host({ host: detail.redirectUriHost })}</p>
+                    )}
+                    {!detail.resource.endsWith('/mcp') ? (
+                        <p>{m.oauth_consent_resource_api()}</p>
+                    ) : null}
+                </div>
+            </Disclosure>
 
             {error !== null ? (
                 <p className="mt-4 text-sm text-state-failed" role="alert">

@@ -1,5 +1,5 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
-import { Button } from '@postdot/ui/components/button'
+import { Button, buttonVariants } from '@postdot/ui/components/button'
 import {
     Dialog,
     DialogContent,
@@ -17,7 +17,7 @@ import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { FileTextIcon } from '@solar-icons/react/linear/file-text'
 import { LightbulbIcon } from '@solar-icons/react/linear/lightbulb'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import {
     lazy,
     Suspense,
@@ -1113,7 +1113,18 @@ export function NewPublicationPage({
         <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
             {/* ADR-103 §2: "New post" is a sidebar destination, so it has no return control. */}
             <div className="mx-auto mb-6 max-w-6xl">
-                <DashboardPageHeader title={m.publication_new_title()} />
+                <DashboardPageHeader
+                    title={m.publication_new_title()}
+                    action={
+                        <Link
+                            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                            params={{ projectId: project.id }}
+                            search={{ filter: 'draft', sort: undefined, tagIds: undefined }}
+                            to="/dashboard/projects/$projectId/queue">
+                            {m.publication_new_saved_drafts_label()}
+                        </Link>
+                    }
+                />
             </div>
 
             {recovery !== null && autosaveState === 'conflict' ? (

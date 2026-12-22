@@ -322,6 +322,9 @@ function OrganizationInvitationPage({
     return (
         <AuthShell>
             <div>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                    {m.auth_invitation_step_two_label()}
+                </p>
                 <h1 className="font-heading text-3xl font-semibold">
                     {isProjectInvitation
                         ? m.access_project_invitation_accept_title()

@@ -6380,5 +6380,15 @@
     "transcription_settings_vocabulary_hint": "按你的拼写输入专有名词和术语，用逗号分隔。",
     "transcription_settings_models_refresh_button": "加载模型",
     "transcription_settings_models_loading_label": "正在加载模型…",
-    "transcription_settings_models_empty_note": "该服务未返回模型列表，请手动输入模型 ID。"
+    "transcription_settings_models_empty_note": "该服务未返回模型列表，请手动输入模型 ID。",
+    "access_project_invite_scope_description": "仅授予 {name} 的访问权限。受邀人需要先登录或创建账号。",
+    "access_instance_invite_scope_description": "在此安装上创建账号。项目访问权限之后按项目单独添加。",
+    "auth_invitation_step_one_label": "第 1 步（共 2 步）：登录或创建账号",
+    "auth_invitation_step_two_label": "第 2 步（共 2 步）：接受邀请",
+    "auth_invitation_account_choice_label": "账号选项",
+    "auth_sign_in_tab": "登录",
+    "auth_create_account_tab": "创建账号",
+    "oauth_consent_details_label": "连接详情",
+    "composer_delivery_mixed_label": "{automatic} 个自动，{manual} 个手动",
+    "publication_new_saved_drafts_label": "已保存的草稿"
 }

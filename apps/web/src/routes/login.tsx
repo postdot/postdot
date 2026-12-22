@@ -186,6 +186,42 @@ function LoginPage() {
 
     return (
         <AuthShell>
+            {invitationFlow ? (
+                <div className="mb-5 space-y-2.5">
+                    <p className="text-xs font-medium text-muted-foreground">
+                        {m.auth_invitation_step_one_label()}
+                    </p>
+                    <div
+                        className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface-inset p-1"
+                        role="tablist"
+                        aria-label={m.auth_invitation_account_choice_label()}>
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={mode === 'sign-in'}
+                            className={
+                                mode === 'sign-in'
+                                    ? 'cursor-pointer rounded-md bg-surface-raised px-3 py-1.5 text-sm font-medium text-foreground shadow-surface'
+                                    : 'cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
+                            }
+                            onClick={() => handleModeChange('sign-in')}>
+                            {m.auth_sign_in_tab()}
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={mode === 'sign-up'}
+                            className={
+                                mode === 'sign-up'
+                                    ? 'cursor-pointer rounded-md bg-surface-raised px-3 py-1.5 text-sm font-medium text-foreground shadow-surface'
+                                    : 'cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
+                            }
+                            onClick={() => handleModeChange('sign-up')}>
+                            {m.auth_create_account_tab()}
+                        </button>
+                    </div>
+                </div>
+            ) : null}
             <AuthForm
                 alternative={
                     passkeysSupported() ||

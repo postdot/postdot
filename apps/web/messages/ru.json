@@ -6596,5 +6596,15 @@
     "transcription_settings_vocabulary_hint": "Имена и термины в нужном написании, через запятую.",
     "transcription_settings_models_refresh_button": "Загрузить модели",
     "transcription_settings_models_loading_label": "Загрузка моделей…",
-    "transcription_settings_models_empty_note": "Провайдер не вернул список моделей. Введите ID модели."
+    "transcription_settings_models_empty_note": "Провайдер не вернул список моделей. Введите ID модели.",
+    "access_project_invite_scope_description": "Даёт доступ только к {name}. Получатель сначала войдёт или создаст аккаунт.",
+    "access_instance_invite_scope_description": "Создаёт аккаунт в этой установке. Доступ к проектам выдаётся отдельно для каждого проекта.",
+    "auth_invitation_step_one_label": "Шаг 1 из 2: Войдите или создайте аккаунт",
+    "auth_invitation_step_two_label": "Шаг 2 из 2: Примите приглашение",
+    "auth_invitation_account_choice_label": "Вариант аккаунта",
+    "auth_sign_in_tab": "Войти",
+    "auth_create_account_tab": "Создать аккаунт",
+    "oauth_consent_details_label": "Подробности подключения",
+    "composer_delivery_mixed_label": "{automatic} авто, {manual} вручную",
+    "publication_new_saved_drafts_label": "Сохранённые черновики"
 }

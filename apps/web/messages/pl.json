@@ -6596,5 +6596,15 @@
     "transcription_settings_vocabulary_hint": "Nazwy i terminy w Twojej pisowni, oddzielone przecinkami.",
     "transcription_settings_models_refresh_button": "Wczytaj modele",
     "transcription_settings_models_loading_label": "Wczytywanie modeli…",
-    "transcription_settings_models_empty_note": "Dostawca nie zwrócił modeli. Wpisz identyfikator modelu."
+    "transcription_settings_models_empty_note": "Dostawca nie zwrócił modeli. Wpisz identyfikator modelu.",
+    "access_project_invite_scope_description": "Daje dostęp tylko do {name}. Odbiorca najpierw się zaloguje lub utworzy konto.",
+    "access_instance_invite_scope_description": "Tworzy konto w tej instalacji. Dostęp do projektów nadaje się później dla każdego projektu.",
+    "auth_invitation_step_one_label": "Krok 1 z 2: Zaloguj się lub utwórz konto",
+    "auth_invitation_step_two_label": "Krok 2 z 2: Zaakceptuj zaproszenie",
+    "auth_invitation_account_choice_label": "Opcja konta",
+    "auth_sign_in_tab": "Zaloguj się",
+    "auth_create_account_tab": "Utwórz konto",
+    "oauth_consent_details_label": "Szczegóły połączenia",
+    "composer_delivery_mixed_label": "{automatic} automatycznie, {manual} ręcznie",
+    "publication_new_saved_drafts_label": "Zapisane szkice"
 }

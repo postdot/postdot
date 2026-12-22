@@ -6386,5 +6386,15 @@
     "transcription_settings_vocabulary_hint": "نام‌ها و اصطلاحات با املای دلخواه، جداشده با ویرگول.",
     "transcription_settings_models_refresh_button": "بارگذاری مدل‌ها",
     "transcription_settings_models_loading_label": "در حال بارگذاری مدل‌ها…",
-    "transcription_settings_models_empty_note": "این ارائه‌دهنده مدلی برنگرداند. شناسه مدل را وارد کنید."
+    "transcription_settings_models_empty_note": "این ارائه‌دهنده مدلی برنگرداند. شناسه مدل را وارد کنید.",
+    "access_project_invite_scope_description": "فقط به {name} دسترسی می‌دهد. گیرنده ابتدا وارد می‌شود یا حساب می‌سازد.",
+    "access_instance_invite_scope_description": "حسابی در این نصب ایجاد می‌کند. دسترسی به پروژه‌ها بعداً برای هر پروژه اضافه می‌شود.",
+    "auth_invitation_step_one_label": "مرحله ۱ از ۲: ورود یا ساخت حساب",
+    "auth_invitation_step_two_label": "مرحله ۲ از ۲: پذیرش دعوت‌نامه",
+    "auth_invitation_account_choice_label": "گزینه حساب",
+    "auth_sign_in_tab": "ورود",
+    "auth_create_account_tab": "ساخت حساب",
+    "oauth_consent_details_label": "جزئیات اتصال",
+    "composer_delivery_mixed_label": "{automatic} خودکار، {manual} دستی",
+    "publication_new_saved_drafts_label": "پیش‌نویس‌های ذخیره‌شده"
 }

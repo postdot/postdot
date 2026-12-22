@@ -6386,5 +6386,15 @@
     "transcription_settings_vocabulary_hint": "अपने अनुसार वर्तनी वाले नाम और शब्द, अल्पविराम से अलग करें।",
     "transcription_settings_models_refresh_button": "मॉडल लोड करें",
     "transcription_settings_models_loading_label": "मॉडल लोड हो रहे हैं…",
-    "transcription_settings_models_empty_note": "इस प्रदाता ने कोई मॉडल नहीं लौटाया। मॉडल आईडी दर्ज करें।"
+    "transcription_settings_models_empty_note": "इस प्रदाता ने कोई मॉडल नहीं लौटाया। मॉडल आईडी दर्ज करें।",
+    "access_project_invite_scope_description": "केवल {name} तक पहुँच देता है। प्राप्तकर्ता पहले साइन इन करेगा या खाता बनाएगा।",
+    "access_instance_invite_scope_description": "इस इंस्टॉलेशन पर खाता बनाता है। प्रोजेक्ट की पहुँच बाद में प्रति प्रोजेक्ट जोड़ी जाती है।",
+    "auth_invitation_step_one_label": "चरण 1 / 2: साइन इन करें या खाता बनाएँ",
+    "auth_invitation_step_two_label": "चरण 2 / 2: आमंत्रण स्वीकार करें",
+    "auth_invitation_account_choice_label": "खाता विकल्प",
+    "auth_sign_in_tab": "साइन इन",
+    "auth_create_account_tab": "खाता बनाएँ",
+    "oauth_consent_details_label": "कनेक्शन विवरण",
+    "composer_delivery_mixed_label": "{automatic} स्वचालित, {manual} मैनुअल",
+    "publication_new_saved_drafts_label": "सहेजे गए ड्राफ्ट"
 }

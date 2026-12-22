@@ -6491,5 +6491,15 @@
     "transcription_settings_vocabulary_hint": "Nombres y términos escritos a tu manera, separados por comas.",
     "transcription_settings_models_refresh_button": "Cargar modelos",
     "transcription_settings_models_loading_label": "Cargando modelos…",
-    "transcription_settings_models_empty_note": "Este proveedor no devolvió modelos. Introduce un ID de modelo."
+    "transcription_settings_models_empty_note": "Este proveedor no devolvió modelos. Introduce un ID de modelo.",
+    "access_project_invite_scope_description": "Concede acceso solo a {name}. El destinatario iniciará sesión o creará una cuenta primero.",
+    "access_instance_invite_scope_description": "Crea una cuenta en esta instalación. El acceso a proyectos se añade después por proyecto.",
+    "auth_invitation_step_one_label": "Paso 1 de 2: Inicia sesión o crea una cuenta",
+    "auth_invitation_step_two_label": "Paso 2 de 2: Aceptar invitación",
+    "auth_invitation_account_choice_label": "Opción de cuenta",
+    "auth_sign_in_tab": "Iniciar sesión",
+    "auth_create_account_tab": "Crear cuenta",
+    "oauth_consent_details_label": "Detalles de la conexión",
+    "composer_delivery_mixed_label": "{automatic} automático, {manual} a mano",
+    "publication_new_saved_drafts_label": "Borradores guardados"
 }
