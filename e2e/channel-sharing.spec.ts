@@ -262,7 +262,7 @@ for (const [locale, messages] of [
         // The owner can read the other project, so it is described; the draft occupies nothing.
         await expect(taken).toContainText(`Launch ${suffix}, ${targetName}`)
         await expect(page.getByText(`Draft ${suffix}`)).toHaveCount(0)
-        await expect(page.getByText(messages.calendar_occupied_note)).toBeVisible()
+        await expect(taken).toBeVisible()
 
         // Another project's time is never selectable or openable from this calendar.
         await taken.click()

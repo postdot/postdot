@@ -1619,7 +1619,7 @@ for (const width of [1440, 390]) {
         const stop = page.getByRole('button', { name: en.assistant_dictation_stop, exact: true })
         await expect(stop).toBeFocused()
         await expect(
-            page.getByRole('status').filter({ hasText: en.assistant_dictation_recording })
+            page.getByRole('status', { name: en.assistant_dictation_recording, exact: true })
         ).toBeVisible()
         await capture(page, 'composer-recording', page.locator('[data-assistant-composer]'))
         expect(
