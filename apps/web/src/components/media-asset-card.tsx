@@ -20,7 +20,6 @@ import { FolderOpenIcon } from '@solar-icons/react/linear/folder-open'
 import { GalleryEditIcon } from '@solar-icons/react/linear/gallery-edit'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
-import { TextFieldIcon } from '@solar-icons/react/linear/text-field'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
 import { VideoFrameIcon } from '@solar-icons/react/linear/video-frame'
@@ -62,7 +61,6 @@ interface MediaAssetCardProps {
     readonly onActionSelectionToggle?: (asset: MediaReference) => void
     readonly onDownload?: (asset: MediaReference) => void
     readonly onEdit?: (asset: MediaReference) => void
-    readonly onMakeMeme?: (asset: MediaReference) => void
     readonly onInfo?: (asset: MediaReference) => void
     readonly onOpen?: (asset: MediaReference) => void
     readonly onRequestDelete?: (asset: MediaReference) => void
@@ -93,7 +91,6 @@ export function MediaAssetCard({
     onActionSelectionToggle,
     onDownload,
     onEdit,
-    onMakeMeme,
     onInfo,
     onOpen,
     onRequestDelete,
@@ -270,7 +267,6 @@ export function MediaAssetCard({
                                 interactionDisabled={interactionDisabled}
                                 onDownload={onDownload}
                                 onEdit={onEdit}
-                                onMakeMeme={onMakeMeme}
                                 onInfo={onInfo}
                                 onOpen={onOpen}
                                 onRequestDelete={onRequestDelete}
@@ -308,7 +304,6 @@ function MediaAssetActions({
     interactionDisabled,
     onDownload,
     onEdit,
-    onMakeMeme,
     onInfo,
     onOpen,
     onRequestDelete,
@@ -320,7 +315,6 @@ function MediaAssetActions({
     readonly interactionDisabled: boolean
     readonly onDownload?: (asset: MediaReference) => void
     readonly onEdit?: (asset: MediaReference) => void
-    readonly onMakeMeme?: (asset: MediaReference) => void
     readonly onInfo?: (asset: MediaReference) => void
     readonly onOpen?: (asset: MediaReference) => void
     readonly onRequestDelete?: (asset: MediaReference) => void
@@ -332,7 +326,6 @@ function MediaAssetActions({
         onOpen === undefined &&
         onDownload === undefined &&
         onEdit === undefined &&
-        onMakeMeme === undefined &&
         onInfo === undefined &&
         onRequestDelete === undefined &&
         onPermanentlyDelete === undefined &&
@@ -341,7 +334,22 @@ function MediaAssetActions({
         return null
 
     return (
-        <div className="shrink-0">
+        <div className="flex shrink-0 items-center gap-1">
+            {onEdit !== undefined &&
+            representation?.family === 'image' &&
+            asset.asset.state === 'ready' ? (
+                <IconButton
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={interactionDisabled}
+                    data-media-asset-edit="true"
+                    label={m.media_edit_image()}
+                    onClick={() => onEdit(asset)}
+                    className="text-muted-foreground opacity-0 transition-opacity hover:bg-surface-raised hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 max-page-sm:opacity-100">
+                    <GalleryEditIcon aria-hidden="true" />
+                </IconButton>
+            ) : null}
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger
                     render={
@@ -412,19 +420,6 @@ function MediaAssetActions({
                             onClick={() => onEdit(asset)}>
                             <GalleryEditIcon aria-hidden="true" />
                             {m.media_edit_image()}
-                        </DropdownMenuItem>
-                    ) : null}
-                    {onMakeMeme !== undefined ? (
-                        <DropdownMenuItem
-                            data-media-asset-action="meme"
-                            disabled={
-                                interactionDisabled ||
-                                asset.asset.state !== 'ready' ||
-                                representation?.family !== 'image'
-                            }
-                            onClick={() => onMakeMeme(asset)}>
-                            <TextFieldIcon aria-hidden="true" />
-                            {m.meme_action()}
                         </DropdownMenuItem>
                     ) : null}
                     {onRequestDelete !== undefined ? (

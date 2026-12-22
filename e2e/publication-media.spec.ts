@@ -372,6 +372,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
         .filter({ hasText: mediaFilename })
         .last()
     await expect(mediaEditor).toBeVisible()
+    await mediaEditor.getByRole('button', { name: 'Crop ratio', exact: true }).click()
     // The crop keeps the photo's own shape until a ratio is chosen.
     await expect(mediaEditor.getByRole('radio', { name: 'Original', exact: true })).toHaveAttribute(
         'aria-checked',
@@ -1672,7 +1673,7 @@ function formatDisplayTime(value: string) {
     return `${displayHour}:${minute} ${hour >= 12 ? 'PM' : 'AM'}`
 }
 
-test('creates a two-caption meme from a blank canvas and attaches it', async ({ page }) => {
+test('creates a two-caption image from a blank canvas and attaches it', async ({ page }) => {
     test.setTimeout(90_000)
 
     const suffix = randomUUID().slice(0, 8)
@@ -1695,7 +1696,7 @@ test('creates a two-caption meme from a blank canvas and attaches it', async ({ 
 
     const memeEditor = page
         .locator('[role="dialog"]:not([data-slot="toast"])')
-        .filter({ hasText: 'Meme editor' })
+        .filter({ hasText: 'Image editor' })
         .last()
     await expect(memeEditor).toBeVisible()
     await expect(memeEditor.locator('[data-meme-canvas="true"]')).toBeVisible()
@@ -1714,7 +1715,7 @@ test('creates a two-caption meme from a blank canvas and attaches it', async ({ 
 
     await memeEditor.locator('[data-meme-action="save"]').click()
     await expect(memeEditor).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /Remove meme-meme\.png/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Remove image-edited\.png/ })).toBeVisible()
     await expect(
         newPublicationEditor.locator('[data-media-picker="true"] img').first()
     ).toBeVisible()

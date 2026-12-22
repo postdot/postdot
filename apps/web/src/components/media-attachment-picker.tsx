@@ -132,7 +132,7 @@ export interface MediaAttachmentPickerProps {
     readonly attachmentShortcut?: boolean
     readonly renderHeader?: (actions: {
         readonly disabled: boolean
-        readonly onCreateMeme?: () => void
+        readonly onCreateImage?: () => void
         readonly onImport: () => void
         readonly onImportFromUrl?: () => void
         readonly onTakePhoto?: () => void
@@ -247,7 +247,6 @@ function MediaAttachmentPickerView({
         prefetchMotionFeatures()
     }, [])
     const [memeAsset, setMemeAsset] = useState<MediaReference | null>(null)
-    const [memeInitialMode, setMemeInitialMode] = useState<'canvas' | 'crop'>('canvas')
     const [memeBlank, setMemeBlank] = useState(false)
     const [savingMeme, setSavingMeme] = useState(false)
     const [informationAsset, setInformationAsset] = useState<MediaReference | null>(null)
@@ -1341,22 +1340,12 @@ function MediaAttachmentPickerView({
         if (readOnly) return
         closeViewer()
         setMemeBlank(false)
-        setMemeInitialMode(asset.asset.editorState ? 'canvas' : 'crop')
         setMemeAsset(asset)
     }
 
-    function openMeme(asset: MediaReference) {
-        if (readOnly) return
-        closeViewer()
-        setMemeBlank(false)
-        setMemeInitialMode('canvas')
-        setMemeAsset(asset)
-    }
-
-    function openBlankMeme() {
+    function openBlankImageEditor() {
         if (readOnly) return
         setSourcePickerOpen(false)
-        setMemeInitialMode('canvas')
         setMemeAsset(null)
         setMemeBlank(true)
     }
@@ -1756,7 +1745,7 @@ function MediaAttachmentPickerView({
     const hasUrlSource = mediaSources.some(source => source.id === 'url')
     const header = renderHeader?.({
         disabled: mediaWriteDisabled,
-        onCreateMeme: openBlankMeme,
+        onCreateImage: openBlankImageEditor,
         onImport: manageOnly ? openDevicePicker : openSourcePicker,
         onImportFromUrl: hasUrlSource ? openUrlImportDialog : undefined,
         onTakePhoto: hasWebcamSource ? openWebcamPicker : undefined,
@@ -1906,7 +1895,6 @@ function MediaAttachmentPickerView({
                         onDateChange={setMediaDateFilter}
                         onDownload={downloadAsset}
                         onEdit={canManageLibrary ? openEditor : undefined}
-                        onMakeMeme={canManageLibrary ? openMeme : undefined}
                         onFamilyChange={setMediaFamilyFilter}
                         onInfo={openInformation}
                         onLoadMore={loadMoreAssets}
@@ -2204,7 +2192,7 @@ function MediaAttachmentPickerView({
                 onDevice={openDevicePicker}
                 onWebcam={openWebcamPicker}
                 onImportUrl={importMediaFromUrl}
-                onBlankMeme={openBlankMeme}
+                onBlankMeme={openBlankImageEditor}
                 onOpenChange={open => {
                     setSourcePickerOpen(open)
                     if (!open && !urlImportPending) setUrlImportError(null)
@@ -2288,16 +2276,15 @@ function MediaAttachmentPickerView({
                             }
                         }}
                         onEdit={viewerAllowsFileActions ? openEditor : undefined}
-                        onMakeMeme={viewerAllowsFileActions ? openMeme : undefined}
                         onRequestDelete={canManageLibrary ? openDeletion : undefined}
                     />
                 ) : null}
                 {memeAsset !== null || memeBlank ? (
                     <MemeEditorDialog
-                        key={`${memeAsset?.asset.id ?? 'blank'}:${memeInitialMode}`}
+                        key={memeAsset?.asset.id ?? 'blank'}
                         asset={memeAsset}
                         blank={memeBlank}
-                        initialMode={memeInitialMode}
+                        initialMode="canvas"
                         open={!readOnly}
                         saving={savingMeme || savingEdited}
                         projectId={projectId}

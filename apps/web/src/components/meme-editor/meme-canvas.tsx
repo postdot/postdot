@@ -1,17 +1,21 @@
 import type Konva from 'konva'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-    Ellipse,
-    Group,
-    Image as KonvaImage,
-    Layer,
-    Line,
-    Rect,
-    Stage,
-    Text,
-    Transformer,
-} from 'react-konva'
+import { Ellipse, Group, Image as KonvaImage, Layer, Line, Rect, Stage, Text } from 'react-konva'
 
+import {
+    boxCenter,
+    normalizeDegrees,
+    pointerAngleDeg,
+    resizeCursor,
+    resizePlacedBox,
+    rotatePlacedBox,
+    rotationCursor,
+    rotationForPointer,
+    selectionOverlayGeometry,
+    type PlacedBox,
+    type ResizeHandle,
+    type RotationCorner,
+} from './meme-canvas-transform'
 import {
     coverRect,
     memeDisplayText,
@@ -132,6 +136,25 @@ interface MemeCanvasProps {
     readonly onSourceSize: (size: { width: number; height: number }) => void
 }
 
+type LayerPatch = Partial<MemeTextLayer> | Partial<MemeImageLayer> | Partial<MemeShapeLayer>
+
+interface OverlayGesture {
+    pointerId: number
+    mode: 'rotate' | 'resize'
+    handle: ResizeHandle
+    layerId: string
+    before: MemeDocument
+    startLayer: MemeLayer
+    startBox: PlacedBox
+    center: { x: number; y: number }
+    startPointerAngleDeg: number
+    scale: number
+    offset: { x: number; y: number }
+    lastPatch: LayerPatch | null
+    cursor: string
+    detach: () => void
+}
+
 export function MemeCanvas(props: MemeCanvasProps) {
     const {
         document: doc,
@@ -157,10 +180,13 @@ export function MemeCanvas(props: MemeCanvasProps) {
         x: (viewport.width - doc.canvas.width * scale) / 2 + pan.x,
         y: (viewport.height - doc.canvas.height * scale) / 2 + pan.y,
     }
-    const transformerRef = useRef<Konva.Transformer>(null)
-    const nodeRefs = useRef(new Map<string, Konva.Node>())
     const preDragDocument = useRef<MemeDocument | null>(null)
-    const preTransformDocument = useRef<MemeDocument | null>(null)
+    const gestureRef = useRef<OverlayGesture | null>(null)
+    const gestureFrameRef = useRef<number | null>(null)
+    const [gesturePreview, setGesturePreview] = useState<{
+        layerId: string
+        patch: LayerPatch
+    } | null>(null)
     const panStart = useRef<{
         x: number
         y: number
@@ -206,18 +232,19 @@ export function MemeCanvas(props: MemeCanvasProps) {
     }, [fontStacks])
 
     const selectedLayer = doc.layers.find(layer => layer.id === selectedId) ?? null
-    const selectedNode = selectedId === null ? null : (nodeRefs.current.get(selectedId) ?? null)
 
+    // A rotate/resize gesture must keep receiving pointer moves on touch
+    // screens, and must always release its listeners when the canvas unmounts.
     useEffect(() => {
-        const transformer = transformerRef.current
-        if (transformer === null) return
-        if (selectedNode === null || exporting || editingId !== null) {
-            transformer.nodes([])
-        } else {
-            transformer.nodes([selectedNode])
+        const stage = stageRef.current
+        if (stage) stage.container().style.touchAction = 'none'
+        return () => {
+            gestureRef.current?.detach()
+            gestureRef.current = null
+            if (gestureFrameRef.current !== null) cancelAnimationFrame(gestureFrameRef.current)
+            gestureFrameRef.current = null
         }
-        transformer.getLayer()?.batchDraw()
-    }, [selectedId, selectedNode, exporting, editingId, doc.layers])
+    }, [stageRef, fontsReady])
 
     function textHeight(layer: MemeTextLayer): number {
         return memeTextHeight(layer, fontStacks, measureText)
@@ -258,48 +285,203 @@ export function MemeCanvas(props: MemeCanvasProps) {
         onLayerCommitted(layer.id, { x: node.x(), y: node.y() }, before)
     }
 
-    function handleTransformStart() {
-        preTransformDocument.current = doc
+    function gesturePatch(
+        g: OverlayGesture,
+        pointer: { x: number; y: number },
+        shiftKey: boolean
+    ): LayerPatch {
+        const layer = g.startLayer
+        if (g.mode === 'rotate') {
+            const rotation = rotationForPointer(
+                g.center,
+                pointer,
+                g.startPointerAngleDeg,
+                layer.rotation,
+                shiftKey
+            )
+            const placed = rotatePlacedBox(g.startBox, rotation)
+            return { x: placed.x, y: placed.y, rotation: placed.rotation }
+        }
+        const minWidth = layer.kind === 'text' ? 20 : 10
+        const minHeight =
+            layer.kind === 'text'
+                ? g.startBox.height * (6 / layer.fontSize)
+                : layer.kind === 'shape' && layer.shape === 'line'
+                  ? 4
+                  : 10
+        const maxHeight =
+            layer.kind === 'text' ? g.startBox.height * (512 / layer.fontSize) : undefined
+        const placed = resizePlacedBox(g.startBox, g.handle, pointer, {
+            keepRatio: layer.kind === 'image',
+            minWidth,
+            minHeight,
+            maxHeight,
+        })
+        if (layer.kind === 'text') {
+            return {
+                x: placed.x,
+                y: placed.y,
+                width: placed.width,
+                fontSize: layer.fontSize * (placed.height / g.startBox.height),
+            }
+        }
+        return { x: placed.x, y: placed.y, width: placed.width, height: placed.height }
     }
 
-    function handleTransformEnd(layer: MemeLayer, node: Konva.Node) {
-        const before = preTransformDocument.current
-        preTransformDocument.current = null
-        if (before === null) return
+    function roundedGesturePatch(g: OverlayGesture): LayerPatch | null {
+        const patch = g.lastPatch
+        if (patch === null) return null
+        const layer = g.startLayer
         if (layer.kind === 'text') {
-            onLayerCommitted(
-                layer.id,
-                {
-                    x: Math.round(node.x()),
-                    y: Math.round(node.y()),
-                    width: Math.round(Math.max(20, layer.width * node.scaleX())),
-                    fontSize: Math.round(
-                        Math.min(512, Math.max(6, layer.fontSize * node.scaleY()))
-                    ),
-                    rotation: Math.round(node.rotation()),
-                },
-                before
-            )
-        } else {
-            onLayerCommitted(
-                layer.id,
-                {
-                    x: Math.round(node.x()),
-                    y: Math.round(node.y()),
-                    width: Math.round(Math.max(10, layer.width * node.scaleX())),
-                    height: Math.round(
-                        Math.max(
-                            layer.kind === 'shape' && layer.shape === 'line' ? 4 : 10,
-                            layer.height * node.scaleY()
-                        )
-                    ),
-                    rotation: Math.round(node.rotation()),
-                },
-                before
-            )
+            const textPatch = patch as Partial<MemeTextLayer>
+            return {
+                x: Math.round(textPatch.x ?? layer.x),
+                y: Math.round(textPatch.y ?? layer.y),
+                width: Math.round(Math.max(20, textPatch.width ?? layer.width)),
+                fontSize: Math.round(
+                    Math.min(512, Math.max(6, textPatch.fontSize ?? layer.fontSize))
+                ),
+                ...(textPatch.rotation !== undefined
+                    ? { rotation: normalizeDegrees(Math.round(textPatch.rotation)) }
+                    : {}),
+            }
         }
-        node.scaleX(1)
-        node.scaleY(1)
+        const boxPatch = patch as Partial<MemeImageLayer> | Partial<MemeShapeLayer>
+        return {
+            x: Math.round(boxPatch.x ?? layer.x),
+            y: Math.round(boxPatch.y ?? layer.y),
+            width: Math.round(Math.max(10, boxPatch.width ?? layer.width)),
+            height: Math.round(
+                Math.max(
+                    layer.kind === 'shape' && layer.shape === 'line' ? 4 : 10,
+                    boxPatch.height ?? layer.height
+                )
+            ),
+            ...(boxPatch.rotation !== undefined
+                ? { rotation: normalizeDegrees(Math.round(boxPatch.rotation)) }
+                : {}),
+        }
+    }
+
+    function gesturePatchChanged(g: OverlayGesture, rounded: LayerPatch): boolean {
+        const layer = g.startLayer
+        const entries = Object.entries(rounded)
+        return entries.some(([key, value]) => {
+            const current = (layer as unknown as Record<string, unknown>)[key]
+            return current !== value
+        })
+    }
+
+    function scheduleGesturePreview() {
+        if (gestureFrameRef.current !== null) return
+        gestureFrameRef.current = requestAnimationFrame(() => {
+            gestureFrameRef.current = null
+            const current = gestureRef.current
+            if (current?.lastPatch) {
+                setGesturePreview({ layerId: current.layerId, patch: current.lastPatch })
+            }
+        })
+    }
+
+    function finishOverlayGesture(commit: boolean) {
+        const gesture = gestureRef.current
+        if (gesture === null) return
+        gestureRef.current = null
+        gesture.detach()
+        if (gestureFrameRef.current !== null) {
+            cancelAnimationFrame(gestureFrameRef.current)
+            gestureFrameRef.current = null
+        }
+        const container = stageRef.current?.container()
+        if (container) container.style.cursor = ''
+        setGesturePreview(null)
+        if (!commit) return
+        const rounded = roundedGesturePatch(gesture)
+        if (rounded === null || !gesturePatchChanged(gesture, rounded)) return
+        onLayerCommitted(gesture.layerId, rounded, gesture.before)
+    }
+
+    function beginOverlayGesture(
+        mode: 'rotate' | 'resize',
+        handle: ResizeHandle,
+        event: Konva.KonvaEventObject<PointerEvent>
+    ) {
+        if (gestureRef.current !== null || selectedLayer === null) return
+        if (event.evt.pointerType !== 'touch' && event.evt.button !== 0) return
+        event.cancelBubble = true
+        event.evt.preventDefault()
+        const stage = event.target.getStage()
+        const pointer = stage?.getPointerPosition()
+        if (!stage || !pointer) return
+        const box = layerBox(selectedLayer)
+        const startBox: PlacedBox = { ...box, rotation: selectedLayer.rotation }
+        const center = boxCenter(startBox)
+        const startPoint = { x: (pointer.x - offset.x) / scale, y: (pointer.y - offset.y) / scale }
+        const gesture: OverlayGesture = {
+            pointerId: event.pointerId ?? event.evt.pointerId ?? -1,
+            mode,
+            handle,
+            layerId: selectedLayer.id,
+            before: doc,
+            startLayer: selectedLayer,
+            startBox,
+            center,
+            startPointerAngleDeg: pointerAngleDeg(center, startPoint),
+            scale,
+            offset: { ...offset },
+            lastPatch: null,
+            cursor:
+                mode === 'rotate'
+                    ? rotationCursor(handle as RotationCorner, selectedLayer.rotation)
+                    : resizeCursor(handle, selectedLayer.rotation),
+            detach: () => undefined,
+        }
+
+        const toDocumentPoint = (clientX: number, clientY: number): { x: number; y: number } => {
+            const rect = stage.container().getBoundingClientRect()
+            return {
+                x: (clientX - rect.left - gesture.offset.x) / gesture.scale,
+                y: (clientY - rect.top - gesture.offset.y) / gesture.scale,
+            }
+        }
+        const onMove = (moveEvent: PointerEvent) => {
+            if (gestureRef.current !== gesture || moveEvent.pointerId !== gesture.pointerId) return
+            gesture.lastPatch = gesturePatch(
+                gesture,
+                toDocumentPoint(moveEvent.clientX, moveEvent.clientY),
+                moveEvent.shiftKey
+            )
+            stage.container().style.cursor = gesture.cursor
+            scheduleGesturePreview()
+            if (moveEvent.buttons === 0) finishOverlayGesture(true)
+        }
+        const onUp = (upEvent: PointerEvent) => {
+            if (upEvent.pointerId !== gesture.pointerId) return
+            onMove(upEvent)
+            finishOverlayGesture(true)
+        }
+        const onCancel = (cancelEvent: PointerEvent) => {
+            if (cancelEvent.pointerId !== gesture.pointerId) return
+            finishOverlayGesture(false)
+        }
+        const onKey = (keyEvent: KeyboardEvent) => {
+            if (keyEvent.key === 'Escape') finishOverlayGesture(false)
+        }
+        const onBlur = () => finishOverlayGesture(true)
+        gesture.detach = () => {
+            window.removeEventListener('pointermove', onMove)
+            window.removeEventListener('pointerup', onUp)
+            window.removeEventListener('pointercancel', onCancel)
+            window.removeEventListener('keydown', onKey)
+            window.removeEventListener('blur', onBlur)
+        }
+        gestureRef.current = gesture
+        window.addEventListener('pointermove', onMove)
+        window.addEventListener('pointerup', onUp)
+        window.addEventListener('pointercancel', onCancel)
+        window.addEventListener('keydown', onKey)
+        window.addEventListener('blur', onBlur)
+        stage.container().style.cursor = gesture.cursor
     }
 
     function handlePointerDown(event: Konva.KonvaEventObject<PointerEvent>) {
@@ -329,6 +511,7 @@ export function MemeCanvas(props: MemeCanvasProps) {
 
     function handleWheel(event: Konva.KonvaEventObject<WheelEvent>) {
         event.evt.preventDefault()
+        if (gestureRef.current !== null) return
         const pointer = event.target.getStage()?.getPointerPosition()
         if (!pointer) return
         const factor = event.evt.deltaY < 0 ? 1.1 : 1 / 1.1
@@ -347,17 +530,18 @@ export function MemeCanvas(props: MemeCanvasProps) {
         })
     }
 
-    function registerNode(id: string) {
-        return (node: Konva.Node | null) => {
-            if (node === null) {
-                nodeRefs.current.delete(id)
-            } else {
-                nodeRefs.current.set(id, node)
-            }
-        }
-    }
-
     const background = doc.background
+    const effectiveLayers = doc.layers.map(layer =>
+        gesturePreview?.layerId === layer.id
+            ? ({ ...layer, ...gesturePreview.patch } as MemeLayer)
+            : layer
+    )
+    const effectiveSelected = effectiveLayers.find(layer => layer.id === selectedId) ?? null
+    const overlayVisible = effectiveSelected !== null && !exporting && editingId === null
+    const overlayBox: PlacedBox | null =
+        effectiveSelected === null
+            ? null
+            : { ...layerBox(effectiveSelected), rotation: effectiveSelected.rotation }
 
     if (!fontsReady) return null
 
@@ -382,7 +566,7 @@ export function MemeCanvas(props: MemeCanvasProps) {
                     imageUrlFor={imageUrlFor}
                     onSourceSize={onSourceSize}
                 />
-                {doc.layers.map(layer =>
+                {effectiveLayers.map(layer =>
                     layer.kind === 'text' ? (
                         <TextLayerNode
                             key={layer.id}
@@ -391,39 +575,30 @@ export function MemeCanvas(props: MemeCanvasProps) {
                             selected={layer.id === selectedId}
                             fontStacks={fontStacks}
                             bandHeight={layer.background ? textHeight(layer) : 0}
-                            registerRef={registerNode(layer.id)}
                             onSelect={onSelect}
                             onEditText={onEditText}
                             onDragStart={handleDragStart}
                             onDragMove={node => handleDragMove(layer, node)}
                             onDragEnd={node => handleDragEnd(layer, node)}
-                            onTransformStart={handleTransformStart}
-                            onTransformEnd={node => handleTransformEnd(layer, node)}
                         />
                     ) : layer.kind === 'image' ? (
                         <ImageLayerNode
                             key={layer.id}
                             layer={layer}
                             imageUrlFor={imageUrlFor}
-                            registerRef={registerNode(layer.id)}
                             onSelect={onSelect}
                             onDragStart={handleDragStart}
                             onDragMove={node => handleDragMove(layer, node)}
                             onDragEnd={node => handleDragEnd(layer, node)}
-                            onTransformStart={handleTransformStart}
-                            onTransformEnd={node => handleTransformEnd(layer, node)}
                         />
                     ) : (
                         <ShapeLayerNode
                             key={layer.id}
                             layer={layer}
-                            registerRef={registerNode(layer.id)}
                             onSelect={onSelect}
                             onDragStart={handleDragStart}
                             onDragMove={node => handleDragMove(layer, node)}
                             onDragEnd={node => handleDragEnd(layer, node)}
-                            onTransformStart={handleTransformStart}
-                            onTransformEnd={node => handleTransformEnd(layer, node)}
                         />
                     )
                 )}
@@ -450,29 +625,116 @@ export function MemeCanvas(props: MemeCanvasProps) {
                     />
                 ))}
             </Layer>
-            <Layer>
-                <Transformer
-                    ref={transformerRef}
-                    borderStroke={accentColor}
-                    borderStrokeWidth={Math.min(2, 1 / scale)}
-                    anchorStroke={accentColor}
-                    anchorFill="#ffffff"
-                    anchorSize={Math.min(10, Math.max(6, 7 / scale))}
-                    anchorCornerRadius={Math.min(10, Math.max(6, 7 / scale)) / 2}
-                    rotateAnchorOffset={24 / scale}
-                    rotateAnchorCursor="grab"
-                    rotationSnaps={[0, 45, 90, 135, 180, 225, 270, 315]}
-                    rotationSnapTolerance={4}
-                    keepRatio={selectedLayer?.kind === 'image'}
-                    enabledAnchors={
-                        selectedLayer?.kind === 'image'
-                            ? ['top-left', 'top-right', 'bottom-left', 'bottom-right']
-                            : undefined
-                    }
-                    boundBoxFunc={(oldBox, newBox) => (newBox.width < 12 ? oldBox : newBox)}
-                />
+            <Layer visible={overlayVisible && overlayBox !== null && effectiveSelected !== null}>
+                {overlayVisible && overlayBox !== null && effectiveSelected !== null ? (
+                    <SelectionOverlay
+                        box={overlayBox}
+                        layerKind={effectiveSelected.kind}
+                        scale={scale}
+                        accentColor={accentColor}
+                        onBeginRotate={(corner, event) =>
+                            beginOverlayGesture('rotate', corner, event)
+                        }
+                        onBeginResize={(handle, event) =>
+                            beginOverlayGesture('resize', handle, event)
+                        }
+                        onHoverCursor={cursor => {
+                            if (gestureRef.current !== null) return
+                            const stage = stageRef.current
+                            if (stage) stage.container().style.cursor = cursor
+                        }}
+                        onHoverEnd={() => {
+                            if (gestureRef.current !== null) return
+                            const stage = stageRef.current
+                            if (stage) stage.container().style.cursor = ''
+                        }}
+                    />
+                ) : null}
             </Layer>
         </Stage>
+    )
+}
+
+function SelectionOverlay({
+    box,
+    layerKind,
+    scale,
+    accentColor,
+    onBeginRotate,
+    onBeginResize,
+    onHoverCursor,
+    onHoverEnd,
+}: {
+    readonly box: PlacedBox
+    readonly layerKind: MemeLayer['kind']
+    readonly scale: number
+    readonly accentColor: string
+    readonly onBeginRotate: (
+        corner: RotationCorner,
+        event: Konva.KonvaEventObject<PointerEvent>
+    ) => void
+    readonly onBeginResize: (
+        handle: ResizeHandle,
+        event: Konva.KonvaEventObject<PointerEvent>
+    ) => void
+    readonly onHoverCursor: (cursor: string) => void
+    readonly onHoverEnd: () => void
+}) {
+    const geometry = selectionOverlayGeometry(box, scale, layerKind)
+    return (
+        <Group x={box.x} y={box.y} rotation={box.rotation}>
+            <Rect
+                listening={false}
+                x={0}
+                y={0}
+                width={box.width}
+                height={box.height}
+                stroke={accentColor}
+                strokeWidth={geometry.borderStrokeWidth}
+            />
+            {geometry.resize.map(handle => (
+                <Group key={`resize-${handle.handle}`}>
+                    <Rect
+                        name={`meme-resize-${handle.handle}`}
+                        x={handle.hit.x}
+                        y={handle.hit.y}
+                        width={handle.hit.width}
+                        height={handle.hit.height}
+                        fill="#000000"
+                        opacity={0}
+                        onPointerDown={event => onBeginResize(handle.handle, event)}
+                        onMouseEnter={() => onHoverCursor(handle.cursor)}
+                        onMouseLeave={onHoverEnd}
+                    />
+                    <Rect
+                        listening={false}
+                        x={handle.visual.x}
+                        y={handle.visual.y}
+                        width={handle.visual.width}
+                        height={handle.visual.height}
+                        fill="#ffffff"
+                        stroke={accentColor}
+                        strokeWidth={geometry.handleStrokeWidth}
+                        cornerRadius={geometry.handleCornerRadius}
+                    />
+                </Group>
+            ))}
+            {geometry.rotate.map(zone => (
+                <Rect
+                    key={`rotate-${zone.corner}`}
+                    name={`meme-rotate-${zone.corner}`}
+                    x={zone.hit.x}
+                    y={zone.hit.y}
+                    width={zone.hit.width}
+                    height={zone.hit.height}
+                    fill="#000000"
+                    opacity={0}
+                    onPointerDown={event => onBeginRotate(zone.corner, event)}
+                    onMouseEnter={() => onHoverCursor(zone.cursor)}
+                    onMouseLeave={onHoverEnd}
+                />
+            ))}
+        </Group>
     )
 }
 
@@ -539,33 +801,26 @@ function TextLayerNode({
     selected,
     fontStacks,
     bandHeight,
-    registerRef,
     onSelect,
     onEditText,
     onDragStart,
     onDragMove,
     onDragEnd,
-    onTransformStart,
-    onTransformEnd,
 }: {
     readonly layer: MemeTextLayer
     readonly hidden: boolean
     readonly selected: boolean
     readonly fontStacks: Record<MemeFontFamily, string>
     readonly bandHeight: number
-    readonly registerRef: (node: Konva.Node | null) => void
     readonly onSelect: (layerId: string) => void
     readonly onEditText: (layer: MemeTextLayer) => void
     readonly onDragStart: () => void
     readonly onDragMove: (node: Konva.Node) => void
     readonly onDragEnd: (node: Konva.Node) => void
-    readonly onTransformStart: () => void
-    readonly onTransformEnd: (node: Konva.Node) => void
 }) {
     const strokeWidth = memeLayerStrokeWidth(layer)
     return (
         <Group
-            ref={registerRef}
             visible={!hidden}
             name={`meme-layer-${layer.id}`}
             x={layer.x}
@@ -603,9 +858,7 @@ function TextLayerNode({
             }}
             onDragStart={onDragStart}
             onDragMove={event => onDragMove(event.target)}
-            onDragEnd={event => onDragEnd(event.target)}
-            onTransformStart={onTransformStart}
-            onTransformEnd={event => onTransformEnd(event.target)}>
+            onDragEnd={event => onDragEnd(event.target)}>
             {layer.background ? (
                 <Rect
                     x={0}
@@ -650,29 +903,22 @@ function TextLayerNode({
 function ImageLayerNode({
     layer,
     imageUrlFor,
-    registerRef,
     onSelect,
     onDragStart,
     onDragMove,
     onDragEnd,
-    onTransformStart,
-    onTransformEnd,
 }: {
     readonly layer: MemeImageLayer
     readonly imageUrlFor: (assetId: string) => string
-    readonly registerRef: (node: Konva.Node | null) => void
     readonly onSelect: (layerId: string) => void
     readonly onDragStart: () => void
     readonly onDragMove: (node: Konva.Node) => void
     readonly onDragEnd: (node: Konva.Node) => void
-    readonly onTransformStart: () => void
-    readonly onTransformEnd: (node: Konva.Node) => void
 }) {
     const image = useHtmlImage(imageUrlFor(layer.assetId))
     if (image === null) return null
     return (
         <KonvaImage
-            ref={registerRef}
             name={`meme-layer-${layer.id}`}
             image={image}
             x={layer.x}
@@ -700,34 +946,25 @@ function ImageLayerNode({
             onDragStart={onDragStart}
             onDragMove={event => onDragMove(event.target)}
             onDragEnd={event => onDragEnd(event.target)}
-            onTransformStart={onTransformStart}
-            onTransformEnd={event => onTransformEnd(event.target)}
         />
     )
 }
 
 function ShapeLayerNode({
     layer,
-    registerRef,
     onSelect,
     onDragStart,
     onDragMove,
     onDragEnd,
-    onTransformStart,
-    onTransformEnd,
 }: {
     readonly layer: MemeShapeLayer
-    readonly registerRef: (node: Konva.Node | null) => void
     readonly onSelect: (layerId: string) => void
     readonly onDragStart: () => void
     readonly onDragMove: (node: Konva.Node) => void
     readonly onDragEnd: (node: Konva.Node) => void
-    readonly onTransformStart: () => void
-    readonly onTransformEnd: (node: Konva.Node) => void
 }) {
     return (
         <Group
-            ref={registerRef}
             name={`meme-layer-${layer.id}`}
             x={layer.x}
             y={layer.y}
@@ -753,9 +990,7 @@ function ShapeLayerNode({
             }}
             onDragStart={onDragStart}
             onDragMove={event => onDragMove(event.target)}
-            onDragEnd={event => onDragEnd(event.target)}
-            onTransformStart={onTransformStart}
-            onTransformEnd={event => onTransformEnd(event.target)}>
+            onDragEnd={event => onDragEnd(event.target)}>
             {layer.shape === 'rect' ? (
                 <Rect
                     x={0}

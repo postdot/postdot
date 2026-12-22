@@ -72,7 +72,6 @@ export interface MediaLibraryManagementSurfaceProps {
     readonly onAccessibilityTextChange: (assetId: string, text: string) => void
     readonly onDownload?: (asset: MediaReference) => void
     readonly onEdit?: (asset: MediaReference) => void
-    readonly onMakeMeme?: (asset: MediaReference) => void
     readonly onInfo?: (asset: MediaReference) => void
     readonly onOpenAsset?: (asset: MediaReference) => void
     readonly onRemoveFailedAsset?: (asset: MediaReference) => void
@@ -130,7 +129,6 @@ export function MediaLibraryManagementSurface({
     onAccessibilityTextChange,
     onDownload,
     onEdit,
-    onMakeMeme,
     onInfo,
     onOpenAsset,
     onRemoveFailedAsset,
@@ -333,7 +331,6 @@ export function MediaLibraryManagementSurface({
                     onActionSelectionToggle={onToggleBulkAsset}
                     onDownload={view === 'library' ? onDownload : undefined}
                     onEdit={view === 'library' ? onEdit : undefined}
-                    onMakeMeme={view === 'library' ? onMakeMeme : undefined}
                     onInfo={view === 'library' ? onInfo : undefined}
                     onOpen={view === 'library' ? onOpenAsset : undefined}
                     onPreview={onOpenAsset}
