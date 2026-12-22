@@ -193,11 +193,12 @@ function LoginPage() {
                     </p>
                     <div
                         className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface-inset p-1"
-                        role="group"
+                        role="tablist"
                         aria-label={m.auth_invitation_account_choice_label()}>
                         <button
                             type="button"
-                            aria-pressed={mode === 'sign-in'}
+                            role="tab"
+                            aria-selected={mode === 'sign-in'}
                             className={
                                 mode === 'sign-in'
                                     ? 'cursor-pointer rounded-md bg-surface-raised px-3 py-1.5 text-sm font-medium text-foreground shadow-surface'
@@ -208,7 +209,8 @@ function LoginPage() {
                         </button>
                         <button
                             type="button"
-                            aria-pressed={mode === 'sign-up'}
+                            role="tab"
+                            aria-selected={mode === 'sign-up'}
                             className={
                                 mode === 'sign-up'
                                     ? 'cursor-pointer rounded-md bg-surface-raised px-3 py-1.5 text-sm font-medium text-foreground shadow-surface'
