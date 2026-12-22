@@ -24,7 +24,7 @@ const demoSessionResponse = Type.Object({
 })
 
 export interface DemoRoutesOptions {
-    readonly service: DemoService
+    readonly service: DemoService | undefined
     readonly auth: PostdotAuth
     /** Anonymous session creations allowed per client IP per window. */
     readonly sessionRateLimit?: { readonly limit: number; readonly windowMs: number }
@@ -34,8 +34,9 @@ export interface DemoRoutesOptions {
 /**
  * `POST /api/demo/session` and `POST /api/demo/reset`.
  *
- * Mounted only when the deployment enables demo mode; on a normal instance
- * the paths do not exist and answer 404.
+ * Always mounted so Elysia's sealed AOT binary compiles both handlers even when
+ * the container is built with `POSTDOT_DEMO_MODE=false`. When demo mode is off
+ * (`service === undefined`), both paths answer 404.
  */
 export function createDemoRoutes(options: DemoRoutesOptions) {
     const { service, auth } = options
@@ -49,10 +50,12 @@ export function createDemoRoutes(options: DemoRoutesOptions) {
             {
                 response: {
                     201: demoSessionResponse,
+                    404: errorResponse,
                     429: errorResponse,
                     503: errorResponse,
                 },
                 detail: {
+                    hide: true,
                     operationId: 'createDemoSession',
                     summary: 'Enter an ephemeral isolated demo workspace',
                     tags: ['System'],
@@ -60,6 +63,11 @@ export function createDemoRoutes(options: DemoRoutesOptions) {
                 },
             },
             async ({ request, set, status }) => {
+                if (service === undefined) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Not found' },
+                    })
+                }
                 if (!limiter.allow(rateLimitKey(request, 'demo-session'), now())) {
                     return status(429, {
                         error: {
@@ -101,15 +109,22 @@ export function createDemoRoutes(options: DemoRoutesOptions) {
                     200: Type.Omit(demoSessionResponse, ['workspace']),
                     401: errorResponse,
                     403: errorResponse,
+                    404: errorResponse,
                     503: errorResponse,
                 },
                 detail: {
+                    hide: true,
                     operationId: 'resetDemoWorkspace',
                     summary: 'Wipe and re-seed the current demo workspace',
                     tags: ['System'],
                 },
             },
             async ({ request, status }) => {
+                if (service === undefined) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Not found' },
+                    })
+                }
                 const session = await auth.api.getSession({ headers: request.headers })
                 if (session === null) {
                     return status(401, {

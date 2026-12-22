@@ -1815,10 +1815,9 @@ export function createApp({
         micropubFetcher,
         wordpressFetcher,
     }).use(createAuthRoutes(auth))
-    // Demo routes exist only on demo deployments; elsewhere the paths 404.
-    if (demo !== undefined) {
-        app.use(createDemoRoutes({ service: demo.service, auth }))
-    }
+    // Always mount demo routes so Elysia AOT compiles them into the sealed
+    // container binary; when demo mode is off they return 404.
+    app.use(createDemoRoutes({ service: demo?.service, auth }))
     if (leadership !== undefined) cluster?.onLeadership(leadership)
     else if (assistant !== undefined && assistant.conversations !== false) {
         localAssistant = startAssistant(assistant)
