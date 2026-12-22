@@ -14,7 +14,7 @@ import { openLanguageMenu } from './locale'
  * Persian locale downloads only its own script family: one file per weight
  * the page actually renders. Noto ships separate regular, bold and black
  * subsets; the black (900) file must load only where 900 text renders, which
- * today is the meme editor canvas, never an ordinary page. These tests assert
+ * today is the image editor canvas, never an ordinary page. These tests assert
  * the network requests, not computed styles alone: this machine has a system
  * Noto Sans Arabic installed, which would mask a missing webfont.
  */

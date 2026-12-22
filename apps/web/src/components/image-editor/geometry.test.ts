@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 
 import {
     boxCenter,
-    handlesForLayerKind,
+    hitHandle,
     normalizeDegrees,
     pointerAngleDeg,
     resizeCursor,
@@ -10,11 +10,10 @@ import {
     rotatePlacedBox,
     rotationCursor,
     rotationForPointer,
-    SELECTION_SCREEN_PX,
-    selectionOverlayGeometry,
+    snapBounds,
     snapRotationDegrees,
     type PlacedBox,
-} from './meme-canvas-transform'
+} from './geometry'
 
 const box: PlacedBox = { x: 100, y: 80, width: 200, height: 120, rotation: 0 }
 
@@ -77,59 +76,50 @@ describe('centered rotation', () => {
     })
 })
 
-describe('selection overlay geometry', () => {
-    it('keeps screen sizes constant across zoom levels', () => {
-        const near = selectionOverlayGeometry(box, 2, 'shape')
-        const far = selectionOverlayGeometry(box, 0.25, 'shape')
-        expect(near.borderStrokeWidth * 2).toBeCloseTo(far.borderStrokeWidth * 0.25, 6)
-        const nearHit = near.resize[0]?.hit.width ?? 0
-        const farHit = far.resize[0]?.hit.width ?? 0
-        expect(nearHit * 2).toBeCloseTo(SELECTION_SCREEN_PX.resizeHit, 6)
-        expect(farHit * 0.25).toBeCloseTo(SELECTION_SCREEN_PX.resizeHit, 6)
-        const nearZone = near.rotate[0]?.hit.width ?? 0
-        expect(nearZone * 2).toBeCloseTo(SELECTION_SCREEN_PX.rotateHit, 6)
+describe('grabbing a selected box', () => {
+    const edges = ['left', 'right'] as const
+    const grab = (x: number, y: number, on: PlacedBox = box) =>
+        hitHandle(on, { x, y }, 9, [...edges])
+
+    it('resizes on a corner or an allowed edge and rotates just outside a corner', () => {
+        expect(grab(300, 200)).toEqual({ mode: 'resize', handle: 'bottom-right' })
+        expect(grab(100, 140)).toEqual({ mode: 'resize', handle: 'left' })
+        expect(grab(312, 212)).toEqual({ mode: 'rotate', handle: 'bottom-right' })
+        // Text has no top handle, and the middle moves the box.
+        expect(grab(200, 80)).toBeNull()
+        expect(grab(200, 140)).toBeNull()
+        expect(grab(400, 300)).toBeNull()
     })
 
-    it('draws resize handles fully inside the box', () => {
-        const geometry = selectionOverlayGeometry(box, 0.5, 'text')
-        expect(geometry.resize).toHaveLength(8)
-        for (const handle of geometry.resize) {
-            expect(handle.visual.x).toBeGreaterThanOrEqual(0)
-            expect(handle.visual.y).toBeGreaterThanOrEqual(0)
-            expect(handle.visual.x + handle.visual.width).toBeLessThanOrEqual(box.width)
-            expect(handle.visual.y + handle.visual.height).toBeLessThanOrEqual(box.height)
-            expect(handle.hit.width).toBeGreaterThan(handle.visual.width)
-        }
+    it('follows the rotation of the box', () => {
+        const turned = rotatePlacedBox(box, 90)
+        // Turned a quarter, the top-left corner is on the top right.
+        expect(grab(260, 40, turned)).toEqual({ mode: 'resize', handle: 'top-left' })
     })
 
-    it('places rotation hits just outside the four corners', () => {
-        const geometry = selectionOverlayGeometry(box, 1, 'shape')
-        const gap = SELECTION_SCREEN_PX.rotateGap
-        const byCorner = new Map(geometry.rotate.map(zone => [zone.corner, zone.hit]))
-        const topLeft = byCorner.get('top-left')!
-        const topRight = byCorner.get('top-right')!
-        const bottomRight = byCorner.get('bottom-right')!
-        const bottomLeft = byCorner.get('bottom-left')!
-        expect(topLeft.x + topLeft.width).toBeCloseTo(-gap, 6)
-        expect(topLeft.y + topLeft.height).toBeCloseTo(-gap, 6)
-        expect(topRight.x).toBeCloseTo(box.width + gap, 6)
-        expect(topRight.y + topRight.height).toBeCloseTo(-gap, 6)
-        expect(bottomRight.x).toBeCloseTo(box.width + gap, 6)
-        expect(bottomRight.y).toBeCloseTo(box.height + gap, 6)
-        expect(bottomLeft.x + bottomLeft.width).toBeCloseTo(-gap, 6)
-        expect(bottomLeft.y).toBeCloseTo(box.height + gap, 6)
+    it('leaves the middle of a tiny box free to move it', () => {
+        const tiny = { x: 0, y: 0, width: 12, height: 12, rotation: 0 }
+        expect(grab(6, 6, tiny)).toBeNull()
+    })
+})
+
+describe('snapping', () => {
+    const page = { x: 0, y: 0, width: 1000, height: 1000 }
+
+    it('pulls the nearest edge or center onto a guide', () => {
+        const near = { x: 447, y: 300, width: 100, height: 50 }
+        expect(snapBounds(near, [page], 6)).toEqual({
+            dx: 3,
+            dy: 0,
+            guides: { vertical: [500], horizontal: [] },
+        })
     })
 
-    it('gives images corner handles only, text and shapes every handle', () => {
-        expect(handlesForLayerKind('image')).toEqual([
-            'top-left',
-            'top-right',
-            'bottom-right',
-            'bottom-left',
-        ])
-        expect(handlesForLayerKind('text')).toHaveLength(8)
-        expect(handlesForLayerKind('shape')).toHaveLength(8)
-        expect(selectionOverlayGeometry(box, 1, 'image').resize).toHaveLength(4)
+    it('leaves a box alone when nothing is near', () => {
+        expect(snapBounds({ x: 200, y: 200, width: 90, height: 90 }, [page], 6)).toMatchObject({
+            dx: 0,
+            dy: 0,
+        })
     })
 })
 

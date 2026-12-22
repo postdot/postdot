@@ -294,7 +294,7 @@ test('crops a photo to a square, straightens it and saves it as new media', asyn
     const editor = page
         .locator('[role="dialog"]:not([data-slot="toast"])')
         .filter({ hasText: 'landscape.jpg' })
-    await ensureCropRatioMode(editor)
+    await openCrop(editor)
     await expect(editor.getByRole('radio', { name: 'Original', exact: true })).toHaveAttribute(
         'aria-checked',
         'true'
@@ -310,6 +310,7 @@ test('crops a photo to a square, straightens it and saves it as new media', asyn
     await expect(dial).not.toHaveAttribute('aria-valuenow', '0')
     await expect(editor.getByRole('button', { name: 'Reset', exact: true })).toBeVisible()
 
+    await editor.getByRole('button', { name: 'Apply', exact: true }).click()
     await editor.getByRole('button', { name: 'Save as new media', exact: true }).click()
     await expect(editor).toHaveCount(0)
 
@@ -341,8 +342,7 @@ test('crops a photo to a square, straightens it and saves it as new media', asyn
         .toEqual({ square: true, type: 'image/jpeg' })
 })
 
-// The image editor studio around the Edit image entry: it opens on the canvas, the Crop
-// ratio mode gives a usable crop surface, applying a ratio and then cancelling creates no
+// The image editor around the Edit image entry: a crop applied and then abandoned creates no
 // media, and a saved PNG composition reopens in the editor with its state.
 
 async function createPngPhotoBytes(page: Page) {
@@ -395,15 +395,9 @@ async function openImageEditor(page: Page, projectId: string, filename: string) 
     return editor
 }
 
-async function ensureCropRatioMode(editor: Locator) {
-    const toggle = editor.getByRole('button', { name: 'Crop ratio', exact: true })
-    const square = editor.getByRole('radio', { name: '1:1', exact: true })
-    await expect(toggle).toBeVisible()
-    if ((await toggle.getAttribute('aria-pressed')) === 'true' || (await square.isVisible())) {
-        return
-    }
-    await toggle.click()
-    await expect(square).toBeVisible()
+async function openCrop(editor: Locator) {
+    await editor.getByRole('toolbar').getByRole('button', { name: 'Crop', exact: true }).click()
+    await expect(editor.getByRole('radio', { name: '1:1', exact: true })).toBeVisible()
 }
 
 async function surfaceHeight(editor: Locator, selector: string) {
@@ -426,7 +420,7 @@ async function signUpEditorProject(page: Page, label: string, projectName: strin
     return project
 }
 
-test('applies a crop ratio then cancels without creating media', async ({ page }, info) => {
+test('asks before dropping a crop and leaves without creating media', async ({ page }, info) => {
     test.setTimeout(90_000)
 
     const project = await signUpEditorProject(page, 'Crop cancel', 'Editor cancel desk')
@@ -440,7 +434,7 @@ test('applies a crop ratio then cancels without creating media', async ({ page }
     expect(uploaded.status).toBe('ready')
 
     const editor = await openImageEditor(page, project.id, 'cancel-photo.png')
-    await ensureCropRatioMode(editor)
+    await openCrop(editor)
     await expect
         .poll(() => surfaceHeight(editor, '[data-slot="cropper-viewport"]'))
         .toBeGreaterThanOrEqual(160)
@@ -451,9 +445,13 @@ test('applies a crop ratio then cancels without creating media', async ({ page }
     await expect(square).toHaveAttribute('aria-checked', 'true')
 
     await editor.getByRole('button', { name: 'Apply', exact: true }).click()
-    await expect(editor.locator('[data-meme-canvas="true"]')).toBeVisible()
+    await expect(editor.locator('[data-image-canvas="true"]')).toBeVisible()
 
-    await editor.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await editor.getByRole('button', { name: 'Close', exact: true }).click()
+    await page.getByRole('button', { name: 'Keep editing', exact: true }).click()
+    await expect(editor).toBeVisible()
+    await editor.getByRole('button', { name: 'Close', exact: true }).click()
+    await page.getByRole('button', { name: 'Discard changes', exact: true }).click()
     await expect(editor).toHaveCount(0)
 
     const media = await listProjectMedia(page, project.id)
@@ -474,7 +472,7 @@ test('saves a cropped PNG composition and reopens it in the editor', async ({ pa
     expect(uploaded.status).toBe('ready')
 
     const editor = await openImageEditor(page, project.id, 'poster.png')
-    await ensureCropRatioMode(editor)
+    await openCrop(editor)
     await expect
         .poll(() => surfaceHeight(editor, '[data-slot="cropper-viewport"]'))
         .toBeGreaterThanOrEqual(160)
@@ -484,7 +482,7 @@ test('saves a cropped PNG composition and reopens it in the editor', async ({ pa
     await expect(square).toHaveAttribute('aria-checked', 'true')
 
     await editor.getByRole('button', { name: 'Apply', exact: true }).click()
-    const canvas = editor.locator('[data-meme-canvas="true"]')
+    const canvas = editor.locator('[data-image-canvas="true"]')
     await expect(canvas).toBeVisible()
     const save = editor.getByRole('button', { name: 'Save as new media', exact: true })
     await expect(save).toBeEnabled()
@@ -510,7 +508,7 @@ test('saves a cropped PNG composition and reopens it in the editor', async ({ pa
         .toEqual({ type: 'image/png', square: true, hasEditorState: true })
 
     const reopened = await openImageEditor(page, project.id, 'poster-edited.png')
-    const reopenedCanvas = reopened.locator('[data-meme-canvas="true"]')
+    const reopenedCanvas = reopened.locator('[data-image-canvas="true"]')
     await expect(reopenedCanvas).toBeVisible()
     await expect(
         reopened.getByRole('button', { name: 'Save as new media', exact: true })
@@ -518,20 +516,20 @@ test('saves a cropped PNG composition and reopens it in the editor', async ({ pa
     await expect(reopened.getByText('The image could not be edited.')).toHaveCount(0)
     await captureEvidenceScreenshot(page, info, 'image-editor-reopened-desktop.png')
 
-    await reopened.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await reopened.getByRole('button', { name: 'Close', exact: true }).click()
     await expect(reopened).toHaveCount(0)
 
     await page.setViewportSize({ width: 390, height: 844 })
     const reopenedMobile = await openImageEditor(page, project.id, 'poster-edited.png')
-    const mobileCanvas = reopenedMobile.locator('[data-meme-canvas="true"]')
+    const mobileCanvas = reopenedMobile.locator('[data-image-canvas="true"]')
     await expect(mobileCanvas).toBeVisible()
     await expect
-        .poll(() => surfaceHeight(reopenedMobile, '[data-meme-canvas="true"]'))
+        .poll(() => surfaceHeight(reopenedMobile, '[data-image-canvas="true"]'))
         .toBeGreaterThanOrEqual(120)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await captureEvidenceScreenshot(page, info, 'image-editor-reopened-mobile.png')
 
-    await page.keyboard.press('Escape')
+    await reopenedMobile.getByRole('button', { name: 'Close', exact: true }).click()
     await expect(reopenedMobile).toHaveCount(0)
     const media = await listProjectMedia(page, project.id)
     expect(media.map(item => item.asset.originalFilename).sort()).toEqual([

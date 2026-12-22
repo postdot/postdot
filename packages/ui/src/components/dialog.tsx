@@ -64,6 +64,7 @@ function DialogContent({
     className,
     children,
     contentTransition = true,
+    dimParent = false,
     padding = 'default',
     showCloseButton = true,
     size = 'confirm',
@@ -74,12 +75,14 @@ function DialogContent({
     size?: DialogSize
     /** Set to false when the surface runs its own enter and exit motion. */
     contentTransition?: boolean
+    /** Dims the dialog underneath too, for a question asked over a full-screen surface. */
+    dimParent?: boolean
 }) {
     const closeLabel = React.useContext(DialogCloseLabel)
 
     return (
         <DialogPortal>
-            <DialogOverlay />
+            <DialogOverlay forceRender={dimParent} />
             <DialogPrimitive.Popup
                 data-slot="dialog-content"
                 data-dialog-size={size}
@@ -144,7 +147,8 @@ function DialogFooter({
             data-slot="dialog-footer"
             className={cn(
                 'sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-lg bg-popover px-5 pt-3 pb-5 sm:flex-row sm:justify-end',
-                padding === 'default' && '-mx-5 -mb-5',
+                // A sticky box stops at its scroller's padding: reach past it to the edge.
+                padding === 'default' && '-bottom-5 -mx-5 -mb-5',
                 className
             )}
             {...props}>

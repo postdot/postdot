@@ -61,13 +61,13 @@ export function MediaLibraryPage() {
                                                   type="button"
                                                   variant="secondary"
                                                   disabled={disabled}
-                                                  aria-label={m.media_source_blank_meme_label()}
+                                                  aria-label={m.media_source_blank_image_label()}
                                                   data-media-image-editor-create="true"
                                                   className="shadow-none"
                                                   onClick={onCreateImage}>
                                                   <GalleryEditIcon aria-hidden="true" />
                                                   <span className="max-page-sm:sr-only">
-                                                      {m.media_source_blank_meme_label()}
+                                                      {m.media_source_blank_image_label()}
                                                   </span>
                                               </Button>
                                           ) : null}

@@ -29,9 +29,8 @@ const messagesDirectory = resolve(webDirectory, 'messages')
  * not an untranslated string, so it does not need a per-locale entry.
  */
 const unchangedInEveryLocale: ReadonlySet<string> = new Set([
+    'image_zoom_label', // Zoom is the loanword in most supported locales.
     'publication_gif_tab', // GIF is the acronym in every supported locale.
-    'meme_format_jpeg_label', // JPEG is the acronym in every supported locale.
-    'meme_format_png_label', // PNG is the acronym in every supported locale.
     'inbox_assist_category_spam_label', // Spam is the loanword in every supported locale.
 ])
 
@@ -39,15 +38,19 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'image_page_label', // The same word in this locale.
+            'image_photo_label', // The same word in this locale.
+            'image_picture_label', // The same word in this locale.
+            'image_position_label', // The same word in this locale.
             'image_rotation_label', // Rotation is also the French noun.
             'image_rectangle_label', // Rectangle is also the French noun.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
             'post_comment_thread_title', // Discussion is the French noun too.
             'activity_kind_publication_label', // Publications is the French plural too.
-            'meme_format', // Format is the native French noun too.
-            'meme_preset_portrait_label', // Portrait is the native French noun too.
-            'meme_preset_story_label', // Story is the loanword French uses for this format.
+            'image_format', // Format is the native French noun too.
+            'image_preset_portrait_label', // Portrait is the native French noun too.
+            'image_preset_story_label', // Story is the loanword French uses for this format.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'signatures_title', // Signature is the native French noun too.
             'publication_activity_changed_options_label', // Options is the native French noun too.
@@ -186,9 +189,9 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'es',
         new Set([
+            'image_color_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'ideas_title', // Ideas is the Spanish noun too.
-            'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'clients_color_label', // Color is the Spanish noun too.
@@ -277,15 +280,16 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'de',
         new Set([
+            'image_position_label', // The same word in this locale.
+            'image_text_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'csv_import_mapping_field_text_label', // Text is spelled the same in German.
             'csv_import_mapping_field_link_label', // Link is the native word in this language too.
             'csv_import_mapping_field_tags_label', // Tags is spelled the same in German.
             'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
             'activity_feed_filter_person_label', // Person is the German noun too.
-            'meme_font_meme_label', // Meme is the loanword this locale uses too.
-            'meme_format', // Format is the native German noun too.
-            'meme_preset_story_label', // Story is the loanword German uses for this format.
+            'image_format', // Format is the native German noun too.
+            'image_preset_story_label', // Story is the loanword German uses for this format.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'channel_sets_name_label', // Name is spelled the same in German.
             'campaign_name_label', // Name is spelled the same in German.
@@ -417,7 +421,6 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'csv_import_mapping_field_link_label', // Link is the loanword this locale uses too.
             'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
             'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
-            'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'review_links_link', // Link is the native word in this language too.
             'share_links_kind_report', // Report is the loanword Italian uses, as on the public page.
@@ -547,8 +550,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'csv_import_mapping_field_tags_label', // Tags is the loanword this locale uses too.
             'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
             'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
-            'meme_font_meme_label', // Meme is the loanword this locale uses too.
-            'meme_preset_story_label', // Story is the loanword Portuguese uses for this format.
+            'image_preset_story_label', // Story is the loanword Portuguese uses for this format.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'review_links_link', // Link is the native word in this language too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
@@ -660,7 +662,6 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
             'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
             'csv_import_mapping_date_format_eu_label', // EU is the abbreviation this locale uses too.
-            'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'review_links_link', // Link is the native word in this language too.
             'publication_activity_changed_media_label', // Media is spelled the same in Dutch.
@@ -804,8 +805,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'csv_import_mapping_field_link_label', // Link is the loanword this locale uses too.
             'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
             'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
-            'meme_font_meme_label', // Meme is the loanword this locale uses too.
-            'meme_format', // Format is the native Polish noun too.
+            'image_format', // Format is the native Polish noun too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'review_links_link', // Link is the native word in this language too.
             'publication_activity_changed_media_label', // Media is spelled the same in Polish.
@@ -1107,14 +1107,14 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'id',
         // Brand names, acronyms, URLs and units spelled the same in Indonesian.
         new Set([
+            'image_style_tag_label', // The same word in this locale.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
             'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
             'csv_import_mapping_date_format_eu_label', // EU is the abbreviation this locale uses too.
             'post_comment_edit_action', // Edit is the loanword this locale uses too.
-            'meme_font_meme_label', // Meme is the loanword this locale uses too.
-            'meme_font_label', // Font is the loanword Indonesian uses for a typeface.
-            'meme_format', // Format is the native Indonesian noun too.
+            'image_font_label', // Font is the loanword Indonesian uses for a typeface.
+            'image_format', // Format is the native Indonesian noun too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_changed_media_label', // Media is spelled the same in Indonesian.
             'queue_bulk_edit_button', // Edit is spelled the same in Indonesian.
@@ -1306,7 +1306,6 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'tr',
         new Set([
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
-            'meme_font_meme_label', // Meme is the loanword this locale uses too.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in tr.
@@ -1388,8 +1387,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'vi',
         new Set([
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
-            'meme_font_meme_label', // Meme is the loanword this locale uses too.
-            'meme_preset_story_label', // Story is the loanword Vietnamese uses for this format.
+            'image_preset_story_label', // Story is the loanword Vietnamese uses for this format.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in vi.
@@ -1627,8 +1625,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
             'csv_import_mapping_date_format_us_label', // US and its example date keep the English abbreviation here.
-            'meme_font_meme_label', // Meme is the loanword this locale uses too.
-            'meme_preset_story_label', // Story is the loanword Portuguese uses for this format.
+            'image_preset_story_label', // Story is the loanword Portuguese uses for this format.
             'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'nav_preferences_general', // Interface is the European Portuguese noun too.

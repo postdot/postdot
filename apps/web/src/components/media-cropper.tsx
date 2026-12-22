@@ -6,8 +6,9 @@
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { cn } from '@postdot/ui/lib/utils'
-import { CameraRotateIcon } from '@solar-icons/react/linear/camera-rotate'
+import { FlipHorizontalIcon } from '@solar-icons/react/linear/flip-horizontal'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
+import { RotateAnticlockwiseIcon } from '@solar-icons/react/linear/rotate-anticlockwise'
 import type {
     AspectGroupProps,
     AspectItemProps,
@@ -143,7 +144,7 @@ export function CropperRotate(props: RotateProps) {
                 />
             }
             {...props}>
-            <CameraRotateIcon aria-hidden="true" />
+            <RotateAnticlockwiseIcon aria-hidden="true" />
         </CropperPrimitive.Rotate>
     )
 }
@@ -161,18 +162,7 @@ export function CropperFlip(props: FlipProps) {
                 />
             }
             {...props}>
-            {/* Two mirrored halves: the usual flip mark, drawn to match Solar's line weight. */}
-            <svg
-                aria-hidden="true"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="1.5"
-                viewBox="0 0 20 20">
-                <path d="M8.5 4.5V15.5H3.5Z" />
-                <path d="M11.5 4.5V15.5H16.5Z" />
-            </svg>
+            <FlipHorizontalIcon aria-hidden="true" />
         </CropperPrimitive.Flip>
     )
 }

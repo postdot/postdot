@@ -1677,14 +1677,14 @@ test('creates a two-caption image from a blank canvas and attaches it', async ({
     test.setTimeout(90_000)
 
     const suffix = randomUUID().slice(0, 8)
-    await createAccountAndProject(page, suffix, `E2E Meme Project ${suffix}`)
-    await createChannel(page, `E2E Meme Channel ${suffix}`)
+    await createAccountAndProject(page, suffix, `E2E Image Project ${suffix}`)
+    await createChannel(page, `E2E Image Channel ${suffix}`)
     await page.getByRole('link', { name: 'New post', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/publications\/new$/)
 
     const newPublicationEditor = page.locator('[data-new-publication-editor="true"]')
     await expect(newPublicationEditor).toBeVisible()
-    await page.getByLabel('Content', { exact: true }).fill(`Meme draft ${suffix}`)
+    await page.getByLabel('Content', { exact: true }).fill(`Image draft ${suffix}`)
 
     await page.getByRole('button', { name: 'Add media', exact: true }).click()
     const attachmentLibrary = page.locator('[data-media-library="true"]')
@@ -1692,38 +1692,52 @@ test('creates a two-caption image from a blank canvas and attaches it', async ({
     await attachmentLibrary.getByRole('button', { name: 'Import', exact: true }).first().click()
     const sourcePicker = page.locator('[data-media-source-picker="true"]')
     await expect(sourcePicker).toBeVisible()
-    await sourcePicker.locator('[data-media-source="blank-meme"]').click()
+    await sourcePicker.locator('[data-media-source="blank-image"]').click()
 
-    const memeEditor = page
-        .locator('[role="dialog"]:not([data-slot="toast"])')
-        .filter({ hasText: 'Image editor' })
-        .last()
-    await expect(memeEditor).toBeVisible()
-    await expect(memeEditor.locator('[data-meme-canvas="true"]')).toBeVisible()
+    const imageEditor = page.locator('[data-image-editor="true"]')
+    const canvas = imageEditor.locator('[data-image-canvas="true"]')
+    await expect(canvas).toBeVisible()
+    const layers = imageEditor.getByRole('list', { name: en.image_layers_label })
+    const textInput = imageEditor.locator('[data-image-text-input="true"]')
+    async function addText(text: string, y: number) {
+        await imageEditor.locator('[data-image-tool="text"]').click()
+        await canvas.click({ position: { x: 300, y } })
+        await textInput.fill(text)
+    }
 
-    await memeEditor.locator('[data-meme-action="add-text"]').click()
-    const captionInput = memeEditor.locator('[data-meme-text-input="true"]')
-    await expect(captionInput).toBeVisible()
-    await captionInput.fill('TOP TEXT')
-    await captionInput.press('Control+Enter')
+    // Escape steps out of the text, then out of the selection, and never leaves the editor.
+    await addText('Top text', 150)
+    await page.keyboard.press('Escape')
+    await expect(textInput).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await expect(layers.getByRole('button', { name: 'Top text', exact: true })).toBeVisible()
 
-    await memeEditor.locator('[data-meme-action="add-text"]').click()
-    const secondCaptionInput = memeEditor.locator('[data-meme-text-input="true"]')
-    await expect(secondCaptionInput).toBeVisible()
-    await secondCaptionInput.fill('BOTTOM TEXT')
-    await secondCaptionInput.press('Control+Enter')
+    await addText('Bottom text', 400)
+    await textInput.press('Control+Enter')
+    await expect(layers.getByRole('listitem')).toHaveCount(2)
 
-    const angle = memeEditor.getByRole('spinbutton', { name: en.image_rotation_label })
+    const angle = imageEditor.getByRole('spinbutton', { name: en.image_rotation_label })
     await angle.fill('15')
     await angle.press('Enter')
-    await memeEditor.locator('[data-meme-action="undo"]').click()
-    await expect(angle).toHaveValue('0')
-    await memeEditor.locator('[data-meme-action="redo"]').click()
-    await expect(angle).toHaveValue('15')
-    await memeEditor.locator('[data-meme-action="undo"]').click()
+    await expect(angle).toHaveValue('15°')
+    await imageEditor.locator('[data-image-action="undo"]').click()
+    await expect(angle).toHaveValue('0°')
 
-    await memeEditor.locator('[data-meme-action="save"]').click()
-    await expect(memeEditor).toHaveCount(0)
+    // Any color, not only the ones on offer.
+    await imageEditor
+        .getByRole('button', { name: new RegExp(`^${en.image_text_color_label}`) })
+        .click()
+    const hex = page.getByRole('textbox', { name: en.image_color_hex_label })
+    await hex.fill('#1A7F64')
+    await page.keyboard.press('Escape')
+    await expect(hex).toHaveCount(0)
+    await expect(
+        imageEditor.getByRole('button', { name: `${en.image_text_color_label}, #1A7F64` })
+    ).toBeVisible()
+
+    await imageEditor.locator('[data-image-action="save"]').click()
+    await expect(imageEditor).toHaveCount(0)
     await expect(page.getByRole('button', { name: /Remove image-edited\.png/ })).toBeVisible()
     await expect(
         newPublicationEditor.locator('[data-media-picker="true"] img').first()

@@ -144,7 +144,7 @@ export function MediaSourcePickerDialog({
                             type="button"
                             variant="ghost"
                             disabled={disabled}
-                            data-media-source="blank-meme"
+                            data-media-source="blank-image"
                             className="h-auto min-w-0 w-full justify-start gap-3 px-3 py-3 text-start"
                             onClick={onBlankMeme}>
                             <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
@@ -152,10 +152,10 @@ export function MediaSourcePickerDialog({
                             </span>
                             <span className="min-w-0 whitespace-normal break-words">
                                 <span className="block text-sm font-medium">
-                                    {m.media_source_blank_meme_label()}
+                                    {m.media_source_blank_image_label()}
                                 </span>
                                 <span className="block text-xs text-muted-foreground">
-                                    {m.media_source_blank_meme_description()}
+                                    {m.media_source_blank_image_description()}
                                 </span>
                             </span>
                         </Button>

@@ -1,22 +1,8 @@
 /**
- * Pure geometry for the meme canvas selection overlay.
- *
- * The overlay follows the Figma model: no antenna above the box. Resizing
- * happens from handles drawn inside the box, and rotation starts from a hit
- * zone placed just outside each corner, rotating around the box center.
- * Every screen-constant size is expressed in CSS pixels here and converted
- * to document units by the caller scale, so handles keep the same on-screen
- * size at every zoom level.
+ * Pure geometry for selecting and transforming boxes on the page. Interaction
+ * follows Figma: resize from the corners and edges, rotate from just outside a
+ * corner, around the center of the box.
  */
-
-export const SELECTION_SCREEN_PX = {
-    borderWidth: 1.5,
-    handleStrokeWidth: 1.25,
-    resizeVisual: 8,
-    resizeHit: 28,
-    rotateHit: 28,
-    rotateGap: 2,
-} as const
 
 export type RotationCorner = 'top-left' | 'top-right' | 'bottom-right' | 'bottom-left'
 
@@ -30,37 +16,6 @@ export interface PlacedBox {
     rotation: number
 }
 
-export interface SelectionRect {
-    x: number
-    y: number
-    width: number
-    height: number
-}
-
-export interface ResizeOverlayHandle {
-    handle: ResizeHandle
-    visual: SelectionRect
-    hit: SelectionRect
-    cursor: string
-}
-
-export interface RotateOverlayZone {
-    corner: RotationCorner
-    hit: SelectionRect
-    cursor: string
-}
-
-export interface SelectionOverlayGeometry {
-    borderStrokeWidth: number
-    handleStrokeWidth: number
-    handleCornerRadius: number
-    resize: ResizeOverlayHandle[]
-    rotate: RotateOverlayZone[]
-}
-
-const CORNERS: RotationCorner[] = ['top-left', 'top-right', 'bottom-right', 'bottom-left']
-const EDGE_HANDLES: ResizeHandle[] = ['top', 'right', 'bottom', 'left']
-
 /** Outward diagonal angle of each corner, in screen degrees (clockwise from east). */
 const CORNER_OUTWARD_DEG: Record<RotationCorner, number> = {
     'top-left': -135,
@@ -69,11 +24,6 @@ const CORNER_OUTWARD_DEG: Record<RotationCorner, number> = {
     'bottom-left': 135,
 }
 
-export function handlesForLayerKind(kind: 'text' | 'image' | 'shape'): ResizeHandle[] {
-    return kind === 'image' ? [...CORNERS] : [...CORNERS, ...EDGE_HANDLES]
-}
-
-/** Normalize to (-180, 180], with -0 collapsed to 0. */
 export function normalizeDegrees(degrees: number): number {
     if (!Number.isFinite(degrees)) return 0
     const wrapped = ((((degrees + 180) % 360) + 360) % 360) - 180
@@ -258,92 +208,167 @@ export function resizeCursor(handle: ResizeHandle, layerRotationDeg: number): st
     return svgCursor(RESIZE_CURSOR_PATHS, resizeCursorBaseDeg(handle) + layerRotationDeg, 'auto')
 }
 
-function visualRectForHandle(
-    handle: ResizeHandle,
-    width: number,
-    height: number,
-    size: number
-): SelectionRect {
-    switch (handle) {
-        case 'top-left':
-            return { x: 0, y: 0, width: size, height: size }
-        case 'top-right':
-            return { x: width - size, y: 0, width: size, height: size }
-        case 'bottom-right':
-            return { x: width - size, y: height - size, width: size, height: size }
-        case 'bottom-left':
-            return { x: 0, y: height - size, width: size, height: size }
-        case 'top':
-            return { x: width / 2 - size / 2, y: 0, width: size, height: size }
-        case 'bottom':
-            return { x: width / 2 - size / 2, y: height - size, width: size, height: size }
-        case 'left':
-            return { x: 0, y: height / 2 - size / 2, width: size, height: size }
-        case 'right':
-            return { x: width - size, y: height / 2 - size / 2, width: size, height: size }
+export interface Point {
+    x: number
+    y: number
+}
+
+export interface Bounds {
+    x: number
+    y: number
+    width: number
+    height: number
+}
+
+/** A page point in the box's own axes, from its top-left corner. */
+export function toLocal(box: PlacedBox, point: Point): Point {
+    const rad = toRadians(box.rotation)
+    const dx = point.x - box.x
+    const dy = point.y - box.y
+    return {
+        x: dx * Math.cos(rad) + dy * Math.sin(rad),
+        y: -dx * Math.sin(rad) + dy * Math.cos(rad),
     }
 }
 
-function rotateHitForCorner(
-    corner: RotationCorner,
-    width: number,
-    height: number,
-    hitSize: number,
-    gap: number
-): SelectionRect {
-    const outside = gap + hitSize
-    switch (corner) {
-        case 'top-left':
-            return { x: -outside, y: -outside, width: hitSize, height: hitSize }
-        case 'top-right':
-            return { x: width + gap, y: -outside, width: hitSize, height: hitSize }
-        case 'bottom-right':
-            return { x: width + gap, y: height + gap, width: hitSize, height: hitSize }
-        case 'bottom-left':
-            return { x: -outside, y: height + gap, width: hitSize, height: hitSize }
+export function fromLocal(box: PlacedBox, point: Point): Point {
+    const rad = toRadians(box.rotation)
+    return {
+        x: box.x + point.x * Math.cos(rad) - point.y * Math.sin(rad),
+        y: box.y + point.x * Math.sin(rad) + point.y * Math.cos(rad),
     }
 }
+
+/** The four corners, clockwise from the top left. */
+export function boxCorners(box: PlacedBox): Point[] {
+    return [
+        fromLocal(box, { x: 0, y: 0 }),
+        fromLocal(box, { x: box.width, y: 0 }),
+        fromLocal(box, { x: box.width, y: box.height }),
+        fromLocal(box, { x: 0, y: box.height }),
+    ]
+}
+
+export function boundsOf(boxes: readonly PlacedBox[]): Bounds {
+    const points = boxes.flatMap(boxCorners)
+    const xs = points.map(point => point.x)
+    const ys = points.map(point => point.y)
+    const x = Math.min(...xs)
+    const y = Math.min(...ys)
+    return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
+}
+
+export function intersects(a: Bounds, b: Bounds): boolean {
+    return (
+        a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+    )
+}
+
+export function boxContains(box: PlacedBox, point: Point, slack = 0): boolean {
+    const local = toLocal(box, point)
+    return (
+        local.x >= -slack &&
+        local.y >= -slack &&
+        local.x <= box.width + slack &&
+        local.y <= box.height + slack
+    )
+}
+
+export type HandleHit =
+    | { mode: 'resize'; handle: ResizeHandle }
+    | { mode: 'rotate'; handle: RotationCorner }
 
 /**
- * Overlay geometry in the box local frame (origin at the top-left corner,
- * before rotation). Resize visuals sit fully inside the box; resize hits are
- * centered on them, and rotation hits sit just outside the corners. Sizes
- * are document units derived from screen pixels through `scale`.
+ * What a pointer grabs on a selected box: a corner, an edge, or the ring outside
+ * a corner that rotates. `reach` is the grab radius in page units; a small box
+ * gives up part of it so that its middle still moves it.
  */
-export function selectionOverlayGeometry(
+export function hitHandle(
     box: PlacedBox,
-    scale: number,
-    layerKind: 'text' | 'image' | 'shape'
-): SelectionOverlayGeometry {
-    const safeScale = scale > 0 ? scale : 1
-    const px = (screenPx: number): number => screenPx / safeScale
-    const visualSize = Math.min(px(SELECTION_SCREEN_PX.resizeVisual), box.width, box.height)
-    const resizeHitSize = px(SELECTION_SCREEN_PX.resizeHit)
-    const rotateHitSize = px(SELECTION_SCREEN_PX.rotateHit)
-    const rotateGap = px(SELECTION_SCREEN_PX.rotateGap)
+    point: Point,
+    reach: number,
+    edges: readonly ResizeHandle[]
+): HandleHit | null {
+    const local = toLocal(box, point)
+    const inner = Math.min(reach, Math.max(reach / 4, Math.min(box.width, box.height) / 4))
+    const inside = local.x > 0 && local.y > 0 && local.x < box.width && local.y < box.height
+    const grab = inside ? inner : reach
+    const corners: [RotationCorner, Point][] = [
+        ['top-left', { x: 0, y: 0 }],
+        ['top-right', { x: box.width, y: 0 }],
+        ['bottom-right', { x: box.width, y: box.height }],
+        ['bottom-left', { x: 0, y: box.height }],
+    ]
+    const nearest = corners
+        .map(([handle, corner]) => ({
+            handle,
+            distance: Math.hypot(local.x - corner.x, local.y - corner.y),
+        }))
+        .toSorted((a, b) => a.distance - b.distance)[0]!
+    if (nearest.distance <= grab) return { mode: 'resize', handle: nearest.handle }
+    const alongX = local.x > 0 && local.x < box.width
+    const alongY = local.y > 0 && local.y < box.height
+    const edge: [ResizeHandle, boolean][] = [
+        ['left', alongY && Math.abs(local.x) <= grab / 2],
+        ['right', alongY && Math.abs(local.x - box.width) <= grab / 2],
+        ['top', alongX && Math.abs(local.y) <= grab / 2],
+        ['bottom', alongX && Math.abs(local.y - box.height) <= grab / 2],
+    ]
+    const hit = edge.find(([handle, near]) => near && edges.includes(handle))
+    if (hit) return { mode: 'resize', handle: hit[0] }
+    if (!inside && !alongX && !alongY && nearest.distance <= reach * 3)
+        return { mode: 'rotate', handle: nearest.handle }
+    return null
+}
 
-    const resize = handlesForLayerKind(layerKind).map(handle => {
-        const visual = visualRectForHandle(handle, box.width, box.height, visualSize)
-        const hit: SelectionRect = {
-            x: visual.x + visual.width / 2 - resizeHitSize / 2,
-            y: visual.y + visual.height / 2 - resizeHitSize / 2,
-            width: resizeHitSize,
-            height: resizeHitSize,
+export interface Guides {
+    vertical: number[]
+    horizontal: number[]
+}
+
+export const NO_GUIDES: Guides = { vertical: [], horizontal: [] }
+
+function nearestShift(points: number[], targets: number[], threshold: number) {
+    let shift = 0
+    let best = threshold
+    let guide: number | null = null
+    for (const target of targets) {
+        for (const point of points) {
+            const distance = Math.abs(target - point)
+            if (distance < best || (distance === best && guide === null)) {
+                best = distance
+                shift = target - point
+                guide = target
+            }
         }
-        return { handle, visual, hit, cursor: resizeCursor(handle, box.rotation) }
-    })
+    }
+    return { shift, guide }
+}
 
-    const rotate = CORNERS.map(corner => ({
-        corner,
-        hit: rotateHitForCorner(corner, box.width, box.height, rotateHitSize, rotateGap),
-        cursor: rotationCursor(corner, box.rotation),
-    }))
+const stops = (start: number, size: number) => [start, start + size / 2, start + size]
 
+/** Pulls moving bounds onto the edges and centers of the page and other objects. */
+export function snapBounds(
+    moving: Bounds,
+    others: readonly Bounds[],
+    threshold: number
+): { dx: number; dy: number; guides: Guides } {
+    const x = nearestShift(
+        stops(moving.x, moving.width),
+        others.flatMap(item => stops(item.x, item.width)),
+        threshold
+    )
+    const y = nearestShift(
+        stops(moving.y, moving.height),
+        others.flatMap(item => stops(item.y, item.height)),
+        threshold
+    )
     return {
-        borderStrokeWidth: px(SELECTION_SCREEN_PX.borderWidth),
-        handleStrokeWidth: px(SELECTION_SCREEN_PX.handleStrokeWidth),
-        handleCornerRadius: px(2),
-        resize,
-        rotate,
+        dx: x.shift,
+        dy: y.shift,
+        guides: {
+            vertical: x.guide === null ? [] : [x.guide],
+            horizontal: y.guide === null ? [] : [y.guide],
+        },
     }
 }
