@@ -6380,5 +6380,15 @@
     "transcription_settings_vocabulary_hint": "Nama dan istilah sesuai ejaanmu, dipisahkan dengan koma.",
     "transcription_settings_models_refresh_button": "Muat model",
     "transcription_settings_models_loading_label": "Memuat model…",
-    "transcription_settings_models_empty_note": "Tidak ada model dari penyedia ini. Masukkan ID model."
+    "transcription_settings_models_empty_note": "Tidak ada model dari penyedia ini. Masukkan ID model.",
+    "access_project_invite_scope_description": "Memberikan akses ke {name} saja. Penerima akan masuk atau membuat akun terlebih dahulu.",
+    "access_instance_invite_scope_description": "Membuat akun di instalasi ini. Akses proyek ditambahkan per proyek setelahnya.",
+    "auth_invitation_step_one_label": "Langkah 1 dari 2: Masuk atau buat akun",
+    "auth_invitation_step_two_label": "Langkah 2 dari 2: Terima undangan",
+    "auth_invitation_account_choice_label": "Opsi akun",
+    "auth_sign_in_tab": "Masuk",
+    "auth_create_account_tab": "Buat akun",
+    "oauth_consent_details_label": "Detail koneksi",
+    "composer_delivery_mixed_label": "{automatic} otomatis, {manual} manual",
+    "publication_new_saved_drafts_label": "Draf tersimpan"
 }

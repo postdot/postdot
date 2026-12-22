@@ -6380,5 +6380,15 @@
     "transcription_settings_vocabulary_hint": "ชื่อและคำศัพท์ที่ต้องการสะกดให้ถูกต้อง คั่นด้วยเครื่องหมายจุลภาค",
     "transcription_settings_models_refresh_button": "โหลดโมเดล",
     "transcription_settings_models_loading_label": "กำลังโหลดโมเดล…",
-    "transcription_settings_models_empty_note": "ผู้ให้บริการไม่ส่งรายการโมเดล กรุณากรอกรหัสโมเดล"
+    "transcription_settings_models_empty_note": "ผู้ให้บริการไม่ส่งรายการโมเดล กรุณากรอกรหัสโมเดล",
+    "access_project_invite_scope_description": "ให้สิทธิ์เข้าถึงเฉพาะ {name} ผู้รับจะต้องลงชื่อเข้าใช้หรือสร้างบัญชีก่อน",
+    "access_instance_invite_scope_description": "สร้างบัญชีบนการติดตั้งนี้ สิทธิ์เข้าถึงโปรเจกต์จะเพิ่มแยกตามโปรเจกต์ในภายหลัง",
+    "auth_invitation_step_one_label": "ขั้นตอน 1 จาก 2: ลงชื่อเข้าใช้หรือสร้างบัญชี",
+    "auth_invitation_step_two_label": "ขั้นตอน 2 จาก 2: ยอมรับคำเชิญ",
+    "auth_invitation_account_choice_label": "ตัวเลือกบัญชี",
+    "auth_sign_in_tab": "ลงชื่อเข้าใช้",
+    "auth_create_account_tab": "สร้างบัญชี",
+    "oauth_consent_details_label": "รายละเอียดการเชื่อมต่อ",
+    "composer_delivery_mixed_label": "อัตโนมัติ {automatic}, ด้วยตนเอง {manual}",
+    "publication_new_saved_drafts_label": "ฉบับร่างที่บันทึกไว้"
 }

@@ -6386,5 +6386,15 @@
     "transcription_settings_vocabulary_hint": "اپنی ہجے کے مطابق نام اور اصطلاحات، کوما سے الگ کریں۔",
     "transcription_settings_models_refresh_button": "ماڈلز لوڈ کریں",
     "transcription_settings_models_loading_label": "ماڈلز لوڈ ہو رہے ہیں…",
-    "transcription_settings_models_empty_note": "اس فراہم کنندہ نے کوئی ماڈل نہیں بھیجا۔ ماڈل آئی ڈی درج کریں۔"
+    "transcription_settings_models_empty_note": "اس فراہم کنندہ نے کوئی ماڈل نہیں بھیجا۔ ماڈل آئی ڈی درج کریں۔",
+    "access_project_invite_scope_description": "صرف {name} تک رسائی دیتا ہے۔ وصول کنندہ پہلے سائن ان کرے گا یا اکاؤنٹ بنائے گا۔",
+    "access_instance_invite_scope_description": "اس انسٹالیشن پر اکاؤنٹ بناتا ہے۔ پروجیکٹ کی رسائی بعد میں ہر پروجیکٹ کے لیے دی جاتی ہے۔",
+    "auth_invitation_step_one_label": "مرحلہ 1 از 2: سائن ان کریں یا اکاؤنٹ بنائیں",
+    "auth_invitation_step_two_label": "مرحلہ 2 از 2: دعوت قبول کریں",
+    "auth_invitation_account_choice_label": "اکاؤنٹ کا اختیار",
+    "auth_sign_in_tab": "سائن ان",
+    "auth_create_account_tab": "اکاؤنٹ بنائیں",
+    "oauth_consent_details_label": "کنکشن کی تفصیلات",
+    "composer_delivery_mixed_label": "{automatic} خودکار، {manual} دستی",
+    "publication_new_saved_drafts_label": "محفوظ مسودے"
 }

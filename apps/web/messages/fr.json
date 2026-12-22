@@ -6491,5 +6491,15 @@
     "transcription_settings_vocabulary_hint": "Noms et termes à orthographier à votre façon, séparés par des virgules.",
     "transcription_settings_models_refresh_button": "Charger les modèles",
     "transcription_settings_models_loading_label": "Chargement des modèles…",
-    "transcription_settings_models_empty_note": "Aucun modèle renvoyé par ce fournisseur. Saisissez un identifiant."
+    "transcription_settings_models_empty_note": "Aucun modèle renvoyé par ce fournisseur. Saisissez un identifiant.",
+    "access_project_invite_scope_description": "Donne accès à {name} uniquement. Le destinataire se connectera ou créera un compte d’abord.",
+    "access_instance_invite_scope_description": "Crée un compte sur cette installation. L’accès aux projets s’ajoute ensuite projet par projet.",
+    "auth_invitation_step_one_label": "Étape 1 sur 2 : Se connecter ou créer un compte",
+    "auth_invitation_step_two_label": "Étape 2 sur 2 : Accepter l’invitation",
+    "auth_invitation_account_choice_label": "Option de compte",
+    "auth_sign_in_tab": "Se connecter",
+    "auth_create_account_tab": "Créer un compte",
+    "oauth_consent_details_label": "Détails de la connexion",
+    "composer_delivery_mixed_label": "{automatic} auto, {manual} à la main",
+    "publication_new_saved_drafts_label": "Brouillons enregistrés"
 }

@@ -438,6 +438,24 @@ export function PostComposer({
     const publishesByHand =
         defaultDeliveryMode === 'manual' ||
         selectedChannels.some(channel => channel.executionMode === 'manual')
+    const activeChannelById = new Map(activeChannels.map(channel => [channel.id, channel]))
+    const manualDeliveryCount = publicationTargets.filter(target => {
+        const channel = activeChannelById.get(target.channelId)
+        return (
+            channel?.executionMode === 'manual' ||
+            (target.deliveryMode ?? defaultDeliveryMode) === 'manual'
+        )
+    }).length
+    const automaticDeliveryCount = Math.max(0, publicationTargets.length - manualDeliveryCount)
+    const hasMixedDelivery = automaticDeliveryCount > 0 && manualDeliveryCount > 0
+    const deliverySummaryLabel = hasMixedDelivery
+        ? m.composer_delivery_mixed_label({
+              automatic: automaticDeliveryCount,
+              manual: manualDeliveryCount,
+          })
+        : publishesByHand
+          ? m.publication_new_manual_publication()
+          : m.publication_new_automatic_publication()
 
     // Composer writing help: proposals only, applied through the same actions as typing.
     const assistantWorkspace = useAssistantWorkspaceOptional()
@@ -1435,10 +1453,8 @@ export function PostComposer({
                                             ? m.publication_new_schedule_settings()
                                             : defaultScheduleLabel}
                                     </span>
-                                    <span className="hidden shrink-0 text-muted-foreground page-sm:inline">
-                                        {publishesByHand
-                                            ? m.publication_new_manual_publication()
-                                            : m.publication_new_automatic_publication()}
+                                    <span className="shrink-0 text-xs text-muted-foreground page-sm:text-sm">
+                                        {deliverySummaryLabel}
                                     </span>
                                 </>
                             }

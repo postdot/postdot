@@ -565,6 +565,9 @@ export function InstanceAccessSettingsPage({
                                                     name: 'Postdot',
                                                 })}
                                             </DialogTitle>
+                                            <DialogDescription>
+                                                {m.access_instance_invite_scope_description()}
+                                            </DialogDescription>
                                         </DialogHeader>
                                         {error ? (
                                             <Alert variant="destructive">

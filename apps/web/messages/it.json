@@ -6491,5 +6491,15 @@
     "transcription_settings_vocabulary_hint": "Nomi e termini scritti a modo tuo, separati da virgole.",
     "transcription_settings_models_refresh_button": "Carica modelli",
     "transcription_settings_models_loading_label": "Caricamento modelli…",
-    "transcription_settings_models_empty_note": "Nessun modello restituito dal fornitore. Inserisci un ID modello."
+    "transcription_settings_models_empty_note": "Nessun modello restituito dal fornitore. Inserisci un ID modello.",
+    "access_project_invite_scope_description": "Concede l’accesso solo a {name}. Il destinatario accederà o creerà prima un account.",
+    "access_instance_invite_scope_description": "Crea un account su questa installazione. L’accesso ai progetti si aggiunge poi per progetto.",
+    "auth_invitation_step_one_label": "Passaggio 1 di 2: Accedi o crea un account",
+    "auth_invitation_step_two_label": "Passaggio 2 di 2: Accetta l’invito",
+    "auth_invitation_account_choice_label": "Opzione account",
+    "auth_sign_in_tab": "Accedi",
+    "auth_create_account_tab": "Crea account",
+    "oauth_consent_details_label": "Dettagli della connessione",
+    "composer_delivery_mixed_label": "{automatic} automatico, {manual} a mano",
+    "publication_new_saved_drafts_label": "Bozze salvate"
 }
