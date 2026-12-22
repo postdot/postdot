@@ -1119,9 +1119,11 @@ export function PostComposer({
                                                             hidden={!visible}
                                                             data-editor-scope={scope.id}>
                                                             {scope.locked ? (
-                                                                <p className="whitespace-pre-wrap p-4">
-                                                                    {scope.content}
-                                                                </p>
+                                                                <div className="rounded-xl border border-border/80 bg-surface-raised/60 px-5 py-4 shadow-xs">
+                                                                    <p className="whitespace-pre-wrap text-[0.9375rem] leading-relaxed text-foreground">
+                                                                        {scope.content}
+                                                                    </p>
+                                                                </div>
                                                             ) : (
                                                                 <ConfiguredPublicationEditor
                                                                     onToolbarMount={

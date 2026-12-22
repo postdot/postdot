@@ -796,6 +796,7 @@ test('manages history and models and inserts references from the keyboard', asyn
     await page.getByRole('menuitem', { name: en.assistant_pin }).click()
     await expect(page.getByText(en.assistant_history_pinned, { exact: true })).toBeVisible()
     await capture(page, 'sidebar-history')
+    await page.getByRole('button', { name: en.assistant_search_conversations }).click()
     await search.fill('December')
     await expect(page.getByRole('button', { name: 'Channel review', exact: true })).toBeHidden()
     await expect(
@@ -2007,6 +2008,7 @@ test('opens the message matched by conversation search', async ({ page }) => {
 
         await page.goto(`${base}/overview`)
         await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        await page.getByRole('button', { name: en.assistant_search_conversations }).click()
         await page
             .getByRole('searchbox', { name: en.assistant_search_conversations })
             .fill('lighthouse')
@@ -3161,6 +3163,7 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     await approval.getByRole('button', { name: en.assistant_approve }).click()
     await expect(region(page).getByText(/Draft created\./)).toBeVisible({ timeout: 15_000 })
 
+    await page.getByRole('button', { name: en.assistant_search_conversations }).click()
     await page
         .getByRole('searchbox', { name: en.assistant_search_conversations })
         .fill('200 characters')

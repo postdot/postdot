@@ -26,6 +26,7 @@ import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
+import { HistoryIcon } from '@solar-icons/react/linear/history'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LightbulbIcon } from '@solar-icons/react/linear/lightbulb'
 import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmark'
@@ -607,6 +608,14 @@ export function DashboardSidebar({
                                                     <UsersGroupTwoRoundedIcon aria-hidden="true" />
                                                 }
                                                 label={m.nav_access()}
+                                                projectId={selectedProjectId}
+                                                workspaceId={selectedWorkspaceId}
+                                            />
+                                            <WorkspaceMenuItem
+                                                active={activeSection === 'activity'}
+                                                destination="activity"
+                                                icon={<HistoryIcon aria-hidden="true" />}
+                                                label={m.activity_feed_title()}
                                                 projectId={selectedProjectId}
                                                 workspaceId={selectedWorkspaceId}
                                             />

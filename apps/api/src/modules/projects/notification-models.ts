@@ -23,6 +23,7 @@ export const notificationContextSchema = Type.Object({
         id: Type.String(),
         name: Type.String(),
         imageUrl: Type.Union([Type.String(), Type.Null()]),
+        profileId: Type.Optional(Type.String()),
     }),
     projectId: Type.String(),
     projectName: Type.String(),

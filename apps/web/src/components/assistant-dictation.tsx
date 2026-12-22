@@ -17,6 +17,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@postdot/ui/components/select'
+import { CloseIcon } from '@solar-icons/react/linear/close'
 import { MicrophoneIcon } from '@solar-icons/react/linear/microphone'
 import { StopIcon } from '@solar-icons/react/linear/stop'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -343,56 +344,48 @@ export function AssistantDictation({
 
     if (phase === 'recording')
         return (
-            <div
-                className="flex min-w-0 flex-1 items-center justify-between gap-2"
-                onKeyDown={event => {
-                    if (event.key !== 'Escape') return
-                    event.preventDefault()
-                    event.stopPropagation()
-                    stop(false)
-                }}>
-                <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex shrink-0 items-center gap-1.5 text-xs" role="status">
-                        <span
-                            aria-hidden="true"
-                            className="size-2 animate-pulse rounded-full bg-destructive"
-                        />
-                        {/* The composer's width, not the window's: the docked panel is narrow on a wide screen. */}
-                        <span className="sr-only @[460px]/composer:not-sr-only">
-                            {m.assistant_dictation_recording()}
-                        </span>
-                    </span>
+            <>
+                <div
+                    role="status"
+                    aria-label={m.assistant_dictation_recording()}
+                    className="absolute -top-12 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border/80 bg-surface-raised/95 px-3 py-1.5 shadow-overlay backdrop-blur-sm"
+                    onKeyDown={event => {
+                        if (event.key !== 'Escape') return
+                        event.preventDefault()
+                        event.stopPropagation()
+                        stop(false)
+                    }}>
+                    <span
+                        aria-hidden="true"
+                        className="size-2 shrink-0 animate-pulse rounded-full bg-destructive"
+                    />
                     <DictationWaveform stream={activeStream} />
                     <span
                         aria-hidden="true"
                         className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                         {formatRecordingTime(elapsed)} / {formatRecordingTime(maxSeconds)}
                     </span>
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                    <Button
-                        ref={stopButton}
+                    <IconButton
                         type="button"
-                        size="sm"
-                        variant="outline"
-                        className="rounded-full @max-[460px]/composer:size-8 @max-[460px]/composer:px-0"
-                        onClick={() => stop(true)}>
-                        <StopIcon aria-hidden="true" />
-                        {/* Icon-only in a narrow composer so German labels never push the row over. */}
-                        <span className="sr-only @[460px]/composer:not-sr-only">
-                            {m.assistant_dictation_stop()}
-                        </span>
-                    </Button>
-                    <Button
-                        type="button"
-                        size="sm"
+                        size="icon-xs"
                         variant="ghost"
-                        className="rounded-full"
+                        label={m.common_cancel()}
+                        className="rounded-full text-muted-foreground hover:text-foreground"
                         onClick={() => stop(false)}>
-                        {m.common_cancel()}
-                    </Button>
+                        <CloseIcon aria-hidden="true" />
+                    </IconButton>
                 </div>
-            </div>
+                <IconButton
+                    ref={stopButton}
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    label={m.assistant_dictation_stop()}
+                    className="rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => stop(true)}>
+                    <StopIcon aria-hidden="true" />
+                </IconButton>
+            </>
         )
     if (phase === 'transcribing')
         return (

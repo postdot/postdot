@@ -225,7 +225,6 @@ export function AssistantConversation({
         setMediaError(undefined)
     }, [projectId])
     const [uploadingMedia, setUploadingMedia] = useState(false)
-    const [dictating, setDictating] = useState(false)
     const [mediaToolbar, setMediaToolbar] = useState<HTMLDivElement | null>(null)
     const composerRef = useRef<AssistantComposerHandle | null>(null)
     const deviceFileInputRef = useRef<HTMLInputElement | null>(null)
@@ -404,7 +403,7 @@ export function AssistantConversation({
         <div
             data-assistant-toolbar="true"
             className="flex flex-nowrap items-center justify-between gap-1.5 px-2 pt-0.5 pb-2">
-            <div className={cn('flex shrink-0 items-center gap-1', dictating && 'hidden')}>
+            <div className="flex shrink-0 items-center gap-1">
                 {projectId === null ? (
                     <AssistantAttachMenu
                         disabled={sending || uploadingMedia}
@@ -431,13 +430,9 @@ export function AssistantConversation({
                     />
                 ) : null}
             </div>
-            <div
-                className={cn(
-                    'flex min-w-0 items-center justify-end gap-1',
-                    dictating && 'flex-1'
-                )}>
+            <div className="flex min-w-0 items-center justify-end gap-1">
                 {connections.length > 0 ? (
-                    <div className={cn('flex min-w-0 items-center', dictating && 'hidden')}>
+                    <div className="flex min-w-0 items-center">
                         <AssistantModelPicker
                             connections={connections}
                             connectionId={activeConnectionId}
@@ -450,7 +445,7 @@ export function AssistantConversation({
                     </div>
                 ) : null}
                 {showUsageWidget && state.usage ? (
-                    <div className={cn('flex shrink-0 items-center', dictating && 'hidden')}>
+                    <div className="flex shrink-0 items-center">
                         <AssistantContextWidget usage={state.usage} />
                     </div>
                 ) : null}
@@ -460,9 +455,8 @@ export function AssistantConversation({
                     disabled={sending || uploadingMedia}
                     onError={setDictationError}
                     onText={text => composerRef.current?.insertText(text)}
-                    onActiveChange={setDictating}
                 />
-                <div className={cn('flex shrink-0 items-center', dictating && 'hidden')}>
+                <div className="flex shrink-0 items-center">
                     {state.running ? (
                         <IconButton
                             type="button"
@@ -732,7 +726,7 @@ export function AssistantConversation({
                         ) : null}
                         <form
                             data-assistant-composer
-                            className="mx-auto max-w-[46rem] px-3 pt-1 pb-3 sm:px-6 sm:pb-4"
+                            className="relative mx-auto max-w-[46rem] px-3 pt-1 pb-3 sm:px-6 sm:pb-4"
                             onSubmit={event => void send(event)}>
                             {disabledModel ? (
                                 <div className="mb-2 flex flex-wrap items-center gap-2">

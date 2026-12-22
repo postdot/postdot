@@ -14,6 +14,7 @@ import {
 import { toast } from '@postdot/ui/components/toast'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
+import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { ForbiddenIcon } from '@solar-icons/react/linear/forbidden'
 import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash'
@@ -579,15 +580,6 @@ function ExistingPostEditor({
             : m.search_untitled_post())
     const pageAction = readOnly ? undefined : (
         <>
-            {everyChannelLocked && everyChannelFinished ? (
-                <Button
-                    variant="outline"
-                    data-post-duplicate-action
-                    disabled={blocked || postActions.pending}
-                    onClick={() => void duplicatePost()}>
-                    {m.post_duplicate_as_draft()}
-                </Button>
-            ) : null}
             {draftEditors.length > 0 ? (
                 <Button
                     variant="outline"
@@ -598,10 +590,21 @@ function ExistingPostEditor({
                     {m.publication_new_schedule_settings()}
                 </Button>
             ) : null}
-            {/* Cancelling and deleting are rare and destructive: they
-                belong in the page menu, never beside the next step
+            {/* Cancelling, duplicating and deleting live in one overflow menu
                 (ADR-103 §5, audit D4). */}
             <PostPageMenu disabled={blocked || postActions.pending || postChangesPending}>
+                {everyChannelLocked && everyChannelFinished ? (
+                    <>
+                        <DropdownMenuItem
+                            data-post-duplicate-action
+                            disabled={blocked || postActions.pending}
+                            onClick={() => void duplicatePost()}>
+                            <CopyIcon aria-hidden="true" />
+                            {m.post_duplicate_as_draft()}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                    </>
+                ) : null}
                 {reviewDestinations.length > 0 ? (
                     <>
                         <DropdownMenuItem
@@ -702,11 +705,9 @@ function ExistingPostEditor({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-            {everyChannelLocked && everyChannelFinished && !readOnly ? (
+            {everyChannelLocked && everyChannelFinished && everyChannelCancelled && !readOnly ? (
                 <p data-post-locked-notice className="mb-3 text-sm text-muted-foreground">
-                    {everyChannelCancelled
-                        ? m.post_all_cancelled_notice()
-                        : m.post_all_locked_notice()}
+                    {m.post_all_cancelled_notice()}
                 </p>
             ) : null}
             {postActions.error && !cancelAllOpen && !deleteOpen ? (

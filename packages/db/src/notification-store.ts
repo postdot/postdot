@@ -67,6 +67,7 @@ export interface NotificationPublicationContext {
         readonly id: string
         readonly name: string
         readonly imageUrl: string | null
+        readonly profileId?: string
     }
     readonly projectId: string
     readonly projectName: string
@@ -83,6 +84,7 @@ interface NotificationContextRow {
     readonly channelId: string
     readonly channelName: string
     readonly imageUrl: string | null
+    readonly profileId: string | null
     readonly projectId: string
     readonly projectName: string
     readonly scheduledAt: number | null
@@ -153,6 +155,7 @@ export function createNotificationStore(
         select notifications.id as notificationId, posts.id as postId, posts.title as postTitle,
                posts.source_content as sourceContent, channels.id as channelId,
                channels.name as channelName, channels.image_url as imageUrl,
+               channel_profiles.profile_id as profileId,
                projects.id as projectId, projects.name as projectName,
                publications.scheduled_at as scheduledAt, publications.state as state,
                case when publications.state = 'failed' and publications.delivery_mode = 'automatic'
@@ -180,6 +183,10 @@ export function createNotificationStore(
             and publications.project_id = notifications.project_id
         inner join posts on posts.id = publications.post_id and posts.project_id = publications.project_id
         inner join project_channel_contexts as channels on channels.id = publications.channel_id and channels.project_id = publications.project_id
+        left join project_channel_profile_contexts as channel_profiles
+            on channel_profiles.project_id = channels.project_id
+           and channel_profiles.channel_id = channels.id
+           and channel_profiles.id = channels.profile_version_id
         inner join projects on projects.id = publications.project_id
         where notifications.recipient_user_id = ?1
           and posts.deleted_at is null
@@ -197,6 +204,7 @@ export function createNotificationStore(
                coalesce(channels.id, '') as channelId,
                coalesce(channels.name, '') as channelName,
                channels.image_url as imageUrl,
+               channel_profiles.profile_id as profileId,
                projects.id as projectId, projects.name as projectName,
                publications.scheduled_at as scheduledAt,
                coalesce(publications.state, 'draft') as state,
@@ -210,6 +218,10 @@ export function createNotificationStore(
             and publications.project_id = post_comments.project_id
         left join project_channel_contexts as channels on channels.id = publications.channel_id
             and channels.project_id = publications.project_id
+        left join project_channel_profile_contexts as channel_profiles
+            on channel_profiles.project_id = channels.project_id
+           and channel_profiles.channel_id = channels.id
+           and channel_profiles.id = channels.profile_version_id
         inner join projects on projects.id = post_comments.project_id
         where notifications.recipient_user_id = ?1
           and posts.deleted_at is null
@@ -652,6 +664,7 @@ export function createNotificationStore(
                             id: row.channelId,
                             name: row.channelName,
                             imageUrl: row.imageUrl,
+                            ...(row.profileId ? { profileId: row.profileId } : {}),
                         },
                         projectId: row.projectId,
                         projectName: row.projectName,
