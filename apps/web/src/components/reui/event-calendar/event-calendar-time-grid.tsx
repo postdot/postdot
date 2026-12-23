@@ -673,13 +673,15 @@ function EventCalendarTimeGridDayHeader<TData>({
         <div
             aria-label={dateFormatter.format(day)}
             className={[
-                'relative min-w-0 rounded-md bg-muted/70 px-3 py-2 text-center font-medium text-muted-foreground',
-                isToday ? 'bg-primary/10 text-foreground' : '',
+                'relative min-w-0 rounded-md px-3 py-2 text-center font-medium',
+                // One or the other: together, the muted color won and today was hard to read.
+                isToday ? 'bg-primary/10 text-foreground' : 'bg-muted/70 text-muted-foreground',
                 isOutside ? 'opacity-60' : '',
                 viewConfig.todayClassName ?? '',
             ].join(' ')}
             data-slot="event-calendar-time-grid-day-header"
-            role="columnheader">
+            // The columns are lists of slots, not a table: a header cell would name nothing.
+            role="group">
             <span className="block min-w-0 truncate">
                 {viewConfig.renderDayHeader?.({ day, view, isToday }) ?? dateFormatter.format(day)}
             </span>
@@ -689,7 +691,7 @@ function EventCalendarTimeGridDayHeader<TData>({
                     aria-orientation="vertical"
                     aria-valuemax={DAY_COLUMN_MAX_WIDTH}
                     aria-valuemin={DAY_COLUMN_MIN_WIDTH}
-                    aria-valuenow={columnWidth}
+                    aria-valuenow={Math.round(columnWidth ?? DAY_COLUMN_MIN_WIDTH)}
                     className="absolute inset-y-1 -end-1 z-20 flex w-2 cursor-col-resize touch-none items-center justify-center rounded-sm opacity-0 transition-opacity hover:bg-foreground/10 hover:opacity-100 focus-visible:bg-foreground/10 focus-visible:opacity-100 focus-visible:outline-none"
                     data-slot="event-calendar-time-grid-column-resize"
                     onKeyDown={event => onColumnResizeKeyDown(columnIndex, event)}
