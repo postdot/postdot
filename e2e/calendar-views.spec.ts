@@ -228,16 +228,15 @@ test('fits all seven month columns in a phone viewport', async ({ page }) => {
         expect(box.width).toBeGreaterThan(0)
         expect(box.right).toBeLessThanOrEqual(390)
     }
-    // PUB-01 residual: in a phone-width cell the chip keeps a truncated title (touch has
-    // no hover to recover it from), stays fully in view, and its accessible name carries
-    // the full title for assistive technology.
+    // PUB-01: a phone-width cell has room for two letters of a title, so the chip shows its
+    // channel instead, stays fully in view, and its accessible name carries the full title.
     const chip = page.locator('[data-slot="event-calendar-event"]').first()
     await expect(chip).toBeVisible()
     await expect(chip).toHaveAccessibleName(/Phone month post/)
     const chipBox = await chip.boundingBox()
     expect(chipBox).not.toBeNull()
     expect(chipBox!.x + chipBox!.width).toBeLessThanOrEqual(390)
-    await expect(page.getByText('Phone month post').first()).toBeVisible()
+    await expect(chip.locator('[data-channel-marks="true"]')).toBeInViewport({ ratio: 1 })
     // C3: at a desktop window the same month fills it and stops at the fold, so no week falls
     // below the window and the toolbar is never scrolled away.
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -248,6 +247,55 @@ test('fits all seven month columns in a phone viewport', async ({ page }) => {
         })
         .toBeLessThanOrEqual(901)
 })
+
+// A phone shows two days of a week: it opens on the calendar's day beside the hours, in both
+// reading directions, and the pager moves exactly one day.
+for (const locale of ['en', 'ar'] as const) {
+    test(`the week opens on the current day on a phone (${locale})`, async ({ page }) => {
+        test.setTimeout(120_000)
+        await page.setViewportSize({ width: 390, height: 844 })
+        const signUp = await page.request.post('/api/auth/sign-up/email', {
+            data: {
+                name: 'Phone week reviewer',
+                email: `phone-week-${randomUUID()}@example.test`,
+                password: 'phone-week-password',
+            },
+        })
+        expect(signUp.status()).toBe(200)
+        const created = await page.request.post('/api/projects', {
+            data: { name: 'Phone week desk' },
+        })
+        const { project } = (await created.json()) as { project: { id: string } }
+        const channel = await page.request.post(`/api/projects/${project.id}/channels`, {
+            data: { name: 'Hand channel' },
+        })
+        expect(channel.status()).toBe(201)
+        await page.addInitScript(value => localStorage.setItem('PARAGLIDE_LOCALE', value), locale)
+
+        // A Wednesday, the third column of a week that starts on Monday.
+        await page.goto(`/dashboard/projects/${project.id}/overview?view=week&date=2026-12-23`)
+        const days = page.locator('[data-slot="event-calendar-time-grid-day-header"]')
+        await expect(days).toHaveCount(7)
+        const gap = (index: number) =>
+            page.evaluate(column => {
+                const hours = document
+                    .querySelector('[data-slot="event-calendar-time-grid-gutter-header"]')!
+                    .getBoundingClientRect()
+                const day = document
+                    .querySelectorAll('[data-slot="event-calendar-time-grid-day-header"]')
+                    [column]!.getBoundingClientRect()
+                return document.documentElement.dir === 'rtl'
+                    ? Math.abs(hours.left - day.right)
+                    : Math.abs(day.left - hours.right)
+            }, index)
+        await expect.poll(() => gap(2)).toBeLessThanOrEqual(3)
+        const pager = page.locator('[data-slot="event-calendar-time-grid-pager"] button')
+        await pager.last().click()
+        await expect.poll(() => gap(3)).toBeLessThanOrEqual(3)
+        await pager.first().click()
+        await expect.poll(() => gap(2)).toBeLessThanOrEqual(3)
+    })
+}
 
 // rc-journeys-01: at phone width a raw centre tap on the Month toggle must
 // switch the calendar to the month grid.
@@ -796,14 +844,25 @@ test('keeps a month entry readable at desk and phone width, in both themes and l
                     1
                 )
                 const title = fanOutChip.locator('[data-calendar-entry-title="true"]')
-                const shown = await shownTitleCharacters(title)
-                // Readable, not a stub: the title gets its own row across the column, and the
-                // mark, the marks and the time keep the row above it.
-                if (width.name === 'desk') expect(shown).toBeGreaterThanOrEqual(14)
-                else expect(shown).toBeGreaterThanOrEqual(3)
                 const marks = fanOutChip.locator('[data-channel-marks="true"]')
-                if (width.name === 'desk') await expect(marks).toContainText('+1')
-                else await expect(marks).toBeHidden()
+                if (width.name === 'desk') {
+                    // Readable, not a stub: the title gets its own row across the column, and
+                    // the mark, the marks and the time keep the row above it.
+                    expect(await shownTitleCharacters(title)).toBeGreaterThanOrEqual(14)
+                    await expect(marks).toContainText('+1')
+                } else {
+                    // A phone column would show two letters of the title, so the channel marks
+                    // speak for the entry and all of them stay inside it.
+                    const chipBox = (await fanOutChip.boundingBox())!
+                    const markBoxes = await marks
+                        .locator(':scope > :not(.sr-only)')
+                        .evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()))
+                    expect(markBoxes.length).toBeGreaterThanOrEqual(3)
+                    for (const box of markBoxes.slice(0, 3)) {
+                        expect(box.left).toBeGreaterThanOrEqual(chipBox.x - 1)
+                        expect(box.right).toBeLessThanOrEqual(chipBox.x + chipBox.width + 1)
+                    }
+                }
                 // The two rows stay inside one month lane, so a busy day still shows an entry
                 // beside its count instead of turning into a bare "+6 more".
                 if (width.name === 'desk') {

@@ -62,6 +62,34 @@ const DAY_COLUMN_MAX_WIDTH = 360
 const DAY_COLUMN_RESIZE_STEP = 16
 const MAX_VISIBLE_SLOT_EVENTS = 2
 
+/** The part of the scroller that shows days: its box less the hours pinned at its start. */
+function daysViewport(scroller: HTMLElement) {
+    const box = scroller.getBoundingClientRect()
+    const hours = scroller
+        .querySelector('[data-slot="event-calendar-time-grid-gutter-header"]')
+        ?.getBoundingClientRect()
+    const rtl = getComputedStyle(scroller).direction === 'rtl'
+    return {
+        cells: Array.from(
+            scroller.querySelectorAll<HTMLElement>(
+                '[data-slot="event-calendar-time-grid-day-header"]'
+            )
+        ),
+        left: rtl ? box.left : (hours?.right ?? box.left),
+        right: rtl ? (hours?.left ?? box.right) : box.right,
+        rtl,
+    }
+}
+
+/** Bring one day to the start of the strip, next to the hours. */
+function scrollDayToStart(scroller: HTMLElement, index: number, behavior?: ScrollBehavior) {
+    const { cells, left, right, rtl } = daysViewport(scroller)
+    const cell = cells[index]?.getBoundingClientRect()
+    if (cell === undefined) return
+    const offset = rtl ? cell.right - right : cell.left - left
+    scroller.scrollTo({ behavior, left: scroller.scrollLeft + offset })
+}
+
 function partitionTimeSlotSegments<TData>(segments: readonly EventCalendarSegment<TData>[]): {
     readonly visible: readonly EventCalendarSegment<TData>[]
     readonly overflowCount: number
@@ -111,7 +139,7 @@ function EventCalendarTimeGrid<TData = unknown>({
     storageKey,
 }: EventCalendarTimeGridProps) {
     const { view } = useEventCalendarView()
-    const { visibleRange } = useEventCalendarNavigation()
+    const { date, visibleRange } = useEventCalendarNavigation()
     const occurrences = useEventCalendarOccurrences<TData>()
     const settings = useEventCalendarSettings<TData>()
     const viewConfig = useEventCalendarViewConfig<TData>()
@@ -394,15 +422,10 @@ function EventCalendarTimeGrid<TData = unknown>({
     const measureStrip = useCallback(() => {
         const scroller = scrollRef.current
         if (scroller === null) return
-        const cells = Array.from(
-            scroller.querySelectorAll<HTMLElement>(
-                '[data-slot="event-calendar-time-grid-day-header"]'
-            )
-        )
-        const bounds = scroller.getBoundingClientRect()
+        const { cells, left, right } = daysViewport(scroller)
         const visible = cells.filter(cell => {
             const rect = cell.getBoundingClientRect()
-            return rect.right > bounds.left + 1 && rect.left < bounds.right - 1
+            return rect.right > left + 1 && rect.left < right - 1
         })
         if (scroller.scrollWidth - scroller.clientWidth <= 1 || visible.length === cells.length) {
             setStrip(current => (current === null ? current : null))
@@ -426,22 +449,26 @@ function EventCalendarTimeGrid<TData = unknown>({
         return () => observer.disconnect()
     }, [days.length, measureStrip, view])
 
+    // A strip that cannot hold the week opens on the day the calendar is at, today unless the
+    // person went elsewhere, instead of always on Monday.
+    const anchorDay = days.findLastIndex(day => day.getTime() <= date.getTime())
+    const anchorDayTime = days[anchorDay]?.getTime()
+    useLayoutEffect(() => {
+        const scroller = scrollRef.current
+        if (scroller === null || anchorDayTime === undefined) return
+        scrollDayToStart(scroller, anchorDay, 'instant')
+    }, [anchorDay, anchorDayTime, view])
+
     // One day at a time, aligned to the start of the strip, so the pager is predictable.
     const pageStrip = (direction: -1 | 1) => {
         const scroller = scrollRef.current
         if (scroller === null) return
-        const cells = Array.from(
-            scroller.querySelectorAll<HTMLElement>(
-                '[data-slot="event-calendar-time-grid-day-header"]'
-            )
-        )
-        const bounds = scroller.getBoundingClientRect()
-        const first = cells.findIndex(cell => cell.getBoundingClientRect().left >= bounds.left - 1)
-        const target = cells[Math.min(cells.length - 1, Math.max(0, first + direction))]
-        if (target === undefined) return
-        scroller.scrollTo({
-            left: scroller.scrollLeft + (target.getBoundingClientRect().left - bounds.left),
+        const { cells, left, right, rtl } = daysViewport(scroller)
+        const first = cells.findIndex(cell => {
+            const rect = cell.getBoundingClientRect()
+            return rtl ? rect.right <= right + 1 : rect.left >= left - 1
         })
+        scrollDayToStart(scroller, Math.min(cells.length - 1, Math.max(0, first + direction)))
     }
 
     if (view !== 'week' && view !== 'day') return null

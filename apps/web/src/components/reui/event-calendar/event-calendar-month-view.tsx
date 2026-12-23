@@ -1205,8 +1205,15 @@ function EventCalendarMoreIndicator({
                         setOpen(false)
                     }
                 }}>
-                {viewConfig.renderMoreIndicator?.({ day, count, segments }) ??
-                    settings.i18n.labels.more(count)}
+                {viewConfig.renderMoreIndicator?.({ day, count, segments }) ?? (
+                    <>
+                        {/* A phone's column cuts the word off: the number alone says it there. */}
+                        <span aria-hidden="true" className="sm:hidden">
+                            {settings.i18n.labels.moreCompact(count)}
+                        </span>
+                        <span className="max-sm:sr-only">{settings.i18n.labels.more(count)}</span>
+                    </>
+                )}
             </PopoverTrigger>
             <PopoverContent
                 data-slot="event-calendar-more-popover"
