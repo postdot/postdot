@@ -41,7 +41,9 @@ describe('response compression', () => {
         expect(response.headers.get('x-content-type-options')).toBe('nosniff')
         const packed = await response.bytes()
         expect(packed.length).toBeLessThan(JSON.stringify({ rows }).length / 4)
-        expect(JSON.parse(new TextDecoder().decode(Bun.gunzipSync(packed.slice().buffer)))).toEqual({ rows })
+        expect(JSON.parse(new TextDecoder().decode(Bun.gunzipSync(packed.slice().buffer)))).toEqual(
+            { rows }
+        )
         expect(response.headers.get('vary')).toBe('Cookie, Accept-Encoding')
         expect(response.headers.get('cache-control')).toBe('no-store')
         expect((await get('/rows', 'gzip', 'HEAD')).status).toBe(200)
