@@ -1,3 +1,4 @@
+import { connectionLinkGuidance } from '../../providers/connection-links'
 import {
     providerConnectionTools,
     providerAnalyticsReadTools,
@@ -1109,6 +1110,12 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'listPublicationApprovalRequests' },
     { operationId: 'listPublicationReviewLinks' },
     { operationId: 'listProjectShareLinks' },
+    {
+        operationId: 'createChannelConnectionLink',
+        confirm: true,
+        guidance: connectionLinkGuidance,
+    },
+    { operationId: 'getChannelConnectionLink' },
     {
         operationId: 'createProjectShareLink',
         confirm: true,

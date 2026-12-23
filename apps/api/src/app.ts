@@ -36,6 +36,7 @@ import {
     createSharedAssistantMentionStore,
     createSharedAssistantSearchStore,
     createSharedAssistantTurnStore,
+    createChannelConnectionLinkStore,
 } from '@postdot/db'
 import type {
     AssistantPeopleStore,
@@ -191,6 +192,8 @@ import { createAssistantVideoAccess } from './modules/assistant/video-tools'
 import type { WebPageFetcher } from './modules/assistant/web-fetch'
 import type { WebSearcher, WebSearchSettingsService } from './modules/assistant/web-search'
 import { createAssistantWebAccess, createWebUsage } from './modules/assistant/web-tools'
+import { createConnectPageRoutes } from './modules/connect/routes'
+import { createConnectionLinkService } from './modules/connect/service'
 import type { DemoService } from './modules/demo/demo-service'
 import { createDemoRoutes } from './modules/demo/routes'
 import {
@@ -716,6 +719,11 @@ function createDomainApp({
     const resolvedApiKeyUsage = apiKeyUsage ?? createApiKeyUsageStore(database)
     const resolvedOAuth = oauth ?? createOAuthStore(database)
     const oauthSecurity = resolveOAuthSecurity(auth, oauthIssuer, oauthCookieSecret)
+    const connectionLinks = createConnectionLinkService({
+        store: createChannelConnectionLinkStore(database, { now: manualStoreOptions?.now }),
+        // Providers answer to the API's own address, so the page lives there too.
+        publicOrigin: oauthSecurity.issuer ?? accountOrigins?.[0] ?? 'http://localhost:3000',
+    })
     const resolvedAgentOnboarding = agentOnboarding ?? createAgentOnboardingStore(database)
     const resolvedProjectOverviews = projectOverviews ?? createProjectOverviewStore(database)
     const resolvedOnboardingChecklist =
@@ -1051,7 +1059,15 @@ function createDomainApp({
             })
         )
         .use(
+            createConnectPageRoutes({
+                links: connectionLinks,
+                dispatch: async (request): Promise<Response> => app.handle(request),
+                ...(manualStoreOptions?.now === undefined ? {} : { now: manualStoreOptions.now }),
+            })
+        )
+        .use(
             createProjectModule({
+                connectionLinks,
                 ...(mediaStore === undefined ? {} : { mediaStore }),
                 ...(accountOrigins?.[0] === undefined
                     ? {}

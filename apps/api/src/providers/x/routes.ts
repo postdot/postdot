@@ -150,6 +150,7 @@ export function registerXPublisherRoutes<const Routes extends Record<string, unk
                         channelId: params.channelId,
                         connectedByActorId: actorId,
                         providerId: X_PROVIDER,
+                        providerApplicationId: x.applicationId,
                         callbackUri: x.callbackUri,
                         scopes: authorization.scopes,
                         returnPath: publisherChannelsReturnPath(params.projectId, params.channelId),

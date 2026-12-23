@@ -14,9 +14,18 @@ publish without opening the web app. Rules and defaults therefore live in the se
 - An explicit choice to publish by hand carries over to the channels added after it.
 - Scheduling still needs `publication:dispatch` for an API key, whatever the mode.
 
-## What still needs the web app
+## Connection links
 
-- Connecting an account through a provider's authorization page (X, LinkedIn, Facebook, Instagram,
-  Mastodon, Bluesky, YouTube): the start routes accept only a browser session.
-- Already possible without it: installing, creating the administrator and a first API key
-  (`postdot instance bootstrap --issue-api-key`), and connecting accounts that use a token.
+- `POST …/channels/:id/connection-links` returns a one-time address. `modules/connect` renders the
+  page, starts the existing provider flow and shows the result. CLI `channels connect-link`, MCP
+  `create_channel_connection_link`.
+- The link stands in for its creator on three doors of its own channel only
+  (`modules/connect/service.ts`), checked in `plugins/auth.ts`.
+- The browser test found an older defect: connecting X with an application saved in the settings
+  always failed on return, because the attempt did not remember the application. Fixed.
+- Not tried with a real network. The choice of a Facebook Page is tested with a stand-in.
+
+## Next
+
+- The mobile app adds a channel and connects it with these links.
+- The whole path on an empty server, from a terminal and MCP only.

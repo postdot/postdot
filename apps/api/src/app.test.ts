@@ -2029,6 +2029,8 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/channels/{channelId}/publisher',
                 '/api/projects/{projectId}/channels/{channelId}/composer/emoji',
                 '/api/projects/{projectId}/channels/{channelId}/composer/mentions',
+                '/api/projects/{projectId}/channels/{channelId}/connection-links',
+                '/api/projects/{projectId}/channels/{channelId}/connection-links/{linkId}',
                 '/api/projects/{projectId}/posts/{postId}',
                 '/api/projects/{projectId}/posts/{postId}/composition',
                 '/api/projects/{projectId}/posts/{postId}/cancel',

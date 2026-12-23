@@ -2,6 +2,7 @@ import type { PostdotApiKeyRecord, PostdotAuth } from '@postdot/auth'
 import type { ResourceLifecycleStore } from '@postdot/db'
 import { Elysia } from 'elysia'
 
+import type { ConnectionLinkService } from '../modules/connect/service'
 import { mcpDispatchHeader, verifyMcpDispatchMarker } from '../modules/oauth/crypto'
 
 type PostdotApiKeyPermissions = PostdotApiKeyRecord['permissions']
@@ -41,6 +42,11 @@ export interface AuthenticatedElysiaOptions {
         token: string,
         context?: { readonly userAgent?: string | null; readonly viaMcp?: boolean }
     ) => Promise<UserApiKeyAuthentication | null>
+    /**
+     * A connection link standing in for the person who asked for it, on its own channel's
+     * authorization and nowhere else (SPEC-026).
+     */
+    readonly connectionLinks?: Pick<ConnectionLinkService, 'accessPath' | 'pass' | 'settleCallback'>
     /** Verifies the signed MCP dispatch marker for resource-scoped grants. */
     readonly mcpDispatchSecret?: string
     readonly authorizeUserApiKeyRequest?: (
@@ -176,6 +182,9 @@ export function createAuthenticatedElysia(
         error: { code: 'post_in_trash', message: 'This post is in the trash' },
     }
     const authenticated = new Elysia()
+        .onAfterHandle(({ request, responseValue }) =>
+            options.connectionLinks?.settleCallback(request, responseValue)
+        )
         .onAfterResponse(({ request }) => {
             releases.get(request)?.()
             releases.delete(request)
@@ -284,6 +293,42 @@ export function createAuthenticatedElysia(
                             apiKeyName: authentication.name,
                             apiKeyProjectIds: authentication.projectIds,
                             apiKeyPermissions: authentication.permissions,
+                        }
+                    }
+
+                    const link = (await options.connectionLinks?.pass(request)) ?? null
+                    if (link !== null && options.connectionLinks !== undefined) {
+                        // The link never outlives the rights of whoever asked for it.
+                        if (
+                            options.authorizeProjectAccess === undefined ||
+                            !(await options.authorizeProjectAccess(
+                                link.projectId,
+                                link.createdByUserId,
+                                options.connectionLinks.accessPath(link),
+                                { method: 'POST', authMethod: 'session' }
+                            ))
+                        ) {
+                            return status(404, {
+                                error: { code: 'not_found', message: 'Project not found' },
+                            })
+                        }
+                        if (await guardResource(request))
+                            return status(409, {
+                                error: {
+                                    code: 'resource_read_only',
+                                    message: 'Resource is archived or retirement is in progress',
+                                },
+                            })
+                        return {
+                            user: {
+                                id: link.createdByUserId,
+                                name: link.createdByName,
+                                email: null,
+                                twoFactorEnabled: false,
+                            },
+                            session: null,
+                            authMethod: 'session' as const,
+                            apiKeyPermissions: undefined,
                         }
                     }
 

@@ -124,6 +124,7 @@ import { registerSharedAssistantDiscoveryRoutes } from '../assistant/shared-disc
 import { registerSharedAssistantRoutes } from '../assistant/shared-routes'
 import type { TranscriptionSettingsService } from '../assistant/transcription'
 import { registerAssistantUsageRoutes } from '../assistant/usage-routes'
+import type { ConnectionLinkService } from '../connect/service'
 import type { DiagnosticsChecksService } from '../diagnostics/checks'
 import type { DiagnosticsReportService } from '../diagnostics/report'
 import { registerDiagnosticsRoutes } from '../diagnostics/routes'
@@ -174,6 +175,7 @@ import { registerBestTimeRoutes } from './best-time-routes'
 import type { ProjectBrowserAccessGate } from './browser-access'
 import type { BrowserSessionQueue } from './browser-queue'
 import { createChannelAccessPolicy } from './channel-access-policy'
+import { registerChannelConnectionLinkRoutes } from './channel-connection-link-routes'
 import { registerChannelProfilePresetRoutes } from './channel-profile-preset-routes'
 import { registerChannelProfileRoutes } from './channel-profile-routes'
 import { registerChannelRoutes } from './channel-routes'
@@ -303,6 +305,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
      * links are handed out as absolute addresses built from it.
      */
     readonly reviewLinkOrigin?: string
+    readonly connectionLinks: ConnectionLinkService
     readonly now?: () => number
     readonly access: AccessStore
     readonly securitySettings: InstallationSecuritySettingsStore
@@ -480,6 +483,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
             : { ...input, access: withMemoryErasure(input.access, input.assistantMemory) }
     const authenticated = createAuthenticatedElysia(options.auth, {
         resourceLifecycle: options.resourceLifecycle,
+        connectionLinks: options.connectionLinks,
         ...(options.oauthCookieSecret === undefined
             ? {}
             : { mcpDispatchSecret: options.oauthCookieSecret }),
@@ -940,8 +944,25 @@ export function createProjectModule(input: ProjectModuleOptions) {
             channels: options.manualStore,
         }
     )
-    const postRoutesInner = registerPostRoutes(
+    const channelConnectionLinkRoutes = registerChannelConnectionLinkRoutes(
         widenAuthenticatedElysia(publisherRoutes),
+        {
+            links: options.connectionLinks,
+            manualStore: options.manualStore,
+            access: options.access,
+            connectionState: async (projectId, channelId, userId) =>
+                (
+                    await options.publisher?.publisherStore.getPublisherConnection(
+                        projectId,
+                        channelId,
+                        userId
+                    )
+                )?.state ?? null,
+            ...(options.now === undefined ? {} : { now: options.now }),
+        }
+    )
+    const postRoutesInner = registerPostRoutes(
+        widenAuthenticatedElysia(channelConnectionLinkRoutes),
         options.manualStore,
         options.access,
         {
@@ -1285,6 +1306,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof projectBrowserRoutes)['~Routes'] &
                 (typeof channelProfileRoutes)['~Routes'] &
                 (typeof publisherRoutes)['~Routes'] &
+                (typeof channelConnectionLinkRoutes)['~Routes'] &
                 (typeof postRoutesInner)['~Routes'] &
                 (typeof postPendingQuoteRoutes)['~Routes'] &
                 (typeof postTrashRoutes)['~Routes'] &
