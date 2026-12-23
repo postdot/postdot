@@ -12,13 +12,15 @@
  *
  * Logs go to `test-results/parallel/`; the exit code is non-zero when any shard fails.
  */
-import { mkdir } from 'node:fs/promises'
+import { mkdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const root = join(import.meta.dir, '..')
 const shards = Number(process.argv[2] ?? 4)
 if (!Number.isInteger(shards) || shards < 1) throw new Error('Pass a positive shard count')
 const logs = join(root, 'test-results', 'parallel')
+// A shorter log would keep the end of the previous one.
+await rm(logs, { recursive: true, force: true })
 await mkdir(logs, { recursive: true })
 
 const started = performance.now()

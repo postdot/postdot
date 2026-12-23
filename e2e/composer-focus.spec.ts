@@ -78,3 +78,29 @@ test('publish now sends the post without a date, and only where something can be
     // A refusal keeps the text.
     await expect(text(page)).toContainText('Straight away')
 })
+
+test('a thread starts under the text, before it is too long, and is saved with the post', async ({
+    page,
+}) => {
+    const { projectId } = await openComposer(page, ['mastodon'])
+    const start = page.getByRole('button', { name: en.thread_add, exact: true })
+    await expect(start).toHaveCount(0)
+    await text(page).fill('First message')
+    await start.click()
+    const reply = page.locator(
+        '[data-composer-thread] [contenteditable="true"], [data-composer-thread] textarea'
+    )
+    await reply.first().fill('Second message')
+    const created = page.waitForResponse(
+        response =>
+            response.url().endsWith(`/api/projects/${projectId}/posts`) &&
+            response.request().method() === 'POST'
+    )
+    await page.getByRole('button', { name: en.publication_new_create_draft, exact: true }).click()
+    const body = (await created).request().postDataJSON() as {
+        publications: { targetContent: Record<string, unknown> }[]
+    }
+    expect((await created).status()).toBe(201)
+    expect(JSON.stringify(body.publications[0]!.targetContent)).toContain('First message')
+    expect(body.publications[0]!.targetContent.thread).toEqual([{ text: 'Second message' }])
+})
