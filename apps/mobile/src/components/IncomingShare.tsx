@@ -10,6 +10,7 @@ import { SolarIcon } from './Icon'
 import { IdeaCaptureSheet } from './idea-capture-sheet'
 import { BottomSheet } from './primitives/BottomSheet'
 import { SettingsRow } from './primitives/SettingsRow'
+import { showToast } from './Toast'
 
 /**
  * What another app shares becomes a post or an idea. Pictures can only be a
@@ -17,7 +18,7 @@ import { SettingsRow } from './primitives/SettingsRow'
  * waits for the sign-in.
  */
 export function IncomingShare() {
-    const { say, theme, locale, connection, projectId } = useApp()
+    const { say, t, theme, locale, connection, projectId } = useApp()
     const router = useRouter()
     const pathname = usePathname()
     const [share, setShare] = useState<Share | null>(null)
@@ -27,7 +28,9 @@ export function IncomingShare() {
     useEffect(() => {
         const read = () =>
             void takeShare().then(taken => {
-                if (taken !== null) setShare(taken)
+                if (taken === null) return
+                if (taken.missed > 0) showToast(t('media_load_failed'))
+                if (taken.text !== '' || taken.files.length > 0) setShare(taken)
             })
         read()
         return onShare(read)

@@ -91,14 +91,16 @@ class PostdotShareModule : Module() {
         intent?.action == Intent.ACTION_SEND || intent?.action == Intent.ACTION_SEND_MULTIPLE
 
     private fun read(intent: Intent): Map<String, Any?> {
-        val files = streamsOf(intent).take(MAX_FILES).mapNotNull { uri ->
+        val streams = streamsOf(intent)
+        val files = streams.take(MAX_FILES).mapNotNull { uri ->
             // One unreadable file does not lose the others.
             runCatching { copy(uri, intent.type) }.getOrNull()
         }
         return mapOf(
             "text" to intent.getStringExtra(Intent.EXTRA_TEXT),
             "subject" to intent.getStringExtra(Intent.EXTRA_SUBJECT),
-            "files" to files
+            "files" to files,
+            "missed" to streams.size - files.size
         )
     }
 

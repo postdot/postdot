@@ -1045,6 +1045,18 @@ function PublicationDetail({
                 />
             ) : null}
 
+            {handedOver && flags.canMarkPublished ? (
+                <Text
+                    accessibilityRole="header"
+                    accessibilityLiveRegion="polite"
+                    style={{
+                        color: theme.ink,
+                        fontFamily: fontFor(600, locale),
+                        fontSize: 17,
+                    }}>
+                    {t('share_is_published')}
+                </Text>
+            ) : null}
             {flags.canMarkPublished && (handedOver || !canShareOut()) ? (
                 <TextField
                     label={t('pub_published_url_label')}
@@ -1125,31 +1137,6 @@ function PublicationDetail({
                     }}>
                     {t('pub_review_required_note')}
                 </Text>
-            ) : null}
-
-            {handedOver && flags.canMarkPublished ? (
-                <Text
-                    accessibilityRole="header"
-                    accessibilityLiveRegion="polite"
-                    style={{
-                        color: theme.ink,
-                        fontFamily: fontFor(600, locale),
-                        fontSize: 17,
-                    }}>
-                    {t('share_is_published')}
-                </Text>
-            ) : null}
-            {canEdit && item.state !== 'draft' ? (
-                <ActionButton
-                    label={t('compose_edit')}
-                    icon="pen"
-                    variant="secondary"
-                    disabled={busy !== null}
-                    onPress={() => {
-                        onClose()
-                        router.push(`/compose?postId=${encodeURIComponent(item.postId)}`)
-                    }}
-                />
             ) : null}
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -1279,6 +1266,19 @@ function PublicationDetail({
                     variant="ghost"
                     disabled={busy !== null || handing}
                     onPress={() => setHandedOver(true)}
+                />
+            ) : null}
+
+            {canEdit && item.state !== 'draft' ? (
+                <ActionButton
+                    label={t('compose_edit')}
+                    icon="pen"
+                    variant="secondary"
+                    disabled={busy !== null}
+                    onPress={() => {
+                        onClose()
+                        router.push(`/compose?postId=${encodeURIComponent(item.postId)}`)
+                    }}
                 />
             ) : null}
 

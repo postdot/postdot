@@ -19,7 +19,7 @@ import {
     createMobileClient,
     isAuthenticationError,
     listProjects,
-    MobileApiError,
+    isUnanswered,
     signOut as signOutRequest,
     unwrap,
 } from './api'
@@ -380,8 +380,8 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
                     invalidateProjectQueries(idea.projectId)
                     return true
                 } catch (caught) {
-                    if (caught instanceof MobileApiError && caught.status >= 400) return false
-                    throw caught
+                    if (isUnanswered(caught)) throw caught
+                    return false
                 }
             })
         }

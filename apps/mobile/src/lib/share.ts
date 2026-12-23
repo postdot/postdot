@@ -7,6 +7,8 @@ import { getMedia, mediaContentSource, type MobileCredentials, type PickedMediaF
 export interface IncomingShare {
     readonly text: string
     readonly files: readonly PickedMediaFile[]
+    /** Files that could not be read, or are neither a picture nor a video. */
+    readonly missed: number
 }
 
 interface NativeShare {
@@ -20,6 +22,7 @@ interface NativeShare {
             readonly mimeType: string
             readonly size: number
         }[]
+        readonly missed?: number
     } | null>
     addListener(event: 'onShared', listener: () => void): { remove(): void }
 }
@@ -113,7 +116,8 @@ export async function takeShare(): Promise<IncomingShare | null> {
         size,
         mediaType: mimeType.startsWith('video/') ? ('video' as const) : ('image' as const),
     }))
-    return text === '' && files.length === 0 ? null : { text, files }
+    const missed = taken.missed ?? 0
+    return text === '' && files.length === 0 && missed === 0 ? null : { text, files, missed }
 }
 
 export function onShare(listener: () => void): () => void {

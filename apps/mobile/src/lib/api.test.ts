@@ -11,6 +11,7 @@ import {
     channelImageUrl,
     checkServer,
     classifyConnectionError,
+    createIdea,
     createMobileClient,
     createTimedFetcher,
     extractSessionCookie,
@@ -21,6 +22,7 @@ import {
     isInsufficientApiKeyError,
     isSelfApprovalForbidden,
     isTimeoutError,
+    isUnanswered,
     lifecycleErrorKind,
     listAllPublications,
     listPublicationsPage,
@@ -249,6 +251,22 @@ describe('request timeouts', () => {
         } catch (error) {
             expect(isTimeoutError(error)).toBe(true)
         }
+    })
+})
+
+describe('isUnanswered', () => {
+    it('reads a request that never reached the server as no answer', async () => {
+        const client = createMobileClient(
+            'https://postdot.test',
+            { kind: 'apiKey', token: 'k' },
+            () => Promise.reject(new TypeError('Network request failed'))
+        )
+        const failure = await createIdea(client, 'project', 'An idea').catch(error => error)
+        expect(isUnanswered(failure)).toBe(true)
+    })
+    it('reads a refusal as an answer', () => {
+        expect(isUnanswered(new MobileApiError(422, 'invalid', ''))).toBe(false)
+        expect(isUnanswered(new MobileApiError(401, 'authentication_required', ''))).toBe(false)
     })
 })
 

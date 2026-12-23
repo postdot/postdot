@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { TextInput, View } from 'react-native'
 
-import { createIdea, MobileApiError } from '../lib/api'
+import { createIdea, isUnanswered } from '../lib/api'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
@@ -46,7 +46,7 @@ export function IdeaCaptureSheet({
             onClose()
         } catch (caught) {
             // No answer is not a refusal: the idea is safe here until there is one.
-            if (caught instanceof MobileApiError && caught.status >= 400) setFailed(true)
+            if (!isUnanswered(caught)) setFailed(true)
             else {
                 await keepIdea(value)
                 showToast(t('idea_kept_offline'))
