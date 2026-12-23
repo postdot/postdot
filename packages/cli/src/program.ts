@@ -1,4 +1,4 @@
-import { Command } from 'commander'
+import { Command, Option } from 'commander'
 
 import manifest from '../../../integrations/cli/package.json'
 import { registerAdminCommands } from './admin-commands'
@@ -108,5 +108,18 @@ export function createProgram({
     registerMediaOperations(program)
     registerWebhookOperations(program)
     registerCompletionCommands(program, writeOut)
+    acceptConfirmation(program)
     return program
+}
+
+/**
+ * Commands with a lasting effect require --confirm. The others take it without a word: a caller
+ * that always confirms should not have to know which ones ask.
+ */
+function acceptConfirmation(command: Command) {
+    for (const child of command.commands) {
+        acceptConfirmation(child)
+        if (child.commands.length === 0 && !child.options.some(({ long }) => long === '--confirm'))
+            child.addOption(new Option('--confirm').hideHelp())
+    }
 }

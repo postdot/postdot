@@ -306,20 +306,14 @@ export function registerChannelOperations(program: Command) {
         )
         command.requiredOption('--name <value>', 'Name')
         command.addOption(
-            new Option('--preset <value>', 'Built-in channel profile preset').choices([
-                'manual-message',
-                'linkedin',
-                'bluesky',
-                'mastodon',
-                'discord',
-                'telegram',
-                'facebook',
-                'instagram',
-                'devto',
-                'x',
-                'youtube',
-                'tiktok',
-            ])
+            new Option(
+                '--preset <value>',
+                'Platform of the channel, such as mastodon, or manual-message (see channels presets)'
+            ).conflicts('profileFile')
+        )
+        command.option(
+            '--profile-file <path>',
+            'JSON definition of a custom channel, such as a webhook (- for stdin)'
         )
         command.addOption(
             new Option(
@@ -330,26 +324,23 @@ export function registerChannelOperations(program: Command) {
         runOperation<{
             name: string
             executionMode?: 'automatic' | 'manual'
-            preset?:
-                | 'manual-message'
-                | 'linkedin'
-                | 'bluesky'
-                | 'mastodon'
-                | 'discord'
-                | 'telegram'
-                | 'facebook'
-                | 'instagram'
-                | 'devto'
-                | 'x'
-                | 'youtube'
-                | 'tiktok'
-        }>(command, 'project', ({ client, projectId, options }) =>
-            client.api.projects({ projectId }).channels.post({
+            preset?: string
+            profileFile?: string
+        }>(command, 'project', async ({ client, projectId, options }) => {
+            type NewChannel = Parameters<
+                ReturnType<typeof client.api.projects>['channels']['post']
+            >[0]
+            // The server knows its platforms; a list kept here would miss the next one.
+            const profile =
+                options.profileFile === undefined
+                    ? options.preset
+                    : await readJsonObject(options.profileFile)
+            return client.api.projects({ projectId }).channels.post({
                 name: options.name,
-                profile: options.preset,
+                profile: profile as NonNullable<NewChannel>['profile'],
                 executionMode: options.executionMode,
             })
-        )
+        })
     }
     {
         const command = useProject(

@@ -97,3 +97,21 @@ test('a bad day count fails before the analytics command reaches the server', as
         program.parseAsync(['analytics', 'top-publications', '--days', '0'], { from: 'user' })
     ).rejects.toMatchObject({ code: 'commander.invalidArgument' })
 })
+
+test('a caller that always confirms is never told the option does not exist', () => {
+    const walk = (command: Command): Command[] =>
+        command.commands.length === 0 ? [command] : command.commands.flatMap(walk)
+    const without = walk(createProgram()).filter(
+        command => !command.options.some(({ long }) => long === '--confirm')
+    )
+    expect(without.map(command => command.name())).toEqual([])
+})
+
+test('a channel takes any platform the server knows, or a definition of its own', async () => {
+    const create = createProgram()
+        .commands.find(command => command.name() === 'channels')!
+        .commands.find(command => command.name() === 'create')!
+    const preset = create.options.find(({ long }) => long === '--preset')!
+    expect(preset.argChoices).toBeUndefined()
+    expect(create.options.some(({ long }) => long === '--profile-file')).toBe(true)
+})
