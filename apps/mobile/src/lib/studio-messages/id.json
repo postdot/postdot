@@ -148,6 +148,38 @@
     "inbox_assist_failed_message": "Asisten tidak dapat membantu komentar ini. Coba lagi sebentar lagi.",
     "inbox_assist_unavailable_message": "Asisten belum disiapkan. Minta admin memilih model di Pengaturan.",
     "manual_kit_share": "Bagikan",
+    "media_bulk_actions": "Tindakan massal",
+    "media_bulk_clear_selection": "Batalkan pilihan",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "Satu berkas tidak dapat dihapus. Pemakaiannya mungkin berubah.",
+            "other": "{count} berkas tidak dapat dihapus. Pemakaiannya mungkin berubah."
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "Hapus berkas ini?",
+            "other": "Hapus {count} berkas?"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "{count} dipilih",
+            "other": "{count} dipilih"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "Berkas dipindahkan ke Sampah.",
+            "other": "{count} berkas dipindahkan ke Sampah."
+        }
+    },
+    "media_delete_immediate": "Dihapus permanen tanpa opsi pemulihan.",
+    "media_delete_used_description": "Keluarkan rujukannya sebelum menghapus.",
     "media_edit_image": "Edit gambar",
     "media_editor_aspect_free": "Bebas",
     "media_editor_aspect_source": "Asli",
@@ -157,6 +189,22 @@
     "media_editor_rotate_left": "Putar kiri",
     "media_editor_straighten": "Luruskan",
     "media_editor_unreadable": "Gambar ini tidak dapat dibuka di editor.",
+    "media_filter_all_types": "Semua jenis",
+    "media_filter_images": "Gambar",
+    "media_filter_type": "Jenis berkas",
+    "media_filter_videos": "Video",
+    "media_no_results": "Tidak ada media yang cocok dengan pencarian ini",
+    "media_search_label": "Cari media",
+    "media_search_placeholder": "Cari media",
+    "media_trash_restore_failed": "Berkas ini tidak dapat dipulihkan.",
+    "media_upload": "Tambah media",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} publikasi aktif",
+            "other": "{count} publikasi aktif"
+        }
+    },
     "media_webcam_permission": "Akses kamera diperlukan untuk mengambil foto.",
     "media_webcam_title": "Ambil foto",
     "nav_home": "Beranda",

@@ -148,6 +148,46 @@
     "inbox_assist_failed_message": "Помощник не смог помочь с этим комментарием. Попробуйте ещё раз чуть позже.",
     "inbox_assist_unavailable_message": "Помощник ещё не настроен. Попросите администратора выбрать модель в настройках.",
     "manual_kit_share": "Поделиться",
+    "media_bulk_actions": "Массовые действия",
+    "media_bulk_clear_selection": "Снять выбор",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "Один файл удалить не удалось. Возможно, его использование изменилось.",
+            "few": "{count} файла удалить не удалось. Возможно, их использование изменилось.",
+            "many": "{count} файлов удалить не удалось. Возможно, их использование изменилось.",
+            "other": "{count} файла удалить не удалось. Возможно, их использование изменилось."
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "Удалить этот файл?",
+            "few": "Удалить {count} файла?",
+            "many": "Удалить {count} файлов?",
+            "other": "Удалить {count} файла?"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "Выбрано: {count}",
+            "few": "Выбрано: {count}",
+            "many": "Выбрано: {count}",
+            "other": "Выбрано: {count}"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "Файл перемещён в корзину.",
+            "few": "{count} файла перемещены в корзину.",
+            "many": "{count} файлов перемещены в корзину.",
+            "other": "{count} файла перемещены в корзину."
+        }
+    },
+    "media_delete_immediate": "Удаляется безвозвратно, восстановить нельзя.",
+    "media_delete_used_description": "Уберите ссылки на файл, прежде чем удалять его.",
     "media_edit_image": "Изменить изображение",
     "media_editor_aspect_free": "Свободные",
     "media_editor_aspect_source": "Исходные",
@@ -157,6 +197,24 @@
     "media_editor_rotate_left": "Повернуть влево",
     "media_editor_straighten": "Выровнять",
     "media_editor_unreadable": "Это изображение не открылось в редакторе.",
+    "media_filter_all_types": "Все типы",
+    "media_filter_images": "Изображения",
+    "media_filter_type": "Тип файла",
+    "media_filter_videos": "Видео",
+    "media_no_results": "Ничего не найдено",
+    "media_search_label": "Поиск медиа",
+    "media_search_placeholder": "Поиск медиа",
+    "media_trash_restore_failed": "Этот файл не удалось восстановить.",
+    "media_upload": "Добавить медиа",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} активная публикация",
+            "few": "{count} активные публикации",
+            "many": "{count} активных публикаций",
+            "other": "{count} активной публикации"
+        }
+    },
     "media_webcam_permission": "Для съёмки нужен доступ к камере.",
     "media_webcam_title": "Снять фото",
     "nav_home": "Главная",

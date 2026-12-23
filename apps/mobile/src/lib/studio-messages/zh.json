@@ -148,6 +148,38 @@
     "inbox_assist_failed_message": "助手无法处理这条评论。请稍后再试。",
     "inbox_assist_unavailable_message": "助手尚未设置。请管理员在设置中选择一个模型。",
     "manual_kit_share": "分享",
+    "media_bulk_actions": "批量操作",
+    "media_bulk_clear_selection": "取消选择",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "有 1 个文件无法删除，其使用情况可能已变化。",
+            "other": "有 {count} 个文件无法删除，其使用情况可能已变化。"
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "删除此文件？",
+            "other": "删除 {count} 个文件？"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "已选择 {count} 项",
+            "other": "已选择 {count} 项"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "文件已移入回收站。",
+            "other": "{count} 个文件已移入回收站。"
+        }
+    },
+    "media_delete_immediate": "将永久删除，无法恢复。",
+    "media_delete_used_description": "请先移除对它的引用，再删除。",
     "media_edit_image": "编辑图片",
     "media_editor_aspect_free": "自由比例",
     "media_editor_aspect_source": "原始比例",
@@ -157,6 +189,22 @@
     "media_editor_rotate_left": "向左旋转",
     "media_editor_straighten": "校正",
     "media_editor_unreadable": "无法在编辑器中打开此图片。",
+    "media_filter_all_types": "所有类型",
+    "media_filter_images": "图片",
+    "media_filter_type": "文件类型",
+    "media_filter_videos": "视频",
+    "media_no_results": "没有符合此搜索的媒体",
+    "media_search_label": "搜索媒体",
+    "media_search_placeholder": "搜索媒体",
+    "media_trash_restore_failed": "无法恢复此文件。",
+    "media_upload": "添加媒体",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} 条生效中的发布内容",
+            "other": "{count} 条生效中的发布内容"
+        }
+    },
     "media_webcam_permission": "拍摄照片需要摄像头权限。",
     "media_webcam_title": "拍摄照片",
     "nav_home": "主页",

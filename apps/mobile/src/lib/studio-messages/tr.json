@@ -148,6 +148,38 @@
     "inbox_assist_failed_message": "Asistan bu yoruma yardımcı olamadı. Birazdan yeniden deneyin.",
     "inbox_assist_unavailable_message": "Asistan henüz kurulmadı. Bir yöneticiden Ayarlar bölümünde model seçmesini isteyin.",
     "manual_kit_share": "Paylaş",
+    "media_bulk_actions": "Toplu eylemler",
+    "media_bulk_clear_selection": "Seçimi kaldır",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "Bir dosya silinemedi. Kullanımı değişmiş olabilir.",
+            "other": "{count} dosya silinemedi. Kullanımları değişmiş olabilir."
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "Bu dosya silinsin mi?",
+            "other": "{count} dosya silinsin mi?"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "{count} seçili",
+            "other": "{count} seçili"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "Dosya çöp kutusuna taşındı.",
+            "other": "{count} dosya çöp kutusuna taşındı."
+        }
+    },
+    "media_delete_immediate": "Kalıcı olarak silinir, geri yükleme seçeneği yok.",
+    "media_delete_used_description": "Silmeden önce dosyanın referanslarını kaldırın.",
     "media_edit_image": "Görseli düzenle",
     "media_editor_aspect_free": "Serbest",
     "media_editor_aspect_source": "Özgün",
@@ -157,6 +189,22 @@
     "media_editor_rotate_left": "Sola döndür",
     "media_editor_straighten": "Düzelt",
     "media_editor_unreadable": "Bu görsel düzenleyicide açılamadı.",
+    "media_filter_all_types": "Tüm türler",
+    "media_filter_images": "Görseller",
+    "media_filter_type": "Dosya türü",
+    "media_filter_videos": "Videolar",
+    "media_no_results": "Bu aramayla eşleşen medya yok",
+    "media_search_label": "Medya ara",
+    "media_search_placeholder": "Medya ara",
+    "media_trash_restore_failed": "Bu dosya geri yüklenemedi.",
+    "media_upload": "Medya ekle",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} etkin yayın",
+            "other": "{count} etkin yayın"
+        }
+    },
     "media_webcam_permission": "Fotoğraf çekmek için kamera erişimi gerekir.",
     "media_webcam_title": "Fotoğraf çek",
     "nav_home": "Ana sayfa",

@@ -148,6 +148,42 @@
     "inbox_assist_failed_message": "El asistente no pudo ayudar con este comentario. Inténtalo de nuevo en un momento.",
     "inbox_assist_unavailable_message": "El asistente aún no está configurado. Pide a una persona administradora que elija un modelo en Ajustes.",
     "manual_kit_share": "Compartir",
+    "media_bulk_actions": "Acciones masivas",
+    "media_bulk_clear_selection": "Deseleccionar",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "No se pudo eliminar un archivo. Su uso puede haber cambiado.",
+            "many": "No se pudieron eliminar {count} archivos. Su uso puede haber cambiado.",
+            "other": "No se pudieron eliminar {count} archivos. Su uso puede haber cambiado."
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "¿Eliminar este archivo?",
+            "many": "¿Eliminar {count} archivos?",
+            "other": "¿Eliminar {count} archivos?"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "{count} seleccionado",
+            "many": "{count} seleccionados",
+            "other": "{count} seleccionados"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "Archivo movido a la papelera.",
+            "many": "{count} archivos movidos a la papelera.",
+            "other": "{count} archivos movidos a la papelera."
+        }
+    },
+    "media_delete_immediate": "Eliminado de forma permanente sin opción a restaurar.",
+    "media_delete_used_description": "Elimina sus referencias antes de borrarlo.",
     "media_edit_image": "Editar imagen",
     "media_editor_aspect_free": "Libre",
     "media_editor_aspect_source": "Original",
@@ -157,6 +193,23 @@
     "media_editor_rotate_left": "Girar a la izquierda",
     "media_editor_straighten": "Enderezar",
     "media_editor_unreadable": "No se pudo abrir esta imagen en el editor.",
+    "media_filter_all_types": "Todos los tipos",
+    "media_filter_images": "Imágenes",
+    "media_filter_type": "Tipo de archivo",
+    "media_filter_videos": "Vídeos",
+    "media_no_results": "Ningún archivo multimedia coincide con esta búsqueda",
+    "media_search_label": "Buscar multimedia",
+    "media_search_placeholder": "Buscar medios",
+    "media_trash_restore_failed": "No se pudo restaurar este archivo.",
+    "media_upload": "Añadir multimedia",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} publicación activa",
+            "many": "{count} publicaciones activas",
+            "other": "{count} publicaciones activas"
+        }
+    },
     "media_webcam_permission": "Se requiere acceso a la cámara para tomar una foto.",
     "media_webcam_title": "Tomar una foto",
     "nav_home": "Inicio",

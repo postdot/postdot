@@ -148,6 +148,54 @@
     "inbox_assist_failed_message": "تعذر على المساعد مساعدة هذا التعليق. حاول مرة أخرى بعد لحظة.",
     "inbox_assist_unavailable_message": "المساعد غير مُعدّ بعد. اطلب من مسؤول اختيار نموذج من الإعدادات.",
     "manual_kit_share": "مشاركة",
+    "media_bulk_actions": "إجراءات جماعية",
+    "media_bulk_clear_selection": "إلغاء التحديد",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "zero": "تعذّر حذف {count} ملفات. ربما تغيّر استخدامها.",
+            "one": "تعذّر حذف ملف واحد. ربما تغيّر استخدامه.",
+            "two": "تعذّر حذف ملفين. ربما تغيّر استخدامهما.",
+            "few": "تعذّر حذف {count} ملفات. ربما تغيّر استخدامها.",
+            "many": "تعذّر حذف {count} ملف. ربما تغيّر استخدامه.",
+            "other": "تعذّر حذف {count} ملفات. ربما تغيّر استخدامها."
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "zero": "حذف {count} ملفات؟",
+            "one": "حذف هذا الملف؟",
+            "two": "حذف هذين الملفين؟",
+            "few": "حذف {count} ملفات؟",
+            "many": "حذف {count} ملف؟",
+            "other": "حذف {count} ملفات؟"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "zero": "{count} محددة",
+            "one": "{count} محدد",
+            "two": "{count} محددان",
+            "few": "{count} محددة",
+            "many": "{count} محدد",
+            "other": "{count} محددة"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "zero": "نُقلت {count} ملفات إلى المهملات.",
+            "one": "نُقل الملف إلى المهملات.",
+            "two": "نُقل ملفان إلى المهملات.",
+            "few": "نُقلت {count} ملفات إلى المهملات.",
+            "many": "نُقل الملف إلى المهملات.",
+            "other": "نُقلت {count} ملفات إلى المهملات."
+        }
+    },
+    "media_delete_immediate": "يُحذف نهائيًا دون إمكانية الاستعادة.",
+    "media_delete_used_description": "أزل مراجعه قبل حذفه.",
     "media_edit_image": "تحرير الصورة",
     "media_editor_aspect_free": "حر",
     "media_editor_aspect_source": "الأصلية",
@@ -157,6 +205,26 @@
     "media_editor_rotate_left": "تدوير لليسار",
     "media_editor_straighten": "تقويم",
     "media_editor_unreadable": "تعذّر فتح هذه الصورة في المحرر.",
+    "media_filter_all_types": "كل الأنواع",
+    "media_filter_images": "الصور",
+    "media_filter_type": "نوع الملف",
+    "media_filter_videos": "الفيديو",
+    "media_no_results": "لا وسائط تطابق هذا البحث",
+    "media_search_label": "البحث في الوسائط",
+    "media_search_placeholder": "البحث في الوسائط",
+    "media_trash_restore_failed": "تعذّرت استعادة هذا الملف.",
+    "media_upload": "إضافة وسائط",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "zero": "{count} إصدارات نشطة",
+            "one": "{count} إصدار نشط",
+            "two": "{count} إصداران نشطان",
+            "few": "{count} إصدارات نشطة",
+            "many": "{count} إصدار نشط",
+            "other": "{count} إصدارات نشطة"
+        }
+    },
     "media_webcam_permission": "يلزم الوصول إلى الكاميرا لالتقاط صورة.",
     "media_webcam_title": "التقاط صورة",
     "nav_home": "الرئيسية",

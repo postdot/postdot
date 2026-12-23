@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'bun:test'
 
-import type { MediaReference } from './api'
+import { MobileApiError, type MediaReference } from './api'
 import {
     appendLibraryAttachments,
     appendLibraryPage,
+    formatFileSize,
+    uploadRefusal,
     canAttachLibraryItem,
     isLibraryImage,
     libraryAttachmentIds,
@@ -110,4 +112,24 @@ describe('media library shaping', () => {
         expect(libraryAttachmentIds(removeLibraryAttachment(current, 'a'))).toEqual(['b'])
         expect(removeLibraryAttachment(current, 'missing')).toEqual(current)
     })
+})
+
+describe('a file the server refuses', () => {
+    it('is told apart from a sending that failed', () => {
+        expect(uploadRefusal(new MobileApiError(413, 'file_too_large', ''))).toBe(
+            'media_file_too_large'
+        )
+        expect(uploadRefusal(new MobileApiError(503, 'request_failed', ''))).toBeNull()
+        expect(uploadRefusal(new TypeError('Network request failed'))).toBeNull()
+    })
+})
+
+it('writes a size as people read it', () => {
+    expect([340, 90_671, 2_430_000, 640_000_000].map(size => formatFileSize(size, 'en'))).toEqual([
+        '0 kB',
+        '91 kB',
+        '2.4 MB',
+        '640 MB',
+    ])
+    expect(formatFileSize(2_430_000, 'fr')).toBe('2,4 MB')
 })

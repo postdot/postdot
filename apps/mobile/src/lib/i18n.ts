@@ -372,6 +372,7 @@ const en = {
     cadence_confirm: 'Confirm and publish anyway',
     media_file_too_large: 'This photo is larger than the server allows.',
     media_file_type_not_allowed: 'This file type is not accepted by the server.',
+    media_added_message: 'Added to the library',
     media_upload_failed: 'The media could not be uploaded. Try again.',
     media_metadata_unstrippable:
         'This photo carries metadata that could not be removed. Choose another copy.',
@@ -869,6 +870,7 @@ const fr: Catalog = {
     cadence_confirm: 'Confirmer et publier quand même',
     media_file_too_large: 'Cette photo dépasse la taille autorisée par le serveur.',
     media_file_type_not_allowed: 'Ce type de fichier n’est pas accepté par le serveur.',
+    media_added_message: 'Ajouté à la médiathèque',
     media_upload_failed: 'Le média n’a pas pu être envoyé. Réessayez.',
     media_metadata_unstrippable:
         'Cette photo contient des métadonnées qui n’ont pas pu être retirées. Choisissez une autre copie.',
@@ -1373,6 +1375,7 @@ const de: Catalog = {
     cadence_confirm: 'Bestätigen und trotzdem veröffentlichen',
     media_file_too_large: 'Dieses Foto ist größer als der Server erlaubt.',
     media_file_type_not_allowed: 'Dieser Dateityp wird vom Server nicht akzeptiert.',
+    media_added_message: 'Zur Mediathek hinzugefügt',
     media_upload_failed: 'Das Medium konnte nicht hochgeladen werden. Versuchen Sie es erneut.',
     media_metadata_unstrippable:
         'Dieses Foto enthält Metadaten, die nicht entfernt werden konnten. Wählen Sie eine andere Kopie.',
@@ -1878,6 +1881,7 @@ const es: Catalog = {
     cadence_confirm: 'Confirmar y publicar de todos modos',
     media_file_too_large: 'Esta foto es más grande de lo que permite el servidor.',
     media_file_type_not_allowed: 'El servidor no acepta este tipo de archivo.',
+    media_added_message: 'Añadido a la biblioteca',
     media_upload_failed: 'No se pudo subir el medio. Inténtalo de nuevo.',
     media_metadata_unstrippable:
         'Esta foto contiene metadatos que no se han podido quitar. Elige otra copia.',
@@ -2376,6 +2380,7 @@ const it: Catalog = {
     cadence_confirm: 'Conferma e pubblica comunque',
     media_file_too_large: 'Questa foto è più grande del limite del server.',
     media_file_type_not_allowed: 'Il server non accetta questo tipo di file.',
+    media_added_message: 'Aggiunto alla libreria',
     media_upload_failed: 'Non è stato possibile caricare il media. Riprova.',
     media_metadata_unstrippable:
         'Questa foto contiene metadati che non è stato possibile rimuovere. Scegli un’altra copia.',
@@ -2872,6 +2877,7 @@ const pt: Catalog = {
     cadence_confirm: 'Confirmar e publicar mesmo assim',
     media_file_too_large: 'Esta foto é maior do que o servidor permite.',
     media_file_type_not_allowed: 'O servidor não aceita este tipo de arquivo.',
+    media_added_message: 'Adicionado à biblioteca',
     media_upload_failed: 'Não foi possível enviar a mídia. Tente de novo.',
     media_metadata_unstrippable:
         'Esta foto contém metadados que não puderam ser removidos. Escolha outra cópia.',
@@ -3370,6 +3376,7 @@ const ptPt: Catalog = {
     cadence_confirm: 'Confirmar e publicar mesmo assim',
     media_file_too_large: 'Esta fotografia é maior do que o servidor permite.',
     media_file_type_not_allowed: 'O servidor não aceita este tipo de ficheiro.',
+    media_added_message: 'Adicionado à biblioteca',
     media_upload_failed: 'Não foi possível carregar a multimédia. Tente novamente.',
     media_metadata_unstrippable:
         'Esta foto contém metadados que não foi possível remover. Escolha outra cópia.',
@@ -3865,6 +3872,7 @@ const nl: Catalog = {
     cadence_confirm: 'Bevestigen en toch publiceren',
     media_file_too_large: 'Deze foto is groter dan de server toelaat.',
     media_file_type_not_allowed: 'Dit bestandstype wordt door de server niet geaccepteerd.',
+    media_added_message: 'Toegevoegd aan de bibliotheek',
     media_upload_failed: 'De media kon niet worden geüpload. Probeer het opnieuw.',
     media_metadata_unstrippable:
         'Deze foto bevat metadata die niet verwijderd konden worden. Kies een andere kopie.',
@@ -4359,6 +4367,7 @@ const pl: Catalog = {
     cadence_confirm: 'Potwierdź i opublikuj mimo to',
     media_file_too_large: 'To zdjęcie jest większe, niż pozwala serwer.',
     media_file_type_not_allowed: 'Serwer nie akceptuje tego typu pliku.',
+    media_added_message: 'Dodano do biblioteki',
     media_upload_failed: 'Nie udało się przesłać mediów. Spróbuj ponownie.',
     media_metadata_unstrippable:
         'To zdjęcie zawiera metadane, których nie udało się usunąć. Wybierz inną kopię.',
@@ -4852,6 +4861,7 @@ const ja: Catalog = {
     cadence_confirm: '確認してそのまま公開',
     media_file_too_large: 'この写真はサーバーが許可するサイズを超えています。',
     media_file_type_not_allowed: 'サーバーはこの種類のファイルを受け付けません。',
+    media_added_message: 'ライブラリに追加しました',
     media_upload_failed: 'メディアをアップロードできませんでした。もう一度お試しください。',
     media_metadata_unstrippable:
         'この写真には削除できないメタデータが含まれています。別のコピーを選択してください。',
@@ -5332,6 +5342,7 @@ const zh: Catalog = {
     cadence_confirm: '确认并仍然发布',
     media_file_too_large: '这张照片超过服务器允许的大小。',
     media_file_type_not_allowed: '服务器不接受此文件类型。',
+    media_added_message: '已添加到媒体库',
     media_upload_failed: '无法上传媒体。请重试。',
     media_metadata_unstrippable: '这张照片含有无法移除的元数据。请选择另一份副本。',
     media_open_settings: '打开设备设置',
@@ -5814,6 +5825,7 @@ const ko: Catalog = {
     cadence_confirm: '확인하고 그래도 게시',
     media_file_too_large: '이 사진은 서버가 허용하는 크기보다 큽니다.',
     media_file_type_not_allowed: '서버가 이 파일 형식을 허용하지 않습니다.',
+    media_added_message: '라이브러리에 추가했습니다',
     media_upload_failed: '미디어를 업로드하지 못했습니다. 다시 시도하세요.',
     media_metadata_unstrippable:
         '이 사진에는 제거할 수 없는 메타데이터가 있습니다. 다른 사본을 선택하세요.',
@@ -6305,6 +6317,7 @@ const id: Catalog = {
     cadence_confirm: 'Konfirmasi dan tetap publikasikan',
     media_file_too_large: 'Foto ini lebih besar dari yang diizinkan server.',
     media_file_type_not_allowed: 'Jenis file ini tidak diterima server.',
+    media_added_message: 'Ditambahkan ke pustaka',
     media_upload_failed: 'Media tidak dapat diunggah. Coba lagi.',
     media_metadata_unstrippable:
         'Foto ini memuat metadata yang tidak dapat dihapus. Pilih salinan lain.',
@@ -6795,6 +6808,7 @@ const ru: Catalog = {
     cadence_confirm: 'Подтвердить и всё равно опубликовать',
     media_file_too_large: 'Это фото больше, чем допускает сервер.',
     media_file_type_not_allowed: 'Сервер не принимает этот тип файла.',
+    media_added_message: 'Добавлено в библиотеку',
     media_upload_failed: 'Не удалось загрузить медиа. Попробуйте снова.',
     media_metadata_unstrippable:
         'В этом фото есть метаданные, которые не удалось удалить. Выберите другую копию.',
@@ -7286,6 +7300,7 @@ const tr: Catalog = {
     cadence_confirm: 'Onayla ve yine de yayınla',
     media_file_too_large: 'Bu fotoğraf sunucunun izin verdiğinden büyük.',
     media_file_type_not_allowed: 'Sunucu bu dosya türünü kabul etmiyor.',
+    media_added_message: 'Kitaplığa eklendi',
     media_upload_failed: 'Medya yüklenemedi. Tekrar deneyin.',
     media_metadata_unstrippable:
         'Bu fotoğraf kaldırılamayan üst veriler içeriyor. Başka bir kopya seçin.',
@@ -7778,6 +7793,7 @@ const vi: Catalog = {
     cadence_confirm: 'Xác nhận và vẫn đăng',
     media_file_too_large: 'Ảnh này lớn hơn mức máy chủ cho phép.',
     media_file_type_not_allowed: 'Máy chủ không chấp nhận loại tệp này.',
+    media_added_message: 'Đã thêm vào thư viện',
     media_upload_failed: 'Không tải phương tiện lên được. Hãy thử lại.',
     media_metadata_unstrippable: 'Ảnh này chứa siêu dữ liệu không thể xóa. Hãy chọn bản sao khác.',
     media_open_settings: 'Mở cài đặt thiết bị',
@@ -8254,6 +8270,7 @@ const th: Catalog = {
     cadence_confirm: 'ยืนยันและเผยแพร่ต่อไป',
     media_file_too_large: 'รูปภาพนี้ใหญ่เกินที่เซิร์ฟเวอร์อนุญาต',
     media_file_type_not_allowed: 'เซิร์ฟเวอร์ไม่รับชนิดไฟล์นี้',
+    media_added_message: 'เพิ่มลงในคลังแล้ว',
     media_upload_failed: 'อัปโหลดสื่อไม่ได้ ลองอีกครั้ง',
     media_metadata_unstrippable: 'ภาพนี้มีข้อมูลเมตาที่ลบออกไม่ได้ เลือกสำเนาอื่น',
     media_open_settings: 'เปิดการตั้งค่าอุปกรณ์',
@@ -8730,6 +8747,7 @@ const hi: Catalog = {
     cadence_confirm: 'पुष्टि करें और फिर भी प्रकाशित करें',
     media_file_too_large: 'यह फ़ोटो सर्वर की अनुमति से बड़ी है।',
     media_file_type_not_allowed: 'सर्वर यह फ़ाइल प्रकार स्वीकार नहीं करता।',
+    media_added_message: 'लाइब्रेरी में जोड़ा गया',
     media_upload_failed: 'मीडिया अपलोड नहीं हो सका। फिर कोशिश करें।',
     media_metadata_unstrippable: 'इस फ़ोटो में ऐसा मेटाडेटा है जो हटाया नहीं जा सका। कोई दूसरी प्रति चुनें।',
     media_open_settings: 'डिवाइस सेटिंग्स खोलें',
@@ -9210,6 +9228,7 @@ const ar: Catalog = {
     cadence_confirm: 'التأكيد والنشر على أي حال',
     media_file_too_large: 'هذه الصورة أكبر مما يسمح به الخادم.',
     media_file_type_not_allowed: 'لا يقبل الخادم هذا النوع من الملفات.',
+    media_added_message: 'أُضيف إلى المكتبة',
     media_upload_failed: 'تعذر رفع الوسائط. حاول مرة أخرى.',
     media_metadata_unstrippable: 'تحتوي هذه الصورة على بيانات وصفية تعذرت إزالتها. اختر نسخة أخرى.',
     media_open_settings: 'فتح إعدادات الجهاز',
@@ -9696,6 +9715,7 @@ const fa: Catalog = {
     cadence_confirm: 'تأیید و انتشار با این حال',
     media_file_too_large: 'این عکس بزرگ‌تر از حد مجاز سرور است.',
     media_file_type_not_allowed: 'سرور این نوع فایل را نمی‌پذیرد.',
+    media_added_message: 'به کتابخانه افزوده شد',
     media_upload_failed: 'رسانه بارگذاری نشد. دوباره تلاش کنید.',
     media_metadata_unstrippable: 'این عکس فراداده‌ای دارد که حذف نشد. نسخه دیگری انتخاب کنید.',
     media_open_settings: 'باز کردن تنظیمات دستگاه',
@@ -10185,6 +10205,7 @@ const ur: Catalog = {
     cadence_confirm: 'تصدیق کریں اور پھر بھی شائع کریں',
     media_file_too_large: 'یہ تصویر سرور کی اجازت سے بڑی ہے۔',
     media_file_type_not_allowed: 'سرور اس فائل قسم کو قبول نہیں کرتا۔',
+    media_added_message: 'لائبریری میں شامل ہو گیا',
     media_upload_failed: 'میڈیا اپ لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔',
     media_metadata_unstrippable:
         'اس تصویر میں میٹا ڈیٹا ہے جو ہٹایا نہیں جا سکا۔ کوئی دوسری نقل منتخب کریں۔',

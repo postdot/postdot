@@ -148,6 +148,38 @@
     "inbox_assist_failed_message": "ผู้ช่วยช่วยความคิดเห็นนี้ไม่ได้ ลองอีกครั้งสักครู่",
     "inbox_assist_unavailable_message": "ยังไม่ได้ตั้งค่าผู้ช่วย ขอให้ผู้ดูแลเลือกโมเดลในการตั้งค่า",
     "manual_kit_share": "แชร์",
+    "media_bulk_actions": "การกระทำหลายรายการ",
+    "media_bulk_clear_selection": "ยกเลิกการเลือก",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "ลบไฟล์หนึ่งไม่ได้ การใช้งานอาจเปลี่ยนไป",
+            "other": "ลบ {count} ไฟล์ไม่ได้ การใช้งานอาจเปลี่ยนไป"
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "ลบไฟล์นี้หรือไม่",
+            "other": "ลบ {count} ไฟล์หรือไม่"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "เลือก {count}",
+            "other": "เลือก {count}"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "ย้ายไฟล์ไปถังขยะแล้ว",
+            "other": "ย้าย {count} ไฟล์ไปถังขยะแล้ว"
+        }
+    },
+    "media_delete_immediate": "ถูกลบถาวรโดยกู้คืนไม่ได้",
+    "media_delete_used_description": "เอาสิ่งอ้างอิงถึงไฟล์ออกก่อนลบ",
     "media_edit_image": "แก้ไขภาพ",
     "media_editor_aspect_free": "อิสระ",
     "media_editor_aspect_source": "ต้นฉบับ",
@@ -157,6 +189,22 @@
     "media_editor_rotate_left": "หมุนซ้าย",
     "media_editor_straighten": "ปรับให้ตรง",
     "media_editor_unreadable": "เปิดภาพนี้ในตัวแก้ไขไม่ได้",
+    "media_filter_all_types": "ทุกชนิด",
+    "media_filter_images": "ภาพ",
+    "media_filter_type": "ชนิดไฟล์",
+    "media_filter_videos": "วิดีโอ",
+    "media_no_results": "ไม่มีสื่อตรงกับการค้นหานี้",
+    "media_search_label": "ค้นหาสื่อ",
+    "media_search_placeholder": "ค้นหาสื่อ",
+    "media_trash_restore_failed": "กู้คืนไฟล์นี้ไม่ได้",
+    "media_upload": "เพิ่มสื่อ",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} การเผยแพร่ที่ใช้งานอยู่",
+            "other": "{count} การเผยแพร่ที่ใช้งานอยู่"
+        }
+    },
     "media_webcam_permission": "ต้องอนุญาตให้เข้าถึงกล้องเพื่อถ่ายภาพ",
     "media_webcam_title": "ถ่ายภาพ",
     "nav_home": "หน้าแรก",

@@ -148,6 +148,38 @@
     "inbox_assist_failed_message": "دستیار نتوانست در این نظر کمک کند. لحظاتی دیگر دوباره تلاش کنید.",
     "inbox_assist_unavailable_message": "دستیار هنوز راه‌اندازی نشده است. از مدیر بخواهید مدلی را در تنظیمات انتخاب کند.",
     "manual_kit_share": "اشتراک",
+    "media_bulk_actions": "کنش‌های گروهی",
+    "media_bulk_clear_selection": "لغو انتخاب",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "یک فایل حذف نشد. شاید کاربردش تغییر کرده است.",
+            "other": "{count} فایل حذف نشد. شاید کاربردشان تغییر کرده است."
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "این فایل حذف شود؟",
+            "other": "{count} فایل حذف شود؟"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "{count} انتخاب‌شده",
+            "other": "{count} انتخاب‌شده"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "فایل به سطل زباله منتقل شد.",
+            "other": "{count} فایل به سطل زباله منتقل شد."
+        }
+    },
+    "media_delete_immediate": "برای همیشه و بدون امکان بازیابی حذف می‌شود.",
+    "media_delete_used_description": "پیش از حذف، ارجاع‌های آن را بردارید.",
     "media_edit_image": "ویرایش تصویر",
     "media_editor_aspect_free": "آزاد",
     "media_editor_aspect_source": "اصلی",
@@ -157,6 +189,22 @@
     "media_editor_rotate_left": "چرخش به چپ",
     "media_editor_straighten": "تراز کردن",
     "media_editor_unreadable": "این تصویر در ویرایشگر باز نشد.",
+    "media_filter_all_types": "همه انواع",
+    "media_filter_images": "تصاویر",
+    "media_filter_type": "نوع فایل",
+    "media_filter_videos": "ویدیوها",
+    "media_no_results": "هیچ رسانه‌ای با این جستجو هم‌خوان نیست",
+    "media_search_label": "جستجوی رسانه",
+    "media_search_placeholder": "جستجوی رسانه",
+    "media_trash_restore_failed": "این فایل بازیابی نشد.",
+    "media_upload": "افزودن رسانه",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} انتشار فعال",
+            "other": "{count} انتشار فعال"
+        }
+    },
     "media_webcam_permission": "برای گرفتن عکس دسترسی به دوربین لازم است.",
     "media_webcam_title": "گرفتن عکس",
     "nav_home": "خانه",

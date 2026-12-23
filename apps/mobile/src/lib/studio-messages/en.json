@@ -148,6 +148,38 @@
     "inbox_assist_failed_message": "The assistant could not help with this comment. Try again in a moment.",
     "inbox_assist_unavailable_message": "The assistant is not set up yet. Ask an administrator to choose a model in Settings.",
     "manual_kit_share": "Share",
+    "media_bulk_actions": "Bulk actions",
+    "media_bulk_clear_selection": "Deselect",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "One file could not be deleted. Its usage may have changed.",
+            "other": "{count} files could not be deleted. Their usage may have changed."
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "Delete this file?",
+            "other": "Delete {count} files?"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "{count} selected",
+            "other": "{count} selected"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "File moved to the trash.",
+            "other": "{count} files moved to the trash."
+        }
+    },
+    "media_delete_immediate": "Permanently deleted with no option to restore.",
+    "media_delete_used_description": "Remove its references before deleting it.",
     "media_edit_image": "Edit image",
     "media_editor_aspect_free": "Free",
     "media_editor_aspect_source": "Original",
@@ -157,6 +189,22 @@
     "media_editor_rotate_left": "Rotate left",
     "media_editor_straighten": "Straighten",
     "media_editor_unreadable": "This image could not be opened in the editor.",
+    "media_filter_all_types": "All types",
+    "media_filter_images": "Images",
+    "media_filter_type": "File type",
+    "media_filter_videos": "Videos",
+    "media_no_results": "No media matches this search",
+    "media_search_label": "Search media",
+    "media_search_placeholder": "Search media",
+    "media_trash_restore_failed": "This file could not be restored.",
+    "media_upload": "Add media",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} active publication",
+            "other": "{count} active publications"
+        }
+    },
     "media_webcam_permission": "Camera access is required to take a photo.",
     "media_webcam_title": "Take a photo",
     "nav_home": "Home",

@@ -148,6 +148,38 @@
     "inbox_assist_failed_message": "De assistent kon niet helpen met deze reactie. Probeer het zo opnieuw.",
     "inbox_assist_unavailable_message": "De assistent is nog niet ingesteld. Vraag een beheerder om een model te kiezen in Instellingen.",
     "manual_kit_share": "Delen",
+    "media_bulk_actions": "Bulkacties",
+    "media_bulk_clear_selection": "Deselecteren",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "Eén bestand kon niet worden verwijderd. Het gebruik is mogelijk gewijzigd.",
+            "other": "{count} bestanden konden niet worden verwijderd. Hun gebruik is mogelijk gewijzigd."
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "Dit bestand verwijderen?",
+            "other": "{count} bestanden verwijderen?"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "{count} geselecteerd",
+            "other": "{count} geselecteerd"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "Bestand naar de prullenbak verplaatst.",
+            "other": "{count} bestanden naar de prullenbak verplaatst."
+        }
+    },
+    "media_delete_immediate": "Definitief verwijderd, zonder herstelmogelijkheid.",
+    "media_delete_used_description": "Verwijder eerst de verwijzingen voordat je het verwijdert.",
     "media_edit_image": "Afbeelding bewerken",
     "media_editor_aspect_free": "Vrij",
     "media_editor_aspect_source": "Origineel",
@@ -157,6 +189,22 @@
     "media_editor_rotate_left": "Naar links draaien",
     "media_editor_straighten": "Rechtzetten",
     "media_editor_unreadable": "Deze afbeelding kon niet in de editor worden geopend.",
+    "media_filter_all_types": "Alle typen",
+    "media_filter_images": "Afbeeldingen",
+    "media_filter_type": "Bestandstype",
+    "media_filter_videos": "Video’s",
+    "media_no_results": "Geen media komt overeen met deze zoekopdracht",
+    "media_search_label": "Media zoeken",
+    "media_search_placeholder": "Media zoeken",
+    "media_trash_restore_failed": "Dit bestand kon niet worden hersteld.",
+    "media_upload": "Media toevoegen",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} actieve publicatie",
+            "other": "{count} actieve publicaties"
+        }
+    },
     "media_webcam_permission": "Cameratoegang is vereist om een foto te maken.",
     "media_webcam_title": "Foto maken",
     "nav_home": "Home",

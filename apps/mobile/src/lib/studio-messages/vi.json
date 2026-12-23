@@ -148,6 +148,38 @@
     "inbox_assist_failed_message": "Trợ lý không thể giúp với bình luận này. Hãy thử lại sau một lát.",
     "inbox_assist_unavailable_message": "Trợ lý chưa được thiết lập. Hãy nhờ quản trị viên chọn mô hình trong Cài đặt.",
     "manual_kit_share": "Chia sẻ",
+    "media_bulk_actions": "Thao tác hàng loạt",
+    "media_bulk_clear_selection": "Bỏ chọn",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "Không xóa được một tệp. Mức sử dụng có thể đã đổi.",
+            "other": "Không xóa được {count} tệp. Mức sử dụng của chúng có thể đã đổi."
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "Xóa tệp này?",
+            "other": "Xóa {count} tệp?"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "Đã chọn {count}",
+            "other": "Đã chọn {count}"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "Đã chuyển tệp vào thùng rác.",
+            "other": "Đã chuyển {count} tệp vào thùng rác."
+        }
+    },
+    "media_delete_immediate": "Bị xóa vĩnh viễn, không thể khôi phục.",
+    "media_delete_used_description": "Gỡ các tham chiếu tới tệp trước khi xóa.",
     "media_edit_image": "Sửa ảnh",
     "media_editor_aspect_free": "Tự do",
     "media_editor_aspect_source": "Nguyên bản",
@@ -157,6 +189,22 @@
     "media_editor_rotate_left": "Xoay trái",
     "media_editor_straighten": "Làm thẳng",
     "media_editor_unreadable": "Không mở được ảnh này trong trình sửa.",
+    "media_filter_all_types": "Mọi loại",
+    "media_filter_images": "Hình ảnh",
+    "media_filter_type": "Loại tệp",
+    "media_filter_videos": "Video",
+    "media_no_results": "Không có phương tiện nào khớp",
+    "media_search_label": "Tìm phương tiện",
+    "media_search_placeholder": "Tìm phương tiện",
+    "media_trash_restore_failed": "Không khôi phục được tệp này.",
+    "media_upload": "Thêm phương tiện",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} bản đăng đang hoạt động",
+            "other": "{count} bản đăng đang hoạt động"
+        }
+    },
     "media_webcam_permission": "Cần quyền truy cập camera để chụp ảnh.",
     "media_webcam_title": "Chụp ảnh",
     "nav_home": "Trang chủ",

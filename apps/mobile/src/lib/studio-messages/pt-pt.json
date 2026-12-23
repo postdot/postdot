@@ -148,6 +148,42 @@
     "inbox_assist_failed_message": "O assistente não conseguiu ajudar neste comentário. Tente de novo daqui a pouco.",
     "inbox_assist_unavailable_message": "O assistente ainda não foi configurado. Peça a um administrador para escolher um modelo nas Definições.",
     "manual_kit_share": "Partilhar",
+    "media_bulk_actions": "Ações em massa",
+    "media_bulk_clear_selection": "Desmarcar",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "Não foi possível eliminar um ficheiro. A utilização pode ter mudado.",
+            "many": "Não foi possível eliminar {count} ficheiros. A utilização pode ter mudado.",
+            "other": "Não foi possível eliminar {count} ficheiros. A utilização pode ter mudado."
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "Eliminar este ficheiro?",
+            "many": "Eliminar {count} ficheiros?",
+            "other": "Eliminar {count} ficheiros?"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "{count} selecionado",
+            "many": "{count} selecionados",
+            "other": "{count} selecionados"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "Ficheiro movido para o lixo.",
+            "many": "{count} ficheiros movidos para o lixo.",
+            "other": "{count} ficheiros movidos para o lixo."
+        }
+    },
+    "media_delete_immediate": "Eliminado permanentemente sem opção de reposição.",
+    "media_delete_used_description": "Remova as referências antes de o eliminar.",
     "media_edit_image": "Editar imagem",
     "media_editor_aspect_free": "Livre",
     "media_editor_aspect_source": "Original",
@@ -157,6 +193,23 @@
     "media_editor_rotate_left": "Rodar à esquerda",
     "media_editor_straighten": "Endireitar",
     "media_editor_unreadable": "Não foi possível abrir esta imagem no editor.",
+    "media_filter_all_types": "Todos os tipos",
+    "media_filter_images": "Imagens",
+    "media_filter_type": "Tipo de ficheiro",
+    "media_filter_videos": "Vídeos",
+    "media_no_results": "Nenhuma multimédia corresponde a esta procura",
+    "media_search_label": "Procurar multimédia",
+    "media_search_placeholder": "Procurar multimédia",
+    "media_trash_restore_failed": "Não foi possível repor este ficheiro.",
+    "media_upload": "Adicionar multimédia",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} publicação ativa",
+            "many": "{count} publicações ativas",
+            "other": "{count} publicações ativas"
+        }
+    },
     "media_webcam_permission": "É necessário acesso à câmara para tirar uma fotografia.",
     "media_webcam_title": "Tirar uma fotografia",
     "nav_home": "Início",

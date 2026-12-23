@@ -148,6 +148,42 @@
     "inbox_assist_failed_message": "O assistente não conseguiu ajudar neste comentário. Tente novamente em instantes.",
     "inbox_assist_unavailable_message": "O assistente ainda não foi configurado. Peça a um administrador para escolher um modelo nas Configurações.",
     "manual_kit_share": "Compartilhar",
+    "media_bulk_actions": "Ações em massa",
+    "media_bulk_clear_selection": "Desmarcar",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "Um arquivo não pôde ser excluído. O uso pode ter mudado.",
+            "many": "{count} arquivos não puderam ser excluídos. O uso pode ter mudado.",
+            "other": "{count} arquivos não puderam ser excluídos. O uso pode ter mudado."
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "Excluir este arquivo?",
+            "many": "Excluir {count} arquivos?",
+            "other": "Excluir {count} arquivos?"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "{count} selecionado",
+            "many": "{count} selecionados",
+            "other": "{count} selecionados"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "Arquivo movido para a lixeira.",
+            "many": "{count} arquivos movidos para a lixeira.",
+            "other": "{count} arquivos movidos para a lixeira."
+        }
+    },
+    "media_delete_immediate": "Excluído permanentemente, sem restauração possível.",
+    "media_delete_used_description": "Remova as referências antes de excluir.",
     "media_edit_image": "Editar imagem",
     "media_editor_aspect_free": "Livre",
     "media_editor_aspect_source": "Original",
@@ -157,6 +193,23 @@
     "media_editor_rotate_left": "Girar à esquerda",
     "media_editor_straighten": "Alinhar",
     "media_editor_unreadable": "Esta imagem não pôde ser aberta no editor.",
+    "media_filter_all_types": "Todos os tipos",
+    "media_filter_images": "Imagens",
+    "media_filter_type": "Tipo de arquivo",
+    "media_filter_videos": "Vídeos",
+    "media_no_results": "Nenhuma mídia corresponde a esta pesquisa",
+    "media_search_label": "Pesquisar mídia",
+    "media_search_placeholder": "Pesquisar mídia",
+    "media_trash_restore_failed": "Este arquivo não pôde ser restaurado.",
+    "media_upload": "Adicionar mídia",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} publicação ativa",
+            "many": "{count} publicações ativas",
+            "other": "{count} publicações ativas"
+        }
+    },
     "media_webcam_permission": "É preciso acesso à câmera para tirar uma foto.",
     "media_webcam_title": "Tirar uma foto",
     "nav_home": "Início",

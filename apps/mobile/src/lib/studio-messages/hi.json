@@ -148,6 +148,38 @@
     "inbox_assist_failed_message": "सहायक इस टिप्पणी में मदद नहीं कर सका। थोड़ी देर में फिर प्रयास करें।",
     "inbox_assist_unavailable_message": "सहायक अभी सेट नहीं है। किसी व्यवस्थापक से सेटिंग में मॉडल चुनने को कहें।",
     "manual_kit_share": "साझा करें",
+    "media_bulk_actions": "समूह क्रियाएँ",
+    "media_bulk_clear_selection": "चयन हटाएँ",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "एक फ़ाइल हटाई नहीं जा सकी। इसका उपयोग बदल गया हो सकता है।",
+            "other": "{count} फ़ाइलें हटाई नहीं जा सकीं। उनका उपयोग बदल गया हो सकता है।"
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "यह फ़ाइल हटाएँ?",
+            "other": "{count} फ़ाइलें हटाएँ?"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "{count} चुना गया",
+            "other": "{count} चुने गए"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "फ़ाइल ट्रैश में चली गई।",
+            "other": "{count} फ़ाइलें ट्रैश में चली गईं।"
+        }
+    },
+    "media_delete_immediate": "हमेशा के लिए हट जाती है, बहाली का विकल्प नहीं।",
+    "media_delete_used_description": "हटाने से पहले इसके संदर्भ हटाएँ।",
     "media_edit_image": "छवि संपादित करें",
     "media_editor_aspect_free": "मुक्त",
     "media_editor_aspect_source": "मूल",
@@ -157,6 +189,22 @@
     "media_editor_rotate_left": "बाईं ओर घुमाएँ",
     "media_editor_straighten": "सीधा करें",
     "media_editor_unreadable": "यह छवि संपादक में नहीं खुल सकी।",
+    "media_filter_all_types": "सभी प्रकार",
+    "media_filter_images": "छवियाँ",
+    "media_filter_type": "फ़ाइल प्रकार",
+    "media_filter_videos": "वीडियो",
+    "media_no_results": "इस खोज से कोई मीडिया नहीं मिला",
+    "media_search_label": "मीडिया खोजें",
+    "media_search_placeholder": "मीडिया खोजें",
+    "media_trash_restore_failed": "यह फ़ाइल बहाल नहीं हो सकी।",
+    "media_upload": "मीडिया जोड़ें",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} सक्रिय पब्लिकेशन",
+            "other": "{count} सक्रिय पब्लिकेशन"
+        }
+    },
     "media_webcam_permission": "फ़ोटो लेने के लिए कैमरा एक्सेस ज़रूरी है।",
     "media_webcam_title": "फ़ोटो लें",
     "nav_home": "होम",

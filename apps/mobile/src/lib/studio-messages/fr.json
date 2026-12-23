@@ -148,6 +148,42 @@
     "inbox_assist_failed_message": "L’assistant n’a pas pu aider pour ce commentaire. Réessayez dans un instant.",
     "inbox_assist_unavailable_message": "L’assistant n’est pas encore configuré. Demandez à un administrateur de choisir un modèle dans les Réglages.",
     "manual_kit_share": "Partager",
+    "media_bulk_actions": "Actions groupées",
+    "media_bulk_clear_selection": "Désélectionner",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "Un fichier n’a pas pu être supprimé. Son utilisation a peut-être changé.",
+            "many": "{count} fichiers n’ont pas pu être supprimés. Leur utilisation a peut-être changé.",
+            "other": "{count} fichiers n’ont pas pu être supprimés. Leur utilisation a peut-être changé."
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "Supprimer ce fichier ?",
+            "many": "Supprimer {count} fichiers ?",
+            "other": "Supprimer {count} fichiers ?"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "{count} sélectionné",
+            "many": "{count} sélectionnés",
+            "other": "{count} sélectionnés"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "Fichier déplacé dans la corbeille.",
+            "many": "{count} fichiers déplacés dans la corbeille.",
+            "other": "{count} fichiers déplacés dans la corbeille."
+        }
+    },
+    "media_delete_immediate": "Suppression définitive, sans restauration possible.",
+    "media_delete_used_description": "Retirez ses références avant de le supprimer.",
     "media_edit_image": "Modifier l’image",
     "media_editor_aspect_free": "Libre",
     "media_editor_aspect_source": "Original",
@@ -157,6 +193,23 @@
     "media_editor_rotate_left": "Pivoter vers la gauche",
     "media_editor_straighten": "Redresser",
     "media_editor_unreadable": "Cette image n’a pas pu être ouverte dans l’éditeur.",
+    "media_filter_all_types": "Tous les types",
+    "media_filter_images": "Images",
+    "media_filter_type": "Type de fichier",
+    "media_filter_videos": "Vidéos",
+    "media_no_results": "Aucun média ne correspond à cette recherche",
+    "media_search_label": "Rechercher un média",
+    "media_search_placeholder": "Rechercher un média",
+    "media_trash_restore_failed": "Impossible de restaurer ce fichier.",
+    "media_upload": "Ajouter un média",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} publication active",
+            "many": "{count} publications actives",
+            "other": "{count} publications actives"
+        }
+    },
     "media_webcam_permission": "L’accès à la caméra est nécessaire pour prendre une photo.",
     "media_webcam_title": "Prendre une photo",
     "nav_home": "Accueil",

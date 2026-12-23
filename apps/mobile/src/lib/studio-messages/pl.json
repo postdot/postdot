@@ -148,6 +148,46 @@
     "inbox_assist_failed_message": "Asystent nie mógł pomóc w tym komentarzu. Spróbuj ponownie za chwilę.",
     "inbox_assist_unavailable_message": "Asystent nie został jeszcze ustawiony. Poproś administratora o wybranie modelu w Ustawieniach.",
     "manual_kit_share": "Udostępnij",
+    "media_bulk_actions": "Akcje zbiorcze",
+    "media_bulk_clear_selection": "Odznacz",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "Nie udało się usunąć jednego pliku. Jego użycie mogło się zmienić.",
+            "few": "Nie udało się usunąć {count} plików. Ich użycie mogło się zmienić.",
+            "many": "Nie udało się usunąć {count} plików. Ich użycie mogło się zmienić.",
+            "other": "Nie udało się usunąć {count} plików. Ich użycie mogło się zmienić."
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "Usunąć ten plik?",
+            "few": "Usunąć {count} pliki?",
+            "many": "Usunąć {count} plików?",
+            "other": "Usunąć {count} plików?"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "{count} wybrany",
+            "few": "{count} wybrane",
+            "many": "{count} wybranych",
+            "other": "{count} wybranych"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "Plik przeniesiono do kosza.",
+            "few": "{count} pliki przeniesiono do kosza.",
+            "many": "{count} plików przeniesiono do kosza.",
+            "other": "{count} plików przeniesiono do kosza."
+        }
+    },
+    "media_delete_immediate": "Trwale usunięty bez możliwości przywrócenia.",
+    "media_delete_used_description": "Usuń odniesienia do niego przed usunięciem.",
     "media_edit_image": "Edytuj obraz",
     "media_editor_aspect_free": "Dowolne",
     "media_editor_aspect_source": "Oryginalne",
@@ -157,6 +197,24 @@
     "media_editor_rotate_left": "Obróć w lewo",
     "media_editor_straighten": "Wyprostować",
     "media_editor_unreadable": "Nie można otworzyć tego obrazu w edytorze.",
+    "media_filter_all_types": "Wszystkie typy",
+    "media_filter_images": "Obrazy",
+    "media_filter_type": "Typ pliku",
+    "media_filter_videos": "Filmy",
+    "media_no_results": "Żadne media nie pasują do tego wyszukiwania",
+    "media_search_label": "Wyszukaj media",
+    "media_search_placeholder": "Wyszukaj media",
+    "media_trash_restore_failed": "Nie udało się przywrócić tego pliku.",
+    "media_upload": "Dodaj media",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} aktywna publikacja",
+            "few": "{count} aktywne publikacje",
+            "many": "{count} aktywnych publikacji",
+            "other": "{count} aktywnych publikacji"
+        }
+    },
     "media_webcam_permission": "Aby zrobić zdjęcie, wymagany jest dostęp do aparatu.",
     "media_webcam_title": "Zrób zdjęcie",
     "nav_home": "Strona główna",

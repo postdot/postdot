@@ -148,6 +148,38 @@
     "inbox_assist_failed_message": "Der Assistent konnte bei diesem Kommentar nicht helfen. Versuche es gleich erneut.",
     "inbox_assist_unavailable_message": "Der Assistent ist noch nicht eingerichtet. Ein Administrator kann in den Einstellungen ein Modell auswählen.",
     "manual_kit_share": "Teilen",
+    "media_bulk_actions": "Massenaktionen",
+    "media_bulk_clear_selection": "Auswahl aufheben",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "Eine Datei konnte nicht gelöscht werden. Ihre Verwendung hat sich möglicherweise geändert.",
+            "other": "{count} Dateien konnten nicht gelöscht werden. Ihre Verwendung hat sich möglicherweise geändert."
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "Diese Datei löschen?",
+            "other": "{count} Dateien löschen?"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "{count} ausgewählt",
+            "other": "{count} ausgewählt"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "Datei in den Papierkorb verschoben.",
+            "other": "{count} Dateien in den Papierkorb verschoben."
+        }
+    },
+    "media_delete_immediate": "Endgültig gelöscht ohne Option zur Wiederherstellung.",
+    "media_delete_used_description": "Entfernen Sie Verweise auf diese Datei, bevor Sie sie löschen.",
     "media_edit_image": "Bild bearbeiten",
     "media_editor_aspect_free": "Frei",
     "media_editor_aspect_source": "Original",
@@ -157,6 +189,22 @@
     "media_editor_rotate_left": "Nach links drehen",
     "media_editor_straighten": "Begradigen",
     "media_editor_unreadable": "Dieses Bild konnte im Editor nicht geöffnet werden.",
+    "media_filter_all_types": "Alle Typen",
+    "media_filter_images": "Bilder",
+    "media_filter_type": "Dateityp",
+    "media_filter_videos": "Videos",
+    "media_no_results": "Keine Medien entsprechen dieser Suche",
+    "media_search_label": "Medien suchen",
+    "media_search_placeholder": "Medien durchsuchen",
+    "media_trash_restore_failed": "Diese Datei konnte nicht wiederhergestellt werden.",
+    "media_upload": "Medien hinzufügen",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} aktive Veröffentlichung",
+            "other": "{count} aktive Veröffentlichungen"
+        }
+    },
     "media_webcam_permission": "Kamerazugriff ist erforderlich, um ein Foto aufzunehmen.",
     "media_webcam_title": "Foto aufnehmen",
     "nav_home": "Startseite",

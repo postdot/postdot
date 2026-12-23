@@ -148,6 +148,38 @@
     "inbox_assist_failed_message": "اسسٹنٹ اس تبصرے میں مدد نہ کر سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
     "inbox_assist_unavailable_message": "اسسٹنٹ ابھی سیٹ اپ نہیں ہوا۔ کسی منتظم سے ترتیبات میں ماڈل منتخب کرنے کو کہیں۔",
     "manual_kit_share": "شیئر کریں",
+    "media_bulk_actions": "اجتماعی اعمال",
+    "media_bulk_clear_selection": "انتخاب ہٹائیں",
+    "media_bulk_delete_partial_error": {
+        "by": "count",
+        "forms": {
+            "one": "ایک فائل حذف نہیں ہو سکی۔ اس کا استعمال بدل گیا ہوگا۔",
+            "other": "{count} فائلیں حذف نہیں ہو سکیں۔ ان کا استعمال بدل گیا ہوگا۔"
+        }
+    },
+    "media_bulk_delete_title": {
+        "by": "count",
+        "forms": {
+            "one": "یہ فائل حذف کریں؟",
+            "other": "{count} فائلیں حذف کریں؟"
+        }
+    },
+    "media_bulk_selected": {
+        "by": "count",
+        "forms": {
+            "one": "{count} منتخب",
+            "other": "{count} منتخب"
+        }
+    },
+    "media_bulk_trash_delete_success": {
+        "by": "count",
+        "forms": {
+            "one": "فائل ردی کی ٹوکری میں منتقل ہو گئی۔",
+            "other": "{count} فائلیں ردی کی ٹوکری میں منتقل ہو گئیں۔"
+        }
+    },
+    "media_delete_immediate": "بحالی کے کسی امکان کے بغیر مستقل حذف۔",
+    "media_delete_used_description": "حذف کرنے سے پہلے اس کے حوالے ہٹائیں۔",
     "media_edit_image": "تصویر میں ترمیم",
     "media_editor_aspect_free": "آزاد",
     "media_editor_aspect_source": "اصل",
@@ -157,6 +189,22 @@
     "media_editor_rotate_left": "بائیں گھمائیں",
     "media_editor_straighten": "سیدھا کریں",
     "media_editor_unreadable": "یہ تصویر ایڈیٹر میں نہیں کھل سکی۔",
+    "media_filter_all_types": "تمام اقسام",
+    "media_filter_images": "تصاویر",
+    "media_filter_type": "فائل کی قسم",
+    "media_filter_videos": "ویڈیوز",
+    "media_no_results": "اس تلاش سے کوئی میڈیا مطابقت نہیں رکھتا",
+    "media_search_label": "میڈیا تلاش کریں",
+    "media_search_placeholder": "میڈیا تلاش کریں",
+    "media_trash_restore_failed": "یہ فائل بحال نہیں ہو سکی۔",
+    "media_upload": "میڈیا شامل کریں",
+    "media_usage_active": {
+        "by": "count",
+        "forms": {
+            "one": "{count} فعال اشاعت",
+            "other": "{count} فعال اشاعتیں"
+        }
+    },
     "media_webcam_permission": "تصویر لینے کے لیے کیمرے تک رسائی ضروری ہے۔",
     "media_webcam_title": "تصویر لیں",
     "nav_home": "ہوم",
