@@ -905,3 +905,5 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
       [Worklog](../../worklogs/2026-12-11-BROWSER-323.md)
 - [x] **[DOCS-962]** Split Assistant setup guidance from the Studio guide and repair related references `Priority: 🔵` `Complexity: M` `Completed: 2026-12-12`
       [Worklog](../../worklogs/2026-12-12-DOCS-962.md)
+- [x] **[RELEASE-1005]** Publish Postdot 0.12.0 `Priority: 🔴` `Complexity: M` Completed: 2026-12-23
+  [Worklog](../../worklogs/2026-12-23-RELEASE-1005.md)
