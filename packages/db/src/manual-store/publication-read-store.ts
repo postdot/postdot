@@ -953,21 +953,23 @@ export function createPublicationReadStore(
         ),
         -- One group per post answers both questions, how many publications and how many posts,
         -- in a single pass: a count(distinct) per state sorted the whole set ten times.
+        -- The casts keep the outer sums whole numbers: PostgreSQL adds bigints up into a numeric,
+        -- which its driver hands over as text.
         post_counts as (
-            select count(*) as total,
-                   sum(case when delivery_mode = 'manual' then 1 else 0 end) as manual,
-                   sum(case when delivery_mode = 'automatic' then 1 else 0 end) as automatic,
-                   sum(case when state = 'scheduled' then 1 else 0 end) as scheduled,
-                   sum(case when state = 'scheduled'
+            select cast(count(*) as integer) as total,
+                   cast(sum(case when delivery_mode = 'manual' then 1 else 0 end) as integer) as manual,
+                   cast(sum(case when delivery_mode = 'automatic' then 1 else 0 end) as integer) as automatic,
+                   cast(sum(case when state = 'scheduled' then 1 else 0 end) as integer) as scheduled,
+                   cast(sum(case when state = 'scheduled'
                                  and delivery_mode = 'manual'
                                  and review_state = 'compatible'
                                  and recurrence_paused_at is null
                                  and scheduled_at <= ?9
-                            then 1 else 0 end) as confirmation_pending,
-                   sum(case when state = 'planned' then 1 else 0 end) as planned,
-                   sum(case when state = 'draft' then 1 else 0 end) as draft,
-                   sum(case when state = 'published' then 1 else 0 end) as published,
-                   sum(case when state = 'cancelled' then 1 else 0 end) as cancelled
+                            then 1 else 0 end) as integer) as confirmation_pending,
+                   cast(sum(case when state = 'planned' then 1 else 0 end) as integer) as planned,
+                   cast(sum(case when state = 'draft' then 1 else 0 end) as integer) as draft,
+                   cast(sum(case when state = 'published' then 1 else 0 end) as integer) as published,
+                   cast(sum(case when state = 'cancelled' then 1 else 0 end) as integer) as cancelled
             from visible_publications
             group by postId
         )
