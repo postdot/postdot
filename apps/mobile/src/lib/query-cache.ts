@@ -258,6 +258,7 @@ export const queryKeys = {
         `${queryKeys.project(projectId)}first-comment:${publicationId}`,
     home: (projectId: string) => `${queryKeys.project(projectId)}home`,
     channels: (projectId: string) => `${queryKeys.project(projectId)}channels`,
+    networks: () => 'user:networks',
     channelCare: (projectId: string) => `${queryKeys.channels(projectId)}:care`,
     channelRhythm: (projectId: string, channelId: string) =>
         `${queryKeys.channels(projectId)}:rhythm:${channelId}`,

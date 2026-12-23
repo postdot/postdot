@@ -1,12 +1,13 @@
 import type { Channel } from '@postdot/client'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { FlatList, Linking, Pressable, RefreshControl, Text, View } from 'react-native'
+import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { providerLabel } from '../components/brand/provider-brand-marks'
+import { ConnectPanel } from '../components/channels/ConnectPanel'
 import { RhythmPanel } from '../components/channels/RhythmPanel'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
@@ -45,11 +46,11 @@ interface CaredChannel {
 
 /**
  * Where the project publishes: whether each channel works, its name and how
- * often it posts. Connecting an account goes through Studio in the browser,
- * where the networks send the person back.
+ * often it posts.
  */
 export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
-    const { say, t, theme, client, connection, projectId, projects, expireSession } = useApp()
+    const { say, t, theme, client, projectId, projects, expireSession } = useApp()
+    const router = useRouter()
     const [openedId, setOpenedId] = useState<string | null>(null)
     const workspaceId = projects.find(({ id }) => id === projectId)?.workspaceId ?? null
 
@@ -90,13 +91,6 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
         if (isAuthenticationError(query.error)) void expireSession()
     }, [query.error, expireSession])
 
-    const openStudio = () => {
-        if (connection === null || projectId === null) return
-        void Linking.openURL(
-            `${connection.serverUrl}/dashboard/projects/${encodeURIComponent(projectId)}/channels`
-        ).catch(() => showToast(t('pub_action_failed')))
-    }
-
     return (
         <SafeAreaView
             style={{ flex: 1, backgroundColor: theme.background }}
@@ -104,7 +98,11 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
             <ScreenHeader
                 title={say('nav_channels')}
                 onBack={onClose}
-                action={{ icon: 'plus', label: say('channel_add'), onPress: openStudio }}
+                action={{
+                    icon: 'plus',
+                    label: say('channel_add'),
+                    onPress: () => router.push('/channel-new'),
+                }}
             />
             {query.data === undefined ? (
                 <View style={{ padding: 20 }}>
@@ -150,7 +148,6 @@ export function ChannelsScreen({ onClose }: { readonly onClose: () => void }) {
                     key={opened.channel.id}
                     item={opened}
                     onClose={() => setOpenedId(null)}
-                    onStudio={openStudio}
                 />
             )}
         </SafeAreaView>
@@ -237,15 +234,13 @@ function StandingLine({ standing }: { readonly standing: ChannelStanding | null 
 function ChannelSheet({
     item: { channel, revision, standing },
     onClose,
-    onStudio,
 }: {
     readonly item: CaredChannel
     readonly onClose: () => void
-    readonly onStudio: () => void
 }) {
     const { say, t, theme, client, projectId, expireSession } = useApp()
     const router = useRouter()
-    const [page, setPage] = useState<'main' | 'name' | 'rhythm' | 'archive'>('main')
+    const [page, setPage] = useState<'main' | 'name' | 'rhythm' | 'archive' | 'connect'>('main')
     const [name, setName] = useState(channel.name)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState<string | null>(null)
@@ -308,7 +303,16 @@ function ChannelSheet({
                 return true
             }}>
             {error === null ? null : <ErrorBanner message={error} />}
-            {page === 'rhythm' ? (
+            {page === 'connect' ? (
+                <ConnectPanel
+                    channelId={channel.id}
+                    network={channel.profileId}
+                    onConnected={() => {
+                        onClose()
+                        showToast(say('channel_connected'))
+                    }}
+                />
+            ) : page === 'rhythm' ? (
                 <RhythmPanel channelId={channel.id} onSaved={() => setPage('main')} />
             ) : page === 'name' ? (
                 <View style={{ gap: 12 }}>
@@ -365,9 +369,11 @@ function ChannelSheet({
                     <StandingLine standing={standing} />
                     {standing?.reconnect === true && canManage ? (
                         <ActionButton
-                            label={t('channel_connect_in_studio')}
+                            label={say('provider_connect_title', {
+                                provider: providerLabel(channel.profileId) ?? channel.name,
+                            })}
                             icon="link"
-                            onPress={onStudio}
+                            onPress={() => setPage('connect')}
                         />
                     ) : null}
                     {archived ? null : (

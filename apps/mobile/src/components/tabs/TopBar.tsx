@@ -148,7 +148,7 @@ export function TopBar() {
                             borderRadius: RADIUS_SM,
                             opacity: pressed ? 0.6 : 1,
                         })}>
-                        <SolarIcon name="chat" color={theme.ink} size={22} />
+                        <SolarIcon name="chatRound" color={theme.ink} size={22} />
                     </Pressable>
                 </View>
                 <OfflineBanner />

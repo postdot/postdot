@@ -1,0 +1,262 @@
+import type { Channel, PostdotClient } from '@postdot/client'
+
+import { parseApiError, unwrap } from './api'
+import { studioKey, type StudioMessageKey } from './studio-messages'
+
+export interface ConnectionField {
+    readonly name: string
+    readonly required: boolean
+    readonly secret: boolean
+    readonly kind: 'text' | 'number' | 'list'
+}
+
+/** How the server says an account is connected: through the network's page, or with a key. */
+export interface ConnectionForm {
+    readonly method: 'link' | 'token'
+    readonly ready: boolean
+    readonly fields: readonly ConnectionField[]
+}
+
+export interface Network {
+    readonly id: string
+    readonly connection: ConnectionForm | null
+}
+
+export interface ConnectionLink {
+    readonly id: string
+    readonly state: 'waiting' | 'connected' | 'expired'
+    readonly lastOutcome: string | null
+}
+
+interface Answer<T> {
+    readonly data: T | null
+    readonly error: unknown
+    readonly status: number
+}
+
+/** The routes the shared client type leaves out, as the server declares them. */
+interface ConnectRoutes {
+    readonly 'channel-profile-presets': {
+        get(): Promise<
+            Answer<{
+                readonly presets: readonly {
+                    readonly id: string
+                    readonly connection?: ConnectionForm
+                }[]
+            }>
+        >
+    }
+    projects(args: { readonly projectId: string }): {
+        readonly channels: ((args: { readonly channelId: string }) => {
+            readonly 'connection-links': {
+                post(
+                    body: Values
+                ): Promise<Answer<{ readonly link: ConnectionLink; readonly url: string }>>
+            } & ((args: { readonly linkId: string }) => {
+                get(): Promise<Answer<{ readonly link: ConnectionLink }>>
+            })
+            readonly publisher: Readonly<
+                Record<
+                    string,
+                    { readonly connect: { post(body: Values): Promise<Answer<unknown>> } }
+                >
+            >
+        }) & {
+            post(body: {
+                readonly name: string
+                readonly profile: string
+                readonly executionMode?: 'manual'
+            }): Promise<Answer<{ readonly channel: Channel }>>
+        }
+    }
+}
+
+export type Values = Readonly<Record<string, string | number | readonly string[]>>
+
+const routes = (client: PostdotClient) => client.api as unknown as ConnectRoutes
+
+/** Every network this server knows, and how each one is connected. */
+export async function listNetworks(client: PostdotClient): Promise<readonly Network[]> {
+    const { presets } = unwrap(await routes(client)['channel-profile-presets'].get())
+    return presets.map(({ id, connection }) => ({ id, connection: connection ?? null }))
+}
+
+export async function addChannel(
+    client: PostdotClient,
+    projectId: string,
+    channel: { readonly name: string; readonly network: string; readonly byHand: boolean }
+): Promise<Channel> {
+    return unwrap(
+        await routes(client)
+            .projects({ projectId })
+            .channels.post({
+                name: channel.name,
+                profile: channel.network,
+                ...(channel.byHand ? { executionMode: 'manual' as const } : {}),
+            })
+    ).channel
+}
+
+export async function connectWithToken(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string,
+    network: string,
+    values: Values
+): Promise<void> {
+    const publisher = routes(client).projects({ projectId }).channels({ channelId }).publisher
+    const answer = await publisher[network]!.connect.post(values)
+    if (answer.error !== null) throw parseApiError(answer.status, answer.error)
+}
+
+export async function askConnectionLink(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string,
+    values: Values
+): Promise<{ readonly link: ConnectionLink; readonly url: string }> {
+    return unwrap(
+        await routes(client)
+            .projects({ projectId })
+            .channels({ channelId })
+            ['connection-links'].post(values)
+    )
+}
+
+export async function readConnectionLink(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string,
+    linkId: string
+): Promise<ConnectionLink> {
+    return unwrap(
+        await routes(client)
+            .projects({ projectId })
+            .channels({ channelId })
+            ['connection-links']({ linkId })
+            .get()
+    ).link
+}
+
+/** What somebody typed, as the server takes it; null while something required is missing. */
+export function connectionValues(
+    fields: readonly ConnectionField[],
+    typed: Readonly<Record<string, string>>
+): Values | null {
+    const values: Record<string, string | number | readonly string[]> = {}
+    for (const { name, kind, required } of fields) {
+        const text = (typed[name] ?? '').trim()
+        if (text === '') {
+            if (required) return null
+            continue
+        }
+        if (kind === 'list') values[name] = text.split(/[\s,]+/u).filter(Boolean)
+        else if (kind === 'number') {
+            const number = Number(text)
+            if (!Number.isInteger(number)) return null
+            values[name] = number
+        } else values[name] = text
+    }
+    return values
+}
+
+/** The words Studio uses for each field, by network. */
+const fieldWords: Readonly<Record<string, Readonly<Record<string, StudioMessageKey>>>> = {
+    bluesky: {
+        handle: studioKey('provider_handle'),
+    },
+    mastodon: {
+        instanceUrl: studioKey('provider_instance'),
+    },
+    devto: {
+        apiKey: studioKey('provider_devto_api_key'),
+    },
+    telegram: {
+        botToken: studioKey('provider_bot_token'),
+        chatReference: studioKey('provider_telegram_channel_id'),
+    },
+    discord: {
+        botToken: studioKey('provider_bot_token'),
+        channelId: studioKey('provider_discord_channel_id'),
+    },
+    ghost: {
+        siteUrl: studioKey('provider_ghost_site_url'),
+        adminApiKey: studioKey('provider_ghost_admin_api_key'),
+    },
+    slack: {
+        botToken: studioKey('provider_slack_bot_token'),
+        channelId: studioKey('provider_slack_channel_id'),
+    },
+    matrix: {
+        homeserverUrl: studioKey('provider_matrix_homeserver_url'),
+        roomId: studioKey('provider_matrix_room_id'),
+        accessToken: studioKey('provider_matrix_access_token'),
+    },
+    misskey: {
+        siteUrl: studioKey('provider_misskey_site_url'),
+        accessToken: studioKey('provider_misskey_access_token'),
+    },
+    pixelfed: {
+        instanceUrl: studioKey('provider_pixelfed_instance_url'),
+        accessToken: studioKey('provider_pixelfed_access_token'),
+    },
+    reddit: {
+        accessToken: studioKey('provider_reddit_access_token'),
+        subreddit: studioKey('provider_reddit_subreddit_label'),
+    },
+    medium: {
+        accessToken: studioKey('provider_medium_access_token'),
+        publicationId: studioKey('provider_medium_publication_id_label'),
+    },
+    hashnode: {
+        publicationHost: studioKey('provider_hashnode_publication_host'),
+        accessToken: studioKey('provider_hashnode_access_token'),
+    },
+    wordpress: {
+        siteUrl: studioKey('provider_wordpress_site_url'),
+        username: studioKey('provider_wordpress_username'),
+        applicationPassword: studioKey('provider_wordpress_application_password'),
+    },
+    discourse: {
+        siteUrl: studioKey('provider_discourse_site_url'),
+        apiUsername: studioKey('provider_discourse_api_username'),
+        apiKey: studioKey('provider_discourse_api_key'),
+        categoryId: studioKey('provider_discourse_category_id'),
+    },
+    lemmy: {
+        instanceUrl: studioKey('provider_lemmy_installation_url'),
+        accessToken: studioKey('provider_lemmy_access_token'),
+        communityName: studioKey('provider_lemmy_community_name'),
+    },
+    nostr: {
+        privateKey: studioKey('provider_nostr_private_key'),
+        relays: studioKey('provider_nostr_relays_label'),
+    },
+    pinterest: {
+        accessToken: studioKey('provider_pinterest_access_token'),
+        boardId: studioKey('provider_pinterest_board_id'),
+    },
+    micropub: {
+        endpointUrl: studioKey('provider_micropub_endpoint_url'),
+        accessToken: studioKey('provider_micropub_access_token'),
+    },
+    threads: {
+        accessToken: studioKey('provider_threads_access_token'),
+    },
+    tiktok: {
+        accessToken: studioKey('provider_tiktok_access_token'),
+        refreshToken: studioKey('provider_tiktok_refresh_token'),
+        clientKey: studioKey('provider_tiktok_client_key'),
+        clientSecret: studioKey('provider_tiktok_client_secret'),
+    },
+}
+
+/** Null for a field a newer server asks for: its own name is shown then. */
+export function fieldWord(network: string, field: string): StudioMessageKey | null {
+    return fieldWords[network]?.[field] ?? null
+}
+
+/** Asked for nowhere: no screen can explain it to a person holding a phone. */
+export function asksFor(network: string, field: ConnectionField): boolean {
+    return field.required || fieldWord(network, field.name) !== null
+}

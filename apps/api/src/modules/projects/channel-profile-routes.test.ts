@@ -192,11 +192,38 @@ describe('channel profile preset catalog and upgrade routes', () => {
             })
             expect(adminResponse.status).toBe(200)
             const adminBody = (await adminResponse.json()) as {
-                presets: { id: string; version: number }[]
+                presets: {
+                    id: string
+                    version: number
+                    connection?: { method: string; ready: boolean; fields: unknown[] }
+                }[]
             }
             expect(adminBody.presets.find(preset => preset.id === 'manual-message')?.version).toBe(
                 1
             )
+            // A client connects any network from this list alone: every one says how, and only
+            // the channel published by hand has nothing to say.
+            expect(
+                adminBody.presets
+                    .filter(preset => preset.connection === undefined)
+                    .map(preset => preset.id)
+            ).toEqual(['manual-message'])
+            const connection = (id: string) =>
+                adminBody.presets.find(preset => preset.id === id)?.connection
+            expect(connection('telegram')).toEqual({
+                method: 'token',
+                ready: true,
+                fields: [
+                    { name: 'botToken', required: true, secret: true, kind: 'text' },
+                    { name: 'chatReference', required: true, secret: false, kind: 'text' },
+                ],
+            })
+            expect(connection('mastodon')).toEqual({
+                method: 'link',
+                ready: true,
+                fields: [{ name: 'instanceUrl', required: true, secret: false, kind: 'text' }],
+            })
+            expect(connection('x')).toEqual({ method: 'link', ready: false, fields: [] })
             expect(adminBody.presets.find(preset => preset.id === 'devto')?.version).toBe(2)
             expect(adminBody.presets.find(preset => preset.id === 'x')?.version).toBe(4)
 
