@@ -303,3 +303,7 @@ voxtral
 loadingdone
 fraunces
 pixelates
+Parcelable
+kotlinx
+wholemodule
+xcconfig

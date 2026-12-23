@@ -107,6 +107,8 @@ interface AppState {
     setProjectId(projectId: string): Promise<void>
     /** Keeps an idea on the phone until the server answers. */
     keepIdea(text: string): Promise<void>
+    /** The ideas of this project still on the phone. */
+    waitingIdeas(): Promise<readonly string[]>
     disconnect(): Promise<void>
     expireSession(): Promise<void>
 }
@@ -397,6 +399,14 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         [connection, projectId]
     )
 
+    const waitingIdeas = useCallback(
+        async () =>
+            connection === null || projectId === null
+                ? []
+                : ideaOutbox.waiting(accountOf(connection), projectId),
+        [connection, projectId]
+    )
+
     const projectTimeZone = resolveProjectTimeZone(
         projects.find(project => project.id === projectId)?.timeZone
     )
@@ -582,6 +592,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             connect,
             setProjectId,
             keepIdea,
+            waitingIdeas,
             disconnect,
             expireSession,
         }),
@@ -595,6 +606,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             expireSession,
             expiredServerUrl,
             keepIdea,
+            waitingIdeas,
             locale,
             pendingPublication,
             projectId,

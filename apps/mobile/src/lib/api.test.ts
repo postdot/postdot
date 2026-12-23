@@ -479,24 +479,19 @@ describe('withUploadTimeout', () => {
 })
 
 describe('publicationForIntent', () => {
-    it('publishes now as automatic with an immediate schedule', () => {
-        expect(publicationForIntent({ kind: 'now' })).toEqual({
+    it('lets the server say when now is', () => {
+        expect(publicationForIntent({ kind: 'now' }, 'automatic')).toEqual({
             deliveryMode: 'automatic',
             scheduledAt: null,
             publishNow: true,
         })
     })
-    it('keeps scheduled creation manual at the chosen time', () => {
-        expect(publicationForIntent({ kind: 'later', scheduledAt: 42 })).toEqual({
-            deliveryMode: 'manual',
-            scheduledAt: 42,
-        })
-    })
-    it('saves drafts with no schedule', () => {
-        expect(publicationForIntent({ kind: 'draft' })).toEqual({
-            deliveryMode: 'manual',
-            scheduledAt: null,
-        })
+    it('publishes later the way the channel publishes', () => {
+        for (const delivery of ['automatic', 'manual'] as const)
+            expect(publicationForIntent({ kind: 'later', scheduledAt: 42 }, delivery)).toEqual({
+                deliveryMode: delivery,
+                scheduledAt: 42,
+            })
     })
 })
 

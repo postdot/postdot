@@ -41,6 +41,12 @@ export function createIdeaOutbox(storage: KeyValueStorage) {
         ideas.length === 0 ? storage.removeItem(KEY) : storage.setItem(KEY, JSON.stringify(ideas))
 
     return {
+        /** What this account wrote for a project and did not send yet. */
+        waiting: async (account: string, projectId: string): Promise<readonly string[]> =>
+            (await read(storage))
+                .filter(idea => idea.account === account && idea.projectId === projectId)
+                .map(({ text }) => text),
+
         keep: (idea: WaitingIdea) => next(async () => write([...(await read(storage)), idea])),
 
         /**

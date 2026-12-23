@@ -34,6 +34,7 @@ export function MoreScreen() {
                             '/approvals',
                             approvals > 0 ? formatLocaleNumber(locale, approvals) : undefined
                         )}
+                        {row('lightbulb', say('ideas_title'), '/ideas')}
                         {row('chart', say('nav_performance'), '/performance')}
                         {row('chat', t('assistant_title'), '/assistant')}
                     </GroupedSection>

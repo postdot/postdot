@@ -263,6 +263,8 @@ const en = {
         'Your API key does not allow this. Create a key that can delete posts in Studio, under Settings.',
     share_text_copied: 'Text copied. Paste it if the app leaves it out.',
     share_is_published: 'Is it published?',
+    ideas_deleted_message: 'Idea deleted',
+    ideas_empty_title: 'No ideas yet',
     idea_kept_offline: 'Kept on this phone. It is sent when the server answers.',
     offline_banner: 'No connection to the server. You see what was loaded before.',
     trash_empty_body:
@@ -757,6 +759,8 @@ const fr: Catalog = {
         'Votre clé API ne permet pas cette action. Dans Studio, sous Paramètres, créez une clé qui peut supprimer des publications.',
     share_text_copied: 'Texte copié. Collez-le si l’application l’oublie.',
     share_is_published: 'Est-ce publié ?',
+    ideas_deleted_message: 'Idée supprimée',
+    ideas_empty_title: 'Aucune idée pour l’instant',
     idea_kept_offline: 'Gardée sur ce téléphone. Elle part dès que le serveur répond.',
     offline_banner: 'Pas de connexion au serveur. Vous voyez ce qui a été chargé avant.',
     trash_empty_body:
@@ -1256,6 +1260,8 @@ const de: Catalog = {
         'Ihr API-Schlüssel erlaubt das nicht. Erstellen Sie in Studio unter Einstellungen einen Schlüssel, der Beiträge löschen darf.',
     share_text_copied: 'Text kopiert. Fügen Sie ihn ein, falls die App ihn weglässt.',
     share_is_published: 'Ist der Beitrag veröffentlicht?',
+    ideas_deleted_message: 'Idee gelöscht',
+    ideas_empty_title: 'Noch keine Ideen',
     idea_kept_offline:
         'Auf diesem Telefon gespeichert. Die Idee wird gesendet, sobald der Server antwortet.',
     offline_banner: 'Keine Verbindung zum Server. Sie sehen, was zuvor geladen wurde.',
@@ -1761,6 +1767,8 @@ const es: Catalog = {
         'Tu clave de API no lo permite. En Studio, en Ajustes, crea una clave que pueda eliminar publicaciones.',
     share_text_copied: 'Texto copiado. Pégalo si la aplicación lo omite.',
     share_is_published: '¿Está publicado?',
+    ideas_deleted_message: 'Idea eliminada',
+    ideas_empty_title: 'Aún no hay ideas',
     idea_kept_offline: 'Guardada en este teléfono. Se envía cuando el servidor responda.',
     offline_banner: 'Sin conexión con el servidor. Ves lo que se cargó antes.',
     trash_empty_body:
@@ -2258,6 +2266,8 @@ const it: Catalog = {
         'La tua chiave API non lo consente. In Studio, in Impostazioni, crea una chiave che possa eliminare i post.',
     share_text_copied: 'Testo copiato. Incollalo se l’app lo tralascia.',
     share_is_published: 'È pubblicato?',
+    ideas_deleted_message: 'Idea eliminata',
+    ideas_empty_title: 'Ancora nessuna idea',
     idea_kept_offline: 'Conservata su questo telefono. Parte quando il server risponde.',
     offline_banner: 'Nessuna connessione al server. Vedi ciò che era già stato caricato.',
     trash_empty_body:
@@ -2752,6 +2762,8 @@ const pt: Catalog = {
         'Sua chave de API não permite isso. No Studio, em Configurações, crie uma chave que possa excluir posts.',
     share_text_copied: 'Texto copiado. Cole-o se o aplicativo o deixar de fora.',
     share_is_published: 'Foi publicado?',
+    ideas_deleted_message: 'Ideia excluída',
+    ideas_empty_title: 'Nenhuma ideia ainda',
     idea_kept_offline: 'Guardada neste telefone. É enviada quando o servidor responder.',
     offline_banner: 'Sem conexão com o servidor. Você vê o que foi carregado antes.',
     trash_empty_body:
@@ -3247,6 +3259,8 @@ const ptPt: Catalog = {
         'A sua chave de API não o permite. No Studio, em Definições, crie uma chave que possa eliminar publicações.',
     share_text_copied: 'Texto copiado. Cole-o se a aplicação o deixar de fora.',
     share_is_published: 'Está publicado?',
+    ideas_deleted_message: 'Ideia eliminada',
+    ideas_empty_title: 'Ainda não há ideias',
     idea_kept_offline: 'Guardada neste telemóvel. É enviada quando o servidor responder.',
     offline_banner: 'Sem ligação ao servidor. Está a ver o que foi carregado antes.',
     trash_empty_body:
@@ -3740,6 +3754,8 @@ const nl: Catalog = {
         'Je API-sleutel staat dit niet toe. Maak in Studio, onder Instellingen, een sleutel die berichten mag verwijderen.',
     share_text_copied: 'Tekst gekopieerd. Plak hem als de app hem weglaat.',
     share_is_published: 'Is het gepubliceerd?',
+    ideas_deleted_message: 'Idee verwijderd',
+    ideas_empty_title: 'Nog geen ideeën',
     idea_kept_offline:
         'Bewaard op deze telefoon. Het idee wordt verstuurd zodra de server antwoordt.',
     offline_banner: 'Geen verbinding met de server. Je ziet wat eerder is geladen.',
@@ -4233,6 +4249,8 @@ const pl: Catalog = {
         'Twój klucz API na to nie pozwala. W Studio, w Ustawieniach, utwórz klucz, który może usuwać posty.',
     share_text_copied: 'Tekst skopiowany. Wklej go, jeśli aplikacja go pominie.',
     share_is_published: 'Czy post jest opublikowany?',
+    ideas_deleted_message: 'Pomysł usunięty',
+    ideas_empty_title: 'Nie ma jeszcze pomysłów',
     idea_kept_offline: 'Zapisano na tym telefonie. Pomysł zostanie wysłany, gdy serwer odpowie.',
     offline_banner: 'Brak połączenia z serwerem. Widzisz to, co wczytano wcześniej.',
     trash_empty_body:
@@ -4724,6 +4742,8 @@ const ja: Catalog = {
         'この API キーでは実行できません。Studio の設定で、投稿を削除できるキーを作成してください。',
     share_text_copied: 'テキストをコピーしました。アプリに反映されない場合は貼り付けてください。',
     share_is_published: '公開しましたか？',
+    ideas_deleted_message: 'アイデアを削除しました',
+    ideas_empty_title: 'アイデアはまだありません',
     idea_kept_offline: 'この端末に保存しました。サーバーに接続できたら送信します。',
     offline_banner: 'サーバーに接続できません。以前に読み込んだ内容を表示しています。',
     trash_empty_body:
@@ -5208,6 +5228,8 @@ const zh: Catalog = {
         '你的 API 密钥不允许此操作。请在 Studio 的设置中创建可以删除帖子的密钥。',
     share_text_copied: '文本已复制。如果应用没有带上，请粘贴。',
     share_is_published: '已经发布了吗？',
+    ideas_deleted_message: '想法已删除',
+    ideas_empty_title: '还没有想法',
     idea_kept_offline: '已保存在此手机上，服务器响应后会发送。',
     offline_banner: '无法连接服务器。显示的是之前加载的内容。',
     trash_empty_body: '已删除的帖子会保留在此处，直至被永久删除。恢复后即可回到删除前的状态。',
@@ -5683,6 +5705,8 @@ const ko: Catalog = {
         '이 API 키로는 할 수 없습니다. Studio의 설정에서 게시물을 삭제할 수 있는 키를 만드세요.',
     share_text_copied: '텍스트를 복사했습니다. 앱에 빠져 있으면 붙여넣으세요.',
     share_is_published: '게시했나요?',
+    ideas_deleted_message: '아이디어를 삭제했습니다',
+    ideas_empty_title: '아직 아이디어가 없습니다',
     idea_kept_offline: '이 휴대폰에 보관했습니다. 서버가 응답하면 전송됩니다.',
     offline_banner: '서버에 연결할 수 없습니다. 이전에 불러온 내용을 표시합니다.',
     trash_empty_body:
@@ -6172,6 +6196,8 @@ const id: Catalog = {
         'Kunci API Anda tidak mengizinkan ini. Di Studio, pada Pengaturan, buat kunci yang dapat menghapus postingan.',
     share_text_copied: 'Teks disalin. Tempelkan jika aplikasi tidak menyertakannya.',
     share_is_published: 'Sudah diterbitkan?',
+    ideas_deleted_message: 'Ide dihapus',
+    ideas_empty_title: 'Belum ada ide',
     idea_kept_offline: 'Disimpan di ponsel ini. Ide dikirim saat server menjawab.',
     offline_banner: 'Tidak ada koneksi ke server. Yang tampil adalah data yang dimuat sebelumnya.',
     trash_empty_body:
@@ -6660,6 +6686,8 @@ const ru: Catalog = {
         'Ваш API-ключ этого не позволяет. В Studio, в настройках, создайте ключ с правом удалять посты.',
     share_text_copied: 'Текст скопирован. Вставьте его, если приложение его пропустит.',
     share_is_published: 'Публикация вышла?',
+    ideas_deleted_message: 'Идея удалена',
+    ideas_empty_title: 'Идей пока нет',
     idea_kept_offline: 'Сохранено на этом телефоне. Идея отправится, когда сервер ответит.',
     offline_banner: 'Нет связи с сервером. Показано то, что было загружено раньше.',
     trash_empty_body:
@@ -7149,6 +7177,8 @@ const tr: Catalog = {
         'API anahtarınız buna izin vermiyor. Studio’da Ayarlar altında gönderi silebilen bir anahtar oluşturun.',
     share_text_copied: 'Metin kopyalandı. Uygulama eklemezse yapıştırın.',
     share_is_published: 'Yayımlandı mı?',
+    ideas_deleted_message: 'Fikir silindi',
+    ideas_empty_title: 'Henüz fikir yok',
     idea_kept_offline: 'Bu telefonda saklandı. Sunucu yanıt verince gönderilir.',
     offline_banner: 'Sunucuya bağlantı yok. Daha önce yüklenenleri görüyorsunuz.',
     trash_empty_body:
@@ -7639,6 +7669,8 @@ const vi: Catalog = {
         'Khóa API của bạn không cho phép việc này. Trong Studio, ở mục Cài đặt, hãy tạo khóa có quyền xóa bài đăng.',
     share_text_copied: 'Đã sao chép văn bản. Hãy dán nếu ứng dụng bỏ sót.',
     share_is_published: 'Đã đăng chưa?',
+    ideas_deleted_message: 'Đã xóa ý tưởng',
+    ideas_empty_title: 'Chưa có ý tưởng nào',
     idea_kept_offline: 'Đã lưu trên điện thoại này. Ý tưởng sẽ được gửi khi máy chủ phản hồi.',
     offline_banner: 'Không có kết nối đến máy chủ. Bạn đang xem nội dung đã tải trước đó.',
     trash_empty_body:
@@ -8118,6 +8150,8 @@ const th: Catalog = {
     trash_missing_capability: 'คีย์ API ของคุณไม่อนุญาตให้ทำสิ่งนี้ สร้างคีย์ที่ลบโพสต์ได้ใน Studio ที่หน้าการตั้งค่า',
     share_text_copied: 'คัดลอกข้อความแล้ว วางเองได้หากแอปไม่ได้นำไปด้วย',
     share_is_published: 'เผยแพร่แล้วหรือยัง',
+    ideas_deleted_message: 'ลบไอเดียแล้ว',
+    ideas_empty_title: 'ยังไม่มีไอเดีย',
     idea_kept_offline: 'เก็บไว้ในโทรศัพท์เครื่องนี้ และจะส่งเมื่อเซิร์ฟเวอร์ตอบกลับ',
     offline_banner: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กำลังแสดงข้อมูลที่โหลดไว้ก่อนหน้านี้',
     trash_empty_body: 'โพสต์ที่ลบจะอยู่ที่นี่จนกว่าจะถูกลบถาวร กู้คืนโพสต์หนึ่งเพื่อนำกลับมาเป็นเหมือนเดิม',
@@ -8588,6 +8622,8 @@ const hi: Catalog = {
         'आपकी API कुंजी इसकी अनुमति नहीं देती। Studio की सेटिंग में ऐसी कुंजी बनाएं जो पोस्ट हटा सके।',
     share_text_copied: 'टेक्स्ट कॉपी हो गया। ऐप में न आए तो उसे पेस्ट करें।',
     share_is_published: 'क्या यह प्रकाशित हो गया?',
+    ideas_deleted_message: 'विचार हटाया गया',
+    ideas_empty_title: 'अभी कोई विचार नहीं',
     idea_kept_offline: 'इस फ़ोन में रखा गया। सर्वर के जवाब देते ही भेजा जाएगा।',
     offline_banner: 'सर्वर से कनेक्शन नहीं है। आप पहले लोड की गई जानकारी देख रहे हैं।',
     trash_empty_body:
@@ -9067,6 +9103,8 @@ const ar: Catalog = {
         'مفتاح API لديك لا يسمح بذلك. أنشئ في Studio، ضمن الإعدادات، مفتاحًا يمكنه حذف المنشورات.',
     share_text_copied: 'نُسخ النص. الصقه إن لم يظهر في التطبيق.',
     share_is_published: 'هل نُشر؟',
+    ideas_deleted_message: 'حُذفت الفكرة',
+    ideas_empty_title: 'لا أفكار بعد',
     idea_kept_offline: 'حُفظت على هذا الهاتف، وتُرسل حين يستجيب الخادم.',
     offline_banner: 'لا يوجد اتصال بالخادم. ما تراه حُمِّل من قبل.',
     trash_empty_body: 'تبقى المنشورات المحذوفة هنا حتى تُحذف نهائيًا. استعد منشورًا لاستعادته كما كان.',
@@ -9548,6 +9586,8 @@ const fa: Catalog = {
         'کلید API شما این کار را مجاز نمی‌داند. در Studio، در تنظیمات، کلیدی بسازید که بتواند پست‌ها را حذف کند.',
     share_text_copied: 'متن کپی شد. اگر برنامه آن را نیاورد، بچسبانیدش.',
     share_is_published: 'منتشر شد؟',
+    ideas_deleted_message: 'ایده حذف شد',
+    ideas_empty_title: 'هنوز ایده‌ای نیست',
     idea_kept_offline: 'روی این گوشی نگه داشته شد و وقتی سرور پاسخ دهد فرستاده می‌شود.',
     offline_banner: 'ارتباط با سرور برقرار نیست. آنچه می‌بینید پیش‌تر بارگیری شده است.',
     trash_empty_body:
@@ -10036,6 +10076,8 @@ const ur: Catalog = {
         'آپ کی API کلید اس کی اجازت نہیں دیتی۔ Studio میں ترتیبات کے تحت ایسی کلید بنائیں جو پوسٹیں حذف کر سکے۔',
     share_text_copied: 'متن کاپی ہو گیا۔ اگر ایپ میں نہ آئے تو اسے پیسٹ کریں۔',
     share_is_published: 'کیا یہ شائع ہو گیا؟',
+    ideas_deleted_message: 'خیال حذف ہو گیا',
+    ideas_empty_title: 'ابھی کوئی خیال نہیں',
     idea_kept_offline: 'اس فون پر محفوظ ہے، سرور کے جواب دیتے ہی بھیج دیا جائے گا۔',
     offline_banner: 'سرور سے رابطہ نہیں ہے۔ آپ پہلے سے لوڈ شدہ مواد دیکھ رہے ہیں۔',
     trash_empty_body:

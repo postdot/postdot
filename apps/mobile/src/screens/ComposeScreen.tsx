@@ -42,6 +42,7 @@ import { BottomSheet } from '../components/primitives/BottomSheet'
 import { showToast } from '../components/Toast'
 import {
     CadenceConfirm,
+    Segmented,
     ConfirmSubject,
     DateTimePickerFields,
     ErrorBanner,
@@ -53,7 +54,6 @@ import {
     createPost,
     createProjectTag,
     getChannelProfile,
-    getPublicationEditor,
     getSourcePost,
     isAuthenticationError,
     isCadenceConflict,
@@ -61,6 +61,7 @@ import {
     listChannelSets,
     listChannelHealth,
     listChannels,
+    listPublisherConnections,
     listMediaPage,
     listProjects,
     listSignatures,
@@ -122,8 +123,10 @@ import {
     timestampFromCivil,
     type CivilDateTime,
 } from '../lib/dates'
+import { automaticChannels, type Delivery } from '../lib/delivery'
 import { editImage } from '../lib/image-editing'
 import { replyRandomByte, replyRequestId } from '../lib/inbox'
+import { formatList } from '../lib/list-format'
 import {
     appendPickedMedia,
     isVideoPickedMedia,
@@ -135,7 +138,12 @@ import {
     removeLibraryAttachment,
     type LibraryAttachment,
 } from '../lib/media-library'
-import { profileDefinition } from '../lib/publication-detail'
+import {
+    addDestinations,
+    editPublication,
+    scheduleDrafts,
+    type DraftToSchedule,
+} from '../lib/post-destinations'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { takeSeed } from '../lib/share'
 import { insertSignatureAtSelection } from '../lib/signatures'
@@ -151,13 +159,15 @@ type ScheduleMode = 'now' | 'later'
 
 interface PendingCadence {
     readonly conflict: CadenceConflictError
-    readonly intent: CreateIntent
-    readonly assetIds: readonly string[]
+    /** Goes on from where the cadence objected, with the person's agreement. */
+    readonly retry: (confirmation: string) => Promise<unknown>
 }
 
 interface ComposeCatalog {
     readonly channels: readonly Channel[]
     readonly profiles: ReadonlyMap<string, unknown>
+    /** The channels Postdot publishes on by itself. */
+    readonly automatic: ReadonlySet<string>
     /** Channels whose connection needs a person before a post would fail. */
     readonly needsAttention: ReadonlySet<string>
 }
@@ -245,6 +255,8 @@ export function ComposeScreen({
     // async, so a second tap in the same tick could otherwise start a
     // second upload run before the first setBusy lands.
     const submitting = useRef(false)
+    // A connected channel publishes by itself unless the person prefers to do it.
+    const [byHand, setByHand] = useState(false)
     const [cadence, setCadence] = useState<PendingCadence | null>(null)
     // Edit mode: the loaded server post and its editable publications.
     // The composer never autosaves or restores here, so an edit cannot
@@ -252,6 +264,8 @@ export function ComposeScreen({
     const [editData, setEditData] = useState<{
         readonly post: SourcePostLike
         readonly publications: readonly PostEditPublication[]
+        /** Channels the post already went out on, or tried to: not written again here. */
+        readonly goneOut: ReadonlySet<string>
         readonly initialScheduledAt: number | null
         readonly sharedTagIds: readonly string[]
         readonly tagIdsByPublication: ReadonlyMap<string, readonly string[]>
@@ -303,9 +317,17 @@ export function ComposeScreen({
     const loadCatalog = useCallback(
         async (signal: AbortSignal): Promise<ComposeCatalog> => {
             if (client === null || projectId === null) {
-                return { channels: [], profiles: noProfiles, needsAttention: noAttention }
+                return {
+                    channels: [],
+                    profiles: noProfiles,
+                    automatic: noAttention,
+                    needsAttention: noAttention,
+                }
             }
-            const loaded = await listChannels(client, projectId, signal)
+            const [loaded, connections] = await Promise.all([
+                listChannels(client, projectId, signal),
+                listPublisherConnections(client, projectId, signal),
+            ])
             const active = loaded.filter(channel => channel.state === 'active')
             // One profile read per channel, all sharing the screen's signal: a
             // tab switch cancels the whole set instead of letting it finish.
@@ -341,7 +363,12 @@ export function ComposeScreen({
                     return noAttention
                 }
             })()
-            return { channels: active, profiles: new Map(profiles), needsAttention: attention }
+            return {
+                channels: active,
+                profiles: new Map(profiles),
+                automatic: automaticChannels(active, connections),
+                needsAttention: attention,
+            }
         },
         [client, projectId]
     )
@@ -356,6 +383,9 @@ export function ComposeScreen({
         [profiles]
     )
     const needsAttention = catalog.data?.needsAttention ?? noAttention
+    const automatic = catalog.data?.automatic ?? noAttention
+    const deliveryOf = (id: string): Delivery =>
+        !byHand && automatic.has(id) ? 'automatic' : 'manual'
     const loadTagsCatalog = useCallback(
         async (signal: AbortSignal) => {
             if (client === null || projectId === null) return []
@@ -613,28 +643,8 @@ export function ComposeScreen({
                 const editable = publications.filter(publication =>
                     isEditablePublicationState(publication.state)
                 )
-                const editors = await Promise.all(
-                    editable.map(async publication => {
-                        try {
-                            return await getPublicationEditor(client, projectId, publication.id)
-                        } catch {
-                            return null
-                        }
-                    })
-                )
-                const editPublications: PostEditPublication[] = editable.map(
-                    (publication, index) => {
-                        const editor = editors[index] ?? null
-                        return {
-                            id: publication.id,
-                            channelId: publication.channelId,
-                            state: publication.state,
-                            scheduledAt: publication.scheduledAt,
-                            draftRevision: editor?.draft.revision ?? 1,
-                            content: editor?.draft.content ?? null,
-                            profile: editor === null ? null : profileDefinition(editor),
-                        }
-                    }
+                const editPublications = await Promise.all(
+                    editable.map(item => editPublication(client, projectId, item))
                 )
                 if (!live) return
                 const prefill = draftFromPost(post, editPublications)
@@ -689,9 +699,17 @@ export function ComposeScreen({
                 setCivil(loadedCivil)
                 const sharedTags = sharedPublicationTags(editable.map(item => item.tagIds))
                 setSelectedTagIds(sharedTags)
+                setByHand(
+                    editable.length > 0 && editable.every(item => item.deliveryMode === 'manual')
+                )
                 setEditData({
                     post,
                     publications: editPublications,
+                    goneOut: new Set(
+                        publications
+                            .filter(item => !isEditablePublicationState(item.state))
+                            .map(item => item.channelId)
+                    ),
                     initialScheduledAt: prefill.scheduledAt,
                     sharedTagIds: sharedTags,
                     tagIdsByPublication: new Map(editable.map(item => [item.id, item.tagIds])),
@@ -778,6 +796,9 @@ export function ComposeScreen({
                     : measure,
             null
         )
+    const chosenChannels = (channels ?? []).filter(({ id }) => selected.has(id))
+    const automaticSelected = chosenChannels.filter(({ id }) => automatic.has(id))
+    const handSelected = chosenChannels.filter(({ id }) => !automatic.has(id))
     const emptyChannels = [...selected].filter(
         id => channelMessages(sharedText, versionOf(versions, id))[0] === ''
     )
@@ -1078,9 +1099,14 @@ export function ComposeScreen({
     }
 
     function toggleChannel(channelId: string) {
-        // Editing keeps the post's channels: the composition save updates
-        // their drafts and cannot add or remove publications.
-        if (editing) return
+        // An existing post takes more channels; leaving one is the cancellation
+        // of its publication, which has its own place and its own question.
+        if (
+            editData !== null &&
+            (editData.goneOut.has(channelId) ||
+                editData.publications.some(item => item.channelId === channelId))
+        )
+            return
         nativeHaptic(() => Haptics.selectionAsync())
         setSelected(current => {
             const next = new Set(current)
@@ -1137,6 +1163,7 @@ export function ComposeScreen({
                         text: postText,
                         versions: sentVersions,
                         channelIds,
+                        delivery: channelIds.map(deliveryOf),
                         intent,
                         media: media.map(file => file.uri),
                         libraryMedia: libraryAttachmentIds(libraryMedia),
@@ -1162,6 +1189,7 @@ export function ComposeScreen({
                                   ]
                         )
                     ),
+                    delivery: deliveryOf,
                     intent,
                     cadenceConfirmation,
                     mediaAssetIds: assetIds,
@@ -1221,7 +1249,10 @@ export function ComposeScreen({
                 return false
             }
             if (isCadenceConflict(caught)) {
-                setCadence({ conflict: caught, intent, assetIds })
+                setCadence({
+                    conflict: caught,
+                    retry: confirmation => attemptCreate(intent, assetIds, confirmation),
+                })
                 return false
             }
             setError(errorMessageFor(caught))
@@ -1255,6 +1286,49 @@ export function ComposeScreen({
         return assetIds
     }
 
+    function finishEdit(scheduledAt: number | null) {
+        if (projectId !== null) invalidateProjectQueries(projectId)
+        nativeHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+        showToast(
+            scheduledAt === null
+                ? say('automations_updated_message')
+                : `${t('pub_scheduled_for')} ${formatScheduleSummary(locale, civil, projectTimeZone)}`
+        )
+        setCadence(null)
+        setLeaving('created')
+    }
+
+    async function scheduleEdited(
+        drafts: readonly DraftToSchedule[],
+        scheduledAt: number,
+        confirmation?: string
+    ): Promise<void> {
+        if (client === null || projectId === null) return
+        try {
+            const stopped = await scheduleDrafts(
+                client,
+                projectId,
+                drafts,
+                scheduledAt,
+                deliveryOf,
+                confirmation
+            )
+            if (stopped === null) finishEdit(scheduledAt)
+            else
+                setCadence({
+                    conflict: stopped.conflict,
+                    retry: token => scheduleEdited(stopped.left, scheduledAt, token),
+                })
+        } catch (caught) {
+            // The text is saved; only the time was refused, and the post is read again
+            // so that a second try starts from what the server holds.
+            invalidateProjectQueries(projectId)
+            if (isAuthenticationError(caught)) void expireSession()
+            else setError(t('pub_action_failed'))
+            setEditAttempt(current => current + 1)
+        }
+    }
+
     /**
      * Save an edit through the composition endpoint: upload new picks,
      * then one transaction against the loaded revisions. A conflict is
@@ -1272,8 +1346,27 @@ export function ComposeScreen({
         try {
             const uploaded = await uploadPicks(client, connection, projectId)
             uploading = false
+            let scheduledAt: number | null = null
+            if (mode === 'later') {
+                const parsed = timestampFromCivil(civil, projectTimeZone)
+                if (typeof parsed !== 'number') {
+                    setError(t(scheduleErrorKey(parsed)))
+                    return
+                }
+                scheduledAt = parsed
+            }
+            let { post, publications } = editData
+            const known = new Set(publications.map(item => item.channelId))
+            const more = [...selected].filter(id => !known.has(id))
+            if (more.length > 0) {
+                const added = await addDestinations(client, projectId, post, more, deliveryOf)
+                post = added.post
+                publications = [...publications, ...added.publications]
+                // Kept at once: a retry must not add them a second time.
+                setEditData({ ...editData, post, publications })
+            }
             try {
-                for (const publication of editData.publications) {
+                for (const publication of publications) {
                     const currentTags = editData.tagIdsByPublication.get(publication.id) ?? []
                     const nextTags = changeSharedPublicationTags(
                         currentTags,
@@ -1292,15 +1385,6 @@ export function ComposeScreen({
                 setError(t('compose_tags_failed'))
                 return
             }
-            let scheduledAt: number | null = null
-            if (mode === 'later') {
-                const parsed = timestampFromCivil(civil, projectTimeZone)
-                if (typeof parsed !== 'number') {
-                    setError(t(scheduleErrorKey(parsed)))
-                    return
-                }
-                scheduledAt = parsed
-            }
             const mediaRefs: SourceMediaRef[] = [
                 ...libraryMedia.map(item => {
                     const accessibilityText = editAccessibilityRef.current.get(item.assetId)
@@ -1311,29 +1395,33 @@ export function ComposeScreen({
                 ...uploaded.map(assetId => ({ assetId })),
             ]
             const payload = buildCompositionPayload({
-                post: editData.post,
-                publications: editData.publications,
+                post,
+                publications,
                 title,
                 text: sharedText,
                 ownContent: (id, content) =>
                     writeVersion(
                         content,
-                        channelRules(
-                            editData.publications.find(({ channelId: at }) => at === id)?.profile
-                        ),
+                        channelRules(publications.find(({ channelId: at }) => at === id)?.profile),
                         sharedText,
                         versionOf(versions, id)
                     ),
-                format: editData.post.sourceContent.body?.format ?? 'plain_text',
+                format: post.sourceContent.body?.format ?? 'plain_text',
                 media: mediaRefs,
                 scheduledAt,
                 initialScheduledAt: editData.initialScheduledAt,
             })
-            await savePostComposition(client, projectId, editData.post.id, payload)
-            invalidateProjectQueries(projectId)
-            nativeHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
-            showToast(say('automations_updated_message'))
-            setLeaving('created')
+            await savePostComposition(client, projectId, post.id, payload)
+            const chosen = scheduledAt !== null && scheduledAt !== editData.initialScheduledAt
+            const drafts = publications
+                .filter(({ state }) => state === 'draft' || (state === 'planned' && chosen))
+                .map(({ id, channelId: at, state }) => ({
+                    id,
+                    channelId: at,
+                    planned: state === 'planned',
+                }))
+            if (scheduledAt === null || drafts.length === 0) finishEdit(null)
+            else await scheduleEdited(drafts, scheduledAt)
         } catch (caught) {
             if (isAuthenticationError(caught)) {
                 void expireSession()
@@ -1422,7 +1510,7 @@ export function ComposeScreen({
         submitting.current = true
         setBusy(true)
         try {
-            await attemptCreate(cadence.intent, cadence.assetIds, cadence.conflict.confirmation)
+            await cadence.retry(cadence.conflict.confirmation)
         } finally {
             submitting.current = false
             setBusy(false)
@@ -2317,7 +2405,11 @@ export function ComposeScreen({
                                 warnings={cadence.conflict.warnings}
                                 busy={busy}
                                 onConfirm={() => void confirmCadence()}
-                                onCancel={() => setCadence(null)}
+                                onCancel={() => {
+                                    setCadence(null)
+                                    // The text was saved before the time was refused.
+                                    if (editing) setEditAttempt(current => current + 1)
+                                }}
                             />
                         ) : null}
                     </ScrollView>
@@ -2340,6 +2432,39 @@ export function ComposeScreen({
                         setDraftCivil(civilFromTimestamp(instant, projectTimeZone))
                     }}
                 />
+                {automaticSelected.length === 0 ? null : (
+                    <View style={{ gap: 6 }}>
+                        <Segmented<Delivery>
+                            label={say('publication_new_default_delivery')}
+                            value={byHand ? 'manual' : 'automatic'}
+                            options={[
+                                {
+                                    value: 'automatic',
+                                    label: say('publication_new_automatic_publication'),
+                                },
+                                {
+                                    value: 'manual',
+                                    label: say('publication_new_manual_publication'),
+                                },
+                            ]}
+                            onChange={value => setByHand(value === 'manual')}
+                        />
+                    </View>
+                )}
+                {!byHand && handSelected.length > 0 ? (
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 13,
+                            lineHeight: 19,
+                        }}>
+                        {`${say('publication_new_manual_publication')}: ${formatList(
+                            locale,
+                            handSelected.map(({ name }) => name)
+                        )}`}
+                    </Text>
+                ) : null}
                 <ActionButton label={t('picker_done')} onPress={confirmSchedule} />
                 {editing ? null : (
                     <>

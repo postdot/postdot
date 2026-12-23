@@ -2,15 +2,22 @@ import { Pressable, Text, View } from 'react-native'
 
 import { useApp } from '../lib/state'
 import { fontFor, RADIUS_SM } from '../lib/theme'
-import { SolarIcon } from './Icon'
+import { SolarIcon, type IconName } from './Icon'
 
 /** The title of a page opened from another one, with the way back. */
 export function ScreenHeader({
     title,
     onBack,
+    action,
 }: {
     readonly title: string
     readonly onBack: () => void
+    /** The one thing this page makes. */
+    readonly action?: {
+        readonly icon: IconName
+        readonly label: string
+        readonly onPress: () => void
+    }
 }) {
     const { t, theme, locale, rtl } = useApp()
     return (
@@ -52,6 +59,23 @@ export function ScreenHeader({
                 }}>
                 {title}
             </Text>
+            {action === undefined ? null : (
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={action.label}
+                    onPress={action.onPress}
+                    hitSlop={6}
+                    style={({ pressed }) => ({
+                        width: 48,
+                        height: 48,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: RADIUS_SM,
+                        opacity: pressed ? 0.6 : 1,
+                    })}>
+                    <SolarIcon name={action.icon} color={theme.ink} size={24} />
+                </Pressable>
+            )}
         </View>
     )
 }
