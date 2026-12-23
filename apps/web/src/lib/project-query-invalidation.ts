@@ -59,6 +59,19 @@ async function refreshResources(queryClient: QueryClient, projectId: string, sco
         )
     )
 }
+/**
+ * After a page changed a publication itself: the lists that show it read it again when they are
+ * next on screen. The live connection says the same, but a page never waits for it to be right.
+ */
+export function markPublicationListsStale(queryClient: QueryClient, projectId: string) {
+    for (const queryKey of [
+        projectQueryKeys.publications(projectId),
+        projectQueryKeys.duePublications(projectId),
+        projectQueryKeys.publicationQueues(projectId),
+        projectQueryKeys.calendarPublications(projectId),
+    ])
+        void queryClient.invalidateQueries({ queryKey, refetchType: 'active' })
+}
 export function refreshPublicationResources(queryClient: QueryClient, projectId: string) {
     return refreshResources(queryClient, projectId, 'publications')
 }

@@ -91,6 +91,8 @@ export function usePublicationEngagement(options: {
             enabled: opened,
             retry: false,
             refetchOnWindowFocus: false,
+            // Asked of the platform, which may charge for it: not at every opening of the menu.
+            staleTime: 30_000,
         })),
     })
     async function confirm() {
