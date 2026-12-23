@@ -352,7 +352,6 @@ export async function startInstallation(): Promise<Installation> {
             '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
         POSTDOT_PUBLISHER_ENCRYPTION_KEY_ID: 'e2e-v1',
         POSTDOT_WEB_ORIGIN: runtime.webOrigin,
-        POSTDOT_E2E_ALLOW_ADDITIONAL_SIGNUPS: 'true',
         LOG_LEVEL: 'silent',
         LOG_PRETTY: 'false',
     }

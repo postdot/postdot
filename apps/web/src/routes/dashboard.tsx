@@ -43,6 +43,7 @@ import { detectDefaultProjectTimeZone } from '@/lib/date-time'
 import { isChecklistVisible, onboardingChecklistQueryKey } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import { ProjectRealtimeProvider } from '@/lib/project-realtime'
+import { shareEventsFor } from '@/lib/shared-event-source'
 import { studioRelease } from '@/lib/studio-release'
 import { useActionError } from '@/lib/use-action-error'
 import * as m from '@/paraglide/messages.js'
@@ -220,6 +221,8 @@ export const Route = createFileRoute('/dashboard')({
 
 function DashboardPage() {
     const { session } = Route.useLoaderData()
+    // Before any child opens a stream.
+    shareEventsFor(session.user.id)
     return <DashboardSession key={session.user.id} />
 }
 

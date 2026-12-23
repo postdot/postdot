@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { projectRefreshKeys, projectEventRefreshScope } from './project-query-invalidation'
 import { notificationQueryKeys, projectQueryKeys } from './project-query-keys'
 import { createRealtimeRefreshQueue } from './realtime-refresh'
+import { openEventSource } from './shared-event-source'
 export { projectQueryKeys } from './project-query-keys'
 
 const projectRealtimeEventTypes = [
@@ -174,7 +175,7 @@ export class BrowserProjectRealtimeEventSource implements ProjectRealtimeEventSo
 
     constructor(
         private readonly projectId: string,
-        eventSourceFactory: ProjectRealtimeEventSourceFactory = createBrowserEventSource
+        eventSourceFactory: ProjectRealtimeEventSourceFactory = openEventSource
     ) {
         this.eventSource = eventSourceFactory(
             `/api/projects/${encodeURIComponent(projectId)}/events`,
@@ -262,7 +263,7 @@ export function createProjectRealtimeClient(
 }
 
 export function createUserRealtimeClient(
-    eventSourceFactory: ProjectRealtimeEventSourceFactory = createBrowserEventSource
+    eventSourceFactory: ProjectRealtimeEventSourceFactory = openEventSource
 ): UserRealtimeEventSource {
     return new BrowserUserRealtimeEventSource(eventSourceFactory)
 }
@@ -725,10 +726,6 @@ function ProjectRealtimeBridge({
     }, [projectId, queryClient, restart])
 
     return null
-}
-
-function createBrowserEventSource(url: string, init: { readonly withCredentials: boolean }) {
-    return new EventSource(url, init)
 }
 
 function parseProjectRealtimeEvent(
