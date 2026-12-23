@@ -2,6 +2,7 @@ import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { BotIcon } from '@solar-icons/react/linear/bot'
 import { CloseIcon } from '@solar-icons/react/linear/close'
+import { TransferHorizontalIcon } from '@solar-icons/react/linear/transfer-horizontal'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import { useLayoutEffect, useState, type RefObject } from 'react'
 
@@ -148,17 +149,18 @@ export function AssistantPaneControls({ onCollapse }: { readonly onCollapse: () 
     if (workspace.split) {
         return (
             <>
-                <Button
-                    size="sm"
+                <IconButton
+                    label={m.assistant_swap_sides()}
                     variant="ghost"
+                    size="icon-sm"
                     onClick={() =>
                         workspace.updatePreferences({
                             ...workspace.preferences,
                             side: workspace.preferences.side === 'left' ? 'right' : 'left',
                         })
                     }>
-                    {m.assistant_swap_sides()}
-                </Button>
+                    <TransferHorizontalIcon aria-hidden="true" />
+                </IconButton>
                 <IconButton
                     label={m.assistant_close_page()}
                     variant="ghost"

@@ -4529,6 +4529,7 @@
     "assistant_settings_enabled": "Asistanı etkinleştir",
     "assistant_unconfigured_admin": "Asistanı kullanmak için bir sağlayıcı bağlantısı ekleyin.",
     "assistant_unconfigured_member": "Bir yöneticinin model bağlaması gerekiyor.",
+    "assistant_unconfigured_demo_description": "Asistan bu demoda devre dışıdır. Kendi yapay zeka modelinizi bağlamak için Postdot’u kendiniz barındırın.",
     "assistant_no_model_admin": "Size sunulan model yok.",
     "assistant_no_model_member": "Size sunulan model yok. Bir yöneticiden model etkinleştirmesini isteyin.",
     "assistant_temporarily_unreachable": "Asistana geçici olarak ulaşılamıyor.",

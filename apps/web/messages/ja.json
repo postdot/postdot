@@ -4523,6 +4523,7 @@
     "assistant_settings_enabled": "アシスタントを有効にする",
     "assistant_unconfigured_admin": "アシスタントを使うには、プロバイダーの接続を追加してください。",
     "assistant_unconfigured_member": "管理者がモデルを接続する必要があります。",
+    "assistant_unconfigured_demo_description": "このデモではアシスタントが無効です。ご自身のAIモデルを接続するにはPostdotをセルフホストしてください。",
     "assistant_no_model_admin": "利用できるモデルがありません。",
     "assistant_no_model_member": "利用できるモデルがありません。管理者に有効化を依頼してください。",
     "assistant_temporarily_unreachable": "アシスタントに一時的に接続できません。",

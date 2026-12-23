@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { SiteCopy } from '@/lib/site-copy/types'
 
@@ -8,7 +8,6 @@ import './public-product.css'
 import { ThemedPictureImage } from './product-image'
 
 const views = ['compose', 'queue', 'calendar'] as const
-const viewProgress = [0.19, 0.54, 0.85] as const
 
 type PictureTheme = 'media' | 'dark' | 'light'
 
@@ -72,42 +71,6 @@ export function PublicProduct({ copy }: { copy: SiteCopy['product'] }) {
         }
     }, [manual, reduced])
 
-    const selectView = (index: number) => {
-        setActive(index)
-        setRevealed(true)
-        const behavior = reduced ? 'auto' : 'smooth'
-        if (manual || reduced) {
-            document
-                .getElementById(`studio-view-${views[index]}`)
-                ?.scrollIntoView({ behavior, block: 'start' })
-            return
-        }
-        const node = scene.current
-        if (node === null) return
-        const rect = node.getBoundingClientRect()
-        const span = rect.height - window.innerHeight
-        const top = rect.top + window.scrollY
-        const target = span > 0 ? top + (viewProgress[index] ?? 0) * span : top
-        window.scrollTo({ top: target, behavior })
-    }
-
-    const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-        let next: number | null = null
-        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-            next = (index + 1) % views.length
-        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-            next = (index + views.length - 1) % views.length
-        } else if (event.key === 'Home') {
-            next = 0
-        } else if (event.key === 'End') {
-            next = views.length - 1
-        }
-        if (next === null) return
-        event.preventDefault()
-        selectView(next)
-        document.getElementById(`studio-tab-${views[next]}`)?.focus()
-    }
-
     return (
         <div
             ref={scene}
@@ -122,9 +85,6 @@ export function PublicProduct({ copy }: { copy: SiteCopy['product'] }) {
                             id={`studio-view-${view}`}
                             key={view}
                             className="home-tour-slide"
-                            role="tabpanel"
-                            aria-labelledby={`studio-tab-${view}`}
-                            tabIndex={0}
                             data-active={active === index}
                             data-position={index < active ? 'before' : 'after'}
                             aria-hidden={manual || reduced ? undefined : active !== index}>
@@ -147,22 +107,6 @@ export function PublicProduct({ copy }: { copy: SiteCopy['product'] }) {
                                 />
                             </div>
                         </figure>
-                    ))}
-                </div>
-                <div className="home-tour-tabs" role="tablist" aria-label={copy.tabs.label}>
-                    {views.map((view, index) => (
-                        <button
-                            key={view}
-                            type="button"
-                            id={`studio-tab-${view}`}
-                            role="tab"
-                            aria-selected={active === index}
-                            aria-controls={`studio-view-${view}`}
-                            tabIndex={active === index ? 0 : -1}
-                            onClick={() => selectView(index)}
-                            onKeyDown={event => onTabKey(event, index)}>
-                            {copy.tabs[view]}
-                        </button>
                     ))}
                 </div>
             </div>

@@ -4523,6 +4523,7 @@
     "assistant_settings_enabled": "启用助手",
     "assistant_unconfigured_admin": "添加一个服务商连接后即可使用助手。",
     "assistant_unconfigured_member": "需要管理员连接模型。",
+    "assistant_unconfigured_demo_description": "此演示中已禁用助手。自行部署 Postdot 即可连接你自己的 AI 模型。",
     "assistant_no_model_admin": "没有你可用的模型。",
     "assistant_no_model_member": "没有你可用的模型。请联系管理员启用。",
     "assistant_temporarily_unreachable": "助手暂时无法访问。",

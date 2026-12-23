@@ -4865,6 +4865,7 @@
     "assistant_settings_enabled": "تفعيل المساعد",
     "assistant_unconfigured_admin": "أضف اتصال مزوّد لاستخدام المساعد.",
     "assistant_unconfigured_member": "يحتاج المسؤول إلى ربط نموذج.",
+    "assistant_unconfigured_demo_description": "المساعد معطّل في هذا العرض التجريبي. استضف Postdot بنفسك لربط نموذج الذكاء الاصطناعي الخاص بك.",
     "assistant_no_model_admin": "لا نموذج متاح لك.",
     "assistant_no_model_member": "لا نموذج متاح لك. اطلب من المسؤول تفعيل نموذج.",
     "assistant_temporarily_unreachable": "تعذّر الوصول إلى المساعد مؤقتًا.",

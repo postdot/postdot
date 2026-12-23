@@ -10,14 +10,10 @@
 }
 .home-tour-sticky {
     --tour-caption-height: 112px;
-    --tour-tabs-height: 58px;
-    --tour-image-height: min(calc((100vw - 48px) / 1.44), 833.33px, calc(100svh - 314px));
+    --tour-image-height: min(calc((100vw - 48px) / 1.44), 833.33px, calc(100svh - 256px));
     position: sticky;
-    top: calc(
-        50svh - (var(--tour-image-height) + var(--tour-caption-height) + var(--tour-tabs-height)) /
-            2 + 28px
-    );
-    width: min(100%, 1200px, calc((100svh - 314px) * 1.44));
+    top: calc(50svh - (var(--tour-image-height) + var(--tour-caption-height)) / 2 + 28px);
+    width: min(100%, 1200px, calc((100svh - 256px) * 1.44));
     margin: auto;
 }
 .home-tour-slides {
@@ -97,32 +93,6 @@
     display: block;
     height: 100%;
 }
-.home-tour-tabs {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 18px;
-}
-.home-tour-tabs > button {
-    min-height: 40px;
-    padding: 9px 20px;
-    color: rgb(255 255 255 / 75%);
-    background: transparent;
-    border: 1px solid rgb(255 255 255 / 35%);
-    border-radius: 3px;
-    box-shadow: none;
-    font-size: 14px;
-    cursor: pointer;
-}
-.home-tour-tabs > button:hover {
-    color: #fff;
-    border-color: rgb(255 255 255 / 70%);
-}
-.home-tour-tabs > button[aria-selected='true'] {
-    color: #1c1c1c;
-    background: #fff;
-    border-color: #fff;
-}
 @media (max-width: 900px), (max-height: 699px), (prefers-reduced-motion: reduce) {
     .home-hero .home-product-scene.home-studio-tour {
         height: auto;
@@ -159,27 +129,6 @@
         height: auto;
         min-height: 112px;
         transition: none;
-    }
-    .home-tour-sticky {
-        display: flex;
-        flex-direction: column;
-    }
-    .home-tour-tabs {
-        order: -1;
-        margin: 0 0 32px;
-    }
-    .home-tour-tabs > button {
-        color: var(--home-muted);
-        border-color: var(--home-edge);
-    }
-    .home-tour-tabs > button:hover {
-        color: var(--home-ink);
-        border-color: var(--home-muted);
-    }
-    .home-tour-tabs > button[aria-selected='true'] {
-        color: var(--home-card);
-        background: var(--home-ink);
-        border-color: var(--home-ink);
     }
 }
 @media (max-width: 600px) {

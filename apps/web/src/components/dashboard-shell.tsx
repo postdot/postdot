@@ -25,7 +25,6 @@ import {
 } from '@/components/assistant-workspace-controls'
 import { DashboardHeader } from '@/components/dashboard-header'
 import { DashboardSidebar, workspaceSection } from '@/components/dashboard-sidebar'
-import { DemoModeBanner } from '@/components/demo-mode-banner'
 import { PaneErrorBoundary } from '@/components/pane-error-boundary'
 import { PaneLoadingSurface } from '@/components/pane-loading-surface'
 import { RecoveryNotice } from '@/components/recovery-settings'
@@ -418,7 +417,6 @@ export function DashboardShell({
                             </div>
                         ) : null}
                         <RecoveryNotice />
-                        <DemoModeBanner />
                         {children}
                     </div>
                     {workspace.split && !browserVisible && (

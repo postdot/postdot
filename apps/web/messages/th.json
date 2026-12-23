@@ -4523,6 +4523,7 @@
     "assistant_settings_enabled": "เปิดผู้ช่วย",
     "assistant_unconfigured_admin": "เพิ่มการเชื่อมต่อผู้ให้บริการเพื่อใช้ผู้ช่วย",
     "assistant_unconfigured_member": "ผู้ดูแลต้องเชื่อมต่อโมเดล",
+    "assistant_unconfigured_demo_description": "ผู้ช่วยถูกปิดใช้งานในเดโมนี้ โฮสต์ Postdot ด้วยตนเองเพื่อเชื่อมต่อโมเดล AI ของคุณ",
     "assistant_no_model_admin": "ไม่มีโมเดลให้คุณใช้",
     "assistant_no_model_member": "ไม่มีโมเดลให้คุณใช้ ขอให้ผู้ดูแลเปิดโมเดล",
     "assistant_temporarily_unreachable": "เชื่อมต่อผู้ช่วยไม่ได้ชั่วคราว",

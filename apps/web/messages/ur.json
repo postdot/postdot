@@ -4529,6 +4529,7 @@
     "assistant_settings_enabled": "معاون فعال کریں",
     "assistant_unconfigured_admin": "معاون استعمال کرنے کے لیے ایک فراہم کنندہ کنکشن شامل کریں۔",
     "assistant_unconfigured_member": "منتظم کو ماڈل منسلک کرنا ہوگا۔",
+    "assistant_unconfigured_demo_description": "اس ڈیمو میں اسسٹنٹ غیر فعال ہے۔ اپنا AI ماڈل جوڑنے کے لیے Postdot کو خود ہوسٹ کریں۔",
     "assistant_no_model_admin": "آپ کے لیے کوئی ماڈل دستیاب نہیں۔",
     "assistant_no_model_member": "آپ کے لیے کوئی ماڈل دستیاب نہیں۔ منتظم سے ایک فعال کرنے کو کہیں۔",
     "assistant_temporarily_unreachable": "معاون عارضی طور پر دسترس سے باہر ہے۔",

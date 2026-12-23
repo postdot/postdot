@@ -4697,6 +4697,7 @@
     "assistant_settings_enabled": "Включить ассистента",
     "assistant_unconfigured_admin": "Добавьте подключение провайдера, чтобы пользоваться ассистентом.",
     "assistant_unconfigured_member": "Администратору нужно подключить модель.",
+    "assistant_unconfigured_demo_description": "Ассистент отключён в этой демо-версии. Разверните Postdot на своём сервере, чтобы подключить свою модель ИИ.",
     "assistant_no_model_admin": "Вам не доступна ни одна модель.",
     "assistant_no_model_member": "Вам не доступна ни одна модель. Попросите администратора включить её.",
     "assistant_temporarily_unreachable": "Ассистент временно недоступен.",
