@@ -276,7 +276,6 @@ import { createErrorHandler } from './plugins/error-handler'
 import { createHttpPolicy } from './plugins/http-policy'
 import { createPostdotLogger, createRequestLogger } from './plugins/logger'
 import { createResponseCompression } from './plugins/response-compression'
-import { createStorableValues } from './plugins/storable-values'
 import { createBlueskyMetadataRoutes } from './providers/bluesky/metadata-routes'
 import { providerPostEngagement } from './providers/post-engagement-registry'
 import { validateThreadReceipt } from './providers/registry'
@@ -1002,7 +1001,6 @@ function createDomainApp({
                 specPath: '/openapi/json',
             })
         )
-        .use(createStorableValues())
         .use(
             createErrorHandler(logger, route => {
                 // A failed request shows up in Diagnostics; recording must never throw here.

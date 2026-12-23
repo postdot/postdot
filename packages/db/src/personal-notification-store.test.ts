@@ -157,10 +157,13 @@ describe('personal notification store', () => {
         const fixture = await createFixture()
         try {
             for (const kind of personalNotificationEventKinds)
-                for (const channel of ['email', 'ntfy', 'telegram', 'mobile'])
+                for (const channel of ['email', 'ntfy', 'telegram'])
                     expect(
                         await fixture.store.setPreference('owner', kind, channel, true)
                     ).toMatchObject({ eventKind: kind, enabled: true })
+            await expect(
+                fixture.store.setPreference('owner', 'manual_due', 'pigeon', true)
+            ).rejects.toThrow('unknown')
         } finally {
             await closeTestDatabase(fixture.database)
         }

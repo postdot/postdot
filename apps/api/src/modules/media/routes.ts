@@ -197,10 +197,13 @@ const mediaUploadPolicySchema = Type.Object({
 })
 
 const mediaSettingsSchema = Type.Object({
-    maxSourceBytes: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()], {
-        description:
-            'Budget for original media across all projects in bytes, or null for no budget.',
-    }),
+    maxSourceBytes: Type.Union(
+        [Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }), Type.Null()],
+        {
+            description:
+                'Budget for original media across all projects in bytes, or null for no budget.',
+        }
+    ),
     temporaryVideoRetentionDays: Type.Integer({
         minimum: minimumTemporaryVideoRetentionDays,
         maximum: maximumTemporaryVideoRetentionDays,

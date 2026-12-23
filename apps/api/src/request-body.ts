@@ -10,8 +10,30 @@ export const payloadTooLarge = {
     error: { code: 'payload_too_large', message: 'The request body exceeds the size limit.' },
 }
 
+const nullCharacter = {
+    error: { code: 'invalid_input', message: 'The request holds a null character' },
+}
+
+/** An escaped null character in JSON text; `\\\\u0000` is a backslash followed by plain letters. */
+export function holdsEscapedNull(bytes: Uint8Array): boolean {
+    const text = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    for (let at = text.indexOf('\\u0000'); at !== -1; at = text.indexOf('\\u0000', at + 1)) {
+        let slashes = 0
+        while (at - slashes > 0 && text[at - slashes - 1] === 0x5c) slashes += 1
+        if (slashes % 2 === 0) return true
+    }
+    return false
+}
+
+/**
+ * Bounds the body, and refuses the null character: PostgreSQL cannot keep it and SQLite cuts a
+ * text at it, so it always ends in a failure further on. It is looked for in the bytes read
+ * here, never through a hook on the parsed body, which would take the body away from the
+ * routes that read it themselves.
+ */
 export async function guardRequestBody(context: { request: Request }) {
     const { request } = context
+    if (/%00/.test(request.url)) return Response.json(nullCharacter, { status: 400 })
     if (request.body === null && !request.headers.has('content-length')) return
 
     const { method } = request
@@ -43,6 +65,12 @@ export async function guardRequestBody(context: { request: Request }) {
     if (!result.ok && result.reason === 'too_large') {
         return Response.json(payloadTooLarge, { status: 413 })
     }
+    if (
+        result.ok &&
+        (request.headers.get('content-type') ?? '').toLowerCase().includes('json') &&
+        holdsEscapedNull(result.bytes)
+    )
+        return Response.json(nullCharacter, { status: 400 })
     if (request.body === null) return
 
     context.request = inheritServingRequest(

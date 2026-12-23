@@ -9,7 +9,6 @@ import type { Logger } from 'pino'
 
 import { payloadTooLarge } from '../request-body'
 import { requestPathForTelemetry } from '../telemetry-instrumentation'
-import { UnstorableValueError } from './storable-values'
 
 type ResponseHeaders = Record<string, string | number | string[]>
 
@@ -74,16 +73,6 @@ export function createErrorHandler(logger?: Logger, reportServerFailure?: Server
                 error: {
                     code: 'invalid_body',
                     message: 'The request body could not be read',
-                },
-            }
-        }
-
-        if (error instanceof UnstorableValueError) {
-            set.status = 400
-            return {
-                error: {
-                    code: 'invalid_input',
-                    message: 'The request holds a character or a number that cannot be stored',
                 },
             }
         }
