@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ComponentRef, type Ref } from 'react'
 import { Text, TextInput, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
@@ -26,6 +26,9 @@ export function TextField({
     ltr = false,
     testID,
     accessibilityLabel,
+    inputRef,
+    submit,
+    onSubmit,
 }: {
     readonly label: string
     readonly value: string
@@ -48,6 +51,10 @@ export function TextField({
     readonly ltr?: boolean
     readonly testID?: string
     readonly accessibilityLabel?: string
+    readonly inputRef?: Ref<ComponentRef<typeof TextInput>>
+    /** What the keyboard's own key does: on to the next field, or send the form. */
+    readonly submit?: 'next' | 'go'
+    readonly onSubmit?: () => void
 }) {
     const { locale, theme } = useApp()
     const [focused, setFocused] = useState(false)
@@ -65,7 +72,11 @@ export function TextField({
                 {label}
             </Text>
             <TextInput
+                ref={inputRef}
                 testID={testID}
+                returnKeyType={submit}
+                submitBehavior={submit === 'next' ? 'submit' : 'blurAndSubmit'}
+                onSubmitEditing={onSubmit}
                 accessibilityLabel={accessibilityLabel ?? label}
                 value={value}
                 onChangeText={onChangeText}

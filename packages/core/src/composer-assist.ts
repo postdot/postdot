@@ -176,7 +176,7 @@ function matchedTexts(pattern: RegExp, text: string): string[] {
 function sortedMatches(pattern: RegExp, text: string): string[] {
     return matchedTexts(pattern, text)
         .map(match => match.toLowerCase())
-        .toSorted()
+        .sort()
 }
 
 /**
@@ -201,11 +201,11 @@ export function composerAssistWarnings(
     if (
         originalLinks
             .map(link => link.toLowerCase())
-            .toSorted()
+            .sort()
             .join('') !==
         proposedLinks
             .map(link => link.toLowerCase())
-            .toSorted()
+            .sort()
             .join('')
     ) {
         // Name the links that changed so the person can check them: pair a removed link

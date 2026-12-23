@@ -1,4 +1,5 @@
 import type { PickedMediaFile } from './api'
+import { parseVersions, type ChannelVersions } from './compose-versions'
 import type { CivilDateTime } from './dates'
 import type { LibraryAttachment } from './media-library'
 import type { KeyValueStorage } from './storage'
@@ -17,6 +18,8 @@ export interface ComposeDraft {
     readonly showTitle: boolean
     readonly text: string
     readonly channelIds: readonly string[]
+    /** What some channels publish instead of the text above. */
+    readonly versions?: ChannelVersions
     readonly tagIds?: readonly string[]
     readonly mode: 'now' | 'later'
     readonly civil: CivilDateTime | null
@@ -58,13 +61,14 @@ export function composeDraftKey(scope: ComposeDraftScope): string {
 
 /** A draft carries content only when there is text, a title or media. */
 export function isEmptyComposeDraft(
-    draft: Pick<ComposeDraft, 'title' | 'text' | 'media' | 'libraryMedia'>
+    draft: Pick<ComposeDraft, 'title' | 'text' | 'media' | 'libraryMedia' | 'versions'>
 ): boolean {
     return (
         draft.text.trim().length === 0 &&
         draft.title.trim().length === 0 &&
         draft.media.length === 0 &&
-        (draft.libraryMedia?.length ?? 0) === 0
+        (draft.libraryMedia?.length ?? 0) === 0 &&
+        Object.keys(draft.versions ?? {}).length === 0
     )
 }
 
@@ -150,6 +154,7 @@ export function parseComposeDraft(raw: string): ComposeDraft | null {
         showTitle: parsed.showTitle === true,
         text: typeof parsed.text === 'string' ? parsed.text : '',
         channelIds: stringList(parsed.channelIds),
+        versions: parseVersions(parsed.versions),
         tagIds: stringList(parsed.tagIds),
         mode: parsed.mode === 'later' && civil !== null ? 'later' : 'now',
         civil,
@@ -165,6 +170,7 @@ function serializeComposeDraft(draft: ComposeDraft): string {
         showTitle: draft.showTitle,
         text: draft.text,
         channelIds: [...draft.channelIds],
+        versions: draft.versions ?? {},
         tagIds: [...(draft.tagIds ?? [])],
         mode: draft.mode,
         civil: draft.civil,
@@ -279,6 +285,7 @@ export interface ComposeSnapshot {
     readonly mediaUris: readonly string[]
     readonly libraryAssetIds: readonly string[]
     readonly channelIds: readonly string[]
+    readonly versions: ChannelVersions
     readonly tagIds: readonly string[]
     readonly mode: 'now' | 'later'
     readonly civil: CivilDateTime
@@ -290,6 +297,7 @@ export function composeSnapshot(input: {
     readonly media: readonly PickedMediaFile[]
     readonly libraryMedia?: readonly LibraryAttachment[]
     readonly channelIds: Iterable<string>
+    readonly versions?: ChannelVersions
     readonly tagIds?: Iterable<string>
     readonly mode: 'now' | 'later'
     readonly civil: CivilDateTime
@@ -300,6 +308,7 @@ export function composeSnapshot(input: {
         mediaUris: input.media.map(file => file.uri),
         libraryAssetIds: (input.libraryMedia ?? []).map(attachment => attachment.assetId),
         channelIds: [...input.channelIds],
+        versions: input.versions ?? {},
         tagIds: [...(input.tagIds ?? [])],
         mode: input.mode,
         civil: input.civil,
@@ -314,6 +323,11 @@ function sameStringSet(a: readonly string[], b: readonly string[]): boolean {
         if (!right.has(entry)) return false
     }
     return true
+}
+
+function sameVersions(a: ChannelVersions, b: ChannelVersions): boolean {
+    const ids = new Set([...Object.keys(a), ...Object.keys(b)])
+    return [...ids].every(id => JSON.stringify(a[id]) === JSON.stringify(b[id]))
 }
 
 function sameCivil(a: CivilDateTime, b: CivilDateTime): boolean {
@@ -342,6 +356,7 @@ export function hasUnsavedComposeChanges(
     if (current.libraryAssetIds.some((id, index) => id !== initial.libraryAssetIds[index]))
         return true
     if (!sameStringSet(current.channelIds, initial.channelIds)) return true
+    if (!sameVersions(current.versions, initial.versions)) return true
     if (!sameStringSet(current.tagIds, initial.tagIds)) return true
     if (current.mode !== initial.mode) return true
     // The picked time only counts while scheduling: with "now" selected the

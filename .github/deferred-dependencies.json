@@ -81,12 +81,6 @@
             "reason": "Published during the 0.11.0 release window; take in the next dependency baseline refresh (#78)."
         },
         {
-            "name": "@expo/config-plugins",
-            "from": "54.0.6",
-            "to": "58.0.15",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
-        },
-        {
             "name": "@inlang/paraglide-js",
             "from": "2.25.4",
             "to": "3.5.1",
@@ -94,9 +88,9 @@
         },
         {
             "name": "@react-native-community/datetimepicker",
-            "from": "8.4.4",
+            "from": "9.2.1",
             "to": "9.3.1",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
+            "reason": "Expo SDK 58 pins this version; it moves with the SDK."
         },
         {
             "name": "@simplewebauthn/browser",
@@ -135,106 +129,16 @@
             "reason": "Follows @tanstack/hotkeys 1.0; the React bindings change with the same keyboard review."
         },
         {
-            "name": "@types/react",
-            "from": "19.1.14",
-            "to": "19.3.4",
-            "reason": "Mobile types follow the React pin React Native requires; every other workspace runs 19.3.4."
-        },
-        {
             "name": "@wrksz/themes",
             "from": "1.1.0",
             "to": "2.1.2",
             "reason": "The docs theme plugin major changes the generated CSS; apps/web already runs v2, but the docs surface needs an appearance review in both themes before it moves."
         },
         {
-            "name": "babel-preset-expo",
-            "from": "54.0.12",
-            "to": "58.0.32",
-            "reason": "Expo SDK major train, development only: moves with the mobile prototype SDK pin."
-        },
-        {
             "name": "emojibase-data",
             "from": "17.0.0",
             "to": "18.0.0",
             "reason": "v18 changes the emoji dataset shape; the picker and the emoji data tests read its shortcodes and groups."
-        },
-        {
-            "name": "expo",
-            "from": "54.0.38",
-            "to": "58.1.5",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
-        },
-        {
-            "name": "expo-clipboard",
-            "from": "8.0.8",
-            "to": "58.0.4",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
-        },
-        {
-            "name": "expo-dev-client",
-            "from": "6.0.21",
-            "to": "58.0.23",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
-        },
-        {
-            "name": "expo-file-system",
-            "from": "19.0.24",
-            "to": "58.0.18",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
-        },
-        {
-            "name": "expo-font",
-            "from": "14.0.12",
-            "to": "58.0.12",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
-        },
-        {
-            "name": "expo-haptics",
-            "from": "15.0.8",
-            "to": "58.0.8",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
-        },
-        {
-            "name": "expo-image",
-            "from": "3.0.11",
-            "to": "58.0.19",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
-        },
-        {
-            "name": "expo-image-picker",
-            "from": "17.0.11",
-            "to": "58.0.10",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
-        },
-        {
-            "name": "expo-linking",
-            "from": "8.0.12",
-            "to": "58.0.18",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
-        },
-        {
-            "name": "expo-localization",
-            "from": "17.0.9",
-            "to": "58.0.5",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
-        },
-        {
-            "name": "expo-router",
-            "from": "6.0.24",
-            "to": "58.1.2",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
-        },
-        {
-            "name": "expo-secure-store",
-            "from": "15.0.8",
-            "to": "58.0.4",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
-        },
-        {
-            "name": "expo-status-bar",
-            "from": "3.0.9",
-            "to": "58.0.6",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
         },
         {
             "name": "fumadocs-core",
@@ -292,45 +196,45 @@
         },
         {
             "name": "react",
-            "from": "19.1.0",
+            "from": "19.3.0",
             "to": "19.3.1",
-            "reason": "React Native 0.81 pins React 19.1: moves with the Expo train. Every other workspace already runs React 19.3."
+            "reason": "Expo SDK 58 pins this version; it moves with the SDK."
         },
         {
             "name": "react-dom",
-            "from": "19.1.0",
+            "from": "19.3.0",
             "to": "19.3.1",
-            "reason": "React Native 0.81 pins React 19.1: moves with the Expo train. Every other workspace already runs React 19.3."
+            "reason": "Expo SDK 58 pins this version; it moves with the SDK."
         },
         {
             "name": "react-native",
-            "from": "0.81.5",
+            "from": "0.88.2",
             "to": "0.89.1",
-            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
+            "reason": "Expo SDK 58 pins this version; it moves with the SDK."
         },
         {
             "name": "react-native-gesture-handler",
-            "from": "2.28.0",
+            "from": "3.3.0",
             "to": "3.5.2",
-            "reason": "Expo SDK 54 pins ~2.28.0; the gesture-handler 3 major moves with the SDK’s native module set."
+            "reason": "Expo SDK 58 pins this version; it moves with the SDK."
         },
         {
             "name": "react-native-keyboard-controller",
-            "from": "1.18.5",
+            "from": "1.22.7",
             "to": "1.25.1",
-            "reason": "Expo SDK 54 pins 1.18.5; the native module moves with the rest of the SDK set."
+            "reason": "Expo SDK 58 pins this version; it moves with the SDK."
         },
         {
             "name": "react-native-reanimated",
-            "from": "4.1.7",
+            "from": "4.7.1",
             "to": "4.9.0",
-            "reason": "Expo SDK 54 pins ~4.1.1; reanimated and worklets must move together with the SDK."
+            "reason": "Expo SDK 58 pins this version; it moves with the SDK."
         },
         {
-            "name": "react-native-screens",
-            "from": "4.16.0",
-            "to": "4.31.0",
-            "reason": "Expo SDK 54 pins ~4.16.0; the native screens module moves with the rest of the SDK set."
+            "name": "react-native-svg",
+            "from": "15.16.0",
+            "to": "15.16.2",
+            "reason": "Expo SDK 58 pins this version; it moves with the SDK."
         },
         {
             "name": "react-native-web",
@@ -340,9 +244,9 @@
         },
         {
             "name": "react-native-worklets",
-            "from": "0.5.1",
+            "from": "0.13.3",
             "to": "0.15.0",
-            "reason": "Expo SDK 54 pins 0.5.1; worklets must match the reanimated version the SDK ships."
+            "reason": "Expo SDK 58 pins this version; it moves with the SDK."
         },
         {
             "name": "storybook",
@@ -358,9 +262,9 @@
         },
         {
             "name": "typescript",
-            "from": "5.9.3",
+            "from": "6.0.3",
             "to": "7.1.2",
-            "reason": "Mobile stays on TypeScript 5.9.3 until the Expo tooling supports 7; every other workspace runs 7.1.2. The earlier 7.0.2 pin this entry named was retired by the 7.1.2 upgrade (#597), so the deferral now names the mobile pin it covers."
+            "reason": "Expo SDK 58 pins this version; it moves with the SDK."
         },
         {
             "name": "wrangler",

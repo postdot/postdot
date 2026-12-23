@@ -2,7 +2,7 @@ import { Button } from '@postdot/ui/components/button'
 import { FingerprintIcon } from '@solar-icons/react/linear/fingerprint'
 import { LoginIcon } from '@solar-icons/react/linear/login'
 import { PlayIcon } from '@solar-icons/react/linear/play'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { lazy, Suspense, useState } from 'react'
 
 import { AuthForm, type AuthFormValues, type AuthMode } from '@/components/auth-form'
@@ -26,20 +26,27 @@ interface SignInError {
     readonly credentials: boolean
 }
 
+async function readSetupStatus() {
+    try {
+        return await authApi.getInstanceSetupStatus()
+    } catch {
+        // Login remains usable if the discovery endpoint is temporarily unavailable; setup simply
+        // stays hidden until it can be confirmed.
+        return {
+            setupAvailable: false,
+            firstRun: false,
+            demoMode: false,
+            bootstrapMode: 'claimed' as const,
+            singleSignOn: null,
+        }
+    }
+}
+
 export const Route = createFileRoute('/login')({
     loader: async () => {
-        try {
-            return await authApi.getInstanceSetupStatus()
-        } catch {
-            // Login remains usable if the discovery endpoint is temporarily
-            // unavailable; setup simply stays hidden until it can be confirmed.
-            return {
-                setupAvailable: false,
-                demoMode: false,
-                bootstrapMode: 'claimed' as const,
-                singleSignOn: null,
-            }
-        }
+        const status = await readSetupStatus()
+        if (status.firstRun) throw redirect({ to: '/setup', replace: true })
+        return status
     },
     validateSearch: (
         search: Record<string, unknown>

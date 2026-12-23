@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 import ar from '../apps/web/messages/ar.json' with { type: 'json' }
-import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fa from '../apps/web/messages/fa.json' with { type: 'json' }
 import { openLanguageMenu } from './locale'
 
@@ -38,9 +37,7 @@ test('an English page downloads no Arabic-script font bytes', async ({ page }) =
     })
 
     await page.goto('/')
-    await expect(
-        page.getByRole('button', { name: en.auth_setup_postdot, exact: true })
-    ).toBeVisible()
+    await expect(page.getByLabel('Email')).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
 
     // Positive control: the harness does observe font downloads on this page.
@@ -53,8 +50,7 @@ test('Arabic loads only Noto Sans Arabic files and Persian only Vazirmatn', asyn
     const scriptFontRequests = trackFontRequests(page)
     const suffix = randomUUID().slice(0, 8)
 
-    await page.goto('/')
-    await page.getByRole('button', { name: en.auth_setup_postdot, exact: true }).click()
+    await page.goto('/setup')
     await page.getByLabel('Name').fill(`Fonts ${suffix}`)
     await page.getByLabel('Email').fill(`fonts-${suffix}@postdot.local`)
     await page.getByLabel('Password', { exact: true }).fill('script-fonts-password')

@@ -1,17 +1,16 @@
 import type { Channel, PostdotClient } from '@postdot/client'
-import { createSubmissionNames } from '@postdot/core'
+import { createSubmissionNames, MAX_THREAD_MESSAGES } from '@postdot/core'
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
 import * as Linking from 'expo-linking'
-import { useNavigation } from 'expo-router'
+import { usePreventRemove } from 'expo-router/react-navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
     ActivityIndicator,
     AppState,
     BackHandler,
     Keyboard,
-    KeyboardAvoidingView,
     Platform,
     Pressable,
     ScrollView,
@@ -20,14 +19,19 @@ import {
     TextInput,
     View,
 } from 'react-native'
+import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { BestTimeLine } from '../components/best-time-line'
 import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
+import { ChannelTabs } from '../components/ChannelTabs'
+import { TextAction } from '../components/compose/TextAction'
+import { ThreadMessages } from '../components/compose/ThreadMessages'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
+import { showToast } from '../components/Toast'
 import {
     CadenceConfirm,
     ConfirmSubject,
@@ -85,12 +89,24 @@ import {
     characterCounterState,
     composePrimaryAction,
     formatCharacterCounter,
-    composeSubmitDisabled,
     formatScheduleSummary,
     resolvePreselectChannelIds,
     seedScheduleFromDay,
-    tightestChannelLimit,
 } from '../lib/compose-helpers'
+import {
+    channelIsOver,
+    channelMessages,
+    channelRules,
+    newChannelContent,
+    readVersion,
+    splitIntoThread,
+    versionOf,
+    versionsFor,
+    withVersion,
+    writeVersion,
+    type ChannelVersion,
+    type ChannelVersions,
+} from '../lib/compose-versions'
 import {
     civilFromTimestamp,
     scheduleErrorKey,
@@ -109,17 +125,13 @@ import {
     removeLibraryAttachment,
     type LibraryAttachment,
 } from '../lib/media-library'
+import { profileDefinition } from '../lib/publication-detail'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { insertSignatureAtSelection } from '../lib/signatures'
 import { useApp } from '../lib/state'
 import { draftStorage, tokenStorage } from '../lib/storage'
 import { changeSharedPublicationTags, sharedPublicationTags } from '../lib/tags'
-import {
-    countGraphemes,
-    findGraphemeViolation,
-    getBodyTextConstraint,
-    type BodyTextConstraint,
-} from '../lib/text-constraints'
+import { countGraphemes } from '../lib/text-constraints'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
@@ -135,12 +147,14 @@ interface PendingCadence {
 
 interface ComposeCatalog {
     readonly channels: readonly Channel[]
-    readonly constraints: ReadonlyMap<string, BodyTextConstraint | null>
+    readonly profiles: ReadonlyMap<string, unknown>
     /** Channels whose connection needs a person before a post would fail. */
     readonly needsAttention: ReadonlySet<string>
 }
 
-const noConstraints: ReadonlyMap<string, BodyTextConstraint | null> = new Map()
+const noProfiles: ReadonlyMap<string, unknown> = new Map()
+/** The text every channel follows until it has its own. */
+const EVERY_CHANNEL = 'all'
 const noAttention: ReadonlySet<string> = new Set()
 const MEDIA_THUMB_SIZE = 76
 
@@ -161,6 +175,7 @@ export function ComposeScreen({
     initialDate = null,
     initialChannelId = null,
     initialPostId = null,
+    startWithCamera = false,
 }: {
     readonly onCreated: () => void
     readonly onClose: () => void
@@ -170,16 +185,22 @@ export function ComposeScreen({
     readonly initialChannelId?: string | null
     /** When set, the composer edits this existing post instead of creating a new one. */
     readonly initialPostId?: string | null
+    /** Opens the camera first: the post starts from what it takes. */
+    readonly startWithCamera?: boolean
 }) {
     const editing = initialPostId !== null
-    const { t, locale, client, projectId, theme, connection, projectTimeZone, expireSession } =
+    const { say, t, locale, client, projectId, theme, connection, projectTimeZone, expireSession } =
         useApp()
     const insets = useSafeAreaInsets()
+    const keyboardOpen = useKeyboardState(state => state.isVisible)
     const isWeb = Platform.OS === 'web'
     const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
     const [title, setTitle] = useState('')
     const [showTitle, setShowTitle] = useState(false)
-    const [text, setText] = useState('')
+    // The post's text, and what some channels say instead or after it.
+    const [sharedText, setSharedText] = useState('')
+    const [versions, setVersions] = useState<ChannelVersions>({})
+    const [scope, setScope] = useState<string>(EVERY_CHANNEL)
     // Calendar sends a day; the composer opens on it instead of tomorrow.
     // Seeded once, so a later project switch never rewrites a chosen time.
     const [initialSchedule] = useState(() => {
@@ -205,7 +226,6 @@ export function ComposeScreen({
     } | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [permissionSettingsNeeded, setPermissionSettingsNeeded] = useState(false)
-    const [done, setDone] = useState<'posted' | 'draft' | null>(null)
     const [busy, setBusy] = useState(false)
     // Ref mirror of `busy` for the submit handler itself: state updates are
     // async, so a second tap in the same tick could otherwise start a
@@ -244,9 +264,10 @@ export function ComposeScreen({
     )
     const restoredChannelsRef = useRef<readonly string[] | null>(null)
     const preselectSeedRef = useRef<readonly string[]>([])
-    const allowCloseRef = useRef(false)
+    // The screen leaves once the guard below has let go: a guard still held
+    // would stop the very action that leaves.
+    const [leaving, setLeaving] = useState<'discarded' | 'created' | null>(null)
     const keyboardVisibleRef = useRef(false)
-    const navigation = useNavigation()
 
     // One draft per account and project. The credential itself never enters
     // the key: an email label names the account, and the fingerprint covers
@@ -268,7 +289,7 @@ export function ComposeScreen({
     const loadCatalog = useCallback(
         async (signal: AbortSignal): Promise<ComposeCatalog> => {
             if (client === null || projectId === null) {
-                return { channels: [], constraints: noConstraints, needsAttention: noAttention }
+                return { channels: [], profiles: noProfiles, needsAttention: noAttention }
             }
             const loaded = await listChannels(client, projectId, signal)
             const active = loaded.filter(channel => channel.state === 'active')
@@ -283,7 +304,7 @@ export function ComposeScreen({
                             channel.id,
                             signal
                         )
-                        return [channel.id, getBodyTextConstraint(profile)] as const
+                        return [channel.id, profile] as const
                     } catch (caught) {
                         if (isQueryCanceled(caught)) throw caught
                         return [channel.id, null] as const
@@ -306,7 +327,7 @@ export function ComposeScreen({
                     return noAttention
                 }
             })()
-            return { channels: active, constraints: new Map(profiles), needsAttention: attention }
+            return { channels: active, profiles: new Map(profiles), needsAttention: attention }
         },
         [client, projectId]
     )
@@ -315,7 +336,11 @@ export function ComposeScreen({
         loadCatalog
     )
     const channels = catalog.data?.channels ?? null
-    const constraints = catalog.data?.constraints ?? noConstraints
+    const profiles = catalog.data?.profiles ?? noProfiles
+    const rules = useMemo(
+        () => new Map([...profiles].map(([id, profile]) => [id, channelRules(profile)])),
+        [profiles]
+    )
     const needsAttention = catalog.data?.needsAttention ?? noAttention
     const loadTagsCatalog = useCallback(
         async (signal: AbortSignal) => {
@@ -365,11 +390,11 @@ export function ComposeScreen({
         if (signatures.data === undefined) return
         signaturePrefillDoneRef.current = true
         const fallback = signatures.data.find(item => item.isDefault)
-        if (fallback !== undefined && text.length === 0) {
-            setText(fallback.text)
+        if (fallback !== undefined && sharedText.length === 0) {
+            setSharedText(fallback.text)
             setBodySelection({ start: fallback.text.length, end: fallback.text.length })
         }
-    }, [editing, draftLoaded, signatures.data, text])
+    }, [editing, draftLoaded, signatures.data, sharedText])
     const projectTags = tagCatalog.data ?? []
     const [selectedTagIds, setSelectedTagIds] = useState<readonly string[]>([])
     const [tagDraftName, setTagDraftName] = useState('')
@@ -410,7 +435,8 @@ export function ComposeScreen({
                     setSelectedTagIds(loadedDraft.tagIds ?? [])
                     setTitle(loadedDraft.title)
                     setShowTitle(loadedDraft.showTitle)
-                    setText(loadedDraft.text)
+                    setSharedText(loadedDraft.text)
+                    setVersions(loadedDraft.versions ?? {})
                     setMedia(loadedDraft.media)
                     setLibraryMedia(loadedDraft.libraryMedia ?? [])
                     if (loadedDraft.mode === 'later' && loadedDraft.civil !== null) {
@@ -423,6 +449,7 @@ export function ComposeScreen({
                         media: loadedDraft.media,
                         libraryMedia: loadedDraft.libraryMedia ?? [],
                         channelIds: loadedDraft.channelIds,
+                        versions: loadedDraft.versions ?? {},
                         tagIds: loadedDraft.tagIds ?? [],
                         mode: loadedDraft.mode,
                         civil: loadedDraft.civil ?? initialSchedule.civil,
@@ -517,12 +544,13 @@ export function ComposeScreen({
     // opening read has settled. The done state and a saved post never write:
     // a successful save clears the draft instead.
     useEffect(() => {
-        if (editing || !draftLoaded || draftScope === null || done !== null) return
+        if (editing || !draftLoaded || draftScope === null || leaving !== null) return
         draftStore.saveDebounced(draftScope, {
             title,
             showTitle,
-            text,
+            text: sharedText,
             channelIds: [...selected],
+            versions: versionsFor(versions, selected),
             tagIds: [...selectedTagIds],
             mode,
             civil,
@@ -532,10 +560,11 @@ export function ComposeScreen({
     }, [
         draftLoaded,
         draftScope,
-        done,
+        leaving,
         title,
         showTitle,
-        text,
+        sharedText,
+        versions,
         selected,
         selectedTagIds,
         mode,
@@ -576,6 +605,7 @@ export function ComposeScreen({
                             scheduledAt: publication.scheduledAt,
                             draftRevision: editor?.draft.revision ?? 1,
                             content: editor?.draft.content ?? null,
+                            profile: editor === null ? null : profileDefinition(editor),
                         }
                     }
                 )
@@ -589,7 +619,21 @@ export function ComposeScreen({
                 }
                 setTitle(prefill.title)
                 setShowTitle(prefill.showTitle)
-                setText(prefill.text)
+                setSharedText(prefill.text)
+                const loadedVersions = editPublications.reduce<ChannelVersions>(
+                    (all, publication) =>
+                        withVersion(
+                            all,
+                            publication.channelId,
+                            readVersion(
+                                publication.content,
+                                channelRules(publication.profile),
+                                prefill.text
+                            )
+                        ),
+                    {}
+                )
+                setVersions(loadedVersions)
                 setMedia([])
                 const attachments = prefill.media.map(ref => ({
                     assetId: ref.assetId,
@@ -631,6 +675,7 @@ export function ComposeScreen({
                     media: [],
                     libraryMedia: attachments,
                     channelIds: prefill.channelIds,
+                    versions: loadedVersions,
                     tagIds: sharedTags,
                     mode: loadedMode,
                     civil: loadedCivil,
@@ -671,19 +716,76 @@ export function ComposeScreen({
 
     const currentSnapshot = composeSnapshot({
         title,
-        text,
+        text: sharedText,
         media,
         libraryMedia,
         channelIds: selected,
+        versions: versionsFor(versions, selected),
         tagIds: selectedTagIds,
         mode,
         civil,
     })
     const hasUnsaved = hasUnsavedComposeChanges(currentSnapshot, initialSnapshotRef.current)
 
+    // With one channel there is nothing to tell apart: its thread is written under
+    // the post itself. With several, a tab picks whose text is shown.
+    const onlyChannelId = selected.size === 1 ? [...selected][0]! : null
+    const scopeId = selected.size > 1 && selected.has(scope) ? scope : null
+    const channelId = scopeId ?? onlyChannelId
+    const version = channelId === null ? null : versionOf(versions, channelId)
+    const text = version?.text ?? sharedText
+    const activeRules = channelId === null ? undefined : rules.get(channelId)
+
+    // The post as written has to fit every channel that follows it.
+    const tightestLimit = (
+        channelId === null
+            ? [...selected].filter(id => versionOf(versions, id).text === null)
+            : [channelId]
+    ).reduce<number | null>((tightest, id) => {
+        const limit = rules.get(id)?.limit ?? null
+        return limit === null || (tightest !== null && tightest <= limit) ? tightest : limit
+    }, null)
+    const emptyChannels = [...selected].filter(
+        id => channelMessages(sharedText, versionOf(versions, id))[0] === ''
+    )
+    const anyOver = [...selected].some(id =>
+        channelIsOver(sharedText, versionOf(versions, id), rules.get(id))
+    )
+
+    function changeVersion(change: Partial<ChannelVersion>) {
+        if (channelId === null) return
+        setVersions(current =>
+            withVersion(current, channelId, { ...versionOf(current, channelId), ...change })
+        )
+    }
+
+    function setText(next: string) {
+        if (scopeId !== null || (version !== null && version.text !== null)) {
+            changeVersion({ text: next })
+        } else setSharedText(next)
+    }
+
+    /** The channels in view whose text is too long, and what a thread makes of it. */
+    const overflowing = (channelId === null ? [...selected] : [channelId]).filter(id =>
+        channelIsOver(sharedText, versionOf(versions, id), rules.get(id))
+    )
+    const splits = overflowing.flatMap(id => {
+        const split = splitIntoThread(sharedText, versionOf(versions, id), rules.get(id))
+        return split === null ? [] : [[id, split] as const]
+    })
+
+    function splitTexts() {
+        nativeHaptic(() => Haptics.selectionAsync())
+        setVersions(current =>
+            splits.reduce((all, [id, split]) => withVersion(all, id, split), current)
+        )
+        // One channel was cut: show it, so the messages can be read again.
+        if (splits.length === 1 && selected.size > 1) setScope(splits[0]![0])
+    }
+
     /** Flush the draft, then ask before an exit that would lose edits. */
     function askDiscardIfUnsaved(): boolean {
-        if (done !== null || allowCloseRef.current || !hasUnsaved) return false
+        if (leaving !== null || !hasUnsaved) return false
         void draftStore.flush().catch(() => undefined)
         setDiscardOpen(true)
         return true
@@ -697,10 +799,9 @@ export function ComposeScreen({
 
     function confirmDiscard() {
         setDiscardOpen(false)
-        allowCloseRef.current = true
         if (!editing && draftScope !== null)
             void draftStore.clear(draftScope).catch(() => undefined)
-        onClose()
+        setLeaving('discarded')
     }
 
     /** The restored line's Discard: drop the draft and return to a fresh post. */
@@ -710,7 +811,8 @@ export function ComposeScreen({
         setRestored(false)
         setTitle('')
         setShowTitle(false)
-        setText('')
+        setSharedText('')
+        setVersions({})
         setMedia([])
         setLibraryMedia([])
         setMode(initialSchedule.mode)
@@ -763,21 +865,17 @@ export function ComposeScreen({
             return false
         })
         return () => subscription.remove()
-    }, [scheduleOpen, discardOpen, busy, hasUnsaved, done])
+    }, [scheduleOpen, discardOpen, busy, hasUnsaved, leaving])
 
     // The stack swipe-back asks the same question: hold the screen, then ask.
+    usePreventRemove(leaving === null && hasUnsaved, () => {
+        if (!busy && !submitting.current && !discardOpen) askDiscardIfUnsaved()
+    })
     useEffect(() => {
-        const unsubscribe = navigation.addListener('beforeRemove', event => {
-            if (allowCloseRef.current || done !== null || !hasUnsaved) return
-            if (busy || submitting.current) {
-                event.preventDefault()
-                return
-            }
-            if (!discardOpen) askDiscardIfUnsaved()
-            event.preventDefault()
-        })
-        return unsubscribe
-    }, [navigation, hasUnsaved, discardOpen, busy, done])
+        if (leaving === 'created') onCreated()
+        else if (leaving === 'discarded') onClose()
+        // The callbacks are new at each render; leaving happens once.
+    }, [leaving])
 
     function explainPermissionDenied(canAskAgain: boolean) {
         // Shown in place on every platform: an alert-only path would be a
@@ -786,6 +884,34 @@ export function ComposeScreen({
         setError(t(mediaPermissionDeniedKey(canAskAgain)))
         setPermissionSettingsNeeded(!canAskAgain)
     }
+
+    async function takePhoto() {
+        try {
+            const permission = await ImagePicker.requestCameraPermissionsAsync()
+            if (!permission.granted) {
+                setError(say('media_webcam_permission'))
+                setPermissionSettingsNeeded(!permission.canAskAgain)
+                return
+            }
+            const result = await ImagePicker.launchCameraAsync({
+                mediaTypes: ['images', 'videos'],
+                quality: 0.85,
+            })
+            if (result.canceled || result.assets.length === 0) return
+            setError(null)
+            setPermissionSettingsNeeded(false)
+            setMedia(current => appendPickedMedia(current, result.assets))
+        } catch {
+            setError(t('media_pick_failed'))
+        }
+    }
+
+    const cameraStarted = useRef(false)
+    useEffect(() => {
+        if (!startWithCamera || cameraStarted.current) return
+        cameraStarted.current = true
+        void takePhoto()
+    })
 
     async function pickMedia() {
         try {
@@ -839,10 +965,7 @@ export function ComposeScreen({
             editing ? undefined : defaultSignatureText
         )
         if (result === null) return
-        const limits = [...selected]
-            .map(id => constraints.get(id)?.maxGraphemes ?? null)
-            .filter((limit): limit is number => limit !== null)
-        if (limits.length > 0 && countGraphemes(result.text) > Math.min(...limits)) return
+        if (tightestLimit !== null && countGraphemes(result.text) > tightestLimit) return
         setText(result.text)
         setBodySelection({ start: result.caret, end: result.caret })
         setSignaturesOpen(false)
@@ -924,21 +1047,45 @@ export function ComposeScreen({
         try {
             if (createdPublicationIdsRef.current === null) {
                 const channelIds = [...selected]
+                const sentVersions = versionsFor(versions, selected)
+                // Every channel may have its own text: the post then takes the first one's.
+                const postText =
+                    sharedText.trim() ||
+                    (channelMessages(sharedText, versionOf(versions, channelIds[0]!))[0] ?? '')
                 const created = await createPost(client, projectId, {
                     // Pictures are named by the files picked, not by their uploads: a retry
                     // after a lost answer is the same post.
                     submissionId: submissions.current.nameFor({
                         projectId,
                         title,
-                        text: text.trim(),
+                        text: postText,
+                        versions: sentVersions,
                         channelIds,
                         intent,
                         media: media.map(file => file.uri),
                         libraryMedia: libraryAttachmentIds(libraryMedia),
                     }),
                     title,
-                    text: text.trim(),
+                    text: postText,
                     channelIds,
+                    contents: Object.fromEntries(
+                        Object.entries(sentVersions).flatMap(([id, own]) =>
+                            profiles.get(id) == null
+                                ? []
+                                : [
+                                      [
+                                          id,
+                                          newChannelContent({
+                                              profile: profiles.get(id),
+                                              title,
+                                              shared: postText,
+                                              mediaAssetIds: assetIds,
+                                              version: own,
+                                          }),
+                                      ],
+                                  ]
+                        )
+                    ),
                     intent,
                     cadenceConfirmation,
                     mediaAssetIds: assetIds,
@@ -977,17 +1124,17 @@ export function ComposeScreen({
             nativeHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
             // Saved: the autosaved draft has served its purpose, and leaving
             // the done state needs no discard question.
-            allowCloseRef.current = true
             if (draftScope !== null) void draftStore.clear(draftScope).catch(() => undefined)
             setRestored(false)
             setCadence(null)
-            setDone(intent.kind === 'draft' ? 'draft' : 'posted')
-            setText('')
-            setTitle('')
-            setShowTitle(false)
-            setMedia([])
-            setLibraryMedia([])
-            setSelectedTagIds([])
+            showToast(
+                intent.kind === 'draft'
+                    ? say('publication_new_autosave_saved')
+                    : intent.kind === 'later'
+                      ? `${t('pub_scheduled_for')} ${formatScheduleSummary(locale, civil, projectTimeZone)}`
+                      : say('publication_state_publishing')
+            )
+            setLeaving('created')
             createdPublicationIdsRef.current = null
             submissions.current.done()
             uploadedAssetIds.current.clear()
@@ -1091,7 +1238,16 @@ export function ComposeScreen({
                 post: editData.post,
                 publications: editData.publications,
                 title,
-                text,
+                text: sharedText,
+                ownContent: (id, content) =>
+                    writeVersion(
+                        content,
+                        channelRules(
+                            editData.publications.find(({ channelId: at }) => at === id)?.profile
+                        ),
+                        sharedText,
+                        versionOf(versions, id)
+                    ),
                 format: editData.post.sourceContent.body?.format ?? 'plain_text',
                 media: mediaRefs,
                 scheduledAt,
@@ -1100,8 +1256,8 @@ export function ComposeScreen({
             await savePostComposition(client, projectId, editData.post.id, payload)
             invalidateProjectQueries(projectId)
             nativeHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
-            allowCloseRef.current = true
-            onCreated()
+            showToast(say('automations_updated_message'))
+            setLeaving('created')
         } catch (caught) {
             if (isAuthenticationError(caught)) {
                 void expireSession()
@@ -1126,8 +1282,7 @@ export function ComposeScreen({
         if (client === null || projectId === null || connection === null) return
         setError(null)
         setPermissionSettingsNeeded(false)
-        setDone(null)
-        if (text.trim().length === 0) {
+        if (emptyChannels.length > 0) {
             setError(t('compose_text_required'))
             return
         }
@@ -1135,14 +1290,11 @@ export function ComposeScreen({
             setError(t('compose_select_channel'))
             return
         }
-        const violation = findGraphemeViolation(
-            text,
-            [...selected].map(channelId => ({
-                channelName: channels?.find(channel => channel.id === channelId)?.name ?? channelId,
-                constraint: constraints.get(channelId) ?? null,
-            }))
+        const over = [...selected].find(id =>
+            channelIsOver(sharedText, versionOf(versions, id), rules.get(id))
         )
-        if (violation !== null) {
+        if (over !== undefined) {
+            if (selected.size > 1) setScope(over)
             setError(t('compose_text_too_long'))
             return
         }
@@ -1228,16 +1380,10 @@ export function ComposeScreen({
 
     const scheduled = mode === 'later'
     const graphemeCount = countGraphemes(text)
-    const tightestLimit = tightestChannelLimit(selected, constraints)
     const counterState = characterCounterState(graphemeCount, tightestLimit)
     const counterColor = counterState === 'over' ? theme.danger : theme.muted
     const counterText = formatCharacterCounter(graphemeCount, tightestLimit, locale)
-    const submitDisabled = composeSubmitDisabled({
-        busy,
-        graphemeCount,
-        selectedCount: selected.size,
-        tightestLimit,
-    })
+    const submitDisabled = busy || selected.size === 0 || emptyChannels.length > 0 || anyOver
     const primaryAction = composePrimaryAction(scheduled)
     const scheduleSummary = scheduled ? formatScheduleSummary(locale, civil, projectTimeZone) : null
     const titleVisible = showTitle || title.length > 0
@@ -1274,14 +1420,11 @@ export function ComposeScreen({
     }
 
     const toolbarButtonStyle = {
-        width: 36,
-        height: 36,
+        width: 44,
+        height: 44,
         alignItems: 'center' as const,
         justifyContent: 'center' as const,
         borderRadius: RADIUS_SM,
-        borderWidth: 1,
-        borderColor: theme.border,
-        backgroundColor: theme.background,
     }
 
     const toolbar = (
@@ -1294,7 +1437,7 @@ export function ComposeScreen({
                 paddingTop: 10,
                 // This screen sits on the stack with no tab bar below it, so
                 // the toolbar owns the bottom safe-area inset itself.
-                paddingBottom: 10 + insets.bottom,
+                paddingBottom: 10 + (keyboardOpen ? 0 : insets.bottom),
                 borderTopWidth: 1,
                 borderTopColor: theme.border,
                 backgroundColor: theme.surface,
@@ -1304,8 +1447,8 @@ export function ComposeScreen({
             <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                style={{ flexShrink: 1 }}
-                contentContainerStyle={{ alignItems: 'center', gap: 6, paddingRight: 6 }}>
+                style={{ flex: 1 }}
+                contentContainerStyle={{ alignItems: 'center' }}>
                 <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('media_add')}
@@ -1321,6 +1464,18 @@ export function ComposeScreen({
                 </Pressable>
                 <Pressable
                     accessibilityRole="button"
+                    accessibilityLabel={say('media_webcam_title')}
+                    accessibilityState={{ disabled: busy }}
+                    disabled={busy}
+                    onPress={() => void takePhoto()}
+                    style={({ pressed }) => ({
+                        ...toolbarButtonStyle,
+                        opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                    })}>
+                    <SolarIcon name="camera" color={theme.ink} size={20} />
+                </Pressable>
+                <Pressable
+                    accessibilityRole="button"
                     accessibilityLabel={t('media_from_library')}
                     accessibilityState={{ disabled: busy }}
                     disabled={busy}
@@ -1332,40 +1487,23 @@ export function ComposeScreen({
                     })}>
                     <SolarIcon name="layers" color={theme.ink} size={20} />
                 </Pressable>
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('schedule_label')}
-                    accessibilityState={{ disabled: busy, selected: scheduled }}
-                    disabled={busy}
-                    hitSlop={6}
-                    onPress={openSchedule}
-                    style={({ pressed }) => ({
-                        ...toolbarButtonStyle,
-                        borderColor: scheduled ? theme.action : theme.border,
-                        backgroundColor: scheduled ? theme.selected : theme.background,
-                        opacity: busy ? 0.45 : pressed ? 0.75 : 1,
-                    })}>
-                    <SolarIcon
-                        name={scheduled ? 'calendarCheck' : 'calendar'}
-                        color={theme.ink}
-                        size={20}
-                    />
-                </Pressable>
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('compose_signatures_title')}
-                    accessibilityState={{
-                        disabled: busy || projectSignatures.length === 0,
-                    }}
-                    disabled={busy || projectSignatures.length === 0}
-                    hitSlop={6}
-                    onPress={() => setSignaturesOpen(true)}
-                    style={({ pressed }) => ({
-                        ...toolbarButtonStyle,
-                        opacity: busy || projectSignatures.length === 0 ? 0.45 : pressed ? 0.75 : 1,
-                    })}>
-                    <SolarIcon name="pen" color={theme.ink} size={20} />
-                </Pressable>
+                {projectSignatures.length === 0 ? null : (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('compose_signatures_title')}
+                        accessibilityState={{
+                            disabled: busy,
+                        }}
+                        disabled={busy}
+                        hitSlop={6}
+                        onPress={() => setSignaturesOpen(true)}
+                        style={({ pressed }) => ({
+                            ...toolbarButtonStyle,
+                            opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                        })}>
+                        <SolarIcon name="pen" color={theme.ink} size={20} />
+                    </Pressable>
+                )}
                 <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('compose_more_label')}
@@ -1378,10 +1516,8 @@ export function ComposeScreen({
                     onPress={() => setMoreOpen(true)}
                     style={({ pressed }) => ({
                         ...toolbarButtonStyle,
-                        borderColor:
-                            effectiveSelectedTagIds.length > 0 ? theme.action : theme.border,
                         backgroundColor:
-                            effectiveSelectedTagIds.length > 0 ? theme.selected : theme.background,
+                            effectiveSelectedTagIds.length > 0 ? theme.selected : 'transparent',
                         opacity: busy ? 0.45 : pressed ? 0.75 : 1,
                     })}>
                     <SolarIcon name="dots" color={theme.ink} size={20} />
@@ -1398,28 +1534,6 @@ export function ComposeScreen({
                 }}>
                 {counterText}
             </Text>
-            <View style={{ flex: 1 }} />
-            <ActionButton
-                testID="compose-primary-action"
-                label={
-                    editing
-                        ? t('compose_save_changes')
-                        : primaryAction === 'publish'
-                          ? t('compose_schedule_submit')
-                          : t('compose_save_draft')
-                }
-                disabled={submitDisabled}
-                loading={busy}
-                onPress={() => void submit(primaryAction)}
-                fontSize={14}
-                numberOfLines={1}
-                style={{
-                    minHeight: 44,
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
-                    flexShrink: 0,
-                }}
-            />
         </View>
     )
 
@@ -1454,25 +1568,68 @@ export function ComposeScreen({
                     })}>
                     <SolarIcon name="close" color={theme.ink} size={22} />
                 </Pressable>
-                <Text
-                    accessibilityRole="header"
+                {/* When it goes out, then the one act that says so. */}
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                        scheduleSummary === null
+                            ? t('schedule_label')
+                            : `${t('pub_scheduled_for')}: ${scheduleSummary}`
+                    }
+                    accessibilityState={{ disabled: busy, selected: scheduled }}
+                    disabled={busy}
+                    onPress={openSchedule}
+                    style={({ pressed }) => ({
+                        flexShrink: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        minHeight: 48,
+                        marginStart: 'auto',
+                        paddingHorizontal: 12,
+                        opacity: busy ? 0.45 : pressed ? 0.6 : 1,
+                    })}>
+                    <SolarIcon
+                        name={scheduled ? 'calendarCheck' : 'calendar'}
+                        color={scheduled ? theme.ink : theme.muted}
+                        size={20}
+                    />
+                    <Text
+                        numberOfLines={1}
+                        style={{
+                            flexShrink: 1,
+                            color: scheduled ? theme.ink : theme.muted,
+                            fontFamily: fontFor(500, locale),
+                            fontSize: 14,
+                            fontVariant: ['tabular-nums'],
+                        }}>
+                        {scheduleSummary ?? t('schedule_label')}
+                    </Text>
+                </Pressable>
+                <ActionButton
+                    testID="compose-primary-action"
+                    label={
+                        !editing && primaryAction === 'publish'
+                            ? t('compose_schedule_submit')
+                            : say('common_save')
+                    }
+                    disabled={submitDisabled}
+                    loading={busy}
+                    onPress={() => void submit(primaryAction)}
+                    fontSize={14}
+                    numberOfLines={1}
                     style={{
-                        flex: 1,
-                        color: theme.ink,
-                        fontFamily: fontFor(600, locale),
-                        fontSize: 17,
-                    }}>
-                    {editing ? t('compose_edit') : t('nav_compose')}
-                </Text>
+                        minHeight: 44,
+                        paddingHorizontal: 16,
+                        paddingVertical: 6,
+                        flexShrink: 0,
+                        marginEnd: 8,
+                    }}
+                />
             </View>
-            {/* The docked toolbar lives inside the avoiding view, so the
-                scroll area shrinks above the keyboard instead of hiding
-                behind a floating bar. On Android the window resize mode
-                does the shrinking, so no behavior is needed there. */}
-            <KeyboardAvoidingView
-                style={{ flex: 1 }}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                keyboardVerticalOffset={0}>
+            {/* The docked toolbar lives inside the avoiding view, so it rides
+                above the keyboard and the text scrolls over what is left. */}
+            <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
                 <View style={{ flex: 1 }}>
                     <ScrollView
                         contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 20 }}
@@ -1525,14 +1682,6 @@ export function ComposeScreen({
                             </View>
                         ) : null}
                         <View style={{ gap: 8 }}>
-                            <Text
-                                style={{
-                                    color: theme.muted,
-                                    fontFamily: fontFor(500, locale),
-                                    fontSize: 13,
-                                }}>
-                                {t('channels_label')}
-                            </Text>
                             {catalog.isLoading ? <LoadingRow label={t('common_loading')} /> : null}
                             <ScrollView
                                 horizontal
@@ -1621,8 +1770,52 @@ export function ComposeScreen({
                             </ScrollView>
                         </View>
 
+                        {selected.size > 1 ? (
+                            <ChannelTabs
+                                inset={16}
+                                selected={scopeId ?? EVERY_CHANNEL}
+                                disabled={busy}
+                                tabs={[
+                                    {
+                                        id: EVERY_CHANNEL,
+                                        label: say('publication_new_shared_content'),
+                                    },
+                                    ...(channels ?? [])
+                                        .filter(channel => selected.has(channel.id))
+                                        .map(channel => {
+                                            const own = versionOf(versions, channel.id)
+                                            const over = channelIsOver(
+                                                sharedText,
+                                                own,
+                                                rules.get(channel.id)
+                                            )
+                                            return {
+                                                id: channel.id,
+                                                label: channel.name,
+                                                profileId: channel.profileId,
+                                                ...(over
+                                                    ? {
+                                                          tone: 'danger' as const,
+                                                          note: t('compose_text_too_long'),
+                                                      }
+                                                    : own.text !== null || own.thread.length > 0
+                                                      ? {
+                                                            tone: 'quiet' as const,
+                                                            note: say('composer_channel_own_text'),
+                                                        }
+                                                      : {}),
+                                            }
+                                        }),
+                                ]}
+                                onSelect={id => {
+                                    setBodySelection(undefined)
+                                    setScope(id)
+                                }}
+                            />
+                        ) : null}
+
                         <View style={{ gap: 12 }}>
-                            {titleVisible ? (
+                            {titleVisible && scopeId === null ? (
                                 <TextInput
                                     testID="compose-title"
                                     accessibilityLabel={t('compose_title_label')}
@@ -1671,44 +1864,71 @@ export function ComposeScreen({
                                     ),
                                 }}
                             />
-                            <View
-                                style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    justifyContent: 'flex-end',
-                                    gap: 12,
-                                }}>
-                                {title.length === 0 ? (
-                                    <Pressable
-                                        accessibilityRole="button"
-                                        accessibilityLabel={
+                            {version === null ? null : (
+                                <ThreadMessages
+                                    messages={version.thread}
+                                    limit={activeRules?.limit ?? null}
+                                    disabled={busy}
+                                    onChange={thread => changeVersion({ thread })}
+                                />
+                            )}
+                            {splits.length > 0 ? (
+                                <View style={{ gap: 4 }}>
+                                    <Text
+                                        style={{
+                                            color: theme.muted,
+                                            fontFamily: fontFor(400, locale),
+                                            fontSize: 13,
+                                        }}>
+                                        {channelId === null
+                                            ? (channels ?? [])
+                                                  .filter(({ id }) => overflowing.includes(id))
+                                                  .map(({ name }) => name)
+                                                  .join(', ')
+                                            : say('thread_overflow_hint')}
+                                    </Text>
+                                    <TextAction
+                                        icon="layers"
+                                        label={say('thread_overflow_action')}
+                                        disabled={busy}
+                                        strong
+                                        onPress={splitTexts}
+                                    />
+                                </View>
+                            ) : null}
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 }}>
+                                {activeRules?.takesThread === true &&
+                                version !== null &&
+                                version.thread.length < MAX_THREAD_MESSAGES - 1 &&
+                                version.thread.at(-1) !== '' &&
+                                text.trim() !== '' ? (
+                                    <TextAction
+                                        icon="plus"
+                                        label={say('thread_add')}
+                                        disabled={busy}
+                                        onPress={() =>
+                                            changeVersion({ thread: [...version.thread, ''] })
+                                        }
+                                    />
+                                ) : null}
+                                {title.length === 0 && scopeId === null ? (
+                                    <TextAction
+                                        icon="pen"
+                                        label={
                                             showTitle
                                                 ? t('compose_hide_title')
                                                 : t('compose_add_title')
                                         }
-                                        accessibilityState={{ expanded: showTitle }}
-                                        hitSlop={8}
                                         onPress={() => setShowTitle(current => !current)}
-                                        style={({ pressed }) => ({
-                                            flexDirection: 'row',
-                                            alignItems: 'center',
-                                            gap: 6,
-                                            minHeight: 44,
-                                            paddingHorizontal: 4,
-                                            opacity: pressed ? 0.7 : 1,
-                                        })}>
-                                        <SolarIcon name="pen" color={theme.muted} size={15} />
-                                        <Text
-                                            style={{
-                                                color: theme.muted,
-                                                fontFamily: fontFor(500, locale),
-                                                fontSize: 13,
-                                            }}>
-                                            {showTitle
-                                                ? t('compose_hide_title')
-                                                : t('compose_add_title')}
-                                        </Text>
-                                    </Pressable>
+                                    />
+                                ) : null}
+                                {scopeId !== null && version !== null && version.text !== null ? (
+                                    <TextAction
+                                        icon="history"
+                                        label={say('channel_reset_to_post_text')}
+                                        disabled={busy}
+                                        onPress={() => changeVersion({ text: null })}
+                                    />
                                 ) : null}
                             </View>
                         </View>
@@ -1991,85 +2211,7 @@ export function ComposeScreen({
                                 onCancel={() => setCadence(null)}
                             />
                         ) : null}
-                        {done !== null ? (
-                            <View style={{ gap: 8 }}>
-                                <Text
-                                    accessibilityLiveRegion="polite"
-                                    style={{
-                                        color: theme.ink,
-                                        fontFamily: fontFor(400, locale),
-                                        fontSize: 14,
-                                    }}>
-                                    {done === 'draft' ? t('compose_draft_done') : t('compose_done')}
-                                </Text>
-                                <ActionButton
-                                    label={t('nav_queue')}
-                                    variant="secondary"
-                                    onPress={onCreated}
-                                />
-                            </View>
-                        ) : null}
                     </ScrollView>
-
-                    {scheduled && scheduleSummary !== null ? (
-                        <View
-                            style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: 8,
-                                paddingHorizontal: 16,
-                                paddingTop: 10,
-                            }}>
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel={`${t('pub_scheduled_for')}: ${scheduleSummary}`}
-                                accessibilityState={{ disabled: busy }}
-                                disabled={busy}
-                                hitSlop={6}
-                                onPress={openSchedule}
-                                style={({ pressed }) => ({
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    gap: 7,
-                                    minHeight: 48,
-                                    paddingHorizontal: 12,
-                                    borderRadius: RADIUS_SM,
-                                    borderCurve: 'continuous',
-                                    borderWidth: 1,
-                                    borderColor: theme.border,
-                                    backgroundColor: theme.recessed,
-                                    opacity: busy ? 0.45 : pressed ? 0.8 : 1,
-                                })}>
-                                <SolarIcon name="calendarCheck" color={theme.ink} size={15} />
-                                <Text
-                                    style={{
-                                        color: theme.ink,
-                                        fontFamily: fontFor(500, locale),
-                                        fontSize: 13,
-                                        fontVariant: ['tabular-nums'],
-                                    }}>
-                                    {scheduleSummary}
-                                </Text>
-                            </Pressable>
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel={t('compose_clear_schedule')}
-                                accessibilityState={{ disabled: busy }}
-                                disabled={busy}
-                                hitSlop={8}
-                                onPress={() => setMode('now')}
-                                style={({ pressed }) => ({
-                                    width: 48,
-                                    height: 48,
-                                    borderRadius: RADIUS_SM,
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    opacity: busy ? 0.45 : pressed ? 0.7 : 1,
-                                })}>
-                                <SolarIcon name="close" color={theme.muted} size={16} />
-                            </Pressable>
-                        </View>
-                    ) : null}
 
                     {toolbar}
                 </View>

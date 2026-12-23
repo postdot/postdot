@@ -4,7 +4,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 
 import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { PublicationCard } from '../components/queue/PublicationCard'
-import { ErrorBanner, LoadingRow, Screen, Segmented, TitleRow } from '../components/ui'
+import { ErrorBanner, LoadingRow, Screen, Segmented } from '../components/ui'
 import {
     channelImageUrl,
     getProjectAnalytics,
@@ -209,7 +209,6 @@ export function PerformanceScreen() {
                         tintColor={theme.action}
                     />
                 }>
-                <TitleRow title={t('performance_title')} />
                 <Segmented
                     label={t('delivery_results_heading')}
                     value={String(days)}

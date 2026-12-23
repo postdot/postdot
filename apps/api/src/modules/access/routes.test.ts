@@ -888,6 +888,7 @@ describe('access HTTP routes', () => {
             expect(setupStatus.status).toBe(200)
             expect(await setupStatus.json()).toEqual({
                 setupAvailable: true,
+                firstRun: true,
                 demoMode: false,
                 bootstrapMode: 'open',
                 singleSignOn: null,
@@ -898,6 +899,7 @@ describe('access HTTP routes', () => {
             expect(claimedStatus.status).toBe(200)
             expect(await claimedStatus.json()).toEqual({
                 setupAvailable: false,
+                firstRun: false,
                 demoMode: false,
                 bootstrapMode: 'claimed',
                 singleSignOn: null,
@@ -989,6 +991,7 @@ describe('access HTTP routes', () => {
             expect(status.status).toBe(200)
             expect(await status.json()).toEqual({
                 setupAvailable: true,
+                firstRun: false,
                 demoMode: false,
                 bootstrapMode: 'open',
                 singleSignOn: null,
@@ -1871,6 +1874,7 @@ describe('access HTTP routes', () => {
             expect(initialStatus.status).toBe(200)
             expect(await initialStatus.json()).toEqual({
                 setupAvailable: true,
+                firstRun: true,
                 demoMode: false,
                 bootstrapMode: 'token_required',
                 singleSignOn: null,
@@ -2021,6 +2025,7 @@ describe('access HTTP routes', () => {
             const claimedStatus = await app.handle(new Request(`${baseURL}/api/instance/status`))
             expect(await claimedStatus.json()).toEqual({
                 setupAvailable: false,
+                firstRun: false,
                 demoMode: false,
                 bootstrapMode: 'claimed',
                 singleSignOn: null,

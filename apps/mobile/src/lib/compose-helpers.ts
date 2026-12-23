@@ -8,7 +8,6 @@ import {
     type CivilDateTime,
 } from './dates'
 import type { MobileLocale } from './i18n'
-import type { BodyTextConstraint } from './text-constraints'
 
 /**
  * Pure decisions for the composer toolbar and schedule pill, kept out of
@@ -21,21 +20,6 @@ import type { BodyTextConstraint } from './text-constraints'
  * of the tightest limit the counter warns, past the limit it errors.
  */
 export const COUNTER_WARNING_REMAINING = 20
-
-/** The grapheme limit every selected channel can hold, or null when no
- * selected channel carries a known limit. */
-export function tightestChannelLimit(
-    selectedIds: ReadonlySet<string>,
-    constraints: ReadonlyMap<string, BodyTextConstraint | null>
-): number | null {
-    let tightest: number | null = null
-    for (const channelId of selectedIds) {
-        const limit = constraints.get(channelId)?.maxGraphemes ?? null
-        if (limit === null) continue
-        tightest = tightest === null ? limit : Math.min(tightest, limit)
-    }
-    return tightest
-}
 
 /** The toolbar counter text: the count alone, or against the tightest limit. */
 export function formatCharacterCounter(
@@ -62,17 +46,11 @@ export type ComposeAction = 'draft' | 'publish'
 /**
  * The compact primary action of the sticky toolbar: scheduling makes the
  * primary button publish at the chosen time, and with no schedule chosen
- * the primary button saves a draft. The other path stays one tap away on
- * the quiet companion button, so publishing now is never more than a tap
- * from the draft path.
+ * the primary button saves a draft. Publishing now is a
+ * choice of the schedule sheet.
  */
 export function composePrimaryAction(scheduled: boolean): ComposeAction {
     return scheduled ? 'publish' : 'draft'
-}
-
-/** The quiet companion action: always the opposite of the primary action. */
-export function composeSecondaryAction(scheduled: boolean): ComposeAction {
-    return composePrimaryAction(scheduled) === 'publish' ? 'draft' : 'publish'
 }
 
 /**
@@ -91,24 +69,6 @@ export function resolvePreselectChannelIds(input: {
     }
     if (input.storedChannelIds === null) return []
     return [...new Set(input.storedChannelIds)].filter(channelId => available.has(channelId))
-}
-
-/**
- * Whether the toolbar submit buttons are disabled: while work is in
- * flight, with no text, with no channel selected, or past the tightest
- * selected limit. The screen still guards every path in its submit
- * handler, so an enabled-looking state can never create an invalid post.
- */
-export function composeSubmitDisabled(input: {
-    readonly busy: boolean
-    readonly graphemeCount: number
-    readonly selectedCount: number
-    readonly tightestLimit: number | null
-}): boolean {
-    if (input.busy) return true
-    if (input.graphemeCount === 0) return true
-    if (input.selectedCount === 0) return true
-    return characterCounterState(input.graphemeCount, input.tightestLimit) === 'over'
 }
 
 /**

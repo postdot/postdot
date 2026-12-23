@@ -35,6 +35,8 @@ const instanceBootstrapModeSchema = Type.Union([
 ])
 const instanceSetupStatusSchema = Type.Object({
     setupAvailable: Type.Boolean(),
+    /** Nobody has an account yet, so the only useful page is the one that creates the first. */
+    firstRun: Type.Boolean(),
     /** True only on official demo deployments (Track B); Studio shows the demo entry then. */
     demoMode: Type.Boolean(),
     bootstrapMode: instanceBootstrapModeSchema,
@@ -135,11 +137,12 @@ export function createPublicInstanceRoutes(
                 // The E2E runtime may explicitly allow additional isolated
                 // accounts after bootstrap. Production never enables this
                 // escape hatch, so first-run setup remains single-use there.
-                const setupAvailable =
-                    options.allowAdditionalSignups === true || (await access.isSignupAllowed())
+                const firstRun = await access.isSignupAllowed()
+                const setupAvailable = options.allowAdditionalSignups === true || firstRun
                 const label = options.singleSignOnLabel?.()
                 return {
                     setupAvailable,
+                    firstRun,
                     demoMode: options.demoMode === true,
                     bootstrapMode: setupAvailable ? bootstrapModeConfig : ('claimed' as const),
                     singleSignOn:

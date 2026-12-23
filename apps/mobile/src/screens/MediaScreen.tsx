@@ -366,7 +366,7 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                                     />
                                 ) : null}
                             </View>
-                        ) : null
+                        ) : undefined
                     }
                     refreshControl={
                         <RefreshControl

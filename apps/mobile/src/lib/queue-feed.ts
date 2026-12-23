@@ -1,3 +1,4 @@
+import { rowsByPost, type PostRow } from './post-rows'
 import type { QueueGroups, QueuePublication } from './queue'
 
 /**
@@ -19,7 +20,12 @@ export type QueueRow =
           readonly section: 'day'
           readonly dayKey: string
       }
-    | { readonly kind: 'item'; readonly key: string; readonly item: QueuePublication }
+    | {
+          readonly kind: 'post'
+          readonly key: string
+          readonly section: QueueSectionId | 'day'
+          readonly post: PostRow
+      }
 
 export interface QueueFilterCounts {
     readonly all: number
@@ -29,28 +35,12 @@ export interface QueueFilterCounts {
     readonly attention: number
 }
 
-/** The three figures on the queue overview strip, Studio's summary counts. */
-export interface OverviewCounts {
-    readonly scheduled: number
-    readonly planned: number
-    readonly failed: number
-}
-
-/**
- * Overview strip counts from the same groups the list shows: scheduled
- * day-grouped work, planned work waiting to be confirmed, and failed work
- * inside the attention group. Each figure opens its matching filter.
- */
-export function overviewCounts(groups: QueueGroups): OverviewCounts {
-    return {
-        scheduled: scheduledCount(groups),
-        planned: groups.planned.length,
-        failed: groups.attention.filter(item => item.state === 'failed').length,
-    }
+function postCount(items: readonly QueuePublication[]): number {
+    return new Set(items.map(item => item.postId)).size
 }
 
 export function scheduledCount(groups: QueueGroups): number {
-    return groups.days.reduce((total, day) => total + day.items.length, 0)
+    return groups.days.reduce((total, day) => total + postCount(day.items), 0)
 }
 
 /** Live counts for the filter tabs, from the same groups the list shows. */
@@ -58,15 +48,15 @@ export function queueFilterCounts(groups: QueueGroups): QueueFilterCounts {
     const scheduled = scheduledCount(groups)
     return {
         all:
-            groups.attention.length +
+            postCount(groups.attention) +
             scheduled +
-            groups.planned.length +
-            groups.drafts.length +
-            groups.published.length,
+            postCount(groups.planned) +
+            postCount(groups.drafts) +
+            postCount(groups.published),
         scheduled,
-        planned: groups.planned.length,
-        drafts: groups.drafts.length,
-        attention: groups.attention.length,
+        planned: postCount(groups.planned),
+        drafts: postCount(groups.drafts),
+        attention: postCount(groups.attention),
     }
 }
 
@@ -110,8 +100,8 @@ export function flattenQueue(groups: QueueGroups, filter: QueueFilter): readonly
     const pushSection = (section: QueueSectionId, items: readonly QueuePublication[]) => {
         if (items.length === 0) return
         rows.push({ kind: 'header', key: `header:${section}`, section })
-        for (const item of items) {
-            rows.push({ kind: 'item', key: `publication:${item.id}`, item })
+        for (const post of rowsByPost(items)) {
+            rows.push({ kind: 'post', key: `post:${post.key}`, section, post })
         }
     }
     pushSection('attention', visible.attention)
@@ -123,8 +113,8 @@ export function flattenQueue(groups: QueueGroups, filter: QueueFilter): readonly
             section: 'day',
             dayKey: day.dayKey,
         })
-        for (const item of day.items) {
-            rows.push({ kind: 'item', key: `publication:${item.id}`, item })
+        for (const post of rowsByPost(day.items)) {
+            rows.push({ kind: 'post', key: `post:${post.key}`, section: 'day', post })
         }
     }
     pushSection('planned', visible.planned)
@@ -143,5 +133,5 @@ export function queueRowType(
     hasThumbnail: (item: QueuePublication) => boolean
 ): string {
     if (row.kind === 'header') return 'header'
-    return hasThumbnail(row.item) ? 'item-media' : 'item'
+    return hasThumbnail(row.post.lead) ? 'post-media' : 'post'
 }

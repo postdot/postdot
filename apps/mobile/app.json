@@ -40,11 +40,13 @@
                 "expo-image-picker",
                 {
                     "photosPermission": "Postdot uses photos you pick to attach to a post.",
+                    "cameraPermission": "Postdot takes a photo or a video when you ask it to, to attach it to a post.",
                     "microphonePermission": false
                 }
             ],
             "expo-router",
             "./plugins/withLocalNetworkHttp",
+            "./plugins/withReleaseSigning",
             [
                 "./plugins/withPostdotPush",
                 {

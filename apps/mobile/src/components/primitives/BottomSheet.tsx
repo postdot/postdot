@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react'
 import {
     AccessibilityInfo,
     findNodeHandle,
@@ -92,7 +92,7 @@ export function BottomSheet({
     // not reliably resize for KeyboardAvoidingView on Android, which left
     // confirm actions stranded below the keyboard (F7).
     const [keyboardHeight, setKeyboardHeight] = useState(0)
-    const scrollViewRef = useRef<ScrollView | null>(null)
+    const scrollViewRef = useRef<ComponentRef<typeof ScrollView> | null>(null)
 
     useEffect(() => {
         if (scrollToEndOnOpen === true) {
@@ -246,8 +246,9 @@ export function BottomSheet({
                         />
                     </Animated.View>
                     <Animated.View
-                        ref={node => {
-                            sheetNodeRef.current = node === null ? null : findNodeHandle(node)
+                        ref={(node: ComponentRef<typeof View> | null) => {
+                            sheetNodeRef.current =
+                                node === null ? null : (findNodeHandle(node) ?? null)
                         }}
                         accessibilityViewIsModal
                         onLayout={event => {

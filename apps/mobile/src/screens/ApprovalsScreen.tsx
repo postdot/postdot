@@ -31,7 +31,6 @@ import {
     LoadingRow,
     Screen,
     StateChip,
-    TitleRow,
 } from '../components/ui'
 import {
     approveRequest,
@@ -220,7 +219,6 @@ export function ApprovalsScreen() {
     const renderHeader = useCallback(() => {
         return (
             <View style={{ gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}>
-                <TitleRow title={t('approvals_title')} />
                 {approvals.isLoading && !error ? <LoadingRow label={t('common_loading')} /> : null}
                 {error ? (
                     <ErrorBanner

@@ -183,8 +183,7 @@ test('keeps publisher application configuration in a focused and recoverable for
     const suffix = randomUUID().slice(0, 8)
     const applicationName = `Publishing application ${suffix}`
     const renamedApplication = `Renamed application ${suffix}`
-    await page.goto('/')
-    await page.getByRole('button', { name: en.auth_setup_postdot, exact: true }).click()
+    await page.goto('/setup')
     await page.getByLabel('Name').fill(`OAuth settings ${suffix}`)
     await page.getByLabel('Email').fill(`oauth-settings-${suffix}@postdot.local`)
     await page.getByLabel('Password', { exact: true }).fill('oauth-settings-password')

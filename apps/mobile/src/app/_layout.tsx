@@ -10,6 +10,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import '../global.css'
 
 import { PostdotLogo } from '../components/brand/PostdotLogo'
+import { ToastHost } from '../components/Toast'
 import { localeDirection } from '../lib/i18n'
 import { AppProvider, useApp } from '../lib/state'
 
@@ -30,9 +31,9 @@ function Splash() {
 }
 
 /**
- * A deep-link publication opens in the Queue sheet, so when a tap lands
- * while another screen or tab is in front, bring the Queue forward
- * first. The Queue itself consumes the request once its list is in.
+ * A publication asked for by a link, a notification or the search opens in
+ * the list of the Planning tab, so that tab comes forward first. The list
+ * consumes the request once it is in.
  */
 function PublicationDeepLinkGate() {
     const { pendingPublication } = useApp()
@@ -40,7 +41,7 @@ function PublicationDeepLinkGate() {
     const router = useRouter()
     useEffect(() => {
         if (pendingPublication === null) return
-        if (pathname !== '/' && pathname !== '/connect') router.replace('/(tabs)')
+        if (pathname !== '/planning' && pathname !== '/connect') router.dismissTo('/planning')
     }, [pendingPublication, pathname, router])
     return null
 }
@@ -84,8 +85,11 @@ function RootLayout() {
                 <Stack.Screen name="assistant/[conversationId]" />
                 <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="trash" />
+                <Stack.Screen name="performance" />
+                <Stack.Screen name="approvals" />
             </Stack>
             <PublicationDeepLinkGate />
+            <ToastHost />
             <StatusBar style={dark ? 'light' : 'dark'} />
         </View>
     )

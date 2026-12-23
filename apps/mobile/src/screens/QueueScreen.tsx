@@ -7,32 +7,27 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { LinearTransition } from 'react-native-reanimated'
 
-import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { SolarIcon } from '../components/Icon'
-import { IdeaCaptureSheet } from '../components/idea-capture-sheet'
+import { PostRowItem } from '../components/PostRowItem'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { hasCardThumbnail } from '../components/queue/publication-card'
-import { PublicationCard } from '../components/queue/PublicationCard'
-import { ComposerFab, FAB_CLEARANCE } from '../components/tabs/ComposerFab'
-import { ErrorBanner, LoadingRow, Screen, TitleRow } from '../components/ui'
+import { LIST_END } from '../components/tabs/list-end'
+import { ErrorBanner, LoadingRow, Screen } from '../components/ui'
 import {
     isAuthenticationError,
     isTimeoutError,
-    channelImageUrl,
     listAllPublications,
-    listChannels,
     listPublicationsPage,
     type PublicationsPage,
 } from '../lib/api'
 import { parseDateTimeLocal } from '../lib/date-time'
 import { formatDay, formatLocaleNumber } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
-import { agreedArabicLabel } from '../lib/plural'
+import type { PostRow } from '../lib/post-rows'
 import { isQueryCanceled, queryCache, queryKeys } from '../lib/query-cache'
 import { dayKey, groupQueue, mergePage, tomorrowDayKey, type QueuePublication } from '../lib/queue'
 import {
     flattenQueue,
-    overviewCounts,
     queueFilterCounts,
     queueRowType,
     type QueueFilter,
@@ -68,88 +63,6 @@ const ROW_CLOSE = LinearTransition.duration(200)
 
 function filterLabel(value: QueueFilter, t: (key: MessageKey) => string): string {
     return value === 'all' ? t('queue_filter_all') : t(filterKeys[value])
-}
-
-/** Arabic scheduled/failed forms by CLDR category (Studio #514). */
-const arabicScheduledForms = {
-    zero: 'مجدولة',
-    one: 'مجدولة',
-    two: 'مجدولتان',
-    few: 'مجدولات',
-    many: 'مجدولة',
-    other: 'مجدولة',
-} as const
-
-const arabicFailedForms = {
-    zero: 'فاشلة',
-    one: 'فاشلة',
-    two: 'فاشلتان',
-    few: 'فاشلات',
-    many: 'فاشلة',
-    other: 'فاشلة',
-} as const
-
-/**
- * One overview figure: a muted label and its count, opening the matching
- * queue filter. Right-to-left locales put the count first, where Arabic
- * grammar wants it ("4 scheduled").
- */
-function OverviewFigure({
-    label,
-    count,
-    danger = false,
-    onPress,
-}: {
-    readonly label: string
-    readonly count: number
-    readonly danger?: boolean
-    readonly onPress: () => void
-}) {
-    const { theme, locale, rtl } = useApp()
-    const shownCount = formatLocaleNumber(locale, count)
-    const countText = (
-        <Text
-            style={{
-                color: danger ? theme.danger : theme.ink,
-                fontFamily: fontFor(600, locale),
-                fontSize: 14,
-                fontVariant: ['tabular-nums'],
-            }}>
-            {shownCount}
-        </Text>
-    )
-    const labelText = (
-        <Text
-            style={{
-                color: theme.muted,
-                fontFamily: fontFor(500, locale),
-                fontSize: 12,
-            }}>
-            {label}
-        </Text>
-    )
-    return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${label} ${shownCount}`}
-            onPress={() => {
-                if (process.env.EXPO_OS !== 'web') {
-                    void Haptics.selectionAsync().catch(() => undefined)
-                }
-                onPress()
-            }}
-            style={({ pressed }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                minHeight: 44,
-                paddingHorizontal: 4,
-                opacity: pressed ? 0.7 : 1,
-            })}>
-            {rtl ? countText : labelText}
-            {rtl ? labelText : countText}
-        </Pressable>
-    )
 }
 
 /**
@@ -222,13 +135,16 @@ function FilterTab({
     )
 }
 
-export function QueueScreen() {
+export function QueueScreen({
+    filter: initialFilter = 'all',
+}: {
+    readonly filter?: QueueFilter | undefined
+}) {
     const {
         t,
         client,
         projectId,
         theme,
-        connection,
         locale,
         projectTimeZone,
         expireSession,
@@ -241,16 +157,9 @@ export function QueueScreen() {
     const [loadingMore, setLoadingMore] = useState(false)
     const [loadMoreFailed, setLoadMoreFailed] = useState<'error' | 'timeout' | null>(null)
     const [selected, setSelected] = useState<QueuePublication | null>(null)
-    const [filter, setFilter] = useState<QueueFilter>('all')
-    const [ideaCaptureOpen, setIdeaCaptureOpen] = useState(false)
-    // M10: the row playing its handled exit, and the sheet's summoning
-    // origin for M11.
-    const [exitingId, setExitingId] = useState<string | null>(null)
+    const [filter, setFilter] = useState<QueueFilter>(initialFilter)
+    // Where the sheet rises from.
     const [sheetOriginY, setSheetOriginY] = useState<number | null>(null)
-    const exitResolver = useRef<(() => void) | null>(null)
-    const exitSafetyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-    const exitRestoreTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
     const loadPage = useCallback(
         async (signal: AbortSignal): Promise<PublicationsPage> => {
             if (client === null || projectId === null) return { publications: [], nextCursor: null }
@@ -263,34 +172,6 @@ export function QueueScreen() {
         projectId === null ? null : queryKeys.publications(projectId),
         loadPage
     )
-    // Publication summaries carry no channel image, so the rows take the
-    // channel's real profile picture from the channels list, shared with
-    // the composer cache. A failed read only costs the initials fallback.
-    const loadChannels = useCallback(
-        async (signal: AbortSignal) => {
-            if (client === null || projectId === null) return []
-            return listChannels(client, projectId, signal)
-        },
-        [client, projectId]
-    )
-    const channelList = useCachedQuery(
-        projectId === null ? null : queryKeys.channels(projectId),
-        loadChannels
-    )
-    const avatarByChannelId = useMemo(() => {
-        const map = new Map(
-            (channelList.data ?? []).map(channel => [
-                channel.id,
-                channelAvatarSource({
-                    channelId: channel.id,
-                    imageUrl: channelImageUrl(channel),
-                    serverUrl: connection?.serverUrl ?? null,
-                    credentials: connection?.credentials ?? null,
-                }),
-            ])
-        )
-        return map
-    }, [channelList.data, connection])
     const { refresh, revalidate, mutate } = queue
     const page = queue.data ?? null
     const items = page === null ? null : page.publications
@@ -426,16 +307,11 @@ export function QueueScreen() {
         () => (groups === null ? [] : flattenQueue(groups, filter)),
         [groups, filter]
     )
-    const overview = useMemo(
-        () => (groups === null ? { scheduled: 0, planned: 0, failed: 0 } : overviewCounts(groups)),
-        [groups]
-    )
-    const showOverview = overview.scheduled > 0 || overview.planned > 0 || overview.failed > 0
     const isEmptyAll = groups !== null && counts.all === 0
     const isFilterEmpty = groups !== null && !isEmptyAll && rows.length === 0
 
-    const openPublication = useCallback((item: QueuePublication, originY: number | null) => {
-        setSelected(item)
+    const openPost = useCallback((row: PostRow, originY: number) => {
+        setSelected(row.lead)
         setSheetOriginY(originY)
     }, [])
 
@@ -443,76 +319,6 @@ export function QueueScreen() {
         setSelected(null)
         setSheetOriginY(null)
     }, [])
-
-    /** Resolves the pending exit wait; safe to call with none pending. */
-    const handleExitComplete = useCallback(() => {
-        if (exitSafetyTimer.current !== null) {
-            clearTimeout(exitSafetyTimer.current)
-            exitSafetyTimer.current = null
-        }
-        const resolve = exitResolver.current
-        exitResolver.current = null
-        resolve?.()
-    }, [])
-
-    /**
-     * Waits for the exiting row's completion callback. The safety timer
-     * keeps a lost callback (an unmounted row, an interrupted animation)
-     * from stranding the action chain.
-     */
-    const waitForExit = useCallback(
-        () =>
-            new Promise<void>(resolve => {
-                exitResolver.current = resolve
-                exitSafetyTimer.current = setTimeout(() => {
-                    exitSafetyTimer.current = null
-                    exitResolver.current = null
-                    resolve()
-                }, 500)
-            }),
-        []
-    )
-
-    /**
-     * M10: a cancelled publication leaves the list it came from. The
-     * sheet closes first (the same instant close as before), the row
-     * settles toward the trailing edge and fades while it is still in
-     * the data, and only then does the action's list refresh drop the
-     * row so the list closes the gap under its layout transition.
-     */
-    const handleHandled = useCallback(
-        async (item: QueuePublication) => {
-            closePublication()
-            setExitingId(item.id)
-            await waitForExit()
-            // If the refresh does not drop the row (a failed
-            // revalidate), the card comes back rather than stranding an
-            // invisible row. Cleared early when the row does leave.
-            exitRestoreTimer.current = setTimeout(() => setExitingId(null), 2000)
-        },
-        [closePublication, waitForExit]
-    )
-
-    // The row left the data: the exit served its purpose, clear it and
-    // disarm the restore timer.
-    useEffect(() => {
-        if (exitingId === null) return
-        const stillListed = rows.some(row => row.kind === 'item' && row.item.id === exitingId)
-        if (stillListed) return
-        if (exitRestoreTimer.current !== null) {
-            clearTimeout(exitRestoreTimer.current)
-            exitRestoreTimer.current = null
-        }
-        setExitingId(null)
-    }, [rows, exitingId])
-
-    useEffect(
-        () => () => {
-            if (exitSafetyTimer.current !== null) clearTimeout(exitSafetyTimer.current)
-            if (exitRestoreTimer.current !== null) clearTimeout(exitRestoreTimer.current)
-        },
-        []
-    )
 
     const renderRow = useCallback(
         ({ item: row }: LegendListRenderItemProps<QueueRow>) => {
@@ -553,27 +359,15 @@ export function QueueScreen() {
                 )
             }
             return (
-                <PublicationCard
-                    item={row.item}
-                    onPress={openPublication}
-                    channelImageSource={avatarByChannelId.get(row.item.channelId) ?? null}
-                    exiting={exitingId === row.item.id}
-                    onExitComplete={handleExitComplete}
+                <PostRowItem
+                    row={row.post}
+                    onPress={openPost}
+                    waiting={row.section === 'attention'}
+                    clockOnly={row.section === 'day'}
                 />
             )
         },
-        [
-            theme.background,
-            theme.muted,
-            theme.border,
-            t,
-            openPublication,
-            avatarByChannelId,
-            projectTimeZone,
-            locale,
-            exitingId,
-            handleExitComplete,
-        ]
+        [theme.background, theme.muted, theme.border, t, openPost, projectTimeZone, locale]
     )
 
     const renderEmpty = useCallback(() => {
@@ -684,68 +478,6 @@ export function QueueScreen() {
     return (
         <Screen>
             <View style={{ flex: 1 }}>
-                <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-                    <TitleRow
-                        title={t('queue_title')}
-                        action={
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel={t('ideas_capture_label')}
-                                hitSlop={8}
-                                onPress={() => setIdeaCaptureOpen(true)}
-                                style={{ padding: 4 }}>
-                                <SolarIcon name="lightbulb" color={theme.ink} size={24} />
-                            </Pressable>
-                        }
-                    />
-                </View>
-                {showOverview ? (
-                    <View
-                        accessibilityLabel={t('overview_summary_aria')}
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 20,
-                            paddingHorizontal: 16,
-                            paddingTop: 4,
-                            paddingBottom: 2,
-                        }}>
-                        {overview.scheduled > 0 ? (
-                            <OverviewFigure
-                                label={
-                                    locale === 'ar'
-                                        ? agreedArabicLabel(
-                                              overview.scheduled,
-                                              arabicScheduledForms
-                                          )
-                                        : t('overview_status_scheduled')
-                                }
-                                count={overview.scheduled}
-                                onPress={() => setFilter('scheduled')}
-                            />
-                        ) : null}
-                        {overview.planned > 0 ? (
-                            <OverviewFigure
-                                label={t('state_planned')}
-                                count={overview.planned}
-                                onPress={() => setFilter('planned')}
-                            />
-                        ) : null}
-                        {overview.failed > 0 ? (
-                            <OverviewFigure
-                                label={
-                                    locale === 'ar'
-                                        ? agreedArabicLabel(overview.failed, arabicFailedForms)
-                                        : t('overview_status_failed')
-                                }
-                                count={overview.failed}
-                                danger
-                                onPress={() => setFilter('attention')}
-                            />
-                        ) : null}
-                        <View style={{ flex: 1 }} />
-                    </View>
-                ) : null}
                 <View
                     style={{
                         backgroundColor: theme.surface,
@@ -852,7 +584,7 @@ export function QueueScreen() {
                         itemLayoutAnimation={ROW_CLOSE}
                         ListEmptyComponent={renderEmpty}
                         ListFooterComponent={renderFooter}
-                        contentContainerStyle={{ paddingBottom: FAB_CLEARANCE }}
+                        contentContainerStyle={{ paddingBottom: LIST_END }}
                         refreshControl={
                             <RefreshControl
                                 refreshing={queue.isRefreshing}
@@ -864,17 +596,12 @@ export function QueueScreen() {
                 )}
             </View>
 
-            <ComposerFab />
-
-            <IdeaCaptureSheet visible={ideaCaptureOpen} onClose={() => setIdeaCaptureOpen(false)} />
-
             {selectedItem !== null ? (
                 <PublicationSheet
                     key={selectedItem.id}
                     item={selectedItem}
                     onClose={closePublication}
                     onChanged={revalidate}
-                    onHandled={handleHandled}
                     originY={sheetOriginY}
                 />
             ) : null}

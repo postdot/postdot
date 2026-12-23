@@ -87,7 +87,7 @@ export function parseAssistantLocalTime(text: string, timeZone: string): number 
     const offsetAt = (instant: number) => asUtc(zonedParts(instant, timeZone)) - instant
     const candidates = [wanted - offsetAt(wanted - day), wanted - offsetAt(wanted + day)]
         .filter(instant => asUtc(zonedParts(instant, timeZone)) === wanted)
-        .toSorted((left, right) => left - right)
+        .sort((left, right) => left - right)
     // In a skipped hour no candidate matches: the earlier offset lands just after the gap.
     return candidates[0] ?? wanted - offsetAt(wanted - day)
 }

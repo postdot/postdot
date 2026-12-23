@@ -1,15 +1,8 @@
 import { displayAssistantReferences } from '@postdot/core'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-    FlatList,
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    Text,
-    TextInput,
-    View,
-} from 'react-native'
+import { FlatList, Pressable, Text, TextInput, View } from 'react-native'
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { AssistantApproval } from '../components/assistant-approval'
@@ -540,9 +533,7 @@ export function ConversationScreen({
                     />
                 </View>
             ) : (
-                <KeyboardAvoidingView
-                    style={{ flex: 1 }}
-                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+                <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
                     <FlatList
                         ref={listRef}
                         data={messages}
