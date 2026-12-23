@@ -21,6 +21,8 @@
     "common_error_title": "Страница не загрузилась",
     "common_error_description": "Временный сбой помешал Postdot загрузить страницу. Перезагрузите её и попробуйте снова.",
     "common_list_error_message": "Не удалось загрузить этот список.",
+    "common_settings_load_error_message": "Не удалось загрузить эти настройки.",
+    "common_settings_save_error_message": "Не удалось сохранить эти настройки.",
     "common_done": "Готово",
     "common_continue": "Продолжить",
     "common_setup_guide": "Инструкция по настройке",

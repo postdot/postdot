@@ -55,7 +55,7 @@ export function AssistantMemorySettingsForm() {
     if (query.isError)
         return (
             <SettingsErrorState
-                message={m.memory_settings_save_failed()}
+                message={m.common_settings_load_error_message()}
                 onRetry={() => void query.refetch()}
                 retryLabel={m.common_retry()}
             />

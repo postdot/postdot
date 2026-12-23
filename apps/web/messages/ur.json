@@ -21,6 +21,8 @@
     "common_error_title": "یہ صفحہ لوڈ نہیں ہو سکا",
     "common_error_description": "کسی عارضی مسئلے نے Postdot کو یہ صفحہ لوڈ کرنے سے روکا۔ دوبارہ لوڈ کر کے کوشش کریں۔",
     "common_list_error_message": "یہ فہرست لوڈ نہیں ہو سکی۔",
+    "common_settings_load_error_message": "یہ ترتیبات لوڈ نہیں ہو سکیں۔",
+    "common_settings_save_error_message": "یہ ترتیبات محفوظ نہیں ہو سکیں۔",
     "common_done": "ہو گیا",
     "common_continue": "جاری رکھیں",
     "common_setup_guide": "ترتیب کی رہنما",

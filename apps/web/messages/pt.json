@@ -21,6 +21,8 @@
     "common_error_title": "Não foi possível carregar esta página",
     "common_error_description": "Um problema temporário impediu o Postdot de carregar esta página. Recarregue e tente novamente.",
     "common_list_error_message": "Não foi possível carregar esta lista.",
+    "common_settings_load_error_message": "Não foi possível carregar estas configurações.",
+    "common_settings_save_error_message": "Não foi possível salvar estas configurações.",
     "common_done": "Concluído",
     "common_continue": "Continuar",
     "common_setup_guide": "Guia de configuração",

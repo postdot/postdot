@@ -21,6 +21,8 @@
     "common_error_title": "Impossibile caricare questa pagina",
     "common_error_description": "Un problema temporaneo ha impedito a Postdot di caricare questa pagina. Ricarica e riprova.",
     "common_list_error_message": "Impossibile caricare questo elenco.",
+    "common_settings_load_error_message": "Impossibile caricare queste impostazioni.",
+    "common_settings_save_error_message": "Impossibile salvare queste impostazioni.",
     "common_done": "Fatto",
     "common_continue": "Continua",
     "common_setup_guide": "Guida alla configurazione",

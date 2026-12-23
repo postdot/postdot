@@ -21,6 +21,8 @@
     "common_error_title": "Không tải được trang này",
     "common_error_description": "Sự cố tạm thời khiến Postdot không tải được trang này. Hãy tải lại và thử lại.",
     "common_list_error_message": "Không tải được danh sách này.",
+    "common_settings_load_error_message": "Không tải được các cài đặt này.",
+    "common_settings_save_error_message": "Không lưu được các cài đặt này.",
     "common_done": "Xong",
     "common_continue": "Tiếp tục",
     "common_setup_guide": "Hướng dẫn thiết lập",

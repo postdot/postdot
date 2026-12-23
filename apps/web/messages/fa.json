@@ -21,6 +21,8 @@
     "common_error_title": "این صفحه بارگذاری نشد",
     "common_error_description": "مشکلی موقت مانع بارگذاری این صفحه توسط Postdot شد. صفحه را دوباره بارگذاری و تلاش کنید.",
     "common_list_error_message": "این فهرست بارگیری نشد.",
+    "common_settings_load_error_message": "این تنظیمات بارگیری نشد.",
+    "common_settings_save_error_message": "این تنظیمات ذخیره نشد.",
     "common_done": "انجام شد",
     "common_continue": "ادامه",
     "common_setup_guide": "راهنمای راه‌اندازی",

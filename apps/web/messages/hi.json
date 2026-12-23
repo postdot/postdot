@@ -21,6 +21,8 @@
     "common_error_title": "यह पेज लोड नहीं हो सका",
     "common_error_description": "किसी अस्थायी समस्या के कारण Postdot यह पेज लोड नहीं कर सका। पेज रीलोड करके फिर कोशिश करें।",
     "common_list_error_message": "यह सूची लोड नहीं हो सकी।",
+    "common_settings_load_error_message": "ये सेटिंग लोड नहीं हो सकीं।",
+    "common_settings_save_error_message": "ये सेटिंग सहेजी नहीं जा सकीं।",
     "common_done": "हो गया",
     "common_continue": "जारी रखें",
     "common_setup_guide": "सेटअप गाइड",

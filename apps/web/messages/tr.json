@@ -21,6 +21,8 @@
     "common_error_title": "Bu sayfa yüklenemedi",
     "common_error_description": "Geçici bir sorun Postdot’un bu sayfayı yüklemesini engelledi. Sayfayı yenileyip tekrar deneyin.",
     "common_list_error_message": "Bu liste yüklenemedi.",
+    "common_settings_load_error_message": "Bu ayarlar yüklenemedi.",
+    "common_settings_save_error_message": "Bu ayarlar kaydedilemedi.",
     "common_done": "Bitti",
     "common_continue": "Devam",
     "common_setup_guide": "Kurulum kılavuzu",

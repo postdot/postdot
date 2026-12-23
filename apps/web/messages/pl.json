@@ -21,6 +21,8 @@
     "common_error_title": "Nie można załadować tej strony",
     "common_error_description": "Tymczasowy problem uniemożliwił Postdot załadowanie tej strony. Załaduj ponownie i spróbuj ponownie.",
     "common_list_error_message": "Nie udało się wczytać tej listy.",
+    "common_settings_load_error_message": "Nie udało się wczytać tych ustawień.",
+    "common_settings_save_error_message": "Nie udało się zapisać tych ustawień.",
     "common_done": "Zrobione",
     "common_continue": "Kontynuuj",
     "common_setup_guide": "Przewodnik konfiguracji",

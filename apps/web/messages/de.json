@@ -21,6 +21,8 @@
     "common_error_title": "Diese Seite konnte nicht geladen werden",
     "common_error_description": "Ein vorübergehendes Problem hat das Laden dieser Seite durch Postdot verhindert. Laden Sie die Seite neu und versuchen Sie es erneut.",
     "common_list_error_message": "Diese Liste konnte nicht geladen werden.",
+    "common_settings_load_error_message": "Diese Einstellungen konnten nicht geladen werden.",
+    "common_settings_save_error_message": "Diese Einstellungen konnten nicht gespeichert werden.",
     "common_done": "Fertig",
     "common_continue": "Weiter",
     "common_setup_guide": "Einrichtungsanleitung",

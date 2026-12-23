@@ -21,6 +21,8 @@
     "common_error_title": "ページを読み込めませんでした",
     "common_error_description": "一時的な問題でこのページを読み込めませんでした。再読み込みしてもう一度お試しください。",
     "common_list_error_message": "この一覧を読み込めませんでした。",
+    "common_settings_load_error_message": "この設定を読み込めませんでした。",
+    "common_settings_save_error_message": "この設定を保存できませんでした。",
     "common_done": "完了",
     "common_continue": "続行",
     "common_setup_guide": "セットアップガイド",

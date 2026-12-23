@@ -21,6 +21,8 @@
     "common_error_title": "This page could not be loaded",
     "common_error_description": "A temporary problem prevented Postdot from loading this page. Reload and try again.",
     "common_list_error_message": "This list could not be loaded.",
+    "common_settings_load_error_message": "These settings could not be loaded.",
+    "common_settings_save_error_message": "These settings could not be saved.",
     "common_done": "Done",
     "common_continue": "Continue",
     "common_setup_guide": "Setup guide",
