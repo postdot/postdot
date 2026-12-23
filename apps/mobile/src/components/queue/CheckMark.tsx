@@ -5,7 +5,14 @@ import { RADIUS_SM } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 
 /** The box of a choice: full, partly there, or empty. */
-export function CheckMark({ state }: { readonly state: 'all' | 'some' | 'none' }) {
+export function CheckMark({
+    state,
+    round = false,
+}: {
+    readonly state: 'all' | 'some' | 'none'
+    /** For a choice among several, where one leaves the others. */
+    readonly round?: boolean
+}) {
     const { theme } = useApp()
     return (
         <View
@@ -14,7 +21,7 @@ export function CheckMark({ state }: { readonly state: 'all' | 'some' | 'none' }
                 height: 22,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: RADIUS_SM,
+                borderRadius: round ? 11 : RADIUS_SM,
                 borderWidth: state === 'none' ? 1.5 : 0,
                 borderColor: theme.muted,
                 backgroundColor: state === 'none' ? 'transparent' : theme.action,

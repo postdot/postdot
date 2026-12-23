@@ -37,6 +37,7 @@ export function MoreScreen() {
                         {row('lightbulb', say('ideas_title'), '/ideas')}
                         {row('chart', say('nav_performance'), '/performance')}
                         {row('chat', t('assistant_title'), '/assistant')}
+                        {row('restart', say('automations_title'), '/automations')}
                     </GroupedSection>
                     <GroupedSection title={say('nav_project')}>
                         {row('link', say('nav_channels'), '/channels')}
