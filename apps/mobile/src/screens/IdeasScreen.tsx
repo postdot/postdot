@@ -19,6 +19,7 @@ import {
 } from '../lib/api'
 import { formatDateTime } from '../lib/dates'
 import { ideaCards, type IdeaCard } from '../lib/ideas'
+import { formatList } from '../lib/list-format'
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
@@ -110,9 +111,11 @@ export function IdeasScreen({ onClose }: { readonly onClose: () => void }) {
     const details = (card: IdeaCard) =>
         card.updatedAt === null
             ? t('idea_kept_offline')
-            : [formatDateTime(locale, card.updatedAt, projectTimeZone), card.assignee, ...card.tags]
-                  .filter(Boolean)
-                  .join(' · ')
+            : formatList(locale, [
+                  formatDateTime(locale, card.updatedAt, projectTimeZone),
+                  card.assignee ?? '',
+                  ...card.tags,
+              ])
 
     const meta = (card: IdeaCard) => (
         <Text
