@@ -31,7 +31,7 @@ export function ComposerAssistPreferenceForm() {
     if (query.isError)
         return (
             <SettingsErrorState
-                message={m.composer_assist_failed()}
+                message={m.common_settings_load_error_message()}
                 onRetry={() => void query.refetch()}
                 retryLabel={m.common_retry()}
             />
@@ -55,7 +55,9 @@ function ComposerAssistPreferenceFields({ optedOut }: { readonly optedOut: boole
             setNotice(m.common_save())
         } catch (cause) {
             setError(
-                cause instanceof ComposerAssistError ? cause.message : m.composer_assist_failed()
+                cause instanceof ComposerAssistError
+                    ? cause.message
+                    : m.common_settings_save_error_message()
             )
         } finally {
             setPending(false)

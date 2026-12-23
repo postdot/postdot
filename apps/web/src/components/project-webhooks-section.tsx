@@ -25,6 +25,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
+import { ListErrorNote } from '@/components/query-error-state'
 import { CopyableSecretBox } from '@/components/secret-box'
 import {
     SettingsCard,
@@ -206,6 +207,8 @@ export function ProjectWebhooksSection({
             {error ? <SettingsErrorState message={error} /> : null}
             {webhooks.isPending ? (
                 <SettingsLoadingState label={m.common_loading()} />
+            ) : webhooks.data === undefined ? (
+                <ListErrorNote onRetry={() => void webhooks.refetch()} />
             ) : list.length === 0 ? (
                 <EmptyState
                     icon={<PlugIcon aria-hidden="true" />}
@@ -518,6 +521,8 @@ function DeliveriesDialog({
                 </DialogHeader>
                 {deliveries.isPending ? (
                     <SettingsLoadingState label={m.common_loading()} />
+                ) : deliveries.data === undefined ? (
+                    <ListErrorNote onRetry={() => void deliveries.refetch()} />
                 ) : items.length === 0 ? (
                     <EmptyState
                         icon={<PlugIcon aria-hidden="true" />}

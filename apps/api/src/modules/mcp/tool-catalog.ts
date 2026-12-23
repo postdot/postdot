@@ -47,6 +47,7 @@ const schedulesDelivery = (input: Arguments) =>
     publicationsOf(input).some(
         publication =>
             publication.deliveryMode === 'automatic' ||
+            publication.publishNow === true ||
             (publication.scheduledAt !== undefined && publication.scheduledAt !== null)
     )
 
@@ -966,7 +967,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'createPost',
         confirm: schedulesDelivery,
-        guidance: `Without automatic delivery or a time it only creates drafts. Pass confirm:true to schedule. Set planned:true with scheduledAt to create a Planned publication that never publishes until confirmed. ${structuredText}`,
+        guidance: `Without automatic delivery or a time it only creates drafts. Pass confirm:true to schedule, or to publish at once with publishNow:true instead of scheduledAt. Set planned:true with scheduledAt to create a Planned publication that never publishes until confirmed. ${structuredText}`,
     },
     { operationId: 'savePostSource', guidance: structuredText },
     {

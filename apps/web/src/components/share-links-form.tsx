@@ -12,7 +12,9 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { ListErrorNote } from '@/components/query-error-state'
 import { api, formatApiError } from '@/lib/api'
+import { copyToClipboard } from '@/lib/clipboard'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -166,8 +168,8 @@ export function ShareLinksForm({
 
     async function copy() {
         if (shareUrl === null) return
-        await navigator.clipboard.writeText(shareUrl).catch(() => undefined)
-        setCopied(true)
+        // The address stays on screen: a refused copy must not claim it was made.
+        setCopied(await copyToClipboard(shareUrl))
     }
 
     const fieldId =
@@ -283,7 +285,11 @@ export function ShareLinksForm({
                     {m.review_links_create()}
                 </Button>
             </div>
-            {links.length === 0 ? (
+            {linksQuery.isPending ? (
+                <p className="text-sm text-muted-foreground">{m.common_loading()}</p>
+            ) : linksQuery.data === undefined ? (
+                <ListErrorNote onRetry={() => void linksQuery.refetch()} />
+            ) : links.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{m.share_links_empty()}</p>
             ) : (
                 <ul className="divide-y divide-border rounded-lg border border-border">

@@ -181,6 +181,36 @@ describe('mobile catalogs', () => {
         expect(french).not.toContain("'")
     })
 
+    it('say every sentence in the script of their own language', () => {
+        // One label was once added with its translations shifted by a language: Japanese read
+        // Russian and Chinese read Turkish.
+        const scripts = {
+            ar: /\p{Script=Arabic}/u,
+            fa: /\p{Script=Arabic}/u,
+            ur: /\p{Script=Arabic}/u,
+            hi: /\p{Script=Devanagari}/u,
+            ja: /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u,
+            ko: /\p{Script=Hangul}/u,
+            ru: /\p{Script=Cyrillic}/u,
+            th: /\p{Script=Thai}/u,
+            zh: /\p{Script=Han}/u,
+        } as const
+        const foreign: string[] = []
+        for (const [locale, catalog] of Object.entries(catalogs)) {
+            const own = locale in scripts ? scripts[locale as keyof typeof scripts] : undefined
+            for (const [key, text] of Object.entries(catalog)) {
+                const words = text.replace(/\{\w+\}|https?:\S+|Postdot|API|URL|@/g, '')
+                if (words.replace(/[^\p{L}]/gu, '').length < 4) continue
+                const wrong =
+                    own === undefined
+                        ? /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(words)
+                        : !own.test(words)
+                if (wrong) foreign.push(`${locale}.${key}: ${text}`)
+            }
+        }
+        expect(foreign).toEqual([])
+    })
+
     it('use typographic apostrophes in Turkish text', () => {
         const turkish = Object.values(catalogs.tr).join(' ')
         expect(turkish).toContain('’')

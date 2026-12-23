@@ -43,6 +43,7 @@ import {
     stripImageMetadataBytes,
     type StrippableImageFormat,
 } from './media-metadata'
+import { reachability } from './reachability'
 import type { SearchResultItem } from './search'
 import type { ProjectPostPolicy, TrashedPost } from './trash'
 
@@ -454,7 +455,7 @@ export function createMobileClient(
         redirect: 'error',
         cookie: credentials.kind === 'cookie' ? credentials.cookie : undefined,
         token: credentials.kind === 'apiKey' ? credentials.token : undefined,
-        fetcher: createTimedFetcher(fetcher, REQUEST_TIMEOUT_MS),
+        fetcher: reachability.watch(createTimedFetcher(fetcher, REQUEST_TIMEOUT_MS)),
     })
 }
 
@@ -997,6 +998,8 @@ export type PublicationSortValue =
 
 export interface ListPublicationsPageOptions extends ListPublicationsOptions {
     readonly cursor?: string
+    /** Only the channels of this post. */
+    readonly postId?: string
 }
 
 /**
@@ -1044,6 +1047,7 @@ export async function listPublicationsPage(
                     ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
                     ...(options.state === undefined ? {} : { state: options.state }),
                     ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
+                    ...(options.postId === undefined ? {} : { postId: options.postId }),
                     ...(options.from === undefined ? {} : { from: options.from }),
                     ...(options.to === undefined ? {} : { to: options.to }),
                     ...(options.includeSummary === undefined
@@ -1946,13 +1950,15 @@ export type CreateIntent =
     | { readonly kind: 'later'; readonly scheduledAt: number }
     | { readonly kind: 'draft' }
 
-export function publicationForIntent(
-    intent: CreateIntent,
-    now: number = Date.now()
-): { readonly deliveryMode: 'manual' | 'automatic'; readonly scheduledAt: number | null } {
+export function publicationForIntent(intent: CreateIntent): {
+    readonly deliveryMode: 'manual' | 'automatic'
+    readonly scheduledAt: number | null
+    readonly publishNow?: true
+} {
     switch (intent.kind) {
         case 'now':
-            return { deliveryMode: 'automatic', scheduledAt: now }
+            // The server's clock says when now is: the phone's now is past on arrival.
+            return { deliveryMode: 'automatic', scheduledAt: null, publishNow: true }
         case 'later':
             return { deliveryMode: 'manual', scheduledAt: intent.scheduledAt }
         case 'draft':
@@ -1961,6 +1967,8 @@ export function publicationForIntent(
 }
 
 export interface CreateMobilePostInput {
+    /** Names this act of creating, so a retry after a lost answer returns the same post. */
+    readonly submissionId: string
     readonly title?: string
     readonly text: string
     readonly channelIds: readonly string[]
@@ -1978,6 +1986,7 @@ export async function createPost(
     const publication = publicationForIntent(input.intent)
     return unwrap(
         await client.api.projects({ projectId }).posts.post({
+            submissionId: input.submissionId,
             ...(input.cadenceConfirmation === undefined
                 ? {}
                 : { cadenceConfirmation: input.cadenceConfirmation }),
@@ -1988,8 +1997,7 @@ export async function createPost(
             },
             publications: input.channelIds.map(channelId => ({
                 channelId,
-                deliveryMode: publication.deliveryMode,
-                scheduledAt: publication.scheduledAt,
+                ...publication,
             })),
         })
     )

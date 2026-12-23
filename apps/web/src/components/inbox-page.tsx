@@ -36,6 +36,7 @@ import {
     type InboxAssistPriority,
     type InboxAssistResult,
 } from '@/lib/inbox-assist-api'
+import { randomId } from '@/lib/random-id'
 import * as m from '@/paraglide/messages.js'
 
 type InboxStatus = 'all' | 'unreplied'
@@ -711,9 +712,7 @@ function useReplyComposer(projectId: string, onAnswered: () => void) {
             const key = inboxCommentKey(comment)
             // A retry after an uncertain outcome reuses the original request id.
             const requestId =
-                request?.key === key && request.text === text
-                    ? request.requestId
-                    : crypto.randomUUID()
+                request?.key === key && request.text === text ? request.requestId : randomId()
             setRequest({ key, comment, text, requestId })
             send.mutate({ comment, text, requestId })
         },

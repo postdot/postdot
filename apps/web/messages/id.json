@@ -20,6 +20,9 @@
     "common_retry": "Coba lagi",
     "common_error_title": "Halaman ini tidak dapat dimuat",
     "common_error_description": "Masalah sementara membuat Postdot tidak dapat memuat halaman ini. Muat ulang lalu coba lagi.",
+    "common_list_error_message": "Daftar ini tidak dapat dimuat.",
+    "common_settings_load_error_message": "Pengaturan ini tidak dapat dimuat.",
+    "common_settings_save_error_message": "Pengaturan ini tidak dapat disimpan.",
     "common_done": "Selesai",
     "common_continue": "Lanjutkan",
     "common_setup_guide": "Panduan penyiapan",
@@ -626,7 +629,20 @@
     "queue_bulk_edit_done_label": "Selesai",
     "queue_bulk_edit_no_changes_message": "Pilih perubahan untuk diterapkan.",
     "queue_bulk_edit_cannot_title": "Tidak dapat menerima perubahan ini",
-    "queue_bulk_edit_applied_message": "{count} postingan diperbarui.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} postingan diperbarui.",
+                "countPlural=other": "{c} postingan diperbarui."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "sudah diberi tag",
     "queue_bulk_edit_already_on_channel": "sudah di kanal ini",
     "queue_bulk_edit_more_posts": [

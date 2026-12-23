@@ -20,6 +20,9 @@
     "common_retry": "Réessayer",
     "common_error_title": "Cette page n’a pas pu être chargée",
     "common_error_description": "Un problème temporaire empêche Postdot de charger cette page. Rechargez-la et réessayez.",
+    "common_list_error_message": "Impossible de charger cette liste.",
+    "common_settings_load_error_message": "Impossible de charger ces réglages.",
+    "common_settings_save_error_message": "Impossible d’enregistrer ces réglages.",
     "common_done": "Terminé",
     "common_continue": "Continuer",
     "common_setup_guide": "Guide de configuration",
@@ -638,7 +641,21 @@
     "queue_bulk_edit_done_label": "Terminé",
     "queue_bulk_edit_no_changes_message": "Choisissez un changement à appliquer.",
     "queue_bulk_edit_cannot_title": "Ne peut pas prendre ce changement",
-    "queue_bulk_edit_applied_message": "{count} publications mises à jour.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} publication mise à jour.",
+                "countPlural=many": "{c} publications mises à jour.",
+                "countPlural=other": "{c} publications mises à jour."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "déjà étiqueté",
     "queue_bulk_edit_already_on_channel": "déjà sur cette chaîne",
     "queue_bulk_edit_more_posts": [

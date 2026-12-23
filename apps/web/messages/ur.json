@@ -20,6 +20,9 @@
     "common_retry": "دوبارہ کوشش کریں",
     "common_error_title": "یہ صفحہ لوڈ نہیں ہو سکا",
     "common_error_description": "کسی عارضی مسئلے نے Postdot کو یہ صفحہ لوڈ کرنے سے روکا۔ دوبارہ لوڈ کر کے کوشش کریں۔",
+    "common_list_error_message": "یہ فہرست لوڈ نہیں ہو سکی۔",
+    "common_settings_load_error_message": "یہ ترتیبات لوڈ نہیں ہو سکیں۔",
+    "common_settings_save_error_message": "یہ ترتیبات محفوظ نہیں ہو سکیں۔",
     "common_done": "ہو گیا",
     "common_continue": "جاری رکھیں",
     "common_setup_guide": "ترتیب کی رہنما",
@@ -626,7 +629,20 @@
     "queue_bulk_edit_done_label": "ہو گیا",
     "queue_bulk_edit_no_changes_message": "لاگو کرنے کے لیے تبدیلی منتخب کریں۔",
     "queue_bulk_edit_cannot_title": "یہ تبدیلی نہیں لے سکتا",
-    "queue_bulk_edit_applied_message": "{count} پوسٹیں اپ ڈیٹ ہو گئیں۔",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "اپ ڈیٹ کی گئی پوسٹیں: {c}۔",
+                "countPlural=other": "اپ ڈیٹ کی گئی پوسٹیں: {c}۔"
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "پہلے سے ٹیگ شدہ",
     "queue_bulk_edit_already_on_channel": "پہلے سے اس چینل پر",
     "queue_bulk_edit_more_posts": [

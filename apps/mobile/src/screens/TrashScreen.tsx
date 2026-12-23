@@ -7,6 +7,7 @@ import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { ConfirmSubject, ErrorBanner, LoadingRow } from '../components/ui'
 import {
+    isInsufficientApiKeyError,
     getProjectPostPolicy,
     isAuthenticationError,
     listTrashedPosts,
@@ -40,7 +41,7 @@ interface TrashData {
 export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
     const { t, theme, client, projectId, projectTimeZone, locale, rtl, expireSession } = useApp()
     const [busyId, setBusyId] = useState<string | null>(null)
-    const [actionFailed, setActionFailed] = useState(false)
+    const [actionFailed, setActionFailed] = useState<'failed' | 'capability' | null>(null)
     const [purgeTarget, setPurgeTarget] = useState<TrashedPost | null>(null)
 
     const load = useCallback(
@@ -64,7 +65,7 @@ export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
     async function act(post: TrashedPost, action: 'restore' | 'purge') {
         if (client === null || projectId === null || busyId !== null) return
         setBusyId(post.id)
-        setActionFailed(false)
+        setActionFailed(null)
         try {
             if (action === 'restore') await restorePost(client, projectId, post.id)
             else await purgePost(client, projectId, post.id)
@@ -74,7 +75,7 @@ export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
             }
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
-            else setActionFailed(true)
+            else setActionFailed(isInsufficientApiKeyError(caught) ? 'capability' : 'failed')
         } finally {
             setBusyId(null)
             setPurgeTarget(current => (current?.id === post.id ? null : current))
@@ -121,9 +122,15 @@ export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
                 </Text>
             </View>
 
-            {actionFailed ? (
+            {actionFailed !== null ? (
                 <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
-                    <ErrorBanner message={t('pub_action_failed')} />
+                    <ErrorBanner
+                        message={t(
+                            actionFailed === 'capability'
+                                ? 'trash_missing_capability'
+                                : 'pub_action_failed'
+                        )}
+                    />
                 </View>
             ) : null}
 

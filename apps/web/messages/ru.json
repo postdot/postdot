@@ -20,6 +20,9 @@
     "common_retry": "Повторить",
     "common_error_title": "Страница не загрузилась",
     "common_error_description": "Временный сбой помешал Postdot загрузить страницу. Перезагрузите её и попробуйте снова.",
+    "common_list_error_message": "Не удалось загрузить этот список.",
+    "common_settings_load_error_message": "Не удалось загрузить эти настройки.",
+    "common_settings_save_error_message": "Не удалось сохранить эти настройки.",
     "common_done": "Готово",
     "common_continue": "Продолжить",
     "common_setup_guide": "Инструкция по настройке",
@@ -650,7 +653,22 @@
     "queue_bulk_edit_done_label": "Готово",
     "queue_bulk_edit_no_changes_message": "Выберите изменение для применения.",
     "queue_bulk_edit_cannot_title": "Не может принять это изменение",
-    "queue_bulk_edit_applied_message": "Обновлено публикаций: {count}.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Обновлено публикаций: {c}.",
+                "countPlural=few": "Обновлено публикаций: {c}.",
+                "countPlural=many": "Обновлено публикаций: {c}.",
+                "countPlural=other": "Обновлено публикаций: {c}."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "уже с этой меткой",
     "queue_bulk_edit_already_on_channel": "уже в этом канале",
     "queue_bulk_edit_more_posts": [

@@ -598,7 +598,7 @@ export function PublicationBulkEditDialog({
                     <div className="grid gap-3" data-bulk-edit-outcome="true">
                         <p className="text-sm">
                             {m.queue_bulk_edit_applied_message({
-                                count: formatMessageNumber(outcome.appliedPostIds.length),
+                                count: outcome.appliedPostIds.length,
                             })}
                         </p>
                         {outcome.refused.length > 0 ? (

@@ -11,6 +11,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
 
 import { ActionTooltip } from '@/components/action-tooltip'
+import { ListErrorNote } from '@/components/query-error-state'
 import { api, type PostComment } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
@@ -217,7 +218,9 @@ export function PostCommentThread({
     return (
         <section aria-label={m.post_comment_thread_title()} className="mt-6">
             <h2 className="text-base font-semibold">{m.post_comment_thread_title()}</h2>
-            {comments.length === 0 ? (
+            {commentsQuery.data === undefined ? (
+                <ListErrorNote className="mt-2" onRetry={() => void commentsQuery.refetch()} />
+            ) : comments.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">{m.post_comment_empty()}</p>
             ) : (
                 <ul className="mt-3 space-y-4">

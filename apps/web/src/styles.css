@@ -137,6 +137,11 @@ body,
 }
 
 /* The window scrolls the dashboard (ISSUE-224). */
+/* What shows before the first page does, and behind it. */
+html {
+    background: var(--background);
+}
+
 html:has([data-dashboard-header]) {
     background: var(--surface-canvas);
     /* A popup placed past the edge must not widen the page, or it repositions endlessly. */

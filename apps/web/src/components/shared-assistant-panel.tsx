@@ -41,6 +41,7 @@ import { EmptyState } from '@/components/empty-state'
 import { UserAvatar } from '@/components/identity-visuals'
 import { SharedScopeLabel, SharedScopePill, scopeReady } from '@/components/shared-assistant-scope'
 import { ApiError, client, unwrap } from '@/lib/api-transport'
+import { randomId } from '@/lib/random-id'
 import {
     scopeBody,
     scopeProjects,
@@ -435,9 +436,7 @@ export default function SharedAssistantPanel({
             : draft.trim()
         const attempt = identity.current
         const sendId =
-            attempt && attempt.id === id && attempt.text === content
-                ? attempt.token
-                : crypto.randomUUID()
+            attempt && attempt.id === id && attempt.text === content ? attempt.token : randomId()
         identity.current = { id, text: content, token: sendId }
         void change(async () => {
             let conversationId = id

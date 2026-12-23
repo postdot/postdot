@@ -570,12 +570,21 @@ export function ProjectLifecycleBoundary({
                         : query.data?.state === 'archived'
                           ? m.lifecycle_archived_notice()
                           : m.lifecycle_waiting()}{' '}
-                    <Link
-                        className="underline"
-                        search={{ projectId }}
-                        to="/dashboard/settings/archives">
-                        {m.lifecycle_manage()}
-                    </Link>
+                    {query.isError ? (
+                        <button
+                            className="cursor-pointer underline"
+                            onClick={() => void query.refetch()}
+                            type="button">
+                            {m.common_retry()}
+                        </button>
+                    ) : (
+                        <Link
+                            className="underline"
+                            search={{ projectId }}
+                            to="/dashboard/settings/archives">
+                            {m.lifecycle_manage()}
+                        </Link>
+                    )}
                 </div>
             )}
             <fieldset disabled={readOnly} className="contents">

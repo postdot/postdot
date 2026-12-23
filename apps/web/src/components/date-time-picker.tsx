@@ -300,9 +300,12 @@ export function DateTimePicker({
                                 )
                                 return
                             }
-                            if (commitTimeOnBlur && event.key === 'Enter') {
+                            if (event.key === 'Enter') {
+                                // Enter ends the choice: on a phone the open picker covers the
+                                // dialog's own button.
                                 event.preventDefault()
-                                event.currentTarget.blur()
+                                commitTimeInput()
+                                if (parsedValue !== null) setOpen(false)
                             }
                         }}
                         disabled={disabled}

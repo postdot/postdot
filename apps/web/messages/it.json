@@ -20,6 +20,9 @@
     "common_retry": "Riprova",
     "common_error_title": "Impossibile caricare questa pagina",
     "common_error_description": "Un problema temporaneo ha impedito a Postdot di caricare questa pagina. Ricarica e riprova.",
+    "common_list_error_message": "Impossibile caricare questo elenco.",
+    "common_settings_load_error_message": "Impossibile caricare queste impostazioni.",
+    "common_settings_save_error_message": "Impossibile salvare queste impostazioni.",
     "common_done": "Fatto",
     "common_continue": "Continua",
     "common_setup_guide": "Guida alla configurazione",
@@ -638,7 +641,21 @@
     "queue_bulk_edit_done_label": "Fatto",
     "queue_bulk_edit_no_changes_message": "Scelga una modifica da applicare.",
     "queue_bulk_edit_cannot_title": "Non può ricevere questa modifica",
-    "queue_bulk_edit_applied_message": "{count} pubblicazioni aggiornate.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} pubblicazione aggiornata.",
+                "countPlural=many": "{c} pubblicazioni aggiornate.",
+                "countPlural=other": "{c} pubblicazioni aggiornate."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "già etichettato",
     "queue_bulk_edit_already_on_channel": "già su questo canale",
     "queue_bulk_edit_more_posts": [

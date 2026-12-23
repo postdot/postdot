@@ -15,6 +15,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api, ApiError, formatApiError } from '@/lib/api'
+import { randomId } from '@/lib/random-id'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
 
@@ -243,7 +244,7 @@ export function PublicationRemoteEditDialog(props: Props) {
                                 else if (info)
                                     setConfirmation({
                                         details: info,
-                                        requestId: crypto.randomUUID(),
+                                        requestId: randomId(),
                                     })
                             }}>
                             {confirmation

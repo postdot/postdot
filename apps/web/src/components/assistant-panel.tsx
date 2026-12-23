@@ -66,6 +66,7 @@ import {
 } from '@/lib/assistant-conversation'
 import type { AssistantReasoningLevel } from '@/lib/assistant-history'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
+import { copyToClipboard } from '@/lib/clipboard'
 import { composerBridgeCandidateText } from '@/lib/composer-assistant-bridge'
 import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import { formatNumber } from '@/lib/format'
@@ -1008,17 +1009,12 @@ function CopyAnswerButton({ text }: { readonly text: string }) {
         const timer = setTimeout(() => setCopied(false), 2_000)
         return () => clearTimeout(timer)
     }, [copied])
-    // Browsers keep the clipboard from a page served over plain HTTP.
-    if (!window.isSecureContext) return null
     return (
         <IconButton
             className="-ms-1.5 text-muted-foreground opacity-0 transition-opacity group-focus-within/answer:opacity-100 group-hover/answer:opacity-100 pointer-coarse:opacity-100"
             label={copied ? m.access_copied() : m.common_copy()}
             onClick={() => {
-                void navigator.clipboard.writeText(text).then(
-                    () => setCopied(true),
-                    () => {}
-                )
+                void copyToClipboard(text).then(setCopied)
             }}
             size="icon-sm"
             variant="ghost">

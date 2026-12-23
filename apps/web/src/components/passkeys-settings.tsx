@@ -22,6 +22,7 @@ import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
+import { ListErrorNote } from '@/components/query-error-state'
 import { SettingsRow } from '@/components/settings-layout'
 import { api, formatApiError, type PasskeySummary } from '@/lib/api'
 import { formatDate } from '@/lib/format'
@@ -62,6 +63,12 @@ export function PasskeysSettingsRows() {
                 title={m.passkeys_title()}
                 control={supported ? <AddPasskeyDialog onAdded={refresh} /> : undefined}
             />
+            {passkeys.isLoadingError ? (
+                <ListErrorNote
+                    className="py-2.5 pe-4 ps-15"
+                    onRetry={() => void passkeys.refetch()}
+                />
+            ) : null}
             {list.map(passkey => {
                 const label = passkey.name?.trim() || m.passkeys_unnamed()
                 return (

@@ -17,19 +17,20 @@ Screens:
 
 - **Connect**: server address check, sign-in, project choice, plus language
   and theme settings.
-- **Queue**: publications grouped into needs attention, upcoming and published.
-  Tap a row to open its publication sheet.
-- **Calendar**: month view with scheduled work and an unscheduled list.
-  Tap a day's row to open the same sheet.
-- **Publication sheet**: the full channel text with copy, media thumbnails,
-  delivery mode and schedule, plus the actions the state allows: mark a
-  manual post as published (with an optional published URL, confirmed when
-  scheduled for the future), undo that record, reschedule, cancel, and retry
-  a failed automatic delivery.
-- **Compose**: plain text post to selected channels, with photo library pickup
-  and upload.
-- **Approvals**: pending approval requests with approve at the proposed time,
-  publish now, or reject with a note.
+- **Queue**, **Calendar**, **Inbox**, **Performance** and **Approvals** are the
+  five tabs. A row of the first two opens the publication sheet; approvals
+  can be granted at the proposed time, published now, or rejected with a note.
+- **Publication sheet**: the full channel text with copy, media, delivery mode
+  and schedule, comments, assignee, repetition, plus the actions the state
+  allows: mark a manual post as published, undo that record, reschedule,
+  cancel, and retry a failed automatic delivery.
+- **Compose**: a post for the selected channels, with photos or project media,
+  tags and a schedule. A draft stays on the phone until it is sent.
+- **Search**, **Media**, **Trash** and the shared **Assistant** open from the
+  top bar.
+
+When the server does not answer, the app keeps showing what it last loaded and
+says so.
 
 ## Try it with Expo Go
 
@@ -60,9 +61,9 @@ app to your installation:
 - **Email and password**: the app signs in to the server session and keeps the
   session cookie in the device secure store (SecureStore on iOS and Android).
 - **Personal API key**: create a key in Studio under Settings and paste it in
-  the app. The key needs all five capabilities the app uses: project read,
-  publication manage, publication approve, publication dispatch and media
-  manage. The app validates a stored key at startup and clears it when the
+  the app. The key needs project read, publication manage, publication approve,
+  publication dispatch and media manage; publication delete and permanently
+  delete as well to restore posts from the trash or empty it. The app validates a stored key at startup and clears it when the
   server rejects it. Any later request the server answers with 401 ends the
   session the same way: the stored secret is cleared and the app returns to
   sign-in. Requests time out after 20 seconds (2 minutes for photo uploads)

@@ -35,7 +35,7 @@ import {
     type PublicationCalendarView,
 } from '@/lib/publication-calendar-events'
 import { upcomingScheduledCount } from '@/lib/publication-lifecycle'
-import { uniformScheduledAt } from '@/lib/publication-queue'
+import { firstScheduledAt } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
 import { Route } from '@/routes/dashboard/projects/$projectId/overview'
 
@@ -274,7 +274,9 @@ export function PublicationCalendarPage({
         const succeeded = await onReschedulePublications(
             selectedCalendarPublications.map(publication => publication.id),
             scheduledAt,
-            scheduledTimes
+            scheduledTimes,
+            undefined,
+            { undo: selectedCalendarPublications }
         )
         if (succeeded) {
             clearPublicationSelection()
@@ -510,7 +512,7 @@ export function PublicationCalendarPage({
                     onOpenChange={setScheduleDialogOpen}
                     onSchedule={rescheduleSelection}
                     pending={pending}
-                    currentScheduledAt={uniformScheduledAt(selectedCalendarPublications)}
+                    currentScheduledAt={firstScheduledAt(selectedCalendarPublications)}
                     publicationCount={selectedCount}
                     selectedCount={
                         new Set(selectedCalendarPublications.map(publication => publication.postId))

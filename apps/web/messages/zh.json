@@ -20,6 +20,9 @@
     "common_retry": "重试",
     "common_error_title": "页面无法加载",
     "common_error_description": "临时问题导致 Postdot 无法加载此页面。请重新加载后再试。",
+    "common_list_error_message": "无法加载此列表。",
+    "common_settings_load_error_message": "无法加载这些设置。",
+    "common_settings_save_error_message": "无法保存这些设置。",
     "common_done": "完成",
     "common_continue": "继续",
     "common_setup_guide": "设置指南",
@@ -626,7 +629,20 @@
     "queue_bulk_edit_done_label": "完成",
     "queue_bulk_edit_no_changes_message": "请选择要应用的更改。",
     "queue_bulk_edit_cannot_title": "无法接受此更改",
-    "queue_bulk_edit_applied_message": "已更新 {count} 篇帖子。",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "已更新 {c} 篇帖子。",
+                "countPlural=other": "已更新 {c} 篇帖子。"
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "已添加标签",
     "queue_bulk_edit_already_on_channel": "已在此频道",
     "queue_bulk_edit_more_posts": [

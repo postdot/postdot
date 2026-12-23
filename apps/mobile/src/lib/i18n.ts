@@ -259,6 +259,9 @@ const en = {
     trash_purge: 'Delete permanently',
     trash_purge_title: 'Delete permanently?',
     trash_untitled: 'Untitled post',
+    trash_missing_capability:
+        'Your API key does not allow this. Create a key that can delete posts in Studio, under Settings.',
+    offline_banner: 'No connection to the server. You see what was loaded before.',
     trash_empty_body:
         'Deleted posts stay here until they are deleted permanently. Restore one to bring it back as it was.',
     trash_purge_body: 'This post can’t be restored.',
@@ -747,6 +750,9 @@ const fr: Catalog = {
     trash_purge: 'Supprimer définitivement',
     trash_purge_title: 'Supprimer définitivement ?',
     trash_untitled: 'Post sans titre',
+    trash_missing_capability:
+        'Votre clé API ne permet pas cette action. Dans Studio, sous Paramètres, créez une clé qui peut supprimer des publications.',
+    offline_banner: 'Pas de connexion au serveur. Vous voyez ce qui a été chargé avant.',
     trash_empty_body:
         'Les publications supprimées restent ici jusqu’à leur suppression définitive. Restaurez-en une pour la retrouver telle qu’elle était.',
     trash_purge_body: 'Cette publication ne peut pas être restaurée.',
@@ -1028,7 +1034,7 @@ const fr: Catalog = {
     notifications_approval_waiting: 'En attente d’approbation',
     notifications_publication_failed: 'Publications en échec',
     notifications_weekly_digest: 'Résumé hebdomadaire',
-    notifications_client_review: 'Kundenentscheidungen',
+    notifications_client_review: 'Décisions client',
     compose_edit_load_failed: 'Ce post n’a pas pu être chargé.',
     post_comment_thread_title: 'Discussion',
     post_comment_empty: 'Aucun commentaire pour le moment.',
@@ -1240,6 +1246,9 @@ const de: Catalog = {
     trash_purge: 'Dauerhaft löschen',
     trash_purge_title: 'Dauerhaft löschen?',
     trash_untitled: 'Unbenannter Beitrag',
+    trash_missing_capability:
+        'Ihr API-Schlüssel erlaubt das nicht. Erstellen Sie in Studio unter Einstellungen einen Schlüssel, der Beiträge löschen darf.',
+    offline_banner: 'Keine Verbindung zum Server. Sie sehen, was zuvor geladen wurde.',
     trash_empty_body:
         'Gelöschte Beiträge bleiben hier, bis sie endgültig gelöscht werden. Stelle einen wieder her, um ihn zurückzuholen, wie er war.',
     trash_purge_body: 'Dieser Beitrag kann nicht wiederhergestellt werden.',
@@ -1528,7 +1537,7 @@ const de: Catalog = {
     notifications_approval_waiting: 'Freigabe ausstehend',
     notifications_publication_failed: 'Fehlgeschlagene Veröffentlichungen',
     notifications_weekly_digest: 'Wochenübersicht',
-    notifications_client_review: 'Décisions client',
+    notifications_client_review: 'Kundenentscheidungen',
     compose_edit_load_failed: 'Dieser Post konnte nicht geladen werden.',
     post_comment_thread_title: 'Diskussion',
     post_comment_empty: 'Noch keine Kommentare.',
@@ -1738,6 +1747,9 @@ const es: Catalog = {
     trash_purge: 'Eliminar permanentemente',
     trash_purge_title: '¿Eliminar permanentemente?',
     trash_untitled: 'Post sin título',
+    trash_missing_capability:
+        'Tu clave de API no lo permite. En Studio, en Ajustes, crea una clave que pueda eliminar publicaciones.',
+    offline_banner: 'Sin conexión con el servidor. Ves lo que se cargó antes.',
     trash_empty_body:
         'Las publicaciones eliminadas permanecen aquí hasta que se eliminan de forma permanente. Restaura una para recuperarla tal como estaba.',
     trash_purge_body: 'Esta publicación no se puede restaurar.',
@@ -2229,6 +2241,9 @@ const it: Catalog = {
     trash_purge: 'Elimina definitivamente',
     trash_purge_title: 'Eliminare definitivamente?',
     trash_untitled: 'Post senza titolo',
+    trash_missing_capability:
+        'La tua chiave API non lo consente. In Studio, in Impostazioni, crea una chiave che possa eliminare i post.',
+    offline_banner: 'Nessuna connessione al server. Vedi ciò che era già stato caricato.',
     trash_empty_body:
         'I post eliminati restano qui finché non vengono eliminati definitivamente. Ripristinalo per averlo di nuovo com’era.',
     trash_purge_body: 'Questo post non può essere ripristinato.',
@@ -2717,6 +2732,9 @@ const pt: Catalog = {
     trash_purge: 'Excluir permanentemente',
     trash_purge_title: 'Excluir permanentemente?',
     trash_untitled: 'Post sem título',
+    trash_missing_capability:
+        'Sua chave de API não permite isso. No Studio, em Configurações, crie uma chave que possa excluir posts.',
+    offline_banner: 'Sem conexão com o servidor. Você vê o que foi carregado antes.',
     trash_empty_body:
         'As publicações excluídas ficam aqui até serem excluídas permanentemente. Restaure uma para a recuperar como era.',
     trash_purge_body: 'Esta publicação não pode ser restaurada.',
@@ -3206,6 +3224,9 @@ const ptPt: Catalog = {
     trash_purge: 'Eliminar permanentemente',
     trash_purge_title: 'Eliminar permanentemente?',
     trash_untitled: 'Publicação sem título',
+    trash_missing_capability:
+        'A sua chave de API não o permite. No Studio, em Definições, crie uma chave que possa eliminar publicações.',
+    offline_banner: 'Sem ligação ao servidor. Está a ver o que foi carregado antes.',
     trash_empty_body:
         'As publicações eliminadas ficam aqui até serem eliminadas permanentemente. Repõe uma para a recuperar como estava.',
     trash_purge_body: 'Esta publicação não pode ser reposta.',
@@ -3693,6 +3714,9 @@ const nl: Catalog = {
     trash_purge: 'Definitief verwijderen',
     trash_purge_title: 'Definitief verwijderen?',
     trash_untitled: 'Bericht zonder titel',
+    trash_missing_capability:
+        'Je API-sleutel staat dit niet toe. Maak in Studio, onder Instellingen, een sleutel die berichten mag verwijderen.',
+    offline_banner: 'Geen verbinding met de server. Je ziet wat eerder is geladen.',
     trash_empty_body:
         'Verwijderde berichten blijven hier totdat ze permanent worden verwijderd. Herstel er een om het terug te halen zoals het was.',
     trash_purge_body: 'Dit bericht kan niet worden hersteld.',
@@ -4179,6 +4203,9 @@ const pl: Catalog = {
     trash_purge: 'Usuń trwale',
     trash_purge_title: 'Usunąć trwale?',
     trash_untitled: 'Post bez tytułu',
+    trash_missing_capability:
+        'Twój klucz API na to nie pozwala. W Studio, w Ustawieniach, utwórz klucz, który może usuwać posty.',
+    offline_banner: 'Brak połączenia z serwerem. Widzisz to, co wczytano wcześniej.',
     trash_empty_body:
         'Usunięte posty pozostają tutaj, dopóki nie zostaną trwale usunięte. Przywróć jeden, aby wrócił taki, jaki był.',
     trash_purge_body: 'Tego postu nie można przywrócić.',
@@ -4664,6 +4691,9 @@ const ja: Catalog = {
     trash_purge: '完全に削除',
     trash_purge_title: '完全に削除しますか？',
     trash_untitled: '無題の投稿',
+    trash_missing_capability:
+        'この API キーでは実行できません。Studio の設定で、投稿を削除できるキーを作成してください。',
+    offline_banner: 'サーバーに接続できません。以前に読み込んだ内容を表示しています。',
     trash_empty_body:
         '削除された投稿は、完全に削除されるまでここに残ります。復元すると以前の状態に戻ります。',
     trash_purge_body: 'この投稿は復元できません。',
@@ -4942,7 +4972,7 @@ const ja: Catalog = {
     notifications_approval_waiting: '承認待ち',
     notifications_publication_failed: '失敗した公開',
     notifications_weekly_digest: '週次ダイジェスト',
-    notifications_client_review: 'Решения клиента',
+    notifications_client_review: 'クライアントの判断',
     compose_edit_load_failed: 'この投稿を読み込めませんでした。',
     post_comment_thread_title: 'ディスカッション',
     post_comment_empty: 'コメントはまだありません。',
@@ -5142,6 +5172,9 @@ const zh: Catalog = {
     trash_purge: '永久删除',
     trash_purge_title: '永久删除？',
     trash_untitled: '未命名帖子',
+    trash_missing_capability:
+        '你的 API 密钥不允许此操作。请在 Studio 的设置中创建可以删除帖子的密钥。',
+    offline_banner: '无法连接服务器。显示的是之前加载的内容。',
     trash_empty_body: '已删除的帖子会保留在此处，直至被永久删除。恢复后即可回到删除前的状态。',
     trash_purge_body: '此帖无法恢复。',
     trash_load_failed: '无法加载垃圾箱。',
@@ -5405,7 +5438,7 @@ const zh: Catalog = {
     notifications_approval_waiting: '等待批准',
     notifications_publication_failed: '发布失败',
     notifications_weekly_digest: '每周摘要',
-    notifications_client_review: 'Müşteri kararları',
+    notifications_client_review: '客户决定',
     compose_edit_load_failed: '无法加载此帖子。',
     post_comment_thread_title: '讨论',
     post_comment_empty: '暂无评论。',
@@ -5611,6 +5644,9 @@ const ko: Catalog = {
     trash_purge: '영구 삭제',
     trash_purge_title: '영구 삭제할까요?',
     trash_untitled: '제목 없는 게시물',
+    trash_missing_capability:
+        '이 API 키로는 할 수 없습니다. Studio의 설정에서 게시물을 삭제할 수 있는 키를 만드세요.',
+    offline_banner: '서버에 연결할 수 없습니다. 이전에 불러온 내용을 표시합니다.',
     trash_empty_body:
         '삭제된 게시물은 영구 삭제될 때까지 여기에 남아 있습니다. 복원하면 이전 상태로 돌아갑니다.',
     trash_purge_body: '이 게시물은 복원할 수 없습니다.',
@@ -5885,7 +5921,7 @@ const ko: Catalog = {
     notifications_approval_waiting: '승인 대기 중',
     notifications_publication_failed: '실패한 게시물',
     notifications_weekly_digest: '주간 요약',
-    notifications_client_review: 'クライアントの判断',
+    notifications_client_review: '클라이언트 결정',
     compose_edit_load_failed: '이 게시물을 불러오지 못했습니다.',
     post_comment_thread_title: '토론',
     post_comment_empty: '아직 댓글이 없습니다.',
@@ -6094,6 +6130,9 @@ const id: Catalog = {
     trash_purge: 'Hapus permanen',
     trash_purge_title: 'Hapus permanen?',
     trash_untitled: 'Postingan tanpa judul',
+    trash_missing_capability:
+        'Kunci API Anda tidak mengizinkan ini. Di Studio, pada Pengaturan, buat kunci yang dapat menghapus postingan.',
+    offline_banner: 'Tidak ada koneksi ke server. Yang tampil adalah data yang dimuat sebelumnya.',
     trash_empty_body:
         'Postingan yang dihapus tetap di sini hingga dihapus secara permanen. Pulihkan satu untuk mengembalikannya seperti semula.',
     trash_purge_body: 'Postingan ini tidak dapat dipulihkan.',
@@ -6370,7 +6409,7 @@ const id: Catalog = {
     notifications_approval_waiting: 'Menunggu persetujuan',
     notifications_publication_failed: 'Publikasi gagal',
     notifications_weekly_digest: 'Ringkasan mingguan',
-    notifications_client_review: '客户决定',
+    notifications_client_review: 'Keputusan klien',
     compose_edit_load_failed: 'Postingan ini tidak dapat dimuat.',
     post_comment_thread_title: 'Diskusi',
     post_comment_empty: 'Belum ada komentar.',
@@ -6576,6 +6615,9 @@ const ru: Catalog = {
     trash_purge: 'Удалить навсегда',
     trash_purge_title: 'Удалить безвозвратно?',
     trash_untitled: 'Пост без названия',
+    trash_missing_capability:
+        'Ваш API-ключ этого не позволяет. В Studio, в настройках, создайте ключ с правом удалять посты.',
+    offline_banner: 'Нет связи с сервером. Показано то, что было загружено раньше.',
     trash_empty_body:
         'Удаленные публикации остаются здесь до окончательного удаления. Восстановите одну, чтобы вернуть её в прежнем виде.',
     trash_purge_body: 'Эту публикацию нельзя восстановить.',
@@ -6853,7 +6895,7 @@ const ru: Catalog = {
     notifications_approval_waiting: 'Ожидает одобрения',
     notifications_publication_failed: 'Неудавшиеся публикации',
     notifications_weekly_digest: 'Еженедельная сводка',
-    notifications_client_review: '클라이언트 결정',
+    notifications_client_review: 'Решения клиента',
     compose_edit_load_failed: 'Не удалось загрузить этот пост.',
     post_comment_thread_title: 'Обсуждение',
     post_comment_empty: 'Комментариев пока нет.',
@@ -7059,6 +7101,9 @@ const tr: Catalog = {
     trash_purge: 'Kalıcı olarak sil',
     trash_purge_title: 'Kalıcı olarak silinsin mi?',
     trash_untitled: 'Adsız gönderi',
+    trash_missing_capability:
+        'API anahtarınız buna izin vermiyor. Studio’da Ayarlar altında gönderi silebilen bir anahtar oluşturun.',
+    offline_banner: 'Sunucuya bağlantı yok. Daha önce yüklenenleri görüyorsunuz.',
     trash_empty_body:
         'Silinen gönderiler kalıcı olarak silininceye kadar burada kalır. Geri yüklemek için birini eski haline döndürün.',
     trash_purge_body: 'Bu gönderi geri yüklenemez.',
@@ -7336,7 +7381,7 @@ const tr: Catalog = {
     notifications_approval_waiting: 'Onay bekleniyor',
     notifications_publication_failed: 'Başarısız yayınlar',
     notifications_weekly_digest: 'Haftalık özet',
-    notifications_client_review: 'Keputusan klien',
+    notifications_client_review: 'Müşteri kararları',
     compose_edit_load_failed: 'Bu gönderi yüklenemedi.',
     post_comment_thread_title: 'Tartışma',
     post_comment_empty: 'Henüz yorum yok.',
@@ -7543,6 +7588,9 @@ const vi: Catalog = {
     trash_purge: 'Xóa vĩnh viễn',
     trash_purge_title: 'Xóa vĩnh viễn?',
     trash_untitled: 'Bài đăng chưa đặt tên',
+    trash_missing_capability:
+        'Khóa API của bạn không cho phép việc này. Trong Studio, ở mục Cài đặt, hãy tạo khóa có quyền xóa bài đăng.',
+    offline_banner: 'Không có kết nối đến máy chủ. Bạn đang xem nội dung đã tải trước đó.',
     trash_empty_body:
         'Các bài viết đã xóa ở lại đây cho đến khi bị xóa vĩnh viễn. Khôi phục một bài để đưa nó trở lại như cũ.',
     trash_purge_body: 'Bài viết này không thể khôi phục.',
@@ -8017,6 +8065,8 @@ const th: Catalog = {
     trash_purge: 'ลบถาวร',
     trash_purge_title: 'ลบถาวรหรือไม่',
     trash_untitled: 'โพสต์ที่ไม่มีชื่อ',
+    trash_missing_capability: 'คีย์ API ของคุณไม่อนุญาตให้ทำสิ่งนี้ สร้างคีย์ที่ลบโพสต์ได้ใน Studio ที่หน้าการตั้งค่า',
+    offline_banner: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กำลังแสดงข้อมูลที่โหลดไว้ก่อนหน้านี้',
     trash_empty_body: 'โพสต์ที่ลบจะอยู่ที่นี่จนกว่าจะถูกลบถาวร กู้คืนโพสต์หนึ่งเพื่อนำกลับมาเป็นเหมือนเดิม',
     trash_purge_body: 'โพสต์นี้ไม่สามารถกู้คืนได้',
     trash_load_failed: 'โหลดถังขยะไม่ได้',
@@ -8481,6 +8531,9 @@ const hi: Catalog = {
     trash_purge: 'हमेशा के लिए हटाएँ',
     trash_purge_title: 'हमेशा के लिए हटाएँ?',
     trash_untitled: 'बिना नाम का पोस्ट',
+    trash_missing_capability:
+        'आपकी API कुंजी इसकी अनुमति नहीं देती। Studio की सेटिंग में ऐसी कुंजी बनाएं जो पोस्ट हटा सके।',
+    offline_banner: 'सर्वर से कनेक्शन नहीं है। आप पहले लोड की गई जानकारी देख रहे हैं।',
     trash_empty_body:
         'हटाए गए पोस्ट स्थायी रूप से हटाए जाने तक यहीं रहते हैं। उसे जैसा था वैसा वापस लाने के लिए पुनर्स्थापित करें।',
     trash_purge_body: 'इस पोस्ट को पुनर्स्थापित नहीं किया जा सकता।',
@@ -8954,6 +9007,9 @@ const ar: Catalog = {
     trash_purge: 'حذف نهائي',
     trash_purge_title: 'حذف نهائي؟',
     trash_untitled: 'منشور بلا عنوان',
+    trash_missing_capability:
+        'مفتاح API لديك لا يسمح بذلك. أنشئ في Studio، ضمن الإعدادات، مفتاحًا يمكنه حذف المنشورات.',
+    offline_banner: 'لا يوجد اتصال بالخادم. ما تراه حُمِّل من قبل.',
     trash_empty_body: 'تبقى المنشورات المحذوفة هنا حتى تُحذف نهائيًا. استعد منشورًا لاستعادته كما كان.',
     trash_purge_body: 'لا يمكن استعادة هذا المنشور.',
     trash_load_failed: 'تعذّر تحميل سلة المهملات.',
@@ -9429,6 +9485,9 @@ const fa: Catalog = {
     trash_purge: 'حذف برای همیشه',
     trash_purge_title: 'حذف دائمی؟',
     trash_untitled: 'پست بدون عنوان',
+    trash_missing_capability:
+        'کلید API شما این کار را مجاز نمی‌داند. در Studio، در تنظیمات، کلیدی بسازید که بتواند پست‌ها را حذف کند.',
+    offline_banner: 'ارتباط با سرور برقرار نیست. آنچه می‌بینید پیش‌تر بارگیری شده است.',
     trash_empty_body:
         'پست‌های حذف‌شده تا حذف دائمی اینجا می‌مانند. برای بازگرداندن پست به حالت قبل، آن را بازیابی کنید.',
     trash_purge_body: 'این پست را نمی‌توان بازیابی کرد.',
@@ -9911,6 +9970,9 @@ const ur: Catalog = {
     trash_purge: 'مستقل حذف کریں',
     trash_purge_title: 'مستقل حذف کریں؟',
     trash_untitled: 'بلا عنوان پوسٹ',
+    trash_missing_capability:
+        'آپ کی API کلید اس کی اجازت نہیں دیتی۔ Studio میں ترتیبات کے تحت ایسی کلید بنائیں جو پوسٹیں حذف کر سکے۔',
+    offline_banner: 'سرور سے رابطہ نہیں ہے۔ آپ پہلے سے لوڈ شدہ مواد دیکھ رہے ہیں۔',
     trash_empty_body:
         'حذف شدہ پوسٹس مستقل حذف ہونے تک یہیں رہتی ہیں۔ اسے ویسا ہی واپس لانے کے لیے بحال کریں۔',
     trash_purge_body: 'یہ پوسٹ بحال نہیں ہو سکتی۔',

@@ -20,6 +20,9 @@
     "common_retry": "Retry",
     "common_error_title": "This page could not be loaded",
     "common_error_description": "A temporary problem prevented Postdot from loading this page. Reload and try again.",
+    "common_list_error_message": "This list could not be loaded.",
+    "common_settings_load_error_message": "These settings could not be loaded.",
+    "common_settings_save_error_message": "These settings could not be saved.",
     "common_done": "Done",
     "common_continue": "Continue",
     "common_setup_guide": "Setup guide",
@@ -626,7 +629,20 @@
     "queue_bulk_edit_done_label": "Done",
     "queue_bulk_edit_no_changes_message": "Choose a change to apply.",
     "queue_bulk_edit_cannot_title": "Can’t take this change",
-    "queue_bulk_edit_applied_message": "{count} posts updated.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post updated.",
+                "countPlural=other": "{c} posts updated."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "already tagged",
     "queue_bulk_edit_already_on_channel": "already on this channel",
     "queue_bulk_edit_more_posts": [

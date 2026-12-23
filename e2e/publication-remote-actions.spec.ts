@@ -404,6 +404,7 @@ test('sets and removes a reaction from the published channel menu', async ({ pag
         },
     ])
     reason = 'reconnect_required'
+    await page.reload()
     await menu.click()
     await expect(
         page.getByRole('menuitem', { name: /Reconnect this channel to enable the action/ })

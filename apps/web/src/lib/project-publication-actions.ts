@@ -4,10 +4,12 @@ import { useCallback } from 'react'
 
 import { api, type Publication, type PublicationSummary } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
+import { formatProjectDateTime } from '@/lib/date-time'
 import { useProjectAction } from '@/lib/project-action'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import { refreshPublicationResources } from '@/lib/project-resources'
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 
 export function useProjectPublicationActions() {
     const { project } = useProjectDashboard()
@@ -107,9 +109,11 @@ export function useProjectPublicationActions() {
             publicationIds: readonly string[],
             scheduledAt: number,
             scheduledTimes?: Record<string, number>,
-            recurrenceScope?: 'occurrence' | 'following'
+            recurrenceScope?: 'occurrence' | 'following',
+            /** The publications as they were, for an action that has no place of its own to undo. */
+            options?: { readonly undo: readonly PublicationSummary[] }
         ): Promise<boolean> => {
-            return runAction(async () => {
+            const moved = await runAction(async () => {
                 await api.reschedulePublications(
                     project.id,
                     publicationIds,
@@ -121,8 +125,44 @@ export function useProjectPublicationActions() {
                 )
                 await refreshProject()
             })
+            if (moved && options !== undefined) {
+                const previous = Object.fromEntries(
+                    options.undo.flatMap(({ id, scheduledAt: before, state }) =>
+                        before !== null && before > Date.now() && state !== 'draft'
+                            ? [[id, before] as const]
+                            : []
+                    )
+                )
+                // Only a move whose every step can be taken back offers to take it back.
+                const reversible = Object.keys(previous).length === publicationIds.length
+                toast.add({
+                    ...(reversible
+                        ? {
+                              actionProps: {
+                                  children: m.common_undo(),
+                                  onClick: () =>
+                                      void handleReschedulePublications(
+                                          publicationIds,
+                                          Math.min(...Object.values(previous)),
+                                          previous
+                                      ),
+                              },
+                          }
+                        : {}),
+                    timeout: 10_000,
+                    title: m.calendar_moved({
+                        time: formatProjectDateTime(
+                            Math.min(scheduledAt, ...Object.values(scheduledTimes ?? {})),
+                            project.timeZone,
+                            getLocale()
+                        ),
+                    }),
+                    type: 'success',
+                })
+            }
+            return moved
         },
-        [project.id, refreshProject, runAction]
+        [project.id, project.timeZone, refreshProject, runAction]
     )
     const handleBulkEditPublications = useCallback(
         async (input: {
@@ -150,10 +190,16 @@ export function useProjectPublicationActions() {
     )
     const handleCancelPublications = useCallback(
         async (publicationIds: readonly string[]): Promise<boolean> => {
-            return runAction(async () => {
+            const cancelled = await runAction(async () => {
                 await api.cancelPublications(project.id, publicationIds)
                 await refreshProject()
             })
+            if (cancelled)
+                toast.add({
+                    title: m.post_cancel_all_done({ count: publicationIds.length }),
+                    type: 'success',
+                })
+            return cancelled
         },
         [project.id, refreshProject, runAction]
     )

@@ -273,3 +273,84 @@ test('requires editor access and the matching API key capabilities', async () =>
         expect((await f.importCsv({ csv }, dispatch)).status).toBe(200)
     })
 })
+
+test('publishing now takes the server clock and the same rights as scheduling', async () => {
+    await fixture(async f => {
+        const create = (publication: object, credential?: string) =>
+            f.call(
+                `${f.root}/posts`,
+                'POST',
+                {
+                    sourceContent: { body: { text: 'Now', format: 'plain_text' }, media: [] },
+                    publications: [
+                        { channelId: f.channels[0]!.id, deliveryMode: 'manual', ...publication },
+                    ],
+                },
+                credential
+            )
+        const created = await create({ publishNow: true })
+        expect(created.status).toBe(201)
+        const { publications } = (await created.json()) as {
+            publications: { state: string; scheduledAt: number; createdAt: number }[]
+        }
+        expect(publications[0]).toMatchObject({ state: 'scheduled' })
+        expect(publications[0]!.scheduledAt).toBe(publications[0]!.createdAt)
+        // It replaces a time, so it cannot come with one.
+        expect((await create({ publishNow: true, scheduledAt: now + 60_000 })).status).toBe(400)
+
+        const manageOnly = await f.key(['publication:manage'])
+        expect((await create({ publishNow: true }, manageOnly)).status).toBe(403)
+        const dispatch = await f.key(['publication:manage', 'publication:dispatch'])
+        expect((await create({ publishNow: true }, dispatch)).status).toBe(201)
+    })
+})
+
+test('repeating a creation with its name returns the same post', async () => {
+    await fixture(async f => {
+        const create = (submissionId: string, text = 'Once', credential?: string) =>
+            f.call(
+                `${f.root}/posts`,
+                'POST',
+                {
+                    submissionId,
+                    sourceContent: { body: { text, format: 'plain_text' }, media: [] },
+                    publications: [
+                        {
+                            channelId: f.channels[0]!.id,
+                            deliveryMode: 'manual',
+                            publishNow: true,
+                        },
+                    ],
+                },
+                credential
+            )
+        const postOf = async (response: Response) => {
+            expect(response.status).toBe(201)
+            const body = (await response.json()) as {
+                post: { id: string }
+                publications: { id: string }[]
+            }
+            return { post: body.post.id, publications: body.publications.map(({ id }) => id) }
+        }
+        const first = await postOf(await create('submission-one'))
+        expect(await postOf(await create('submission-one'))).toEqual(first)
+
+        // Both on their way at once: one post, two identical answers.
+        const together = await Promise.all([
+            create('submission-two').then(postOf),
+            create('submission-two').then(postOf),
+        ])
+        expect(together[0]).toEqual(together[1]!)
+        expect(together[0]!.post).not.toBe(first.post)
+
+        // The name belongs to its person: another member's identical name is another post.
+        const other = await f.signup('submission-editor@postdot.local')
+        await f.access.grantProjectUserAccess({
+            projectId: f.projectId,
+            userId: other.id,
+            role: 'editor',
+        })
+        const theirs = await postOf(await create('submission-one', 'Theirs', other.cookie))
+        expect(theirs.post).not.toBe(first.post)
+    })
+})

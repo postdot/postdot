@@ -1,5 +1,11 @@
 import type { PublicationEditorState } from '@postdot/client'
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
+import { projectRealtimeEventSubject } from '@postdot/core'
+import {
+    QueryClient,
+    QueryClientProvider,
+    useQueryClient,
+    type QueryKey,
+} from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { projectRefreshKeys, projectEventRefreshScope } from './project-query-invalidation'
@@ -8,94 +14,13 @@ import { createRealtimeRefreshQueue } from './realtime-refresh'
 import { openEventSource } from './shared-event-source'
 export { projectQueryKeys } from './project-query-keys'
 
-const projectRealtimeEventTypes = [
-    'project.lifecycle_updated',
-    'project.created',
-    'project.timezone_updated',
-    'project.media_previews.updated',
-    'channel.created',
-    'channel.renamed',
-    'channel.archived',
-    'channel.restored',
-    'channel.deleted',
-    'channel.profile_draft.created',
-    'channel.profile_draft.updated',
-    'channel.profile_activated',
-    'post.created',
-    'post.source.updated',
-    'post.pending_quotes.updated',
-    'publication.created',
-    'publication.destination_confirmed',
-    'publication.profile_assessed',
-    'publication_first_comment.requested',
-    'publication_first_comment.enabled',
-    'publication_first_comment.cancelled',
-    'publication_first_comment.armed',
-    'publication_first_comment.failed',
-    'publication_first_comment.suspended',
-    'publication_first_comment.started',
-    'publication_first_comment.sent',
-    'publication_first_comment.ambiguous',
-    'publication_first_comment.recovered',
-    'publication.approval_requested',
-    'publication.approval_approved',
-    'publication.approval_rejected',
-    'publication.approval_superseded',
-    'publication.draft.rebased',
-    'publication.target_promoted',
-    'publication.ready',
-    'publication.published',
-    'publication.edit_updated',
-    'publication.edit_failed',
-    'publication.edit_uncertain',
-    'publication.platform_action_reviewed',
-    'publication_reply.ambiguous',
-    'publication.like_updated',
-    'publication.like_failed',
-    'publication.like_uncertain',
-    'publication.like_reconciled',
-    'publication.repost_updated',
-    'publication.repost_failed',
-    'publication.repost_uncertain',
-    'publication.repost_reconciled',
-    'publication.pin_updated',
-    'publication.pin_reconciled',
-    'publication.pin_failed',
-    'publication.pin_uncertain',
-    'publication.removed',
-    'publication.removal_failed',
-    'publication.removal_ambiguous',
-    'publication.reconciled',
-    'publication.retry_requested',
-    'publication.rescheduled',
-    'publication.cancelled',
-    'publication.execution.claimed',
-    'publication.execution.effect_started',
-    'publication.execution.succeeded',
-    'publication.execution.deferred',
-    'publication.execution.retry_scheduled',
-    'publication.execution.failed',
-    'publication.execution.ambiguous',
-    'publication.execution.claim_recovered',
-    'publication.execution.ambiguity_recovered',
-    'publication.execution.cancelled',
-    'publisher.connected',
-    'publisher.disconnected',
-    'project_tag.created',
-    'project_tag.renamed',
-    'project_tag.archived',
-    'project_tag.restored',
-    'publication.tags_replaced',
-] as const
-
-export type ProjectRealtimeEventType = (typeof projectRealtimeEventTypes)[number]
-
 export interface ProjectRealtimeEvent {
     readonly id: string
     readonly cursor: string
     readonly projectId: string
     readonly version: 1
-    readonly type: ProjectRealtimeEventType
+    /** The recorded name of the change, such as `post.deleted`. */
+    readonly type: string
     readonly entity: {
         readonly type: string
         readonly id: string
@@ -164,7 +89,22 @@ export type ProjectRealtimeEventSourceFactory = (
     init: { readonly withCredentials: boolean }
 ) => ProjectRealtimeEventSourceLike
 
-const reconnectRefreshDelays = [0, 80, 240, 800] as const
+/**
+ * An event leaves with the change it announces already committed, so one read shows it. The pause
+ * after that read gathers a burst (fifty posts moved at once) into one more read, not fifty.
+ */
+const refreshPauseMs = 250
+/** What changes the project's own line, which the route loads: anything else leaves it alone. */
+const projectLineEvents: ReadonlySet<string> = new Set([
+    'project.category_assigned',
+    'project.category_cleared',
+    'project.client_assigned',
+    'project.client_cleared',
+    'project.marketing_updated',
+    'project.timezone_updated',
+])
+/** The server writes a notification just after the event it comes from: a second look finds it. */
+const notificationSecondLookMs = 800
 
 export class BrowserProjectRealtimeEventSource implements ProjectRealtimeEventSource {
     private readonly listeners = new Set<(signal: ProjectRealtimeSignal) => void>()
@@ -475,26 +415,18 @@ function UserRealtimeBridge() {
         const source = createUserRealtimeClient()
         let stopped = false
         let wasDisconnected = false
-        let pendingRefresh: Promise<void> | undefined
-
-        const refresh = (full = false): Promise<void> => {
-            if (pendingRefresh !== undefined) return pendingRefresh
-
-            pendingRefresh = (async () => {
-                for (const delay of reconnectRefreshDelays) {
-                    if (stopped) return
-                    if (delay > 0) await wait(delay)
-                    await queryClient.invalidateQueries({
-                        queryKey: ['notifications'],
-                        refetchType: full ? 'all' : 'active',
-                    })
-                }
-            })().finally(() => {
-                pendingRefresh = undefined
-            })
-
-            return pendingRefresh
-        }
+        const queue = createRealtimeRefreshQueue(async (_key, { full }) => {
+            const read = () =>
+                queryClient.invalidateQueries({
+                    queryKey: notificationQueryKeys.inboxAll(),
+                    refetchType: full ? 'all' : 'active',
+                })
+            if (stopped) return
+            await read()
+            await wait(notificationSecondLookMs)
+            if (!stopped) await read()
+        })
+        const refresh = (full = false) => queue('notifications', full)
 
         const unsubscribe = source.subscribe(
             signal => {
@@ -526,7 +458,6 @@ function UserRealtimeBridge() {
             stopped = true
             unsubscribe()
             source.close()
-            pendingRefresh = undefined
         }
     }, [queryClient])
 
@@ -555,41 +486,34 @@ function ProjectRealtimeBridge({
         let wasDisconnected = false
         const refresh = createRealtimeRefreshQueue(
             async (key, { full, includePublicationEditors }) => {
-                for (const delay of reconnectRefreshDelays) {
-                    if (stopped) return
-                    if (delay > 0) await wait(delay)
-                    if (key !== 'notifications') {
-                        const invalidations = projectRefreshKeys(
-                            projectId,
-                            full ? 'project' : key
-                        ).map(queryKey =>
-                            queryClient.invalidateQueries({ queryKey, refetchType: 'active' })
-                        )
-                        if (includePublicationEditors) {
-                            invalidations.push(
-                                queryClient.invalidateQueries({
-                                    queryKey: projectQueryKeys.publicationEditors(projectId),
-                                    refetchType: 'active',
-                                })
+                if (stopped) return
+                if (key === 'notifications') {
+                    // One key per inbox dataset: the panel reads `inbox(projectId)` and the
+                    // sidebar bell reads `inbox(null)`, so both are named here through the same
+                    // helper instead of two hand-written key arrays.
+                    const read = () =>
+                        Promise.all(
+                            [
+                                notificationQueryKeys.inbox(projectId),
+                                notificationQueryKeys.inbox(null),
+                            ].map(queryKey =>
+                                queryClient.invalidateQueries({ queryKey, refetchType: 'active' })
                             )
-                        }
-                        await Promise.all(invalidations)
-                    } else {
-                        // One key per inbox dataset: the panel reads `inbox(projectId)` and
-                        // the sidebar bell reads `inbox(null)`, so both are named here through
-                        // the same helper instead of two hand-written key arrays.
-                        await Promise.all([
-                            queryClient.invalidateQueries({
-                                queryKey: notificationQueryKeys.inbox(projectId),
-                                refetchType: 'active',
-                            }),
-                            queryClient.invalidateQueries({
-                                queryKey: notificationQueryKeys.inbox(null),
-                                refetchType: 'active',
-                            }),
-                        ])
-                    }
+                        )
+                    await read()
+                    await wait(notificationSecondLookMs)
+                    if (!stopped) await read()
+                    return
                 }
+                const keys: QueryKey[] = projectRefreshKeys(projectId, full ? 'project' : key)
+                if (includePublicationEditors)
+                    keys.push(projectQueryKeys.publicationEditors(projectId))
+                await Promise.all(
+                    keys.map(queryKey =>
+                        queryClient.invalidateQueries({ queryKey, refetchType: 'active' })
+                    )
+                )
+                await wait(refreshPauseMs)
             }
         )
 
@@ -689,7 +613,7 @@ function ProjectRealtimeBridge({
                     })
                     return
                 }
-                if (signal.event.type === 'project.timezone_updated') {
+                if (projectLineEvents.has(signal.event.type)) {
                     onProjectUpdatedRef.current?.()
                 }
                 const resource = eventResource(signal.event.type)
@@ -741,7 +665,7 @@ function parseProjectRealtimeEvent(
         typeof value.id !== 'string' ||
         typeof value.cursor !== 'string' ||
         typeof value.type !== 'string' ||
-        !projectRealtimeEventTypes.includes(value.type as ProjectRealtimeEventType) ||
+        projectRealtimeEventSubject(value.type) === null ||
         typeof value.occurredAt !== 'number' ||
         !Number.isFinite(value.occurredAt) ||
         !isEntity(value.entity) ||
@@ -755,7 +679,7 @@ function parseProjectRealtimeEvent(
         cursor: value.cursor,
         projectId: value.projectId,
         version: 1,
-        type: value.type as ProjectRealtimeEventType,
+        type: value.type,
         entity: value.entity,
         occurredAt: value.occurredAt,
         payload: {},
@@ -793,7 +717,7 @@ function isEmptyPayload(value: unknown): value is Record<string, never> {
     )
 }
 
-function eventResource(type: ProjectRealtimeEventType): 'project' | 'publications' {
+function eventResource(type: string): 'project' | 'publications' {
     if (type.startsWith('publication') || type.startsWith('post.')) return 'publications'
     return 'project'
 }

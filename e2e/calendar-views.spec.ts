@@ -562,7 +562,11 @@ test('persists channel filtering and moves a selected schedule', async ({ page }
         86400000
     )
 
-    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(
+        page.getByRole('button', { name: 'Move 2 publications', exact: true })
+    ).toHaveCount(0)
+    // What was done is said, with the way back.
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible()
 })
 
 test('keeps three posts scheduled within one hour readable in week and day views', async ({

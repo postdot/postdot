@@ -20,6 +20,9 @@
     "common_retry": "تلاش دوباره",
     "common_error_title": "این صفحه بارگذاری نشد",
     "common_error_description": "مشکلی موقت مانع بارگذاری این صفحه توسط Postdot شد. صفحه را دوباره بارگذاری و تلاش کنید.",
+    "common_list_error_message": "این فهرست بارگیری نشد.",
+    "common_settings_load_error_message": "این تنظیمات بارگیری نشد.",
+    "common_settings_save_error_message": "این تنظیمات ذخیره نشد.",
     "common_done": "انجام شد",
     "common_continue": "ادامه",
     "common_setup_guide": "راهنمای راه‌اندازی",
@@ -626,7 +629,20 @@
     "queue_bulk_edit_done_label": "تمام",
     "queue_bulk_edit_no_changes_message": "تغییری برای اعمال انتخاب کنید.",
     "queue_bulk_edit_cannot_title": "این تغییر را نمی‌تواند بپذیرد",
-    "queue_bulk_edit_applied_message": "{count} پست به‌روزرسانی شد.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} پست به‌روزرسانی شد.",
+                "countPlural=other": "{cE} پست به‌روزرسانی شد."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "از قبل برچسب دارد",
     "queue_bulk_edit_already_on_channel": "از قبل در این کانال است",
     "queue_bulk_edit_more_posts": [

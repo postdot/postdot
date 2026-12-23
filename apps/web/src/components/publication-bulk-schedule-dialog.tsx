@@ -31,7 +31,7 @@ export function PublicationBulkScheduleDialog({
     timeZone,
     title,
 }: {
-    /** The selection's current time, when every selected publication shares one (PUB-07). */
+    /** The time the selection starts at (PUB-07). */
     readonly currentScheduledAt?: number | null
     readonly onOpenChange: (open: boolean) => void
     readonly onSchedule: (scheduledAt: number) => Promise<boolean>

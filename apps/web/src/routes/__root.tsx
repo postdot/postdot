@@ -8,6 +8,7 @@ import {
 import { useEffect } from 'react'
 
 import { AppErrorState, NotFoundState } from '@/components/app-error-state'
+import { RoutePendingLine } from '@/components/route-pending-line'
 import { LanguageProvider } from '@/lib/i18n'
 import { ThemeProvider } from '@/lib/theme'
 import { useRoutePendingSignal } from '@/lib/use-route-pending'
@@ -55,14 +56,5 @@ function RoutePendingIndicator() {
         }
     }, [visible])
 
-    if (!visible) return null
-
-    return (
-        <div
-            aria-hidden="true"
-            className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 overflow-hidden bg-primary/15"
-            data-route-pending="true">
-            <span className="block h-full w-2/5 bg-primary" data-route-pending-bar="" />
-        </div>
-    )
+    return visible ? <RoutePendingLine /> : null
 }

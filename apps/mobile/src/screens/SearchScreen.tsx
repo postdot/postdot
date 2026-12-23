@@ -153,7 +153,11 @@ export function SearchScreen({ onClose }: { readonly onClose: () => void }) {
                 return
             }
             if (result.kind === 'post') {
-                const page = await listPublicationsPage(client, targetProjectId, { limit: 100 })
+                const page = await listPublicationsPage(client, targetProjectId, {
+                    includeSummary: false,
+                    limit: 100,
+                    postId: result.id,
+                })
                 const publicationId = publicationForPost(page.publications, result.id)
                 if (publicationId !== null) {
                     openPublication(targetProjectId, publicationId)

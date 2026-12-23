@@ -561,7 +561,6 @@ describe('assistant browser stream socket', () => {
             fixture.fakeCdp.emitFrame(2, 'frame-2')
             await waitForCondition(() => fastA.frames.length === 2, 'fast A frame 2')
             await waitForCondition(() => fastB.frames.length === 2, 'fast B frame 2')
-            expect(slow.frames).toHaveLength(1)
             await waitForCondition(
                 () => fixture.fakeCdp.ackedSessionIds.includes(2),
                 'sidecar ack while the slow viewer lags'
@@ -1029,6 +1028,30 @@ describe('browser stream hub flow control', () => {
             hubs.closeAll()
             sidecarSocketRef.current?.terminate()
             await new Promise<void>(resolve => sidecar.close(() => resolve()))
+        }
+    })
+
+    test('a distant viewer has two frames on the way and catches up on the newest', async () => {
+        const fixture = await startFixture()
+        try {
+            const viewer = await fixture.connectClient({ user: 'editor' })
+            await waitForCondition(() => lastState(viewer)?.type === 'state', 'state')
+            const received = () => viewer.frames.map(frame => frame.seq)
+            for (const seq of [1, 2, 3, 4]) {
+                fixture.fakeCdp.emitFrame(seq, `frame-${seq}`)
+                await waitForCondition(
+                    () => fixture.fakeCdp.ackedSessionIds.includes(seq),
+                    `frame ${seq} painted`
+                )
+            }
+            await waitForCondition(() => received().length === 2, 'two frames on the way')
+            // The answer to the first frame brings the newest one, not the next painted one: the
+            // page may have stopped moving.
+            viewer.ack(1)
+            await waitForCondition(() => received().length === 3, 'newest frame')
+            expect(received()).toEqual([1, 2, 4])
+        } finally {
+            await fixture.close()
         }
     })
 

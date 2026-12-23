@@ -847,6 +847,18 @@ describe('MCP endpoint', () => {
             const refused = await client.callTool(post())
             expect(refused.isError).toBe(true)
             expect(textOf(refused)).toContain('confirm:true')
+            // Publishing at once is the strongest case, and carries no time to look for.
+            const atOnce = await client.callTool({
+                name: 'create_post',
+                arguments: {
+                    ...post().arguments,
+                    publications: [
+                        { channelId: channel, deliveryMode: 'manual', publishNow: true },
+                    ],
+                },
+            })
+            expect(atOnce.isError).toBe(true)
+            expect(textOf(atOnce)).toContain('confirm:true')
             const none = await client.callTool({
                 name: 'list_publication_summaries',
                 arguments: { projectId: project },

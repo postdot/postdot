@@ -350,7 +350,16 @@ export function NewPublicationPage({
     // A date that has passed blocks a schedule, never "now". A channel published by hand has
     // nothing to send by itself.
     const publishNowOffered = publicationTargets.some(target => target.deliveryMode === 'automatic')
-    const publishNowDisabled = authoringBlocked || contentBlockedReason !== null
+    const publishNowUnconnected = publicationTargets.some(
+        target =>
+            target.deliveryMode === 'automatic' &&
+            !connections.some(
+                connection =>
+                    connection.channelId === target.channelId && connection.state === 'active'
+            )
+    )
+    const publishNowDisabled =
+        authoringBlocked || contentBlockedReason !== null || publishNowUnconnected
 
     currentComposerHasContent.current = hasCurrentComposerContent
     // The blank snapshot is what Start over returns to (QA2-01): capturing it while the
@@ -1552,7 +1561,10 @@ export function NewPublicationPage({
                                                 planDisabled={scheduleDisabled}
                                                 publishNow={
                                                     publishNowOffered
-                                                        ? { disabled: publishNowDisabled }
+                                                        ? {
+                                                              disabled: publishNowDisabled,
+                                                              unconnected: publishNowUnconnected,
+                                                          }
                                                         : null
                                                 }
                                             />
@@ -1632,7 +1644,7 @@ function ComposerMoreActions({
     readonly onAction: (action: ComposerAction) => void
     readonly planDisabled: boolean
     /** Null when no channel of the post publishes by itself. */
-    readonly publishNow: { readonly disabled: boolean } | null
+    readonly publishNow: { readonly disabled: boolean; readonly unconnected: boolean } | null
 }) {
     const actions = [
         publishNow === null
@@ -1642,7 +1654,9 @@ function ComposerMoreActions({
                   disabled: publishNow.disabled,
                   Icon: Rocket2Icon,
                   label: m.composer_publish_now_label(),
-                  hint: m.composer_publish_now_hint(),
+                  hint: publishNow.unconnected
+                      ? m.publication_new_automatic_connection_required()
+                      : m.composer_publish_now_hint(),
               },
         {
             action: 'planned' as const,

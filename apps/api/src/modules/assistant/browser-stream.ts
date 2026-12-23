@@ -26,7 +26,10 @@ export interface BrowserStreamViewerHandle {
     readonly profile: string
     clientId: string
     leaseToken?: string
-    inFlightSeq: number | null
+    /** Frames sent and not acknowledged yet, oldest first. */
+    inFlight: number[]
+    /** A newer frame was passed over while the viewer had no room: it goes out with the next ack. */
+    behind: boolean
     ackTimer: ReturnType<typeof setTimeout> | null
     reauthTimer: ReturnType<typeof setInterval> | null
     inputTokens: number
@@ -149,6 +152,10 @@ export function createBrowserStreamHubs(
         })
     }
 
+    // With one frame at a time, a person 80 ms away sees 12 frames a second whatever the browser
+    // paints. Two fill the trip; more would only queue on a slow connection and add delay.
+    const framesInFlight = 2
+
     function sendViewerError(viewer: BrowserStreamViewerHandle, code: string, message: string) {
         viewer.sendText(JSON.stringify({ type: 'error', code, message }))
     }
@@ -168,10 +175,10 @@ export function createBrowserStreamHubs(
         clearViewerAckTimer(viewer)
         viewer.ackTimer = setTimeout(() => {
             viewer.ackTimer = null
-            if (session.closed || viewer.inFlightSeq !== seq) return
+            if (session.closed || !viewer.inFlight.includes(seq)) return
             // The acknowledgement was lost. Release the credit and resend
             // the newest frame so this viewer resynchronizes at once.
-            viewer.inFlightSeq = null
+            viewer.inFlight = []
             if (session.lastFramePacket && session.lastFrameMeta) {
                 sendFrameToViewer(session, viewer, session.lastFramePacket, session.lastFrameMeta)
             }
@@ -187,15 +194,19 @@ export function createBrowserStreamHubs(
     ) {
         if ((viewer.bufferedAmount?.() ?? 0) > maxBufferedBytes) {
             viewer.droppedFrames++
+            viewer.behind = true
             return
         }
         const seq = readFrameSequence(packet)
         // Credit before delivery, so an ack raised synchronously by the
         // transport callback is matched instead of lost.
-        viewer.inFlightSeq = seq
+        viewer.behind = false
+        if (seq !== null) {
+            viewer.inFlight.push(seq)
+            if (viewer.inFlight.length === 1) armViewerAckTimer(session, viewer, seq)
+        }
         viewer.sendText(JSON.stringify(meta))
         viewer.sendBinary(packet)
-        if (seq !== null) armViewerAckTimer(session, viewer, seq)
     }
 
     function fanOutFrame(session: StreamSession, packet: Uint8Array) {
@@ -208,8 +219,9 @@ export function createBrowserStreamHubs(
         session.lastFramePacket = packet
         session.lastFrameMeta = meta
         for (const viewer of session.viewers.values()) {
-            if (viewer.inFlightSeq !== null) {
+            if (viewer.inFlight.length >= framesInFlight) {
                 viewer.droppedFrames++
+                viewer.behind = true
                 continue
             }
             sendFrameToViewer(session, viewer, packet, meta)
@@ -504,7 +516,8 @@ export function createBrowserStreamHubs(
             projectId: input.projectId,
             profile: input.profile,
             clientId: '',
-            inFlightSeq: null,
+            inFlight: [],
+            behind: false,
             ackTimer: null,
             reauthTimer: null,
             inputTokens: inputBurst,
@@ -569,7 +582,7 @@ export function createBrowserStreamHubs(
             clearInterval(viewer.reauthTimer)
             viewer.reauthTimer = null
         }
-        viewer.inFlightSeq = null
+        viewer.inFlight = []
         const session = sessions.get(viewer.sessionKey)
         if (!session || !session.viewers.has(viewer.viewerId)) return
         session.viewers.delete(viewer.viewerId)
@@ -653,9 +666,15 @@ export function createBrowserStreamHubs(
 
         if (message.type === 'ack') {
             const seq = message.seq
-            if (typeof seq === 'number' && viewer.inFlightSeq === seq) {
-                viewer.inFlightSeq = null
-                clearViewerAckTimer(viewer)
+            const position = typeof seq === 'number' ? viewer.inFlight.indexOf(seq) : -1
+            if (position === -1) return
+            // The connection keeps order, so a frame received stands for those before it.
+            viewer.inFlight.splice(0, position + 1)
+            clearViewerAckTimer(viewer)
+            const oldest = viewer.inFlight[0]
+            if (oldest !== undefined) armViewerAckTimer(session, viewer, oldest)
+            if (viewer.behind && session.lastFramePacket && session.lastFrameMeta) {
+                sendFrameToViewer(session, viewer, session.lastFramePacket, session.lastFrameMeta)
             }
             return
         }

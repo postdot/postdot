@@ -57,11 +57,14 @@ export function useProjectPublicationData(projectId: string) {
     // Already visible pages keep their last known data during background refresh/refusal.
     const dueOptions = projectResourceQueries.due(projectId)
     const publicationOptions = projectResourceQueries.publications(projectId)
-    if (
-        !hasCommitted.current &&
-        (queryClient.getQueryState(dueOptions.queryKey)?.isInvalidated ||
-            queryClient.getQueryState(publicationOptions.queryKey)?.isInvalidated)
-    ) {
+    // Only a snapshot can be outdated. Without one the queries below read it themselves, with their
+    // own pauses between attempts; a failed read is marked invalidated too, and asking for it again
+    // from here failed and suspended again at once, hundreds of times a second.
+    const outdated = [dueOptions.queryKey, publicationOptions.queryKey].some(queryKey => {
+        const state = queryClient.getQueryState(queryKey)
+        return state?.isInvalidated && state.data !== undefined && state.status !== 'error'
+    })
+    if (!hasCommitted.current && outdated) {
         throw Promise.all([
             queryClient.fetchQuery(dueOptions),
             queryClient.fetchQuery(publicationOptions),

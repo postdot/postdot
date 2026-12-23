@@ -52,7 +52,9 @@ export * from './composer-assist'
 
 export * from './project-guidelines'
 export * from './channel-sets'
+export * from './project-realtime-event'
 export * from './signatures'
+export * from './submission-names'
 export * from './shared-assistant-context'
 export * from './shared-assistant-instructions'
 export {

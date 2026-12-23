@@ -34,7 +34,7 @@ export function ComposerAssistSettingsForm() {
     if (query.isError)
         return (
             <SettingsErrorState
-                message={m.composer_assist_failed()}
+                message={m.common_settings_load_error_message()}
                 onRetry={() => void query.refetch()}
                 retryLabel={m.common_retry()}
             />
@@ -74,7 +74,9 @@ function ComposerAssistFields({
             onSaved(value)
             setNotice(m.common_save())
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : m.composer_assist_failed())
+            setError(
+                cause instanceof Error ? cause.message : m.common_settings_save_error_message()
+            )
         } finally {
             setPending(false)
         }

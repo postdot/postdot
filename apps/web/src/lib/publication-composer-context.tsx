@@ -1,4 +1,4 @@
-import { adaptSourceContentToProfile } from '@postdot/core'
+import { adaptSourceContentToProfile, createSubmissionNames } from '@postdot/core'
 import { toast } from '@postdot/ui/components/toast'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -25,6 +25,7 @@ import { useProjectChannelActions } from '@/lib/project-channel-actions'
 import { refreshPublicationResources } from '@/lib/project-resources'
 import { useProjectTagActions } from '@/lib/project-tags'
 import { createPublicationTarget } from '@/lib/publication-authoring'
+import { randomId } from '@/lib/random-id'
 import * as m from '@/paraglide/messages.js'
 import { preservesEmptyHeadline } from '@/providers/preserve-empty-headline'
 
@@ -66,6 +67,7 @@ function useComposerSession() {
         )
     })
     const previousChannels = useRef(channels)
+    const submissions = useRef(createSubmissionNames(randomId))
     useEffect(() => {
         if (previousChannels.current === channels) return
         previousChannels.current = channels
@@ -127,8 +129,7 @@ function useComposerSession() {
         let scheduleError: DateTimeLocalError | null = null
         const publicationInputs = publicationTargets.map(target => {
             let scheduledTimestamp: number | null = null
-            if (mode === 'now') scheduledTimestamp = Date.now()
-            else if (mode === 'schedule' || mode === 'planned') {
+            if (mode === 'schedule' || mode === 'planned') {
                 const parsedSchedule = parseDateTimeLocal(target.scheduledAt, project.timeZone)
                 if (typeof parsedSchedule !== 'number') {
                     if (typeof parsedSchedule === 'string') scheduleError = parsedSchedule
@@ -148,6 +149,8 @@ function useComposerSession() {
                 channelId: target.channelId,
                 deliveryMode: target.deliveryMode,
                 scheduledAt: scheduledTimestamp,
+                // The server's clock says when now is: this one's now is already past on arrival.
+                ...(mode === 'now' ? { publishNow: true } : {}),
                 ...(mode === 'planned' ? { planned: true } : {}),
             }
         })
@@ -214,7 +217,18 @@ function useComposerSession() {
                     })
                 )
                 if (!access.isCurrent(accessEpoch) || !access.canWrite()) return
+                const post = {
+                    title: postTitle,
+                    body: sourceBody,
+                    media: sourceMedia,
+                    publications: publications.map(({ publishNow, ...input }) =>
+                        publishNow ? { ...input, scheduledAt: 'now' } : input
+                    ),
+                }
                 const response = await api.createPost(project.id, {
+                    // The answer may be lost on the way back: pressing again repeats this name,
+                    // and the server returns the post it already made.
+                    submissionId: submissions.current.nameFor(post),
                     expectedUserId: userId,
                     composerDraft,
                     title: postTitle.trim() === '' ? undefined : postTitle,
@@ -227,6 +241,7 @@ function useComposerSession() {
                     },
                     publications,
                 })
+                submissions.current.done()
                 if (!access.isCurrent(accessEpoch) || !access.canWrite()) return
                 let tagAssignmentError: unknown = null
                 if (publicationTagIds.length > 0) {

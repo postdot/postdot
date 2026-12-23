@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { api, ApiError } from '@/lib/api'
 import { projectQueryKeys } from '@/lib/project-query-keys'
+import { randomId } from '@/lib/random-id'
 import * as m from '@/paraglide/messages.js'
 
 type Details = Awaited<ReturnType<typeof api.getPublicationPlatformPin>>
@@ -97,7 +98,7 @@ export function usePublicationPin(options: {
         if (checking || pending || options.blocked || reason || !details?.externalId) return
         setError(undefined)
         setUncertain(false)
-        setConfirmation({ ...details, requestId: crypto.randomUUID() })
+        setConfirmation({ ...details, requestId: randomId() })
     }
 
     async function confirm() {

@@ -22,13 +22,15 @@ export type PublicationQueueSort =
     | 'scheduled_desc'
     | 'scheduled_asc'
 
-/** The one time a selection already shares, so Reschedule can open on it (PUB-07). */
-export function uniformScheduledAt(
+/**
+ * Where Reschedule opens: the time the selection starts at (PUB-07). Opening on today when the
+ * posts had different times moved them to today for whoever only meant to change the hour.
+ */
+export function firstScheduledAt(
     publications: readonly Pick<PublicationSummary, 'scheduledAt'>[]
 ): number | null {
-    const times = new Set(publications.map(publication => publication.scheduledAt))
-    if (times.size !== 1) return null
-    return publications[0]?.scheduledAt ?? null
+    const times = publications.flatMap(({ scheduledAt }) => scheduledAt ?? [])
+    return times.length === 0 ? null : Math.min(...times)
 }
 
 export function defaultPublicationQueueSort(filter: QueueFilter): PublicationQueueSort {

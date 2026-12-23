@@ -702,7 +702,13 @@ export function BrowserPanel({
                             canvas.height = bitmap.height
                             canvas.getContext('2d')?.drawImage(bitmap, 0, 0)
                         }
-                        setFrameSize({ width: bitmap.width, height: bitmap.height })
+                        // Thirty frames a second: the panel renders again only for a new size.
+                        const { width, height } = bitmap
+                        setFrameSize(size =>
+                            size.width === width && size.height === height
+                                ? size
+                                : { width, height }
+                        )
                         setHasFrame(true)
                         hasFrameRef.current = true
                         setStillFrames(false)

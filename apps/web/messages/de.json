@@ -20,6 +20,9 @@
     "common_retry": "Wiederholen",
     "common_error_title": "Diese Seite konnte nicht geladen werden",
     "common_error_description": "Ein vorübergehendes Problem hat das Laden dieser Seite durch Postdot verhindert. Laden Sie die Seite neu und versuchen Sie es erneut.",
+    "common_list_error_message": "Diese Liste konnte nicht geladen werden.",
+    "common_settings_load_error_message": "Diese Einstellungen konnten nicht geladen werden.",
+    "common_settings_save_error_message": "Diese Einstellungen konnten nicht gespeichert werden.",
     "common_done": "Fertig",
     "common_continue": "Weiter",
     "common_setup_guide": "Einrichtungsanleitung",
@@ -626,7 +629,20 @@
     "queue_bulk_edit_done_label": "Fertig",
     "queue_bulk_edit_no_changes_message": "Wählen Sie eine Änderung aus, die angewendet werden soll.",
     "queue_bulk_edit_cannot_title": "Kann diese Änderung nicht übernehmen",
-    "queue_bulk_edit_applied_message": "{count} Beiträge wurden aktualisiert.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} Beitrag wurde aktualisiert.",
+                "countPlural=other": "{c} Beiträge wurden aktualisiert."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "bereits verschlagwortet",
     "queue_bulk_edit_already_on_channel": "bereits in diesem Kanal",
     "queue_bulk_edit_more_posts": [

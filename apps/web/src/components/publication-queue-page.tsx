@@ -80,7 +80,7 @@ import {
     isPublicationQueueSort,
     prioritizeQueuePublications,
     queueRowState,
-    uniformScheduledAt,
+    firstScheduledAt,
     type PublicationQueueSort,
     type QueueFilter,
 } from '@/lib/publication-queue'
@@ -531,7 +531,10 @@ export function PublicationQueuePage({
     async function rescheduleSelection(scheduledAt: number): Promise<boolean> {
         const succeeded = await onReschedulePublications(
             selectedPublications.map(publication => publication.id),
-            scheduledAt
+            scheduledAt,
+            undefined,
+            undefined,
+            { undo: selectedPublications }
         )
         if (succeeded) clearPublicationSelection()
         return succeeded
@@ -1207,7 +1210,7 @@ export function PublicationQueuePage({
                     clearPublicationSelection()
                     toast.add({
                         title: m.queue_bulk_edit_applied_message({
-                            count: formatMessageNumber(appliedCount),
+                            count: appliedCount,
                         }),
                         type: 'success',
                     })
@@ -1219,7 +1222,7 @@ export function PublicationQueuePage({
                     onOpenChange={setScheduleDialogOpen}
                     onSchedule={rescheduleSelection}
                     pending={pending}
-                    currentScheduledAt={uniformScheduledAt(selectedPublications)}
+                    currentScheduledAt={firstScheduledAt(selectedPublications)}
                     publicationCount={selectedCount}
                     selectedCount={selectedRows}
                     timeZone={project.timeZone}

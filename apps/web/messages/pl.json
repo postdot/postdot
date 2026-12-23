@@ -20,6 +20,9 @@
     "common_retry": "Ponów",
     "common_error_title": "Nie można załadować tej strony",
     "common_error_description": "Tymczasowy problem uniemożliwił Postdot załadowanie tej strony. Załaduj ponownie i spróbuj ponownie.",
+    "common_list_error_message": "Nie udało się wczytać tej listy.",
+    "common_settings_load_error_message": "Nie udało się wczytać tych ustawień.",
+    "common_settings_save_error_message": "Nie udało się zapisać tych ustawień.",
     "common_done": "Zrobione",
     "common_continue": "Kontynuuj",
     "common_setup_guide": "Przewodnik konfiguracji",
@@ -650,7 +653,22 @@
     "queue_bulk_edit_done_label": "Gotowe",
     "queue_bulk_edit_no_changes_message": "Wybierz zmianę do zastosowania.",
     "queue_bulk_edit_cannot_title": "Nie może przyjąć tej zmiany",
-    "queue_bulk_edit_applied_message": "Zaktualizowano postów: {count}.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Zaktualizowano postów: {c}.",
+                "countPlural=few": "Zaktualizowano postów: {c}.",
+                "countPlural=many": "Zaktualizowano postów: {c}.",
+                "countPlural=other": "Zaktualizowano postów: {c}."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "już otagowane",
     "queue_bulk_edit_already_on_channel": "już na tym kanale",
     "queue_bulk_edit_more_posts": [

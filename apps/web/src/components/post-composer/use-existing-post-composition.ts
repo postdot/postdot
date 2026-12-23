@@ -13,6 +13,7 @@ import {
 } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import type { ProjectAccessStatus } from '@/lib/project-access-verification'
+import { markPublicationListsStale } from '@/lib/project-query-invalidation'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
 import { isActiveChannelProfilePromotionError } from '@/lib/publication-promotion'
@@ -404,6 +405,7 @@ export function useExistingPostComposition({
                     // Keep edits typed after dispatch. Only the acknowledged base advances.
                     current.current = { ...current.current, data: next }
                     setData(next)
+                    markPublicationListsStale(queryClient, projectId)
                     acknowledgedEpoch.current = epoch
                     setSaveState('saved')
                     setMessage(null)
@@ -766,6 +768,7 @@ export function useExistingPostComposition({
                     showConflict(fresh)
             } else {
                 adopt(fresh)
+                markPublicationListsStale(queryClient, projectId)
             }
         } catch (error) {
             if (validEpoch(epoch)) {
@@ -802,6 +805,7 @@ export function useExistingPostComposition({
         // The page's own query keeps what this session now knows, so reopening the post reads
         // the version that was just acknowledged instead of the one it first loaded (QA N4).
         queryClient.setQueryData(projectQueryKeys.postEditor(projectId, before.post.id), updated)
+        markPublicationListsStale(queryClient, projectId)
     }
     async function save(publicationId?: string) {
         if (
