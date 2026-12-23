@@ -456,6 +456,10 @@ function EventCalendarTimeGrid<TData = unknown>({
     useLayoutEffect(() => {
         const scroller = scrollRef.current
         if (scroller === null || anchorDayTime === undefined) return
+        const { cells, left, right } = daysViewport(scroller)
+        const cell = cells[anchorDay]?.getBoundingClientRect()
+        // A week that already shows this day keeps its first days in view.
+        if (cell === undefined || (cell.left >= left - 1 && cell.right <= right + 1)) return
         scrollDayToStart(scroller, anchorDay, 'instant')
     }, [anchorDay, anchorDayTime, view])
 
@@ -526,7 +530,9 @@ function EventCalendarTimeGrid<TData = unknown>({
                     data-scroll-mode={viewConfig.scrollMode}
                     data-slot="event-calendar-time-grid-scroll"
                     onScroll={measureStrip}
-                    ref={scrollRef}>
+                    ref={scrollRef}
+                    // What takes the focus scrolls beside the pinned hours, not underneath them.
+                    style={{ scrollPaddingInlineStart: 'var(--ec-gutter-width)' }}>
                     <div className="overflow-visible pb-1">
                         {/* The columns decide the width; a phone pans them instead of
                             squeezing seven days into 390 px (QA1B-3). */}
