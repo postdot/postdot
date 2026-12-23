@@ -13,7 +13,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
             data: { name: 'Hand channel' },
         })
         for (const view of ['month', 'week', 'day', 'agenda']) {
-            await page.goto(`/dashboard/projects/${projectId}/overview?view=${view}`)
+            await page.goto(`/dashboard/projects/${projectId}/calendar?view=${view}`)
             await expect(page.locator('[data-calendar="reui"]')).toBeVisible()
             const { violations } = await new AxeBuilder({ page })
                 .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

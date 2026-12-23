@@ -8,7 +8,7 @@ import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 import { composerText, editActiveChannel, saveButton } from './support/post-editor'
 import { fulfillEditedJson } from './support/route'
-import { createAuthenticatedProject } from './support/session'
+import { createAuthenticatedProject, openPlanningList } from './support/session'
 // Seeded local copies are written in UTC; the project must share that time zone.
 test.use({ timezoneId: 'UTC' })
 
@@ -51,13 +51,13 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     ])
     await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/posts/[^/]+$`))
 
-    await page.getByRole('link', { name: 'Queue', exact: true }).click()
+    await openPlanningList(page)
     const publicationLink = page.locator('a[data-publication-edit-link="true"]').first()
     await expect(publicationLink).toBeVisible()
     await publicationLink.click()
 
     await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/publications/[^/]+$`))
-    await expect(page.getByRole('link', { name: 'Queue', exact: true })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Planning', exact: true })).toHaveAttribute(
         'aria-current',
         'page'
     )
@@ -95,7 +95,7 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     await expect(page.getByRole('button', { name: 'Mark published', exact: true })).toBeVisible()
 
     await page.setViewportSize({ width: 390, height: 844 })
-    await expect(page.getByRole('link', { name: 'Back to Queue' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Back to the list' })).toBeVisible()
     const detailWidth = await page.locator('[data-dashboard-scroll]').evaluate(region => ({
         client: region.clientWidth,
         scroll: region.scrollWidth,

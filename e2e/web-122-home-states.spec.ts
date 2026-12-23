@@ -9,7 +9,7 @@ import { createAuthenticatedProject } from './support/session'
 // Fixtures are placed in UTC; the project and the browser must agree on the day.
 test.use({ timezoneId: 'UTC' })
 
-test('uses the calendar as the project overview and keeps Queue distinct', async ({ page }) => {
+test('draws the plan as a calendar and as a list', async ({ page }) => {
     test.setTimeout(30_000)
 
     const suffix = randomUUID().slice(0, 8)
@@ -101,16 +101,9 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
         })
     })
 
-    await page.goto(`/dashboard/projects/${projectId}/overview`)
-    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
+    await page.goto(`/dashboard/projects/${projectId}/calendar`)
+    await expect(page.getByRole('heading', { name: 'Planning', exact: true })).toBeVisible()
 
-    const overviewSummary = page.getByLabel('Overview summary', { exact: true })
-    // Overview surfaces the next publication and the states that ask for a decision, without
-    // zero-value totals and without a delivery mode among them (audit: one kind of thing).
-    await expect(overviewSummary).toContainText('Next')
-    await expect(overviewSummary).toContainText('Scheduled')
-    await expect(overviewSummary).not.toContainText('To publish by hand')
-    await expect(overviewSummary).not.toContainText('4 scheduled')
     const overviewCalendar = page.locator('[data-calendar="reui"]')
     await expect(overviewCalendar).toBeVisible()
     // JRN-04: desktop creation lives in the sidebar; the header supplies the mobile action.
@@ -205,7 +198,7 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
     await expect(page.locator('[data-calendar-view="agenda"]')).toBeVisible()
 
     await page.goto(`/dashboard/projects/${projectId}/queue`)
-    await expect(page.getByRole('heading', { name: 'Queue', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Planning', exact: true })).toBeVisible()
     // QA1A-25: a tab states the rows it lists, on one basis: the due row leads in Needs
     // attention, so the three scheduled rows left add with the four drafts to All.
     await expect(page.getByRole('tab', { name: 'All 8', exact: true })).toBeVisible()
@@ -347,7 +340,7 @@ test('keeps the populated ReUI calendar responsive and keyboard navigable', asyn
     expect(new URL(page.url()).searchParams.get('view')).toBe('week')
     expect(new URL(page.url()).searchParams.get('date')).toBe(keyboardNextDate)
 
-    await page.goto(`/dashboard/projects/${projectId}/overview`)
+    await page.goto(`/dashboard/projects/${projectId}/calendar`)
     await expect(calendar.locator('[data-slot="event-calendar-month-view"]')).toBeVisible()
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(calendar.locator('[data-calendar-view="agenda"]')).toBeVisible()
@@ -383,7 +376,7 @@ test('keeps calendar titles readable across intermediate workspace widths', asyn
         )
         for (const view of ['month', 'week']) {
             await page.goto(
-                `/dashboard/projects/${projectId}/overview?date=2026-10-01&view=${view}`
+                `/dashboard/projects/${projectId}/calendar?date=2026-10-01&view=${view}`
             )
             await expect(calendar.locator(`[data-calendar-view="${view}"]`)).toBeVisible()
             if (view === 'week') {
@@ -646,7 +639,7 @@ async function createDenseCalendarProject(page: Page): Promise<{
         })
     })
 
-    await page.goto(`/dashboard/projects/${projectId}/overview`)
+    await page.goto(`/dashboard/projects/${projectId}/calendar`)
     const calendar = page.locator('[data-calendar="reui"]')
     await expect(calendar).toBeVisible()
 
@@ -745,10 +738,11 @@ test('keeps the empty project overview focused while Queue remains usable', asyn
 
     await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
     await expect(page.locator('[data-calendar="reui"]')).toHaveCount(0)
-    // SPEC-010 JRN-01/JRN-02: with no channel the next action is the channel, and the page says why
-    // the calendar is absent.
+    // SPEC-010 JRN-01/JRN-02: with no channel the next action is the channel.
     await expect(page.getByText('Add your first channel', { exact: true })).toBeVisible()
-    await expect(page.getByText(/The calendar appears here as soon as/)).toBeVisible()
+    await expect(
+        page.getByText('Add a channel to choose where your publications go.', { exact: true })
+    ).toBeVisible()
     await expect(page.locator('main a[href*="/publications/new"]')).toHaveCount(0)
     await page.getByRole('button', { name: 'Add channel', exact: true }).click()
     await expect(page).toHaveURL(/\/channels$/)

@@ -4,7 +4,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { openLanguageMenu } from './locale'
 import { captureEvidenceScreenshot } from './support/evidence'
-import { createAuthenticatedProject } from './support/session'
+import { createAuthenticatedProject, openPlanningList } from './support/session'
 
 // The Studio shell itself: the workspace navigation stays reachable when reduced and on a
 // phone, every entry keeps its route, heading and project context, and the new-publication
@@ -27,7 +27,7 @@ test('keeps the workspace navigation reachable when reduced and on mobile', asyn
     // Collapsed navigation stays operable by keyboard and pointer alike, and
     // the collapsed state itself survives a reload.
     for (const [label, path] of [
-        ['Queue', 'queue'],
+        ['Planning', 'calendar'],
         ['Media', 'media'],
     ] as const) {
         await page.getByRole('link', { name: label, exact: true }).click()
@@ -68,8 +68,8 @@ test('keeps the workspace navigation reachable when reduced and on mobile', asyn
     await expect(page.locator('[data-sidebar="menu-button"][href$="/channels"]')).toBeVisible()
 
     // Navigating from inside the phone drawer closes it behind the new page.
-    await page.locator('[data-sidebar="menu-button"][href$="/queue"]').click()
-    await expect(page).toHaveURL(/\/queue$/)
+    await page.locator('[data-sidebar="menu-button"][href$="/calendar"]').click()
+    await expect(page).toHaveURL(/\/calendar$/)
     await expect(workNavigation).toBeHidden()
     await expectNoHorizontalOverflow(page)
 })
@@ -277,7 +277,7 @@ test('keeps installation settings separate from project navigation', async ({ pa
     await expect(
         page.getByRole('navigation', { name: 'Project management navigation', exact: true })
     ).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'Calendar', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Planning', exact: true })).toHaveCount(0)
 
     await page.goto('/dashboard/settings/workspace')
 
@@ -369,7 +369,7 @@ test('keeps navigation entries aligned with their route and context', async ({ p
     const projectEntries = [
         { heading: 'Overview', label: 'Overview', path: 'overview' },
         { heading: 'Performance', label: 'Performance', path: 'performance' },
-        { heading: 'Queue', label: 'Queue', path: 'queue' },
+        { heading: 'Planning', label: 'Planning', path: 'calendar' },
         { heading: 'Channels', label: 'Channels', path: 'channels' },
         { heading: 'Media', label: 'Media', path: 'media' },
     ] as const
@@ -873,7 +873,7 @@ test('keeps narrow new-publication flow and queue usable with long channel names
     ).toBe(true)
 
     await page.getByRole('button', { name: 'Show menu', exact: true }).click()
-    await page.getByRole('link', { name: 'Queue', exact: true }).click()
+    await openPlanningList(page)
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/queue$/)
     // Navigation from the drawer closes it (onboarding-13/PUB-12 fix).
     await expect(page.locator('[data-slot="sidebar"][data-mobile="true"]')).toBeHidden()

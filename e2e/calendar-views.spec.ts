@@ -63,7 +63,7 @@ test('opens the week view with the morning post in view', async ({ page }) => {
     }
 
     await page.setViewportSize({ width: 1280, height: 600 })
-    await page.goto(`/dashboard/projects/${project.id}/overview?view=week&date=${dateKey}`)
+    await page.goto(`/dashboard/projects/${project.id}/calendar?view=week&date=${dateKey}`)
     const scroller = page.locator('[data-slot="event-calendar-time-grid-scroll"]')
     await expect(scroller).toBeVisible()
     // Anchor behaviour as the person sees it: the grid opens near the earliest
@@ -136,7 +136,7 @@ test('the calendar quick view leads with the next action and keeps the rest in a
         .toBe(1)
 
     await page.setViewportSize({ width: 1440, height: 1000 })
-    await page.goto(`/dashboard/projects/${project.id}/overview?view=month`)
+    await page.goto(`/dashboard/projects/${project.id}/calendar?view=month`)
     await page
         .locator('[data-slot="event-calendar-event"]')
         .filter({ hasText: title })
@@ -216,7 +216,7 @@ test('fits all seven month columns in a phone viewport', async ({ page }) => {
     })
     expect(scheduled.ok()).toBe(true)
 
-    await page.goto(`/dashboard/projects/${project.id}/overview?view=month`)
+    await page.goto(`/dashboard/projects/${project.id}/calendar?view=month`)
     const headers = page.locator('[data-slot="event-calendar-month-header"] [role="columnheader"]')
     await expect(headers).toHaveCount(7)
     const boxes = await headers.evaluateAll(nodes =>
@@ -274,7 +274,7 @@ for (const locale of ['en', 'ar'] as const) {
         await page.addInitScript(value => localStorage.setItem('PARAGLIDE_LOCALE', value), locale)
 
         // A Wednesday, the third column of a week that starts on Monday.
-        await page.goto(`/dashboard/projects/${project.id}/overview?view=week&date=2026-12-23`)
+        await page.goto(`/dashboard/projects/${project.id}/calendar?view=week&date=2026-12-23`)
         const days = page.locator('[data-slot="event-calendar-time-grid-day-header"]')
         await expect(days).toHaveCount(7)
         const gap = (index: number) =>
@@ -324,7 +324,7 @@ test('raw tap on the Month toggle switches views at phone width', async ({ page 
     })
     expect(channelResponse.status()).toBe(201)
 
-    await page.goto(`/dashboard/projects/${project.id}/overview`)
+    await page.goto(`/dashboard/projects/${project.id}/calendar`)
     const monthToggle = page.getByRole('button', { name: 'Month', exact: true })
     await expect(monthToggle).toBeVisible()
     await expect(monthToggle).toHaveAttribute('aria-pressed', 'false')
@@ -417,7 +417,7 @@ test('reschedules a post by dragging it in the month calendar, then undoes it', 
     ).publications.map(publication => publication.id)
     const dateKey = new Date(sourceDay).toISOString().slice(0, 10)
 
-    await page.goto(`/dashboard/projects/${project.id}/overview?date=${dateKey}&view=month`)
+    await page.goto(`/dashboard/projects/${project.id}/calendar?date=${dateKey}&view=month`)
     const sourceCell = `[data-slot="event-calendar-month-cell"][data-ec-day="${sourceDay}"] [data-slot="event-calendar-event"]`
     // One entry for the post, carrying both channels.
     await expect(page.locator('[data-calendar-entry-channels="2"]')).toHaveCount(1)
@@ -510,7 +510,7 @@ test('persists channel filtering and moves a selected schedule', async ({ page }
             ).status()
         )
         .toBe(200)
-    await page.goto(`/dashboard/projects/${project.id}/overview`)
+    await page.goto(`/dashboard/projects/${project.id}/calendar`)
     await expect(page.locator('[data-channel-marks="true"]').first()).toBeVisible()
     await page.getByRole('button', { name: /^Filter/ }).click()
     await page.getByRole('menuitemcheckbox', { name: 'Newsroom', exact: true }).click()
@@ -642,7 +642,7 @@ test('keeps three posts scheduled within one hour readable in week and day views
     })
 
     for (const view of ['week', 'day'] as const) {
-        await page.goto(`/dashboard/projects/${project.id}/overview?view=${view}&date=${dateKey}`)
+        await page.goto(`/dashboard/projects/${project.id}/calendar?view=${view}&date=${dateKey}`)
         const slot = page.locator(
             `[data-slot="event-calendar-time-slot"][data-day="${dateKey}"][data-time="10:00"]`
         )
@@ -812,7 +812,7 @@ test('keeps a month entry readable at desk and phone width, in both themes and l
         today.getUTCFullYear(),
         String(today.getUTCMonth() + 1).padStart(2, '0'),
     ].join('-')
-    const monthUrl = `/dashboard/projects/${project.id}/overview?view=month&date=${monthKey}-01`
+    const monthUrl = `/dashboard/projects/${project.id}/calendar?view=month&date=${monthKey}-01`
     await page.goto(monthUrl)
 
     for (const locale of ['en', 'fr'] as const) {
@@ -993,7 +993,7 @@ test('draws one block per post in the week and day grids, with each channel time
     expect(created.ok()).toBe(true)
 
     for (const view of ['week', 'day'] as const) {
-        await page.goto(`/dashboard/projects/${project.id}/overview?view=${view}&date=${dateKey}`)
+        await page.goto(`/dashboard/projects/${project.id}/calendar?view=${view}&date=${dateKey}`)
         const slot = page.locator(
             `[data-slot="event-calendar-time-slot"][data-day="${dateKey}"][data-time="10:00"]`
         )
@@ -1029,7 +1029,7 @@ test('draws one block per post in the week and day grids, with each channel time
     }
 
     // The month says the same thing about the same post.
-    await page.goto(`/dashboard/projects/${project.id}/overview?view=month&date=${dateKey}`)
+    await page.goto(`/dashboard/projects/${project.id}/calendar?view=month&date=${dateKey}`)
     await expect(
         page
             .locator('[data-slot="event-calendar-event"]')

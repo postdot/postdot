@@ -62,8 +62,6 @@ test('walks the first-run checklist, then lands on the all-projects home', async
         afterChannel.getByRole('button', { name: en.checklist_action_draft, exact: true })
     ).toBeVisible()
     await page2.keyboard.press('Escape')
-    // With no publications yet, the checklist replaces the empty status guidance.
-    await expect(page2.locator('[data-overview-status="true"]')).toHaveCount(0)
 
     // Writing a draft ticks the draft step; a scheduled post ticks the next one.
     await createDraft(page2, firstProjectId!, channelId, false)
@@ -79,8 +77,10 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     await page2.goto(`/dashboard/projects/${firstProjectId}/overview`)
     const afterSchedule = await openGettingStarted(page2, 4)
     await expect(afterSchedule.getByText(en.agent_connect_title, { exact: true })).toBeVisible()
-    // Once work is scheduled, the status summary stays beside the guide.
-    await expect(page2.locator('[data-overview-status="true"]')).toBeVisible()
+    // Once work is scheduled, the page shows what goes out next beside the guide.
+    await expect(
+        page2.getByRole('region', { name: en.home_next_title, exact: true }).getByRole('link')
+    ).toHaveCount(1)
 
     // The optional agent step opens the existing connect dialog from the checklist.
     await afterSchedule
@@ -91,11 +91,11 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     await page2.keyboard.press('Escape')
     await expect(agentDialog).toBeHidden()
 
-    // Dismissing the checklist keeps the overview status guidance.
+    // Dismissing the checklist leaves the overview as it was.
     const reopened = await openGettingStarted(page2, 4)
     await reopened.getByRole('button', { name: en.checklist_dismiss, exact: true }).click()
     await expect(gettingStartedLauncher(page2)).toHaveCount(0)
-    await expect(page2.locator('[data-overview-status="true"]')).toBeVisible()
+    await expect(page2.getByRole('region', { name: en.home_next_title, exact: true })).toBeVisible()
 
     // A second project turns the bare dashboard into the all-projects home.
     const secondCreated = await page2.request.post('/api/projects', {
@@ -150,7 +150,9 @@ test('shows one empty-state row on an empty overview after the checklist is dism
     const checklist = await openGettingStarted(userPage, 2)
     // The overview no longer fetches checklist state: its empty guidance
     // row shows whether or not the guide is up, and no status strip does.
-    await expect(userPage.locator('[data-overview-status="true"]')).toHaveCount(0)
+    await expect(
+        userPage.getByRole('region', { name: en.home_attention_title, exact: true })
+    ).toHaveCount(0)
     await expect(userPage.getByText(en.overview_no_publications, { exact: true })).toBeVisible()
 
     await checklist.getByRole('button', { name: en.checklist_dismiss, exact: true }).click()
@@ -162,21 +164,20 @@ test('shows one empty-state row on an empty overview after the checklist is dism
             .locator('main [data-empty-state]')
             .getByRole('button', { name: en.overview_new_publication, exact: true })
     ).toBeVisible()
-    await expect(userPage.locator('[data-overview-status="true"]')).toHaveCount(0)
-    await expect(userPage.getByText(en.overview_status_nothing_next, { exact: true })).toHaveCount(
-        0
-    )
+    await expect(
+        userPage.getByRole('region', { name: en.home_attention_title, exact: true })
+    ).toHaveCount(0)
 
     // The phone calendar reads as an agenda. It keeps its controls but never
     // repeats the page's message with an empty illustration of its own.
     await userPage.setViewportSize({ width: 390, height: 844 })
-    await userPage.goto(`/dashboard/projects/${project.id}/overview?view=agenda`)
+    await userPage.goto(`/dashboard/projects/${project.id}/calendar?view=agenda`)
     await expect(userPage.getByText(en.overview_no_publications, { exact: true })).toBeVisible()
     await expect(userPage.getByText(en.calendar_no_events, { exact: true })).toHaveCount(0)
     await expect(userPage.locator('main [data-empty-state]')).toHaveCount(1)
 
     // Switching to month keeps the grid, guidance row and all.
-    await userPage.goto(`/dashboard/projects/${project.id}/overview?view=month`)
+    await userPage.goto(`/dashboard/projects/${project.id}/calendar?view=month`)
     await expect(userPage.getByText(en.overview_no_publications, { exact: true })).toBeVisible()
     await expect(userPage.getByRole('gridcell').first()).toBeVisible()
     await context.close()
@@ -446,8 +447,8 @@ test('guide stays done after scheduling, counts live, reopens on Projects, yield
     await openGettingStarted(userPage, 2)
     await userPage.keyboard.press('Escape')
     const publicationId = await createDraft(userPage, project.id, channelId, false)
-    await userPage.locator('[data-navigation-destination="queue"]').click()
-    await expect(userPage).toHaveURL(new RegExp(`/dashboard/projects/${project.id}/queue`))
+    await userPage.locator('[data-navigation-destination="calendar"]').click()
+    await expect(userPage).toHaveURL(new RegExp(`/dashboard/projects/${project.id}/calendar`))
     await userPage.locator('[data-navigation-destination="overview"]').click()
     await expect(userPage).toHaveURL(new RegExp(`/dashboard/projects/${project.id}/overview$`))
     await openGettingStarted(userPage, 3)
@@ -479,7 +480,7 @@ test('guide stays done after scheduling, counts live, reopens on Projects, yield
         }
     }
     expect(scheduled.status(), await scheduled.text()).toBe(200)
-    await userPage.locator('[data-navigation-destination="queue"]').click()
+    await userPage.locator('[data-navigation-destination="calendar"]').click()
     await userPage.locator('[data-navigation-destination="overview"]').click()
     const atFour = await openGettingStarted(userPage, 4)
     await expect(atFour).toContainText('4 of 5 done')

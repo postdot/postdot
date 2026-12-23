@@ -11,7 +11,7 @@ import { openLanguageMenu, switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
 import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
-import { createAuthenticatedProject } from './support/session'
+import { createAuthenticatedProject, openPlanningList } from './support/session'
 /**
  * `**` and `?` make the inbox glob below match `/api/notifications/events` as well as
  * `/api/notifications?limit=…`. Faking the event stream with a JSON body makes the browser's
@@ -177,7 +177,7 @@ test('refreshes an open publication editor after a worker state change', async (
     const publicationId = publicationResult.publications[0]?.id
     if (publicationId === undefined) throw new Error('Expected a created publication')
 
-    await page.getByRole('link', { name: 'Queue', exact: true }).click()
+    await openPlanningList(page)
     const publicationLink = page.locator(
         `a[data-publication-edit-link="true"][href$="/publications/${publicationId}"]`
     )

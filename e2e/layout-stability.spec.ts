@@ -34,7 +34,7 @@ test('keeps tab rows and segmented controls in place across selection', async ({
         await expect(item).toHaveAttribute('aria-pressed', 'true')
     })
 
-    await page.goto(`/dashboard/projects/${projectId}/overview`)
+    await page.goto(`/dashboard/projects/${projectId}/calendar`)
     const calendarViews = page.getByRole('group', { name: en.calendar_select_view, exact: true })
     await expect(calendarViews.getByRole('button').first()).toBeVisible()
     await expectStableAcrossSelection(calendarViews.getByRole('button'), async item => {

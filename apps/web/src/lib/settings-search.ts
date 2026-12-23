@@ -1,12 +1,12 @@
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { BellIcon } from '@solar-icons/react/linear/bell'
 import { BookIcon } from '@solar-icons/react/linear/book'
+import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LinkIcon } from '@solar-icons/react/linear/link'
-import { ListIcon } from '@solar-icons/react/linear/list'
 import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmark'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { SettingsMinimalisticIcon } from '@solar-icons/react/linear/settings-minimalistic'
@@ -203,17 +203,18 @@ const pages: readonly PageDefinition[] = [
         area: 'work',
         icon: Widget2Icon,
         title: m.nav_overview,
-        keywords: m.search_aliases_overview,
+        keywords: m.home_attention_title,
         path: projectPath('overview'),
         visible: hasProject,
     },
     {
-        id: 'queue',
+        id: 'planning',
         area: 'work',
-        icon: ListIcon,
-        title: m.nav_queue,
-        keywords: m.search_aliases_queue,
-        path: projectPath('queue'),
+        icon: CalendarMinimalisticIcon,
+        title: m.planning_title,
+        // Both views answer: the calendar and the list, which people may still call the queue.
+        keywords: () => `${m.search_aliases_overview()} ${m.search_aliases_queue()}`,
+        path: projectPath('calendar'),
         visible: hasProject,
     },
     {

@@ -36,7 +36,7 @@ async function openProject(page: Page) {
 
 const pageError = (page: Page) =>
     page.getByRole('main').getByRole('heading', { name: en.common_error_title })
-const menu = (page: Page) => page.getByRole('link', { name: en.queue_title, exact: true })
+const menu = (page: Page) => page.getByRole('link', { name: en.planning_title, exact: true })
 
 test('a page whose reads fail asks a few times, says so and recovers', async ({ page }) => {
     const projectId = await openProject(page)
@@ -55,7 +55,7 @@ test('a page whose reads fail asks a few times, says so and recovers', async ({ 
 
     await page.unroute(reads)
     await page.getByRole('button', { name: en.common_retry }).click()
-    await expect(page.getByRole('heading', { level: 1, name: en.queue_title })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: en.planning_title })).toBeVisible()
     await expect(pageError(page)).toHaveCount(0)
 })
 
@@ -71,7 +71,7 @@ test('a project that cannot open keeps the menu and the chosen theme', async ({ 
 
     await page.unroute(reads)
     await page.getByRole('button', { name: en.common_retry }).click()
-    await expect(page.getByRole('heading', { level: 1, name: en.queue_title })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: en.planning_title })).toBeVisible()
 })
 
 test('ideas that cannot be read are not called missing', async ({ page }) => {
@@ -95,7 +95,7 @@ test('the first page shows a sign of life while the server is slow', async ({ pa
     await page.goto(`/dashboard/projects/${projectId}/queue`, { waitUntil: 'commit' })
     await expect(page.locator('[data-route-pending]')).toBeVisible()
     release()
-    await expect(page.getByRole('heading', { level: 1, name: en.queue_title })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: en.planning_title })).toBeVisible()
     await expect(page.locator('[data-route-pending]')).toHaveCount(0)
 })
 
@@ -104,7 +104,7 @@ test('a change made elsewhere reaches an open page with one more read', async ({
     const channels = await page.request.get(`/api/projects/${projectId}/channels`)
     const [channel] = ((await channels.json()) as { channels: { id: string }[] }).channels
     await page.goto(`/dashboard/projects/${projectId}/queue`)
-    await expect(page.getByRole('heading', { level: 1, name: en.queue_title })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: en.planning_title })).toBeVisible()
     // The page reads itself, then once more when its live connection opens.
     await page.waitForLoadState('load')
     await page.waitForTimeout(1_500)
@@ -220,7 +220,7 @@ for (const [name, lost] of [
             cut -= 1
             return route.abort('failed')
         })
-        const queue = page.getByRole('heading', { name: en.nav_queue, level: 1 })
+        const queue = page.getByRole('heading', { name: en.planning_title, level: 1 })
         await page.goto(`/dashboard/projects/${projectId}/queue`)
         await expect(queue).toBeVisible()
         expect(opened).toBe(2)

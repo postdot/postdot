@@ -83,7 +83,7 @@ for (const [locale, copy, theme] of [
         await expect(
             page.getByRole('region', { name: copy.post_destinations, exact: true })
         ).toContainText('Community')
-        await page.getByRole('link', { name: copy.nav_back_to_queue, exact: true }).click()
+        await page.getByRole('link', { name: copy.editor_back_to_queue, exact: true }).click()
         await expect(page).toHaveURL(new RegExp(`${base}/queue$`))
         await expect
             .poll(async () => {
@@ -155,7 +155,7 @@ for (const [locale, copy, theme] of [
             await page.setViewportSize({ width: 1920, height: 900 })
             await page.goto(path!)
             await expect(
-                page.getByRole('link', { name: copy.nav_queue, exact: true })
+                page.getByRole('link', { name: copy.planning_title, exact: true })
             ).toHaveAttribute('aria-current', 'page')
             if (label === 'post')
                 await expect(
@@ -185,7 +185,7 @@ for (const [locale, copy, theme] of [
                     node => node.getBoundingClientRect().width
                 )
                 await expect(
-                    page.getByRole('link', { name: copy.nav_back_to_queue, exact: true })
+                    page.getByRole('link', { name: copy.editor_back_to_queue, exact: true })
                 ).toHaveCount(1)
             } else if (label === 'published') {
                 await expect(channelEditor).toHaveCount(0)
@@ -390,7 +390,7 @@ test('returns an unavailable publication to its calendar context', async ({ page
     ).toBeVisible()
     await page.getByRole('link', { name: en.editor_back_to_calendar, exact: true }).click()
     const returned = new URL(page.url())
-    expect(returned.pathname).toBe(`/dashboard/projects/${project.id}/overview`)
+    expect(returned.pathname).toBe(`/dashboard/projects/${project.id}/calendar`)
     expect(returned.searchParams.get('date')).toBe('2026-10-28')
     expect(returned.searchParams.get('view')).toBe('week')
 })

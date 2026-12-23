@@ -116,7 +116,7 @@ function PublicationUnavailable({ error, reset }: ErrorComponentProps) {
                             className={buttonVariants({ variant: 'secondary' })}
                             to={
                                 from === 'calendar'
-                                    ? '/dashboard/projects/$projectId/overview'
+                                    ? '/dashboard/projects/$projectId/calendar'
                                     : '/dashboard/projects/$projectId/queue'
                             }
                             search={

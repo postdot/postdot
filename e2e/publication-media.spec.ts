@@ -16,7 +16,7 @@ import {
     saveButton,
 } from './support/post-editor'
 import { fulfillEditedJson } from './support/route'
-import { createAuthenticatedProject } from './support/session'
+import { createAuthenticatedProject, openPlanningList } from './support/session'
 const e2eApiPort = process.env.POSTDOT_E2E_API_PORT
 if (e2eApiPort === undefined) {
     throw new Error('POSTDOT_E2E_API_PORT must be set by the Playwright E2E runtime')
@@ -273,8 +273,8 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
         page.getByRole('paragraph').filter({ hasText: secondChannelName }).first()
     ).toBeVisible()
 
-    await page.getByRole('link', { name: 'Overview', exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
+    await page.getByRole('link', { name: 'Planning', exact: true }).click()
+    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/calendar$/)
     const overviewCalendar = page.locator('[data-calendar="reui"]')
     await expect(overviewCalendar).toBeVisible()
     await expect(overviewCalendar.locator('[data-calendar-view="month"]')).toBeVisible()
@@ -292,7 +292,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
         page.locator('[data-publication-schedule-disclosure="true"] > summary')
     ).toBeVisible()
     await page.goBack()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
+    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/calendar$/)
     await page.getByRole('link', { name: 'Channels', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/channels$/)
 
@@ -332,7 +332,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
         page.locator('[data-channel-active]').getByText('Draft', { exact: true })
     ).toBeVisible()
     await expect(saveButton(page)).toHaveCount(0)
-    await page.getByRole('link', { name: /Back to Queue/ }).click()
+    await page.getByRole('link', { name: /Back to the list/ }).click()
     await page.getByRole('link', { name: 'New post', exact: true }).click()
 
     await page.locator('input[type="file"]').setInputFiles({
@@ -1031,7 +1031,7 @@ test('persists mixed and media-only publications through the dashboard', async (
         .map(item => `a[data-publication-edit-link="true"][href$="/publications/${item.id}"]`)
         .join(',')
 
-    await page.getByRole('link', { name: 'Queue', exact: true }).click()
+    await openPlanningList(page)
     const mixedPublications = page.locator(mixedSelector)
     await expect(mixedPublications).toHaveCount(2)
     await expect(mixedPublications.first()).toHaveAttribute('data-publication-edit-link', 'true')
@@ -1262,12 +1262,15 @@ test('persists mixed and media-only publications through the dashboard', async (
     }
     const mediaOnlySelector = `a[data-publication-edit-link="true"][href$="/publications/${mediaOnlyResult.publications[0]!.id}"]`
 
-    await page.getByRole('link', { name: 'Queue', exact: true }).click()
+    await openPlanningList(page)
     const mediaOnlyPublication = page.locator(mediaOnlySelector).first()
     await expect(mediaOnlyPublication).toBeVisible()
 
-    await page.getByRole('link', { name: 'Overview', exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
+    await page
+        .getByRole('navigation', { name: 'Planning', exact: true })
+        .getByRole('link', { name: 'Calendar', exact: true })
+        .click()
+    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/calendar$/)
     const calendar = page.locator('[data-calendar="reui"]')
     const calendarMonth = calendar.locator('[data-calendar-view="month"]')
     await expect(calendarMonth).toBeVisible()
@@ -1302,15 +1305,18 @@ test('persists mixed and media-only publications through the dashboard', async (
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.locator('[data-calendar-view="agenda"]')).toBeVisible()
     await page.setViewportSize({ width: 1280, height: 1080 })
-    await page.getByRole('link', { name: 'Queue', exact: true }).click()
+    await openPlanningList(page)
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/queue$/)
 
     await page.reload()
     await expect(page.locator(mixedSelector).first()).toBeVisible()
     await expect(page.locator(mediaOnlySelector).first()).toBeVisible()
 
-    await page.getByRole('link', { name: 'Overview', exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
+    await page
+        .getByRole('navigation', { name: 'Planning', exact: true })
+        .getByRole('link', { name: 'Calendar', exact: true })
+        .click()
+    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/calendar$/)
     // The post's two channels share one month entry, led by whichever publication sorts first
     // (same time, then id), so the entry may carry either id.
     const calendarEditorEvent = page.locator(
@@ -1353,7 +1359,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     await expect((await calendarDraftResponse).status()).toBe(200)
     await page.getByRole('link', { name: 'Back to calendar', exact: true }).click()
     await expect(page).toHaveURL(
-        /\/dashboard\/projects\/[^/]+\/overview\?date=\d{4}-\d{2}-\d{2}&view=month$/
+        /\/dashboard\/projects\/[^/]+\/calendar\?date=\d{4}-\d{2}-\d{2}&view=month$/
     )
 
     await calendarEditorEvent.click()
@@ -1364,7 +1370,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     ).toBeVisible()
     await page.getByRole('button', { name: 'Close', exact: true }).click()
     // This journey compares channel rows, so it reads the queue per channel.
-    await page.goto(page.url().replace(/\/overview(?:\?.*)?$/, '/queue?view=channels'))
+    await page.goto(page.url().replace(/\/calendar(?:\?.*)?$/, '/queue?view=channels'))
     await expect(
         page.locator(
             `a[data-publication-edit-link="true"][href$="/publications/${mixedPublicationId}"]`
@@ -1432,7 +1438,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     const assetId = mixedTarget.media[0]?.assetId
     expect(assetId).toEqual(expect.any(String))
 
-    await page.getByRole('link', { name: /Back to Queue/ }).click()
+    await page.getByRole('link', { name: /Back to the list/ }).click()
     // Queue reads per post again: each channel is its mark, named by its accessible label.
     await mixedPublications
         .and(page.getByRole('link', { name: new RegExp(secondChannelName) }))
@@ -1445,7 +1451,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     expect(secondMixedTarget.media).toHaveLength(1)
     expect(secondMixedTarget.media[0]?.assetId).toBe(assetId)
 
-    await page.getByRole('link', { name: /Back to Queue/ }).click()
+    await page.getByRole('link', { name: /Back to the list/ }).click()
     await page.locator(mediaOnlySelector).first().click()
     await expect(
         page.getByRole('heading', { name: 'Media: 1', exact: true, level: 1 })

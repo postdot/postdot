@@ -94,8 +94,10 @@ describe('settings search', () => {
     test('keeps product pages out of the settings scope', () => {
         const settingsOnly = listSettingsPages(member, { settingsOnly: true })
         expect(settingsOnly.every(result => result.settings)).toBe(true)
-        expect(settingsOnly.some(result => result.href.endsWith('/queue'))).toBe(false)
-        expect(listSettingsPages(member).some(result => result.href.endsWith('/queue'))).toBe(true)
+        expect(settingsOnly.some(result => result.href.endsWith('/calendar'))).toBe(false)
+        expect(listSettingsPages(member).some(result => result.href.endsWith('/calendar'))).toBe(
+            true
+        )
     })
 })
 

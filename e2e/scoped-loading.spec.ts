@@ -12,7 +12,7 @@ test.use({ timezoneId: 'UTC' })
 // never pulls authenticated feature modules.
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { composerText } from './support/post-editor'
-import { authenticateAsAdmin } from './support/session'
+import { authenticateAsAdmin, openPlanningList } from './support/session'
 
 async function capturePublicationListResponses(
     page: Page,
@@ -177,7 +177,7 @@ test('opening a post loads only its own publications instead of the project list
     }
 
     // Queue link from the post page remains functional.
-    await page.getByRole('link', { name: 'Queue' }).first().click()
+    await openPlanningList(page)
     await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${project.id}/queue`))
 })
 

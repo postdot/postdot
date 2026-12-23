@@ -47,7 +47,7 @@ Thời gian dùng múi giờ của dự án. Nếu một thời điểm đã lê
 
 ## Đọc kết quả trong Studio
 
-Hãy yêu cầu một bản xem trước của kênh, một danh sách Hàng đợi đã lọc, một tuần hoặc một tháng của lịch, hoặc một biểu đồ cho một chỉ số tương tác đã lưu trong Hiệu suất. Chọn **Mở bên cạnh** để mở trang tương ứng, hoặc **Mở** trên điện thoại. Danh sách hơn mười bản đăng có liên kết **Hiện tất cả trong Hàng đợi**. Các chế độ xem vẫn nằm trong cuộc trò chuyện chừng nào còn quyền truy cập dữ liệu của chúng.
+Hãy yêu cầu một bản xem trước của kênh, một danh sách đã lọc, một tuần hoặc một tháng của lịch, hoặc một biểu đồ cho một chỉ số tương tác đã lưu trong Hiệu suất. Chọn **Mở bên cạnh** để mở trang tương ứng, hoặc **Mở** trên điện thoại. Danh sách hơn mười bản đăng có liên kết **Hiện tất cả trong Kế hoạch**. Các chế độ xem vẫn nằm trong cuộc trò chuyện chừng nào còn quyền truy cập dữ liệu của chúng.
 
 Khi Assistant đưa ra lựa chọn, hãy chọn một để gửi làm câu trả lời. Lựa chọn đã gửi vẫn được đánh dấu trong cuộc trò chuyện.
 
@@ -77,7 +77,7 @@ Nếu chưa cấu hình đọc chính tả, hộp thoại thiết lập giải t
 
 Quản trị viên của bản cài đặt phải bật **Trình duyệt của Assistant** trong **Cài đặt → Bản cài đặt → Chung → Labs**, triển khai [dịch vụ trình duyệt](/vi/docs/browser-service) của nó, và xác nhận dịch vụ đã kết nối trong cùng màn hình cài đặt đó. Đọc [hướng dẫn Trình duyệt](/vi/docs/browser) để biết quyền truy cập dự án, đăng nhập, thẻ đã lưu, cách khôi phục và các điều khiển.
 
-Để lên lịch một bản đăng thủ công qua một website, hãy mở **Chỉ dẫn cho Assistant** từ menu của kênh. Đặt tên phiên trình duyệt, chỉ dẫn và chế độ đăng, rồi lên lịch một bản đăng. Lần chạy xuất hiện trong lịch sử Assistant của người đã lưu chỉ dẫn. **Xác nhận trước khi đăng** sẽ tạm dừng trước lần gửi cuối để bạn phê duyệt. Việc tạm dừng áp dụng cho một lần nhấp gửi, một lần nhấn Enter có thể gửi biểu mẫu và các phím tắt đăng bài thông thường, nhưng việc điền vào các trường không bao giờ bị tạm dừng. **Tự động đăng** gửi mà không tạm dừng và có thể giới hạn lần chạy trong các tên miền được phép. Nếu một lần chạy dừng trước khi thử lại, hãy kiểm tra website; bản đăng vẫn nằm trong Hàng đợi cho đến khi được ghi nhận là đã đăng hoặc được lên lịch lại. Hãy xóa chỉ dẫn để đăng thủ công trở lại.
+Để lên lịch một bản đăng thủ công qua một website, hãy mở **Chỉ dẫn cho Assistant** từ menu của kênh. Đặt tên phiên trình duyệt, chỉ dẫn và chế độ đăng, rồi lên lịch một bản đăng. Lần chạy xuất hiện trong lịch sử Assistant của người đã lưu chỉ dẫn. **Xác nhận trước khi đăng** sẽ tạm dừng trước lần gửi cuối để bạn phê duyệt. Việc tạm dừng áp dụng cho một lần nhấp gửi, một lần nhấn Enter có thể gửi biểu mẫu và các phím tắt đăng bài thông thường, nhưng việc điền vào các trường không bao giờ bị tạm dừng. **Tự động đăng** gửi mà không tạm dừng và có thể giới hạn lần chạy trong các tên miền được phép. Nếu một lần chạy dừng trước khi thử lại, hãy kiểm tra website; bản đăng vẫn nằm trong **Kế hoạch** cho đến khi được ghi nhận là đã đăng hoặc được lên lịch lại. Hãy xóa chỉ dẫn để đăng thủ công trở lại.
 
 CLI cung cấp `postdot channels assistant-instruction` và `postdot channels set-assistant-instruction`. MCP cung cấp `get_channel_assistant_instruction` và `set_channel_assistant_instruction`. API dùng `GET` và `PUT /api/projects/{projectId}/channels/{channelId}/assistant-instruction`.
 

@@ -47,7 +47,7 @@ Waktu menggunakan zona waktu proyek. Jika waktu terjadwal melampaui batas postin
 
 ## Baca hasil di Studio
 
-Minta pratinjau channel, daftar Antrean yang difilter, minggu atau bulan kalender, atau grafik untuk satu metrik keterlibatan yang tersimpan di Performa. Pilih **Buka di samping** untuk membuka halaman yang cocok, atau **Buka** pada ponsel. Daftar lebih dari sepuluh publikasi memiliki tautan **Tampilkan semua di Antrean**. Tampilan tetap di percakapan selagi Anda memiliki akses ke datanya.
+Minta pratinjau channel, daftar yang difilter, minggu atau bulan kalender, atau grafik untuk satu metrik keterlibatan yang tersimpan di Performa. Pilih **Buka di samping** untuk membuka halaman yang cocok, atau **Buka** pada ponsel. Daftar lebih dari sepuluh publikasi memiliki tautan **Tampilkan semua di Perencanaan**. Tampilan tetap di percakapan selagi Anda memiliki akses ke datanya.
 
 Saat Asisten menawarkan pilihan, pilih satu untuk mengirimkannya sebagai balasan Anda. Pilihan Anda tetap tertandai di percakapan.
 
@@ -77,7 +77,7 @@ Jika dikte tidak dikonfigurasi, dialog penyiapan menjelaskan apa yang diminta. A
 
 Administrator instalasi harus mengaktifkan **Browser asisten** di **Pengaturan -> Instalasi -> Umum -> Labs**, men-deploy [layanan browser](/id/docs/browser-service)-nya, dan mengonfirmasi layanan terhubung dalam tampilan pengaturan yang sama. Baca [Panduan browser](/id/docs/browser) untuk akses proyek, masuk, tab tersimpan, perilaku pemulihan, dan kontrol.
 
-Untuk menjadwalkan publikasi manual melalui situs web, buka **Instruksi asisten** dari menu channel. Tetapkan nama sesi browser, instruksi, dan mode penerbitannya, lalu jadwalkan publikasi. Eksekusi muncul dalam riwayat Asisten orang yang menyimpan instruksi. **Konfirmasi sebelum menerbitkan** menjeda sebelum kirim akhir untuk persetujuan Anda. Jeda mencakup klik kirim, tekanan Enter yang akan mengirim formulir, dan pintasan post standar, tetapi mengisi field tidak pernah menjeda. **Terbitkan secara otonom** mengirim tanpa menjeda dan dapat membatasi eksekusi ke domain yang diizinkan. Periksa situs web jika eksekusi berhenti sebelum Anda mencoba lagi; publikasi tetap di Antrean Anda sampai Anda mencatatnya sebagai diterbitkan atau menjadwal ulangnya. Kosongkan instruksi untuk menerbitkan secara manual lagi.
+Untuk menjadwalkan publikasi manual melalui situs web, buka **Instruksi asisten** dari menu channel. Tetapkan nama sesi browser, instruksi, dan mode penerbitannya, lalu jadwalkan publikasi. Eksekusi muncul dalam riwayat Asisten orang yang menyimpan instruksi. **Konfirmasi sebelum menerbitkan** menjeda sebelum kirim akhir untuk persetujuan Anda. Jeda mencakup klik kirim, tekanan Enter yang akan mengirim formulir, dan pintasan post standar, tetapi mengisi field tidak pernah menjeda. **Terbitkan secara otonom** mengirim tanpa menjeda dan dapat membatasi eksekusi ke domain yang diizinkan. Periksa situs web jika eksekusi berhenti sebelum Anda mencoba lagi; publikasi tetap di **Perencanaan** sampai Anda mencatatnya sebagai diterbitkan atau menjadwal ulangnya. Kosongkan instruksi untuk menerbitkan secara manual lagi.
 
 CLI menawarkan `postdot channels assistant-instruction` dan `postdot channels set-assistant-instruction`. MCP menawarkan `get_channel_assistant_instruction` dan `set_channel_assistant_instruction`. API menggunakan `GET` dan `PUT /api/projects/{projectId}/channels/{channelId}/assistant-instruction`.
 

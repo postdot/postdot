@@ -144,8 +144,8 @@ routine.
 - **Manual completion race.** Postdot refuses a second `publish_manual_publication`
   call after the first succeeds, which stops duplicate records in Postdot, but a
   race still exists before an external post goes out if a person and a Bot act at
-  the same time. Record the external URL right after posting and keep Studio's
-  manual queue as the recovery path.
+  the same time. Record the external URL right after posting and keep the manual
+  publications in Studio as the recovery path.
 - **Unverified live behaviors.** Confirm on a test account before trusting
   unattended runs: cloud browser access to your target site, Grok Bot's routine
   rate limits, and how background runs behave when an approval expires.

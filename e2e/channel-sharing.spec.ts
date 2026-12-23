@@ -255,7 +255,7 @@ for (const [locale, messages] of [
         expect((await create(`Draft ${suffix}`, false)).status()).toBe(201)
 
         await page.addInitScript(value => localStorage.setItem('PARAGLIDE_LOCALE', value), locale)
-        await page.goto(`/dashboard/projects/${source}/overview?view=agenda`)
+        await page.goto(`/dashboard/projects/${source}/calendar?view=agenda`)
 
         const taken = page.locator('[data-occupancy="true"]')
         await expect(taken).toHaveCount(1)
@@ -266,18 +266,18 @@ for (const [locale, messages] of [
 
         // Another project's time is never selectable or openable from this calendar.
         await taken.click()
-        await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${source}/overview`))
+        await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${source}/calendar`))
         await expect(page.getByRole('dialog')).toHaveCount(0)
 
         // The time-grid views describe it the same way, still without making it interactive.
         const dayKey = new Date(scheduledAt).toISOString().slice(0, 10)
-        await page.goto(`/dashboard/projects/${source}/overview?view=day&date=${dayKey}`)
+        await page.goto(`/dashboard/projects/${source}/calendar?view=day&date=${dayKey}`)
         await expect(page.locator('[data-occupancy="true"]')).toContainText(
             `Launch ${suffix}, ${targetName}`
         )
 
         // The other project sees the source's work as nothing here: it owns the scheduled item itself.
-        await page.goto(`/dashboard/projects/${target}/overview?view=agenda`)
+        await page.goto(`/dashboard/projects/${target}/calendar?view=agenda`)
         await expect(page.locator('[data-occupancy="true"]')).toHaveCount(0)
         await expect(
             page.getByText(sharedFill(messages.calendar_occupied, { channel: channelName }))
@@ -376,7 +376,7 @@ test('shows another project’s time anonymously to a member who cannot read tha
         // The viewer cannot read the other project at all.
         expect((await viewer.request.get(`/api/projects/${target}`)).status()).toBe(404)
 
-        await viewer.goto(`/dashboard/projects/${source}/overview?view=agenda`)
+        await viewer.goto(`/dashboard/projects/${source}/calendar?view=agenda`)
         const taken = viewer.locator('[data-occupancy="true"]')
         await expect(taken).toHaveCount(1)
         await expect(taken).toContainText(channelName)

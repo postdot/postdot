@@ -121,7 +121,7 @@ test('draws the next empty Monday slot in the Week view and composes into it', a
         Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysUntilMonday)
     )
     const dateKey = nextMonday.toISOString().slice(0, 10)
-    await page.goto(`/dashboard/projects/${project.id}/overview?view=week&date=${dateKey}`)
+    await page.goto(`/dashboard/projects/${project.id}/calendar?view=week&date=${dateKey}`)
     const slot = page.getByRole('button', {
         name: new RegExp(`Compose at .* on ${channel.name}`),
     })

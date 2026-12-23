@@ -19,14 +19,14 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Queue: Story = {
-    args: { title: 'Queue is empty' },
+    args: { title: 'No posts yet' },
     render: () => (
         <div className="max-w-3xl">
             <EmptyState
                 action={<Button size="sm">New publication</Button>}
                 description="Create a publication to add work here."
                 illustration="data"
-                title="Queue is empty"
+                title="No posts yet"
             />
         </div>
     ),

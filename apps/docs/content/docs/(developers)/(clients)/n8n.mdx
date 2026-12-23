@@ -78,14 +78,14 @@ draft's validation results. A saved draft can require editing for the destinatio
 particularly when that destination requires media. HTTP success does not mean
 that a social network received a publication.
 
-Open **Queue** in Studio to review the draft. This first operation prepares plain
-text for one destination. It does not upload media, connect provider accounts or
-schedule delivery.
+Open **Planning** in Studio and choose **List** to review the draft. This first
+operation prepares plain text for one destination. It does not upload media,
+connect provider accounts or schedule delivery.
 
 ## Handle errors before repeating a write
 
 Keep **Retry On Fail** disabled on Create Draft, as it is in the example. Postdot
-may save the draft even when n8n loses the response. Inspect Queue or the API's
+may save the draft even when n8n loses the response. Inspect **Planning** or the API's
 publication list before running the creation again. A fresh run creates a new
 post; the node does not deduplicate source items. Several input items also create
 several posts.

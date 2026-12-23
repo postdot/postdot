@@ -216,3 +216,13 @@ export async function signUpAndAcceptInvitation(
     expect(accepted.status()).toBe(200)
     return created
 }
+
+/** Opens the plan as a list: one sidebar entry, two views. */
+export async function openPlanningList(page: Page) {
+    await page.getByRole('link', { name: 'Planning', exact: true }).first().click()
+    await page
+        .getByRole('navigation', { name: 'Planning', exact: true })
+        .getByRole('link', { name: 'List', exact: true })
+        .click()
+    await expect(page).toHaveURL(/\/queue(?:\?.*)?$/)
+}

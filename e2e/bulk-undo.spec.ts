@@ -94,7 +94,7 @@ test('a selection in the calendar takes a tag like one in the queue', async ({ p
     })
     expect(created.status()).toBe(201)
 
-    await page.goto(`/dashboard/projects/${projectId}/overview?view=month`)
+    await page.goto(`/dashboard/projects/${projectId}/calendar?view=month`)
     const entry = page.getByRole('button', { name: /Tide tables/ }).first()
     await expect(entry).toBeVisible()
     await page.getByRole('button', { name: en.calendar_select, exact: true }).click()

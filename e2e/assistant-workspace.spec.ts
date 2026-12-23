@@ -1234,7 +1234,7 @@ test('gives Studio bottom actions priority over the launcher and keeps toasts ab
 
     const tomorrow = new Date()
     tomorrow.setDate(tomorrow.getDate() + 1)
-    await page.goto(`${base}/overview?date=${tomorrow.toISOString().slice(0, 10)}`)
+    await page.goto(`${base}/calendar?date=${tomorrow.toISOString().slice(0, 10)}`)
     await expect(launcher).toBeVisible()
     await page.getByRole('button', { name: 'Select', exact: true }).click()
     await page.locator('[data-calendar-view] [data-channel-marks]').first().click()
@@ -1390,7 +1390,7 @@ for (const width of [390]) {
                 en.assistant_show_all_queue,
                 /\/queue\?view=channels&filter=scheduled&channelId=/,
             ],
-            [calendar, open, /\/overview\?date=.*&view=week&states=scheduled/],
+            [calendar, open, /\/calendar\?date=.*&view=week&states=scheduled/],
             [
                 chart,
                 open,

@@ -147,7 +147,7 @@ describe('mobile catalogs', () => {
         // The contract is parity with apps/web/messages, so the expectation is
         // read from the Studio catalogs instead of being copied here.
         const webDirectory = join(import.meta.dir, '../../../web')
-        const keys = ['queue_title', 'common_cancel', 'approval_requests_approve'] as const
+        const keys = ['common_close', 'common_cancel', 'approval_requests_approve'] as const
         for (const locale of supportedLocales) {
             const studio = (await Bun.file(
                 join(webDirectory, 'messages', `${locale}.json`)
