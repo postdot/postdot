@@ -92,6 +92,7 @@ function RootLayout() {
                 <Stack.Screen name="activity" />
                 <Stack.Screen name="tags" />
                 <Stack.Screen name="people" />
+                <Stack.Screen name="automations" />
                 <Stack.Screen name="performance" />
                 <Stack.Screen name="approvals" />
                 {/* A drag on the page must never be taken for the way back. */}

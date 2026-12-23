@@ -280,6 +280,9 @@ export const queryKeys = {
     projectTags: (projectId: string) => `${queryKeys.project(projectId)}tags`,
     projectChannelSets: (projectId: string) => `${queryKeys.project(projectId)}channel-sets`,
     projectSignatures: (projectId: string) => `${queryKeys.project(projectId)}signatures`,
+    automations: (projectId: string) => `${queryKeys.project(projectId)}automations`,
+    automationRuns: (projectId: string, automationId: string) =>
+        `${queryKeys.automations(projectId)}:runs:${automationId}`,
     people: (projectId: string) => `${queryKeys.project(projectId)}people`,
     activity: (projectId: string, kind: string) =>
         `${queryKeys.project(projectId)}activity:${kind}`,

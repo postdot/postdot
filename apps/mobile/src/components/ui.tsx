@@ -575,7 +575,7 @@ export function MutedText({
     )
 }
 
-function PickerRow({
+export function PickerRow({
     label,
     value,
     onPress,
