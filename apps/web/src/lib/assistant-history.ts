@@ -45,6 +45,8 @@ export interface AssistantHistoryRow {
     readonly updatedAt: number
     readonly pinned: number
     readonly pending: number
+    /** The project of the newest message. */
+    readonly projectId?: string | null
 }
 
 export function assistantProviderDisplayName(

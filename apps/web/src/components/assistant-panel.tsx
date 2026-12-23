@@ -19,7 +19,15 @@ import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { MentionCircleIcon } from '@solar-icons/react/linear/mention-circle'
 import { StopIcon } from '@solar-icons/react/linear/stop'
 import { UploadIcon } from '@solar-icons/react/linear/upload'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import {
+    Fragment,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+    type FormEvent,
+} from 'react'
 import Markdown, { type AllowElement, type ExtraProps } from 'react-markdown'
 
 import {
@@ -51,11 +59,15 @@ import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
 import { SharedScopePill } from '@/components/shared-assistant-scope'
-import { assistantTranscriptRows, type EntryView } from '@/lib/assistant-conversation'
+import {
+    assistantProjectChanges,
+    assistantTranscriptRows,
+    type EntryView,
+} from '@/lib/assistant-conversation'
 import type { AssistantReasoningLevel } from '@/lib/assistant-history'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import { composerBridgeCandidateText } from '@/lib/composer-assistant-bridge'
-import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -393,6 +405,10 @@ export function AssistantConversation({
         activityReasoningDurationMs,
         state.reasoningPartial,
     ])
+    const projectChanges = useMemo(
+        () => assistantProjectChanges(state.entries, projectId),
+        [projectId, state.entries]
+    )
     const latestReplyOrChoice = state.entries.findLast(
         entry => entry.role === 'user' || entry.block?.kind === 'choices'
     )
@@ -632,39 +648,48 @@ export function AssistantConversation({
                                         )
                                     }
                                     const { entry } = row
+                                    const movedTo = projectChanges.before.get(entry.id)
                                     return (
-                                        <EntryRow
-                                            entry={entry}
-                                            projectId={projectId}
-                                            key={entry.id}
-                                            choice={
-                                                choices.get(entry.id) ??
-                                                (acceptedChoice &&
-                                                acceptedChoice.conversationId === conversationId &&
-                                                acceptedChoice.entryId === entry.id
-                                                    ? acceptedChoice.option
-                                                    : undefined)
-                                            }
-                                            choiceDisabled={
-                                                state.running ||
-                                                sending ||
-                                                disabledModel ||
-                                                latestReplyOrChoice?.id !== entry.id
-                                            }
-                                            onChoose={option =>
-                                                void send(undefined, { entryId: entry.id, option })
-                                            }
-                                            onUndoMemory={async callId =>
-                                                (
-                                                    await post(
-                                                        scoped('/api/assistant/memory-undo'),
-                                                        {
-                                                            callId,
-                                                        }
-                                                    )
-                                                ).ok
-                                            }
-                                        />
+                                        <Fragment key={entry.id}>
+                                            {movedTo === undefined ? null : (
+                                                <AssistantProjectChange projectId={movedTo} />
+                                            )}
+                                            <EntryRow
+                                                entry={entry}
+                                                projectId={projectId}
+                                                choice={
+                                                    choices.get(entry.id) ??
+                                                    (acceptedChoice &&
+                                                    acceptedChoice.conversationId ===
+                                                        conversationId &&
+                                                    acceptedChoice.entryId === entry.id
+                                                        ? acceptedChoice.option
+                                                        : undefined)
+                                                }
+                                                choiceDisabled={
+                                                    state.running ||
+                                                    sending ||
+                                                    disabledModel ||
+                                                    latestReplyOrChoice?.id !== entry.id
+                                                }
+                                                onChoose={option =>
+                                                    void send(undefined, {
+                                                        entryId: entry.id,
+                                                        option,
+                                                    })
+                                                }
+                                                onUndoMemory={async callId =>
+                                                    (
+                                                        await post(
+                                                            scoped('/api/assistant/memory-undo'),
+                                                            {
+                                                                callId,
+                                                            }
+                                                        )
+                                                    ).ok
+                                                }
+                                            />
+                                        </Fragment>
                                     )
                                 })}
                                 <AssistantLiveActivity
@@ -679,6 +704,10 @@ export function AssistantConversation({
                                     <motion.li layout={false}>
                                         <AssistantMarkdown text={state.partial} />
                                     </motion.li>
+                                )}
+                                {/* Said before the message leaves: it would act in this project. */}
+                                {projectChanges.next === undefined || state.running ? null : (
+                                    <AssistantProjectChange projectId={projectChanges.next} />
                                 )}
                             </motion.ol>
 
@@ -879,6 +908,20 @@ export function AssistantConversation({
                 </section>
             </MotionConfig>
         </MotionLazy>
+    )
+}
+
+/** One quiet line where a conversation moves to another project. */
+function AssistantProjectChange({ projectId }: { readonly projectId: string }) {
+    const project = useDashboardGlobal().projects.find(candidate => candidate.id === projectId)
+    if (project === undefined) return null
+    return (
+        <motion.li
+            layout
+            className="py-1 text-center text-xs text-muted-foreground"
+            data-assistant-project-change={projectId}>
+            {m.assistant_project_now_label({ project: project.name })}
+        </motion.li>
     )
 }
 

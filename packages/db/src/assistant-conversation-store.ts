@@ -13,12 +13,15 @@ export interface AssistantConversationRow {
     readonly pinned: number
     readonly named: number
     readonly pending: number
+    /** The project of the newest message: a label for the history, never a permission. */
+    readonly projectId: string | null
 }
 
 export function createAssistantConversationStore({ sql }: DatabaseHandle) {
     const columns = `user_id as "userId", id, title, connection_id as "connectionId", model,
         reasoning_level as "reasoningLevel", created_at as "createdAt",
-        updated_at as "updatedAt", last_message_at as "lastMessageAt", pinned, named, pending`
+        updated_at as "updatedAt", last_message_at as "lastMessageAt", pinned, named, pending,
+        project_id as "projectId"`
     const read = sql.statement<AssistantConversationRow, [string, string]>(
         `select ${columns} from assistant_conversations where user_id = ?1 and id = ?2`
     )
@@ -75,6 +78,11 @@ export function createAssistantConversationStore({ sql }: DatabaseHandle) {
         `update assistant_conversations set updated_at = ?3, last_message_at = ?3
          where user_id = ?1 and id = ?2 and last_message_at < ?3`
     )
+    const place = sql.statement<void, [string, string, string]>(
+        // Read back from the table: a project deleted a moment ago leaves the label empty.
+        `update assistant_conversations set project_id = (select id from projects where id = ?3)
+         where user_id = ?1 and id = ?2`
+    )
     const approval = sql.statement<void, [string, string, number]>(
         'update assistant_conversations set pending = ?3 where user_id = ?1 and id = ?2'
     )
@@ -118,6 +126,7 @@ export function createAssistantConversationStore({ sql }: DatabaseHandle) {
         retitle: (userId: string, id: string, title: string) => retitle.run(userId, id, title),
         name: (userId: string, id: string, title: string) => name.run(userId, id, title),
         activity: (userId: string, id: string, now: number) => activity.run(userId, id, now),
+        place: (userId: string, id: string, projectId: string) => place.run(userId, id, projectId),
         approval: (userId: string, id: string, pending: boolean) =>
             approval.run(userId, id, Number(pending)),
     }

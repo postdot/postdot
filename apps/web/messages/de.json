@@ -4132,6 +4132,7 @@
     "common_unsaved_changes": "Sie haben ungespeicherte Änderungen",
     "assistant_new_conversation": "Neues Gespräch",
     "assistant_untitled_conversation": "Gespräch ohne Titel",
+    "assistant_project_now_label": "Jetzt in {project}",
     "assistant_search_conversations": "Gespräche durchsuchen",
     "assistant_search_conversations_short": "Suchen",
     "assistant_history_pinned": "Angeheftet",

@@ -96,3 +96,11 @@ the relevant time or URL before an approval. External answer links show their ho
 - `attach_media` cards list the post's publications from at most five pages of the
   project's recent publications and say so when the list is cut; the attachment only
   changes the shared source, so the list is informational.
+- An approval nobody answers closes after one day, and the call ends as not approved. A card
+  without a deadline held its conversation for good, since a waiting run refuses new messages.
+- A private conversation crosses projects, so Studio says where it moved: the transcript marks
+  the message that changed project, before the next one leaves too, and the history names the
+  project of a conversation about another one. The label follows the newest message and grants nothing.
+- A transcript is its person's own copy. Losing access to a project closes every tool on it at
+  once, but does not erase what the Assistant already told that person: they read it, and can
+  still read it above. Shared conversations keep the stricter rule of SPEC-021.

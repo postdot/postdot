@@ -4130,6 +4130,7 @@
     "common_unsaved_changes": "Kaydedilmemiş değişiklikleriniz var",
     "assistant_new_conversation": "Yeni konuşma",
     "assistant_untitled_conversation": "Adsız konuşma",
+    "assistant_project_now_label": "Şimdi {project} projesinde",
     "assistant_search_conversations": "Konuşmalarda ara",
     "assistant_search_conversations_short": "Ara",
     "assistant_history_pinned": "Sabitlenenler",

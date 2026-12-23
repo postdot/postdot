@@ -58,6 +58,13 @@ export function studioContextLine(
     return `[Studio context: project ${untrustedData('project_name', name)} (id ${project.id}), time zone ${project.timeZone}, now ${formatAssistantLocalTime(now, project.timeZone)}${message}]`
 }
 
+const studioProjectId = /^\[Studio context: [^\]]*\(id ([A-Za-z0-9_-]{1,100})\),/
+
+/** The project a stored message was written in, from its Studio context line. */
+export function studioContextProjectId(text: string): string | undefined {
+    return studioProjectId.exec(text)?.[1]
+}
+
 const studioMessageId = /^\[Studio context: [^\]\n]*; message id ([a-z0-9]{6,16})\]\n/
 
 /** The message id on a stored message's Studio context line, if it has one. */

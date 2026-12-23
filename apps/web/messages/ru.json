@@ -4282,6 +4282,7 @@
     "common_unsaved_changes": "Есть несохранённые изменения",
     "assistant_new_conversation": "Новый разговор",
     "assistant_untitled_conversation": "Разговор без названия",
+    "assistant_project_now_label": "Теперь в «{project}»",
     "assistant_search_conversations": "Поиск разговоров",
     "assistant_search_conversations_short": "Поиск",
     "assistant_history_pinned": "Закреплённые",

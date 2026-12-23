@@ -4130,6 +4130,7 @@
     "common_unsaved_changes": "Bạn có thay đổi chưa lưu",
     "assistant_new_conversation": "Cuộc trò chuyện mới",
     "assistant_untitled_conversation": "Cuộc trò chuyện chưa đặt tên",
+    "assistant_project_now_label": "Hiện ở {project}",
     "assistant_search_conversations": "Tìm cuộc trò chuyện",
     "assistant_search_conversations_short": "Tìm",
     "assistant_history_pinned": "Đã ghim",

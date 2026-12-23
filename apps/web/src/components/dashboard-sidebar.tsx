@@ -198,7 +198,9 @@ export function DashboardSidebar({
                 <AssistantModeSwitch />
                 <CollapsedAssistantModeSwitch />
             </div>
-            {assistant && (enabled || sharedEnabled) && !phonePage ? <AssistantHistory /> : null}
+            {assistant && (enabled || sharedEnabled) && !phonePage ? (
+                <AssistantHistory projectId={selectedProjectId} />
+            ) : null}
 
             {!isSettingsShell && (!assistant || phonePage) ? (
                 <div className="mx-3 mb-2 group-data-[collapsible=icon]:hidden">

@@ -4124,6 +4124,7 @@
     "common_unsaved_changes": "你有未保存的更改",
     "assistant_new_conversation": "新建对话",
     "assistant_untitled_conversation": "未命名对话",
+    "assistant_project_now_label": "已切换到 {project}",
     "assistant_search_conversations": "搜索对话",
     "assistant_search_conversations_short": "搜索",
     "assistant_history_pinned": "已置顶",

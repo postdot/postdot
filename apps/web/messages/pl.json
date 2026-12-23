@@ -4282,6 +4282,7 @@
     "common_unsaved_changes": "Masz niezapisane zmiany",
     "assistant_new_conversation": "Nowa rozmowa",
     "assistant_untitled_conversation": "Rozmowa bez tytułu",
+    "assistant_project_now_label": "Teraz w {project}",
     "assistant_search_conversations": "Szukaj rozmów",
     "assistant_search_conversations_short": "Szukaj",
     "assistant_history_pinned": "Przypięte",

@@ -117,6 +117,7 @@ import {
     sanitizeModelMessages,
     studioContextLine,
     studioContextMessageId,
+    studioContextProjectId,
     untrustedData,
 } from './prompt'
 import {
@@ -330,7 +331,6 @@ const approvalToolNames: ReadonlySet<string> = new Set([
     'browser_press',
     'browser_type',
 ])
-const projectContextId = /^\[Studio context: [^\]]*\(id ([A-Za-z0-9_-]{1,100})\),/
 const blockedEnvelopeRe =
     /^Tool call blocked: Not done: <untrusted_data source="[^"]+">([\s\S]*)<\/untrusted_data>$/
 
@@ -2720,7 +2720,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 for (const entry of newest.items) {
                     const text = entryUserText(entry)
                     if (text === null) continue
-                    memoryContext.projectId = projectContextId.exec(text)?.[1] ?? null
+                    memoryContext.projectId = studioContextProjectId(text) ?? null
                     break
                 }
             }
@@ -3277,7 +3277,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     'This conversation is already answering. Wait for it to finish.'
                 )
             await assistant.refreshMemoryTools()
-            assistant.memoryContext.projectId = projectContextId.exec(line)?.[1] ?? null
+            assistant.memoryContext.projectId = studioContextProjectId(line) ?? null
             assistant.takeBrowserSignedOut()
             const content = buildAssistantUserContent({
                 context: `${line}\n`,
@@ -3335,6 +3335,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         .catch(report)
                 }
                 await index.activity(userId, id, now())
+                const placed = assistant.memoryContext.projectId
+                if (placed !== null && placed !== record.projectId) {
+                    await index.place(userId, id, placed)
+                    notifyHistory(userId)
+                }
                 if (!record.title) {
                     await index.provisionalTitle(userId, id, conversationTitle(text))
                     notifyHistory(userId)

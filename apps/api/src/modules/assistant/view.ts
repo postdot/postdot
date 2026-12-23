@@ -8,6 +8,7 @@ import {
     type AssistantBlock,
 } from '@postdot/core'
 
+import { studioContextProjectId } from './prompt'
 import { reasoningDurationField } from './reasoning-timer'
 
 /**
@@ -54,6 +55,8 @@ export interface AssistantEntryView {
     readonly isError?: boolean
     readonly block?: AssistantBlock
     readonly choiceEntryId?: string
+    /** The project open in Studio when the person sent this message. */
+    readonly projectId?: string
 }
 
 export interface AssistantApprovalView {
@@ -231,13 +234,16 @@ export function renderEntry(entry: {
     const message = entry.model?.[0]
     if (!isRecord(message)) return null
     if (message.role === 'user') {
-        const text = textOf(message.content).replace(contextPrefix, '').replace(notePrefix, '')
+        const stored = textOf(message.content)
+        const text = stored.replace(contextPrefix, '').replace(notePrefix, '')
+        const projectId = studioContextProjectId(stored)
         const choice = /^\[Studio choice: (\d+)\]\n/.exec(text)
         return {
             id: entry.id,
             role: 'user',
             text: choice ? text.slice(choice[0].length) : text,
             ...(choice?.[1] ? { choiceEntryId: choice[1] } : {}),
+            ...(projectId === undefined ? {} : { projectId }),
         }
     }
     if (message.role === 'assistant') {

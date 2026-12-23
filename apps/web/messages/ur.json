@@ -4130,6 +4130,7 @@
     "common_unsaved_changes": "آپ کی تبدیلیاں غیر محفوظ ہیں",
     "assistant_new_conversation": "نئی گفتگو",
     "assistant_untitled_conversation": "بلا عنوان گفتگو",
+    "assistant_project_now_label": "اب {project} میں",
     "assistant_search_conversations": "گفتگو تلاش کریں",
     "assistant_search_conversations_short": "تلاش",
     "assistant_history_pinned": "پن شدہ",

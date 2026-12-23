@@ -3895,6 +3895,7 @@
     "common_unsaved_changes": "Je hebt niet-opgeslagen wijzigingen",
     "assistant_new_conversation": "Nieuw gesprek",
     "assistant_untitled_conversation": "Gesprek zonder titel",
+    "assistant_project_now_label": "Nu in {project}",
     "assistant_search_conversations": "Gesprekken zoeken",
     "assistant_search_conversations_short": "Zoeken",
     "assistant_history_pinned": "Vastgezet",

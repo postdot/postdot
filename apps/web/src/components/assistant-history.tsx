@@ -26,9 +26,11 @@ import { useMemo, useRef, useState } from 'react'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { SharedScopeLabel } from '@/components/shared-assistant-scope'
 import type { AssistantHistoryRow } from '@/lib/assistant-history'
+import { useDashboardGlobal } from '@/lib/dashboard-context'
 import * as m from '@/paraglide/messages.js'
 
-export function AssistantHistory() {
+export function AssistantHistory({ projectId }: { readonly projectId: string | null }) {
+    const { projects } = useDashboardGlobal()
     const workspace = useAssistantWorkspace()
     const { isMobile, setOpenMobile } = useSidebar()
     const [action, setAction] = useState<{ kind: 'rename' | 'delete'; row: AssistantHistoryRow }>()
@@ -300,6 +302,11 @@ export function AssistantHistory() {
                         {group.rows.map(row => {
                             const name = row.title || m.assistant_untitled_conversation()
                             const active = workspace.conversationId === row.id
+                            // Only a conversation about another project needs to say which one.
+                            const elsewhere =
+                                row.projectId == null || row.projectId === projectId
+                                    ? undefined
+                                    : projects.find(({ id }) => id === row.projectId)?.name
                             return (
                                 <div
                                     key={row.id}
@@ -307,12 +314,19 @@ export function AssistantHistory() {
                                     <button
                                         type="button"
                                         aria-current={active ? 'page' : undefined}
-                                        className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-start text-sm outline-offset-[-2px]"
+                                        className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm outline-offset-[-2px]"
                                         onClick={() => {
                                             workspace.selectConversation(row.id)
                                             if (isMobile) setOpenMobile(false)
                                         }}>
-                                        <span className="truncate">{name}</span>
+                                        <span className="grid min-w-0">
+                                            <span className="truncate">{name}</span>
+                                            {elsewhere === undefined ? null : (
+                                                <span className="truncate text-xs text-muted-foreground">
+                                                    {elsewhere}
+                                                </span>
+                                            )}
+                                        </span>
                                         {row.pending ? pendingApproval : null}
                                     </button>
                                     {historyActions(row, name)}

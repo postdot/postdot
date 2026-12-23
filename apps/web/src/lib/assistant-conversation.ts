@@ -44,6 +44,7 @@ export interface EntryView {
     readonly isError?: boolean
     readonly block?: AssistantBlock
     readonly choiceEntryId?: string
+    readonly projectId?: string
 }
 
 export type ToolRowStatus = 'running' | 'done' | 'failed' | 'waiting'
@@ -296,4 +297,24 @@ export function applyStreamFrame(
           ? current.state
           : emptyState
     return { id: conversationId, state: applyFrame(base, frame, receivedAt) }
+}
+
+/**
+ * Where a conversation moves to another project: before which of the person's messages, and
+ * whether the next message would leave in another project than the last one.
+ */
+export function assistantProjectChanges(
+    entries: readonly EntryView[],
+    openProjectId: string | null
+): { readonly before: ReadonlyMap<string, string>; readonly next?: string } {
+    const before = new Map<string, string>()
+    let last: string | undefined
+    for (const entry of entries) {
+        if (entry.projectId === undefined) continue
+        if (last !== undefined && last !== entry.projectId) before.set(entry.id, entry.projectId)
+        last = entry.projectId
+    }
+    return last === undefined || openProjectId === null || last === openProjectId
+        ? { before }
+        : { before, next: openProjectId }
 }

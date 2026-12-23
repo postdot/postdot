@@ -147,17 +147,25 @@ for (const [from, to] of pairs) {
                  values (?1, ?1, 'member', 'enabled', 1, 1)`
                 )
                 .run(actor.userId)
-            const privateStore = createAssistantConversationStore(source)
-            await privateStore.create(actor.userId, 'legacy', 'private-model', 10)
-            await privateStore.patch(actor.userId, 'legacy', {
-                title: 'Private history',
-                pinned: true,
-            })
-            const legacyRow = await privateStore.read(actor.userId, 'legacy')
-            expect(legacyRow).not.toBeNull()
+            // Written as the release of that time wrote it: today's store reads columns that
+            // schema does not have yet.
+            await source.sql
+                .statement(
+                    `insert into assistant_conversations
+                     (user_id, id, title, connection_id, model, reasoning_level, created_at,
+                      updated_at, last_message_at, pinned, named)
+                     values (?1, 'legacy', 'Private history', '', 'private-model', null, 10, 10, 10, 1, 1)`
+                )
+                .run(actor.userId)
 
             const { projectId, workspaceId } = await populate(source, media)
-            expect(await privateStore.read(actor.userId, 'legacy')).toEqual(legacyRow)
+            const privateStore = createAssistantConversationStore(source)
+            const legacyRow = await privateStore.read(actor.userId, 'legacy')
+            expect(legacyRow).toMatchObject({
+                title: 'Private history',
+                pinned: 1,
+                projectId: null,
+            })
             expect(
                 await createSharedAssistantConversationStore(source).read(actor, 'legacy')
             ).toBeNull()

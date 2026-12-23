@@ -669,8 +669,10 @@ CLI gains `postdot browser status`, `open`, `tabs`, `tab open`, `tab close`, `na
 `--project` and `--json` like the rest of the CLI. `postdot browser watch` does not exist:
 a terminal cannot show a page and should not pretend to.
 
-`POST /api/assistant/browser` stays for one release as a compatibility shim. It maps `profile`
-to the project session name, applies the new role checks, and is removed in the next minor.
+`POST /api/assistant/browser` is the still-frame fallback's transport, for a proxy that lets no
+WebSocket through. It maps `profile` to the project session name and applies the role checks. Each
+tab names itself in `clientId`, which the server binds to the signed-in person before it takes
+control, and sends back the `leaseToken` it was given.
 
 ## Migration and compatibility
 

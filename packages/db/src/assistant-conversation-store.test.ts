@@ -1,7 +1,8 @@
 import { expect, it } from 'bun:test'
 
 import { createAssistantConversationStore } from './assistant-conversation-store'
-import { closeTestDatabase, openTestDatabase } from './testing'
+import { createManualStore } from './manual-store'
+import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from './testing'
 
 it('isolates history, searches literal titles, and expires conversations by their last message', async () => {
     const { database } = await openTestDatabase()
@@ -42,6 +43,32 @@ it('isolates history, searches literal titles, and expires conversations by thei
         expect(await store.expired(150)).toEqual([])
         await store.remove('ada', 'older')
         expect(await store.read('bo', 'older')).not.toBeNull()
+    } finally {
+        await closeTestDatabase(database)
+    }
+})
+
+it('remembers the project a conversation was last about, and forgets a deleted one', async () => {
+    const { database } = await openTestDatabase()
+    try {
+        await database.sql
+            .statement(
+                'insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?1, ?1, ?2, 1, 100, 100)'
+            )
+            .run('ada', 'ada@postdot.test')
+        const { project } = await createManualStore(database).createProject({
+            name: 'Field notes',
+            subjectId: 'ada',
+            displayName: 'Ada',
+            workspaceId: await seedTestWorkspace(database),
+        })
+        const store = createAssistantConversationStore(database)
+        await store.create('ada', 'chat', 'small', 100)
+        expect((await store.read('ada', 'chat'))?.projectId).toBeNull()
+        await store.place('ada', 'chat', project.id)
+        expect((await store.list('ada'))[0]?.projectId).toBe(project.id)
+        await store.place('ada', 'chat', 'deleted-meanwhile')
+        expect((await store.read('ada', 'chat'))?.projectId).toBeNull()
     } finally {
         await closeTestDatabase(database)
     }
