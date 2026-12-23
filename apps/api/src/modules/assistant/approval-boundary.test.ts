@@ -27,6 +27,10 @@ const script: Record<string, { name: string; args: Record<string, unknown> }> = 
         name: 'create_draft',
         args: { project: 'p2', channels: ['ch2'], text: 'Copied from elsewhere' },
     },
+    DRAFT_IGNORED: {
+        name: 'create_draft',
+        args: { project: 'p2', channels: ['ch2'], text: 'Never answered' },
+    },
     DRAFT_REFERENCED: {
         name: 'create_draft',
         args: { project: 'p2', channels: ['ch2'], text: 'Asked for here' },
@@ -78,6 +82,7 @@ const state = {
     post1Published: false,
     trashedPresent: true,
     writes: [] as string[],
+    approvalWaitMs: undefined as number | undefined,
 }
 
 let database: Awaited<ReturnType<typeof openTestDatabase>>['database']
@@ -165,6 +170,9 @@ beforeAll(async () => {
         },
         conversations: createAssistantConversationStore(database),
         directory,
+        get approvalWaitMs() {
+            return state.approvalWaitMs
+        },
         origin: 'http://localhost',
         credentials: {
             ensure: async () => 'test-access',
@@ -521,6 +529,29 @@ test('a draft in another project waits for approval with a pinned snapshot', asy
         expect(result).toContain('declined')
         expect(state.writes).toEqual([])
     } finally {
+        await chat.close()
+    }
+})
+
+test('an approval nobody answers closes by itself and frees the conversation', async () => {
+    const chat = await conversation()
+    state.approvalWaitMs = 50
+    try {
+        state.writes = []
+        expect((await chat.send('DRAFT_IGNORED')).status).toBe(200)
+        const approval = await chat.approval('create_draft')
+        expect(await resultFor('call-DRAFT_IGNORED').promise).toContain('nobody approved it')
+        expect((await chat.decide(approval.callId, true)).status).toBe(409)
+        expect(state.writes).toEqual([])
+        // The answer that follows ends the run, and the next message is taken.
+        let status = 0
+        for (let attempt = 0; attempt < 50 && status !== 200; attempt++) {
+            status = (await chat.send('Hello again')).status
+            if (status !== 200) await Bun.sleep(20)
+        }
+        expect(status).toBe(200)
+    } finally {
+        state.approvalWaitMs = undefined
         await chat.close()
     }
 })

@@ -1353,6 +1353,17 @@ test('still-frame fallback letterboxes by the real viewport and clicks map to pa
                 { message: 'still-frame click maps to the page point' }
             )
             .toBe(true)
+
+        // The server refuses a command that does not say which tab it comes from, or that
+        // drives the page without the control this tab took.
+        for (const command of commands) {
+            expect(command.clientId, String(command.action)).toBe(commands[0]!.clientId)
+            expect(typeof command.clientId).toBe('string')
+        }
+        for (const command of commands.filter(
+            ({ action }) => action === 'open' || action === 'click'
+        ))
+            expect(command.leaseToken, String(command.action)).toBe('a'.repeat(48))
     } finally {
         await page.request.put('/api/settings/labs', {
             headers: { origin },

@@ -331,6 +331,22 @@ async function startFixture(
         fakeCdp,
         connectClient,
         connectRefused,
+        /** The still-frame path, for a proxy that lets no live connection through. */
+        command: (user: string, action: string, input: Record<string, unknown> = {}) =>
+            fetch(`http://127.0.0.1:${port}/api/assistant/browser`, {
+                method: 'POST',
+                headers: {
+                    cookie: `session=${user}`,
+                    origin: apiOrigin,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    ...input,
+                    projectId: created.project.id,
+                    profile: 'default',
+                    action,
+                }),
+            }),
         async close() {
             for (const client of clients) client.terminate()
             await Promise.resolve(server.stop(true)).catch(() => {})
@@ -830,6 +846,36 @@ describe('assistant browser stream socket', () => {
         }
     })
 
+    test('a tab without a live connection takes control and drives the page', async () => {
+        const fixture = await startFixture()
+        try {
+            const tab = { clientId: 'tab-1' }
+            expect((await fixture.command('editor', 'open', tab)).status).toBe(409)
+
+            const taken = await fixture.command('editor', 'take', tab)
+            expect(taken.status).toBe(200)
+            const { leaseToken } = (await taken.json()) as { leaseToken: string }
+            const opened = await fixture.command('editor', 'open', {
+                ...tab,
+                leaseToken,
+                url: 'https://example.com/next',
+            })
+            expect(opened.status).toBe(200)
+            expect(await opened.json()).toMatchObject({ url: 'https://example.com/next' })
+
+            // The tab's name is bound to its person: repeating it hands control to nobody else.
+            const copied = await fixture.command('owner', 'take', tab)
+            expect(copied.status).toBe(409)
+            expect(JSON.stringify(await copied.json())).not.toContain(leaseToken)
+
+            expect(
+                (await fixture.command('editor', 'release', { ...tab, leaseToken })).status
+            ).toBe(200)
+        } finally {
+            await fixture.close()
+        }
+    })
+
     test('anchors a stream submit through the probe like the command path', async () => {
         const fixture = await startFixture()
         try {
@@ -915,11 +961,16 @@ describe('browser stream hub flow control', () => {
             }
         )
         let buffered = 0
+        let accessChecks = 0
         const binaries: Buffer[] = []
         const viewer = await hubs.join({
             projectId: 'project-1',
             actorUserId: 'editor',
             profile: 'default',
+            reauthorize: async () => {
+                accessChecks++
+                return true
+            },
             bufferedAmount: () => buffered,
             sendText: () => {},
             sendBinary: data => {
@@ -941,6 +992,11 @@ describe('browser stream hub flow control', () => {
             expect(pointers.length).toBeGreaterThan(0)
             expect(pointers.length).toBeLessThan(30)
             expect(viewer.droppedInputs).toBeGreaterThan(0)
+            // One moving pointer asks who the person is once, not once per message; a command
+            // that changes who is in control always asks.
+            expect(accessChecks).toBe(1)
+            await hubs.handleViewerMessage(viewer, { type: 'take' })
+            expect(accessChecks).toBe(2)
 
             const emitFrame = (seq: number) => {
                 const jpeg = Buffer.from(`frame-${seq}`)

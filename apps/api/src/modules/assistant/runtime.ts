@@ -9,6 +9,7 @@ import type { JsonValue } from '@earendil-works/chord/json'
 import type {
     Harness,
     HookApi,
+    SignalKey,
     ToolExecutionResult,
     ToolHookCall,
 } from '@earendil-works/pi-durable'
@@ -191,6 +192,8 @@ export interface AssistantRuntimeOptions {
     /** Shares one database transaction across the pinned read and its in-process mutation. */
     readonly postActionTransaction?: PostActionTransaction
     readonly idleCloseMs?: number
+    /** How long an approval card waits before its question closes. Default: one day. */
+    readonly approvalWaitMs?: number
     readonly now?: () => number
     readonly onError?: (error: unknown) => void
     /** Assistant memory (ADR-106): injected into the prompt and written through cards. */
@@ -460,6 +463,10 @@ function isDisplayToolResult(
 export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     const now = options.now ?? Date.now
     const idleCloseMs = options.idleCloseMs ?? 10 * 60_000
+    /** Parks a call for its card. A card nobody answers would hold the conversation for good. */
+    const waitForApproval = (api: HookApi, key: SignalKey<unknown>) => ({
+        sleep: { signals: [key], until: api.now() + (options.approvalWaitMs ?? 24 * 60 * 60_000) },
+    })
     const index = options.conversations
     const search = options.search
     const owner = options.instanceId ?? randomUUID()
@@ -1829,7 +1836,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 return undefined
             }
             if (isAssistantMemorySnapshot(pinned) || isProjectGuidelineSnapshot(pinned))
-                return { sleep: { signals: [lib.Approval.key(call.id)] } }
+                return waitForApproval(api, lib.Approval.key(call.id))
             const client = await createAssistantApi(userId)
             if (client === null)
                 return {
@@ -1867,7 +1874,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     }
                 }
                 await api.memo(APPROVAL_SNAPSHOT_MEMO, snapshot as unknown as JsonValue, context)
-                return { sleep: { signals: [lib.Approval.key(call.id)] } }
+                return waitForApproval(api, lib.Approval.key(call.id))
             } catch (error) {
                 if (error instanceof AssistantMemoryGroundingError)
                     return {
@@ -2052,7 +2059,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             }
             const existing = await api.memo(APPROVAL_SNAPSHOT_MEMO, context)
             if (isApprovalSnapshot(existing) && existing.browserSubmit !== undefined) {
-                return { sleep: { signals: [lib.Approval.key(call.id)] } }
+                return waitForApproval(api, lib.Approval.key(call.id))
             }
             if (gate) {
                 const verdict = await gate()
@@ -2109,7 +2116,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             }
             await api.memo(APPROVAL_SNAPSHOT_MEMO, snapshot as unknown as JsonValue, context)
             notifyHistory(userId)
-            return { sleep: { signals: [lib.Approval.key(call.id)] } }
+            return waitForApproval(api, lib.Approval.key(call.id))
         }
 
         const browserSubmitBeforeTool = async (
@@ -2364,7 +2371,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         }
                         const existing = await api.memo(APPROVAL_SNAPSHOT_MEMO, context)
                         if (isApprovalSnapshot(existing))
-                            return { sleep: { signals: [lib.Approval.key(call.id)] } }
+                            return waitForApproval(api, lib.Approval.key(call.id))
                         const client = await createAssistantApi(userId)
                         if (client === null)
                             return {
@@ -2400,7 +2407,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 snapshot as unknown as JsonValue,
                                 context
                             )
-                            return { sleep: { signals: [lib.Approval.key(call.id)] } }
+                            return waitForApproval(api, lib.Approval.key(call.id))
                         } catch (error) {
                             if (client.isRevoked()) {
                                 await options.credentials.invalidate(userId)
@@ -2532,18 +2539,6 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             // preferences, then project guidelines (AI-763) last.
             sections: [
                 lib.durable.section(
-                    'browser',
-                    () => {
-                        if (browserToolsEnabled) return assistantBrowserPrompt
-                        if (browserAvailability === 'not_configured')
-                            return `The Assistant browser Labs feature is enabled, but the browser service isn't set up on this installation. When asked to use the browser, tell the user that an administrator needs to deploy postdot-browser: ${browserSetupUrl}.`
-                        if (browserAvailability === 'unreachable')
-                            return `The Assistant browser Labs feature is enabled, but the browser service is unreachable. When asked to use the browser, tell the user that an administrator needs to deploy or check postdot-browser and share the setup guide: ${browserSetupUrl}.`
-                        return undefined
-                    },
-                    { tag: false }
-                ),
-                lib.durable.section(
                     'postdot',
                     () =>
                         guidelines
@@ -2612,6 +2607,20 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               { tag: false }
                           ),
                       ]),
+                // Last, because its words follow the browser service: ahead of the rules, a
+                // restart of that service would rewrite the start of every cached prompt.
+                lib.durable.section(
+                    'browser',
+                    () => {
+                        if (browserAvailability === 'connected') return assistantBrowserPrompt
+                        if (browserAvailability === 'not_configured')
+                            return `The Assistant browser Labs feature is enabled, but the browser service isn't set up on this installation. When asked to use the browser, tell the user that an administrator needs to deploy postdot-browser: ${browserSetupUrl}.`
+                        if (browserAvailability === 'unreachable')
+                            return `The Assistant browser Labs feature is enabled, but the browser service is unreachable. When asked to use the browser, tell the user that an administrator needs to deploy or check postdot-browser and share the setup guide: ${browserSetupUrl}.`
+                        return undefined
+                    },
+                    { tag: false }
+                ),
             ],
         })
         function installPostdot() {
@@ -2650,7 +2659,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             imageTools = imagesEnabled
             videoTools = videosEnabled
             browserAvailability = nextBrowserAvailability
-            browserToolsEnabled = browser !== undefined && browserAvailability === 'connected'
+            // A service that drops out for a moment keeps its tools: each call reports the outage,
+            // and a task under way does not lose its hands halfway through.
+            browserToolsEnabled =
+                browser !== undefined &&
+                (browserAvailability === 'connected' ||
+                    (browserToolsEnabled && browserAvailability === 'unreachable'))
             installPostdot()
         }
         installPostdot()

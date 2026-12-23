@@ -31,6 +31,8 @@ export interface BrowserStreamViewerHandle {
     reauthTimer: ReturnType<typeof setInterval> | null
     inputTokens: number
     lastRefillAt: number
+    /** When the person's access was last confirmed for a message. */
+    authorizedAt: number
     droppedFrames: number
     droppedInputs: number
     readonly reauthorize?: () => Promise<boolean>
@@ -507,6 +509,7 @@ export function createBrowserStreamHubs(
             reauthTimer: null,
             inputTokens: inputBurst,
             lastRefillAt: Date.now(),
+            authorizedAt: 0,
             droppedFrames: 0,
             droppedInputs: 0,
             reauthorize: input.reauthorize,
@@ -599,6 +602,7 @@ export function createBrowserStreamHubs(
         'resume',
     ])
 
+    const inputAuthorizationMs = 1_000
     const inputTypes = new Set(['pointer', 'wheel', 'key', 'insert-text'])
 
     function probeInputFor(message: Record<string, unknown>): Record<string, unknown> | null {
@@ -665,7 +669,11 @@ export function createBrowserStreamHubs(
         }
         // Authorization is rechecked on every state-changing message, not
         // only at upgrade: a removed editor keeps neither frames nor input.
-        if (viewer.reauthorize) {
+        // A pointer that moves sends a hundred messages a second, so input rides on the last
+        // check for a second; taking, navigating and the rest are checked every time.
+        const checkIsFresh =
+            inputTypes.has(message.type) && Date.now() - viewer.authorizedAt < inputAuthorizationMs
+        if (viewer.reauthorize && !checkIsFresh) {
             let authorized = false
             try {
                 authorized = await viewer.reauthorize()
@@ -677,6 +685,7 @@ export function createBrowserStreamHubs(
                 return
             }
             if (!session.viewers.has(viewer.viewerId)) return
+            viewer.authorizedAt = Date.now()
         }
         if (inputTypes.has(message.type)) {
             const refillAt = Date.now()

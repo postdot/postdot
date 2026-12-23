@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import type { PostdotAuth } from '@postdot/auth'
 import type { InstallationLabsSettingsStore } from '@postdot/db'
 import { Elysia } from 'elysia'
@@ -256,7 +258,10 @@ export function createAssistantBrowserRoutes(options: {
             if (typeof input !== 'object' || input === null || Array.isArray(input)) {
                 return new Response(null, { status: 400 })
             }
-            const { profile, projectId, action, ...args } = input as Record<string, unknown>
+            const { profile, projectId, action, clientId, ...args } = input as Record<
+                string,
+                unknown
+            >
             if (
                 typeof profile !== 'string' ||
                 typeof projectId !== 'string' ||
@@ -274,6 +279,11 @@ export function createAssistantBrowserRoutes(options: {
                 !(await options.browserAccess.canAccess(projectId, userId))
             ) {
                 return new Response(null, { status: 404 })
+            }
+            // Control belongs to one Studio tab. The tab names itself, and the name is bound to
+            // the signed-in person here: whoever repeats a name is handed its control back.
+            if (typeof clientId === 'string' && clientId.length > 0) {
+                args.clientId = `still-${createHash('sha256').update(`${userId}\n${clientId}`).digest('hex')}`
             }
             // Only pointer coordinates are accepted from the live display.
             delete args.selector
