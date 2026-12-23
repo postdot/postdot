@@ -146,3 +146,33 @@ test('a change made elsewhere reaches an open page with one more read', async ({
     expect(renamed.ok()).toBe(true)
     await expect(page.getByText('Renamed elsewhere').first()).toBeVisible()
 })
+
+test('a team comment written elsewhere joins the open discussion', async ({ page }) => {
+    const projectId = await openProject(page)
+    const channels = await page.request.get(`/api/projects/${projectId}/channels`)
+    const [channel] = ((await channels.json()) as { channels: { id: string }[] }).channels
+    const created = await page.request.post(`/api/projects/${projectId}/posts`, {
+        data: {
+            sourceContent: { body: { format: 'plain_text', text: 'To discuss' }, media: [] },
+            publications: [{ channelId: channel!.id, deliveryMode: 'manual' }],
+        },
+    })
+    expect(created.status()).toBe(201)
+    const { post } = (await created.json()) as { post: { id: string } }
+    const comment = async (body: string) =>
+        expect(
+            (
+                await page.request.post(`/api/projects/${projectId}/posts/${post.id}/comments`, {
+                    data: { body },
+                })
+            ).ok()
+        ).toBe(true)
+    await comment('First remark')
+    await page.goto(`/dashboard/projects/${projectId}/posts/${post.id}`)
+    const discussion = page.getByRole('region', { name: en.post_comment_thread_title })
+    await expect(discussion.getByText('First remark')).toBeVisible()
+    // Past the refresh that follows the live connection, so only the event can bring it.
+    await page.waitForTimeout(1_500)
+    await comment('Second remark, from another tab')
+    await expect(discussion.getByText('Second remark, from another tab')).toBeVisible()
+})
