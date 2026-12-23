@@ -627,7 +627,20 @@
     "queue_bulk_edit_done_label": "完了",
     "queue_bulk_edit_no_changes_message": "適用する変更を選んでください。",
     "queue_bulk_edit_cannot_title": "この変更を受けられません",
-    "queue_bulk_edit_applied_message": "{count} 件の投稿を更新しました。",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} 件の投稿を更新しました。",
+                "countPlural=other": "{c} 件の投稿を更新しました。"
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "タグ付け済みです",
     "queue_bulk_edit_already_on_channel": "このチャンネルに配信済みです",
     "queue_bulk_edit_more_posts": [

@@ -627,7 +627,20 @@
     "queue_bulk_edit_done_label": "Bitti",
     "queue_bulk_edit_no_changes_message": "Uygulanacak bir değişiklik seçin.",
     "queue_bulk_edit_cannot_title": "Bu değişikliği alamaz",
-    "queue_bulk_edit_applied_message": "{count} gönderi güncellendi.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} gönderi güncellendi.",
+                "countPlural=other": "{c} gönderi güncellendi."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "zaten etiketli",
     "queue_bulk_edit_already_on_channel": "zaten bu kanalda",
     "queue_bulk_edit_more_posts": [

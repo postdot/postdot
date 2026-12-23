@@ -5044,6 +5044,26 @@ describe('manual workflow store', () => {
                     ],
                 })
             ).rejects.toMatchObject({ code: 'approval_required' })
+            // "Now" is a time like any other: it does not go around the approval.
+            await expect(
+                store.createPost({
+                    projectId: project.id,
+                    subjectId: 'user-2',
+                    sourceContent: sourceContent('Needs approval now'),
+                    publications: [
+                        {
+                            channelId: (await store.createChannel({
+                                projectId: project.id,
+                                subjectId: 'user-1',
+                                name: 'Approval policy channel for now',
+                                profile: automaticTestProfile,
+                            }))!.id,
+                            deliveryMode: 'automatic',
+                            publishNow: true,
+                        },
+                    ],
+                })
+            ).rejects.toMatchObject({ code: 'approval_required' })
 
             const publication = await createApprovalDraft(database, store, project.id, 'policy')
             const request = await store.submitPublicationForApproval({

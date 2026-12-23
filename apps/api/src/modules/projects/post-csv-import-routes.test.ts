@@ -273,3 +273,34 @@ test('requires editor access and the matching API key capabilities', async () =>
         expect((await f.importCsv({ csv }, dispatch)).status).toBe(200)
     })
 })
+
+test('publishing now takes the server clock and the same rights as scheduling', async () => {
+    await fixture(async f => {
+        const create = (publication: object, credential?: string) =>
+            f.call(
+                `${f.root}/posts`,
+                'POST',
+                {
+                    sourceContent: { body: { text: 'Now', format: 'plain_text' }, media: [] },
+                    publications: [
+                        { channelId: f.channels[0]!.id, deliveryMode: 'manual', ...publication },
+                    ],
+                },
+                credential
+            )
+        const created = await create({ publishNow: true })
+        expect(created.status).toBe(201)
+        const { publications } = (await created.json()) as {
+            publications: { state: string; scheduledAt: number; createdAt: number }[]
+        }
+        expect(publications[0]).toMatchObject({ state: 'scheduled' })
+        expect(publications[0]!.scheduledAt).toBe(publications[0]!.createdAt)
+        // It replaces a time, so it cannot come with one.
+        expect((await create({ publishNow: true, scheduledAt: now + 60_000 })).status).toBe(400)
+
+        const manageOnly = await f.key(['publication:manage'])
+        expect((await create({ publishNow: true }, manageOnly)).status).toBe(403)
+        const dispatch = await f.key(['publication:manage', 'publication:dispatch'])
+        expect((await create({ publishNow: true }, dispatch)).status).toBe(201)
+    })
+})

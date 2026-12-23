@@ -639,7 +639,21 @@
     "queue_bulk_edit_done_label": "Concluído",
     "queue_bulk_edit_no_changes_message": "Escolha uma alteração para aplicar.",
     "queue_bulk_edit_cannot_title": "Não pode receber esta alteração",
-    "queue_bulk_edit_applied_message": "{count} publicações atualizadas.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} publicação atualizada.",
+                "countPlural=many": "{c} publicações atualizadas.",
+                "countPlural=other": "{c} publicações atualizadas."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "já etiquetado",
     "queue_bulk_edit_already_on_channel": "já neste canal",
     "queue_bulk_edit_more_posts": [

@@ -1459,6 +1459,12 @@ export const createPostBody = Type.Object(
                             'Create the publication as Planned instead of Scheduled: dated and visible, but it never publishes and never counts against cadence until somebody confirms it. Needs scheduledAt.',
                     })
                 ),
+                publishNow: Type.Optional(
+                    Type.Boolean({
+                        description:
+                            'Schedule the publication for this moment by the server clock. Replaces scheduledAt, and needs the same rights as scheduling.',
+                    })
+                ),
             }),
             { minItems: 1 }
         ),

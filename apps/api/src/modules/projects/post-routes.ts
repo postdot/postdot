@@ -1243,7 +1243,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     summary: 'Create a source post and its publications',
                     tags: ['Posts'],
                     description:
-                        'Omitting scheduledAt creates unscheduled destination drafts. Setting planned with scheduledAt creates a Planned publication instead of a Scheduled one: dated and visible, but it never publishes and never counts against cadence until somebody confirms it, and it needs no dispatch capability. API keys need publication:manage; supplying scheduledAt without planned also requires publication:dispatch. Target content must match the chosen channel profile. The examples use placeholder channel IDs that must be replaced. Never write a thread as one text with markers such as [Post 1/3], [Reply] or [Quote ...]: put the first message in the text, the next ones in targetContent.thread, a reply in the first comment, and a quote from another account in a separate post on that account’s channel. When the text has such markers on a channel with threads, the response carries structureWarnings with the proposed split; strict callers receive a 422 before the write and can acknowledge the warnings to keep intentional single-post text.',
+                        'Omitting scheduledAt creates unscheduled destination drafts. Setting planned with scheduledAt creates a Planned publication instead of a Scheduled one: dated and visible, but it never publishes and never counts against cadence until somebody confirms it, and it needs no dispatch capability. API keys need publication:manage; supplying scheduledAt without planned, or publishNow, also requires publication:dispatch. Target content must match the chosen channel profile. The examples use placeholder channel IDs that must be replaced. Never write a thread as one text with markers such as [Post 1/3], [Reply] or [Quote ...]: put the first message in the text, the next ones in targetContent.thread, a reply in the first comment, and a quote from another account in a separate post on that account’s channel. When the text has such markers on a channel with threads, the response carries structureWarnings with the proposed split; strict callers receive a 422 before the write and can acknowledge the warnings to keep intentional single-post text.',
                 },
             },
             async ({ apiKeyPermissions, authMethod, body, params, request, status, user }) => {
@@ -1266,7 +1266,8 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     authMethod === 'user_api_key' &&
                     body.publications.some(
                         publication =>
-                            publication.scheduledAt != null && publication.planned !== true
+                            publication.publishNow === true ||
+                            (publication.scheduledAt != null && publication.planned !== true)
                     ) &&
                     !apiKeyHasCapability(
                         apiKeyPermissions === undefined ? {} : apiKeyPermissions,
@@ -1281,7 +1282,10 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     })
                 }
                 for (const publication of body.publications) {
-                    if (publication.scheduledAt != null && publication.deliveryMode === 'automatic')
+                    if (
+                        (publication.publishNow === true || publication.scheduledAt != null) &&
+                        publication.deliveryMode === 'automatic'
+                    )
                         await options.quotes?.checkContent(
                             params.projectId,
                             publication.channelId,

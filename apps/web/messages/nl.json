@@ -627,7 +627,20 @@
     "queue_bulk_edit_done_label": "Gereed",
     "queue_bulk_edit_no_changes_message": "Kies een wijziging om toe te passen.",
     "queue_bulk_edit_cannot_title": "Kan deze wijziging niet overnemen",
-    "queue_bulk_edit_applied_message": "{count} berichten bijgewerkt.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} bericht bijgewerkt.",
+                "countPlural=other": "{c} berichten bijgewerkt."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "al getagd",
     "queue_bulk_edit_already_on_channel": "al op dit kanaal",
     "queue_bulk_edit_more_posts": [

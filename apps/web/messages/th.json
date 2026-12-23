@@ -627,7 +627,20 @@
     "queue_bulk_edit_done_label": "เสร็จ",
     "queue_bulk_edit_no_changes_message": "เลือกการเปลี่ยนแปลงที่จะใช้",
     "queue_bulk_edit_cannot_title": "ไม่สามารถรับการเปลี่ยนแปลงนี้ได้",
-    "queue_bulk_edit_applied_message": "อัปเดต {count} โพสต์แล้ว",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "อัปเดต {c} โพสต์แล้ว",
+                "countPlural=other": "อัปเดต {c} โพสต์แล้ว"
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "ติดแท็กแล้ว",
     "queue_bulk_edit_already_on_channel": "อยู่ในช่องนี้แล้ว",
     "queue_bulk_edit_more_posts": [

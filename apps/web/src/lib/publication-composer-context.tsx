@@ -127,8 +127,7 @@ function useComposerSession() {
         let scheduleError: DateTimeLocalError | null = null
         const publicationInputs = publicationTargets.map(target => {
             let scheduledTimestamp: number | null = null
-            if (mode === 'now') scheduledTimestamp = Date.now()
-            else if (mode === 'schedule' || mode === 'planned') {
+            if (mode === 'schedule' || mode === 'planned') {
                 const parsedSchedule = parseDateTimeLocal(target.scheduledAt, project.timeZone)
                 if (typeof parsedSchedule !== 'number') {
                     if (typeof parsedSchedule === 'string') scheduleError = parsedSchedule
@@ -148,6 +147,8 @@ function useComposerSession() {
                 channelId: target.channelId,
                 deliveryMode: target.deliveryMode,
                 scheduledAt: scheduledTimestamp,
+                // The server's clock says when now is: this one's now is already past on arrival.
+                ...(mode === 'now' ? { publishNow: true } : {}),
                 ...(mode === 'planned' ? { planned: true } : {}),
             }
         })

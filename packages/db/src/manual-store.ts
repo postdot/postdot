@@ -290,6 +290,8 @@ export interface CreatePostPublicationInput {
     /** Dated but unconfirmed: visible everywhere, publishes and counts nowhere until confirmed. */
     readonly planned?: boolean
     readonly tagIds?: readonly string[]
+    /** Schedules for this moment by the server clock; replaces `scheduledAt`. */
+    readonly publishNow?: boolean
 }
 
 export interface CreatePostInput {

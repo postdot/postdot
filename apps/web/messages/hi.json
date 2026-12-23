@@ -627,7 +627,20 @@
     "queue_bulk_edit_done_label": "हो गया",
     "queue_bulk_edit_no_changes_message": "लागू करने के लिए बदलाव चुनें।",
     "queue_bulk_edit_cannot_title": "यह बदलाव नहीं ले सकता",
-    "queue_bulk_edit_applied_message": "{count} पोस्ट अपडेट किए गए।",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "अपडेट की गई पोस्ट: {c}.",
+                "countPlural=other": "अपडेट की गई पोस्ट: {c}."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "पहले से टैग है",
     "queue_bulk_edit_already_on_channel": "पहले से इस चैनल पर है",
     "queue_bulk_edit_more_posts": [

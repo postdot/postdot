@@ -627,7 +627,20 @@
     "queue_bulk_edit_done_label": "Selesai",
     "queue_bulk_edit_no_changes_message": "Pilih perubahan untuk diterapkan.",
     "queue_bulk_edit_cannot_title": "Tidak dapat menerima perubahan ini",
-    "queue_bulk_edit_applied_message": "{count} postingan diperbarui.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} postingan diperbarui.",
+                "countPlural=other": "{c} postingan diperbarui."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "sudah diberi tag",
     "queue_bulk_edit_already_on_channel": "sudah di kanal ini",
     "queue_bulk_edit_more_posts": [

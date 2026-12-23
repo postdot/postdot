@@ -627,7 +627,20 @@
     "queue_bulk_edit_done_label": "تمام",
     "queue_bulk_edit_no_changes_message": "تغییری برای اعمال انتخاب کنید.",
     "queue_bulk_edit_cannot_title": "این تغییر را نمی‌تواند بپذیرد",
-    "queue_bulk_edit_applied_message": "{count} پست به‌روزرسانی شد.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} پست به‌روزرسانی شد.",
+                "countPlural=other": "{cE} پست به‌روزرسانی شد."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "از قبل برچسب دارد",
     "queue_bulk_edit_already_on_channel": "از قبل در این کانال است",
     "queue_bulk_edit_more_posts": [

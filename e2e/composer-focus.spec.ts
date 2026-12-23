@@ -62,21 +62,58 @@ test('publish now sends the post without a date, and only where something can be
     await page
         .getByRole('option', { name: en.publication_new_automatic_publication, exact: true })
         .click()
-    // The server would refuse a channel with no connected account: only the request matters.
-    let sent: { publications: { deliveryMode: string; scheduledAt: number }[] } | undefined
-    await page.route(`**/api/projects/${projectId}/posts`, route => {
-        sent = route.request().postDataJSON()
-        return route.fulfill({
-            status: 409,
-            json: { error: { code: 'channel_not_connected', message: 'Not connected' } },
+    // Nothing can leave through a channel with no account, and the menu says why.
+    await more.click()
+    await expect(publishNow).toBeDisabled()
+    await expect(publishNow).toContainText(en.publication_new_automatic_connection_required)
+    await page.keyboard.press('Escape')
+
+    // With an account, the real server takes the post: its clock says when now is.
+    const channels = await page.request.get(`/api/projects/${projectId}/channels`)
+    const [channel] = ((await channels.json()) as { channels: { id: string }[] }).channels
+    await page.route(`**/api/projects/${projectId}/publishers`, async route => {
+        const response = await route.fetch()
+        const body = await response.json()
+        await route.fulfill({
+            response,
+            json: {
+                ...body,
+                connections: [
+                    {
+                        id: 'synthetic-connection',
+                        projectId,
+                        channelId: channel!.id,
+                        providerId: 'mastodon',
+                        kind: 'mastodon',
+                        credentialId: 'synthetic-credential',
+                        connectedByActorId: 'operator',
+                        externalAccountId: '1',
+                        externalAccountName: 'desk',
+                        destination: { type: 'account', id: '1', name: 'desk' },
+                        state: 'active',
+                        createdAt: Date.now(),
+                        updatedAt: Date.now(),
+                    },
+                ],
+            },
         })
     })
+    await page.reload()
+    await expect(text(page)).toContainText('Straight away')
+    const created = page.waitForResponse(
+        response =>
+            response.url().endsWith(`/api/projects/${projectId}/posts`) &&
+            response.request().method() === 'POST'
+    )
     await more.click()
     await publishNow.click()
-    await expect.poll(() => sent?.publications[0]?.deliveryMode).toBe('automatic')
-    expect(Math.abs(sent!.publications[0]!.scheduledAt - Date.now())).toBeLessThan(30_000)
-    // A refusal keeps the text.
-    await expect(text(page)).toContainText('Straight away')
+    const response = await created
+    expect(response.status(), await response.text()).toBe(201)
+    const { publications } = (await response.json()) as {
+        publications: { deliveryMode: string; scheduledAt: number }[]
+    }
+    expect(publications[0]!.deliveryMode).toBe('automatic')
+    expect(Math.abs(publications[0]!.scheduledAt - Date.now())).toBeLessThan(30_000)
 })
 
 test('a thread starts under the text, before it is too long, and is saved with the post', async ({

@@ -651,7 +651,22 @@
     "queue_bulk_edit_done_label": "Готово",
     "queue_bulk_edit_no_changes_message": "Выберите изменение для применения.",
     "queue_bulk_edit_cannot_title": "Не может принять это изменение",
-    "queue_bulk_edit_applied_message": "Обновлено публикаций: {count}.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Обновлено публикаций: {c}.",
+                "countPlural=few": "Обновлено публикаций: {c}.",
+                "countPlural=many": "Обновлено публикаций: {c}.",
+                "countPlural=other": "Обновлено публикаций: {c}."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "уже с этой меткой",
     "queue_bulk_edit_already_on_channel": "уже в этом канале",
     "queue_bulk_edit_more_posts": [

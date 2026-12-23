@@ -393,7 +393,23 @@ export function createPublicationCreationStore(
 
     const createPostTransaction = defineTransaction(
         database,
-        async (input: CreatePostInput, existingPost?: Post): Promise<CreatedPost | null> => {
+        async (request: CreatePostInput, existingPost?: Post): Promise<CreatedPost | null> => {
+            const timestamp = requireTimestamp(options.now(), 'now')
+            // From here on "now" is a schedule like any other: every rule below that asks whether
+            // a publication has a time, the approval policy first, applies to it.
+            const input: CreatePostInput = {
+                ...request,
+                publications: request.publications.map(publication => {
+                    if (publication.publishNow !== true) return publication
+                    if (publication.scheduledAt != null || publication.planned === true) {
+                        throw new DomainInvariantError(
+                            'invalid_input',
+                            'publishNow replaces scheduledAt and planned'
+                        )
+                    }
+                    return { ...publication, scheduledAt: timestamp }
+                }),
+            }
             if (input.publications.length === 0) {
                 throw new DomainInvariantError(
                     'invalid_input',
@@ -442,7 +458,6 @@ export function createPublicationCreationStore(
                     composerDraft.revision === input.composerDraft.expectedRevision
             }
 
-            const timestamp = requireTimestamp(options.now(), 'now')
             const project = toProject(projectRow)
             const actor = toActor(actorRow)
             const post =

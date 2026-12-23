@@ -627,7 +627,20 @@
     "queue_bulk_edit_done_label": "Fertig",
     "queue_bulk_edit_no_changes_message": "Wählen Sie eine Änderung aus, die angewendet werden soll.",
     "queue_bulk_edit_cannot_title": "Kann diese Änderung nicht übernehmen",
-    "queue_bulk_edit_applied_message": "{count} Beiträge wurden aktualisiert.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} Beitrag wurde aktualisiert.",
+                "countPlural=other": "{c} Beiträge wurden aktualisiert."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "bereits verschlagwortet",
     "queue_bulk_edit_already_on_channel": "bereits in diesem Kanal",
     "queue_bulk_edit_more_posts": [

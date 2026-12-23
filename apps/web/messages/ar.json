@@ -675,7 +675,24 @@
     "queue_bulk_edit_done_label": "تم",
     "queue_bulk_edit_no_changes_message": "اختر تغييرًا لتطبيقه.",
     "queue_bulk_edit_cannot_title": "لا يمكنه قبول هذا التغيير",
-    "queue_bulk_edit_applied_message": "تم تحديث {count} منشورات.",
+    "queue_bulk_edit_applied_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "المنشورات المحدَّثة: {cA}.",
+                "countPlural=one": "المنشورات المحدَّثة: {cA}.",
+                "countPlural=two": "المنشورات المحدَّثة: {cA}.",
+                "countPlural=few": "المنشورات المحدَّثة: {cA}.",
+                "countPlural=many": "المنشورات المحدَّثة: {cA}.",
+                "countPlural=other": "المنشورات المحدَّثة: {cA}."
+            }
+        }
+    ],
     "queue_bulk_edit_already_tagged_message": "موسوم مسبقًا",
     "queue_bulk_edit_already_on_channel": "موجود مسبقًا على هذه القناة",
     "queue_bulk_edit_more_posts": [

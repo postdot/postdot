@@ -10,6 +10,7 @@ interface MessageCatalog {
 }
 
 interface LocaleCoverage {
+    readonly unknownPlaceholders: readonly string[]
     locale: string
     translated: number
     total: number
@@ -1944,6 +1945,7 @@ const hasFailure = reports.some(
     report =>
         report.missing.length > 0 ||
         report.extra.length > 0 ||
+        report.unknownPlaceholders.length > 0 ||
         report.unapprovedUnchanged.length > 0
 )
 
@@ -1964,6 +1966,10 @@ for (const report of reports) {
 
     if (report.extra.length > 0) {
         console.log(`  extra: ${report.extra.join(', ')}`)
+    }
+
+    if (report.unknownPlaceholders.length > 0) {
+        console.log(`  placeholders nobody fills: ${report.unknownPlaceholders.join(', ')}`)
     }
 
     if (report.unchanged.length > 0 && report.locale !== settings.baseLocale) {
@@ -2014,9 +2020,46 @@ async function measureLocale(locale: string): Promise<LocaleCoverage> {
         coverage: translated / baseKeys.length,
         missing,
         extra,
+        unknownPlaceholders: keys.flatMap(key =>
+            Object.hasOwn(baseCatalog, key)
+                ? unknownPlaceholders(catalog[key], baseCatalog[key]).map(
+                      name => `${key} {${name}}`
+                  )
+                : []
+        ),
         unchanged,
         unapprovedUnchanged,
     }
+}
+
+/** The names a message prints that neither it nor the base message provides. */
+function unknownPlaceholders(message: unknown, base: unknown) {
+    const provided = new Set([
+        ...messageParts(message).declared,
+        ...messageParts(base).inputs,
+        ...(typeof base === 'string' ? messageParts(base).printed : []),
+    ])
+    return [...new Set(messageParts(message).printed)].filter(name => !provided.has(name))
+}
+
+function messageParts(message: unknown) {
+    const variants = typeof message === 'string' ? [{ match: { all: message } }] : message
+    const parts = { declared: [] as string[], inputs: [] as string[], printed: [] as string[] }
+    if (!Array.isArray(variants)) return parts
+    for (const variant of variants as {
+        readonly declarations?: readonly string[]
+        readonly match?: Readonly<Record<string, string>>
+    }[]) {
+        for (const declaration of variant.declarations ?? []) {
+            const [, kind, name] = /^(input|local) (\w+)/.exec(declaration) ?? []
+            if (name === undefined) continue
+            parts.declared.push(name)
+            if (kind === 'input') parts.inputs.push(name)
+        }
+        for (const text of Object.values(variant.match ?? {}))
+            for (const [, name] of text.matchAll(/\{(\w+)\}/g)) parts.printed.push(name!)
+    }
+    return parts
 }
 
 async function readCatalog(locale: string): Promise<MessageCatalog> {

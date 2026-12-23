@@ -97,3 +97,39 @@ test('the first page shows a sign of life while the server is slow', async ({ pa
     await expect(page.getByRole('heading', { level: 1, name: en.queue_title })).toBeVisible()
     await expect(page.locator('[data-route-pending]')).toHaveCount(0)
 })
+
+test('a change made elsewhere reaches an open page with one more read', async ({ page }) => {
+    const projectId = await openProject(page)
+    const channels = await page.request.get(`/api/projects/${projectId}/channels`)
+    const [channel] = ((await channels.json()) as { channels: { id: string }[] }).channels
+    await page.goto(`/dashboard/projects/${projectId}/queue`)
+    await expect(page.getByRole('heading', { level: 1, name: en.queue_title })).toBeVisible()
+    // The page reads itself, then once more when its live connection opens.
+    await page.waitForLoadState('load')
+    await page.waitForTimeout(1_500)
+
+    let reads = 0
+    const list = new RegExp(`/api/projects/${projectId}/publications(\\?|$)`)
+    page.on('request', request => {
+        if (request.method() === 'GET' && list.test(request.url())) reads++
+    })
+    const created = await page.request.post(`/api/projects/${projectId}/posts`, {
+        data: {
+            sourceContent: { body: { format: 'plain_text', text: 'Written elsewhere' }, media: [] },
+            publications: [
+                {
+                    channelId: channel!.id,
+                    deliveryMode: 'manual',
+                    scheduledAt: Date.now() + 86_400_000,
+                },
+            ],
+        },
+    })
+    expect(created.ok()).toBe(true)
+    await expect(page.getByText('Written elsewhere').first()).toBeVisible()
+    await page.waitForTimeout(1_500)
+    // Every open tab used to read the whole list four times for each change anyone made. A post
+    // announces itself and its channel copy, so a second round may follow the first.
+    expect(reads).toBeGreaterThan(0)
+    expect(reads).toBeLessThanOrEqual(2 * readsPerRound)
+})
