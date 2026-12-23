@@ -12,6 +12,7 @@
         ".autonomos/benchmarks/*.json",
         ".turbo/**",
         ".worktrees/**",
+        "apps/mobile/assets/fonts/editor/LICENSES.txt",
         "apps/mobile/src/lib/studio-messages/**",
         "apps/web/messages/**",
         "apps/api/src/modules/notifications/catalogs/**",
