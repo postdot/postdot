@@ -77,15 +77,23 @@ export function createNotificationProjectionRuntime(
         state = recoveryRequired ? 'recovering' : 'running'
         let needsContinuation = false
         try {
+            // One project that fails is tried again later: the others still get their notices.
+            const failures: unknown[] = []
             for (const projectId of projectIds ?? (await notifications.listProjectIds())) {
                 let batches = 0
                 let hasMore = false
-                do {
-                    hasMore = (await notifications.project(projectId)).hasMore
-                    batches += 1
-                } while (hasMore && batches < maximumBatchesPerProject)
+                try {
+                    do {
+                        hasMore = (await notifications.project(projectId)).hasMore
+                        batches += 1
+                    } while (hasMore && batches < maximumBatchesPerProject)
+                } catch (error) {
+                    failures.push(error)
+                    continue
+                }
                 if (hasMore) needsContinuation = true
             }
+            if (failures.length > 0) throw failures[0]
             recoveryRequired = needsContinuation
             if (needsContinuation) {
                 state = started ? 'recovering' : 'idle'

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { readBoundedRequestBytes } from './request-body'
+import { guardRequestBody, readBoundedRequestBytes } from './request-body'
 
 test('bounds streamed bodies without trusting their declared length', async () => {
     let cancelled = false
@@ -59,3 +59,23 @@ test.each([8, 9])(
         }
     }
 )
+
+test('refuses a null character no database can keep, and leaves the rest readable', async () => {
+    const guarded = async (body: string, path = '/api/things') => {
+        const context = {
+            request: new Request(`https://postdot.local${path}`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body,
+            }),
+        }
+        const refusal = await guardRequestBody(context)
+        return refusal?.status ?? (await context.request.text())
+    }
+    expect(await guarded(JSON.stringify({ list: [{ deep: 'a\u0000b' }] }))).toBe(400)
+    expect(await guarded('{}', '/api/things/%00')).toBe(400)
+    expect(await guarded('{}', '/api/things?q=%00')).toBe(400)
+    // Someone writing about it: a backslash and letters, not the character.
+    const written = JSON.stringify({ text: 'Never store \\u0000. Été 🌊' })
+    expect(await guarded(written)).toBe(written)
+})

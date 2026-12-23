@@ -230,6 +230,13 @@ export function createPersonalNotificationStore(
     const journal = createEventJournalStore(database)
     const channelIds = options.channelIds.map(requireChannelId)
     const emailChannelId = requireChannelId(options.emailChannelId)
+    /** A channel this installation has: the tables refuse any other. */
+    const requireKnownChannel = (value: string): string => {
+        const channel = requireChannelId(value)
+        if (!channelIds.includes(channel))
+            throw new DomainInvariantError('invalid_input', 'notification channel is unknown')
+        return channel
+    }
 
     const accountStatement = sql.statement<AccountRow, [string]>(
         'select email, email_verified as verified, language from "user" where id = ?1 and coalesce(banned, 0) = 0'
@@ -964,7 +971,7 @@ export function createPersonalNotificationStore(
                     'notification event kind is invalid'
                 )
             }
-            const validChannel = requireChannelId(channel)
+            const validChannel = requireKnownChannel(channel)
             await upsertPreferenceStatement.run(
                 createId(),
                 id,
@@ -981,7 +988,7 @@ export function createPersonalNotificationStore(
             input: PersonalChannelConfigInput
         ): Promise<PersonalChannelSettings> {
             const id = requireNonBlank(userId, 'userId')
-            const validChannel = requireChannelId(channel)
+            const validChannel = requireKnownChannel(channel)
             const configuration: Record<string, string> = {}
             for (const [key, value] of Object.entries(input.configuration)) {
                 if (typeof value !== 'string')

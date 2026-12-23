@@ -81,6 +81,8 @@ export function notificationContent(
     ) {
         return { title: m.notification_connection_title({}, { locale }) }
     }
+    const personal = notificationPersonalCopy(notification, locale)
+    if (personal !== null) return { title: personal }
     // A client decision is stored with one of two owned titles, and its reviewer's name lives in
     // the body, so the kind and title name the line without reading a person out of it.
     if (notification.kind === 'client_review_decided') {
@@ -147,6 +149,19 @@ export function notificationChannelSummary(names: readonly string[], locale: Loc
             )
         )
     return formatList(parts, locale)
+}
+
+/** What a notice addressed to one person says: nothing was published, and no channel is named. */
+export function notificationPersonalCopy(
+    notification: Pick<Notification, 'kind'>,
+    locale: Locale
+): string | null {
+    ensureLocaleCatalog(locale)
+    if (notification.kind === 'post_comment_mention')
+        return m.personal_notifications_event_post_comment_mention({}, { locale })
+    if (notification.kind === 'post_assigned')
+        return m.personal_notifications_event_post_assigned_label({}, { locale })
+    return null
 }
 
 export function notificationOutcomeCopy(

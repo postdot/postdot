@@ -123,6 +123,26 @@ describe('notification projection runtime', () => {
         expect(runtime.state).toBe('idle')
     })
 
+    it('serves the other projects when one of them fails', async () => {
+        const served: string[] = []
+        const errors: unknown[] = []
+        const runtime = createNotificationProjectionRuntime(
+            {
+                listProjectIds: async () => ['stuck', 'healthy'],
+                project: async projectId => {
+                    if (projectId === 'stuck') throw new Error('refused')
+                    served.push(projectId)
+                    return { scanned: 1, created: 1, hasMore: false }
+                },
+            },
+            { onError: error => errors.push(error) }
+        )
+        await runtime.runNow()
+        expect(served).toEqual(['healthy'])
+        expect(errors).toHaveLength(1)
+        expect(runtime.state).toBe('failed')
+    })
+
     it('rejects invalid intervals', () => {
         expect(() =>
             createNotificationProjectionRuntime(

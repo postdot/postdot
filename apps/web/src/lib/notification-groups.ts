@@ -38,7 +38,10 @@ export function notificationChannels(group: NotificationGroup) {
     return [
         ...new Map(
             group.members.flatMap(item =>
-                item.context ? [[item.context.channel.id, item.context.channel] as const] : []
+                // A mention or an assignment can be about the post alone, without a channel.
+                item.context?.channel.id
+                    ? [[item.context.channel.id, item.context.channel] as const]
+                    : []
             )
         ).values(),
     ]
