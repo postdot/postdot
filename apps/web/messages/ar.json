@@ -6554,7 +6554,7 @@
     "image_align_bottom_label": "محاذاة لأسفل",
     "image_color_hue_label": "تدرج اللون",
     "image_color_shade_label": "التشبع والسطوع",
-    "image_color_pick_label": "التقاط لون من الشاشة",
+    "image_color_pick_label": "التقاط لون من الصورة",
     "image_color_hex_label": "الرمز السداسي عشري",
     "image_color_used_label": "في هذه الصورة",
     "image_discard_title": "هل تريد تجاهل التغييرات؟",
@@ -6582,5 +6582,9 @@
     "image_font_display_label": "ملصقات",
     "image_font_hand_label": "خط اليد",
     "image_font_mono_label": "عرض ثابت",
-    "image_font_arabic_label": "عربي"
+    "image_font_arabic_label": "عربي",
+    "image_group_label": "مجموعة",
+    "image_group_action": "تجميع التحديد",
+    "image_ungroup_action": "فك التجميع",
+    "image_cut_label": "قص"
 }

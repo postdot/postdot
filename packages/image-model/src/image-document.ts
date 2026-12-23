@@ -36,6 +36,8 @@ interface LayerBase {
     opacity: number
     hidden: boolean
     locked: boolean
+    /** Layers sharing it are neighbours in the stack, and are picked and moved as one. */
+    group: string | null
 }
 
 export interface TextLayer extends LayerBase {
@@ -109,12 +111,20 @@ export const PAGE_PRESETS: Record<Exclude<PagePreset, 'original'>, Size> = {
 let made = 0
 
 /** Unique in a document is enough, and works where a page or a phone has no `crypto`. */
-function layerId(): string {
+export function layerId(): string {
     made += 1
     return `${Date.now().toString(36)}-${made.toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
-const base = { x: 0, y: 0, rotation: 0, opacity: 1, hidden: false, locked: false }
+const base = {
+    x: 0,
+    y: 0,
+    rotation: 0,
+    opacity: 1,
+    hidden: false,
+    locked: false,
+    group: null,
+}
 
 export function createText(overrides: Partial<TextLayer> = {}): TextLayer {
     return {
@@ -402,47 +412,6 @@ export function textStyle(style: TextStyle, fontSize: number, ink: string): Part
     }
 }
 
-export type LayerMove = 'forward' | 'backward' | 'front' | 'back'
-
-/** Moves the given layers in the stack. The photo always stays underneath. */
-export function reorder(
-    document: ImageDocument,
-    ids: ReadonlySet<string>,
-    move: LayerMove
-): ImageDocument {
-    const photo = basePhoto(document)
-    const layers = document.layers.filter(layer => layer !== photo)
-    const moving = layers.filter(layer => ids.has(layer.id))
-    if (moving.length === 0) return document
-    if (move === 'front' || move === 'back') {
-        const rest = layers.filter(layer => !ids.has(layer.id))
-        layers.splice(
-            0,
-            layers.length,
-            ...(move === 'front' ? [...rest, ...moving] : [...moving, ...rest])
-        )
-    } else {
-        const step = move === 'forward' ? 1 : -1
-        for (const layer of step === 1 ? [...moving].reverse() : moving) {
-            const index = layers.indexOf(layer)
-            const other = layers[index + step]
-            if (other === undefined || ids.has(other.id)) continue
-            layers[index] = other
-            layers[index + step] = layer
-        }
-    }
-    return { ...document, layers: photo ? [photo, ...layers] : layers }
-}
-
-/** Puts one layer at a position of the stack, 0 being the bottom. */
-export function moveToIndex(document: ImageDocument, id: string, index: number): ImageDocument {
-    const layer = document.layers.find(item => item.id === id)
-    if (!layer || layer === basePhoto(document)) return document
-    const layers = document.layers.filter(item => item !== layer)
-    layers.splice(Math.max(basePhoto(document) ? 1 : 0, index), 0, layer)
-    return { ...document, layers }
-}
-
 /** Colors the document already uses, most recent object first. */
 export function documentColors(document: ImageDocument): string[] {
     const colors = [...document.layers].reverse().flatMap(layer => {
@@ -497,6 +466,7 @@ function readBase(value: Fields) {
         opacity: number(value.opacity, 1, 0, 1),
         hidden: value.hidden === true,
         locked: value.locked === true,
+        group: typeof value.group === 'string' && value.group !== '' ? value.group : null,
     }
 }
 

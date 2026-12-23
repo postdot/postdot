@@ -15,15 +15,17 @@ import {
     toggleBold,
     visibleSize,
     patchLayers,
+    copyLayers,
+    groupLayers,
+    ungroupLayers,
+    wholeGroup,
+    withGroups,
+    type LayerPatch,
 } from '@postdot/image-model'
 import { Alert, AlertDescription } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import { ButtonGroup } from '@postdot/ui/components/button-group'
-import {
-    ContextMenu,
-    ContextMenuContent,
-    ContextMenuTrigger,
-} from '@postdot/ui/components/context-menu'
+import { ContextMenu, ContextMenuTrigger } from '@postdot/ui/components/context-menu'
 import {
     Dialog,
     DialogContent,
@@ -48,7 +50,6 @@ import { useBlocker } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { MediaReference } from '@/lib/api'
-import { randomId } from '@/lib/random-id'
 import * as m from '@/paraglide/messages.js'
 
 import { ImageCanvas, type ImageCanvasHandle, type Tool } from './canvas/image-canvas'
@@ -59,7 +60,9 @@ import { CropWorkspace } from './crop-workspace'
 import { EditorHeader, UndoButtons } from './editor-header'
 import { fitText, forgetLayouts, layerHeight } from './model/text-layout'
 import { useHistory } from './model/use-history'
+import { PickFromImage } from './panels/color-picker'
 import { Inspector } from './panels/inspector'
+import { LayerMenu, type LayerActions } from './panels/layer-menu'
 import { LayersPanel } from './panels/layers-panel'
 import { Toolbar, TOOL_KEYS } from './panels/toolbar'
 import { defaultFormat, renderFile, type SaveFormat } from './save-image'
@@ -95,6 +98,7 @@ export function EditorWorkspace({
     const [tool, setTool] = useState<Tool>('select')
     const [editing, setEditing] = useState<{ id: string; before?: ImageDocument } | null>(null)
     const [cropping, setCropping] = useState<string | null>(null)
+    const [picking, setPicking] = useState<{ use: (color: string) => void } | null>(null)
     const [panning, setPanning] = useState(false)
     const [layersOpen, setLayersOpen] = useState(false)
     const [saving, setSaving] = useState(false)
@@ -197,9 +201,7 @@ export function EditorWorkspace({
 
     function duplicate(layers: readonly Layer[], shift: number) {
         add(
-            layers.map(layer => ({
-                ...layer,
-                id: randomId(),
+            copyLayers(layers, layer => ({
                 locked: false,
                 x: layer.x + shift,
                 y: layer.y + shift,
@@ -302,9 +304,47 @@ export function EditorWorkspace({
     /** One step back: the drag, the typing, the tool, then the selection. */
     function escape() {
         if (canvas.current?.cancelGesture()) return
+        if (picking !== null) return setPicking(null)
         if (editing !== null) finishText()
         else if (tool !== 'select') setTool('select')
         else setSelection([])
+    }
+
+    function copy(cutting: boolean): boolean {
+        if (selected.length === 0) return false
+        clipboard.current = selected
+        if (cutting) remove(selection)
+        return true
+    }
+
+    function group() {
+        history.update(current => groupLayers(current, selection))
+        setSelection(withGroups(history.read(), selection))
+    }
+
+    function toggle(what: 'hidden' | 'locked') {
+        const patch: LayerPatch = { [what]: !selected.every(layer => layer[what]) }
+        history.update(current => patchLayers(current, selection, () => patch))
+    }
+
+    /** The color of the picked object, or of an empty page, taken from the image. */
+    function pickMainColor(): boolean {
+        const layer = selected[0]
+        const patch = (color: string): LayerPatch | null => {
+            if (layer?.kind === 'text') return { color }
+            if (layer?.kind !== 'shape') return null
+            return layer.fill === null ? { stroke: color } : { fill: color }
+        }
+        if (layer ? patch('#000000') === null : photo !== null) return false
+        setPicking({
+            use: color =>
+                history.update(current =>
+                    layer
+                        ? patchLayers(current, [layer.id], () => patch(color) ?? {})
+                        : { ...current, page: { ...current.page, color } }
+                ),
+        })
+        return true
     }
 
     /** Ctrl B and Ctrl I, while typing too. */
@@ -328,8 +368,15 @@ export function EditorWorkspace({
 
     function shortcut(event: KeyboardEvent): boolean {
         const key = event.key.toLowerCase()
+        if ((event.ctrlKey || event.metaKey) && event.shiftKey && 'ghl'.includes(key)) {
+            if (selected.length === 0) return true
+            if (key === 'g') history.update(current => ungroupLayers(current, selection))
+            else toggle(key === 'h' ? 'hidden' : 'locked')
+            return true
+        }
         if (event.ctrlKey || event.metaKey) {
-            if (key === 'z') (event.shiftKey ? history.redo : history.undo)()
+            if (key === 'g') group()
+            else if (key === 'z') (event.shiftKey ? history.redo : history.undo)()
             else if (key === 'y') history.redo()
             else if (key === 'd') duplicate(selected, nudgeStep)
             else if (key === 'a')
@@ -352,6 +399,7 @@ export function EditorWorkspace({
         else if (event.code === 'Digit1' && event.shiftKey) canvasView.fit()
         else if (key === 'enter' && selected.length === 1 && selected[0]!.kind === 'text')
             editText(selected[0]!.id)
+        else if (key === 'i' && pickMainColor()) return true
         else if (key === 'c' && cropTarget) setCropping(cropTarget.id)
         else if (TOOL_KEYS[key] && !event.shiftKey) setTool(TOOL_KEYS[key])
         else if (key.startsWith('arrow') && selected.length > 0) {
@@ -386,20 +434,40 @@ export function EditorWorkspace({
         shortcut,
         styleText,
         setPanning,
-        copy: cutting => {
-            if (selected.length === 0) return false
-            clipboard.current = selected
-            if (cutting) remove(selection)
-            return true
-        },
+        copy,
         paste,
         addFiles: files => void addFiles(files),
     })
 
+    const takeFromImage = (use: (color: string) => void) => setPicking({ use })
     const zoom = Math.round(canvasView.view.scale * 100)
     const primary = '#2563eb'
+    const actions: LayerActions = {
+        picked: selected.length > 0,
+        canPaste: clipboard.current.length > 0,
+        canGroup:
+            selected.filter(layer => layer !== photo).length > 1 &&
+            wholeGroup(doc, selection) === null,
+        canUngroup: selected.some(layer => layer.group !== null),
+        hidden: selected.every(layer => layer.hidden),
+        locked: selected.every(layer => layer.locked),
+        copy,
+        paste,
+        duplicate: () => duplicate(selected, nudgeStep),
+        group,
+        ungroup: () => history.update(current => ungroupLayers(current, selection)),
+        toggle,
+        move,
+        remove: () => remove(selection),
+    }
     const layersPanel = (
-        <LayersPanel history={history} images={images} selection={selection} onSelect={select} />
+        <LayersPanel
+            history={history}
+            images={images}
+            selection={selection}
+            menu={<LayerMenu actions={actions} />}
+            onSelect={select}
+        />
     )
 
     const leave = (
@@ -463,7 +531,7 @@ export function EditorWorkspace({
     }
 
     return (
-        <>
+        <PickFromImage value={takeFromImage}>
             <EditorHeader asset={asset} onClose={() => requestClose.current()}>
                 <UndoButtons history={history} disabled={saving} />
                 <div className="ms-auto flex items-center gap-1">
@@ -603,60 +671,16 @@ export function EditorWorkspace({
                                 }
                                 onFinishText={finishText}
                                 onCrop={setCropping}
+                                onPickColor={
+                                    picking &&
+                                    (color => {
+                                        setPicking(null)
+                                        picking.use(color)
+                                    })
+                                }
                             />
                         </ContextMenuTrigger>
-                        <ContextMenuContent>
-                            {selected.length > 0 ? (
-                                <>
-                                    <DropdownMenuItem
-                                        onClick={() => {
-                                            clipboard.current = selected
-                                        }}>
-                                        {m.common_copy()}
-                                        <DropdownMenuShortcut>Ctrl C</DropdownMenuShortcut>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        onClick={() => duplicate(selected, nudgeStep)}>
-                                        {m.queue_duplicate_draft()}
-                                        <DropdownMenuShortcut>Ctrl D</DropdownMenuShortcut>
-                                    </DropdownMenuItem>
-                                </>
-                            ) : null}
-                            {clipboard.current.length > 0 ? (
-                                <DropdownMenuItem onClick={paste}>
-                                    {m.image_paste_label()}
-                                    <DropdownMenuShortcut>Ctrl V</DropdownMenuShortcut>
-                                </DropdownMenuItem>
-                            ) : null}
-                            {selected.length > 0 ? (
-                                <>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem onClick={() => move('front')}>
-                                        {m.image_layer_front_label()}
-                                        <DropdownMenuShortcut>]</DropdownMenuShortcut>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => move('forward')}>
-                                        {m.image_layer_forward_label()}
-                                        <DropdownMenuShortcut>Ctrl ]</DropdownMenuShortcut>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => move('backward')}>
-                                        {m.image_layer_backward_label()}
-                                        <DropdownMenuShortcut>Ctrl [</DropdownMenuShortcut>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => move('back')}>
-                                        {m.image_layer_back_label()}
-                                        <DropdownMenuShortcut>[</DropdownMenuShortcut>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem
-                                        variant="destructive"
-                                        onClick={() => remove(selection)}>
-                                        {m.common_delete()}
-                                        <DropdownMenuShortcut>Del</DropdownMenuShortcut>
-                                    </DropdownMenuItem>
-                                </>
-                            ) : null}
-                        </ContextMenuContent>
+                        <LayerMenu actions={actions} />
                     </ContextMenu>
                     <Toolbar
                         tool={tool}
@@ -664,6 +688,7 @@ export function EditorWorkspace({
                         canCrop={cropTarget !== null}
                         onTool={next => {
                             finishText()
+                            setPicking(null)
                             setTool(next)
                         }}
                         onCrop={() => cropTarget && setCropping(cropTarget.id)}
@@ -700,6 +725,6 @@ export function EditorWorkspace({
                 </aside>
             </div>
             {leave}
-        </>
+        </PickFromImage>
     )
 }

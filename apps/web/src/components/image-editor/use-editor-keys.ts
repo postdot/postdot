@@ -31,6 +31,23 @@ export function useEditorKeys(keys: EditorKeys) {
     live.current = keys
 
     useEffect(() => {
+        // Copying does not wait for the browser's own event: some send none when no text is
+        // selected. That event, when it comes, only leaves the mark.
+        let copied = false
+        let marked = true
+        let pasting: ReturnType<typeof setTimeout> | undefined
+        const clipboardKey = (event: KeyboardEvent, now: EditorKeys) => {
+            const key = event.key.toLowerCase()
+            if (event.shiftKey || event.altKey) return
+            if (key === 'c' || key === 'x') {
+                if (!now.copy?.(key === 'x')) return
+                copied = true
+                marked = false
+            } else if (key === 'v') {
+                clearTimeout(pasting)
+                pasting = setTimeout(() => live.current.paste?.(), 120)
+            }
+        }
         const onKeyDown = (event: KeyboardEvent) => {
             const now = live.current
             if (!now.enabled || event.defaultPrevented || document.querySelector(POPUP)) return
@@ -49,6 +66,7 @@ export function useEditorKeys(keys: EditorKeys) {
                 if (now.styleText?.(event.key.toLowerCase())) return take()
             }
             if (inField(event.target)) return
+            if ((event.ctrlKey || event.metaKey) && !event.repeat) clipboardKey(event, now)
             const control =
                 event.target instanceof Element &&
                 event.target.closest('button, [role="slider"], input[type="range"]') !== null
@@ -68,18 +86,23 @@ export function useEditorKeys(keys: EditorKeys) {
         const onCopy = (event: ClipboardEvent) => {
             const now = live.current
             if (!now.enabled || inField(event.target)) return
-            if (!now.copy?.(event.type === 'cut')) return
+            // From the browser's own menu there was no key.
+            if (!copied && !now.copy?.(event.type === 'cut')) return
+            copied = false
+            marked = true
             event.preventDefault()
             // Leaves a mark so that a later paste can tell our copy from a newer one.
             event.clipboardData?.setData('text/plain', LAYERS_MARK)
         }
         const onPaste = (event: ClipboardEvent) => {
+            clearTimeout(pasting)
             const now = live.current
             if (!now.enabled || inField(event.target)) return
             const files = [...(event.clipboardData?.files ?? [])]
             const text = event.clipboardData?.getData('text/plain')
             if (files.some(file => file.type.startsWith('image/'))) now.addFiles?.(files)
-            else if (text === LAYERS_MARK) now.paste?.()
+            // An unmarked copy of ours is the latest one all the same.
+            else if (text === LAYERS_MARK || !marked) now.paste?.()
             else return
             event.preventDefault()
         }
@@ -89,6 +112,7 @@ export function useEditorKeys(keys: EditorKeys) {
         window.addEventListener('cut', onCopy)
         window.addEventListener('paste', onPaste)
         return () => {
+            clearTimeout(pasting)
             window.removeEventListener('keydown', onKeyDown, { capture: true })
             window.removeEventListener('keyup', onKeyUp)
             window.removeEventListener('copy', onCopy)

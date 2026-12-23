@@ -6156,7 +6156,7 @@
     "image_align_bottom_label": "จัดชิดล่าง",
     "image_color_hue_label": "เฉดสี",
     "image_color_shade_label": "ความอิ่มสีและความสว่าง",
-    "image_color_pick_label": "เลือกสีจากหน้าจอ",
+    "image_color_pick_label": "เลือกสีจากภาพ",
     "image_color_hex_label": "รหัสเลขฐานสิบหก",
     "image_color_used_label": "ในภาพนี้",
     "image_discard_title": "ทิ้งการเปลี่ยนแปลงหรือไม่",
@@ -6184,5 +6184,9 @@
     "image_font_display_label": "โปสเตอร์",
     "image_font_hand_label": "ลายมือ",
     "image_font_mono_label": "ความกว้างคงที่",
-    "image_font_arabic_label": "อาหรับ"
+    "image_font_arabic_label": "อาหรับ",
+    "image_group_label": "กลุ่ม",
+    "image_group_action": "จัดกลุ่มรายการที่เลือก",
+    "image_ungroup_action": "ยกเลิกกลุ่ม",
+    "image_cut_label": "ตัด"
 }

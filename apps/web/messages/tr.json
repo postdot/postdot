@@ -6162,7 +6162,7 @@
     "image_align_bottom_label": "Alta hizala",
     "image_color_hue_label": "Ton",
     "image_color_shade_label": "Doygunluk ve parlaklık",
-    "image_color_pick_label": "Ekrandan seç",
+    "image_color_pick_label": "Görselden renk al",
     "image_color_hex_label": "Onaltılık kod",
     "image_color_used_label": "Bu görselde",
     "image_discard_title": "Değişiklikler silinsin mi?",
@@ -6190,5 +6190,9 @@
     "image_font_display_label": "Afiş",
     "image_font_hand_label": "El yazısı",
     "image_font_mono_label": "Sabit genişlik",
-    "image_font_arabic_label": "Arapça"
+    "image_font_arabic_label": "Arapça",
+    "image_group_label": "Grup",
+    "image_group_action": "Seçimi grupla",
+    "image_ungroup_action": "Grubu çöz",
+    "image_cut_label": "Kes"
 }

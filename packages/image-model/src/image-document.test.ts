@@ -10,10 +10,8 @@ import {
     createText,
     applyCrop,
     createBlur,
-    moveToIndex,
     parseDocument,
     refitPhoto,
-    reorder,
     resizePage,
     type ImageDocument,
     type Layer,
@@ -176,31 +174,5 @@ describe('page size', () => {
         const next = applyCrop(start, sticker.id, state, image, heightOf)
         expect(next.page).toEqual(start.page)
         expect(next.layers[1]).toMatchObject({ x: 100, y: 100, width: 100, height: 100 })
-    })
-})
-
-describe('stacking', () => {
-    const [a, b, c] = ['a', 'b', 'c'].map(id => createText({ id })) as [Layer, Layer, Layer]
-    const document = withLayers(createPhotoDocument('photo', { width: 100, height: 100 }), a, b, c)
-    const photo = document.layers[0]!.id
-
-    it('moves objects while the photo stays underneath', () => {
-        const move = (id: string, to: Parameters<typeof reorder>[2]) =>
-            ids(reorder(document, new Set([id]), to))
-        expect(move('a', 'front')).toEqual([photo, 'b', 'c', 'a'])
-        expect(move('c', 'back')).toEqual([photo, 'c', 'a', 'b'])
-        expect(move('a', 'forward')).toEqual([photo, 'b', 'a', 'c'])
-        expect(move('a', 'backward')).toEqual([photo, 'a', 'b', 'c'])
-        expect(ids(moveToIndex(document, 'c', 0))).toEqual([photo, 'c', 'a', 'b'])
-        expect(ids(moveToIndex(document, photo, 3))).toEqual(ids(document))
-    })
-
-    it('keeps the order of several objects moved together', () => {
-        expect(ids(reorder(document, new Set(['a', 'b']), 'forward'))).toEqual([
-            photo,
-            'c',
-            'a',
-            'b',
-        ])
     })
 })

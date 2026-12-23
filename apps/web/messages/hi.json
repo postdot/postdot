@@ -6162,7 +6162,7 @@
     "image_align_bottom_label": "नीचे संरेखित करें",
     "image_color_hue_label": "वर्ण",
     "image_color_shade_label": "संतृप्ति और चमक",
-    "image_color_pick_label": "स्क्रीन से रंग चुनें",
+    "image_color_pick_label": "छवि से रंग चुनें",
     "image_color_hex_label": "हेक्स कोड",
     "image_color_used_label": "इस छवि में",
     "image_discard_title": "बदलाव छोड़ दें?",
@@ -6190,5 +6190,9 @@
     "image_font_display_label": "पोस्टर",
     "image_font_hand_label": "हस्तलिखित",
     "image_font_mono_label": "समान चौड़ाई",
-    "image_font_arabic_label": "अरबी"
+    "image_font_arabic_label": "अरबी",
+    "image_group_label": "समूह",
+    "image_group_action": "चुने हुए को समूह बनाएँ",
+    "image_ungroup_action": "समूह हटाएँ",
+    "image_cut_label": "काटें"
 }

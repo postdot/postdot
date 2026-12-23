@@ -6162,7 +6162,7 @@
     "image_align_bottom_label": "نیچے سیدھ میں لائیں",
     "image_color_hue_label": "رنگت",
     "image_color_shade_label": "سیرابی اور چمک",
-    "image_color_pick_label": "اسکرین سے رنگ لیں",
+    "image_color_pick_label": "تصویر سے رنگ لیں",
     "image_color_hex_label": "ہیکس کوڈ",
     "image_color_used_label": "اس تصویر میں",
     "image_discard_title": "تبدیلیاں رد کریں؟",
@@ -6190,5 +6190,9 @@
     "image_font_display_label": "پوسٹر",
     "image_font_hand_label": "دستی تحریر",
     "image_font_mono_label": "یکساں چوڑائی",
-    "image_font_arabic_label": "عربی"
+    "image_font_arabic_label": "عربی",
+    "image_group_label": "گروپ",
+    "image_group_action": "منتخب کو گروپ کریں",
+    "image_ungroup_action": "گروپ ختم کریں",
+    "image_cut_label": "کاٹیں"
 }

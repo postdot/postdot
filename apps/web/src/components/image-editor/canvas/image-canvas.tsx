@@ -34,7 +34,14 @@ import {
     snapBounds,
     snapRotationDegrees,
     type TextLayer,
+    copyLayers,
+    layersBounds,
     patchLayers,
+    scaleLayers,
+    turnLayers,
+    wholeGroup,
+    withGroup,
+    withGroups,
 } from '@postdot/image-model'
 import {
     useEffect,
@@ -46,12 +53,12 @@ import {
     type Ref,
 } from 'react'
 
-import { randomId } from '@/lib/random-id'
 import * as m from '@/paraglide/messages.js'
 
 import { fitText, layerHeight, layoutText } from '../model/text-layout'
 import type { History } from '../model/use-history'
 import type { LayerImages } from './layer-images'
+import { Loupe, type LoupeHandle } from './loupe'
 import { paintDocument, paintTransparency } from './paint'
 import { useCanvasPainting, useCanvasSurface, type CanvasView } from './use-canvas-view'
 
@@ -82,6 +89,8 @@ interface ImageCanvasProps {
     readonly onTextChange: (id: string, text: string) => void
     readonly onFinishText: () => void
     readonly onCrop: (id: string) => void
+    /** While set, a press takes the color under the pointer instead of using a tool. */
+    readonly onPickColor: ((color: string) => void) | null
 }
 
 interface Gesture {
@@ -146,6 +155,7 @@ export function ImageCanvas({
     onTextChange,
     onFinishText,
     onCrop,
+    onPickColor,
 }: ImageCanvasProps) {
     const { view, setView, zoomTo } = canvasView
     const { document: doc } = history
@@ -158,6 +168,7 @@ export function ImageCanvas({
     const [marquee, setMarquee] = useState<Bounds | null>(null)
     const [hoverId, setHoverId] = useState<string | null>(null)
     const [turning, setTurning] = useState(false)
+    const loupe = useRef<LoupeHandle>(null)
 
     useCanvasSurface(container, canvasView)
     useCanvasPainting(
@@ -203,6 +214,94 @@ export function ImageCanvas({
     })
     const px = (screenPixels: number) => screenPixels / view.scale
 
+    /** What a press on a layer picks: its group, unless one of the group was already picked alone. */
+    function picksOf(layer: Layer, alone = false): string[] {
+        const group = withGroup(history.read(), layer.id)
+        const inside =
+            selection.length > 0 &&
+            selection.length < group.length &&
+            selection.every(id => group.includes(id))
+        return alone || inside ? [layer.id] : group
+    }
+
+    /** Several objects are resized and turned as one picture. */
+    function severalPicked(): { layers: Layer[]; box: PlacedBox } | null {
+        const layers = history
+            .read()
+            .layers.filter(layer => selection.includes(layer.id) && !layer.hidden)
+        if (layers.length < 2 || layers.some(layer => layer.locked) || editingId) return null
+        return { layers, box: { ...layersBounds(layers, layerHeight), rotation: 0 } }
+    }
+
+    function transformSeveral(
+        { layers, box }: { layers: Layer[]; box: PlacedBox },
+        hit: { mode: 'rotate' | 'resize'; handle: ResizeHandle },
+        from: Point
+    ): Gesture {
+        const center = boxCenter(box)
+        const startAngle = pointerAngleDeg(center, from)
+        const show = (next: readonly Layer[]) => {
+            const byId = new Map(next.map(layer => [layer.id, layer]))
+            history.preview(current => ({
+                ...current,
+                layers: current.layers.map(layer => byId.get(layer.id) ?? layer),
+            }))
+        }
+        const fixed = {
+            x: hit.handle.includes('left') ? box.x + box.width : box.x,
+            y: hit.handle.includes('top') ? box.y + box.height : box.y,
+        }
+        history.begin()
+        return {
+            cursor:
+                hit.mode === 'rotate' ? rotationCursor(hit.handle, 0) : resizeCursor(hit.handle, 0),
+            move: (point, event) => {
+                if (hit.mode === 'rotate') {
+                    const angle = rotationForPointer(center, point, startAngle, 0, event.shiftKey)
+                    return show(turnLayers(layers, Math.round(angle), center, layerHeight))
+                }
+                const next = resizePlacedBox(box, hit.handle, point, {
+                    keepRatio: true,
+                    minWidth: 4,
+                    minHeight: 4,
+                })
+                show(scaleLayers(layers, next.width / box.width, fixed, layerHeight))
+            },
+            end: () => history.commit(),
+            cancel: () => history.cancel(),
+        }
+    }
+
+    /** The color shown there, or null outside the page. */
+    function colorAt(screen: Point): string | null {
+        const surface = canvas.current!
+        const ratio = surface.width / surface.clientWidth
+        const { x, y } = toPage(screen)
+        if (x < 0 || y < 0 || x >= doc.page.width || y >= doc.page.height) return null
+        const [r, g, b] = surface
+            .getContext('2d')!
+            .getImageData(Math.floor(screen.x * ratio), Math.floor(screen.y * ratio), 1, 1).data
+        return `#${[r!, g!, b!].map(part => part.toString(16).padStart(2, '0')).join('')}`
+    }
+
+    function takeColor(start: Point): Gesture {
+        let at = start
+        const look = (screen: Point) => {
+            at = screen
+            loupe.current?.show(canvas.current!, screen, colorAt(screen))
+        }
+        look(start)
+        return {
+            cursor: 'crosshair',
+            move: (_point, _event, screen) => look(screen),
+            end: () => {
+                const color = colorAt(at)
+                if (color !== null) onPickColor?.(color)
+            },
+            cancel: () => undefined,
+        }
+    }
+
     function hitLayer(point: Point): Layer | null {
         return (
             history.read().layers.findLast(layer => {
@@ -246,9 +345,10 @@ export function ImageCanvas({
                 if (bounds === null) {
                     history.begin()
                     if (event.altKey && source.layers.length + ids.length <= MAX_LAYERS) {
-                        const copies = source.layers
-                            .filter(layer => moving.has(layer.id))
-                            .map(layer => ({ ...layer, id: randomId() }))
+                        const copies = copyLayers(
+                            source.layers.filter(layer => moving.has(layer.id)),
+                            () => ({})
+                        )
                         source = { ...source, layers: [...source.layers, ...copies] }
                         moving = new Set(copies.map(copy => copy.id))
                         onSelect([...moving])
@@ -282,7 +382,7 @@ export function ImageCanvas({
                 if (moved) return history.commit()
                 // A second tap on a selected text opens it: double taps are hard to hit.
                 if (touch && wasSelected && clicked.kind === 'text') onEditText(clicked.id)
-                else if (ids.length > 1) onSelect([clicked.id])
+                else if (ids.length > 1) onSelect(picksOf(clicked))
             },
             cancel: () => history.cancel(),
         }
@@ -491,7 +591,7 @@ export function ImageCanvas({
                             intersects(boundsOf([boxOf(layer)]), box)
                     )
                     .map(layer => layer.id)
-                onSelect([...new Set([...kept, ...inside])])
+                onSelect(withGroups(history.read(), [...kept, ...inside]))
             },
             end: moved => {
                 if (!moved && !extend) onSelect([])
@@ -518,6 +618,7 @@ export function ImageCanvas({
 
     function pressed(event: PointerEvent, point: Point, screen: Point): Gesture | null {
         const touch = event.pointerType === 'touch'
+        if (onPickColor && event.button === 0 && !panning) return takeColor(screen)
         if (event.button === 1 || panning || tool === 'hand') return pan(screen)
         if (event.button !== 0) return null
         const { layers } = history.read()
@@ -538,18 +639,23 @@ export function ImageCanvas({
             return grabbed.hit.mode === 'rotate'
                 ? rotateLayer(grabbed.layer, grabbed.hit.handle, point)
                 : resizeLayer(grabbed.layer, grabbed.hit.handle)
+        const several = severalPicked()
+        const corner = several && hitHandle(several.box, point, px(touch ? 24 : 9), [])
+        if (several && corner) return transformSeveral(several, corner, point)
         const layer = hitLayer(point)
         if (layer === null) return touch ? pan(screen) : selectArea(point, event.shiftKey)
+        const picks = picksOf(layer, event.ctrlKey || event.metaKey)
         if (event.shiftKey) {
             const ids = selection.includes(layer.id)
-                ? selection.filter(id => id !== layer.id)
-                : [...selection, layer.id]
+                ? selection.filter(id => !picks.includes(id))
+                : [...selection, ...picks]
             onSelect(ids)
             return ids.includes(layer.id) ? moveLayers(ids, point, layer, touch) : null
         }
-        const ids = selection.includes(layer.id) ? [...selection] : [layer.id]
+        const kept = selection.includes(layer.id) && !event.ctrlKey && !event.metaKey
+        const ids = kept ? [...selection] : picks
         const active = moveLayers(ids, point, layer, touch)
-        if (!selection.includes(layer.id)) onSelect(ids)
+        if (!kept) onSelect(ids)
         return active
     }
 
@@ -564,7 +670,7 @@ export function ImageCanvas({
         if (event.button === 2) {
             const under = hitLayer(point)
             if (under === null) onSelect([])
-            else if (!selection.includes(under.id)) onSelect([under.id])
+            else if (!selection.includes(under.id)) onSelect(picksOf(under))
             return
         }
         pointers.current.set(event.pointerId, screen)
@@ -590,6 +696,7 @@ export function ImageCanvas({
     }
 
     function hoverCursor(point: Point): string {
+        if (onPickColor && !panning) return 'crosshair'
         if (panning || tool === 'hand') return 'grab'
         if (tool === 'text') return 'text'
         if (tool !== 'select') return 'crosshair'
@@ -599,6 +706,12 @@ export function ImageCanvas({
             return grabbed.hit.mode === 'rotate'
                 ? rotationCursor(grabbed.hit.handle, grabbed.layer.rotation)
                 : resizeCursor(grabbed.hit.handle, grabbed.layer.rotation)
+        const several = severalPicked()
+        const corner = several && hitHandle(several.box, point, px(9), [])
+        if (corner)
+            return corner.mode === 'rotate'
+                ? rotationCursor(corner.handle, 0)
+                : resizeCursor(corner.handle, 0)
         return hitLayer(point) ? 'move' : 'default'
     }
 
@@ -624,7 +737,8 @@ export function ImageCanvas({
         if (active === null) {
             if (event.target instanceof HTMLTextAreaElement) return
             container.current!.style.cursor = hoverCursor(point)
-            const under = tool === 'select' && !panning ? hitLayer(point) : null
+            if (onPickColor) loupe.current?.show(canvas.current!, screen, colorAt(screen))
+            const under = tool === 'select' && !panning && !onPickColor ? hitLayer(point) : null
             if ((under?.id ?? null) !== hoverId) setHoverId(under?.id ?? null)
             return
         }
@@ -650,6 +764,10 @@ export function ImageCanvas({
 
     function onDoubleClick(event: { clientX: number; clientY: number; target: EventTarget }) {
         if (event.target instanceof HTMLTextAreaElement || tool !== 'select') return
+        if (onPickColor) return
+        const inside = hitLayer(toPage(screenPoint(event)))
+        // The first double click goes inside a group, the next one inside the object.
+        if (inside && wholeGroup(history.read(), selection)) return onSelect([inside.id])
         const layer = hitLayer(toPage(screenPoint(event))) ?? basePhoto(history.read())
         if (layer?.kind === 'text') onEditText(layer.id)
         else if (layer?.kind === 'image') onCrop(layer.id)
@@ -667,6 +785,7 @@ export function ImageCanvas({
         gesture.current === null && !selection.includes(hoverId ?? '')
             ? doc.layers.find(layer => layer.id === hoverId)
             : undefined
+    const several = severalPicked()
     const badge = selected.length > 0 && !editing ? boundsOf(selected.map(boxOf)) : null
 
     return (
@@ -680,7 +799,10 @@ export function ImageCanvas({
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
-            onPointerLeave={() => setHoverId(null)}
+            onPointerLeave={() => {
+                setHoverId(null)
+                loupe.current?.hide()
+            }}
             onDoubleClick={onDoubleClick}>
             <canvas ref={canvas} className="absolute inset-0 size-full" />
             <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full">
@@ -717,7 +839,8 @@ export function ImageCanvas({
                             key={layer.id}
                             points={outline(layer)}
                             className="fill-none stroke-primary"
-                            strokeWidth={editing ? 1 : 1.5}
+                            strokeWidth={editing || several ? 1 : 1.5}
+                            strokeOpacity={several ? 0.55 : 1}
                         />
                     )
                 )}
@@ -742,6 +865,27 @@ export function ImageCanvas({
                           }
                       )
                     : null}
+                {several && !marquee ? (
+                    <>
+                        <polygon
+                            points={boxCorners(several.box).map(onScreen).join(' ')}
+                            className="fill-none stroke-primary"
+                            strokeWidth={1.5}
+                        />
+                        {boxCorners(several.box).map((corner, index) => (
+                            <rect
+                                key={index}
+                                x={view.x + corner.x * view.scale - 4}
+                                y={view.y + corner.y * view.scale - 4}
+                                width={8}
+                                height={8}
+                                rx={1.5}
+                                className="fill-white stroke-primary dark:stroke-[#2457d6]"
+                                strokeWidth={1.5}
+                            />
+                        ))}
+                    </>
+                ) : null}
                 {marquee ? (
                     <rect
                         x={view.x + marquee.x * view.scale}
@@ -769,6 +913,7 @@ export function ImageCanvas({
                             : `${Math.round(badge.width)} × ${Math.round(badge.height)}`}
                 </div>
             ) : null}
+            {onPickColor ? <Loupe ref={loupe} /> : null}
             {editing ? (
                 <TextInput
                     key={editing.id}

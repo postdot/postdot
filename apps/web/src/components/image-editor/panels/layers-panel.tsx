@@ -2,16 +2,18 @@ import {
     basePhoto,
     type ImageDocument,
     type Layer,
-    moveToIndex,
     patchLayers,
+    placeAbove,
 } from '@postdot/image-model'
+import { ContextMenu, ContextMenuTrigger } from '@postdot/ui/components/context-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { cn } from '@postdot/ui/lib/utils'
+import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
 import { EyeOffIcon } from '@solar-icons/react/linear/eye-off'
 import { LockKeyholeMinimalisticIcon } from '@solar-icons/react/linear/lock-keyhole-minimalistic'
 import { LockKeyholeMinimalisticUnlockedIcon } from '@solar-icons/react/linear/lock-keyhole-minimalistic-unlocked'
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 
 import * as m from '@/paraglide/messages.js'
 
@@ -41,42 +43,100 @@ interface LayersPanelProps {
     readonly history: History<ImageDocument>
     readonly images: LayerImages
     readonly selection: readonly string[]
+    /** The actions on the picked layers, opened from a row. */
+    readonly menu: ReactNode
     readonly onSelect: (ids: string[]) => void
 }
 
-/** The objects, top first. Drag a row to restack it. */
-export function LayersPanel({ history, images, selection, onSelect }: LayersPanelProps) {
+interface Row {
+    readonly key: string
+    /** Top first. A group stands for all its members. */
+    readonly layers: readonly Layer[]
+    readonly group: string | null
+    readonly kind: 'layer' | 'member' | 'group'
+}
+
+/** The rows shown, top first, with the members of a group under its own row. */
+function rowsOf(layers: readonly Layer[], closed: ReadonlySet<string>): Row[] {
+    const rows: Row[] = []
+    for (const layer of layers.toReversed()) {
+        const { group } = layer
+        const members = group === null ? [] : layers.filter(item => item.group === group)
+        if (group === null || members.length < 2) {
+            rows.push({ key: layer.id, layers: [layer], group: null, kind: 'layer' })
+            continue
+        }
+        if (members.at(-1) === layer)
+            rows.push({ key: group, layers: members.toReversed(), group, kind: 'group' })
+        if (!closed.has(group)) rows.push({ key: layer.id, layers: [layer], group, kind: 'member' })
+    }
+    return rows
+}
+
+/** The objects, top first. Drag a row to restack it, or into a group and out of it. */
+export function LayersPanel({ history, images, selection, menu, onSelect }: LayersPanelProps) {
     const { layers } = history.document
     const photo = basePhoto(history.document)
-    const rows = layers.toReversed()
-    const [drag, setDrag] = useState<{ id: string; dy: number } | null>(null)
+    const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
+    const rows = rowsOf(layers, closed)
+    const [drag, setDrag] = useState<{ index: number; count: number; dy: number } | null>(null)
     const start = useRef<{ y: number; index: number } | null>(null)
 
-    const last = rows.length - (photo ? 2 : 1)
-    const target = (dy: number) =>
-        Math.min(last, Math.max(0, (start.current?.index ?? 0) + Math.round(dy / ROW)))
+    // The rows a drag takes along, and where they may land among the others.
+    const countAt = (index: number) => {
+        const row = rows[index]!
+        return row.kind === 'group' && !closed.has(row.group!) ? row.layers.length + 1 : 1
+    }
+    const target = ({ index, count, dy }: NonNullable<typeof drag>) =>
+        Math.min(rows.length - count - (photo ? 1 : 0), Math.max(0, index + Math.round(dy / ROW)))
 
-    function onPointerDown(event: PointerEvent<HTMLElement>, layer: Layer, index: number) {
-        if (event.button !== 0 || (event.target as Element).closest('[data-row-action]')) return
-        if (event.shiftKey) {
+    function onPointerDown(event: PointerEvent<HTMLElement>, row: Row, index: number) {
+        if ((event.target as Element).closest('[data-row-action]')) return
+        const ids = row.layers.map(layer => layer.id)
+        const picked = ids.every(id => selection.includes(id))
+        if (event.button === 2) {
+            if (!picked) onSelect(ids)
+            return
+        }
+        if (event.button !== 0) return
+        if (event.shiftKey || event.ctrlKey || event.metaKey) {
             onSelect(
-                selection.includes(layer.id)
-                    ? selection.filter(id => id !== layer.id)
-                    : [...selection, layer.id]
+                picked
+                    ? selection.filter(id => !ids.includes(id))
+                    : [...new Set([...selection, ...ids])]
             )
             return
         }
-        onSelect([layer.id])
-        if (layer === photo) return
+        onSelect(ids)
+        if (row.layers[0] === photo) return
         start.current = { y: event.clientY, index }
         event.currentTarget.setPointerCapture(event.pointerId)
     }
 
     function drop() {
-        if (start.current && drag) {
-            const to = target(drag.dy)
-            if (to !== start.current.index)
-                history.update(current => moveToIndex(current, drag.id, layers.length - 1 - to))
+        if (drag) {
+            const to = target(drag)
+            const moving = rows[drag.index]!
+            const rest = rows.filter(
+                (_, index) => index < drag.index || index >= drag.index + drag.count
+            )
+            if (to !== drag.index) {
+                const below = rest[to]
+                const above = rest[to - 1]
+                // Above the row of a group is outside it; between its members is inside.
+                const open = below?.kind === 'member' ? below.group : null
+                const last = above?.kind === 'member' && above.group === moving.group
+                const into =
+                    moving.kind === 'group' ? undefined : (open ?? (last ? above.group : null))
+                history.update(current =>
+                    placeAbove(
+                        current,
+                        moving.layers.map(layer => layer.id),
+                        below?.layers[0]?.id ?? null,
+                        into
+                    )
+                )
+            }
         }
         start.current = null
         setDrag(null)
@@ -85,116 +145,154 @@ export function LayersPanel({ history, images, selection, onSelect }: LayersPane
     if (rows.length === 0)
         return <p className="px-2 text-xs text-muted-foreground">{m.image_empty_hint()}</p>
     return (
-        <ul className="grid" aria-label={m.image_layers_label()}>
-            {rows.map((layer, index) => {
-                const isPhoto = layer === photo
-                const name = layerName(layer, isPhoto)
-                const selected = selection.includes(layer.id)
-                const dragged = drag?.id === layer.id
-                const Icon =
-                    layer.kind === 'shape'
-                        ? SHAPE_ICONS[layer.shape]
-                        : layer.kind === 'blur'
-                          ? BlurIcon
-                          : TextIcon
-                let shift = 0
-                if (drag && start.current && !dragged) {
-                    const [from, to] = [start.current.index, target(drag.dy)]
-                    if (index > from && index <= to) shift = -ROW
-                    if (index < from && index >= to) shift = ROW
-                }
-                const toggle = (patch: Partial<Pick<Layer, 'hidden' | 'locked'>>) =>
-                    history.update(current => patchLayers(current, [layer.id], () => patch))
-                return (
-                    <li
-                        key={layer.id}
-                        style={{
-                            height: ROW,
-                            transform: dragged
-                                ? `translateY(${drag.dy}px)`
-                                : `translateY(${shift}px)`,
-                        }}
-                        className={cn(
-                            'group/layer relative flex touch-pan-y items-center gap-2 rounded-md ps-2 pe-1 text-xs select-none',
-                            drag && !dragged && 'transition-transform duration-150',
-                            dragged && 'z-10 bg-surface-raised shadow-overlay',
-                            selected ? 'bg-surface-selected' : 'hover:bg-surface-hover',
-                            layer.hidden && 'text-muted-foreground'
-                        )}
-                        onPointerDown={event => onPointerDown(event, layer, index)}
-                        onPointerMove={event => {
-                            if (start.current === null) return
-                            const dy = event.clientY - start.current.y
-                            if (drag || Math.abs(dy) > 4) setDrag({ id: layer.id, dy })
-                        }}
-                        onPointerUp={drop}
-                        onPointerCancel={() => {
-                            start.current = null
-                            setDrag(null)
-                        }}>
-                        <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-4">
-                            {layer.kind === 'image' ? (
-                                <img
-                                    alt=""
-                                    draggable={false}
-                                    src={images.urlFor(layer.assetId)}
-                                    className="size-5 rounded-sm object-cover"
-                                />
-                            ) : (
-                                <Icon />
+        <ContextMenu>
+            <ContextMenuTrigger
+                render={<ul className="grid" aria-label={m.image_layers_label()} />}>
+                {rows.map((row, index) => {
+                    const [layer] = row.layers as [Layer]
+                    const isGroup = row.kind === 'group'
+                    const isPhoto = layer === photo
+                    const name = isGroup ? m.image_group_label() : layerName(layer, isPhoto)
+                    const selected = row.layers.every(item => selection.includes(item.id))
+                    const dragged =
+                        drag !== null && index >= drag.index && index < drag.index + drag.count
+                    const hidden = row.layers.every(item => item.hidden)
+                    const locked = row.layers.every(item => item.locked)
+                    let shift = dragged ? drag.dy : 0
+                    if (drag && !dragged) {
+                        const to = target(drag)
+                        if (index > drag.index && index < to + drag.count) shift = -ROW * drag.count
+                        if (index < drag.index && index >= to) shift = ROW * drag.count
+                    }
+                    const toggle = (patch: Partial<Pick<Layer, 'hidden' | 'locked'>>) =>
+                        history.update(current =>
+                            patchLayers(
+                                current,
+                                row.layers.map(item => item.id),
+                                () => patch
+                            )
+                        )
+                    return (
+                        <li
+                            key={row.key}
+                            data-layer-row={row.kind}
+                            style={{ height: ROW, transform: `translateY(${shift}px)` }}
+                            className={cn(
+                                'group/layer relative flex touch-pan-y items-center gap-2 rounded-md ps-2 pe-1 text-xs select-none',
+                                row.kind === 'member' && 'ps-6',
+                                drag && !dragged && 'transition-transform duration-150',
+                                dragged && 'z-10 bg-surface-raised shadow-overlay',
+                                selected ? 'bg-surface-selected' : 'hover:bg-surface-hover',
+                                hidden && 'text-muted-foreground'
                             )}
-                        </span>
-                        <button
-                            type="button"
-                            aria-pressed={selected}
-                            className="min-w-0 flex-1 cursor-default truncate rounded-sm text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            // Pointers select on press, above; this answers the keyboard.
-                            onClick={event => {
-                                if (event.detail === 0) onSelect([layer.id])
+                            onPointerDown={event => onPointerDown(event, row, index)}
+                            onPointerMove={event => {
+                                if (start.current === null) return
+                                const dy = event.clientY - start.current.y
+                                if (drag || Math.abs(dy) > 4) {
+                                    const from = start.current.index
+                                    setDrag({ index: from, count: countAt(from), dy })
+                                }
+                            }}
+                            onPointerUp={drop}
+                            onPointerCancel={() => {
+                                start.current = null
+                                setDrag(null)
                             }}>
-                            {name}
-                        </button>
-                        <span data-row-action="true" className="flex">
-                            <IconButton
+                            {isGroup ? (
+                                <button
+                                    type="button"
+                                    data-row-action="true"
+                                    aria-label={name}
+                                    aria-expanded={!closed.has(row.group!)}
+                                    className="flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    onClick={() => {
+                                        const next = new Set(closed)
+                                        if (!next.delete(row.group!)) next.add(row.group!)
+                                        setClosed(next)
+                                    }}>
+                                    <AltArrowDownIcon
+                                        aria-hidden="true"
+                                        className={cn(
+                                            'size-3.5 transition-transform',
+                                            closed.has(row.group!) && '-rotate-90 rtl:rotate-90'
+                                        )}
+                                    />
+                                </button>
+                            ) : (
+                                <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-4">
+                                    <LayerMark layer={layer} images={images} />
+                                </span>
+                            )}
+                            <button
                                 type="button"
-                                variant="ghost"
-                                size="icon-xs"
-                                tooltip={false}
-                                label={`${layer.locked ? m.image_unlock_label() : m.image_lock_label()}, ${name}`}
-                                className={cn(
-                                    'text-muted-foreground',
-                                    !layer.locked &&
-                                        'opacity-0 group-hover/layer:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'
-                                )}
-                                onClick={() => toggle({ locked: !layer.locked })}>
-                                {layer.locked ? (
-                                    <LockKeyholeMinimalisticIcon aria-hidden="true" />
-                                ) : (
-                                    <LockKeyholeMinimalisticUnlockedIcon aria-hidden="true" />
-                                )}
-                            </IconButton>
-                            <IconButton
-                                type="button"
-                                variant="ghost"
-                                size="icon-xs"
-                                tooltip={false}
-                                label={`${layer.hidden ? m.image_show_label() : m.image_hide_label()}, ${name}`}
-                                className={cn(
-                                    'text-muted-foreground',
-                                    !layer.hidden &&
-                                        'opacity-0 group-hover/layer:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'
-                                )}
-                                onClick={() => toggle({ hidden: !layer.hidden })}>
-                                {layer.hidden ? (
-                                    <EyeOffIcon aria-hidden="true" />
-                                ) : (
-                                    <EyeIcon aria-hidden="true" />
-                                )}
-                            </IconButton>
-                        </span>
-                    </li>
-                )
-            })}
-        </ul>
+                                aria-pressed={selected}
+                                className="min-w-0 flex-1 cursor-default truncate rounded-sm text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                // Pointers select on press, above; this answers the keyboard.
+                                onClick={event => {
+                                    if (event.detail === 0)
+                                        onSelect(row.layers.map(item => item.id))
+                                }}>
+                                {name}
+                            </button>
+                            <span data-row-action="true" className="flex">
+                                <IconButton
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    tooltip={false}
+                                    label={`${locked ? m.image_unlock_label() : m.image_lock_label()}, ${name}`}
+                                    className={cn(
+                                        'text-muted-foreground',
+                                        !locked &&
+                                            'opacity-0 group-hover/layer:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'
+                                    )}
+                                    onClick={() => toggle({ locked: !locked })}>
+                                    {locked ? (
+                                        <LockKeyholeMinimalisticIcon aria-hidden="true" />
+                                    ) : (
+                                        <LockKeyholeMinimalisticUnlockedIcon aria-hidden="true" />
+                                    )}
+                                </IconButton>
+                                <IconButton
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    tooltip={false}
+                                    label={`${hidden ? m.image_show_label() : m.image_hide_label()}, ${name}`}
+                                    className="text-muted-foreground"
+                                    onClick={() => toggle({ hidden: !hidden })}>
+                                    {hidden ? (
+                                        <EyeOffIcon aria-hidden="true" />
+                                    ) : (
+                                        <EyeIcon aria-hidden="true" />
+                                    )}
+                                </IconButton>
+                            </span>
+                        </li>
+                    )
+                })}
+            </ContextMenuTrigger>
+            {menu}
+        </ContextMenu>
     )
+}
+
+function LayerMark({ layer, images }: { readonly layer: Layer; readonly images: LayerImages }) {
+    if (layer.kind === 'image')
+        return (
+            <img
+                alt=""
+                draggable={false}
+                src={images.urlFor(layer.assetId)}
+                className="size-5 rounded-sm object-cover"
+            />
+        )
+    const Icon =
+        layer.kind === 'shape'
+            ? SHAPE_ICONS[layer.shape]
+            : layer.kind === 'blur'
+              ? BlurIcon
+              : TextIcon
+    return <Icon />
 }

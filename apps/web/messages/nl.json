@@ -6162,7 +6162,7 @@
     "image_align_bottom_label": "Onder uitlijnen",
     "image_color_hue_label": "Tint",
     "image_color_shade_label": "Verzadiging en helderheid",
-    "image_color_pick_label": "Van het scherm kiezen",
+    "image_color_pick_label": "Kleur uit de afbeelding kiezen",
     "image_color_hex_label": "Hexcode",
     "image_color_used_label": "In deze afbeelding",
     "image_discard_title": "Wijzigingen verwerpen?",
@@ -6190,5 +6190,9 @@
     "image_font_display_label": "Blikvangers",
     "image_font_hand_label": "Handschrift",
     "image_font_mono_label": "Vaste breedte",
-    "image_font_arabic_label": "Arabisch"
+    "image_font_arabic_label": "Arabisch",
+    "image_group_label": "Groep",
+    "image_group_action": "Selectie groeperen",
+    "image_ungroup_action": "Groep opheffen",
+    "image_cut_label": "Knippen"
 }

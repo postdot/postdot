@@ -6156,7 +6156,7 @@
     "image_align_bottom_label": "底部对齐",
     "image_color_hue_label": "色相",
     "image_color_shade_label": "饱和度和亮度",
-    "image_color_pick_label": "从屏幕取色",
+    "image_color_pick_label": "从图片中取色",
     "image_color_hex_label": "十六进制代码",
     "image_color_used_label": "此图片中的颜色",
     "image_discard_title": "放弃更改？",
@@ -6184,5 +6184,9 @@
     "image_font_display_label": "海报",
     "image_font_hand_label": "手写",
     "image_font_mono_label": "等宽",
-    "image_font_arabic_label": "阿拉伯文"
+    "image_font_arabic_label": "阿拉伯文",
+    "image_group_label": "组",
+    "image_group_action": "将所选内容编组",
+    "image_ungroup_action": "取消编组",
+    "image_cut_label": "剪切"
 }

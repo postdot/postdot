@@ -6358,7 +6358,7 @@
     "image_align_bottom_label": "По нижнему краю",
     "image_color_hue_label": "Оттенок",
     "image_color_shade_label": "Насыщенность и яркость",
-    "image_color_pick_label": "Взять с экрана",
+    "image_color_pick_label": "Взять цвет из изображения",
     "image_color_hex_label": "Шестнадцатеричный код",
     "image_color_used_label": "В этом изображении",
     "image_discard_title": "Отменить изменения?",
@@ -6386,5 +6386,9 @@
     "image_font_display_label": "Плакатные",
     "image_font_hand_label": "Рукописные",
     "image_font_mono_label": "Моноширинные",
-    "image_font_arabic_label": "Арабские"
+    "image_font_arabic_label": "Арабские",
+    "image_group_label": "Группа",
+    "image_group_action": "Сгруппировать выбранное",
+    "image_ungroup_action": "Разгруппировать",
+    "image_cut_label": "Вырезать"
 }
