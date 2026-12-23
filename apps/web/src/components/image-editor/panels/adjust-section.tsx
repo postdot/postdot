@@ -1,9 +1,14 @@
+import {
+    ADJUSTMENTS,
+    type ImageDocument,
+    type ImageLayer,
+    isAdjusted,
+    NO_ADJUSTMENTS,
+} from '@postdot/image-model'
 import { Button } from '@postdot/ui/components/button'
 
 import * as m from '@/paraglide/messages.js'
 
-import { ADJUSTMENTS, isAdjusted, NO_ADJUSTMENTS } from '../model/adjustments'
-import type { ImageDocument, ImageLayer } from '../model/image-document'
 import type { History } from '../model/use-history'
 import { RangeRow } from './range-row'
 import { Section } from './section'

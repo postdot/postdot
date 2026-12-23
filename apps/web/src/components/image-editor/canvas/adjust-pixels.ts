@@ -1,4 +1,4 @@
-import type { ColorMatrix } from '../model/adjustments'
+import { applyMatrix, type ColorMatrix } from '@postdot/image-model'
 
 const VERTEX = `attribute vec2 p; varying vec2 at;
 void main() { at = vec2(p.x, 1.0 - p.y); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`
@@ -75,20 +75,6 @@ function runShader(source: HTMLCanvasElement, matrix: ColorMatrix): HTMLCanvasEl
     })
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     return gl.getError() === gl.NO_ERROR ? surface : null
-}
-
-/** The same arithmetic without a GPU, for browsers that refuse WebGL. */
-export function applyMatrix(data: Uint8ClampedArray, matrix: ColorMatrix) {
-    for (let index = 0; index < data.length; index += 4) {
-        const r = data[index]!
-        const g = data[index + 1]!
-        const b = data[index + 2]!
-        for (let row = 0; row < 3; row += 1) {
-            const at = row * 4
-            data[index + row] =
-                r * matrix[at]! + g * matrix[at + 1]! + b * matrix[at + 2]! + 255 * matrix[at + 3]!
-        }
-    }
 }
 
 export function newCanvas(width: number, height: number): HTMLCanvasElement {

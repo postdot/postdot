@@ -1,3 +1,12 @@
+import {
+    basePhoto,
+    createBlankDocument,
+    createPhotoDocument,
+    type ImageDocument,
+    parseDocument,
+    refitPhoto,
+    visibleSize,
+} from '@postdot/image-model'
 import { Alert, AlertDescription } from '@postdot/ui/components/alert'
 import { Dialog, DialogContent, DialogDescription } from '@postdot/ui/components/dialog'
 import { useEffect, useRef, useState } from 'react'
@@ -9,15 +18,6 @@ import * as m from '@/paraglide/messages.js'
 import { LayerImages } from './canvas/layer-images'
 import { EditorHeader } from './editor-header'
 import { EditorWorkspace, type ImageEditorProps } from './editor-workspace'
-import {
-    basePhoto,
-    createBlankDocument,
-    createPhotoDocument,
-    parseDocument,
-    refitPhoto,
-    visibleSize,
-    type ImageDocument,
-} from './model/image-document'
 
 import './model/fonts.css'
 

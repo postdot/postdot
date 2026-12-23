@@ -1,16 +1,20 @@
-import type { CropState } from '../model/crop'
-import { toFrame, type Frame } from '../model/crop'
-import type { PlacedBox } from '../model/geometry'
-import type {
-    BlurLayer,
-    ImageDocument,
-    ImageLayer,
-    Layer,
-    ShapeLayer,
-    Size,
-    TextLayer,
-} from '../model/image-document'
-import { displayText, fontCss, layoutText } from '../model/text-layout'
+import {
+    type BlurLayer,
+    type CropState,
+    displayText,
+    type Frame,
+    type ImageDocument,
+    type ImageLayer,
+    type Layer,
+    type PlacedBox,
+    type ShapeLayer,
+    type Size,
+    type TextLayer,
+    toFrame,
+    arrowHead,
+} from '@postdot/image-model'
+
+import { fontCss, layoutText } from '../model/text-layout'
 import { newCanvas } from './adjust-pixels'
 
 export type ImageFor = (layer: ImageLayer) => (CanvasImageSource & Size) | null
@@ -193,9 +197,6 @@ function paintBlur(ctx: CanvasRenderingContext2D, layer: BlurLayer, page: Size) 
     ctx.drawImage(small, left, top, width, height)
 }
 
-export function arrowHead(layer: Pick<ShapeLayer, 'width' | 'strokeWidth'>): number {
-    return Math.min(layer.width, Math.max(12, layer.strokeWidth * 3.5))
-}
 function paintShape(ctx: CanvasRenderingContext2D, layer: ShapeLayer) {
     const { width, height, strokeWidth } = layer
     ctx.lineWidth = strokeWidth

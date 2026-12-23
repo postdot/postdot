@@ -1,26 +1,26 @@
-import { useImperativeHandle, useRef, useState, type PointerEvent, type Ref } from 'react'
-
-import {
-    pictureCorners,
-    resizeFrame,
-    slide,
-    splitAngle,
-    straighten,
-    type CropState,
-} from '../model/crop'
 import {
     boxCenter,
     boxCorners,
+    type CropState,
     fromLocal,
     hitHandle,
+    type ImageDocument,
+    type ImageLayer,
     normalizeDegrees,
+    pictureCorners,
+    type Point,
     pointerAngleDeg,
     resizeCursor,
-    rotationCursor,
-    type Point,
+    resizeFrame,
     type ResizeHandle,
-} from '../model/geometry'
-import type { ImageDocument, ImageLayer, Size } from '../model/image-document'
+    rotationCursor,
+    type Size,
+    slide,
+    splitAngle,
+    straighten,
+} from '@postdot/image-model'
+import { useImperativeHandle, useRef, useState, type PointerEvent, type Ref } from 'react'
+
 import type { History } from '../model/use-history'
 import type { ImageCanvasHandle } from './image-canvas'
 import type { LayerImages } from './layer-images'

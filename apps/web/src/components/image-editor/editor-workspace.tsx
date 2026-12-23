@@ -1,3 +1,21 @@
+import {
+    applyCrop,
+    basePhoto,
+    createImage,
+    createText,
+    type CropState,
+    documentColors,
+    type ImageDocument,
+    type ImageLayer,
+    type Layer,
+    type LayerMove,
+    MAX_LAYERS,
+    readableOn,
+    reorder,
+    toggleBold,
+    visibleSize,
+    patchLayers,
+} from '@postdot/image-model'
 import { Alert, AlertDescription } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import { ButtonGroup } from '@postdot/ui/components/button-group'
@@ -33,28 +51,12 @@ import type { MediaReference } from '@/lib/api'
 import { randomId } from '@/lib/random-id'
 import * as m from '@/paraglide/messages.js'
 
-import { ImageCanvas, patchLayers, type ImageCanvasHandle, type Tool } from './canvas/image-canvas'
+import { ImageCanvas, type ImageCanvasHandle, type Tool } from './canvas/image-canvas'
+import { imagePalette } from './canvas/image-palette'
 import { useLayerImages, type LayerImages } from './canvas/layer-images'
 import { useCanvasView } from './canvas/use-canvas-view'
 import { CropWorkspace } from './crop-workspace'
 import { EditorHeader, UndoButtons } from './editor-header'
-import { imagePalette } from './model/color'
-import type { CropState } from './model/crop'
-import { toggleBold } from './model/fonts'
-import {
-    applyCrop,
-    basePhoto,
-    createImage,
-    createText,
-    documentColors,
-    MAX_LAYERS,
-    reorder,
-    visibleSize,
-    type ImageDocument,
-    type ImageLayer,
-    type Layer,
-    type LayerMove,
-} from './model/image-document'
 import { fitText, forgetLayouts, layerHeight } from './model/text-layout'
 import { useHistory } from './model/use-history'
 import { Inspector } from './panels/inspector'
@@ -700,11 +702,4 @@ export function EditorWorkspace({
             {leave}
         </>
     )
-}
-
-function readableOn(background: string): string {
-    const [r = 0, g = 0, b = 0] = [1, 3, 5].map(index =>
-        Number.parseInt(background.slice(index, index + 2), 16)
-    )
-    return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? '#111111' : '#ffffff'
 }

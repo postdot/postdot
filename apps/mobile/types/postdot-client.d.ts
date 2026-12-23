@@ -392,6 +392,8 @@ export interface MediaAsset {
     readonly state: MediaAssetState
     readonly failureCode: string | null
     readonly failureMessage: string | null
+    /** The editor's document, for a picture made or changed there. */
+    readonly editorState: string | null
 }
 
 export interface MediaRepresentation {
@@ -402,6 +404,7 @@ export interface MediaRepresentation {
     readonly byteSize: number | null
     readonly width: number | null
     readonly height: number | null
+    readonly detectedContentType: string | null
     readonly processorId: string | null
     readonly processorVersion: string | null
     readonly recipeJson: string | null
@@ -1046,6 +1049,9 @@ interface ProjectRoute {
         get(
             args?: { readonly query?: MediaListOptions } & ReadOptions
         ): Promise<TreatyResult<MediaListPage>>
+        (args: { readonly assetId: string }): {
+            get(args?: ReadOptions): Promise<TreatyResult<MediaReference>>
+        }
         readonly 'upload-policy': {
             get(): Promise<
                 TreatyResult<{
@@ -1059,6 +1065,7 @@ interface ProjectRoute {
                 readonly originalFilename: string
                 readonly contentType?: string
                 readonly expectedSize?: number
+                readonly editorState?: string
             }): Promise<TreatyResult<{ readonly upload: { readonly intentId: string } }>>
             (args: { readonly intentId: string }): {
                 readonly finalize: {

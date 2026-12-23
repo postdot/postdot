@@ -1,3 +1,33 @@
+import {
+    basePhoto,
+    type BlurLayer,
+    boundsOf,
+    clampPage,
+    fontOf,
+    type ImageDocument,
+    type ImageLayer,
+    isOpenShape,
+    type Layer,
+    type LayerPatch,
+    matchPreset,
+    MAX_FONT_SIZE,
+    MAX_PAGE_SIZE,
+    MIN_FONT_SIZE,
+    MIN_PAGE_SIZE,
+    nearestWeight,
+    PAGE_PRESETS,
+    type PagePreset,
+    resizePage,
+    rotatePlacedBox,
+    scaledType,
+    type ShapeLayer,
+    type Size,
+    type TextLayer,
+    type TextStyle,
+    textStyle,
+    toggleBold,
+    patchLayers,
+} from '@postdot/image-model'
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import {
@@ -29,33 +59,7 @@ import type { ReactNode } from 'react'
 import { ActionTooltip } from '@/components/action-tooltip'
 import * as m from '@/paraglide/messages.js'
 
-import { boxOf, patchLayers } from '../canvas/image-canvas'
-import { fontOf, nearestWeight, toggleBold } from '../model/fonts'
-import { boundsOf, rotatePlacedBox } from '../model/geometry'
-import {
-    basePhoto,
-    clampPage,
-    isOpenShape,
-    matchPreset,
-    MAX_FONT_SIZE,
-    MAX_PAGE_SIZE,
-    MIN_FONT_SIZE,
-    MIN_PAGE_SIZE,
-    PAGE_PRESETS,
-    resizePage,
-    scaledType,
-    textStyle,
-    type BlurLayer,
-    type ImageDocument,
-    type ImageLayer,
-    type Layer,
-    type LayerPatch,
-    type PagePreset,
-    type ShapeLayer,
-    type Size,
-    type TextLayer,
-    type TextStyle,
-} from '../model/image-document'
+import { boxOf } from '../canvas/image-canvas'
 import { fitText, layerHeight, loadFont } from '../model/text-layout'
 import type { History } from '../model/use-history'
 import { AdjustSection } from './adjust-section'

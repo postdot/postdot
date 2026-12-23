@@ -1,3 +1,12 @@
+import {
+    type CropState,
+    mirror,
+    resetCrop,
+    type ShapeKind,
+    type Size,
+    toCrop,
+    turnLeft,
+} from '@postdot/image-model'
 import { Button } from '@postdot/ui/components/button'
 import {
     DropdownMenu,
@@ -26,8 +35,6 @@ import { api, type MediaReference } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 
 import type { Tool } from '../canvas/image-canvas'
-import { mirror, resetCrop, toCrop, turnLeft, type CropState } from '../model/crop'
-import type { ShapeKind, Size } from '../model/image-document'
 import type { History } from '../model/use-history'
 import { ArrowIcon, BlurIcon, EllipseIcon, LineIcon, RectangleIcon, TextIcon } from './editor-icons'
 import { keepFocus } from './section'
