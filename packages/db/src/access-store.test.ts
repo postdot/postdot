@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import { createAccessStore } from './index'
+import { createAccessStore, setDatabaseCommitObserver } from './index'
 import { createManualStore } from './manual-store'
 import {
     closeTestDatabase,
@@ -345,6 +345,9 @@ describe('instance access store', () => {
             expect(await access.canAccessProject(created.project.id, 'organization-member')).toBe(
                 false
             )
+            // Open connections are told at once when somebody's access changes.
+            const announced: string[] = []
+            setDatabaseCommitObserver(database, ids => announced.push(...ids))
             expect(
                 await access.grantProjectUserAccess({
                     projectId: created.project.id,
@@ -355,9 +358,11 @@ describe('instance access store', () => {
             expect(await access.canAccessProject(created.project.id, 'organization-member')).toBe(
                 true
             )
+            expect(announced).toEqual([created.project.id])
             expect(
                 await access.removeProjectUserAccess(created.project.id, 'organization-member')
             ).toBe(true)
+            expect(announced).toEqual([created.project.id, created.project.id])
             expect(
                 await access.getProjectMembership(created.project.id, 'organization-member')
             ).toBeNull()

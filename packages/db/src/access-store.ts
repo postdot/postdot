@@ -3,7 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { identityImageSources, requireNonBlank, type IdentityImageSource } from '@postdot/core'
 
 import type { DatabaseHandle } from './client'
-import { defineTransaction } from './client'
+import { defineTransaction, recordDatabaseCommitProject } from './client'
 import { nowMillisSql } from './sql/dialect'
 import { chunksOf } from './sql/sequential'
 
@@ -2337,6 +2337,9 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                             : { actorUserId: input.actorUserId }),
                     })
                 }
+                // Open connections compare the role when they wake: without this they would only
+                // notice at their next heartbeat, and never a change taken back in between.
+                recordDatabaseCommitProject(database, projectId)
                 return grant === null ? null : toProjectUserGrant(grant)
             }, 'immediate')
         },
@@ -2362,6 +2365,7 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                         )
                     ).changes === 1
                 if (removed) {
+                    recordDatabaseCommitProject(database, normalizedProjectId)
                     await revokeReviewLinksAfterAccessLoss({
                         userIds: [normalizedUserId],
                         projectId: normalizedProjectId,
@@ -2402,6 +2406,7 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                 }
 
                 const grant = await loadProjectTeamGrantStatement.get(projectId, teamId)
+                recordDatabaseCommitProject(database, projectId)
                 return grant === null ? null : toProjectTeamGrant(grant)
             }, 'immediate')
         },
@@ -2426,6 +2431,7 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                             normalizedTeamId
                         )
                     ).changes === 1
+                if (removed) recordDatabaseCommitProject(database, normalizedProjectId)
                 if (removed && memberIds.length > 0) {
                     await revokeReviewLinksAfterAccessLoss({
                         userIds: memberIds,
