@@ -950,37 +950,49 @@ export function createPublicationReadStore(
               and (cast(?6 as text) is null or publications.post_id = ?6)
               and (cast(?7 as text) is null or posts.assignee_user_id = ?7)
               and (cast(?8 as text) is null or posts.campaign_id = ?8)
+        ),
+        -- One group per post answers both questions, how many publications and how many posts,
+        -- in a single pass: a count(distinct) per state sorted the whole set ten times.
+        -- The casts keep the outer sums whole numbers: PostgreSQL adds bigints up into a numeric,
+        -- which its driver hands over as text.
+        post_counts as (
+            select cast(count(*) as integer) as total,
+                   cast(sum(case when delivery_mode = 'manual' then 1 else 0 end) as integer) as manual,
+                   cast(sum(case when delivery_mode = 'automatic' then 1 else 0 end) as integer) as automatic,
+                   cast(sum(case when state = 'scheduled' then 1 else 0 end) as integer) as scheduled,
+                   cast(sum(case when state = 'scheduled'
+                                 and delivery_mode = 'manual'
+                                 and review_state = 'compatible'
+                                 and recurrence_paused_at is null
+                                 and scheduled_at <= ?9
+                            then 1 else 0 end) as integer) as confirmation_pending,
+                   cast(sum(case when state = 'planned' then 1 else 0 end) as integer) as planned,
+                   cast(sum(case when state = 'draft' then 1 else 0 end) as integer) as draft,
+                   cast(sum(case when state = 'published' then 1 else 0 end) as integer) as published,
+                   cast(sum(case when state = 'cancelled' then 1 else 0 end) as integer) as cancelled
+            from visible_publications
+            group by postId
         )
-        select count(*) as total,
-               coalesce(sum(case when delivery_mode = 'manual' then 1 else 0 end), 0) as manual,
-               coalesce(sum(case when delivery_mode = 'automatic' then 1 else 0 end), 0) as automatic,
-               coalesce(sum(case when state = 'scheduled' then 1 else 0 end), 0) as scheduled,
-               coalesce(sum(case when state = 'scheduled'
-                                    and delivery_mode = 'manual'
-                                    and review_state = 'compatible'
-                                    and recurrence_paused_at is null
-                                    and scheduled_at <= ?9
-                               then 1 else 0 end), 0) as confirmationPending,
-               coalesce(sum(case when state = 'planned' then 1 else 0 end), 0) as planned,
-               coalesce(sum(case when state = 'draft' then 1 else 0 end), 0) as draft,
-               coalesce(sum(case when state = 'published' then 1 else 0 end), 0) as published,
-               coalesce(sum(case when state = 'cancelled' then 1 else 0 end), 0) as cancelled,
-               count(distinct postId) as postsTotal,
-               count(distinct case when state <> 'cancelled' then postId end) as postsActive,
-               count(distinct case when delivery_mode = 'manual' then postId end) as postsManual,
-               count(distinct case when delivery_mode = 'automatic' then postId end) as postsAutomatic,
-               count(distinct case when state = 'scheduled' then postId end) as postsScheduled,
-               count(distinct case when state = 'scheduled'
-                                    and delivery_mode = 'manual'
-                                    and review_state = 'compatible'
-                                    and recurrence_paused_at is null
-                                    and scheduled_at <= ?9
-                               then postId end) as postsConfirmationPending,
-               count(distinct case when state = 'planned' then postId end) as postsPlanned,
-               count(distinct case when state = 'draft' then postId end) as postsDraft,
-               count(distinct case when state = 'published' then postId end) as postsPublished,
-               count(distinct case when state = 'cancelled' then postId end) as postsCancelled
-        from visible_publications
+        select coalesce(sum(total), 0) as total,
+               coalesce(sum(manual), 0) as manual,
+               coalesce(sum(automatic), 0) as automatic,
+               coalesce(sum(scheduled), 0) as scheduled,
+               coalesce(sum(confirmation_pending), 0) as confirmationPending,
+               coalesce(sum(planned), 0) as planned,
+               coalesce(sum(draft), 0) as draft,
+               coalesce(sum(published), 0) as published,
+               coalesce(sum(cancelled), 0) as cancelled,
+               count(*) as postsTotal,
+               coalesce(sum(case when total > cancelled then 1 else 0 end), 0) as postsActive,
+               coalesce(sum(case when manual > 0 then 1 else 0 end), 0) as postsManual,
+               coalesce(sum(case when automatic > 0 then 1 else 0 end), 0) as postsAutomatic,
+               coalesce(sum(case when scheduled > 0 then 1 else 0 end), 0) as postsScheduled,
+               coalesce(sum(case when confirmation_pending > 0 then 1 else 0 end), 0) as postsConfirmationPending,
+               coalesce(sum(case when planned > 0 then 1 else 0 end), 0) as postsPlanned,
+               coalesce(sum(case when draft > 0 then 1 else 0 end), 0) as postsDraft,
+               coalesce(sum(case when published > 0 then 1 else 0 end), 0) as postsPublished,
+               coalesce(sum(case when cancelled > 0 then 1 else 0 end), 0) as postsCancelled
+        from post_counts
     `)
 
     const listPublicationCsvStatement = sql.statement<

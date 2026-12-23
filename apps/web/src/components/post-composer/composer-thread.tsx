@@ -1,5 +1,9 @@
+import { Button } from '@postdot/ui/components/button'
+import { AddIcon } from '@solar-icons/react/linear/add'
+
 import { useLanguage } from '@/lib/i18n'
 import { getTargetEditorFields, readTargetField, updateTargetField } from '@/lib/target-editor'
+import * as m from '@/paraglide/messages.js'
 
 import { TargetFieldControl } from '../publication-target-field-control'
 import { ThreadOverflowSplit } from './thread-overflow-split'
@@ -36,6 +40,8 @@ export function ComposerThreadContinuation({
     const primaryText = fields.find(field => field.semantic === 'primary_text')
     if (!thread || !primaryText) return null
     const messages = readTargetField(document, thread.path)
+    const text = readTargetField(document, primaryText.path)
+    const hasText = typeof text === 'string' && text.trim() !== ''
     return (
         <div className="space-y-2 px-4 pb-3 pt-1" data-composer-thread="true">
             <ThreadOverflowSplit
@@ -55,6 +61,21 @@ export function ComposerThreadContinuation({
                     disabled={disabled}
                     onChange={value => onChange(updateTargetField(document, thread.path, value))}
                 />
+            ) : hasText ? (
+                // The first reply is one press away; the split above stays for a text that
+                // no longer fits one message.
+                <Button
+                    className="-ms-2 text-muted-foreground"
+                    disabled={disabled}
+                    onClick={() =>
+                        onChange(updateTargetField(document, thread.path, [{ text: '' }]))
+                    }
+                    size="sm"
+                    type="button"
+                    variant="ghost">
+                    <AddIcon aria-hidden="true" />
+                    {m.thread_add()}
+                </Button>
             ) : null}
         </div>
     )

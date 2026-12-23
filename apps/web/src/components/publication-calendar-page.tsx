@@ -27,7 +27,6 @@ import { useProjectPublicationData } from '@/lib/project-resources'
 import {
     calendarDateFromKey,
     getCalendarViewportTimestampRange,
-    getUnscheduledPublications,
     parseCalendarDateKey,
     toDateKey,
 } from '@/lib/publication-calendar'
@@ -212,9 +211,14 @@ export function PublicationCalendarPage({
         upcoming.sort((left, right) => left.scheduledAt! - right.scheduledAt!)
         return upcoming[0] ?? null
     }, [publications, calendarPublications])
-    const failedCount = publications.filter(
-        publication => publication.state === 'failed' || publication.state === 'ambiguous'
-    ).length
+    // Posts, like every tab of the queue these figures open: a post on four channels is one.
+    const failedCount = new Set(
+        publications
+            .filter(
+                publication => publication.state === 'failed' || publication.state === 'ambiguous'
+            )
+            .map(publication => publication.postId)
+    ).size
     const calendarPublicationIds = useMemo(
         () => toPublicationCalendarEvents(filteredPublications, dueIds).map(event => event.id),
         [filteredPublications, dueIds]
@@ -289,7 +293,6 @@ export function PublicationCalendarPage({
         }
         return succeeded
     }
-    const unscheduledPublications = getUnscheduledPublications(publications)
     const canEditProject = projectRole === 'owner' || projectRole === 'editor'
     // The empty project says one thing once: this row is the page's guidance, so
     // the calendar below must not repeat the same message in its own frame.
@@ -355,7 +358,9 @@ export function PublicationCalendarPage({
                             ariaLabel={m.overview_summary_aria()}
                             calendarDate={calendarDateKey}
                             calendarView={initialCalendarView}
-                            confirmationPendingCount={publicationSummary.confirmationPending ?? 0}
+                            confirmationPendingCount={
+                                publicationSummary.posts.confirmationPending ?? 0
+                            }
                             failedCount={failedCount}
                             locale={locale}
                             nextChannel={
@@ -364,8 +369,8 @@ export function PublicationCalendarPage({
                                 ) ?? null
                             }
                             nextPublication={nextScheduledPublication}
-                            scheduledCount={upcomingScheduledCount(publicationSummary)}
-                            unscheduledCount={unscheduledPublications.length}
+                            scheduledCount={upcomingScheduledCount(publicationSummary.posts)}
+                            unscheduledCount={publicationSummary.posts.draft}
                             projectId={project.id}
                             timeZone={project.timeZone}
                         />

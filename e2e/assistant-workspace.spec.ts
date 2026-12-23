@@ -751,7 +751,10 @@ test('manages history and models and inserts references from the keyboard', asyn
         await dialog.getByRole('button', { name: en.common_save }).click()
         await expect(dialog).toBeHidden()
     }
+    // A press stores nothing before the first message, so the row is made by the server.
     await create.click()
+    await expect(actions(en.assistant_untitled_conversation)).toHaveCount(0)
+    expect((await page.request.post('/api/assistant/conversations')).ok()).toBe(true)
     const history = await page.request.get('/api/assistant/conversations')
     const { conversations } = (await history.json()) as { conversations: { id: string }[] }
     const conversationPath = ['/api/assistant/conversations', conversations[0]!.id].join('/')
@@ -791,6 +794,7 @@ test('manages history and models and inserts references from the keyboard', asyn
     // A new conversation starts with the installation default.
     await create.click()
     await expect(picker).toContainText('editorial')
+    expect((await page.request.post('/api/assistant/conversations')).ok()).toBe(true)
     await rename(en.assistant_untitled_conversation, 'Channel review')
     await actions('December editorial planning').click()
     await page.getByRole('menuitem', { name: en.assistant_pin }).click()
@@ -1913,7 +1917,9 @@ test('tells the person to open a project when pasting or dropping images outside
  * tool call by keyword; after a tool result the model answers in text.
  */
 async function fakeChatModel(
-    script: Record<string, { name: string; args: object | ((text: string) => object) }>
+    script: Record<string, { name: string; args: object | ((text: string) => object) }>,
+    /** What it says when no tool is scripted; null refuses the request. */
+    say: () => string | null = () => 'Done.'
 ) {
     let calls = 0
     const fired = new Set<string>()
@@ -1933,6 +1939,7 @@ async function fakeChatModel(
                     : undefined
             if (key !== undefined) fired.add(key)
             const call = key === undefined ? undefined : script[key]
+            const answer = say()
             const chunk = (delta: object, reason: string | null) =>
                 `data: ${JSON.stringify({
                     id: 'fixture',
@@ -1943,7 +1950,7 @@ async function fakeChatModel(
                 })}\n\n`
             const delta =
                 call === undefined
-                    ? { role: 'assistant', content: 'Done.' }
+                    ? { role: 'assistant', content: answer }
                     : {
                           role: 'assistant',
                           tool_calls: [
@@ -1962,6 +1969,11 @@ async function fakeChatModel(
                               },
                           ],
                       }
+            if (answer === null) {
+                response.statusCode = 400
+                response.end('{"error":{"message":"refused"}}')
+                return
+            }
             response.setHeader('content-type', 'text/event-stream')
             response.end(
                 chunk(delta, null) +
@@ -1976,6 +1988,52 @@ async function fakeChatModel(
         close: () => new Promise<void>(resolve => server.close(() => resolve())),
     }
 }
+
+test('suggests a question, shows a table, copies the answer and retries a failure', async ({
+    page,
+    context,
+}) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    const base = await prepare(page, null)
+    const table = '| Day | Post |\n| --- | --- |\n| Friday | Harbour guide |'
+    let refuse = false
+    const model = await fakeChatModel({}, () => (refuse ? null : table))
+    restoreSettings = async () => {
+        await resetAssistantSettings(page)
+        await model.close()
+    }
+    await configureAssistantConnection(page, {
+        baseUrl: model.url,
+        models: [{ id: 'editorial' }],
+        defaultModel: 'editorial',
+    })
+    await page.goto(`${base}/queue`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await page
+        .getByRole('list', { name: en.assistant_suggestions_label, exact: true })
+        .getByRole('button', { name: en.assistant_suggest_week_label, exact: true })
+        .click()
+    const log = page.getByRole('log')
+    // A suggestion is written, never sent on its own.
+    await expect(log.getByText(en.assistant_suggest_week_label)).toHaveCount(1)
+    const message = page.getByRole('textbox', { name: en.assistant_placeholder, exact: true })
+    await expect(message).toHaveText(en.assistant_suggest_week_label)
+    await message.press('Enter')
+
+    await expect(log.getByRole('table').getByRole('cell', { name: 'Harbour guide' })).toBeVisible()
+    await log.getByRole('table').hover()
+    await log.getByRole('button', { name: en.common_copy, exact: true }).click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(table)
+
+    refuse = true
+    await message.fill('And next week?')
+    await message.press('Enter')
+    await expect(log.getByText(en.assistant_failure)).toBeVisible()
+    refuse = false
+    await log.getByRole('button', { name: en.common_retry, exact: true }).click()
+    await expect(log.getByRole('table')).toHaveCount(2)
+    await expect(log.getByText('And next week?')).toHaveCount(2)
+})
 
 test('opens the message matched by conversation search', async ({ page }) => {
     const base = await prepare(page, null)

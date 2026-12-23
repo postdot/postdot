@@ -302,7 +302,13 @@ export function PublicationPerformancePage({
     )
     const publishedHistoryQuery = useQuery({
         queryKey: [...projectQueryKeys.publicationQueues(project.id), 'performance-history'],
-        queryFn: () => api.listPublications(project.id, { state: 'published', limit: 1 }),
+        queryFn: () =>
+            api.listPublications(project.id, {
+                state: 'published',
+                limit: 1,
+                // One row answers; the counts would read the whole project.
+                includeSummary: false,
+            }),
         enabled: publicationsQuery.isSuccess && !hasPublishedInLoaded,
         staleTime: 30_000,
         refetchInterval: 30_000,

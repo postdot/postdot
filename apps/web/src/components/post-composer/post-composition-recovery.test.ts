@@ -5,7 +5,9 @@ import type { PublicationEditorState } from '@/lib/api'
 import { compositionFromPost } from './existing-post-composition'
 import {
     postCompositionRecoveryKey,
+    compositionBase,
     readPostRecoveries,
+    recoveryIsOutdated,
     recoveryMatchesProfiles,
     restorePostRecovery,
     serializePostRecovery,
@@ -42,7 +44,7 @@ function storage(entries: Record<string, string>) {
 
 test('post recovery is scoped to the author and round trips composition settings', () => {
     const key = postCompositionRecoveryKey('project', 'post', 'author')
-    const serialized = serializePostRecovery(state, [editor], 'UTC')
+    const serialized = serializePostRecovery(state, 'base', [editor], 'UTC')
     const recovered = readPostRecoveries(storage({ [key]: serialized }), key, 'UTC')
     expect(recovered[0]?.state.postContent).toBe('Local')
     expect(recovered[0]?.state.customizedTargetIds.has('publication')).toBe(true)
@@ -59,6 +61,7 @@ test('unscoped legacy entries cannot restore another author’s text', () => {
     const recorded = storage({
         'postdot:publication-editor:v3:project:publication': serializePostRecovery(
             state,
+            'base',
             [editor],
             'UTC'
         ),
@@ -78,7 +81,7 @@ test('restore keeps the current schedule and mode and checks profile compatibili
         })),
     }
     const [recovery] = readPostRecoveries(
-        storage({ [key]: serializePostRecovery(local, [editor], 'UTC') }),
+        storage({ [key]: serializePostRecovery(local, 'base', [editor], 'UTC') }),
         key,
         'UTC'
     )
@@ -108,9 +111,28 @@ test('restoring never changes a newly locked channel during crash recovery', () 
 test('invalid storage and a different time zone are ignored without deleting them', () => {
     const entries = {
         bad: '{broken',
-        wrong: serializePostRecovery(state, [editor], 'Europe/Paris'),
+        wrong: serializePostRecovery(state, 'base', [editor], 'Europe/Paris'),
     }
     expect(readPostRecoveries(storage(entries), 'bad', 'UTC')).toEqual([])
     expect(readPostRecoveries(storage(entries), 'wrong', 'UTC')).toEqual([])
     expect(entries.bad).toBe('{broken')
+})
+
+test('a copy is outdated when the server moved on, whatever the clocks say', () => {
+    const post = { sourceRevision: 3, updatedAt: 1_000 }
+    const copy = {
+        key: 'key',
+        state,
+        profileVersionIds: {},
+        // Written after the other change: only the revisions tell them apart.
+        savedAt: 9_000,
+        base: compositionBase(post, [editor]),
+    }
+    expect(recoveryIsOutdated(copy, post, [editor])).toBe(false)
+    expect(recoveryIsOutdated(copy, { ...post, sourceRevision: 4 }, [editor])).toBe(true)
+    const redrafted = {
+        ...editor,
+        draft: { ...editor.draft, revision: editor.draft.revision + 1 },
+    }
+    expect(recoveryIsOutdated(copy, post, [redrafted])).toBe(true)
 })

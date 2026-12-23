@@ -11,6 +11,7 @@ import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { toast } from '@postdot/ui/components/toast'
+import { AddIcon } from '@solar-icons/react/linear/add'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { PenIcon } from '@solar-icons/react/linear/pen'
 import { ShareIcon } from '@solar-icons/react/linear/share'
@@ -84,11 +85,7 @@ export function WorkspaceClientsSection({ workspaceId }: { readonly workspaceId:
         queryKey: ['workspace-clients', workspaceId],
         queryFn: () => api.listWorkspaceClients(workspaceId),
     })
-    const [name, setName] = useState('')
-    const [color, setColor] = useState<number | null>(null)
-    const [pending, setPending] = useState(false)
-    const [error, setError] = useState<string | null>(null)
-    const [editing, setEditing] = useState<WorkspaceClient | null>(null)
+    const [editing, setEditing] = useState<WorkspaceClient | 'new' | null>(null)
     const [deleting, setDeleting] = useState<WorkspaceClient | null>(null)
     const [sharing, setSharing] = useState<WorkspaceClient | null>(null)
 
@@ -98,27 +95,14 @@ export function WorkspaceClientsSection({ workspaceId }: { readonly workspaceId:
         await queryClient.invalidateQueries({ queryKey: ['workspace-clients', workspaceId] })
     }
 
-    async function handleCreate(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault()
-        const trimmed = name.trim()
-        if (trimmed === '' || pending) return
-        setPending(true)
-        setError(null)
-        try {
-            await api.createWorkspaceClient(workspaceId, trimmed, color)
-            setName('')
-            setColor(null)
-            toast.add({ title: m.clients_saved(), type: 'success' })
-            await refresh()
-        } catch (caught) {
-            setError(formatApiError(caught))
-        } finally {
-            setPending(false)
-        }
-    }
-
     return (
         <SettingsSection
+            action={
+                <Button onClick={() => setEditing('new')} size="sm" type="button" variant="outline">
+                    <AddIcon aria-hidden="true" />
+                    {m.clients_add()}
+                </Button>
+            }
             id="workspace-clients-title"
             info={m.clients_description()}
             title={m.clients_title()}>
@@ -164,38 +148,7 @@ export function WorkspaceClientsSection({ workspaceId }: { readonly workspaceId:
                         }
                     />
                 ))}
-                <form onSubmit={event => void handleCreate(event)}>
-                    <div className="flex flex-wrap items-end gap-3 border-t border-border px-4 py-3">
-                        <Field className="min-w-52 flex-1 gap-1.5">
-                            <FieldLabel htmlFor="workspace-client-name">
-                                {m.clients_name_placeholder()}
-                            </FieldLabel>
-                            <Input
-                                id="workspace-client-name"
-                                maxLength={120}
-                                onChange={event => setName(event.target.value)}
-                                placeholder={m.clients_name_placeholder()}
-                                value={name}
-                            />
-                        </Field>
-                        <div className="space-y-1.5 pb-0.5">
-                            <span className="block text-xs font-medium text-muted-foreground">
-                                {m.clients_color_label()}
-                            </span>
-                            <ColorSwatches
-                                disabled={pending}
-                                label={m.clients_color_label()}
-                                onChange={setColor}
-                                value={color}
-                            />
-                        </div>
-                        <Button disabled={pending || name.trim() === ''} type="submit">
-                            {m.clients_add()}
-                        </Button>
-                    </div>
-                </form>
             </SettingsCard>
-            {error ? <SettingsErrorState message={error} /> : null}
             {query.isError ? <SettingsErrorState message={formatApiError(query.error)} /> : null}
             <ClientEditDialog
                 client={editing}
@@ -227,7 +180,8 @@ function ClientEditDialog({
     onSaved,
     workspaceId,
 }: {
-    readonly client: WorkspaceClient | null
+    /** `new` creates one. */
+    readonly client: WorkspaceClient | 'new' | null
     readonly onClose: () => void
     readonly onSaved: () => Promise<void>
     readonly workspaceId: string
@@ -240,10 +194,11 @@ function ClientEditDialog({
     const [openFor, setOpenFor] = useState<string | null>(null)
 
     // Seed the draft when the dialog opens for a client.
-    if (client !== null && openFor !== client.id) {
-        setOpenFor(client.id)
-        setName(client.name)
-        setColor(client.color)
+    const key = client === null || client === 'new' ? client : client.id
+    if (client !== null && openFor !== key) {
+        setOpenFor(key)
+        setName(client === 'new' ? '' : client.name)
+        setColor(client === 'new' ? null : client.color)
         setError(null)
     }
 
@@ -253,10 +208,12 @@ function ClientEditDialog({
         setPending(true)
         setError(null)
         try {
-            await api.updateWorkspaceClient(workspaceId, client.id, {
-                name: name.trim(),
-                color,
-            })
+            if (client === 'new') await api.createWorkspaceClient(workspaceId, name.trim(), color)
+            else
+                await api.updateWorkspaceClient(workspaceId, client.id, {
+                    name: name.trim(),
+                    color,
+                })
             toast.add({ title: m.clients_saved(), type: 'success' })
             onClose()
             setOpenFor(null)
@@ -280,7 +237,9 @@ function ClientEditDialog({
             <DialogContent aria-describedby={undefined}>
                 <form onSubmit={event => void handleSubmit(event)}>
                     <DialogHeader>
-                        <DialogTitle>{m.common_edit()}</DialogTitle>
+                        <DialogTitle>
+                            {client === 'new' ? m.clients_add() : m.common_edit()}
+                        </DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
                         <Field className="gap-1.5">

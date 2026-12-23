@@ -154,13 +154,12 @@ export function AssistantHistory() {
                         size="default"
                         className="flex-1 justify-start"
                         disabled={pending}
-                        onClick={() =>
-                            void change(async () => {
-                                if (workspace.sharedEnabled) workspace.startConversation()
-                                else await workspace.createConversation()
-                                if (isMobile) setOpenMobile(false)
-                            })
-                        }>
+                        // Nothing is stored before the first message: a press that leads
+                        // nowhere leaves no "Untitled" row behind.
+                        onClick={() => {
+                            workspace.startConversation()
+                            if (isMobile) setOpenMobile(false)
+                        }}>
                         <AddIcon aria-hidden="true" /> {m.assistant_new_conversation()}
                     </Button>
                     <IconButton

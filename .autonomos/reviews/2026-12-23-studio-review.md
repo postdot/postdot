@@ -52,3 +52,26 @@ installation with much data.
 4. Inbox, activity and performance.
 5. Settings, workspace and people.
 6. Dark theme, right-to-left, assistant, dialogs and error states.
+
+## Outcome of the first night
+
+Done: S1, S2 (#683); S3, S6, S13, S16, S17 and the shared page frame (#685); S8 to S12, S14
+(settings lot). S4 is done by naming the project zone once per page. S7 is open.
+
+Found while using the product, and fixed:
+
+- The private assistant stream outlived the session that opened it (#684).
+- Projects and workspaces could not be renamed on any surface (#685).
+- The activity history stopped at its last 100 events (#685).
+- Unsaved text on a post vanished on reload once someone else had saved it. It now comes back
+  with the same choice an open page offers. Revisions decide, never clocks.
+- The Overview counted channels where the Queue counted posts, for the same plan.
+- Assistant answers showed tables as raw pipes; they could not be copied or asked again.
+
+Open:
+
+- **Owner decision.** One Planning page (calendar and list) and an Overview that leads with what
+  waits. It answers cause 1, but DESIGN.md records on 2026-09-28 that the owner refused an
+  action-first Overview and a separate calendar route. Built and tested, left as a proposal.
+- S5, S7, and dragging a calendar entry on a phone.
+- The assistant sends 71 tool definitions, about 11,000 tokens, with every message.

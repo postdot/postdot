@@ -90,3 +90,12 @@ test('never renders images from answers', () => {
     const html = render('![tracker](https://evil.example/pixel.png)')
     expect(html).not.toContain('<img')
 })
+
+test('renders tables and struck text, and leaves an approximate number alone', () => {
+    const html = render(
+        '| Day | Post |\n| --- | --- |\n| Friday | Guide |\n\n~~old~~ about ~3 posts~'
+    )
+    expect(html).toContain('<td>Guide</td>')
+    expect(html).toContain('<del>old</del>')
+    expect(html).toContain('~3 posts~')
+})

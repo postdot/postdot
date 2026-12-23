@@ -1,6 +1,5 @@
 import { TZDate } from '@date-fns/tz'
 
-import type { PublicationSummary } from '@/lib/api'
 import { getZonedDateTimeParts, parseDateTimeLocal } from '@/lib/date-time'
 import {
     addCivilMonths,
@@ -14,10 +13,6 @@ import {
 interface CalendarTimestampRange {
     readonly from: number
     readonly to: number
-}
-
-export function getUnscheduledPublications(publications: readonly PublicationSummary[]) {
-    return publications.filter(publication => publication.scheduledAt === null)
 }
 
 function shiftCalendarMonth(cursor: Date, offset: number) {
