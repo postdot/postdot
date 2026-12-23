@@ -181,12 +181,12 @@ function AssistantAttachMenu({
                         data-assistant-attach-trigger="true"
                         label={m.assistant_attach()}
                         disabled={disabled}
-                        className="rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                        className="rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                     />
                 }>
                 <AddIcon aria-hidden="true" className="size-4" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="start" className="rounded-[12px] p-1">
+            <DropdownMenuContent side="top" align="start" className="rounded-lg p-1">
                 {onOpenLibrary ? (
                     <DropdownMenuItem className="rounded-[8px]" onClick={onOpenLibrary}>
                         <GalleryIcon aria-hidden="true" />
@@ -488,7 +488,7 @@ export function AssistantConversation({
                             size="icon"
                             label={m.assistant_stop()}
                             onClick={() => void post(scoped('/api/assistant/stop'))}
-                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground">
+                            className="rounded-md bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground">
                             <StopIcon aria-hidden="true" className="size-4" />
                         </IconButton>
                     ) : (
@@ -503,7 +503,7 @@ export function AssistantConversation({
                                 changingModel ||
                                 draft.trim().length === 0
                             }
-                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground disabled:opacity-35">
+                            className="rounded-md bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground disabled:opacity-35">
                             <ArrowUpIcon aria-hidden="true" className="size-4" />
                         </IconButton>
                     )}
@@ -1041,7 +1041,7 @@ function AssistantWelcome({ onSuggest }: { readonly onSuggest: (text: string) =>
                 {suggestions.map(text => (
                     <li key={text}>
                         <Button
-                            className="h-auto min-h-9 rounded-full whitespace-normal"
+                            className="h-auto min-h-9 rounded-md whitespace-normal"
                             onClick={() => onSuggest(text)}
                             size="sm"
                             type="button"

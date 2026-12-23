@@ -902,6 +902,37 @@ export function PostComposer({
         removeTarget(targetId)
     }
 
+    const details = (
+        <>
+            {postPanel}
+            {activeContentTarget && channelPanel ? channelPanel(activeContentTarget) : null}
+            {!activeContentTarget ? sharedPanel : null}
+            <div className="mt-5">
+                {tags !== undefined ? (
+                    tags
+                ) : (
+                    <PublicationTagPicker
+                        ariaLabel={m.taxonomy_select_tags()}
+                        archivedLabel={m.common_archived()}
+                        disabled={pending || contentReadOnly}
+                        emptyLabel={m.taxonomy_no_tags()}
+                        label={m.taxonomy_internal_tags()}
+                        manageTagsProjectId={project.id}
+                        onChange={onPublicationTagIdsChange}
+                        onCreateTag={onCreateProjectTag}
+                        selectedTagIds={publicationTagIds}
+                        selectedLabel={count =>
+                            m.taxonomy_selected_tags({
+                                count: formatMessageNumber(count),
+                            })
+                        }
+                        showSelectedTags
+                        tags={pickerTags}
+                    />
+                )}
+            </div>
+        </>
+    )
     const headlineLabel = textFields?.headline?.field.required
         ? m.builder_title_required()
         : m.builder_title_optional()
@@ -911,14 +942,6 @@ export function PostComposer({
                 // The editor, title and options draw their own surfaces; a frame around them
                 // would push the title label against its edge.
                 editorSurface={false}
-                // A channel read view takes the preview's place in the editor column; the
-                // frame keeps its two columns so switching scope never reflows the page
-                // around it (PUB-18).
-                className={
-                    readView !== null
-                        ? 'page-lg:grid-cols-[minmax(0,1.2fr)_minmax(17rem,0.8fr)]'
-                        : undefined
-                }
                 channelNavigation={
                     channelNavigation ?? (
                         <PublicationChannelTabs
@@ -942,8 +965,7 @@ export function PostComposer({
                     )
                 }
                 editor={
-                    // A channel being read keeps the measure of the post it shows.
-                    <div className={cn('min-w-0', readView !== null && 'max-w-[40rem]')}>
+                    <div className="min-w-0">
                         {activeContentTarget && channelStatus ? (
                             <div className="mb-4">{channelStatus(activeContentTarget)}</div>
                         ) : null}
@@ -1401,40 +1423,15 @@ export function PostComposer({
                             </div>
                         ) : null}
 
-                        {postPanel}
-                        {activeContentTarget && channelPanel
-                            ? channelPanel(activeContentTarget)
-                            : null}
-                        {!activeContentTarget ? sharedPanel : null}
-                        <div className="mt-5">
-                            {tags !== undefined ? (
-                                tags
-                            ) : (
-                                <PublicationTagPicker
-                                    ariaLabel={m.taxonomy_select_tags()}
-                                    archivedLabel={m.common_archived()}
-                                    disabled={pending || contentReadOnly}
-                                    emptyLabel={m.taxonomy_no_tags()}
-                                    label={m.taxonomy_internal_tags()}
-                                    manageTagsProjectId={project.id}
-                                    onChange={onPublicationTagIdsChange}
-                                    onCreateTag={onCreateProjectTag}
-                                    selectedTagIds={publicationTagIds}
-                                    selectedLabel={count =>
-                                        m.taxonomy_selected_tags({
-                                            count: formatMessageNumber(count),
-                                        })
-                                    }
-                                    showSelectedTags
-                                    tags={pickerTags}
-                                />
-                            )}
-                        </div>
+                        {readView === null ? details : null}
                     </div>
                 }
                 footer={footer}
                 preview={
-                    readView !== null ? undefined : preview !== undefined ? (
+                    readView !== null ? (
+                        // What surrounds a post being read: its history, its tags, its options.
+                        <div data-channel-read-details>{details}</div>
+                    ) : preview !== undefined ? (
                         preview
                     ) : activePreviewChannel !== undefined ? (
                         <PublicationDraftPreview

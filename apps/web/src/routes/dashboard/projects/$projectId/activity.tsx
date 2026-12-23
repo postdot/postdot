@@ -16,7 +16,7 @@ function ActivityRoute() {
     return (
         <PageFrame
             aside={<ProjectZone timeZone={project.timeZone} />}
-            column="management"
+            column="reading"
             tabs={<ProjectSettingsTabs active="activity" />}
             title={m.activity_feed_title()}>
             <ProjectActivityFeed projectId={project.id} timeZone={project.timeZone} />

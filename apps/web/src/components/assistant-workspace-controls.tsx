@@ -53,7 +53,7 @@ export function AssistantModeSwitch() {
                 onClick={workspace.showAssistant}>
                 {m.assistant_title()}
                 {approvals > 0 && workspace.mobile && (
-                    <span className="rounded-full bg-muted px-1.5 tabular-nums" aria-hidden="true">
+                    <span className="rounded-md bg-muted px-1.5 tabular-nums" aria-hidden="true">
                         {approvals}
                     </span>
                 )}
@@ -109,7 +109,7 @@ export function AssistantLauncher({
             label={label}
             onClick={onOpen}
             size="icon-lg"
-            className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 size-11 rounded-full bg-action text-action-foreground shadow-overlay hover:bg-action/90 hover:text-action-foreground">
+            className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 size-11 rounded-md bg-action text-action-foreground shadow-overlay hover:bg-action/90 hover:text-action-foreground">
             <BotIcon aria-hidden="true" className="size-5" />
             {working ? (
                 <span

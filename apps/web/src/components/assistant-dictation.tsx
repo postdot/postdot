@@ -110,7 +110,7 @@ function DictationWaveform({ stream }: { readonly stream: MediaStream | null }) 
         <span
             aria-hidden="true"
             data-dictation-waveform="true"
-            className="flex h-6 items-center gap-[2px] rounded-full border border-border/70 bg-surface-inset px-2.5">
+            className="flex h-6 items-center gap-[2px] rounded-md border border-border/70 bg-surface-inset px-2.5">
             {WAVEFORM_REST_HEIGHTS.map((restHeight, index) => (
                 <span
                     key={index}
@@ -348,7 +348,7 @@ export function AssistantDictation({
                 <div
                     role="status"
                     aria-label={m.assistant_dictation_recording()}
-                    className="absolute -top-12 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border/80 bg-surface-raised/95 px-3 py-1.5 shadow-overlay backdrop-blur-sm"
+                    className="absolute -top-12 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-md border border-border/80 bg-surface-raised/95 px-3 py-1.5 shadow-overlay backdrop-blur-sm"
                     onKeyDown={event => {
                         if (event.key !== 'Escape') return
                         event.preventDefault()
@@ -370,7 +370,7 @@ export function AssistantDictation({
                         size="icon-xs"
                         variant="ghost"
                         label={m.common_cancel()}
-                        className="rounded-full text-muted-foreground hover:text-foreground"
+                        className="rounded-md text-muted-foreground hover:text-foreground"
                         onClick={() => stop(false)}>
                         <CloseIcon aria-hidden="true" />
                     </IconButton>
@@ -381,7 +381,7 @@ export function AssistantDictation({
                     size="icon"
                     variant="ghost"
                     label={m.assistant_dictation_stop()}
-                    className="rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    className="rounded-md text-destructive hover:bg-destructive/10 hover:text-destructive"
                     onClick={() => stop(true)}>
                     <StopIcon aria-hidden="true" />
                 </IconButton>
@@ -403,7 +403,7 @@ export function AssistantDictation({
                 label={m.assistant_dictate()}
                 aria-keyshortcuts="Control+Shift+D Meta+Shift+D"
                 disabled={disabled || phase === 'starting'}
-                className="rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                className="rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                 onClick={() => void start()}>
                 <MicrophoneIcon aria-hidden="true" />
             </IconButton>

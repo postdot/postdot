@@ -112,7 +112,7 @@ export function ProjectTagsPage() {
         <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
             <div className="w-full">
                 <AccessPageHeader
-                    column="management"
+                    column="reading"
                     action={
                         canManage && loaded ? (
                             <Button onClick={() => setCreateOpen(true)}>
@@ -124,7 +124,7 @@ export function ProjectTagsPage() {
                     tabs={<ProjectSettingsTabs active="tags" />}
                     title={m.project_tags_title()}
                 />
-                <PageColumn variant="management">
+                <PageColumn variant="reading">
                     <p className="text-sm text-muted-foreground">{m.project_tags_description()}</p>
                     {!canManage ? (
                         <p className="mt-1 text-xs text-muted-foreground">

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
+import type { PageColumnVariant } from '@/components/page-column'
 
 /** Header for settings and project administration pages; these are navigation destinations and carry no return. */
 export function AccessPageHeader({
@@ -12,7 +13,7 @@ export function AccessPageHeader({
 }: {
     readonly title: string
     readonly action?: ReactNode
-    readonly column?: 'management' | 'reading'
+    readonly column?: PageColumnVariant
     readonly description?: string
     readonly tabs?: ReactNode
 }) {

@@ -16,11 +16,16 @@ export type ExperienceScope = 'project' | 'workspace' | 'personal' | 'installati
 export type ExperienceShell = 'product' | 'settings'
 
 /**
- * Width follows the page's job (SPEC-010 LAY-02). `work-surface` uses the available width,
- * `management-column` is a bounded 64 rem column for lists of peer objects and their actions, and
- * `reading-column` is a compact 36 rem column for forms and preferences.
+ * Width follows the page's job (SPEC-010 LAY-02). `work-surface` uses the available width;
+ * the three columns are centered: `dashboard-column` (80 rem) holds blocks side by side,
+ * `management-column` (64 rem) lists peer objects and their actions, and `reading-column` (48 rem)
+ * holds settings, forms and preferences.
  */
-export type ExperienceWidthClass = 'work-surface' | 'management-column' | 'reading-column'
+export type ExperienceWidthClass =
+    | 'work-surface'
+    | 'dashboard-column'
+    | 'management-column'
+    | 'reading-column'
 
 export type ExperienceRoute = {
     readonly id: string
@@ -54,7 +59,7 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         path: ({ projectId }) => `/dashboard/projects/${projectId}/overview`,
         scope: 'project',
         shell: 'product',
-        widthClass: 'work-surface',
+        widthClass: 'dashboard-column',
         job: 'See what waits, what the week holds, and what goes out next',
     },
     {
@@ -70,7 +75,7 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         path: ({ projectId }) => `/dashboard/projects/${projectId}/publications/new`,
         scope: 'project',
         shell: 'product',
-        widthClass: 'work-surface',
+        widthClass: 'dashboard-column',
         job: 'Compose one source fan-out',
     },
     {
@@ -96,7 +101,7 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         parent: 'queue',
         scope: 'project',
         shell: 'product',
-        widthClass: 'management-column',
+        widthClass: 'dashboard-column',
         job: 'Review the shared source and all destination publications',
     },
     {
@@ -108,7 +113,7 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         parent: 'queue',
         scope: 'project',
         shell: 'product',
-        widthClass: 'work-surface',
+        widthClass: 'dashboard-column',
         job: 'Edit a destination draft or inspect its retained execution and source context',
     },
     {
@@ -165,7 +170,7 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         path: ({ projectId }) => `/dashboard/projects/${projectId}/activity`,
         scope: 'project',
         shell: 'product',
-        widthClass: 'work-surface',
+        widthClass: 'reading-column',
         job: 'Review who changed what',
     },
     {
@@ -181,7 +186,7 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         path: ({ projectId }) => `/dashboard/projects/${projectId}/tags`,
         scope: 'project',
         shell: 'product',
-        widthClass: 'management-column',
+        widthClass: 'reading-column',
         job: 'Maintain project tags',
     },
     {
@@ -189,7 +194,7 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         path: ({ projectId }) => `/dashboard/projects/${projectId}/access`,
         scope: 'project',
         shell: 'product',
-        widthClass: 'management-column',
+        widthClass: 'reading-column',
         job: 'Manage project members and invitations',
     },
     {

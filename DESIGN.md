@@ -136,10 +136,17 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   The page title is left-aligned with its action at the right of the same
   row. Sidebar destinations have no return control; an object page (post,
   publication) has one above its title that names the parent (ADR-103 §2).
-- Configuration composition: use the compact centered content column established
-  by General and Account for personal and installation settings. Keep the shared
-  page heading independent of that body width. A wider body needs a concrete
-  comparison or management task, not merely a longer resource list. Group related
+- Page widths (owner review, 2026-12-23): a rich work surface (Planning, Media,
+  Performance) fills the window; every other page is one centered column of 80, 64
+  or 48 rem (`PageColumn`), title and action included. Never align a bounded page to
+  the left edge: on a wide screen it leaves a void on the right. Pages of one area,
+  such as the tabs of Project settings, share one width.
+- Menus and shapes (same review): an overflow menu is a three-dot icon button with
+  an accessible name, never a text button. The Assistant uses the same radii,
+  borders and surfaces as the rest of Studio, not those of a chat product. A neutral
+  button keeps a fill that shows on the page and on a raised card.
+- Configuration composition: personal, installation, workspace and project settings
+  use the 48 rem column. Group related
   fields and actions without enclosing every section and row in another box.
 - Current shell candidate: the authenticated navigation uses the accessible
   shadcn/Base UI Sidebar primitive for project context, workspace navigation,
@@ -148,13 +155,14 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   The sidebar and opaque sticky header share the canvas surface.
   The page fills the remaining width and scrolls with the browser window.
 - Workspace routing: the authenticated shell is shared, with project-scoped
-  routes for Overview, Compose, Queue, Channels, and Media. Overview owns the
-  calendar as its primary time-planning surface; there is no separate Calendar
-  destination. `/dashboard` resolves to the first available project overview,
+  routes for Overview, Compose, Planning, Channels, and Media. Planning holds the
+  calendar and the list as two views of one page; Overview says what waits and
+  what goes out next.
+  `/dashboard` resolves to the first available project overview,
   while `/dashboard/projects/:projectId/...` is the URL-authoritative context
   for a selected project. The publication editor remains nested under its
   project and returns to that project's Queue. Queue remains the lifecycle and
-  human-action prioritization surface; the Overview calendar does not replace
+  human-action prioritization surface; the calendar does not replace
   it or become a second scheduler.
   Queue reads as an agenda (UX-774, owner request 2026-12-02): rows are grouped
   by when they happen (Needs attention, Today, Tomorrow, This week, Later, No
@@ -199,9 +207,8 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   small context lead; when no timed work is present, the existing `00:00`
   baseline remains. This only chooses the initial position, never hides hours,
   and must not repeatedly override manual scrolling.
-- Route job contract: Overview scans publication timing and surfaces only
-  current manual work or an upcoming scheduled publication; the entire summary
-  stays hidden when neither exists. Its calendar remains the primary surface.
+- Route job contract: Overview leads with what waits for a person, then the next
+  seven days and the next departures; it never becomes a second Planning page.
   Compose creates and reviews one source fan-out; Queue prioritizes lifecycle
   and human-action work; Channels manages channel identity and connection
   readiness on one list surface, where each row states its platform or
@@ -446,18 +453,18 @@ building it; the current app contract must not silently decide those choices.
   short (`SettingsStatusLine`). The copy-length check enforces budgets by key role.
 - Patterns to hunt (owner review, 2026-11-15). Each is a defect wherever it
   appears; fix it with the rule above rather than locally:
-  1. Content on a fill indistinguishable from the page, or a hover nobody can see.
-  2. Two tab styles on one page, or segmented controls used to switch content.
-  3. A compact one-line empty state where the whole page or tab is empty.
-  4. A wall of zeros, disclaimers or technical identity where nothing exists yet.
-  5. A toolbar that changes shape when something is selected (a selection toggle keeps
-     its label and shows only its pressed state; actions float in the selection bar).
-  6. Badges, prefixes, icon boxes or "Active" labels that state nothing new.
-  7. Rows of outline selects as the only filters, or controls shown with nothing to act on.
-  8. Menus whose items mix icons and no icons; a lone icon button among text buttons
-     (a date stepper joins its arrows and `Today` in one bordered control).
-  9. Pages of one area with different widths or header positions.
-  10. Places where people cannot tell where they are (shell, scope, settings).
+    1. Content on a fill indistinguishable from the page, or a hover nobody can see.
+    2. Two tab styles on one page, or segmented controls used to switch content.
+    3. A compact one-line empty state where the whole page or tab is empty.
+    4. A wall of zeros, disclaimers or technical identity where nothing exists yet.
+    5. A toolbar that changes shape when something is selected (a selection toggle keeps
+       its label and shows only its pressed state; actions float in the selection bar).
+    6. Badges, prefixes, icon boxes or "Active" labels that state nothing new.
+    7. Rows of outline selects as the only filters, or controls shown with nothing to act on.
+    8. Menus whose items mix icons and no icons; a lone icon button among text buttons
+       (a date stepper joins its arrows and `Today` in one bordered control).
+    9. Pages of one area with different widths or header positions.
+    10. Places where people cannot tell where they are (shell, scope, settings).
 - Empty states (audit S12, 2026-11-15): one `EmptyState` component, two
   contexts. A page whose content is missing uses the default layout: centred,
   no surface, an illustration when one fits, and an action only when the page
@@ -485,7 +492,7 @@ building it; the current app contract must not silently decide those choices.
 - Identity images (owner feedback, 2026-11-16): a staged image change always
   offers `Undo` until it is saved, the row says what saving will do, and the
   way back to the generated image is named for its result (`Use the default
-image`), offered only when there is an image to replace.
+  image`), offered only when there is an image to replace.
 - Configuration saves once (audit H4, 2026-11-15): a settings dialog has one
   `Save`. A preview or impact step appears only when the change affects
   existing work (for content rules, a publication that would need review), and
@@ -548,11 +555,10 @@ image`), offered only when there is an image to replace.
   popover anchored to the day and the rows keep their height._ Mobile
   density and the final month/agenda transition remain open for the WEB-156
   checkpoint.
-- Owner review note: 2026-09-28 — the owner rejected an action-first Overview
-  and a separate Calendar route. Overview remains calendar-led; its existing
-  summary area surfaces real current work without zero counters or empty-state
-  messages, and disappears when no useful item is present. Queue remains the
-  triage surface.
+- Owner review note: 2026-12-23 — the owner approved an Overview that leads with
+  what waits for a person, then the next seven days and the next departures, with
+  comments and drafts beside them. Calendar and list are two views of one Planning
+  page. This replaces the 2026-09-28 note, which kept Overview calendar-led.
 - Accepted changes: 2026-09-01 — Cobalt accent, neutral surface-led
   foundation, purposeful lines, rare depth, and task-dependent density —
   accepted after H-10 owner review; 2026-09-02 — Graphite/Ash low-chroma

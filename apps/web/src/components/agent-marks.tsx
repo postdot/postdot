@@ -1,7 +1,11 @@
 import claudeIcon from '@iconify-icons/logos/claude-icon'
+import cursorIcon from '@iconify-icons/logos/cursor-icon'
+import geminiIcon from '@iconify-icons/logos/google-gemini-icon'
 import grokIcon from '@iconify-icons/logos/grok-icon'
+import mistralIcon from '@iconify-icons/logos/mistral-ai-icon'
 import n8nIcon from '@iconify-icons/logos/n8n-icon'
 import openaiIcon from '@iconify-icons/logos/openai-icon'
+import vscodeIcon from '@iconify-icons/logos/visual-studio-code'
 import { Icon } from '@iconify/react'
 import { cn } from '@postdot/ui/lib/utils'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
@@ -18,6 +22,10 @@ const agentBrandIcons = {
     claude: claudeIcon,
     codex: openaiIcon,
     chatgpt: openaiIcon,
+    cursor: cursorIcon,
+    vscode: vscodeIcon,
+    'gemini-cli': geminiIcon,
+    mistral: mistralIcon,
     grok: grokIcon,
     n8n: n8nIcon,
 } as const

@@ -816,7 +816,7 @@ export default function SharedAssistantPanel({
                 ) : id === undefined || conversation ? (
                     <form
                         data-assistant-composer-field="true"
-                        className="@container/composer relative rounded-[16px] border border-border/90 bg-surface-raised shadow-[0_1px_4px_rgb(0_0_0/0.04),0_4px_16px_rgb(0_0_0/0.03)] transition-[border-color,box-shadow] focus-within:border-foreground/20 dark:shadow-[0_2px_12px_rgb(0_0_0/0.24)] dark:focus-within:border-foreground/25"
+                        className="@container/composer relative rounded-lg border border-border/90 bg-surface-raised shadow-surface transition-[border-color,box-shadow] focus-within:border-foreground/20 dark:focus-within:border-foreground/25"
                         onSubmit={send}>
                         <Textarea
                             ref={composer}
@@ -843,7 +843,7 @@ export default function SharedAssistantPanel({
                         {mentionPicker ? (
                             <ul
                                 aria-label={m.shared_mention_people()}
-                                className="absolute inset-x-2 bottom-full z-20 mb-2 max-h-40 overflow-y-auto overscroll-contain rounded-[12px] border border-border bg-popover p-1.5 shadow-overlay">
+                                className="absolute inset-x-2 bottom-full z-20 mb-2 max-h-40 overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1.5 shadow-overlay">
                                 {!candidates.isPending && !candidates.data?.people.length ? (
                                     <li className="px-2.5 py-1.5 text-sm text-muted-foreground">
                                         {m.shared_no_people()}
@@ -901,7 +901,7 @@ export default function SharedAssistantPanel({
                                         label={m.shared_mention_people()}
                                         aria-expanded={mentionPicker}
                                         disabled={busy}
-                                        className="rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                                        className="rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                                         onClick={() => setMentionPicker(!mentionPicker)}>
                                         <MentionCircleIcon aria-hidden="true" className="size-4" />
                                     </IconButton>
@@ -986,7 +986,7 @@ export default function SharedAssistantPanel({
                                     size="icon"
                                     label={m.assistant_send()}
                                     disabled={!maySend || !draft.trim() || busy}
-                                    className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground disabled:opacity-35">
+                                    className="rounded-md bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground disabled:opacity-35">
                                     <ArrowUpIcon aria-hidden="true" className="size-4" />
                                 </IconButton>
                             </div>

@@ -406,7 +406,7 @@ export function ProjectMembersSection({
     return (
         <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
             <AccessPageHeader
-                column="management"
+                column="reading"
                 description={m.access_project_scope_description()}
                 tabs={<ProjectSettingsTabs active="access" />}
                 title={m.access_title()}
@@ -437,7 +437,7 @@ export function ProjectMembersSection({
                     ) : undefined
                 }
             />
-            <PageColumn variant="management">
+            <PageColumn variant="reading">
                 {error && form === null ? (
                     <Alert className="mb-5" variant="destructive">
                         <AlertTitle>{m.access_action_failed()}</AlertTitle>
