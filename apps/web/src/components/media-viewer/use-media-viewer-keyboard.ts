@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 
+import { isEditableTarget } from '@/lib/page-shortcut'
+
 export const MEDIA_VIEWER_SHORTCUTS = {
     fullscreen: 'F',
     next: 'ArrowRight',
@@ -88,14 +90,4 @@ export function useMediaViewerKeyboard(
         window.addEventListener('keydown', handleKeyDown, true)
         return () => window.removeEventListener('keydown', handleKeyDown, true)
     }, [enabled])
-}
-
-function isEditableTarget(target: EventTarget | null) {
-    return (
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-            target instanceof HTMLInputElement ||
-            target instanceof HTMLTextAreaElement ||
-            target instanceof HTMLSelectElement)
-    )
 }
