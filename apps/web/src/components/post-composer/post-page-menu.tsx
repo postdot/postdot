@@ -1,9 +1,10 @@
-import { Button } from '@postdot/ui/components/button'
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
+import { IconButton } from '@postdot/ui/components/icon-button'
+import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import type { ReactNode } from 'react'
 
 import * as m from '@/paraglide/messages.js'
@@ -24,8 +25,10 @@ export function PostPageMenu({
         <DropdownMenu modal={false}>
             <DropdownMenuTrigger
                 data-post-page-menu="true"
-                render={<Button variant="outline" disabled={disabled} />}>
-                {m.post_actions()}
+                render={
+                    <IconButton disabled={disabled} label={m.post_actions()} variant="ghost" />
+                }>
+                <MenuDotsIcon aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-44">
                 {children}

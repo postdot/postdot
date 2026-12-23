@@ -86,7 +86,7 @@ export function ProjectHome() {
     if (channels.length === 0 || publicationSummary.total === 0) {
         const first = channels.length === 0
         return (
-            <PageFrame title={title}>
+            <PageFrame column="dashboard" title={title}>
                 <EmptyState
                     action={
                         canEdit ? (
@@ -145,8 +145,9 @@ export function ProjectHome() {
                 ) : undefined
             }
             aside={<ProjectZone timeZone={timeZone} />}
+            column="dashboard"
             title={title}>
-            <div className="grid max-w-7xl gap-x-10 gap-y-9 page-lg:grid-cols-[minmax(0,1fr)_21rem]">
+            <div className="grid gap-x-10 gap-y-9 page-lg:grid-cols-[minmax(0,1fr)_21rem]">
                 <div className="grid min-w-0 content-start gap-9">
                     <Block title={m.home_attention_title()}>
                         {attention.length === 0 && waiting === 0 ? (

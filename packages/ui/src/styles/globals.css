@@ -114,8 +114,9 @@
     --surface-hover: #f0f0f0;
     --grid-edge: #dedede;
     --surface-field: #ffffff;
-    --surface-control: #f4f4f4;
-    --surface-control-hover: #ededed;
+    /* Darker than the page and than a raised card: a neutral button must show on both. */
+    --surface-control: #e7e7e7;
+    --surface-control-hover: #dedede;
     --surface-sidebar: #eaeaea;
     --surface-sidebar-hover: #ededed;
     --surface-shadow: none;
@@ -299,8 +300,8 @@
     --surface-hover: #292929;
     --grid-edge: #303030;
     --surface-field: #171717;
-    --surface-control: #2e2e2e;
-    --surface-control-hover: #383838;
+    --surface-control: #3a3a3a;
+    --surface-control-hover: #454545;
     --surface-sidebar: #101010;
     --surface-sidebar-hover: #2e2e2e;
     --surface-shadow: none;
@@ -378,6 +379,16 @@
  * advanced. Entrances are a short fade with a few pixels of travel, exits run
  * faster than entrances, and nothing bounces.
  */
+/* A read that answers at once shows no placeholder: it appears after a moment, then fades in. */
+@keyframes postdot-skeleton-in {
+    from {
+        opacity: 0;
+    }
+}
+[data-slot='skeleton-region'] {
+    animation: postdot-skeleton-in 160ms ease-out 220ms backwards;
+}
+
 @keyframes postdot-panel-in {
     from {
         opacity: 0;

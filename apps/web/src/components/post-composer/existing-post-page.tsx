@@ -659,30 +659,8 @@ function ExistingPostEditor({
             {backToCalendar ? m.editor_back_to_calendar() : m.editor_back_to_queue()}
         </Link>
     )
-    // A publication page names its channel and its state once, under the title: the page is
-    // opened to answer "where is this and what happened". The time stays on the channel chip,
-    // where DESIGN.md puts it (audit D1).
-    const publicationContext = activeEditor ? (
-        <div
-            data-publication-context="true"
-            className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-            <ChannelAvatar channel={activeEditor.channel} size="sm" />
-            <span className="min-w-0 truncate font-medium text-foreground" dir="auto">
-                {activeEditor.channel.name}
-            </span>
-            <PublicationStatus
-                due={isManualPublicationDue(activeEditor.publication)}
-                state={activeEditor.publication.state}
-            />
-        </div>
-    ) : null
     return (
-        <PageFrame
-            action={pageAction}
-            back={pageBack}
-            column="management"
-            headerChildren={publicationContext}
-            title={pageTitle}>
+        <PageFrame action={pageAction} back={pageBack} column="dashboard" title={pageTitle}>
             {access.notice}
             <Dialog
                 open={blocker.status === 'blocked'}
@@ -959,7 +937,7 @@ function ExistingPostEditor({
                 channelTextMode={false}
                 channelReadView={target =>
                     activeReading && activeEditor && previewContent ? (
-                        <div className="min-w-0 max-w-[40rem]" data-channel-read-view>
+                        <div className="min-w-0" data-channel-read-view>
                             <PostChannelPreview
                                 editor={activeEditor}
                                 content={previewContent}

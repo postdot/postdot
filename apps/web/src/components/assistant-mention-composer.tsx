@@ -1130,7 +1130,7 @@ export function AssistantMentionComposer({
                     data-assistant-composer-field="true"
                     data-drop-active={dragActive ? 'true' : undefined}
                     className={
-                        '@container/composer relative flex w-full flex-col rounded-[16px] border bg-surface-raised shadow-[0_1px_4px_rgb(0_0_0/0.04),0_4px_16px_rgb(0_0_0/0.03)] transition-[border-color,box-shadow] dark:shadow-[0_2px_12px_rgb(0_0_0/0.24)] ' +
+                        '@container/composer relative flex w-full flex-col rounded-lg border bg-surface-raised shadow-surface transition-[border-color,box-shadow] ' +
                         (dragActive
                             ? 'border-field-focus ring-1 ring-inset ring-field-focus'
                             : 'border-border/90 focus-within:border-foreground/20 dark:focus-within:border-foreground/25')
@@ -1212,7 +1212,7 @@ export function AssistantMentionComposer({
                     </div>
                 ) : null}
                 {opened ? (
-                    <div className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-60 overflow-y-auto overscroll-contain rounded-[12px] border border-border bg-popover p-1.5 shadow-overlay">
+                    <div className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-60 overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1.5 shadow-overlay">
                         <ul id={listId} role="listbox" aria-label={m.assistant_references()}>
                             {results.map((result, index) => (
                                 <li

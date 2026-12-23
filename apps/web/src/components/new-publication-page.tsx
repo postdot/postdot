@@ -40,6 +40,7 @@ import {
 
 import { ComposerDraftConflict } from '@/components/composer-draft-conflict'
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
+import { PageColumn } from '@/components/page-column'
 import { ComposerThreadContinuation } from '@/components/post-composer/composer-thread'
 import { PostComposer } from '@/components/post-composer/post-composer'
 import { initialPostComposition } from '@/components/post-composer/use-post-composition'
@@ -1139,402 +1140,395 @@ export function NewPublicationPage({
 
     return (
         <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
-            {/* ADR-103 §2: "New post" is a sidebar destination, so it has no return control. */}
-            <div className="mb-3 max-w-6xl">
-                <DashboardPageHeader
-                    title={m.publication_new_title()}
-                    action={
-                        <Link
-                            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-                            params={{ projectId: project.id }}
-                            search={{ filter: 'draft', sort: undefined, tagIds: undefined }}
-                            to="/dashboard/projects/$projectId/queue">
-                            {m.publication_new_saved_drafts_label()}
-                        </Link>
-                    }
-                />
-            </div>
-
-            {recovery !== null && autosaveState === 'conflict' ? (
-                <ComposerDraftConflict
-                    projectId={project.id}
-                    tagCatalog={tagCatalogQuery}
-                    local={recoveredComposerContent(recovery)}
-                    saved={serverDraft?.content ?? null}
-                    channels={channels}
-                    timeZone={project.timeZone}
-                    busy={conflictBusy}
-                    savedKnown={conflictVersionKnown}
-                    error={autosaveError}
-                    onRefresh={() => void reviewConflict()}
-                    onUseSaved={() => void resolveConflict(false)}
-                    onSaveLocal={() => void resolveConflict(true)}
-                    onClose={() => {
-                        applyComposerContent(recoveredComposerContent(recovery))
-                        recoveryPromptOpen.current = false
-                        setRecovery(null)
-                    }}
-                />
-            ) : null}
-            {recovery !== null && autosaveState !== 'conflict' && serverDraftLoadFailed ? (
-                <div className="mb-4 max-w-6xl" data-new-publication-recovery="true">
-                    <QueryErrorState
-                        title={m.publication_new_draft_read_failed()}
-                        description={m.publication_new_draft_read_retry()}
-                        onRetry={() => setServerDraftLoadAttempt(attempt => attempt + 1)}
+            <PageColumn variant="dashboard">
+                {/* ADR-103 §2: "New post" is a sidebar destination, so it has no return control. */}
+                <div className="mb-3">
+                    <DashboardPageHeader
+                        title={m.publication_new_title()}
+                        action={
+                            <Link
+                                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                                params={{ projectId: project.id }}
+                                search={{ filter: 'draft', sort: undefined, tagIds: undefined }}
+                                to="/dashboard/projects/$projectId/queue">
+                                {m.publication_new_saved_drafts_label()}
+                            </Link>
+                        }
                     />
                 </div>
-            ) : null}
-            {restoredNotice || scheduleMovedNotice ? (
-                <div
-                    className="mb-4 flex max-w-6xl flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-raised px-3 py-2 text-sm"
-                    data-new-publication-restored="true"
-                    role="status">
-                    {restoredNotice ? (
-                        <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-                            <FileTextIcon aria-hidden="true" className="size-4 shrink-0" />
-                            {m.publication_new_recovery_restored()}
-                        </span>
-                    ) : null}
-                    <span className="flex items-center gap-1">
-                        {restoredNotice ? (
-                            // One Start over story: the banner asks for confirmation
-                            // through the same dialog as the toolbar button (PUB-10),
-                            // so a stray click cannot throw the saved copy away.
-                            <Button
-                                disabled={discardingRecovery || pending}
-                                onClick={() => setDiscardConfirmOpen(true)}
-                                size="sm"
-                                type="button"
-                                variant="ghost">
-                                {m.publication_new_recovery_start_over()}
-                            </Button>
-                        ) : null}
-                        {/* Text actions only: no lone icon beside a text button (pattern 8). */}
-                        <Button
-                            onClick={() => {
-                                setRestoredNotice(false)
-                                setScheduleMovedNotice(false)
-                                setDiscardError(null)
-                            }}
-                            size="sm"
-                            type="button"
-                            variant="ghost">
-                            {m.common_dismiss()}
-                        </Button>
-                    </span>
-                    {scheduleMovedNotice ? (
-                        <span
-                            className="w-full text-muted-foreground"
-                            data-new-publication-schedule-moved="true">
-                            {m.publication_new_schedule_moved()}
-                        </span>
-                    ) : null}
-                    {visibleError || autosaveError ? (
-                        <p role="alert" className="w-full break-words text-sm text-state-failed">
-                            {visibleError ?? autosaveError}
-                        </p>
-                    ) : null}
-                </div>
-            ) : null}
-            {autosaveState === 'account' || autosaveState === 'session' ? (
-                <Alert className="mb-6" role="alert">
-                    <AlertTitle>
-                        {autosaveState === 'session'
-                            ? m.composer_session_ended_title()
-                            : m.composer_account_changed_title()}
-                    </AlertTitle>
-                    <AlertDescription>
-                        {autosaveState === 'session'
-                            ? m.composer_session_ended_notice()
-                            : m.composer_account_changed_notice()}
-                    </AlertDescription>
-                    <Button
-                        className="mt-3"
-                        onClick={() => {
-                            if (autosaveState === 'session')
-                                void navigate({
-                                    to: '/login',
-                                    search: {
-                                        continue: window.location.pathname + window.location.search,
-                                    },
-                                })
-                            else window.location.reload()
+
+                {recovery !== null && autosaveState === 'conflict' ? (
+                    <ComposerDraftConflict
+                        projectId={project.id}
+                        tagCatalog={tagCatalogQuery}
+                        local={recoveredComposerContent(recovery)}
+                        saved={serverDraft?.content ?? null}
+                        channels={channels}
+                        timeZone={project.timeZone}
+                        busy={conflictBusy}
+                        savedKnown={conflictVersionKnown}
+                        error={autosaveError}
+                        onRefresh={() => void reviewConflict()}
+                        onUseSaved={() => void resolveConflict(false)}
+                        onSaveLocal={() => void resolveConflict(true)}
+                        onClose={() => {
+                            applyComposerContent(recoveredComposerContent(recovery))
+                            recoveryPromptOpen.current = false
+                            setRecovery(null)
                         }}
-                        type="button"
-                        variant="outline">
-                        {autosaveState === 'session'
-                            ? m.composer_session_ended_sign_in()
-                            : m.composer_account_changed_reload()}
-                    </Button>
-                </Alert>
-            ) : null}
-            {recovery === null && autosaveState === 'conflict' ? (
-                <Alert className="mb-6">
-                    <AlertTitle>{m.composer_conflict_title()}</AlertTitle>
-                    <AlertDescription>{m.composer_conflict_notice()}</AlertDescription>
-                    <Button
-                        className="mt-3"
-                        onClick={() => void reviewConflict()}
-                        type="button"
-                        variant="outline">
-                        {m.composer_conflict_review()}
-                    </Button>
-                </Alert>
-            ) : null}
-            {!serverDraftReady && autosaveState !== 'account' && autosaveState !== 'session' ? (
-                serverDraftLoadFailed ? (
-                    // With a recovery copy the failure already stands above in its own
-                    // notice; without one it stands here. Either way no second error.
-                    recovery === null ? (
+                    />
+                ) : null}
+                {recovery !== null && autosaveState !== 'conflict' && serverDraftLoadFailed ? (
+                    <div className="mb-4" data-new-publication-recovery="true">
                         <QueryErrorState
-                            className="mb-6"
                             title={m.publication_new_draft_read_failed()}
                             description={m.publication_new_draft_read_retry()}
                             onRetry={() => setServerDraftLoadAttempt(attempt => attempt + 1)}
                         />
-                    ) : null
-                ) : (
-                    // First load only: a skeleton in the composer's shape, never a bare
-                    // "Loading" line, and never again once this draft has landed (S19).
-                    <SkeletonRegion
-                        className="mb-6 space-y-3"
-                        label={m.common_loading()}
-                        data-new-publication-loading="true">
-                        <Skeleton className="h-9 w-72 max-w-full rounded-full" />
-                        <Skeleton className="h-10 w-full max-w-md" />
-                        <Skeleton className="h-56 w-full" />
-                        <div className="flex items-center justify-between gap-3">
-                            <Skeleton className="h-4 w-36" />
-                            <Skeleton className="h-9 w-44" />
-                        </div>
-                    </SkeletonRegion>
-                )
-            ) : null}
-            {visibleError !== null &&
-            recovery === null &&
-            autosaveState !== 'session' &&
-            autosaveState !== 'account' ? (
-                <Alert
-                    variant="destructive"
-                    className="mb-6 rounded-md border-state-failed/35 bg-state-failed/10">
-                    <AlertTitle>{m.publication_new_action_failed()}</AlertTitle>
-                    <AlertDescription>{visibleError}</AlertDescription>
-                </Alert>
-            ) : null}
-
-            <form
-                ref={formRef}
-                // While the first read is in flight the skeleton above stands in for the
-                // composer, recovery copy included: an inert blank form below it would
-                // only look like an empty composer that ignores every click.
-                hidden={
-                    !serverDraftReady && autosaveState !== 'account' && autosaveState !== 'session'
-                }
-                aria-busy={
-                    !serverDraftReady && autosaveState !== 'account' && autosaveState !== 'session'
-                }
-                className={cn(recovery !== null && 'opacity-55')}
-                data-new-publication-form="true"
-                inert={
-                    !serverDraftReady ||
-                    recovery !== null ||
-                    autosaveState === 'account' ||
-                    autosaveState === 'session'
-                }
-                onKeyDown={event => {
-                    // Escape asks before anything is thrown away (PUB-10). A popover or
-                    // dialog inside the composer keeps its own Escape: only the bare
-                    // composer asks here.
-                    if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
-                    if (!hasCurrentComposerContent || discardConfirmOpen) return
-                    const target = event.target
-                    if (
-                        target instanceof HTMLElement &&
-                        target.closest(
-                            '[data-slot="popover-content"], [data-slot="dialog-content"], [role="dialog"], [data-slot="select-content"], [data-slot="combobox-popup"], [role="listbox"]'
-                        )
-                    )
-                        return
-                    event.preventDefault()
-                    // The same Escape must not reach the dialog layer and close the
-                    // confirmation it just opened.
-                    event.stopPropagation()
-                    setDiscardConfirmOpen(true)
-                }}
-                onSubmit={event => void handleSubmit(event)}>
-                <section data-new-publication-workspace="true">
-                    <PostComposer
-                        composition={composition}
-                        project={project}
-                        activeChannels={activeChannels}
-                        channelSets={channelSets}
-                        signatures={signatures?.map(signature => signature.text)}
-                        defaultSignature={defaultSignature}
-                        connections={connections}
-                        pending={pending}
-                        disabled={recovery !== null}
-                        configuredEditor={configuredEditor}
-                        createChannel={
-                            projectRole === 'owner' || projectRole === 'editor' ? (
-                                <Suspense fallback={null}>
-                                    <ChannelCreationDialog
-                                        projectId={project.id}
-                                        targetLabel={m.channel_create_in_project({
-                                            project: project.name,
-                                        })}
-                                        compact={activeChannels.length > 0}
-                                        channels={channels}
-                                        onCreate={onCreateChannel}
-                                        pending={pending}
-                                    />
-                                </Suspense>
-                            ) : undefined
-                        }
-                        pickerTags={pickerTags}
-                        onCreateProjectTag={canCreateProjectTag ? onCreateProjectTag : undefined}
-                        mediaDisabled={pending || access.status !== 'confirmed'}
-                        mediaReadOnly={!access.canWrite()}
-                        onMediaPreparationChange={reportMediaPreparation}
-                        onError={pauseForSessionError}
-                        // Split into a thread while writing it, under the same rule the saved
-                        // post uses: the channel's own counting decides when it no longer fits
-                        // one message (QA N2).
-                        channelContinuation={target => (
-                            <ComposerThreadContinuation
-                                channelId={target.channelId}
-                                disabled={pending || authoringBlocked}
-                                document={{
-                                    text: composition.activeText,
-                                    ...(target.thread !== undefined
-                                        ? { thread: target.thread }
-                                        : {}),
+                    </div>
+                ) : null}
+                {restoredNotice || scheduleMovedNotice ? (
+                    <div
+                        className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-raised px-3 py-2 text-sm"
+                        data-new-publication-restored="true"
+                        role="status">
+                        {restoredNotice ? (
+                            <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                                <FileTextIcon aria-hidden="true" className="size-4 shrink-0" />
+                                {m.publication_new_recovery_restored()}
+                            </span>
+                        ) : null}
+                        <span className="flex items-center gap-1">
+                            {restoredNotice ? (
+                                // One Start over story: the banner asks for confirmation
+                                // through the same dialog as the toolbar button (PUB-10),
+                                // so a stray click cannot throw the saved copy away.
+                                <Button
+                                    disabled={discardingRecovery || pending}
+                                    onClick={() => setDiscardConfirmOpen(true)}
+                                    size="sm"
+                                    type="button"
+                                    variant="ghost">
+                                    {m.publication_new_recovery_start_over()}
+                                </Button>
+                            ) : null}
+                            {/* Text actions only: no lone icon beside a text button (pattern 8). */}
+                            <Button
+                                onClick={() => {
+                                    setRestoredNotice(false)
+                                    setScheduleMovedNotice(false)
+                                    setDiscardError(null)
                                 }}
-                                onChange={document => {
-                                    composition.setTargetDocument(
-                                        target.id,
-                                        document,
-                                        typeof document.text === 'string'
-                                            ? document.text
-                                            : composition.activeText
-                                    )
-                                    // The split is the channel's own text: show where it lives.
-                                    composition.selectContentScope(target.id)
-                                }}
-                                profile={channelProfiles.get(target.channelId)?.profile}
-                                projectId={project.id}
+                                size="sm"
+                                type="button"
+                                variant="ghost">
+                                {m.common_dismiss()}
+                            </Button>
+                        </span>
+                        {scheduleMovedNotice ? (
+                            <span
+                                className="w-full text-muted-foreground"
+                                data-new-publication-schedule-moved="true">
+                                {m.publication_new_schedule_moved()}
+                            </span>
+                        ) : null}
+                        {visibleError || autosaveError ? (
+                            <p
+                                role="alert"
+                                className="w-full break-words text-sm text-state-failed">
+                                {visibleError ?? autosaveError}
+                            </p>
+                        ) : null}
+                    </div>
+                ) : null}
+                {autosaveState === 'account' || autosaveState === 'session' ? (
+                    <Alert className="mb-6" role="alert">
+                        <AlertTitle>
+                            {autosaveState === 'session'
+                                ? m.composer_session_ended_title()
+                                : m.composer_account_changed_title()}
+                        </AlertTitle>
+                        <AlertDescription>
+                            {autosaveState === 'session'
+                                ? m.composer_session_ended_notice()
+                                : m.composer_account_changed_notice()}
+                        </AlertDescription>
+                        <Button
+                            className="mt-3"
+                            onClick={() => {
+                                if (autosaveState === 'session')
+                                    void navigate({
+                                        to: '/login',
+                                        search: {
+                                            continue:
+                                                window.location.pathname + window.location.search,
+                                        },
+                                    })
+                                else window.location.reload()
+                            }}
+                            type="button"
+                            variant="outline">
+                            {autosaveState === 'session'
+                                ? m.composer_session_ended_sign_in()
+                                : m.composer_account_changed_reload()}
+                        </Button>
+                    </Alert>
+                ) : null}
+                {recovery === null && autosaveState === 'conflict' ? (
+                    <Alert className="mb-6">
+                        <AlertTitle>{m.composer_conflict_title()}</AlertTitle>
+                        <AlertDescription>{m.composer_conflict_notice()}</AlertDescription>
+                        <Button
+                            className="mt-3"
+                            onClick={() => void reviewConflict()}
+                            type="button"
+                            variant="outline">
+                            {m.composer_conflict_review()}
+                        </Button>
+                    </Alert>
+                ) : null}
+                {!serverDraftReady && autosaveState !== 'account' && autosaveState !== 'session' ? (
+                    serverDraftLoadFailed ? (
+                        // With a recovery copy the failure already stands above in its own
+                        // notice; without one it stands here. Either way no second error.
+                        recovery === null ? (
+                            <QueryErrorState
+                                className="mb-6"
+                                title={m.publication_new_draft_read_failed()}
+                                description={m.publication_new_draft_read_retry()}
+                                onRetry={() => setServerDraftLoadAttempt(attempt => attempt + 1)}
                             />
-                        )}
-                        footer={
-                            <div className="flex w-full flex-wrap items-center justify-between gap-3">
-                                {(autosaveState === 'error' ||
-                                    (autosaveState === 'saving' && autosaveRetryPending)) &&
-                                recovery === null ? (
-                                    <div
-                                        role="alert"
-                                        data-composer-autosave-error="true"
-                                        className="w-full rounded-md bg-state-failed/10 p-3 text-sm text-state-failed">
-                                        <div className="flex flex-wrap items-center justify-between gap-3">
-                                            <p className="min-w-0 flex-1">
-                                                {m.publication_new_autosave_unavailable()}
-                                            </p>
-                                            <Tooltip>
-                                                <TooltipTrigger
-                                                    render={
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            variant="outline"
-                                                            disabled={
-                                                                pending || autosaveRetryPending
-                                                            }
-                                                            focusableWhenDisabled
-                                                            aria-describedby={
-                                                                autosaveRetryPending
-                                                                    ? 'new-publication-autosave-status'
-                                                                    : undefined
-                                                            }
+                        ) : null
+                    ) : (
+                        // First load only: a skeleton in the composer's shape, never a bare
+                        // "Loading" line, and never again once this draft has landed (S19).
+                        <SkeletonRegion
+                            className="mb-6 space-y-3"
+                            label={m.common_loading()}
+                            data-new-publication-loading="true">
+                            <Skeleton className="h-9 w-72 max-w-full rounded-full" />
+                            <Skeleton className="h-10 w-full max-w-md" />
+                            <Skeleton className="h-56 w-full" />
+                            <div className="flex items-center justify-between gap-3">
+                                <Skeleton className="h-4 w-36" />
+                                <Skeleton className="h-9 w-44" />
+                            </div>
+                        </SkeletonRegion>
+                    )
+                ) : null}
+                {visibleError !== null &&
+                recovery === null &&
+                autosaveState !== 'session' &&
+                autosaveState !== 'account' ? (
+                    <Alert
+                        variant="destructive"
+                        className="mb-6 rounded-md border-state-failed/35 bg-state-failed/10">
+                        <AlertTitle>{m.publication_new_action_failed()}</AlertTitle>
+                        <AlertDescription>{visibleError}</AlertDescription>
+                    </Alert>
+                ) : null}
 
-                                                            onClick={retryAutosave}>
-                                                            {m.common_retry()}
-                                                        </Button>
-                                                    }
-                                                />
-                                                <TooltipContent>
-                                                    {autosaveRetryPending
-                                                        ? m.publication_new_autosave_saving()
-                                                        : pending
-                                                          ? m.common_loading()
-                                                          : undefined}
-                                                </TooltipContent>
-                                            </Tooltip>
+                <form
+                    ref={formRef}
+                    // While the first read is in flight the skeleton above stands in for the
+                    // composer, recovery copy included: an inert blank form below it would
+                    // only look like an empty composer that ignores every click.
+                    hidden={
+                        !serverDraftReady &&
+                        autosaveState !== 'account' &&
+                        autosaveState !== 'session'
+                    }
+                    aria-busy={
+                        !serverDraftReady &&
+                        autosaveState !== 'account' &&
+                        autosaveState !== 'session'
+                    }
+                    className={cn(recovery !== null && 'opacity-55')}
+                    data-new-publication-form="true"
+                    inert={
+                        !serverDraftReady ||
+                        recovery !== null ||
+                        autosaveState === 'account' ||
+                        autosaveState === 'session'
+                    }
+                    onKeyDown={event => {
+                        // Escape asks before anything is thrown away (PUB-10). A popover or
+                        // dialog inside the composer keeps its own Escape: only the bare
+                        // composer asks here.
+                        if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
+                        if (!hasCurrentComposerContent || discardConfirmOpen) return
+                        const target = event.target
+                        if (
+                            target instanceof HTMLElement &&
+                            target.closest(
+                                '[data-slot="popover-content"], [data-slot="dialog-content"], [role="dialog"], [data-slot="select-content"], [data-slot="combobox-popup"], [role="listbox"]'
+                            )
+                        )
+                            return
+                        event.preventDefault()
+                        // The same Escape must not reach the dialog layer and close the
+                        // confirmation it just opened.
+                        event.stopPropagation()
+                        setDiscardConfirmOpen(true)
+                    }}
+                    onSubmit={event => void handleSubmit(event)}>
+                    <section data-new-publication-workspace="true">
+                        <PostComposer
+                            composition={composition}
+                            project={project}
+                            activeChannels={activeChannels}
+                            channelSets={channelSets}
+                            signatures={signatures?.map(signature => signature.text)}
+                            defaultSignature={defaultSignature}
+                            connections={connections}
+                            pending={pending}
+                            disabled={recovery !== null}
+                            configuredEditor={configuredEditor}
+                            createChannel={
+                                projectRole === 'owner' || projectRole === 'editor' ? (
+                                    <Suspense fallback={null}>
+                                        <ChannelCreationDialog
+                                            projectId={project.id}
+                                            targetLabel={m.channel_create_in_project({
+                                                project: project.name,
+                                            })}
+                                            compact={activeChannels.length > 0}
+                                            channels={channels}
+                                            onCreate={onCreateChannel}
+                                            pending={pending}
+                                        />
+                                    </Suspense>
+                                ) : undefined
+                            }
+                            pickerTags={pickerTags}
+                            onCreateProjectTag={
+                                canCreateProjectTag ? onCreateProjectTag : undefined
+                            }
+                            mediaDisabled={pending || access.status !== 'confirmed'}
+                            mediaReadOnly={!access.canWrite()}
+                            onMediaPreparationChange={reportMediaPreparation}
+                            onError={pauseForSessionError}
+                            // Split into a thread while writing it, under the same rule the saved
+                            // post uses: the channel's own counting decides when it no longer fits
+                            // one message (QA N2).
+                            channelContinuation={target => (
+                                <ComposerThreadContinuation
+                                    channelId={target.channelId}
+                                    disabled={pending || authoringBlocked}
+                                    document={{
+                                        text: composition.activeText,
+                                        ...(target.thread !== undefined
+                                            ? { thread: target.thread }
+                                            : {}),
+                                    }}
+                                    onChange={document => {
+                                        composition.setTargetDocument(
+                                            target.id,
+                                            document,
+                                            typeof document.text === 'string'
+                                                ? document.text
+                                                : composition.activeText
+                                        )
+                                        // The split is the channel's own text: show where it lives.
+                                        composition.selectContentScope(target.id)
+                                    }}
+                                    profile={channelProfiles.get(target.channelId)?.profile}
+                                    projectId={project.id}
+                                />
+                            )}
+                            footer={
+                                <div className="flex w-full flex-wrap items-center justify-between gap-3">
+                                    {(autosaveState === 'error' ||
+                                        (autosaveState === 'saving' && autosaveRetryPending)) &&
+                                    recovery === null ? (
+                                        <div
+                                            role="alert"
+                                            data-composer-autosave-error="true"
+                                            className="w-full rounded-md bg-state-failed/10 p-3 text-sm text-state-failed">
+                                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                                <p className="min-w-0 flex-1">
+                                                    {m.publication_new_autosave_unavailable()}
+                                                </p>
+                                                <Tooltip>
+                                                    <TooltipTrigger
+                                                        render={
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                disabled={
+                                                                    pending || autosaveRetryPending
+                                                                }
+                                                                focusableWhenDisabled
+                                                                aria-describedby={
+                                                                    autosaveRetryPending
+                                                                        ? 'new-publication-autosave-status'
+                                                                        : undefined
+                                                                }
+
+                                                                onClick={retryAutosave}>
+                                                                {m.common_retry()}
+                                                            </Button>
+                                                        }
+                                                    />
+                                                    <TooltipContent>
+                                                        {autosaveRetryPending
+                                                            ? m.publication_new_autosave_saving()
+                                                            : pending
+                                                              ? m.common_loading()
+                                                              : undefined}
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </div>
+                                            {autosaveError ? (
+                                                <p className="mt-1 break-words text-xs">
+                                                    {autosaveError}
+                                                </p>
+                                            ) : null}
                                         </div>
-                                        {autosaveError ? (
-                                            <p className="mt-1 break-words text-xs">
-                                                {autosaveError}
-                                            </p>
-                                        ) : null}
-                                    </div>
-                                ) : null}
-                                {mediaPreparationPending ? (
-                                    <p
-                                        id="new-publication-media-preparation"
-                                        role="status"
-                                        className="w-full text-sm text-muted-foreground">
-                                        {m.publication_new_media_preparation_pending()}
-                                    </p>
-                                ) : null}
-                                <span className="flex items-center gap-2">
-                                    <span
-                                        id="new-publication-autosave-status"
-                                        aria-live="polite"
-                                        className="min-h-4 text-xs text-muted-foreground">
-                                        {autosaveStatus}
-                                    </span>
-                                    {hasCurrentComposerContent ? (
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="ghost"
-                                            disabled={discardingRecovery || pending}
-                                            onClick={() => setDiscardConfirmOpen(true)}>
-                                            {m.publication_new_recovery_start_over()}
-                                        </Button>
                                     ) : null}
-                                </span>
-                                {/* The committing actions never leave the screen: with no channel
-                                    chosen they stay, disabled, beside the reason (QA1A-20). */}
-                                <div className="flex w-full flex-col items-stretch gap-1.5 page-sm:w-auto page-sm:items-end">
-                                    {actionsReason !== null ? (
+                                    {mediaPreparationPending ? (
                                         <p
-                                            id="new-publication-actions-reason"
-                                            className="text-xs text-muted-foreground page-sm:text-end">
-                                            {actionsReason}
+                                            id="new-publication-media-preparation"
+                                            role="status"
+                                            className="w-full text-sm text-muted-foreground">
+                                            {m.publication_new_media_preparation_pending()}
                                         </p>
                                     ) : null}
-                                    <div className="flex flex-wrap justify-end gap-2">
-                                        <Button
-                                            name="publication-action"
-                                            type="submit"
-                                            value="draft"
-                                            variant="ghost"
-                                            aria-describedby={
-                                                actionsReason !== null
-                                                    ? 'new-publication-actions-reason'
-                                                    : mediaPreparationPending
-                                                      ? 'new-publication-media-preparation'
-                                                      : undefined
-                                            }
-                                            disabled={draftDisabled}>
-                                            <FileTextIcon aria-hidden="true" />
-                                            {m.publication_new_create_draft()}
-                                        </Button>
-                                        <div className="flex gap-px">
+                                    <span className="flex items-center gap-2">
+                                        <span
+                                            id="new-publication-autosave-status"
+                                            aria-live="polite"
+                                            className="min-h-4 text-xs text-muted-foreground">
+                                            {autosaveStatus}
+                                        </span>
+                                        {hasCurrentComposerContent ? (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="ghost"
+                                                disabled={discardingRecovery || pending}
+                                                onClick={() => setDiscardConfirmOpen(true)}>
+                                                {m.publication_new_recovery_start_over()}
+                                            </Button>
+                                        ) : null}
+                                    </span>
+                                    {/* The committing actions never leave the screen: with no channel
+                                    chosen they stay, disabled, beside the reason (QA1A-20). */}
+                                    <div className="flex w-full flex-col items-stretch gap-1.5 page-sm:w-auto page-sm:items-end">
+                                        {actionsReason !== null ? (
+                                            <p
+                                                id="new-publication-actions-reason"
+                                                className="text-xs text-muted-foreground page-sm:text-end">
+                                                {actionsReason}
+                                            </p>
+                                        ) : null}
+                                        <div className="flex flex-wrap justify-end gap-2">
                                             <Button
                                                 name="publication-action"
                                                 type="submit"
-                                                value="schedule"
-                                                className="rounded-e-none"
+                                                value="draft"
+                                                variant="ghost"
                                                 aria-describedby={
                                                     actionsReason !== null
                                                         ? 'new-publication-actions-reason'
@@ -1542,91 +1536,110 @@ export function NewPublicationPage({
                                                           ? 'new-publication-media-preparation'
                                                           : undefined
                                                 }
-                                                disabled={scheduleDisabled}>
-                                                <CalendarAddIcon aria-hidden="true" />
-                                                <span>
-                                                    {selectedPublicationCount > 0
-                                                        ? m.publication_new_schedule_count({
-                                                              count: selectedPublicationCount,
-                                                          })
-                                                        : m.publication_new_schedule_manual()}
-                                                </span>
-                                                <Kbd className="ms-1 hidden font-mono text-[10px] opacity-75 page-sm:inline-flex">
-                                                    {getModifierKey()}↵
-                                                </Kbd>
+                                                disabled={draftDisabled}>
+                                                <FileTextIcon aria-hidden="true" />
+                                                {m.publication_new_create_draft()}
                                             </Button>
-                                            <ComposerMoreActions
-                                                ideaDisabled={draftDisabled}
-                                                onAction={submitAs}
-                                                planDisabled={scheduleDisabled}
-                                                publishNow={
-                                                    publishNowOffered
-                                                        ? {
-                                                              disabled: publishNowDisabled,
-                                                              unconnected: publishNowUnconnected,
-                                                          }
-                                                        : null
-                                                }
-                                            />
+                                            <div className="flex gap-px">
+                                                <Button
+                                                    name="publication-action"
+                                                    type="submit"
+                                                    value="schedule"
+                                                    className="rounded-e-none"
+                                                    aria-describedby={
+                                                        actionsReason !== null
+                                                            ? 'new-publication-actions-reason'
+                                                            : mediaPreparationPending
+                                                              ? 'new-publication-media-preparation'
+                                                              : undefined
+                                                    }
+                                                    disabled={scheduleDisabled}>
+                                                    <CalendarAddIcon aria-hidden="true" />
+                                                    <span>
+                                                        {selectedPublicationCount > 0
+                                                            ? m.publication_new_schedule_count({
+                                                                  count: selectedPublicationCount,
+                                                              })
+                                                            : m.publication_new_schedule_manual()}
+                                                    </span>
+                                                    <Kbd className="ms-1 hidden font-mono text-[10px] opacity-75 page-sm:inline-flex">
+                                                        {getModifierKey()}↵
+                                                    </Kbd>
+                                                </Button>
+                                                <ComposerMoreActions
+                                                    ideaDisabled={draftDisabled}
+                                                    onAction={submitAs}
+                                                    planDisabled={scheduleDisabled}
+                                                    publishNow={
+                                                        publishNowOffered
+                                                            ? {
+                                                                  disabled: publishNowDisabled,
+                                                                  unconnected:
+                                                                      publishNowUnconnected,
+                                                              }
+                                                            : null
+                                                    }
+                                                />
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                        }
-                    />
-                </section>
-            </form>
-            <Dialog
-                open={discardConfirmOpen}
-                onOpenChange={open => {
-                    setDiscardConfirmOpen(open)
-                    if (!open) setDiscardError(null)
-                }}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>{m.publication_new_discard_title()}</DialogTitle>
-                        <DialogDescription>
-                            {m.publication_new_discard_description()}
-                        </DialogDescription>
-                    </DialogHeader>
-                    {/* The refusal belongs where the person acted: a draft that could not be
+                            }
+                        />
+                    </section>
+                </form>
+                <Dialog
+                    open={discardConfirmOpen}
+                    onOpenChange={open => {
+                        setDiscardConfirmOpen(open)
+                        if (!open) setDiscardError(null)
+                    }}>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>{m.publication_new_discard_title()}</DialogTitle>
+                            <DialogDescription>
+                                {m.publication_new_discard_description()}
+                            </DialogDescription>
+                        </DialogHeader>
+                        {/* The refusal belongs where the person acted: a draft that could not be
                         read, or the save error the delete raised, said inside the panel. */}
-                    {discardError !== null || autosaveError !== null ? (
-                        <p
-                            role="alert"
-                            className="text-sm text-state-failed"
-                            data-discard-error="true">
-                            {discardError ?? autosaveError}
-                            {discardError === null
-                                ? null
-                                : ` ${m.publication_new_draft_read_retry()}`}
-                        </p>
-                    ) : null}
-                    {/* Long locale labels wrap instead of clipping at the dialog edge (QA2-01). */}
-                    <DialogFooter className="flex-wrap">
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            className="whitespace-normal"
-                            disabled={discardingRecovery}
-                            onClick={() => setDiscardConfirmOpen(false)}>
-                            {m.editor_keep_changes()}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="whitespace-normal"
-                            disabled={discardingRecovery}
-                            onClick={() => {
-                                void startOver().then(discarded => {
-                                    if (discarded) setDiscardConfirmOpen(false)
-                                })
-                            }}>
-                            {m.editor_discard_changes()}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                        {discardError !== null || autosaveError !== null ? (
+                            <p
+                                role="alert"
+                                className="text-sm text-state-failed"
+                                data-discard-error="true">
+                                {discardError ?? autosaveError}
+                                {discardError === null
+                                    ? null
+                                    : ` ${m.publication_new_draft_read_retry()}`}
+                            </p>
+                        ) : null}
+                        {/* Long locale labels wrap instead of clipping at the dialog edge (QA2-01). */}
+                        <DialogFooter className="flex-wrap">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                className="whitespace-normal"
+                                disabled={discardingRecovery}
+                                onClick={() => setDiscardConfirmOpen(false)}>
+                                {m.editor_keep_changes()}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="whitespace-normal"
+                                disabled={discardingRecovery}
+                                onClick={() => {
+                                    void startOver().then(discarded => {
+                                        if (discarded) setDiscardConfirmOpen(false)
+                                    })
+                                }}>
+                                {m.editor_discard_changes()}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </PageColumn>
         </main>
     )
 }

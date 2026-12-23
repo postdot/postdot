@@ -1,23 +1,19 @@
 import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@postdot/ui/components/select'
 import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { toast } from '@postdot/ui/components/toast'
 import { ChatDotsIcon } from '@solar-icons/react/linear/chat-dots'
+import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
+import { ActiveFilters, FilterMenu, type FilterGroup } from '@/components/filter-controls'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { PageFrame } from '@/components/page-frame'
 import { QueryErrorState } from '@/components/query-error-state'
@@ -117,6 +113,10 @@ export function InboxPage({
             }),
         initialPageParam: 0,
         getNextPageParam: page => page.nextOffset ?? undefined,
+        // The list and its toolbar stay while the next filter loads: the search field would
+        // otherwise leave the page under the person typing in it.
+        placeholderData: (previous, query) =>
+            query?.queryKey[1] === project.id ? previous : undefined,
         staleTime: 15_000,
     })
     const comments = inbox.data?.pages.flatMap(page => page.comments) ?? []
@@ -167,10 +167,24 @@ export function InboxPage({
     // Counts cover the whole filter, so every page reports the same header numbers.
     const total = inbox.data?.pages[0]?.total ?? 0
     const unreplied = inbox.data?.pages[0]?.unrepliedCount ?? 0
-    const channelItems = {
-        all: m.inbox_channel_all(),
-        ...Object.fromEntries(channels.map(channel => [channel.id, channel.name])),
-    }
+    const filterGroups: FilterGroup[] = [
+        {
+            anyValue: 'all',
+            id: 'channel',
+            label: m.inbox_channel_filter(),
+            onChange: values =>
+                changeFilters({ channelId: values[0] === 'all' ? '' : (values[0] ?? '') }),
+            options: [
+                { label: m.inbox_channel_all(), value: 'all' },
+                ...channels.map(channel => ({
+                    label: channel.name,
+                    media: <ChannelAvatar channel={channel} size="sm" />,
+                    value: channel.id,
+                })),
+            ],
+            selected: [channelId ?? 'all'],
+        },
+    ]
     const showToolbar = shouldShowInboxToolbar({
         filtered,
         isError: inbox.isError,
@@ -179,22 +193,7 @@ export function InboxPage({
     })
 
     return (
-        <PageFrame
-            column="management"
-            action={
-                showToolbar ? (
-                    <Button
-                        aria-busy={inbox.isFetching}
-                        disabled={inbox.isFetching}
-                        onClick={() => void inbox.refetch()}
-                        type="button"
-                        variant="outline">
-                        <RefreshIcon aria-hidden="true" />
-                        {m.inbox_refresh()}
-                    </Button>
-                ) : undefined
-            }
-            title={m.inbox_title()}>
+        <PageFrame column="management" title={m.inbox_title()}>
             {showToolbar ? (
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
                     <Tabs
@@ -220,38 +219,37 @@ export function InboxPage({
                             </TabsTrigger>
                         </TabsList>
                     </Tabs>
-                    {/* On a phone the search takes its own line under the tabs and the channel. */}
-                    <div className="flex min-w-0 flex-1 items-center justify-end gap-2 max-page-sm:contents">
-                        <Select
-                            items={channelItems}
-                            value={channelId ?? 'all'}
-                            onValueChange={value =>
-                                changeFilters({
-                                    channelId: value === null || value === 'all' ? '' : value,
-                                })
-                            }>
-                            <SelectTrigger
-                                aria-label={m.inbox_channel_filter()}
-                                className="ms-auto w-auto max-w-56 min-w-0">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent align="start">
-                                <SelectItem value="all">{m.inbox_channel_all()}</SelectItem>
-                                {channels.map(channel => (
-                                    <SelectItem key={channel.id} value={channel.id}>
-                                        {channel.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <Input
-                            aria-label={m.inbox_search_label()}
-                            className="min-w-0 max-page-sm:basis-full page-sm:w-56"
-                            placeholder={m.inbox_search_placeholder()}
-                            type="search"
-                            value={search}
-                            onChange={event => setSearch(event.target.value)}
-                        />
+                    {/* On a phone the search takes its own line under the tabs. */}
+                    <div className="flex min-w-0 flex-1 items-center justify-end gap-1 max-page-sm:contents">
+                        <div className="relative min-w-0 max-page-sm:order-last max-page-sm:basis-full page-sm:me-1 page-sm:w-80">
+                            <MagnifierIcon
+                                aria-hidden="true"
+                                className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground"
+                            />
+                            <Input
+                                aria-label={m.inbox_search_label()}
+                                className="h-8 ps-9 text-sm"
+                                placeholder={m.inbox_search_placeholder()}
+                                type="search"
+                                value={search}
+                                onChange={event => setSearch(event.target.value)}
+                            />
+                        </div>
+                        <div className="flex items-center gap-1 max-page-sm:ms-auto">
+                            <FilterMenu groups={filterGroups} />
+                            <IconButton
+                                aria-busy={inbox.isFetching}
+                                disabled={inbox.isFetching}
+                                label={m.inbox_refresh()}
+                                onClick={() => void inbox.refetch()}
+                                type="button"
+                                variant="ghost">
+                                <RefreshIcon aria-hidden="true" />
+                            </IconButton>
+                        </div>
+                    </div>
+                    <div className="basis-full empty:hidden">
+                        <ActiveFilters groups={filterGroups} />
                     </div>
                 </div>
             ) : null}

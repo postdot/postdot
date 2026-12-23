@@ -391,7 +391,7 @@ export function SharedScopePill({
                         disabled={disabled || busy}
                         data-assistant-scope-trigger="true"
                         aria-label={m.shared_scope_toggle({ scope: triggerText })}
-                        className="h-8 max-w-36 gap-1.5 rounded-full px-2 text-xs font-medium text-foreground hover:bg-surface-hover aria-expanded:bg-surface-hover sm:max-w-48 dark:hover:bg-surface-hover"
+                        className="h-8 max-w-36 gap-1.5 rounded-md px-2 text-xs font-medium text-foreground hover:bg-surface-hover aria-expanded:bg-surface-hover sm:max-w-48 dark:hover:bg-surface-hover"
                     />
                 }>
                 <TriggerIcon aria-hidden="true" className="size-4 shrink-0" />
@@ -407,7 +407,7 @@ export function SharedScopePill({
                 sideOffset={placement === 'header' ? 8 : composerOffset}
                 padded={false}
                 aria-label={m.shared_scope_label()}
-                className="flex max-h-[min(30rem,calc(100dvh-5rem))] w-[min(20rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[12px]">
+                className="flex max-h-[min(30rem,calc(100dvh-5rem))] w-[min(20rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-lg">
                 <div
                     role="radiogroup"
                     aria-label={m.shared_scope_label()}
@@ -472,7 +472,7 @@ export function SharedScopePill({
                                     variant="ghost"
                                     size="icon-xs"
                                     label={m.common_clear()}
-                                    className="shrink-0 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                                    className="shrink-0 rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                                     onClick={() => {
                                         setSearch('')
                                         searchRef.current?.focus()
@@ -700,7 +700,7 @@ export function SharedScopePill({
                                             size="icon-xs"
                                             tooltip={false}
                                             label={m.shared_scope_info()}
-                                            className="shrink-0 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                                            className="shrink-0 rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                                         />
                                     }>
                                     <InfoCircleIcon aria-hidden="true" className="size-4" />

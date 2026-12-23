@@ -108,7 +108,7 @@ function FreeBadge({ className }: { readonly className?: string }) {
     return (
         <span
             className={cn(
-                'shrink-0 rounded-full bg-surface-inset px-1.5 py-0.5 text-[10px] leading-none font-medium text-muted-foreground',
+                'shrink-0 rounded-md bg-surface-inset px-1.5 py-0.5 text-[10px] leading-none font-medium text-muted-foreground',
                 className
             )}>
             {m.assistant_model_free()}
@@ -347,7 +347,7 @@ export function AssistantModelPicker({
                         size="sm"
                         disabled={disabled}
                         data-assistant-model-trigger="true"
-                        className="h-8 max-w-[24rem] gap-1.5 rounded-full px-2 text-xs font-medium text-foreground hover:bg-surface-hover aria-expanded:bg-surface-hover dark:hover:bg-surface-hover"
+                        className="h-8 max-w-[24rem] gap-1.5 rounded-md px-2 text-xs font-medium text-foreground hover:bg-surface-hover aria-expanded:bg-surface-hover dark:hover:bg-surface-hover"
                     />
                 }>
                 <span className="sr-only">{m.assistant_pick_model()}: </span>
@@ -373,7 +373,7 @@ export function AssistantModelPicker({
                 align="end"
                 padded={false}
                 className={cn(
-                    'flex flex-col overflow-y-auto rounded-[12px]',
+                    'flex flex-col overflow-y-auto rounded-lg',
                     showProviderRail
                         ? 'w-[min(30rem,calc(100vw-1.5rem))]'
                         : 'w-[min(22rem,calc(100vw-1.5rem))]'

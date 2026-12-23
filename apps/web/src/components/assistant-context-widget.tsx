@@ -77,7 +77,7 @@ export function AssistantContextWidget({ usage }: { readonly usage: AssistantUsa
                         data-assistant-context-widget="true"
                         aria-label={m.assistant_usage_title()}
                         aria-description={percentLabel}
-                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[background-color,color] outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-surface-hover aria-expanded:text-foreground"
+                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-[background-color,color] outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-surface-hover aria-expanded:text-foreground"
                     />
                 }>
                 <svg
@@ -117,7 +117,7 @@ export function AssistantContextWidget({ usage }: { readonly usage: AssistantUsa
             <PopoverContent
                 side="top"
                 align="end"
-                className="w-72 max-w-[calc(100vw-1.5rem)] rounded-[12px] p-3.5">
+                className="w-72 max-w-[calc(100vw-1.5rem)] rounded-lg p-3.5">
                 <div className="flex items-baseline justify-between gap-2">
                     <PopoverTitle className="text-xs font-medium text-muted-foreground">
                         {metrics.percent !== null

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
-import { PageColumn } from '@/components/page-column'
+import { PageColumn, type PageColumnVariant } from '@/components/page-column'
 
 /**
  * One page frame (ADR-103 §2, SPEC-010 ANA-01): the page padding, the header row
@@ -23,7 +23,7 @@ export function PageFrame({
     readonly aside?: ReactNode
     readonly back?: ReactNode
     readonly children: ReactNode
-    readonly column?: 'management' | 'reading'
+    readonly column?: PageColumnVariant
     readonly description?: string
     readonly headerChildren?: ReactNode
     readonly tabs?: ReactNode
