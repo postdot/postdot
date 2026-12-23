@@ -422,7 +422,7 @@ export function UserApiKeysPage() {
         <>
             <SettingsPage
                 action={
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <Button type="button" variant="secondary" onClick={openAgentConnect}>
                             <BotIcon aria-hidden="true" />
                             {m.agent_connect_title()}
