@@ -61,6 +61,7 @@ import {
     PublicationStatus,
     SelectionCheckbox,
     formatSchedule,
+    dueStateLabel,
     publicationStateLabel,
     publicationStatusTone,
     useCopyPublicationLink,
@@ -908,7 +909,7 @@ const AgendaRow = memo(
                                         className="truncate"
                                         data-queue-confirmation-pending="true">
                                         {/* The late time beside it already reads in the same color. */}
-                                        {m.overview_status_confirmation_pending({ count: 1 })}
+                                        {dueStateLabel()}
                                     </span>
                                 </StatusText>
                             ) : (

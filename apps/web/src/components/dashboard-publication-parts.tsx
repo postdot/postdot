@@ -449,9 +449,8 @@ function PublicationDueIndicator() {
 }
 
 /**
- * One state word, in its state colour. A publication whose time has come while it waits for a
- * person keeps its own state and takes the attention colour: the delivery mode ("Publish by
- * hand") belongs where a mode is chosen, and due is a time relation, not a state (audit).
+ * One state word, in its state colour. A manual publication whose time has come says that its
+ * confirmation is pending (issue #646): "Scheduled" is what everything else on the page is.
  */
 // M3: the rolling word carries the Motion runtime and AnimatePresence, so it
 // loads after first paint like the calendar settle ghost; until the chunk
@@ -477,7 +476,7 @@ export function PublicationStatus({
 }) {
     useLanguage()
     const tone = due ? 'attention' : publicationStatusTone(state)
-    const label = publicationStateLabel(state)
+    const label = due ? dueStateLabel() : publicationStateLabel(state)
     if (roll) {
         return (
             <Suspense
@@ -572,6 +571,11 @@ export function publicationMoment(
     return publication.state === 'published'
         ? (publication.publishedAt ?? publication.scheduledAt)
         : publication.scheduledAt
+}
+
+/** The state of a manual publication whose time has come: it waits for a person. */
+export function dueStateLabel() {
+    return m.overview_status_confirmation_pending({ count: 1 })
 }
 
 export function publicationStateLabel(state: PublicationState) {
