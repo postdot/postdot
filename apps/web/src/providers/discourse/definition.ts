@@ -1,3 +1,5 @@
+import { postLooks } from '@postdot/post-look'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -21,9 +23,5 @@ export const discourseProvider = {
                 connection.endpointUrl ??
                 connection.externalAccountId,
         }),
-    preview: {
-        layout: 'article',
-        accountDriven: true,
-        mediaFirst: true,
-    },
+    preview: postLooks.discourse,
 } as const satisfies ProviderDefinition

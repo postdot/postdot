@@ -70,6 +70,7 @@
         "@postdot/mastodon": "workspace:*",
         "@postdot/medium": "workspace:*",
         "@postdot/misskey": "workspace:*",
+        "@postdot/post-look": "workspace:*",
         "@postdot/reddit": "workspace:*",
         "@postdot/telegram": "workspace:*",
         "@postdot/threads": "workspace:*",

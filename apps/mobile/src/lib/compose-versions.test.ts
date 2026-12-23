@@ -28,7 +28,25 @@ const profile = {
 }
 const rules = channelRules(profile)
 
+const network = (contractId: string, capability: Record<string, unknown>) =>
+    channelRules({
+        ...profile,
+        execution: { kind: 'built_in', contractId },
+        capabilities: { textFields: [{ bindingId: 'text', ...capability }] },
+    })
+
 describe('channel versions', () => {
+    test('a text is too long when the network counts it so', () => {
+        const link = `https://example.org/${'a'.repeat(300)}`
+        const follows = { text: null, thread: [] }
+        const x = network('x', { maxLength: 1_000_000, maxWeightedLength: 280 })
+        expect(channelIsOver(link, follows, x)).toBe(false)
+        expect(channelIsOver('字'.repeat(141), follows, x)).toBe(true)
+        expect(
+            channelIsOver('a'.repeat(501), follows, network('threads', { maxLength: 500 }))
+        ).toBe(true)
+    })
+
     test('a channel follows the post until something is its own', () => {
         const own = withVersion({}, 'x', { text: 'Short', thread: [] })
         expect(versionOf(own, 'x').text).toBe('Short')

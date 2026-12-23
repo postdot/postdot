@@ -1,4 +1,5 @@
 import { readDiscordPoll } from '@postdot/discord'
+import { postLooks } from '@postdot/post-look'
 
 import * as m from '@/paraglide/messages.js'
 
@@ -72,8 +73,7 @@ export const discordProvider = {
                 connection.externalAccountId,
         }),
     preview: {
-        layout: 'message',
-        accountDriven: true,
+        ...postLooks.discord,
         Body: PublicationDiscordBody,
         Poll: DiscordPollPreview,
         mediaClassName: 'max-w-[400px] rounded-lg',

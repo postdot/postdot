@@ -166,6 +166,7 @@
         "@postdot/client": "workspace:*",
         "@postdot/core": "workspace:*",
         "@postdot/image-model": "workspace:*",
+        "@postdot/post-look": "workspace:*",
         "@react-native-community/datetimepicker": "9.2.1",
         "@shopify/react-native-skia": "2.14.0",
         "expo": "~58.1.5",
@@ -253,6 +254,7 @@
         "@postdot/mastodon": "workspace:*",
         "@postdot/medium": "workspace:*",
         "@postdot/misskey": "workspace:*",
+        "@postdot/post-look": "workspace:*",
         "@postdot/reddit": "workspace:*",
         "@postdot/telegram": "workspace:*",
         "@postdot/threads": "workspace:*",
@@ -681,6 +683,24 @@
       "version": "0.0.0",
       "dependencies": {
         "@postdot/core": "workspace:*",
+      },
+      "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.5.0",
+        "typescript": "7.1.2",
+      },
+    },
+    "packages/post-look": {
+      "name": "@postdot/post-look",
+      "version": "0.0.0",
+      "dependencies": {
+        "@postdot/bluesky": "workspace:*",
+        "@postdot/core": "workspace:*",
+        "@postdot/instagram": "workspace:*",
+        "@postdot/linkedin": "workspace:*",
+        "@postdot/mastodon": "workspace:*",
+        "@postdot/threads": "workspace:*",
+        "@postdot/x": "workspace:*",
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
@@ -2166,6 +2186,8 @@
     "@postdot/pinterest": ["@postdot/pinterest@workspace:packages/pinterest"],
 
     "@postdot/pixelfed": ["@postdot/pixelfed@workspace:packages/pixelfed"],
+
+    "@postdot/post-look": ["@postdot/post-look@workspace:packages/post-look"],
 
     "@postdot/push-relay": ["@postdot/push-relay@workspace:services/push-relay"],
 

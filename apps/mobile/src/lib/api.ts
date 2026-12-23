@@ -133,6 +133,15 @@ export function isTimeoutError(error: unknown): boolean {
 }
 
 /**
+ * Nobody answered: no network, a deadline passed, or a proxy in front of a
+ * server that is down. The client reports a broken connection as a 503 of its
+ * own, so that status is not the server refusing.
+ */
+export function isUnanswered(error: unknown): boolean {
+    return !(error instanceof MobileApiError) || [0, 502, 503, 504].includes(error.status)
+}
+
+/**
  * The server refused to let the request's author decide it
  * (`self_approval_forbidden`, 403). The person needs a different approver,
  * not a retry, so callers say so instead of a generic failure.
@@ -1896,6 +1905,17 @@ export function mediaThumbnailSource(
         uri: `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/content?variant=thumbnail`,
         headers: { ...authHeaders(credentials) },
     }
+}
+
+/** The same picture wide enough for the screen, for a post shown as it will look. */
+export function mediaPreviewSource(
+    serverUrl: string,
+    credentials: MobileCredentials,
+    projectId: string,
+    assetId: string
+): MediaThumbnailSource {
+    const { uri, headers } = mediaContentSource(serverUrl, credentials, projectId, assetId)
+    return { uri: `${uri}?variant=preview`, headers }
 }
 
 /**

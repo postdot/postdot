@@ -1,3 +1,5 @@
+import { postLooks } from '@postdot/post-look'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -28,9 +30,5 @@ export const nostrProvider = {
             provider: 'Nostr',
             account: connection.destination?.name ?? connection.externalAccountId,
         }),
-    preview: {
-        layout: 'social',
-        accountDriven: true,
-        mosaic: 'tight',
-    },
+    preview: postLooks.nostr,
 } as const satisfies ProviderDefinition

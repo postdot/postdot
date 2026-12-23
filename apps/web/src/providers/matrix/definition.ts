@@ -1,3 +1,5 @@
+import { postLooks } from '@postdot/post-look'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -20,8 +22,5 @@ export const matrixProvider = {
                 connection.destination?.id ??
                 connection.externalAccountId,
         }),
-    preview: {
-        layout: 'message',
-        accountDriven: true,
-    },
+    preview: postLooks.matrix,
 } as const satisfies ProviderDefinition

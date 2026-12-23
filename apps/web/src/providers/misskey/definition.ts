@@ -1,4 +1,5 @@
 import { readMisskeyPoll } from '@postdot/misskey'
+import { postLooks } from '@postdot/post-look'
 
 import * as m from '@/paraglide/messages.js'
 
@@ -83,9 +84,7 @@ export const misskeyProvider = {
                 connection.externalAccountId,
         }),
     preview: {
-        layout: 'social',
-        accountDriven: true,
-        mosaic: 'tight',
+        ...postLooks.misskey,
         Poll: MisskeyPollPreview,
         BeforeTitle: MisskeyLocalOnlyBadge,
     },

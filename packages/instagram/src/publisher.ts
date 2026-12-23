@@ -1,5 +1,9 @@
 import type { ExternalEffectOutcome } from '@postdot/core'
 
+import { INSTAGRAM_MAX_CAPTION_LENGTH } from './text'
+
+export { INSTAGRAM_MAX_CAPTION_LENGTH }
+
 /** Direct Instagram Login uses its own Graph host, not the Facebook host. */
 export const INSTAGRAM_GRAPH_ORIGIN = 'https://graph.instagram.com'
 export const INSTAGRAM_GRAPH_VERSION = 'v26.0'
@@ -36,7 +40,6 @@ export function hasInstagramCommentPermission(scopes: readonly string[]): boolea
 /** Conservative application envelope below the documented 8 MB provider ceiling. */
 export const INSTAGRAM_MAX_IMAGES = 10
 export const INSTAGRAM_MAX_IMAGE_BYTES = 8_000_000
-export const INSTAGRAM_MAX_CAPTION_LENGTH = 2200
 export const INSTAGRAM_MAX_ACCESSIBILITY_TEXT_LENGTH = 1000
 
 export type InstagramFailureCode =

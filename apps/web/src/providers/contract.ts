@@ -1,4 +1,5 @@
-import type { RemoteEditContent, TextCountUnit } from '@postdot/core'
+import type { RemoteEditContent } from '@postdot/core'
+import type { PostGlyphs, PostLook } from '@postdot/post-look'
 import type { ComponentType, ReactNode } from 'react'
 
 import type { api } from '@/lib/api'
@@ -15,14 +16,6 @@ import type { Locale } from '@/paraglide/runtime.js'
 
 import type { ProviderApplicationDefinition } from './application-contract'
 import type { ProviderEditorProfile } from './editor-dialects'
-
-/** The destination's own counting and the point where its feed hides the rest. */
-export interface PreviewTextRule {
-    readonly count: (text: string) => number | null
-    readonly unit: Extract<TextCountUnit, 'graphemes' | 'weighted'>
-    /** Where the feed stops showing text, in `count`'s unit; absent folds on the limit. */
-    readonly foldAt?: number
-}
 
 export interface ProviderConnectionProps {
     readonly channel: ChannelListItem
@@ -69,22 +62,15 @@ export interface ProviderDefinition {
     readonly accountDetails?: (connection: PublisherConnection) => string
     readonly connectionHint?: () => string
     readonly Glyph?: ComponentType<{ readonly action: 'reply' | 'repost' | 'like' | 'share' }>
-    readonly glyphs?: Partial<
-        Record<
-            'reply' | 'repost' | 'like' | 'share',
-            { readonly viewBox: string; readonly path: string }
-        >
-    >
-    readonly preview: {
-        readonly layout: 'professional' | 'article' | 'message' | 'social'
-        readonly accountDriven: boolean
+    readonly glyphs?: Partial<PostGlyphs>
+    /** The network's look, shared with the phone app, and what only Studio draws of it. */
+    readonly preview: PostLook & {
         readonly Media?: ComponentType<{
             readonly target?: Readonly<Record<string, unknown>>
             readonly renderFallback: () => ReactNode
             readonly media: readonly MediaReference[]
             readonly mediaSelections?: readonly MediaSelection[]
         }>
-        readonly mosaic?: 'tight' | 'spaced'
         readonly Footer?: ComponentType
         readonly Body?: ComponentType<{ readonly body: string }>
         readonly BeforeTitle?: ComponentType<{
@@ -93,43 +79,8 @@ export interface ProviderDefinition {
         readonly AfterTitle?: ComponentType<{ readonly target?: Readonly<Record<string, unknown>> }>
         readonly Poll?: ComponentType<{ readonly poll: unknown }>
         readonly footerClassName?: string
-        /**
-         * How the platform draws its post menu: a horizontal "…" (the default), a vertical ⋮,
-         * or none in the header (Mastodon keeps it in the action row, Telegram has none).
-         */
-        readonly menu?: 'horizontal' | 'vertical' | 'none'
-        /**
-         * The platform draws the post as a card: text across the full width under the header
-         * and media edge to edge (Facebook, Instagram, Telegram), not in an avatar column.
-         */
-        readonly card?: boolean
-        /** The media comes before the text, which reads as its caption (Instagram, Telegram). */
-        readonly mediaFirst?: boolean
-        /** The caption starts with the account name in bold (Instagram). */
-        readonly captionAuthor?: boolean
-        /** false: the platform shows no reply, repost or like row under the post (Telegram). */
-        readonly actions?: boolean
         /** The frame of one image under the text, such as X's rounded border. */
         readonly mediaClassName?: string
-        /**
-         * How the platform counts the text and where its feed stops showing it. Declared by
-         * the provider package, so the preview cuts text where the platform itself does.
-         */
-        readonly text?: PreviewTextRule
-        /**
-         * How the feed lays out several images: how many it shows at once, whether the rest
-         * become a count on the last tile, and whether it swipes through them instead.
-         */
-        readonly gallery?: {
-            readonly maxVisible: number
-            readonly countOverlay?: boolean
-            readonly carousel?: boolean
-        }
-        /**
-         * Where the feed draws the card it makes from the first link in the text. A platform
-         * that shows no card keeps the link as plain text.
-         */
-        readonly linkCard?: 'card' | 'none'
     }
     /** Native quotes: how the quoted card names its author, and why quotes may be off. */
     readonly quote?: {

@@ -1,0 +1,139 @@
+import type { PostdotClient } from '@postdot/client'
+import { Directory, File, Paths } from 'expo-file-system'
+
+import { getMedia, mediaContentSource, type MobileCredentials, type PickedMediaFile } from './api'
+
+/** What another app shared: words, files, or both. */
+export interface IncomingShare {
+    readonly text: string
+    readonly files: readonly PickedMediaFile[]
+    /** Files that could not be read, or are neither a picture nor a video. */
+    readonly missed: number
+}
+
+interface NativeShare {
+    send(text: string | null, files: readonly string[], mimeType: string): Promise<void>
+    take(): Promise<{
+        readonly text?: string | null
+        readonly subject?: string | null
+        readonly files?: readonly {
+            readonly uri: string
+            readonly fileName: string
+            readonly mimeType: string
+            readonly size: number
+        }[]
+        readonly missed?: number
+    } | null>
+    addListener(event: 'onShared', listener: () => void): { remove(): void }
+}
+
+/** Absent from the web preview and from a build older than the module. */
+function native(): NativeShare | null {
+    try {
+        const { requireOptionalNativeModule } = require('expo') as {
+            requireOptionalNativeModule: <T>(name: string) => T | null
+        }
+        return requireOptionalNativeModule<NativeShare>('PostdotShare')
+    } catch {
+        return null
+    }
+}
+
+export const canShareOut = (): boolean => native() !== null
+
+/** One type for all the files, as wide as it has to be. */
+export function commonType(types: readonly string[]): string {
+    const [first = '*/*', ...others] = [...new Set(types)]
+    if (others.length === 0) return first
+    const family = first.split('/')[0]!
+    return others.every(type => type.startsWith(`${family}/`)) ? `${family}/*` : '*/*'
+}
+
+/** Opens the phone's share sheet with a text and media of the project. */
+export async function shareOut({
+    client,
+    serverUrl,
+    credentials,
+    projectId,
+    text,
+    assetIds,
+}: {
+    readonly client: PostdotClient
+    readonly serverUrl: string
+    readonly credentials: MobileCredentials
+    readonly projectId: string
+    readonly text: string
+    readonly assetIds: readonly string[]
+}): Promise<void> {
+    const module = native()
+    if (module === null) throw new Error('This build cannot share')
+    const folder = new Directory(Paths.cache, 'outgoing')
+    // The last post shared is no longer needed, and its files would pile up.
+    if (folder.exists) folder.delete()
+    folder.create()
+    const files = await Promise.all(
+        assetIds.map(async (assetId, index) => {
+            const { asset, representations } = await getMedia(client, projectId, assetId)
+            const type =
+                representations.find(({ kind }) => kind === 'original')?.detectedContentType ??
+                'image/jpeg'
+            const { uri, headers } = mediaContentSource(serverUrl, credentials, projectId, assetId)
+            const name = asset.originalFilename.replaceAll(/[^\w.-]+/gu, '-')
+            const target = new File(folder, `${index + 1}-${name}`)
+            const file = await File.downloadFileAsync(uri, target, { headers: { ...headers } })
+            return { uri: file.uri, type }
+        })
+    )
+    await module.send(
+        text === '' ? null : text,
+        files.map(({ uri }) => uri),
+        commonType(files.map(({ type }) => type))
+    )
+}
+
+/**
+ * A page shared by a browser comes as its title and its address apart: the
+ * title says something only when the text does not already hold it.
+ */
+export function wordsOf(text: string, subject: string): string {
+    const words = text.trim()
+    const title = subject.trim()
+    if (title === '' || words.includes(title)) return words
+    return words === '' ? title : `${title}\n${words}`
+}
+
+/** What was shared and not read yet, once. */
+export async function takeShare(): Promise<IncomingShare | null> {
+    const taken = await native()
+        ?.take()
+        .catch(() => null)
+    if (taken === null || taken === undefined) return null
+    const text = wordsOf(taken.text ?? '', taken.subject ?? '')
+    const files = (taken.files ?? []).map(({ uri, fileName, mimeType, size }) => ({
+        uri,
+        fileName,
+        mimeType,
+        size,
+        mediaType: mimeType.startsWith('video/') ? ('video' as const) : ('image' as const),
+    }))
+    const missed = taken.missed ?? 0
+    return text === '' && files.length === 0 && missed === 0 ? null : { text, files, missed }
+}
+
+export function onShare(listener: () => void): () => void {
+    const subscription = native()?.addListener('onShared', listener)
+    return () => subscription?.remove()
+}
+
+let seed: IncomingShare | null = null
+
+/** Left for the composer about to open. */
+export function seedComposer(share: IncomingShare): void {
+    seed = share
+}
+
+export function takeSeed(): IncomingShare | null {
+    const taken = seed
+    seed = null
+    return taken
+}

@@ -1,3 +1,5 @@
+import { postLooks } from '@postdot/post-look'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -40,9 +42,5 @@ export const pixelfedProvider = {
                 connection.endpointUrl ??
                 connection.externalAccountId,
         }),
-    preview: {
-        layout: 'social',
-        accountDriven: true,
-        mosaic: 'tight',
-    },
+    preview: postLooks.pixelfed,
 } as const satisfies ProviderDefinition

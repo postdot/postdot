@@ -1,3 +1,4 @@
+import { postLooks } from '@postdot/post-look'
 import { youtubeUploadConsent } from '@postdot/youtube/upload-consent'
 
 import * as m from '@/paraglide/messages.js'
@@ -19,7 +20,7 @@ export const youtubeProvider = {
         connection.externalAccountName ??
         connection.externalAccountId,
     connectionHint: m.youtube_channel_pick_hint,
-    preview: { layout: 'social', accountDriven: false, menu: 'vertical' },
+    preview: postLooks.youtube,
     fieldLabels: {
         '/title': locale => m.youtube_video_title({}, { locale }),
         '/description': locale => m.youtube_video_description({}, { locale }),

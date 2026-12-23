@@ -1,30 +1,39 @@
-import { useState } from 'react'
-import { Text, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { TextInput, View } from 'react-native'
 
-import { createIdea } from '../lib/api'
+import { createIdea, isUnanswered } from '../lib/api'
 import { useApp } from '../lib/state'
-import { fontFor } from '../lib/theme'
+import { contentTextStyle } from '../lib/text-direction'
+import { fontFor, RADIUS_SM } from '../lib/theme'
 import { ActionButton } from './primitives/ActionButton'
 import { BottomSheet } from './primitives/BottomSheet'
-import { TextField } from './primitives/TextField'
+import { showToast } from './Toast'
+import { ErrorBanner } from './ui'
 
 /**
- * One-line idea capture from the queue header: the text becomes a
- * destination-less post and waits in the project Ideas backlog. Saving
- * confirms in place and closes; nothing else on the queue moves.
+ * An idea, written in a moment: it becomes a post without a channel and waits
+ * with the others. Without a network it waits on the phone first.
  */
 export function IdeaCaptureSheet({
     visible,
+    initialText = '',
     onClose,
 }: {
     readonly visible: boolean
+    /** What another app shared, to be completed. */
+    readonly initialText?: string
     readonly onClose: () => void
 }) {
-    const { t, theme, client, projectId, locale } = useApp()
-    const [text, setText] = useState('')
+    const { say, t, theme, client, projectId, locale, keepIdea } = useApp()
+    const [text, setText] = useState(initialText)
     const [busy, setBusy] = useState(false)
-    const [saved, setSaved] = useState(false)
     const [failed, setFailed] = useState(false)
+
+    useEffect(() => {
+        if (!visible) return
+        setText(initialText)
+        setFailed(false)
+    }, [visible, initialText])
 
     async function save() {
         const value = text.trim()
@@ -33,60 +42,50 @@ export function IdeaCaptureSheet({
         setFailed(false)
         try {
             await createIdea(client, projectId, value)
-            setText('')
-            setSaved(true)
-        } catch {
-            setFailed(true)
+            showToast(t('ideas_saved_message'))
+            onClose()
+        } catch (caught) {
+            // No answer is not a refusal: the idea is safe here until there is one.
+            if (!isUnanswered(caught)) setFailed(true)
+            else {
+                await keepIdea(value)
+                showToast(t('idea_kept_offline'))
+                onClose()
+            }
         } finally {
             setBusy(false)
         }
     }
 
     return (
-        <BottomSheet
-            visible={visible}
-            onClose={() => {
-                setText('')
-                setSaved(false)
-                setFailed(false)
-                onClose()
-            }}>
+        <BottomSheet visible={visible} onClose={onClose} title={say('ideas_capture_label')}>
             <View style={{ gap: 12 }}>
-                <TextField
-                    label={t('ideas_capture_label')}
-                    value={text}
-                    onChangeText={value => {
-                        setText(value)
-                        setSaved(false)
-                    }}
-                    placeholder={t('ideas_capture_placeholder')}
+                <TextInput
                     accessibilityLabel={t('ideas_capture_label')}
+                    value={text}
+                    onChangeText={setText}
+                    placeholder={t('ideas_capture_placeholder')}
+                    placeholderTextColor={theme.muted}
+                    autoFocus
+                    multiline
+                    style={{
+                        minHeight: 112,
+                        maxHeight: 260,
+                        padding: 14,
+                        borderRadius: RADIUS_SM,
+                        borderCurve: 'continuous',
+                        backgroundColor: theme.recessed,
+                        color: theme.ink,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 16,
+                        lineHeight: 23,
+                        textAlignVertical: 'top',
+                        ...contentTextStyle(text || t('ideas_capture_placeholder')),
+                    }}
                 />
-                {saved ? (
-                    <Text
-                        accessibilityLiveRegion="polite"
-                        style={{
-                            color: theme.published,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 14,
-                        }}>
-                        {t('ideas_saved_message')}
-                    </Text>
-                ) : null}
-                {failed ? (
-                    <Text
-                        accessibilityLiveRegion="polite"
-                        style={{
-                            color: theme.danger,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 14,
-                        }}>
-                        {t('api_request_failed')}
-                    </Text>
-                ) : null}
+                {failed ? <ErrorBanner message={t('api_request_failed')} /> : null}
                 <ActionButton
-                    label={t('ideas_capture_label')}
-                    icon="lightbulb"
+                    label={say('common_save')}
                     disabled={text.trim() === '' || busy}
                     loading={busy}
                     onPress={() => void save()}

@@ -77,6 +77,7 @@ export class QuerySubscription<T> {
     private unsubscribe: (() => void) | null = null
     private generation = 0
     private active = false
+    private latest: Promise<boolean> = Promise.resolve(false)
 
     constructor(options: QuerySubscriptionOptions<T>) {
         this.key = options.key
@@ -124,7 +125,20 @@ export class QuerySubscription<T> {
         return this.run(false)
     }
 
-    private async run(force: boolean): Promise<boolean> {
+    private run(force: boolean): Promise<boolean> {
+        this.latest = this.read(force)
+        return this.latest
+    }
+
+    /**
+     * A read passed by a newer one did not fail: it answers what the newer one
+     * finds, so an action never says the list is stale when it is being read.
+     */
+    private passed(): Promise<boolean> | false {
+        return this.active && this.latest
+    }
+
+    private async read(force: boolean): Promise<boolean> {
         if (!this.active) return false
         const token = ++this.generation
         const cached = this.snapshot()
@@ -140,12 +154,12 @@ export class QuerySubscription<T> {
                 ttlMs: this.ttlMs,
                 force,
             })
-            if (!this.active || token !== this.generation) return false
+            if (!this.active || token !== this.generation) return this.passed()
             this.data = value
             this.emit({ key: this.key, data: value, error: null, pending: false })
             return true
         } catch (caught) {
-            if (!this.active || token !== this.generation) return false
+            if (!this.active || token !== this.generation) return this.passed()
             this.snapshot()
             if (isQueryCanceled(caught)) {
                 // The cache stopped this read because the key moved or the

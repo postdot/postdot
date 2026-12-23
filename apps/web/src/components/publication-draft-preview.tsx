@@ -1,4 +1,5 @@
 import { parseQuoteUrl, QUOTE_URL_PATH } from '@postdot/core'
+import { firstPreviewLink, previewFidelity } from '@postdot/post-look'
 import { cn } from '@postdot/ui/lib/utils'
 import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { HeartIcon } from '@solar-icons/react/linear/heart'
@@ -20,8 +21,6 @@ import { useLanguage } from '@/lib/i18n'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
 import { formatMessageNumber } from '@/lib/message-number'
 import { getNativePlatform } from '@/lib/native-presentation'
-import { previewFidelity } from '@/lib/preview-fidelity'
-import { firstPreviewLink } from '@/lib/preview-link'
 import { getDraftPreviewModel } from '@/lib/publication-preview'
 import type { MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
@@ -83,11 +82,14 @@ export function PublicationDraftPreview({
     // Fidelity is read from the channel's own profile and the provider's own counting, so the
     // cut and the "will not publish" line cannot drift from what publishing does.
     const fidelity = previewFidelity({
-        definition,
+        rule: definition?.preview.text,
         profile,
         content: target,
         text: preview.body,
-        media,
+        media: media.map(reference => ({
+            assetId: reference.asset.id,
+            family: readyRepresentation(reference)?.family ?? null,
+        })),
     })
     // The first link is the one the feed unfurls; a platform without cards keeps it as text.
     const link = definition?.preview.linkCard === 'card' ? firstPreviewLink(preview.body) : null

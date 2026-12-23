@@ -1,3 +1,4 @@
+import { postLooks } from '@postdot/post-look'
 import { TELEGRAM_REMOVAL_WINDOW_MS } from '@postdot/telegram'
 import { readTelegramPoll } from '@postdot/telegram/poll'
 
@@ -69,12 +70,7 @@ export const telegramProvider = {
                 connection.externalAccountId,
         }),
     preview: {
-        layout: 'social',
-        accountDriven: false,
+        ...postLooks.telegram,
         Poll: TelegramPollPreview,
-        menu: 'none',
-        card: true,
-        mediaFirst: true,
-        actions: false,
     },
 } as const satisfies ProviderDefinition

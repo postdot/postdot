@@ -1,3 +1,5 @@
+import { postLooks } from '@postdot/post-look'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -88,9 +90,7 @@ export const devtoProvider = {
                 connection.externalAccountId,
         }),
     preview: {
-        layout: 'article',
-        accountDriven: true,
-        mediaFirst: true,
+        ...postLooks.devto,
         BeforeTitle: ArticleStatus,
         AfterTitle: ArticleTags,
     },

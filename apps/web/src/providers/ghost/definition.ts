@@ -1,3 +1,5 @@
+import { postLooks } from '@postdot/post-look'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -37,9 +39,7 @@ export const ghostProvider = {
                 connection.externalAccountId,
         }),
     preview: {
-        layout: 'article',
-        accountDriven: true,
-        mediaFirst: true,
+        ...postLooks.ghost,
         BeforeTitle: GhostArticleStatus,
         AfterTitle: GhostArticleTags,
     },

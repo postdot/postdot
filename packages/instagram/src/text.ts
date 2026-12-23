@@ -1,6 +1,6 @@
 import { countGraphemes, foldText, type TextFold } from '@postdot/core'
 
-import { INSTAGRAM_MAX_CAPTION_LENGTH } from './publisher'
+export const INSTAGRAM_MAX_CAPTION_LENGTH = 2200
 
 /**
  * An Instagram feed shows about two lines of a caption before it folds it behind its own

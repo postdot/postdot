@@ -1,4 +1,4 @@
-import { INSTAGRAM_CAPTION_FOLD_GRAPHEMES, countInstagramCaption } from '@postdot/instagram/text'
+import { postLooks } from '@postdot/post-look'
 import { lazy } from 'react'
 
 import * as m from '@/paraglide/messages.js'
@@ -102,20 +102,9 @@ export const instagramProvider = {
         }),
     connectionHint: () => m.publisher_instagram_professional_account(),
     preview: {
-        layout: 'social',
-        accountDriven: false,
+        ...postLooks.instagram,
         Media: InstagramMediaPreview,
         Footer,
-        card: true,
-        mediaFirst: true,
-        captionAuthor: true,
-        text: {
-            count: countInstagramCaption,
-            unit: 'graphemes',
-            foldAt: INSTAGRAM_CAPTION_FOLD_GRAPHEMES,
-        },
-        gallery: { maxVisible: 10, carousel: true },
-        linkCard: 'none',
         footerClassName: 'gap-4 px-3 pb-1 pt-3 text-muted-foreground [&_svg]:size-6',
     },
     comments: {

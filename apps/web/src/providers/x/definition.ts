@@ -1,8 +1,8 @@
+import { postLooks } from '@postdot/post-look'
 import { X_MAX_IMAGES } from '@postdot/x/contract'
 import {
     X_MAX_WEIGHTED_POST_LENGTH,
     X_TEXT_COUNTING_ALGORITHM,
-    measureXPostText,
     parseXPostText,
 } from '@postdot/x/text'
 
@@ -145,12 +145,8 @@ export const xProvider = {
         viewHelp: () => m.comments_x_recent_window(),
     },
     preview: {
-        layout: 'social',
-        accountDriven: true,
+        ...postLooks.x,
         Footer,
-        text: { count: measureXPostText, unit: 'weighted' },
         mediaClassName: 'rounded-2xl border border-[#cfd9de] dark:border-[#2f3336]',
-        gallery: { maxVisible: 4 },
-        linkCard: 'card',
     },
 } as const satisfies ProviderDefinition
