@@ -567,3 +567,40 @@ test('update audit records name the fields each save changed', async () => {
         expect(rebased[0]).toMatchObject({ changedFields: ['text'] })
     })
 })
+
+const namesInLists = async (f: Awaited<ReturnType<typeof setup>>) => [
+    ...new Set(
+        (await f.store.listPublicationSummaries(f.projectId, 'owner'))!.map(
+            publication => publication.postTitle
+        )
+    ),
+]
+
+test('a post is renamed with the title of its text', async () => {
+    await fixture(async f => {
+        const save = async (headline: string | null, revision: number) =>
+            (await f.store.savePostComposition({
+                ...f.input,
+                expectedSourceRevision: revision,
+                sourceContent: { ...source('Original'), ...(headline ? { headline } : {}) },
+                publications: [],
+            }))!.post
+        expect((await save('Autumn notes', 1)).title).toBe('Autumn notes')
+        expect((await save('Winter notes', 2)).title).toBe('Winter notes')
+        expect(await namesInLists(f)).toEqual(['Winter notes'])
+        expect((await save(null, 3)).title).toBeNull()
+    })
+})
+
+test('a channel draft that also saves the shared text renames the post', async () => {
+    await fixture(async f => {
+        await f.store.savePublicationDraft({
+            projectId: f.projectId,
+            publicationId: f.ids[0]!,
+            subjectId: 'owner',
+            expectedRevision: 1,
+            sourceContent: { ...source('Original'), headline: 'Spring notes' },
+        })
+        expect(await namesInLists(f)).toEqual(['Spring notes'])
+    })
+})

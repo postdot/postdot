@@ -1,4 +1,4 @@
-import type { Channel } from '@postdot/client'
+import type { Channel, PostdotClient } from '@postdot/client'
 import { createSubmissionNames } from '@postdot/core'
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
@@ -60,6 +60,7 @@ import {
     uploadPickedMedia,
     type CadenceConflictError,
     type CreateIntent,
+    type MobileCredentials,
     type PickedMediaFile,
 } from '../lib/api'
 import { channelIdsForSet } from '../lib/channel-sets'
@@ -1005,6 +1006,32 @@ export function ComposeScreen({
         }
     }
 
+    /** Send the picks that are not on the server yet; a retry skips the ones that are. */
+    async function uploadPicks(
+        api: PostdotClient,
+        server: { readonly serverUrl: string; readonly credentials: MobileCredentials },
+        targetProjectId: string
+    ): Promise<string[]> {
+        const assetIds: string[] = []
+        for (const [index, file] of media.entries()) {
+            const key = `${targetProjectId}:${file.uri}`
+            let assetId = uploadedAssetIds.current.get(key)
+            if (assetId === undefined) {
+                setUploadStatus({ current: index + 1, total: media.length })
+                assetId = await uploadPickedMedia(
+                    server.serverUrl,
+                    api,
+                    server.credentials,
+                    targetProjectId,
+                    file
+                )
+                uploadedAssetIds.current.set(key, assetId)
+            }
+            assetIds.push(assetId)
+        }
+        return assetIds
+    }
+
     /**
      * Save an edit through the composition endpoint: upload new picks,
      * then one transaction against the loaded revisions. A conflict is
@@ -1020,19 +1047,7 @@ export function ComposeScreen({
         setEditConflict(false)
         let uploading = true
         try {
-            const uploaded: string[] = []
-            for (const [index, file] of media.entries()) {
-                setUploadStatus({ current: index + 1, total: media.length })
-                uploaded.push(
-                    await uploadPickedMedia(
-                        connection.serverUrl,
-                        client,
-                        connection.credentials,
-                        projectId,
-                        file
-                    )
-                )
-            }
+            const uploaded = await uploadPicks(client, connection, projectId)
             uploading = false
             try {
                 for (const publication of editData.publications) {
@@ -1157,23 +1172,7 @@ export function ComposeScreen({
         setBusy(true)
         let uploading = true
         try {
-            const assetIds: string[] = []
-            for (const [index, file] of media.entries()) {
-                const key = `${projectId}:${file.uri}`
-                let assetId = uploadedAssetIds.current.get(key)
-                if (assetId === undefined) {
-                    setUploadStatus({ current: index + 1, total: media.length })
-                    assetId = await uploadPickedMedia(
-                        connection.serverUrl,
-                        client,
-                        connection.credentials,
-                        projectId,
-                        file
-                    )
-                    uploadedAssetIds.current.set(key, assetId)
-                }
-                assetIds.push(assetId)
-            }
+            const assetIds = await uploadPicks(client, connection, projectId)
             assetIds.push(...libraryAttachmentIds(libraryMedia))
             uploading = false
             await attemptCreate(intent, assetIds)

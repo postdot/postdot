@@ -67,10 +67,11 @@ type Json = Record<string, unknown>
 const isRecord = (value: unknown): value is Json =>
     typeof value === 'object' && value !== null && !Array.isArray(value)
 
+// Sixty tools carry this sentence with every message; which project to choose is said once, in
+// the system prompt.
 const projectParameter = {
     type: 'string',
-    description:
-        'The project name or id. Use the project from the Studio context when the person does not name one.',
+    description: 'The project name or id.',
 }
 const publicationsParameter = {
     type: 'array',

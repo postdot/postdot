@@ -50,8 +50,7 @@ export const generateVideoToolDeclaration = {
         properties: {
             project: {
                 type: 'string',
-                description:
-                    'The project name or id. Use the project from the Studio context when the person does not name one.',
+                description: 'The project name or id.',
             },
             prompt: {
                 type: 'string',

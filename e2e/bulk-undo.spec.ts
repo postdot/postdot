@@ -113,3 +113,57 @@ test('a selection in the calendar takes a tag like one in the queue', async ({ p
         })
         .toEqual([1])
 })
+
+test('a bulk dialog closed from the keyboard gives the focus back to its button', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const { projectId } = await createAuthenticatedProject(page)
+    const channel = await page.request.post(`/api/projects/${projectId}/channels`, {
+        data: { name: 'Hand channel' },
+    })
+    const channelId = ((await channel.json()) as { channel: { id: string } }).channel.id
+    const created = await page.request.post(`/api/projects/${projectId}/posts`, {
+        data: {
+            sourceContent: { body: { format: 'plain_text', text: 'Keyboard' }, media: [] },
+            publications: [
+                { channelId, deliveryMode: 'manual', scheduledAt: Date.now() + 86_400_000 },
+            ],
+        },
+    })
+    expect(created.status()).toBe(201)
+    await page.goto(`/dashboard/projects/${projectId}/queue`)
+    await page.locator('[data-publication-selection-toggle="true"]').click()
+    for (const name of [en.queue_reschedule, en.queue_bulk_edit_button, en.queue_cancel]) {
+        const button = page.getByRole('button', { name, exact: true })
+        // The first opening also loads the dialog.
+        for (const opening of ['first', 'second']) {
+            await button.focus()
+            await page.keyboard.press('Enter')
+            await expect(page.getByRole('dialog')).toBeVisible()
+            await page.keyboard.press('Escape')
+            await expect(page.getByRole('dialog')).toHaveCount(0)
+            await expect(button, `${name}, ${opening} opening`).toBeFocused()
+        }
+    }
+})
+
+test('the first Tab on a page offers to skip the navigation', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const { projectId } = await createAuthenticatedProject(page)
+    const address = `/dashboard/projects/${projectId}/queue`
+    await page.goto(address)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.keyboard.press('Tab')
+    const skip = page.getByRole('link', { name: en.nav_skip_to_content_label })
+    await expect(skip).toBeFocused()
+    await expect(skip).toBeInViewport()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Tab')
+    expect(
+        await page.evaluate(() =>
+            document.querySelector('#assistant-studio-page')?.contains(document.activeElement)
+        )
+    ).toBe(true)
+    expect(new URL(page.url()).pathname + new URL(page.url()).hash).toBe(address)
+})

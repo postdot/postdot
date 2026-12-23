@@ -225,6 +225,7 @@
     "auth_hide_bootstrap_token": "Ocultar token de arranque",
     "auth_setup_invalid_bootstrap_token": "Este token de arranque falta o no es válido.",
     "nav_aria_label": "Espacio de trabajo de Postdot",
+    "nav_skip_to_content_label": "Ir al contenido",
     "nav_work": "Trabajo",
     "nav_projects": "Proyectos",
     "nav_overview": "Vista general",

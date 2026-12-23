@@ -219,6 +219,7 @@
     "auth_hide_bootstrap_token": "Bootstrap-token verbergen",
     "auth_setup_invalid_bootstrap_token": "Dit bootstrap-token ontbreekt of is ongeldig.",
     "nav_aria_label": "Postdot-werkruimte",
+    "nav_skip_to_content_label": "Naar de inhoud",
     "nav_work": "Werk",
     "nav_projects": "Projecten",
     "nav_overview": "Overzicht",

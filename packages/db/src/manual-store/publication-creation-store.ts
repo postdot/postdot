@@ -41,6 +41,7 @@ import {
 import { CsvImportReceiptConflictError, type CsvImportReceiptKey } from './csv-import-receipt-store'
 import { toActor, toPost, toPublication, toPublisher } from './mappers'
 import { createMarketingReader } from './marketing-store'
+import { postTitleAfter } from './post-title'
 import type { ProjectMemberApprovalPolicy } from './project-approval-policy'
 import { toChannel, toProject } from './project-channel-mappers'
 import type {
@@ -937,18 +938,20 @@ export function createPublicationCreationStore(
                             )
                     }
                     const content = canonicalJson(validation.value)
-                    if (content === canonicalJson(toPost(row).sourceContent)) return toPost(row)
+                    const previous = toPost(row)
+                    if (content === canonicalJson(previous.sourceContent)) return previous
                     const timestamp = requireTimestamp(options.now(), 'now')
                     const result = await sql
                         .statement(
-                            `update posts set source_content = ?1, source_revision = source_revision + 1, updated_at = ?2 where project_id = ?3 and id = ?4 and source_revision = ?5`
+                            `update posts set source_content = ?1, source_revision = source_revision + 1, updated_at = ?2, title = ?6 where project_id = ?3 and id = ?4 and source_revision = ?5`
                         )
                         .run(
                             content,
                             timestamp,
                             input.projectId,
                             input.postId,
-                            input.expectedSourceRevision
+                            input.expectedSourceRevision,
+                            postTitleAfter(previous.title, previous.sourceContent, validation.value)
                         )
                     if (result.changes !== 1)
                         throw new DomainInvariantError(

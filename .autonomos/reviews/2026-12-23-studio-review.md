@@ -87,4 +87,5 @@ Open:
   action-first Overview and a separate calendar route. Built and tested, left as a proposal.
 - S5, S7, and dragging a calendar entry on a phone. Month and Week read well there now.
 - Cancelling publications says what it did but cannot be undone: cancelled is a final state.
-- The assistant sends 71 tool definitions, about 11,000 tokens, with every message.
+- The assistant sends 71 tool definitions with every message. One sentence repeated sixty times is
+  gone (a tenth of their size); choosing fewer tools needs an evaluation with real models first.

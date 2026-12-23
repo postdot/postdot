@@ -219,6 +219,7 @@
     "auth_hide_bootstrap_token": "बूटस्ट्रैप टोकन छिपाएँ",
     "auth_setup_invalid_bootstrap_token": "यह बूटस्ट्रैप टोकन गायब है या अमान्य है।",
     "nav_aria_label": "Postdot वर्कस्पेस",
+    "nav_skip_to_content_label": "सामग्री पर जाएँ",
     "nav_work": "काम",
     "nav_projects": "प्रोजेक्ट",
     "nav_overview": "अवलोकन",

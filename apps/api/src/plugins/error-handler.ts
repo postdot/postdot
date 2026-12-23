@@ -4,7 +4,7 @@ import { DomainInvariantError } from '@postdot/core'
 import { CadenceConflictError, MediaSourceCapacityError, ResourceLifecycleError } from '@postdot/db'
 import { isResourceReadOnlyTriggerError } from '@postdot/db'
 import { MediaStoreError } from '@postdot/media'
-import { Elysia, NotFound, ValidationError } from 'elysia'
+import { Elysia, NotFound, ParseError, ValidationError } from 'elysia'
 import type { Logger } from 'pino'
 
 import { payloadTooLarge } from '../request-body'
@@ -62,6 +62,17 @@ export function createErrorHandler(logger?: Logger, reportServerFailure?: Server
                 error: {
                     code: 'validation_error',
                     message: 'The request does not match the expected shape',
+                },
+            }
+        }
+
+        // Broken or empty JSON is the caller's mistake: no server failure to record.
+        if (error instanceof ParseError) {
+            set.status = 400
+            return {
+                error: {
+                    code: 'invalid_body',
+                    message: 'The request body could not be read',
                 },
             }
         }

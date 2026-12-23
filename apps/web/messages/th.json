@@ -219,6 +219,7 @@
     "auth_hide_bootstrap_token": "ซ่อนโทเคนเริ่มต้น",
     "auth_setup_invalid_bootstrap_token": "โทเคนเริ่มต้นนี้ขาดหายหรือไม่ถูกต้อง",
     "nav_aria_label": "เวิร์กสเปซ Postdot",
+    "nav_skip_to_content_label": "ข้ามไปยังเนื้อหา",
     "nav_work": "งาน",
     "nav_projects": "โปรเจกต์",
     "nav_overview": "ภาพรวม",
