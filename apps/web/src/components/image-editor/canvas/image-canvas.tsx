@@ -235,7 +235,7 @@ export function ImageCanvas({
 
     function transformSeveral(
         { layers, box }: { layers: Layer[]; box: PlacedBox },
-        hit: { mode: 'rotate' | 'resize'; handle: ResizeHandle },
+        hit: NonNullable<ReturnType<typeof hitHandle>>,
         from: Point
     ): Gesture {
         const center = boxCenter(box)
@@ -334,7 +334,14 @@ export function ImageCanvas({
             .map(layer => boundsOf([boxOf(layer)])),
     ]
 
-    function moveLayers(ids: string[], start: Point, clicked: Layer, touch: boolean): Gesture {
+    function moveLayers(
+        ids: string[],
+        start: Point,
+        clicked: Layer,
+        touch: boolean,
+        /** Shift is held: a click added to the selection and must not narrow it again. */
+        adding = false
+    ): Gesture {
         let moving = new Set(ids)
         let source = history.read()
         let bounds: Bounds | null = null
@@ -382,7 +389,7 @@ export function ImageCanvas({
                 if (moved) return history.commit()
                 // A second tap on a selected text opens it: double taps are hard to hit.
                 if (touch && wasSelected && clicked.kind === 'text') onEditText(clicked.id)
-                else if (ids.length > 1) onSelect(picksOf(clicked))
+                else if (ids.length > 1 && !adding) onSelect(picksOf(clicked))
             },
             cancel: () => history.cancel(),
         }
@@ -650,7 +657,7 @@ export function ImageCanvas({
                 ? selection.filter(id => !picks.includes(id))
                 : [...selection, ...picks]
             onSelect(ids)
-            return ids.includes(layer.id) ? moveLayers(ids, point, layer, touch) : null
+            return ids.includes(layer.id) ? moveLayers(ids, point, layer, touch, true) : null
         }
         const kept = selection.includes(layer.id) && !event.ctrlKey && !event.metaKey
         const ids = kept ? [...selection] : picks

@@ -33,7 +33,10 @@ test('objects are grouped, moved together, hidden and copied as one', async ({ p
     await draw('o', 100)
     await expect(rows).toHaveCount(2)
 
-    await page.keyboard.press('Control+a')
+    await page.mouse.click(...at(-100))
+    await page.keyboard.down('Shift')
+    await page.mouse.click(...at(100))
+    await page.keyboard.up('Shift')
     await page.keyboard.press('Control+g')
     // One row for the group, and its two members under it.
     await expect(rows).toHaveCount(3)
