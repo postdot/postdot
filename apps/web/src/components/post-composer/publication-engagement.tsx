@@ -116,7 +116,8 @@ export function usePublicationEngagement(options: {
                         : reasonLabel(outcome.code)
                 )
             }
-            await options.onRefresh()
+            // The menu names the opposite action once this one is done: it reads that again itself.
+            await Promise.all([...details.map(query => query.refetch()), options.onRefresh()])
         } catch (caught) {
             if (epoch !== options.getAccessEpoch()) return
             if (caught instanceof ApiError && [403, 404].includes(caught.status))

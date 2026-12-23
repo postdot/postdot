@@ -6,7 +6,6 @@ import {
     createProjectEventStream,
     createUserEventStream,
     toProjectRealtimeEvent,
-    type ProjectRealtimeEventType,
 } from './realtime-routes'
 import { createProjectRealtimeRuntime } from './realtime-runtime'
 import { readFrame } from './realtime-stream-reader'
@@ -14,7 +13,7 @@ import { readFrame } from './realtime-stream-reader'
 function journalEntry(input: {
     readonly id: string
     readonly projectId?: string
-    readonly name?: ProjectRealtimeEventType | string
+    readonly name?: string
     readonly sequence: number
 }): EventJournalEntry {
     return {

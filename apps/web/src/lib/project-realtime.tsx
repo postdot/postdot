@@ -94,6 +94,15 @@ export type ProjectRealtimeEventSourceFactory = (
  * after that read gathers a burst (fifty posts moved at once) into one more read, not fifty.
  */
 const refreshPauseMs = 250
+/** What changes the project's own line, which the route loads: anything else leaves it alone. */
+const projectLineEvents: ReadonlySet<string> = new Set([
+    'project.category_assigned',
+    'project.category_cleared',
+    'project.client_assigned',
+    'project.client_cleared',
+    'project.marketing_updated',
+    'project.timezone_updated',
+])
 /** The server writes a notification just after the event it comes from: a second look finds it. */
 const notificationSecondLookMs = 800
 
@@ -604,8 +613,7 @@ function ProjectRealtimeBridge({
                     })
                     return
                 }
-                // The project's own line, its name, client or time zone, comes from the route.
-                if (signal.event.type.startsWith('project.')) {
+                if (projectLineEvents.has(signal.event.type)) {
                     onProjectUpdatedRef.current?.()
                 }
                 const resource = eventResource(signal.event.type)
