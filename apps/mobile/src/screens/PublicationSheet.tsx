@@ -24,6 +24,7 @@ import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { TextField } from '../components/primitives/TextField'
 import { RecurrencePanel } from '../components/recurrence-panel'
+import { showToast } from '../components/Toast'
 import {
     CadenceConfirm,
     ConfirmSubject,
@@ -76,6 +77,7 @@ import {
 import { localizedPublicationFailure } from '../lib/publication-failure'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { deliveredAt, needsAttention, type QueuePublication } from '../lib/queue'
+import { canShareOut, shareOut } from '../lib/share'
 import { SHOWCASE_ENABLED } from '../lib/showcase'
 import { useApp } from '../lib/state'
 import { tagNamesFor } from '../lib/tags'
@@ -238,6 +240,9 @@ function PublicationDetail({
     const [publishedUrl, setPublishedUrl] = useState('')
     const [urlInvalid, setUrlInvalid] = useState(false)
     const [urlDiscardOpen, setUrlDiscardOpen] = useState(false)
+    /** The post was handed to another app: what is left to say is whether it went out. */
+    const [handedOver, setHandedOver] = useState(false)
+    const [handing, setHanding] = useState(false)
     const [unsavedComment, setUnsavedComment] = useState(false)
     const unsaved = unsavedComment || hasDiscardableInput(publishedUrl)
     const [publishConfirmOpen, setPublishConfirmOpen] = useState(false)
@@ -458,6 +463,41 @@ function PublicationDetail({
         } catch {
             setActionError('pub_copy_failed')
             announce('pub_copy_failed')
+        }
+    }
+
+    /**
+     * Publishing by hand in two gestures: the text and the media leave together
+     * for the app chosen, and coming back asks whether the post is out. Some apps
+     * drop the text that comes with a picture, so it is copied as well.
+     */
+    async function handOver() {
+        if (client === null || connection === null || projectId === null || text === null) return
+        if (busyRef.current || handing) return
+        setHanding(true)
+        setActionError(null)
+        const words = [text.headline, text.body, ...text.thread]
+            .map(part => part.trim())
+            .filter(part => part !== '')
+            .join('\n\n')
+        try {
+            if (words !== '') {
+                await Clipboard.setStringAsync(words)
+                showToast(t('share_text_copied'))
+            }
+            await shareOut({
+                client,
+                serverUrl: connection.serverUrl,
+                credentials: connection.credentials,
+                projectId,
+                text: words,
+                assetIds: mediaIds,
+            })
+            setHandedOver(true)
+        } catch (caught) {
+            failWith(caught)
+        } finally {
+            setHanding(false)
         }
     }
 
@@ -1005,7 +1045,7 @@ function PublicationDetail({
                 />
             ) : null}
 
-            {flags.canMarkPublished ? (
+            {flags.canMarkPublished && (handedOver || !canShareOut()) ? (
                 <TextField
                     label={t('pub_published_url_label')}
                     value={publishedUrl}
@@ -1087,6 +1127,18 @@ function PublicationDetail({
                 </Text>
             ) : null}
 
+            {handedOver && flags.canMarkPublished ? (
+                <Text
+                    accessibilityRole="header"
+                    accessibilityLiveRegion="polite"
+                    style={{
+                        color: theme.ink,
+                        fontFamily: fontFor(600, locale),
+                        fontSize: 17,
+                    }}>
+                    {t('share_is_published')}
+                </Text>
+            ) : null}
             {canEdit && item.state !== 'draft' ? (
                 <ActionButton
                     label={t('compose_edit')}
@@ -1142,6 +1194,15 @@ function PublicationDetail({
                                 style={{ minHeight: 44 }}
                             />
                         </>
+                    ) : canShareOut() && !handedOver ? (
+                        <ActionButton
+                            label={say('manual_kit_share')}
+                            icon="share"
+                            loading={handing}
+                            disabled={busy !== null || handing || text === null}
+                            onPress={() => void handOver()}
+                            style={{ flex: 1, minHeight: 44 }}
+                        />
                     ) : (
                         <ActionButton
                             label={t('pub_mark_published')}
@@ -1209,6 +1270,17 @@ function PublicationDetail({
                     />
                 ) : null}
             </View>
+
+            {/* Published some other way: the same question, without sharing first. */}
+            {flags.canMarkPublished && canShareOut() && !handedOver ? (
+                <ActionButton
+                    label={t('pub_mark_published')}
+                    icon="check"
+                    variant="ghost"
+                    disabled={busy !== null || handing}
+                    onPress={() => setHandedOver(true)}
+                />
+            ) : null}
 
             {overflowOpen && headlineBlock !== null ? (
                 <Pressable

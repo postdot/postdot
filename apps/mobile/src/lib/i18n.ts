@@ -261,6 +261,9 @@ const en = {
     trash_untitled: 'Untitled post',
     trash_missing_capability:
         'Your API key does not allow this. Create a key that can delete posts in Studio, under Settings.',
+    share_text_copied: 'Text copied. Paste it if the app leaves it out.',
+    share_is_published: 'Is it published?',
+    idea_kept_offline: 'Kept on this phone. It is sent when the server answers.',
     offline_banner: 'No connection to the server. You see what was loaded before.',
     trash_empty_body:
         'Deleted posts stay here until they are deleted permanently. Restore one to bring it back as it was.',
@@ -752,6 +755,9 @@ const fr: Catalog = {
     trash_untitled: 'Post sans titre',
     trash_missing_capability:
         'Votre clé API ne permet pas cette action. Dans Studio, sous Paramètres, créez une clé qui peut supprimer des publications.',
+    share_text_copied: 'Texte copié. Collez-le si l’application l’oublie.',
+    share_is_published: 'Est-ce publié ?',
+    idea_kept_offline: 'Gardée sur ce téléphone. Elle part dès que le serveur répond.',
     offline_banner: 'Pas de connexion au serveur. Vous voyez ce qui a été chargé avant.',
     trash_empty_body:
         'Les publications supprimées restent ici jusqu’à leur suppression définitive. Restaurez-en une pour la retrouver telle qu’elle était.',
@@ -1248,6 +1254,10 @@ const de: Catalog = {
     trash_untitled: 'Unbenannter Beitrag',
     trash_missing_capability:
         'Ihr API-Schlüssel erlaubt das nicht. Erstellen Sie in Studio unter Einstellungen einen Schlüssel, der Beiträge löschen darf.',
+    share_text_copied: 'Text kopiert. Fügen Sie ihn ein, falls die App ihn weglässt.',
+    share_is_published: 'Ist der Beitrag veröffentlicht?',
+    idea_kept_offline:
+        'Auf diesem Telefon gespeichert. Die Idee wird gesendet, sobald der Server antwortet.',
     offline_banner: 'Keine Verbindung zum Server. Sie sehen, was zuvor geladen wurde.',
     trash_empty_body:
         'Gelöschte Beiträge bleiben hier, bis sie endgültig gelöscht werden. Stelle einen wieder her, um ihn zurückzuholen, wie er war.',
@@ -1749,6 +1759,9 @@ const es: Catalog = {
     trash_untitled: 'Post sin título',
     trash_missing_capability:
         'Tu clave de API no lo permite. En Studio, en Ajustes, crea una clave que pueda eliminar publicaciones.',
+    share_text_copied: 'Texto copiado. Pégalo si la aplicación lo omite.',
+    share_is_published: '¿Está publicado?',
+    idea_kept_offline: 'Guardada en este teléfono. Se envía cuando el servidor responda.',
     offline_banner: 'Sin conexión con el servidor. Ves lo que se cargó antes.',
     trash_empty_body:
         'Las publicaciones eliminadas permanecen aquí hasta que se eliminan de forma permanente. Restaura una para recuperarla tal como estaba.',
@@ -2243,6 +2256,9 @@ const it: Catalog = {
     trash_untitled: 'Post senza titolo',
     trash_missing_capability:
         'La tua chiave API non lo consente. In Studio, in Impostazioni, crea una chiave che possa eliminare i post.',
+    share_text_copied: 'Testo copiato. Incollalo se l’app lo tralascia.',
+    share_is_published: 'È pubblicato?',
+    idea_kept_offline: 'Conservata su questo telefono. Parte quando il server risponde.',
     offline_banner: 'Nessuna connessione al server. Vedi ciò che era già stato caricato.',
     trash_empty_body:
         'I post eliminati restano qui finché non vengono eliminati definitivamente. Ripristinalo per averlo di nuovo com’era.',
@@ -2734,6 +2750,9 @@ const pt: Catalog = {
     trash_untitled: 'Post sem título',
     trash_missing_capability:
         'Sua chave de API não permite isso. No Studio, em Configurações, crie uma chave que possa excluir posts.',
+    share_text_copied: 'Texto copiado. Cole-o se o aplicativo o deixar de fora.',
+    share_is_published: 'Foi publicado?',
+    idea_kept_offline: 'Guardada neste telefone. É enviada quando o servidor responder.',
     offline_banner: 'Sem conexão com o servidor. Você vê o que foi carregado antes.',
     trash_empty_body:
         'As publicações excluídas ficam aqui até serem excluídas permanentemente. Restaure uma para a recuperar como era.',
@@ -3226,6 +3245,9 @@ const ptPt: Catalog = {
     trash_untitled: 'Publicação sem título',
     trash_missing_capability:
         'A sua chave de API não o permite. No Studio, em Definições, crie uma chave que possa eliminar publicações.',
+    share_text_copied: 'Texto copiado. Cole-o se a aplicação o deixar de fora.',
+    share_is_published: 'Está publicado?',
+    idea_kept_offline: 'Guardada neste telemóvel. É enviada quando o servidor responder.',
     offline_banner: 'Sem ligação ao servidor. Está a ver o que foi carregado antes.',
     trash_empty_body:
         'As publicações eliminadas ficam aqui até serem eliminadas permanentemente. Repõe uma para a recuperar como estava.',
@@ -3716,6 +3738,10 @@ const nl: Catalog = {
     trash_untitled: 'Bericht zonder titel',
     trash_missing_capability:
         'Je API-sleutel staat dit niet toe. Maak in Studio, onder Instellingen, een sleutel die berichten mag verwijderen.',
+    share_text_copied: 'Tekst gekopieerd. Plak hem als de app hem weglaat.',
+    share_is_published: 'Is het gepubliceerd?',
+    idea_kept_offline:
+        'Bewaard op deze telefoon. Het idee wordt verstuurd zodra de server antwoordt.',
     offline_banner: 'Geen verbinding met de server. Je ziet wat eerder is geladen.',
     trash_empty_body:
         'Verwijderde berichten blijven hier totdat ze permanent worden verwijderd. Herstel er een om het terug te halen zoals het was.',
@@ -4205,6 +4231,9 @@ const pl: Catalog = {
     trash_untitled: 'Post bez tytułu',
     trash_missing_capability:
         'Twój klucz API na to nie pozwala. W Studio, w Ustawieniach, utwórz klucz, który może usuwać posty.',
+    share_text_copied: 'Tekst skopiowany. Wklej go, jeśli aplikacja go pominie.',
+    share_is_published: 'Czy post jest opublikowany?',
+    idea_kept_offline: 'Zapisano na tym telefonie. Pomysł zostanie wysłany, gdy serwer odpowie.',
     offline_banner: 'Brak połączenia z serwerem. Widzisz to, co wczytano wcześniej.',
     trash_empty_body:
         'Usunięte posty pozostają tutaj, dopóki nie zostaną trwale usunięte. Przywróć jeden, aby wrócił taki, jaki był.',
@@ -4693,6 +4722,9 @@ const ja: Catalog = {
     trash_untitled: '無題の投稿',
     trash_missing_capability:
         'この API キーでは実行できません。Studio の設定で、投稿を削除できるキーを作成してください。',
+    share_text_copied: 'テキストをコピーしました。アプリに反映されない場合は貼り付けてください。',
+    share_is_published: '公開しましたか？',
+    idea_kept_offline: 'この端末に保存しました。サーバーに接続できたら送信します。',
     offline_banner: 'サーバーに接続できません。以前に読み込んだ内容を表示しています。',
     trash_empty_body:
         '削除された投稿は、完全に削除されるまでここに残ります。復元すると以前の状態に戻ります。',
@@ -5174,6 +5206,9 @@ const zh: Catalog = {
     trash_untitled: '未命名帖子',
     trash_missing_capability:
         '你的 API 密钥不允许此操作。请在 Studio 的设置中创建可以删除帖子的密钥。',
+    share_text_copied: '文本已复制。如果应用没有带上，请粘贴。',
+    share_is_published: '已经发布了吗？',
+    idea_kept_offline: '已保存在此手机上，服务器响应后会发送。',
     offline_banner: '无法连接服务器。显示的是之前加载的内容。',
     trash_empty_body: '已删除的帖子会保留在此处，直至被永久删除。恢复后即可回到删除前的状态。',
     trash_purge_body: '此帖无法恢复。',
@@ -5646,6 +5681,9 @@ const ko: Catalog = {
     trash_untitled: '제목 없는 게시물',
     trash_missing_capability:
         '이 API 키로는 할 수 없습니다. Studio의 설정에서 게시물을 삭제할 수 있는 키를 만드세요.',
+    share_text_copied: '텍스트를 복사했습니다. 앱에 빠져 있으면 붙여넣으세요.',
+    share_is_published: '게시했나요?',
+    idea_kept_offline: '이 휴대폰에 보관했습니다. 서버가 응답하면 전송됩니다.',
     offline_banner: '서버에 연결할 수 없습니다. 이전에 불러온 내용을 표시합니다.',
     trash_empty_body:
         '삭제된 게시물은 영구 삭제될 때까지 여기에 남아 있습니다. 복원하면 이전 상태로 돌아갑니다.',
@@ -6132,6 +6170,9 @@ const id: Catalog = {
     trash_untitled: 'Postingan tanpa judul',
     trash_missing_capability:
         'Kunci API Anda tidak mengizinkan ini. Di Studio, pada Pengaturan, buat kunci yang dapat menghapus postingan.',
+    share_text_copied: 'Teks disalin. Tempelkan jika aplikasi tidak menyertakannya.',
+    share_is_published: 'Sudah diterbitkan?',
+    idea_kept_offline: 'Disimpan di ponsel ini. Ide dikirim saat server menjawab.',
     offline_banner: 'Tidak ada koneksi ke server. Yang tampil adalah data yang dimuat sebelumnya.',
     trash_empty_body:
         'Postingan yang dihapus tetap di sini hingga dihapus secara permanen. Pulihkan satu untuk mengembalikannya seperti semula.',
@@ -6617,6 +6658,9 @@ const ru: Catalog = {
     trash_untitled: 'Пост без названия',
     trash_missing_capability:
         'Ваш API-ключ этого не позволяет. В Studio, в настройках, создайте ключ с правом удалять посты.',
+    share_text_copied: 'Текст скопирован. Вставьте его, если приложение его пропустит.',
+    share_is_published: 'Публикация вышла?',
+    idea_kept_offline: 'Сохранено на этом телефоне. Идея отправится, когда сервер ответит.',
     offline_banner: 'Нет связи с сервером. Показано то, что было загружено раньше.',
     trash_empty_body:
         'Удаленные публикации остаются здесь до окончательного удаления. Восстановите одну, чтобы вернуть её в прежнем виде.',
@@ -7103,6 +7147,9 @@ const tr: Catalog = {
     trash_untitled: 'Adsız gönderi',
     trash_missing_capability:
         'API anahtarınız buna izin vermiyor. Studio’da Ayarlar altında gönderi silebilen bir anahtar oluşturun.',
+    share_text_copied: 'Metin kopyalandı. Uygulama eklemezse yapıştırın.',
+    share_is_published: 'Yayımlandı mı?',
+    idea_kept_offline: 'Bu telefonda saklandı. Sunucu yanıt verince gönderilir.',
     offline_banner: 'Sunucuya bağlantı yok. Daha önce yüklenenleri görüyorsunuz.',
     trash_empty_body:
         'Silinen gönderiler kalıcı olarak silininceye kadar burada kalır. Geri yüklemek için birini eski haline döndürün.',
@@ -7590,6 +7637,9 @@ const vi: Catalog = {
     trash_untitled: 'Bài đăng chưa đặt tên',
     trash_missing_capability:
         'Khóa API của bạn không cho phép việc này. Trong Studio, ở mục Cài đặt, hãy tạo khóa có quyền xóa bài đăng.',
+    share_text_copied: 'Đã sao chép văn bản. Hãy dán nếu ứng dụng bỏ sót.',
+    share_is_published: 'Đã đăng chưa?',
+    idea_kept_offline: 'Đã lưu trên điện thoại này. Ý tưởng sẽ được gửi khi máy chủ phản hồi.',
     offline_banner: 'Không có kết nối đến máy chủ. Bạn đang xem nội dung đã tải trước đó.',
     trash_empty_body:
         'Các bài viết đã xóa ở lại đây cho đến khi bị xóa vĩnh viễn. Khôi phục một bài để đưa nó trở lại như cũ.',
@@ -8066,6 +8116,9 @@ const th: Catalog = {
     trash_purge_title: 'ลบถาวรหรือไม่',
     trash_untitled: 'โพสต์ที่ไม่มีชื่อ',
     trash_missing_capability: 'คีย์ API ของคุณไม่อนุญาตให้ทำสิ่งนี้ สร้างคีย์ที่ลบโพสต์ได้ใน Studio ที่หน้าการตั้งค่า',
+    share_text_copied: 'คัดลอกข้อความแล้ว วางเองได้หากแอปไม่ได้นำไปด้วย',
+    share_is_published: 'เผยแพร่แล้วหรือยัง',
+    idea_kept_offline: 'เก็บไว้ในโทรศัพท์เครื่องนี้ และจะส่งเมื่อเซิร์ฟเวอร์ตอบกลับ',
     offline_banner: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กำลังแสดงข้อมูลที่โหลดไว้ก่อนหน้านี้',
     trash_empty_body: 'โพสต์ที่ลบจะอยู่ที่นี่จนกว่าจะถูกลบถาวร กู้คืนโพสต์หนึ่งเพื่อนำกลับมาเป็นเหมือนเดิม',
     trash_purge_body: 'โพสต์นี้ไม่สามารถกู้คืนได้',
@@ -8533,6 +8586,9 @@ const hi: Catalog = {
     trash_untitled: 'बिना नाम का पोस्ट',
     trash_missing_capability:
         'आपकी API कुंजी इसकी अनुमति नहीं देती। Studio की सेटिंग में ऐसी कुंजी बनाएं जो पोस्ट हटा सके।',
+    share_text_copied: 'टेक्स्ट कॉपी हो गया। ऐप में न आए तो उसे पेस्ट करें।',
+    share_is_published: 'क्या यह प्रकाशित हो गया?',
+    idea_kept_offline: 'इस फ़ोन में रखा गया। सर्वर के जवाब देते ही भेजा जाएगा।',
     offline_banner: 'सर्वर से कनेक्शन नहीं है। आप पहले लोड की गई जानकारी देख रहे हैं।',
     trash_empty_body:
         'हटाए गए पोस्ट स्थायी रूप से हटाए जाने तक यहीं रहते हैं। उसे जैसा था वैसा वापस लाने के लिए पुनर्स्थापित करें।',
@@ -9009,6 +9065,9 @@ const ar: Catalog = {
     trash_untitled: 'منشور بلا عنوان',
     trash_missing_capability:
         'مفتاح API لديك لا يسمح بذلك. أنشئ في Studio، ضمن الإعدادات، مفتاحًا يمكنه حذف المنشورات.',
+    share_text_copied: 'نُسخ النص. الصقه إن لم يظهر في التطبيق.',
+    share_is_published: 'هل نُشر؟',
+    idea_kept_offline: 'حُفظت على هذا الهاتف، وتُرسل حين يستجيب الخادم.',
     offline_banner: 'لا يوجد اتصال بالخادم. ما تراه حُمِّل من قبل.',
     trash_empty_body: 'تبقى المنشورات المحذوفة هنا حتى تُحذف نهائيًا. استعد منشورًا لاستعادته كما كان.',
     trash_purge_body: 'لا يمكن استعادة هذا المنشور.',
@@ -9487,6 +9546,9 @@ const fa: Catalog = {
     trash_untitled: 'پست بدون عنوان',
     trash_missing_capability:
         'کلید API شما این کار را مجاز نمی‌داند. در Studio، در تنظیمات، کلیدی بسازید که بتواند پست‌ها را حذف کند.',
+    share_text_copied: 'متن کپی شد. اگر برنامه آن را نیاورد، بچسبانیدش.',
+    share_is_published: 'منتشر شد؟',
+    idea_kept_offline: 'روی این گوشی نگه داشته شد و وقتی سرور پاسخ دهد فرستاده می‌شود.',
     offline_banner: 'ارتباط با سرور برقرار نیست. آنچه می‌بینید پیش‌تر بارگیری شده است.',
     trash_empty_body:
         'پست‌های حذف‌شده تا حذف دائمی اینجا می‌مانند. برای بازگرداندن پست به حالت قبل، آن را بازیابی کنید.',
@@ -9972,6 +10034,9 @@ const ur: Catalog = {
     trash_untitled: 'بلا عنوان پوسٹ',
     trash_missing_capability:
         'آپ کی API کلید اس کی اجازت نہیں دیتی۔ Studio میں ترتیبات کے تحت ایسی کلید بنائیں جو پوسٹیں حذف کر سکے۔',
+    share_text_copied: 'متن کاپی ہو گیا۔ اگر ایپ میں نہ آئے تو اسے پیسٹ کریں۔',
+    share_is_published: 'کیا یہ شائع ہو گیا؟',
+    idea_kept_offline: 'اس فون پر محفوظ ہے، سرور کے جواب دیتے ہی بھیج دیا جائے گا۔',
     offline_banner: 'سرور سے رابطہ نہیں ہے۔ آپ پہلے سے لوڈ شدہ مواد دیکھ رہے ہیں۔',
     trash_empty_body:
         'حذف شدہ پوسٹس مستقل حذف ہونے تک یہیں رہتی ہیں۔ اسے ویسا ہی واپس لانے کے لیے بحال کریں۔',

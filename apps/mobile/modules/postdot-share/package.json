@@ -1,0 +1,7 @@
+{
+    "name": "postdot-share",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Hands a text and its files to another app, and takes what another app shares",
+    "license": "AGPL-3.0-only"
+}

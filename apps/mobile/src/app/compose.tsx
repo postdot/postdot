@@ -10,11 +10,12 @@ import { ComposeScreen } from '../screens/ComposeScreen'
  */
 export default function Compose() {
     const router = useRouter()
-    const { date, channelId, postId, start } = useLocalSearchParams<{
+    const { date, channelId, postId, start, shared } = useLocalSearchParams<{
         date?: string
         channelId?: string
         postId?: string
         start?: string
+        shared?: string
     }>()
     const initialDate = typeof date === 'string' && date.length > 0 ? date : null
     const initialChannelId =
@@ -26,6 +27,7 @@ export default function Compose() {
             initialChannelId={initialChannelId}
             initialPostId={initialPostId}
             startWithCamera={start === 'camera'}
+            shared={shared ?? null}
             onClose={() => router.back()}
             onCreated={() => router.back()}
         />

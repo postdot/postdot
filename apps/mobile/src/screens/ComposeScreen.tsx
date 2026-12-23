@@ -128,6 +128,7 @@ import {
 } from '../lib/media-library'
 import { profileDefinition } from '../lib/publication-detail'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
+import { takeSeed } from '../lib/share'
 import { insertSignatureAtSelection } from '../lib/signatures'
 import { useApp } from '../lib/state'
 import { draftStorage, tokenStorage } from '../lib/storage'
@@ -177,6 +178,7 @@ export function ComposeScreen({
     initialChannelId = null,
     initialPostId = null,
     startWithCamera = false,
+    shared = null,
 }: {
     readonly onCreated: () => void
     readonly onClose: () => void
@@ -188,6 +190,8 @@ export function ComposeScreen({
     readonly initialPostId?: string | null
     /** Opens the camera first: the post starts from what it takes. */
     readonly startWithCamera?: boolean
+    /** Changes each time another app shares something, which then waits to be taken. */
+    readonly shared?: string | null
 }) {
     const editing = initialPostId !== null
     const { say, t, locale, client, projectId, theme, connection, projectTimeZone, expireSession } =
@@ -466,6 +470,19 @@ export function ComposeScreen({
             live = false
         }
     }, [draftScope, initialSchedule])
+
+    // After the draft: what is shared joins what was being written, and replaces none of it.
+    useEffect(() => {
+        if (editing || !draftLoaded || shared === null) return
+        const taken = takeSeed()
+        if (taken === null) return
+        if (taken.text !== '') {
+            setSharedText(current =>
+                current.trim() === '' ? taken.text : `${current.trimEnd()}\n\n${taken.text}`
+            )
+        }
+        setMedia(current => [...current, ...taken.files])
+    }, [editing, draftLoaded, shared])
 
     // The last-used selection, read once at mount. A corrupt or foreign
     // value reads as no stored selection.

@@ -15,9 +15,11 @@ import {
 import { AppState as NativeAppState, Platform, useColorScheme } from 'react-native'
 
 import {
+    createIdea,
     createMobileClient,
     isAuthenticationError,
     listProjects,
+    MobileApiError,
     signOut as signOutRequest,
     unwrap,
 } from './api'
@@ -26,6 +28,7 @@ import { accountOf, readConnection, type Connection } from './connection'
 import { resolveProjectTimeZone } from './date-time'
 import { formatLocaleNumber } from './dates'
 import { isRtlLocale, resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
+import { createIdeaOutbox } from './idea-outbox'
 import { followProject } from './project-events'
 import {
     clearPendingTarget,
@@ -45,6 +48,7 @@ import {
     type NativePushBridge,
 } from './push-native'
 import { invalidateProjectQueries, queryCache, queryKeys } from './query-cache'
+import { reachability } from './reachability'
 import { SessionExpiryGate } from './session-expiry'
 import {
     createShowcaseFetcher,
@@ -62,6 +66,7 @@ export type ThemePreference = 'system' | 'light' | 'dark'
 export type { Connection } from './connection'
 
 const cacheStore = createCacheStore(queryCache, draftStorage)
+const ideaOutbox = createIdeaOutbox(draftStorage)
 
 interface AppState {
     readonly ready: boolean
@@ -100,6 +105,8 @@ interface AppState {
     setThemePreference(preference: ThemePreference): void
     connect(connection: Connection, projectId: string): Promise<void>
     setProjectId(projectId: string): Promise<void>
+    /** Keeps an idea on the phone until the server answers. */
+    keepIdea(text: string): Promise<void>
     disconnect(): Promise<void>
     expireSession(): Promise<void>
 }
@@ -362,6 +369,34 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         }
     }, [connection, projectId])
 
+    // Ideas written without a network leave when there is one again.
+    useEffect(() => {
+        if (client === null || connection === null || SHOWCASE_ENABLED) return
+        const send = () => {
+            if (reachability.isUnreachable()) return
+            void ideaOutbox.flush(accountOf(connection), async idea => {
+                try {
+                    await createIdea(client, idea.projectId, idea.text)
+                    invalidateProjectQueries(idea.projectId)
+                    return true
+                } catch (caught) {
+                    if (caught instanceof MobileApiError && caught.status >= 400) return false
+                    throw caught
+                }
+            })
+        }
+        send()
+        return reachability.subscribe(send)
+    }, [client, connection])
+
+    const keepIdea = useCallback(
+        async (text: string) => {
+            if (connection === null || projectId === null) return
+            await ideaOutbox.keep({ account: accountOf(connection), projectId, text })
+        },
+        [connection, projectId]
+    )
+
     const projectTimeZone = resolveProjectTimeZone(
         projects.find(project => project.id === projectId)?.timeZone
     )
@@ -546,6 +581,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             setThemePreference,
             connect,
             setProjectId,
+            keepIdea,
             disconnect,
             expireSession,
         }),
@@ -558,6 +594,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             disconnect,
             expireSession,
             expiredServerUrl,
+            keepIdea,
             locale,
             pendingPublication,
             projectId,

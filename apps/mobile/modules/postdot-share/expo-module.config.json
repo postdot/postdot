@@ -1,0 +1,10 @@
+{
+    "name": "PostdotShare",
+    "platforms": ["android", "ios"],
+    "ios": {
+        "modulesClassNames": ["PostdotShareModule"]
+    },
+    "android": {
+        "modules": ["app.postdot.mobile.share.PostdotShareModule"]
+    }
+}

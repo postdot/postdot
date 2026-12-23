@@ -57,14 +57,11 @@ export function loadNativePushBridge(
 }
 
 function loadExpoNativeModule(): NativeModuleLike | null {
-    const requireModule = (globalThis as { require?: (id: string) => unknown }).require
-    if (typeof requireModule !== 'function') return null
-    const core = requireModule('expo-modules-core') as {
-        requireOptionalNativeModule?: (name: string) => unknown
+    // A literal require: Metro only bundles what it can read, and there is no global one.
+    const core = require('expo') as {
+        requireOptionalNativeModule?: (name: string) => NativeModuleLike | null
     }
-    if (typeof core.requireOptionalNativeModule !== 'function') return null
-    const native = core.requireOptionalNativeModule('PostdotPush') as NativeModuleLike | null
-    return native ?? null
+    return core.requireOptionalNativeModule?.('PostdotPush') ?? null
 }
 
 /** Token provider backed by the native module's captured FCM/APNs token. */

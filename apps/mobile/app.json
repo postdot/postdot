@@ -28,6 +28,22 @@
         },
         "android": {
             "package": "app.postdot.mobile",
+            "intentFilters": [
+                {
+                    "action": "SEND",
+                    "category": ["DEFAULT"],
+                    "data": [
+                        { "mimeType": "text/plain" },
+                        { "mimeType": "image/*" },
+                        { "mimeType": "video/*" }
+                    ]
+                },
+                {
+                    "action": "SEND_MULTIPLE",
+                    "category": ["DEFAULT"],
+                    "data": [{ "mimeType": "image/*" }, { "mimeType": "video/*" }]
+                }
+            ],
             "adaptiveIcon": {
                 "foregroundImage": "./assets/adaptive-icon.png",
                 "backgroundColor": "#f4f4f4"

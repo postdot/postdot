@@ -10,6 +10,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import '../global.css'
 
 import { PostdotLogo } from '../components/brand/PostdotLogo'
+import { IncomingShare } from '../components/IncomingShare'
 import { ToastHost } from '../components/Toast'
 import { localeDirection } from '../lib/i18n'
 import { AppProvider, useApp } from '../lib/state'
@@ -94,6 +95,7 @@ function RootLayout() {
                 />
             </Stack>
             <PublicationDeepLinkGate />
+            <IncomingShare />
             <ToastHost />
             <StatusBar style={dark ? 'light' : 'dark'} />
         </View>
