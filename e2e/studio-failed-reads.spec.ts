@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page, type Route } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
+import { createAuthenticatedProject } from './support/session'
 
 // What Studio does when the server fails or keeps a person waiting: it says so in place, keeps
 // the menu, offers a retry that works, and never answers a struggling server with more requests.
@@ -175,4 +176,30 @@ test('a team comment written elsewhere joins the open discussion', async ({ page
     await page.waitForTimeout(1_500)
     await comment('Second remark, from another tab')
     await expect(discussion.getByText('Second remark, from another tab')).toBeVisible()
+})
+
+test('a change made while the page opens still arrives', async ({ page }) => {
+    const { projectId } = await createAuthenticatedProject(page)
+    const channel = await page.request.post(`/api/projects/${projectId}/channels`, {
+        data: { name: 'First name' },
+    })
+    const { id: channelId, revision } = (
+        (await channel.json()) as { channel: { id: string; revision: number } }
+    ).channel
+    // The live connection opens late, and the change comes before it: only the recent events the
+    // server repeats on connecting can bring it.
+    let connect = () => {}
+    const held = new Promise<void>(resolve => (connect = resolve))
+    await page.route(`**/api/projects/${projectId}/events`, async route => {
+        await held
+        await route.continue()
+    })
+    await page.goto(`/dashboard/projects/${projectId}/channels`)
+    await expect(page.getByText('First name', { exact: true }).first()).toBeVisible()
+    const renamed = await page.request.patch(`/api/projects/${projectId}/channels/${channelId}`, {
+        data: { name: 'Second name', expectedRevision: revision },
+    })
+    expect(renamed.status(), await renamed.text()).toBe(200)
+    connect()
+    await expect(page.getByText('Second name', { exact: true }).first()).toBeVisible()
 })

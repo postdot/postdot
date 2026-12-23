@@ -107,6 +107,22 @@ const projectLineEvents: ReadonlySet<string> = new Set([
 /** The server writes a notification just after the event it comes from: a second look finds it. */
 const notificationSecondLookMs = 800
 
+/**
+ * A stream that connects without a cursor replays the last 60 seconds. What was read within
+ * half of that needs no second reading once the stream opens.
+ */
+const replayCoversMs = 30_000
+
+function readBeforeReplay(queryClient: QueryClient, queryKeys: readonly QueryKey[]): boolean {
+    const oldest = Date.now() - replayCoversMs
+    return queryKeys.some(queryKey =>
+        queryClient
+            .getQueryCache()
+            .findAll({ queryKey })
+            .some(({ state }) => state.data !== undefined && state.dataUpdatedAt < oldest)
+    )
+}
+
 export class BrowserProjectRealtimeEventSource implements ProjectRealtimeEventSource {
     private readonly listeners = new Set<(signal: ProjectRealtimeSignal) => void>()
     private readonly statusListeners = new Set<(status: ProjectRealtimeStatus) => void>()
@@ -147,6 +163,10 @@ export class BrowserProjectRealtimeEventSource implements ProjectRealtimeEventSo
                 sourceChanged: value.sourceChanged,
             }
             for (const listener of this.listeners) listener({ kind: 'draft-changed', change })
+        })
+        this.eventSource.addEventListener('joined', () => {
+            for (const listener of this.listeners)
+                listener({ kind: 'resync-required', reason: 'joined' })
         })
         this.eventSource.addEventListener('project.resync-required', event => {
             const value = parseJsonObject(event.data)
@@ -346,6 +366,10 @@ class BrowserUserRealtimeEventSource implements UserRealtimeEventSource {
         this.eventSource.addEventListener('user.mentions-changed', () => {
             for (const listener of this.listeners) listener({ kind: 'mentions-changed' })
         })
+        this.eventSource.addEventListener('joined', () => {
+            for (const listener of this.listeners)
+                listener({ kind: 'resync-required', reason: 'joined' })
+        })
         this.eventSource.addEventListener('user.resync-required', event => {
             const value = parseJsonObject(event.data)
             const reason = typeof value?.reason === 'string' ? value.reason : 'unknown'
@@ -415,6 +439,7 @@ function UserRealtimeBridge() {
     useEffect(() => {
         const source = createUserRealtimeClient()
         let stopped = false
+        let connectedBefore = false
         let wasDisconnected = false
         const queue = createRealtimeRefreshQueue(async (_key, { full }) => {
             const read = () =>
@@ -451,6 +476,10 @@ function UserRealtimeBridge() {
                 }
                 if (!wasDisconnected) return
                 wasDisconnected = false
+                const first = !connectedBefore
+                connectedBefore = true
+                if (first && !readBeforeReplay(queryClient, [notificationQueryKeys.inboxAll()]))
+                    return
                 void refresh(true)
             }
         )
@@ -484,6 +513,8 @@ function ProjectRealtimeBridge({
     useEffect(() => {
         const source = createProjectRealtimeClient(projectId)
         let stopped = false
+        // Access given back restarts the stream: what was refused must be read again.
+        let connectedBefore = restart > 0
         let wasDisconnected = false
         const refresh = createRealtimeRefreshQueue(
             async (key, { full, includePublicationEditors }) => {
@@ -640,6 +671,13 @@ function ProjectRealtimeBridge({
                 })
                 if (!wasDisconnected) return
                 wasDisconnected = false
+                const first = !connectedBefore
+                connectedBefore = true
+                if (
+                    first &&
+                    !readBeforeReplay(queryClient, projectRefreshKeys(projectId, 'project'))
+                )
+                    return
                 void refresh('project', true, true)
                 void refresh('notifications', true)
             }

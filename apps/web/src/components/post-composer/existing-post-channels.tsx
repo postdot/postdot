@@ -369,7 +369,10 @@ export function ExistingPostChannels({
                                     }
                                     onDeleteDraft={
                                         !blocked && !target.locked
-                                            ? publication => setDeleteId(publication.id)
+                                            ? publication => {
+                                                  actions.clearError()
+                                                  setDeleteId(publication.id)
+                                              }
                                             : undefined
                                     }
                                     onMove={
@@ -418,12 +421,13 @@ export function ExistingPostChannels({
                     </span>
                 ) : null}
             </div>
-            {actions.error ? (
+            {actions.error && deleteId === null ? (
                 <p role="alert" className="text-sm text-state-failed">
                     {actions.error}
                 </p>
             ) : null}
             <PublicationDraftDeletionDialog
+                error={actions.error}
                 open={deleteId !== null}
                 onOpenChange={open => {
                     if (!open) setDeleteId(null)

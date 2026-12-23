@@ -140,7 +140,7 @@ export class SharedEventSource implements ProjectRealtimeEventSourceLike {
     }
 
     private relay(source: ProjectRealtimeEventSourceLike, type: string) {
-        if (type === 'open' || type === 'error') return
+        if (type === 'open' || type === 'error' || type === 'joined') return
         source.addEventListener(type, event => {
             if (this.source !== source) return
             if (!this.tentative) this.send({ kind: 'event', from: this.id, type, data: event.data })
@@ -169,6 +169,8 @@ export class SharedEventSource implements ProjectRealtimeEventSourceLike {
             if (!joining && this.leader !== message.from) this.setOpen(false)
             this.leader = message.from
             this.setOpen(message.open)
+            // The leader's stream started before this tab: its replay of recent events is not ours.
+            if (joining) this.emit('joined', '')
         } else if (message.kind === 'event') {
             if (message.from === this.leader) this.emit(message.type, message.data)
         } else if (message.from === this.leader) {

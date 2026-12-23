@@ -13,6 +13,7 @@ import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
 export function PublicationDraftDeletionDialog({
+    error,
     onDelete,
     onOpenChange,
     open,
@@ -21,6 +22,8 @@ export function PublicationDraftDeletionDialog({
     description,
     submitLabel,
 }: {
+    /** For a page whose own error would sit behind the dialog. */
+    readonly error?: string | null
     readonly onDelete: () => Promise<boolean>
     readonly onOpenChange: (open: boolean) => void
     readonly open: boolean
@@ -48,6 +51,11 @@ export function PublicationDraftDeletionDialog({
                     </DialogDescription>
                 </DialogHeader>
 
+                {error ? (
+                    <p role="alert" className="text-sm text-state-failed">
+                        {error}
+                    </p>
+                ) : null}
                 <DialogFooter>
                     <Button
                         type="button"
