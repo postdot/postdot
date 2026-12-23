@@ -7,7 +7,7 @@ import * as m from '@/paraglide/messages.js'
 export interface KpiCell {
     readonly key: 'published' | 'interactions' | 'replies' | 'reach' | 'attention'
     readonly label: string
-    /** `null` when nothing was measured: the strip draws a dash and the reason, never a zero. */
+    /** `null` when nothing was measured: the strip leaves the figure out, never a zero. */
     readonly value: number | null
     /** A relative change, or `null` when there is nothing honest to compare. */
     readonly delta: number | null
@@ -16,49 +16,39 @@ export interface KpiCell {
 }
 
 /**
- * The answer before the charts: one thin band of large numerals on hairline dividers.
+ * The answer before the charts: one band of large numerals, read as one sentence.
  *
- * A boxed card per number is the shape this replaces. The dividers alone separate the cells,
- * so the eye reads five values as one sentence rather than five widgets, and nothing here
- * needs a border, a radius or a surface of its own.
+ * A figure nobody measured is left out instead of drawn as a dash: the panels below say what is
+ * collected and how, and an empty cell only makes the others harder to find.
  */
 export function KpiStrip({ cells }: { readonly cells: readonly KpiCell[] }) {
     const { locale } = useLanguage()
     return (
-        <dl
-            className={cn(
-                'grid min-w-0 grid-cols-2 border-y border-border page-lg:grid-cols-5',
-                '[&>div]:min-w-0 [&>div]:border-border [&>div]:px-4 [&>div]:py-3.5',
-                '[&>div:nth-child(odd)]:border-s-0 [&>div]:border-s',
-                '[&>div:nth-child(n+3)]:border-t',
-                'page-lg:[&>div]:border-s page-lg:[&>div]:border-t-0 page-lg:[&>div:first-child]:border-s-0'
-            )}>
-            {cells.map(cell => (
-                <div key={cell.key} data-kpi={cell.key}>
-                    <dt className="text-xs text-muted-foreground">{cell.label}</dt>
-                    <dd
-                        className={cn(
-                            'mt-1 text-2xl leading-tight font-semibold tabular-nums',
-                            cell.value === null && 'text-muted-foreground'
-                        )}>
-                        {cell.value === null ? '—' : formatNumber(cell.value, locale)}
-                    </dd>
-                    <dd
-                        className={cn(
-                            'mt-1 flex min-w-0 items-baseline gap-1 text-xs',
-                            cell.tone === 'attention'
-                                ? 'text-state-failed'
-                                : 'text-muted-foreground'
-                        )}>
-                        {cell.delta === null ? null : (
-                            <span aria-hidden="true" className="shrink-0">
-                                {cell.delta > 0 ? '↑' : '↓'}
-                            </span>
-                        )}
-                        <span className="min-w-0">{cell.detail}</span>
-                    </dd>
-                </div>
-            ))}
+        <dl className="grid min-w-0 grid-cols-2 gap-x-6 gap-y-5 rounded-lg bg-surface-raised px-5 py-4 page-lg:auto-cols-fr page-lg:grid-flow-col page-lg:grid-cols-none">
+            {cells.map(cell =>
+                cell.value === null ? null : (
+                    <div key={cell.key} data-kpi={cell.key}>
+                        <dt className="text-xs text-muted-foreground">{cell.label}</dt>
+                        <dd className="mt-1 text-2xl leading-tight font-semibold tabular-nums">
+                            {formatNumber(cell.value, locale)}
+                        </dd>
+                        <dd
+                            className={cn(
+                                'mt-1 flex min-w-0 items-baseline gap-1 text-xs',
+                                cell.tone === 'attention'
+                                    ? 'text-state-failed'
+                                    : 'text-muted-foreground'
+                            )}>
+                            {cell.delta === null ? null : (
+                                <span aria-hidden="true" className="shrink-0">
+                                    {cell.delta > 0 ? '↑' : '↓'}
+                                </span>
+                            )}
+                            <span className="min-w-0">{cell.detail}</span>
+                        </dd>
+                    </div>
+                )
+            )}
         </dl>
     )
 }
@@ -75,7 +65,7 @@ export function formatDelta(value: number, locale: string): string {
 export const kpiLabels = {
     published: () => m.delivery_published(),
     interactions: () => m.performance_interactions(),
-    replies: () => m.performance_replies(),
+    replies: () => m.inbox_unreplied_tab(),
     reach: () => m.performance_reach(),
     attention: () => m.nav_needs_attention(),
 }

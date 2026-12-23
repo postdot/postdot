@@ -751,7 +751,10 @@ test('manages history and models and inserts references from the keyboard', asyn
         await dialog.getByRole('button', { name: en.common_save }).click()
         await expect(dialog).toBeHidden()
     }
+    // A press stores nothing before the first message, so the row is made by the server.
     await create.click()
+    await expect(actions(en.assistant_untitled_conversation)).toHaveCount(0)
+    expect((await page.request.post('/api/assistant/conversations')).ok()).toBe(true)
     const history = await page.request.get('/api/assistant/conversations')
     const { conversations } = (await history.json()) as { conversations: { id: string }[] }
     const conversationPath = ['/api/assistant/conversations', conversations[0]!.id].join('/')
@@ -791,6 +794,7 @@ test('manages history and models and inserts references from the keyboard', asyn
     // A new conversation starts with the installation default.
     await create.click()
     await expect(picker).toContainText('editorial')
+    expect((await page.request.post('/api/assistant/conversations')).ok()).toBe(true)
     await rename(en.assistant_untitled_conversation, 'Channel review')
     await actions('December editorial planning').click()
     await page.getByRole('menuitem', { name: en.assistant_pin }).click()

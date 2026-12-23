@@ -74,5 +74,4 @@ Open:
   waits. It answers cause 1, but DESIGN.md records on 2026-09-28 that the owner refused an
   action-first Overview and a separate calendar route. Built and tested, left as a proposal.
 - S5, S7, and dragging a calendar entry on a phone.
-- `from` and `to` are silently ignored when publications are sorted by edit or creation date.
 - The assistant sends 71 tool definitions, about 11,000 tokens, with every message.

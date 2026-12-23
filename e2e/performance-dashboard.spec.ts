@@ -108,14 +108,11 @@ test('reads the period at a glance, opens a chart as a table, and says what nobo
     const published = page.locator('[data-kpi="published"]')
     await expect(published).toContainText(en.delivery_published)
     await expect(published.locator('dd').first()).toHaveText('1')
-    // Nothing has collected engagement for that publication, and the cell says so rather
-    // than drawing a zero.
-    await expect(page.locator('[data-kpi="interactions"]')).toContainText(
-        en.performance_not_collected
-    )
-    await expect(page.locator('[data-kpi="reach"]')).toContainText(
-        en.performance_not_reported_by_platform
-    )
+    // Nothing has collected engagement for that publication: the strip leaves those figures
+    // out rather than drawing a zero, and the engagement panel says what is missing.
+    await expect(page.locator('[data-kpi="interactions"]')).toHaveCount(0)
+    await expect(page.locator('[data-kpi="reach"]')).toHaveCount(0)
+    await expect(page.getByText(en.performance_not_collected).first()).toBeVisible()
 
     // Every chart offers its own table, closed until asked for.
     const tableToggle = page.getByRole('button', { name: en.performance_show_table, exact: true })

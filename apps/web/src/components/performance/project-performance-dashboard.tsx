@@ -325,40 +325,25 @@ export function ProjectPerformanceDashboard({
             label: kpiLabels.interactions(),
             value: summary.interactions,
             delta: interactionsDelta,
-            detail:
-                summary.interactions === null
-                    ? m.performance_not_collected()
-                    : interactionsDelta === null
-                      ? coverage
-                      : formatDelta(interactionsDelta, locale),
+            detail: interactionsDelta === null ? coverage : formatDelta(interactionsDelta, locale),
         },
         {
             key: 'replies',
             label: kpiLabels.replies(),
-            // Replies are not measured per period, so the cell draws a dash; the
-            // detail carries the live open count for what it is, never dressed as
-            // the period's replies, and never a zero while the read is outstanding.
-            value: null,
+            // Replies are not measured per period: the figure is what waits for an answer now.
+            value: inboxQuery.data?.unrepliedCount ?? null,
             delta: null,
-            detail:
-                inboxQuery.data === undefined
-                    ? m.performance_not_collected()
-                    : m.performance_open_replies({
-                          count: formatNumber(inboxQuery.data.unrepliedCount, locale),
-                      }),
+            detail: m.inbox_title(),
         },
         {
             key: 'reach',
             label: kpiLabels.reach(),
             value: summary.reach,
             delta: null,
-            detail:
-                summary.reach === null
-                    ? m.performance_not_reported_by_platform()
-                    : m.performance_channels_label({
-                          count: formatNumber(summary.reachChannels, locale),
-                          total: formatNumber(summary.reportingChannels, locale),
-                      }),
+            detail: m.performance_channels_label({
+                count: formatNumber(summary.reachChannels, locale),
+                total: formatNumber(summary.reportingChannels, locale),
+            }),
         },
         {
             key: 'attention',
