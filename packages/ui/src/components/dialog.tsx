@@ -60,11 +60,27 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
     )
 }
 
+/**
+ * Reads, while the panel first renders, what had the focus. A field with
+ * `autoFocus` takes the focus as the panel is inserted, before the primitive
+ * looks at where it came from: the primitive then remembers that field, which
+ * is gone when the dialog closes, and the focus fell back to the page.
+ */
+function RememberOpener({ opener }: { opener: React.RefObject<Element | null> }) {
+    const [focused] = React.useState(() => document.activeElement)
+    React.useLayoutEffect(() => {
+        opener.current = focused
+    }, [focused, opener])
+    return null
+}
+
 function DialogContent({
     className,
     children,
     contentTransition = true,
     dimParent = false,
+    finalFocus,
+    ref,
     padding = 'default',
     showCloseButton = true,
     size = 'confirm',
@@ -79,11 +95,36 @@ function DialogContent({
     dimParent?: boolean
 }) {
     const closeLabel = React.useContext(DialogCloseLabel)
+    const opener = React.useRef<Element | null>(null)
+    const panel = React.useRef<HTMLDivElement | null>(null)
+
+    const setPanel = React.useCallback(
+        (element: HTMLDivElement | null) => {
+            panel.current = element
+            if (typeof ref === 'function') return ref(element)
+            if (ref) ref.current = element
+        },
+        [ref]
+    )
+
+    function returnToOpener() {
+        const active = document.activeElement
+        // Something else took the focus while the dialog was closing: leave it there.
+        if (active !== null && active !== document.body && !panel.current?.contains(active)) {
+            return false
+        }
+        const element = opener.current
+        return element instanceof HTMLElement && element !== document.body && element.isConnected
+            ? element
+            : true
+    }
 
     return (
         <DialogPortal>
             <DialogOverlay forceRender={dimParent} />
             <DialogPrimitive.Popup
+                ref={setPanel}
+                finalFocus={finalFocus ?? returnToOpener}
                 data-slot="dialog-content"
                 data-dialog-size={size}
                 className={cn(
@@ -95,6 +136,7 @@ function DialogContent({
                     className
                 )}
                 {...props}>
+                <RememberOpener opener={opener} />
                 <DialogPaddingContext.Provider value={padding}>
                     {children}
                 </DialogPaddingContext.Provider>

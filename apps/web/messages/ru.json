@@ -231,6 +231,7 @@
     "auth_hide_bootstrap_token": "Скрыть токен настройки",
     "auth_setup_invalid_bootstrap_token": "Токен настройки отсутствует или неверен.",
     "nav_aria_label": "Рабочее пространство Postdot",
+    "nav_skip_to_content_label": "Перейти к содержимому",
     "nav_work": "Работа",
     "nav_projects": "Проекты",
     "nav_overview": "Обзор",

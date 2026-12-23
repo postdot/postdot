@@ -219,6 +219,7 @@
     "auth_hide_bootstrap_token": "ブートストラップトークンを隠す",
     "auth_setup_invalid_bootstrap_token": "このブートストラップトークンは入力されていないか、無効です。",
     "nav_aria_label": "Postdotワークスペース",
+    "nav_skip_to_content_label": "本文へ移動",
     "nav_work": "ワーク",
     "nav_projects": "プロジェクト",
     "nav_overview": "概要",

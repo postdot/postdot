@@ -225,6 +225,7 @@
     "auth_hide_bootstrap_token": "Masquer le jeton d’amorçage",
     "auth_setup_invalid_bootstrap_token": "Ce jeton d’amorçage est absent ou invalide.",
     "nav_aria_label": "Espace de travail Postdot",
+    "nav_skip_to_content_label": "Aller au contenu",
     "nav_work": "Travail",
     "nav_projects": "Projets",
     "nav_overview": "Vue d’ensemble",

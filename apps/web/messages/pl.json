@@ -231,6 +231,7 @@
     "auth_hide_bootstrap_token": "Ukryj token ładowania początkowego",
     "auth_setup_invalid_bootstrap_token": "Brakuje tego tokena ładowania początkowego lub jest on nieprawidłowy.",
     "nav_aria_label": "Obszar roboczy Postdot",
+    "nav_skip_to_content_label": "Przejdź do treści",
     "nav_work": "Praca",
     "nav_projects": "Projekty",
     "nav_overview": "Przegląd",

@@ -219,6 +219,7 @@
     "auth_hide_bootstrap_token": "부트스트랩 토큰 숨기기",
     "auth_setup_invalid_bootstrap_token": "부트스트랩 토큰이 없거나 올바르지 않습니다.",
     "nav_aria_label": "Postdot 워크스페이스",
+    "nav_skip_to_content_label": "본문으로 이동",
     "nav_work": "작업",
     "nav_projects": "프로젝트",
     "nav_overview": "개요",

@@ -243,6 +243,7 @@
     "auth_hide_bootstrap_token": "إخفاء رمز التمهيد",
     "auth_setup_invalid_bootstrap_token": "رمز التمهيد هذا مفقود أو غير صالح.",
     "nav_aria_label": "مساحة عمل Postdot",
+    "nav_skip_to_content_label": "الانتقال إلى المحتوى",
     "nav_work": "العمل",
     "nav_projects": "المشاريع",
     "nav_overview": "نظرة عامة",

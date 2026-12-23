@@ -321,6 +321,16 @@ export function DashboardShell({
         <SidebarProvider
             className="bg-surface-canvas"
             style={{ '--sidebar-width-icon': '3rem' } as CSSProperties}>
+            <a
+                href={showPage ? '#assistant-studio-page' : '#assistant-conversation-pane'}
+                className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-popover focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-popover-foreground focus:shadow-overlay focus:ring-3 focus:ring-ring/50 focus:outline-none"
+                onClick={event => {
+                    // The address keeps no anchor: it would sit in the history of every page.
+                    event.preventDefault()
+                    document.querySelector<HTMLElement>(event.currentTarget.hash)?.focus()
+                }}>
+                {m.nav_skip_to_content_label()}
+            </a>
             {workspace.enabled && <AssistantWorkspaceStatus />}
             <CadenceConfirmationDialog channels={channels} />
             <DashboardSidebar

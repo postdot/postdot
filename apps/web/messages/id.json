@@ -219,6 +219,7 @@
     "auth_hide_bootstrap_token": "Sembunyikan token bootstrap",
     "auth_setup_invalid_bootstrap_token": "Token bootstrap ini tidak ada atau tidak valid.",
     "nav_aria_label": "Ruang kerja Postdot",
+    "nav_skip_to_content_label": "Langsung ke konten",
     "nav_work": "Pekerjaan",
     "nav_projects": "Proyek",
     "nav_overview": "Ringkasan",
