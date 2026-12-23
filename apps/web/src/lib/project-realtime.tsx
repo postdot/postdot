@@ -101,6 +101,7 @@ const projectLineEvents: ReadonlySet<string> = new Set([
     'project.client_assigned',
     'project.client_cleared',
     'project.marketing_updated',
+    'project.renamed',
     'project.timezone_updated',
 ])
 /** The server writes a notification just after the event it comes from: a second look finds it. */
@@ -615,6 +616,11 @@ function ProjectRealtimeBridge({
                 }
                 if (projectLineEvents.has(signal.event.type)) {
                     onProjectUpdatedRef.current?.()
+                }
+                if (signal.event.type.startsWith('post_comment.')) {
+                    void queryClient.invalidateQueries({ queryKey: ['post-comments', projectId] })
+                    void refresh('publications')
+                    return
                 }
                 const resource = eventResource(signal.event.type)
                 if (resource === 'project')

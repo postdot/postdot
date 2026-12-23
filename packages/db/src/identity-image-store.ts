@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { DomainInvariantError, requireNonBlank, type IdentityImageSource } from '@postdot/core'
 
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
@@ -198,6 +200,25 @@ export function createIdentityImageStore(
             updated_at = ?2
         where id = ?3
     `)
+    const loadProjectActorStatement = sql.statement<
+        { readonly id: string; readonly projectName: string },
+        [projectId: string, userId: string]
+    >(`
+        select actors.id, projects.name as projectName
+        from actors
+        join projects on projects.id = actors.project_id
+        where actors.project_id = ?1 and actors.subject_id = ?2 and actors.kind = 'human'
+        order by actors.created_at, actors.id
+        limit 1
+    `)
+    const insertRenameEventStatement = sql.statement<
+        void,
+        [id: string, projectId: string, actorId: string, metadataJson: string, createdAt: number]
+    >(`
+        insert into audit_events (
+            id, project_id, actor_id, action, entity_type, entity_id, metadata_json, created_at
+        ) values (?1, ?2, ?3, 'project.renamed', 'project', ?2, ?4, ?5)
+    `)
     const renameWorkspaceStatement = sql.statement<
         { readonly changes: number },
         [name: string, updatedAt: number, workspaceId: string]
@@ -374,15 +395,31 @@ export function createIdentityImageStore(
             readonly kind: 'project' | 'workspace'
             readonly id: string
             readonly name: string
+            readonly userId: string
             readonly authorize: () => Promise<boolean>
         }): Promise<boolean> => {
             if (!(await input.authorize())) throw new IdentityImageAuthorizationError()
+            const timestamp = now()
+            const actor =
+                input.kind === 'project'
+                    ? await loadProjectActorStatement.get(input.id, input.userId)
+                    : null
             const rename =
                 input.kind === 'project' ? renameProjectStatement : renameWorkspaceStatement
-            const updated = await rename.run(input.name, now(), input.id)
+            const updated = await rename.run(input.name, timestamp, input.id)
             if (updated.changes !== 1) return false
-            if (input.kind === 'project') recordDatabaseCommitProject(database, input.id)
-            else await renameWorkspaceOrganizationStatement.run(input.name, input.id)
+            if (input.kind === 'project') {
+                recordDatabaseCommitProject(database, input.id)
+                // The event is what tells the project's open pages.
+                if (actor !== null && actor.projectName !== input.name)
+                    await insertRenameEventStatement.run(
+                        randomUUID(),
+                        input.id,
+                        actor.id,
+                        JSON.stringify({ from: actor.projectName, to: input.name }),
+                        timestamp
+                    )
+            } else await renameWorkspaceOrganizationStatement.run(input.name, input.id)
             return true
         }
     )
@@ -566,6 +603,7 @@ export function createIdentityImageStore(
             readonly kind: 'project' | 'workspace'
             readonly id: string
             readonly name: string
+            readonly userId: string
             readonly authorize: () => Promise<boolean>
         }): Promise<boolean> {
             return await renameTransaction.immediate({

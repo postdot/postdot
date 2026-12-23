@@ -43,6 +43,7 @@ export function registerWorkspaceIdentityRoutes<const Routes extends Record<stri
                         kind: 'workspace',
                         id: params.workspaceId,
                         name: body.name,
+                        userId: user.id,
                         authorize: () => access.canManageWorkspace(params.workspaceId, user.id),
                     })
                     const workspace = await loadWorkspaceResponse(params.workspaceId)

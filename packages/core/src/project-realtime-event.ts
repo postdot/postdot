@@ -11,6 +11,7 @@ const subjectOfFamily: Readonly<Record<string, string>> = {
     channel: 'channel',
     idea: 'post',
     post: 'post',
+    post_comment: 'post_comment',
     project: 'project',
     project_tag: 'project_tag',
     publication: 'publication',
