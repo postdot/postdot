@@ -401,6 +401,11 @@ building it; the current app contract must not silently decide those choices.
 - Required content: show the source post, destination channel, publication
   state, schedule, and the next meaningful action wherever the surface's job
   requires them.
+- A failed read is never an empty one (2026-12-23): "No share links" after a
+  failed request hides a link that is still public. A list says it could not be
+  read and offers the retry (`ListErrorNote`, `QueryErrorState`); a page says so
+  inside the frame, with the menu still there. Nothing asks a failing server again
+  without a pause.
 - Empty/loading/error/partial-failure states: explain what is missing and how
   to recover. A missing project, channel, publisher, media asset, or target
   capability is a product state, not an empty decorative card.

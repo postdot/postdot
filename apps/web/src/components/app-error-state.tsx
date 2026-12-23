@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { cn } from '@postdot/ui/lib/utils'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 
@@ -10,19 +11,25 @@ interface AppErrorStateProps {
     /** The failure the boundary caught, so an expired session asks for a sign-in. */
     readonly error?: unknown
     readonly reset: () => void
+    /** Inside the dashboard frame: the menu stays, and only the page asks again. */
+    readonly inFrame?: boolean
 }
 
-export function AppErrorState({ error, reset }: AppErrorStateProps) {
+export function AppErrorState({ error, reset, inFrame = false }: AppErrorStateProps) {
     // A missing session never recovers by itself: reloading or retrying answers 401 again.
     if (isAuthenticationRequiredError(error)) return <SessionExpiredState />
 
     function retry() {
         reset()
-        window.location.reload()
+        if (!inFrame) window.location.reload()
     }
 
     return (
-        <main className="flex min-h-svh items-center justify-center bg-surface-canvas px-6 py-12 text-foreground">
+        <main
+            className={cn(
+                'flex items-center justify-center px-6 py-12 text-foreground',
+                inFrame ? 'min-h-[60svh]' : 'min-h-svh bg-surface-canvas'
+            )}>
             <div className="w-full max-w-md text-center">
                 <div className="mx-auto mb-5 flex size-11 items-center justify-center rounded-full bg-state-failed/10 text-state-failed">
                     <InfoCircleIcon aria-hidden="true" className="size-5" />

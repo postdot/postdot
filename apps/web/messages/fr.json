@@ -20,6 +20,7 @@
     "common_retry": "Réessayer",
     "common_error_title": "Cette page n’a pas pu être chargée",
     "common_error_description": "Un problème temporaire empêche Postdot de charger cette page. Rechargez-la et réessayez.",
+    "common_list_error_message": "Impossible de charger cette liste.",
     "common_done": "Terminé",
     "common_continue": "Continuer",
     "common_setup_guide": "Guide de configuration",

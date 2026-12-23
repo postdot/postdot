@@ -2,6 +2,7 @@ import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
 
+import { FirstPagePending } from './components/route-pending-line'
 import { router } from './router'
 
 import './styles.css'
@@ -14,6 +15,7 @@ if (!rootElement) {
 
 ReactDOM.createRoot(rootElement).render(
     <StrictMode>
+        <FirstPagePending router={router} />
         <RouterProvider router={router} />
     </StrictMode>
 )

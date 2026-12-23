@@ -20,6 +20,7 @@
     "common_retry": "重试",
     "common_error_title": "页面无法加载",
     "common_error_description": "临时问题导致 Postdot 无法加载此页面。请重新加载后再试。",
+    "common_list_error_message": "无法加载此列表。",
     "common_done": "完成",
     "common_continue": "继续",
     "common_setup_guide": "设置指南",

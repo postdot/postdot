@@ -5,6 +5,18 @@
         <meta name="robots" content="noindex, nofollow" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="theme-color" content="#111827" />
+        <!-- The chosen theme before the first paint: React applies the same one later, and until
+             then a light Studio would flash dark. Same key and classes as src/lib/theme.ts. -->
+        <script>
+            try {
+                const theme = localStorage.getItem('postdot-theme')
+                const dark =
+                    theme === 'dark' ||
+                    (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+                document.documentElement.className = dark ? 'dark' : 'light'
+                document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+            } catch {}
+        </script>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <!-- Body font on every route: preload removes the swap-in wait. -->
         <link

@@ -1,0 +1,99 @@
+import { randomUUID } from 'node:crypto'
+
+import { expect, test, type Page, type Route } from '@playwright/test'
+
+import en from '../apps/web/messages/en.json' with { type: 'json' }
+
+// What Studio does when the server fails or keeps a person waiting: it says so in place, keeps
+// the menu, offers a retry that works, and never answers a struggling server with more requests.
+
+const failure = (route: Route) =>
+    route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: { code: 'internal_error', message: 'Synthetic failure' } }),
+    })
+
+async function openProject(page: Page) {
+    const signUp = await page.request.post('/api/auth/sign-up/email', {
+        data: {
+            name: 'Failure reviewer',
+            email: `failed-reads-${randomUUID()}@example.test`,
+            password: 'failed-reads-password',
+        },
+    })
+    expect(signUp.status()).toBe(200)
+    const created = await page.request.post('/api/projects', { data: { name: 'Failure desk' } })
+    expect(created.status()).toBe(201)
+    const { project } = (await created.json()) as { project: { id: string } }
+    const channel = await page.request.post(`/api/projects/${project.id}/channels`, {
+        data: { name: 'Hand channel' },
+    })
+    expect(channel.status()).toBe(201)
+    return project.id
+}
+
+const pageError = (page: Page) =>
+    page.getByRole('main').getByRole('heading', { name: en.common_error_title })
+const menu = (page: Page) => page.getByRole('link', { name: en.queue_title, exact: true })
+
+test('a page whose reads fail asks a few times, says so and recovers', async ({ page }) => {
+    const projectId = await openProject(page)
+    let requests = 0
+    const reads = new RegExp(`/api/projects/${projectId}/publications(\\?|$)`)
+    await page.route(reads, route => {
+        requests++
+        return failure(route)
+    })
+    await page.goto(`/dashboard/projects/${projectId}/queue`)
+    // Three quiet retries come first, about seven seconds in all.
+    await expect(pageError(page)).toBeVisible({ timeout: 20_000 })
+    await expect(menu(page)).toBeVisible()
+    // A failed read used to be asked for again without a pause, hundreds of times a second.
+    expect(requests).toBeLessThan(12)
+
+    await page.unroute(reads)
+    await page.getByRole('button', { name: en.common_retry }).click()
+    await expect(page.getByRole('heading', { level: 1, name: en.queue_title })).toBeVisible()
+    await expect(pageError(page)).toHaveCount(0)
+})
+
+test('a project that cannot open keeps the menu and the chosen theme', async ({ page }) => {
+    const projectId = await openProject(page)
+    await page.addInitScript(() => localStorage.setItem('postdot-theme', 'light'))
+    const reads = `**/api/projects/${projectId}/membership`
+    await page.route(reads, failure)
+    await page.goto(`/dashboard/projects/${projectId}/queue`)
+    await expect(pageError(page)).toBeVisible()
+    await expect(menu(page)).toBeVisible()
+    await expect(page.locator('html')).not.toHaveClass(/dark/)
+
+    await page.unroute(reads)
+    await page.getByRole('button', { name: en.common_retry }).click()
+    await expect(page.getByRole('heading', { level: 1, name: en.queue_title })).toBeVisible()
+})
+
+test('ideas that cannot be read are not called missing', async ({ page }) => {
+    const projectId = await openProject(page)
+    await page.route(`**/api/projects/${projectId}/ideas*`, failure)
+    await page.goto(`/dashboard/projects/${projectId}/ideas`)
+    await expect(page.getByText(en.common_error_title)).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText(en.ideas_empty)).toHaveCount(0)
+})
+
+test('the first page shows a sign of life while the server is slow', async ({ page }) => {
+    const projectId = await openProject(page)
+    let release = () => {}
+    const held = new Promise<void>(resolve => {
+        release = resolve
+    })
+    await page.route(`**/api/projects/${projectId}/membership`, async route => {
+        await held
+        await route.continue()
+    })
+    await page.goto(`/dashboard/projects/${projectId}/queue`, { waitUntil: 'commit' })
+    await expect(page.locator('[data-route-pending]')).toBeVisible()
+    release()
+    await expect(page.getByRole('heading', { level: 1, name: en.queue_title })).toBeVisible()
+    await expect(page.locator('[data-route-pending]')).toHaveCount(0)
+})

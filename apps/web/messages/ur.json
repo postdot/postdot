@@ -20,6 +20,7 @@
     "common_retry": "دوبارہ کوشش کریں",
     "common_error_title": "یہ صفحہ لوڈ نہیں ہو سکا",
     "common_error_description": "کسی عارضی مسئلے نے Postdot کو یہ صفحہ لوڈ کرنے سے روکا۔ دوبارہ لوڈ کر کے کوشش کریں۔",
+    "common_list_error_message": "یہ فہرست لوڈ نہیں ہو سکی۔",
     "common_done": "ہو گیا",
     "common_continue": "جاری رکھیں",
     "common_setup_guide": "ترتیب کی رہنما",

@@ -20,6 +20,7 @@
     "common_retry": "Yeniden dene",
     "common_error_title": "Bu sayfa yüklenemedi",
     "common_error_description": "Geçici bir sorun Postdot’un bu sayfayı yüklemesini engelledi. Sayfayı yenileyip tekrar deneyin.",
+    "common_list_error_message": "Bu liste yüklenemedi.",
     "common_done": "Bitti",
     "common_continue": "Devam",
     "common_setup_guide": "Kurulum kılavuzu",

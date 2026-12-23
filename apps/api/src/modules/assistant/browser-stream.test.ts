@@ -1036,7 +1036,7 @@ describe('browser stream hub flow control', () => {
         try {
             const viewer = await fixture.connectClient({ user: 'editor' })
             await waitForCondition(() => lastState(viewer)?.type === 'state', 'state')
-            const seqs = () => viewer.frames.map(frame => frame.seq)
+            const received = () => viewer.frames.map(frame => frame.seq)
             for (const seq of [1, 2, 3, 4]) {
                 fixture.fakeCdp.emitFrame(seq, `frame-${seq}`)
                 await waitForCondition(
@@ -1044,12 +1044,12 @@ describe('browser stream hub flow control', () => {
                     `frame ${seq} painted`
                 )
             }
-            await waitForCondition(() => seqs().length === 2, 'two frames on the way')
+            await waitForCondition(() => received().length === 2, 'two frames on the way')
             // The answer to the first frame brings the newest one, not the next painted one: the
             // page may have stopped moving.
             viewer.ack(1)
-            await waitForCondition(() => seqs().length === 3, 'newest frame')
-            expect(seqs()).toEqual([1, 2, 4])
+            await waitForCondition(() => received().length === 3, 'newest frame')
+            expect(received()).toEqual([1, 2, 4])
         } finally {
             await fixture.close()
         }

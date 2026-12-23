@@ -16,6 +16,7 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
+import { QueryErrorState } from '@/components/query-error-state'
 import { SettingsLoadingState } from '@/components/settings-layout'
 import { api, formatApiError } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
@@ -143,6 +144,8 @@ export function ProjectIdeasPage({ projectId, timeZone }: ProjectIdeasPageProps)
                 <div className="mt-6">
                     <SettingsLoadingState label={m.common_loading()} rows={3} />
                 </div>
+            ) : ideasQuery.data === undefined ? (
+                <QueryErrorState className="mt-6" onRetry={() => void ideasQuery.refetch()} />
             ) : ideas.length === 0 ? (
                 <EmptyState className="mt-6" illustration="task" title={m.ideas_empty()} />
             ) : (

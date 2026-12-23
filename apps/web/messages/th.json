@@ -20,6 +20,7 @@
     "common_retry": "ลองใหม่",
     "common_error_title": "โหลดหน้านี้ไม่ได้",
     "common_error_description": "ปัญหาชั่วคราวทำให้ Postdot โหลดหน้านี้ไม่ได้ โหลดใหม่แล้วลองอีกครั้ง",
+    "common_list_error_message": "โหลดรายการนี้ไม่ได้",
     "common_done": "เสร็จ",
     "common_continue": "ดำเนินการต่อ",
     "common_setup_guide": "คู่มือการตั้งค่า",

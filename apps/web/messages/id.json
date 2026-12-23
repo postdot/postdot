@@ -20,6 +20,7 @@
     "common_retry": "Coba lagi",
     "common_error_title": "Halaman ini tidak dapat dimuat",
     "common_error_description": "Masalah sementara membuat Postdot tidak dapat memuat halaman ini. Muat ulang lalu coba lagi.",
+    "common_list_error_message": "Daftar ini tidak dapat dimuat.",
     "common_done": "Selesai",
     "common_continue": "Lanjutkan",
     "common_setup_guide": "Panduan penyiapan",

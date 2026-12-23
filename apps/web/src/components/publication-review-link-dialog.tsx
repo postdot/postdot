@@ -19,6 +19,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { ChannelAvatar } from '@/components/identity-visuals'
+import { ListErrorNote } from '@/components/query-error-state'
 import { api, type Channel } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
@@ -279,6 +280,9 @@ function ReviewLinkForm({
                     {error}
                 </p>
             )}
+            {linksQuery.isLoadingError ? (
+                <ListErrorNote onRetry={() => void linksQuery.refetch()} />
+            ) : null}
             {links.length === 0 ? null : (
                 <ul className="divide-y divide-border rounded-lg border border-border">
                     {links.map(link => (

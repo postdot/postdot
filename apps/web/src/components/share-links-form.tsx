@@ -12,6 +12,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { ListErrorNote } from '@/components/query-error-state'
 import { api, formatApiError } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
@@ -283,7 +284,11 @@ export function ShareLinksForm({
                     {m.review_links_create()}
                 </Button>
             </div>
-            {links.length === 0 ? (
+            {linksQuery.isPending ? (
+                <p className="text-sm text-muted-foreground">{m.common_loading()}</p>
+            ) : linksQuery.data === undefined ? (
+                <ListErrorNote onRetry={() => void linksQuery.refetch()} />
+            ) : links.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{m.share_links_empty()}</p>
             ) : (
                 <ul className="divide-y divide-border rounded-lg border border-border">

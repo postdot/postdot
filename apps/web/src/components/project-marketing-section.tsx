@@ -14,6 +14,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 
+import { ListErrorNote } from '@/components/query-error-state'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -282,7 +283,13 @@ export function ProjectMarketingSection() {
                     {enabled ? (
                         <div className="border-t border-border px-4 py-3">
                             <p className="text-sm font-medium">{m.campaigns_title()}</p>
-                            {campaigns.length === 0 ? (
+                            {campaignsQuery.isPending ? (
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                    {m.common_loading()}
+                                </p>
+                            ) : campaignsQuery.data === undefined ? (
+                                <ListErrorNote onRetry={() => void campaignsQuery.refetch()} />
+                            ) : campaigns.length === 0 ? (
                                 <p className="mt-1 text-sm text-muted-foreground">
                                     {m.campaigns_empty()}
                                 </p>

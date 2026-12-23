@@ -1,6 +1,16 @@
-import { createFileRoute, Outlet, redirect, useMatches, useRouter } from '@tanstack/react-router'
-import { Suspense } from 'react'
+import { QueryErrorResetBoundary } from '@tanstack/react-query'
+import {
+    CatchBoundary,
+    createFileRoute,
+    Outlet,
+    redirect,
+    useMatches,
+    useRouter,
+    type ErrorComponentProps,
+} from '@tanstack/react-router'
+import { Suspense, type ReactNode } from 'react'
 
+import { AppErrorState } from '@/components/app-error-state'
 import { DashboardShell } from '@/components/dashboard-shell'
 import { PageLoadingSkeleton } from '@/components/page-loading-skeleton'
 import { ProjectAccessBoundary } from '@/components/project-access-boundary'
@@ -64,7 +74,36 @@ export const Route = createFileRoute('/dashboard/projects/$projectId')({
         return { project, ...shell }
     },
     component: ProjectDashboardRoute,
+    errorComponent: ProjectUnavailable,
 })
+
+/** A project whose first reads failed keeps the menu, so the person can retry or go elsewhere. */
+function ProjectUnavailable({ error }: ErrorComponentProps) {
+    const router = useRouter()
+    const global = useDashboardGlobal()
+    const { projectId } = Route.useParams()
+
+    return (
+        <ProjectRealtimeProvider projectId={null}>
+            <DashboardShell
+                channels={[]}
+                error={global.error}
+                onCreateProject={global.onCreateProject}
+                onProjectChange={global.onProjectChange}
+                onProjectNameChange={global.onProjectNameChange}
+                onSignOut={global.onSignOut}
+                pending={global.pending}
+                projectName={global.projectName}
+                projects={global.projects}
+                publisherConnections={[]}
+                projectRole={null}
+                selectedProject={global.projects.find(({ id }) => id === projectId) ?? null}
+                session={global.session}>
+                <AppErrorState error={error} inFrame reset={() => void router.invalidate()} />
+            </DashboardShell>
+        </ProjectRealtimeProvider>
+    )
+}
 
 function ProjectDashboardRoute() {
     const router = useRouter()
@@ -84,6 +123,33 @@ function ProjectDashboardRoute() {
                 </PublicationComposerProvider>
             </ProjectDashboardProvider>
         </ProjectRealtimeProvider>
+    )
+}
+
+/** A page whose reads failed says so in its own place, and its retry asks for them again. */
+function ProjectPageBoundary({ children }: { readonly children: ReactNode }) {
+    const router = useRouter()
+    const pathname = useMatches({ select: matches => matches.at(-1)?.pathname ?? '' })
+    return (
+        <QueryErrorResetBoundary>
+            {({ reset: allowReads }) => (
+                <CatchBoundary
+                    getResetKey={() => pathname}
+                    onCatch={router.options.defaultOnCatch}
+                    errorComponent={({ error, reset }) => (
+                        <AppErrorState
+                            error={error}
+                            inFrame
+                            reset={() => {
+                                allowReads()
+                                reset()
+                            }}
+                        />
+                    )}>
+                    {children}
+                </CatchBoundary>
+            )}
+        </QueryErrorResetBoundary>
     )
 }
 
@@ -128,16 +194,18 @@ function ProjectDashboardFrame() {
                 <ProjectAccessBoundary
                     access={projectDashboard.access}
                     editorOwnsAccess={editorOwnsAccess}>
-                    <Suspense
-                        fallback={
-                            <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
-                                <PageLoadingSkeleton />
-                            </main>
-                        }>
-                        <ProjectLifecycleBoundary projectId={projectDashboard.project.id}>
-                            <Outlet />
-                        </ProjectLifecycleBoundary>
-                    </Suspense>
+                    <ProjectPageBoundary>
+                        <Suspense
+                            fallback={
+                                <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
+                                    <PageLoadingSkeleton />
+                                </main>
+                            }>
+                            <ProjectLifecycleBoundary projectId={projectDashboard.project.id}>
+                                <Outlet />
+                            </ProjectLifecycleBoundary>
+                        </Suspense>
+                    </ProjectPageBoundary>
                 </ProjectAccessBoundary>
             </DashboardShell>
         </ChannelIdentityProvider>

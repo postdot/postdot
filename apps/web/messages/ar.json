@@ -20,6 +20,7 @@
     "common_retry": "إعادة المحاولة",
     "common_error_title": "تعذّر تحميل هذه الصفحة",
     "common_error_description": "منع خلل مؤقت Postdot من تحميل هذه الصفحة. أعد التحميل وحاول مرة أخرى.",
+    "common_list_error_message": "تعذّر تحميل هذه القائمة.",
     "common_done": "تم",
     "common_continue": "متابعة",
     "common_setup_guide": "دليل الإعداد",

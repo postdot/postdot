@@ -20,6 +20,7 @@
     "common_retry": "Opnieuw proberen",
     "common_error_title": "Deze pagina kon niet worden geladen",
     "common_error_description": "Een tijdelijk probleem verhinderde Postdot om deze pagina te laden. Herlaad de pagina en probeer het opnieuw.",
+    "common_list_error_message": "Deze lijst kon niet worden geladen.",
     "common_done": "Klaar",
     "common_continue": "Doorgaan",
     "common_setup_guide": "Installatiehandleiding",

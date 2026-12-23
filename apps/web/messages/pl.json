@@ -20,6 +20,7 @@
     "common_retry": "Ponów",
     "common_error_title": "Nie można załadować tej strony",
     "common_error_description": "Tymczasowy problem uniemożliwił Postdot załadowanie tej strony. Załaduj ponownie i spróbuj ponownie.",
+    "common_list_error_message": "Nie udało się wczytać tej listy.",
     "common_done": "Zrobione",
     "common_continue": "Kontynuuj",
     "common_setup_guide": "Przewodnik konfiguracji",
