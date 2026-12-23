@@ -708,6 +708,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
     >(`
         select id,
                project_id as projectId,
+               title,
                source_content as sourceContentJson,
                source_revision as sourceRevision
         from posts

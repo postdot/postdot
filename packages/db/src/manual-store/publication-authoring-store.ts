@@ -33,6 +33,7 @@ import {
 } from './content-codec'
 import { toWorkingDraft } from './mappers'
 import { PostCompositionConflictError } from './post-composition-conflict'
+import { postTitleAfter } from './post-title'
 import { createProjectShareLinkStore } from './project-share-link-store'
 import { createPublicationApprovalStore } from './publication-approval-store'
 import { createPublicationProfileAdoptionStore } from './publication-profile-adoption-store'
@@ -92,12 +93,14 @@ export function createPublicationAuthoringStore(
             updatedAt: number,
             projectId: string,
             postId: string,
+            title: string | null,
         ]
     >(`
         update posts
         set source_content = ?1,
             source_revision = ?2,
-            updated_at = ?3
+            updated_at = ?3,
+            title = ?6
         where project_id = ?4
           and id = ?5
     `)
@@ -399,7 +402,12 @@ export function createPublicationAuthoringStore(
                     sourceRevision,
                     timestamp,
                     input.projectId,
-                    publicationRow.postId
+                    publicationRow.postId,
+                    postTitleAfter(
+                        postRow.title,
+                        parseSourceContent(postRow.sourceContentJson),
+                        sourceResult.value
+                    )
                 )
                 if (sourceUpdate.changes !== 1) {
                     throw new DomainInvariantError(

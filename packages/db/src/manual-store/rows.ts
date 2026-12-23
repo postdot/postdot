@@ -145,12 +145,12 @@ export interface ProfileRow {
 export interface PostSourceRow {
     readonly id: string
     readonly projectId: string
+    readonly title: string | null
     readonly sourceContentJson: string
     readonly sourceRevision: number
 }
 
 export interface PostRow extends PostSourceRow {
-    readonly title: string | null
     readonly createdByActorId: string
     readonly assigneeUserId: string | null
     readonly createdAt: number
