@@ -1,10 +1,12 @@
 import { Button } from '@postdot/ui/components/button'
+import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
+import { PenIcon } from '@solar-icons/react/linear/pen'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type ComponentProps } from 'react'
 
 import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState } from '@/components/empty-state'
@@ -17,13 +19,14 @@ import { PublicationCalendar } from '@/components/publication-calendar'
 import { calendarFilterGroups, calendarFilterState } from '@/components/publication-calendar-filter'
 import { PublicationSummaryBar } from '@/components/publication-summary-bar'
 import { QueryErrorState } from '@/components/query-error-state'
-import { api } from '@/lib/api'
+import { api, type PublicationSummary } from '@/lib/api'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { loadCalendarPublications } from '@/lib/load-calendar-publications'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { useProjectPublicationData } from '@/lib/project-resources'
+import { useProjectTagCatalog } from '@/lib/project-tags'
 import {
     calendarDateFromKey,
     getCalendarViewportTimestampRange,
@@ -42,6 +45,11 @@ import { Route } from '@/routes/dashboard/projects/$projectId/overview'
 // Rescheduling a selection opens a dialog that builds the date-time picker, its
 // calendar and its clock. The page owns only the menu item that asks for it, so
 // the dialog stays out of this route's chunk until the page is running.
+const PublicationBulkEditDialog = lazy(() =>
+    import('@/components/publication-bulk-edit-dialog').then(module => ({
+        default: module.PublicationBulkEditDialog,
+    }))
+)
 const PublicationBulkScheduleDialog = lazy(() =>
     import('@/components/publication-bulk-schedule-dialog').then(module => ({
         default: module.PublicationBulkScheduleDialog,
@@ -110,7 +118,7 @@ export function PublicationCalendarPage({
             replace: true,
         })
     }, [campaigns, campaignsQuery.isSuccess, filterCampaignId, navigate, project.marketingEnabled])
-    const { onCancelPublications, onReschedulePublications, pending } =
+    const { onBulkEditPublications, onCancelPublications, onReschedulePublications, pending } =
         useProjectPublicationActions()
     const queryClient = useQueryClient()
     const todayDate = toDateKey(new Date(), project.timeZone)
@@ -227,6 +235,7 @@ export function PublicationCalendarPage({
         () => new Set()
     )
     const [moveDialogOpen, setMoveDialogOpen] = useState(false)
+    const [bulkEditOpen, setBulkEditOpen] = useState(false)
     const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false)
     const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
     useEffect(() => {
@@ -411,6 +420,12 @@ export function PublicationCalendarPage({
                             <BulkActionBar
                                 actions={[
                                     {
+                                        icon: <PenIcon aria-hidden="true" />,
+                                        id: 'bulk-edit',
+                                        label: m.queue_bulk_edit_button(),
+                                        onSelect: () => setBulkEditOpen(true),
+                                    },
+                                    {
                                         disabled: !canRescheduleSelection,
                                         disabledReason: m.queue_reschedule_only_scheduled(),
                                         icon: <CalendarAddIcon aria-hidden="true" />,
@@ -498,6 +513,19 @@ export function PublicationCalendarPage({
                 </>
             )}
 
+            {bulkEditOpen ? (
+                <Suspense fallback={null}>
+                    <CalendarBulkEdit
+                        publications={selectedCalendarPublications}
+                        onClose={() => setBulkEditOpen(false)}
+                        onApply={input => onBulkEditPublications(input)}
+                        onApplied={() => {
+                            clearPublicationSelection()
+                            void refreshCalendarPublications()
+                        }}
+                    />
+                </Suspense>
+            ) : null}
             <PublicationBulkMoveDialog
                 open={moveDialogOpen}
                 onOpenChange={setMoveDialogOpen}
@@ -529,5 +557,42 @@ export function PublicationCalendarPage({
                 selectedCount={selectedCount}
             />
         </PageFrame>
+    )
+}
+
+/** Mounted when asked for, so the tags it offers are read then and not with every Overview. */
+function CalendarBulkEdit({
+    onApplied,
+    onApply,
+    onClose,
+    publications,
+}: {
+    readonly onApplied: () => void
+    readonly onApply: ComponentProps<typeof PublicationBulkEditDialog>['onApply']
+    readonly onClose: () => void
+    readonly publications: readonly PublicationSummary[]
+}) {
+    const { channels, project } = useProjectDashboard()
+    const tags = useProjectTagCatalog(project.id).data?.tags ?? []
+    return (
+        <PublicationBulkEditDialog
+            open
+            onOpenChange={open => {
+                if (!open) onClose()
+            }}
+            publications={publications}
+            tags={tags.filter(({ state }) => state === 'active')}
+            channels={channels
+                .filter(({ state }) => state === 'active')
+                .map(({ id, name }) => ({ id, name }))}
+            onApply={onApply}
+            onApplied={count => {
+                onApplied()
+                toast.add({
+                    title: m.queue_bulk_edit_applied_message({ count }),
+                    type: 'success',
+                })
+            }}
+        />
     )
 }

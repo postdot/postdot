@@ -72,3 +72,44 @@ for (const viewport of [
         await expect.poll(stored).toEqual(times)
     })
 }
+
+test('a selection in the calendar takes a tag like one in the queue', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const { projectId } = await createAuthenticatedProject(page)
+    const channel = await page.request.post(`/api/projects/${projectId}/channels`, {
+        data: { name: 'Hand channel' },
+    })
+    const channelId = ((await channel.json()) as { channel: { id: string } }).channel.id
+    const tag = await page.request.post(`/api/projects/${projectId}/tags`, {
+        data: { name: 'Harbour' },
+    })
+    expect(tag.status()).toBe(201)
+    const created = await page.request.post(`/api/projects/${projectId}/posts`, {
+        data: {
+            sourceContent: { body: { format: 'plain_text', text: 'Tide tables' }, media: [] },
+            publications: [
+                { channelId, deliveryMode: 'manual', scheduledAt: Date.now() + 86_400_000 },
+            ],
+        },
+    })
+    expect(created.status()).toBe(201)
+
+    await page.goto(`/dashboard/projects/${projectId}/overview?view=month`)
+    const entry = page.getByRole('button', { name: /Tide tables/ }).first()
+    await expect(entry).toBeVisible()
+    await page.getByRole('button', { name: en.calendar_select, exact: true }).click()
+    await entry.click()
+    await page.getByRole('button', { name: en.queue_bulk_edit_button, exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'Harbour', exact: true }).first().click()
+    await dialog.getByRole('button', { name: en.queue_bulk_edit_submit, exact: true }).click()
+    await expect
+        .poll(async () => {
+            const response = await page.request.get(`/api/projects/${projectId}/publications`)
+            const { publications } = (await response.json()) as {
+                publications: { tagIds: string[] }[]
+            }
+            return publications.map(({ tagIds }) => tagIds.length)
+        })
+        .toEqual([1])
+})
